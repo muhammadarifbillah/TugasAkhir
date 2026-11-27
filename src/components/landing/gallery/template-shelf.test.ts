@@ -350,15 +350,17 @@ describe("template shelf", () => {
       const title = /<span[^>]*data-book-title[^>]*>/.exec(body)![0];
       expect(title).toContain("text-[#F6FAFD]");
     }
-    // Worst case under the name is a white screenshot: snow text over ink at 85% blended onto snow.
+    // Worst case under the name is a white screenshot: snow text over ink at 92% blended onto snow.
     const blend = (a: number) => {
       const ink = [0x0a, 0x19, 0x31];
       const snow = [0xf6, 0xfa, 0xfd];
       const hex = ink.map((c, i) => Math.round(c * a + snow[i] * (1 - a)).toString(16).padStart(2, "0")).join("");
       return `#${hex}`;
     };
-    expect(contrastRatio(PALETTE.snow, blend(0.85))).toBeGreaterThanOrEqual(4.5);
-    expect(SRC()).toContain("rgb(10_25_49/0.85)");
+    // R29: the scrim is bottom-heavy so the top of each screenshot stays visible; the name sits in the 92 % band.
+    expect(contrastRatio(PALETTE.snow, blend(0.92))).toBeGreaterThanOrEqual(4.5);
+    expect(SRC()).toContain("rgb(10_25_49/0.92)");
+    expect(SRC()).toContain("justify-end");
   });
 
   it("the shelf count label talks about templates (3), not pages", () => {

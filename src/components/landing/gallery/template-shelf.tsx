@@ -54,7 +54,7 @@ export function TemplateShelf({ copy }: { copy: Copy }) {
             className={`relative block aspect-[2/3] rounded-l-sm rounded-r-md shadow-[4px_8px_14px_-6px_rgb(10_25_49/0.6)] ${wide ? "w-full" : "w-24 sm:w-28"}`}
           >
             <span
-              className={`absolute inset-y-0 left-0 right-1 flex flex-col items-center gap-1.5 overflow-hidden rounded-l-sm rounded-r-md pb-3 pl-3.5 pr-1.5 pt-3 ${COVER_TONES[tone].cover}`}
+              className={`absolute inset-y-0 left-0 right-1 flex flex-col items-center justify-end gap-1.5 overflow-hidden rounded-l-sm rounded-r-md pb-3 pl-3.5 pr-1.5 pt-3 ${COVER_TONES[tone].cover}`}
             >
               <Image
                 src={SITE_TEMPLATES[c.id][0].mobile}
@@ -64,11 +64,12 @@ export function TemplateShelf({ copy }: { copy: Copy }) {
                 draggable={false}
                 className="object-cover object-top"
               />
-              {/* Ink at 85% under the name: snow text stays about 10.9:1 even over a white screenshot (the test computes it). */}
+              {/* Ink at 92 % under the name: snow text stays legible over a white screenshot, and the top of the
+                  screenshot stays visible above the scrim. */}
               <span
                 aria-hidden="true"
                 data-cover-scrim=""
-                className="absolute inset-0 bg-[linear-gradient(180deg,rgb(10_25_49/0.85)_0%,rgb(10_25_49/0.85)_32%,rgb(10_25_49/0)_65%)]"
+                className="absolute inset-0 bg-[linear-gradient(0deg,rgb(10_25_49/0.92)_0%,rgb(10_25_49/0.6)_38%,rgb(10_25_49/0)_66%)]"
               />
               <CategoryIcon id={c.id} className="relative size-4 shrink-0 text-[#F6FAFD]" />
               <span data-book-title="" className="relative line-clamp-3 text-center text-[11px] font-semibold leading-tight text-[#F6FAFD]">
