@@ -16,7 +16,11 @@ type ProviderProps = Parameters<typeof GalleryProvider>[0];
 const ROOT = process.cwd();
 const DIR = "src/components/landing/hero";
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
-const id = JSON.parse(read("src/dictionaries/id.json")) as { landing: Json & { ctaPrimary: string }; categories: Json; app: { name: string } };
+const id = JSON.parse(read("src/dictionaries/id.json")) as {
+  landing: Json & { ctaPrimary: string; ctaDashboard: string };
+  categories: Json;
+  app: { name: string };
+};
 const copy = id.landing.gallery as ProviderProps["copy"] & { headline: string; sub: string };
 
 // r25: React hoists a <link rel="preload"> for each fetchPriority="high" panel image (it lands in <head> in the app).
@@ -25,7 +29,7 @@ const section = () =>
     createElement(
       GalleryProvider,
       { lang: "id", appName: id.app.name, labels: id.categories, copy } as unknown as ProviderProps,
-      createElement(HeroSection, { headline: copy.headline, sub: copy.sub, ctaHref: "/id/register", ctaLabel: id.landing.ctaPrimary }),
+      createElement(HeroSection, { headline: copy.headline, sub: copy.sub }),
     ),
   ).replace(/^(?:<link rel="preload"[^>]*\/?>)+/, "");
 
@@ -212,7 +216,17 @@ describe("hero floor and grass (r22 round 3)", () => {
 });
 
 describe("hero section", () => {
-  it("HeroSection is always black and stacks backdrop, title, one CTA, wall, floor and grass in order", () => {
+  // r30: hero has no CTA (owner 2026-11-28); only the headline and the sub sit above the wall.
+  it("hero has no call to action: only title and sub above the wall", () => {
+    const html = section();
+    const title = html.slice(html.indexOf("<h1"), html.indexOf('role="group"'));
+    expect(title).not.toMatch(/<a\b|<button/);
+    for (const s of [id.landing.ctaPrimary, id.landing.ctaDashboard, 'href="/id/register"', 'href="/id/dashboard"']) expect(html, s).not.toContain(s);
+    const src = read(`${DIR}/hero-section.tsx`);
+    for (const s of ["next/link", "ctaHref", "ctaLabel"]) expect(src, s).not.toContain(s);
+  });
+
+  it("HeroSection is always black and stacks backdrop, title, sub, wall, floor and grass in order", () => {
     const html = section();
     const tag = html.slice(0, html.indexOf(">") + 1);
     expect(tag.startsWith("<section")).toBe(true);
@@ -222,16 +236,13 @@ describe("hero section", () => {
     expect(tag).not.toContain("dark:");
     for (const s of ["isolate", "overflow-hidden"]) expect(tag, s).toContain(s);
 
-    // "<p " and "<a " with a space: SVG "<path" must not count as a paragraph.
-    const order = ["data-hero-backdrop", "<h1", "<p ", "<a ", 'role="group"', "data-hero-floor", "data-hero-grass"];
+    // "<p " with a space: SVG "<path" must not count as a paragraph.
+    const order = ["data-hero-backdrop", "<h1", "<p ", 'role="group"', "data-hero-floor", "data-hero-grass"];
     const at = order.map((s) => html.indexOf(s));
     order.forEach((s, i) => expect(at[i], s).toBeGreaterThan(-1));
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(html.match(/<h1/g)).toHaveLength(1);
-    const title = html.slice(at[1], at[4]);
-    expect(title.match(/<a\b/g)).toHaveLength(1);
-    expect(title).toContain('href="/id/register"');
-    expect(title).toContain(id.landing.ctaPrimary);
+    expect(html.slice(at[1], at[3])).not.toMatch(/<a\b|<button/);
     expect(html).not.toContain('href="#rak"');
     for (const s of ["data-hero-floor", "data-hero-grass"]) {
       const t = html.slice(html.lastIndexOf("<", html.indexOf(s)), html.indexOf(">", html.indexOf(s)) + 1);

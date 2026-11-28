@@ -104,13 +104,14 @@ describe("primary CTA", () => {
     expect(primaryCta("en", true)).toEqual({ href: "/en/dashboard", label: "ctaDashboard" });
   });
 
-  it("landing page uses primaryCta for hero and closing CTA", () => {
+  // r30: hero has no CTA (owner 2026-11-28); primaryCta now feeds only the closing CTA.
+  it("landing page uses primaryCta for the closing CTA only", () => {
     const page = read(PAGE);
     expect(page).toContain("primaryCta(");
     expect(page).not.toContain("/login");
-    // The hero passes the CTA to HeroSection as a prop; the closing CTA still links directly.
     expect(page.match(/href=\{cta\.href\}/g) ?? []).toHaveLength(1);
-    expect(page).toContain("ctaHref={cta.href}");
+    expect(page.match(/\{l\[cta\.label\]\}/g) ?? []).toHaveLength(1);
+    expect(page).not.toContain("ctaHref");
     expect(page).toContain('href="#gerbang"');
     expect(page).toContain("l.ctaGates");
   });
