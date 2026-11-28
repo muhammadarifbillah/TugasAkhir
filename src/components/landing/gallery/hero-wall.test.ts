@@ -140,7 +140,7 @@ describe("hero wall (r28: wide media cards in a running row, download.jpeg)", ()
       expect(tag).toContain(`aria-label="${escape(fmt(copy.openPanel, { category: name }))}"`);
       const refl = reflectionOf(s);
       const rt = openTag(refl);
-      for (const c of ['aria-hidden="true"', "url(#hero-ripple)", "opacity-35", "mask-image"]) expect(rt, c).toContain(c);
+      for (const c of ['aria-hidden="true"', "url(#hero-ripple)", "opacity-25", "mask-image"]) expect(rt, c).toContain(c);
       expect(refl).toContain("-scale-y-100");
       const [img] = imgs(refl);
       expect(srcOf(img)).toContain(page(i));
@@ -159,8 +159,8 @@ describe("hero wall (r28: wide media cards in a running row, download.jpeg)", ()
     expect(src).toContain("fmt(copy.openPanel");
   });
 
-  // r30: thin bright silver frame over a dark bezel; the reflection strip is taller (16/7).
-  it("cards wear a thin bright silver frame over a dark bezel, reflections are longer", () => {
+  // r30.2: the reflection is a thin, frameless shadow that fades fast, not a second row of cards.
+  it("reflections are a thin unframed strip that fades out fast, cards keep the silver frame", () => {
     real().forEach((s, i) => {
       const b = buttonOf(s);
       const card = b.match(/<span[^>]*data-hero-card[^>]*>/)?.[0];
@@ -171,9 +171,16 @@ describe("hero wall (r28: wide media cards in a running row, download.jpeg)", ()
       expect(bezel, `${i} bezel`).toBeTruthy();
       for (const c of ["inset-[3px]", "overflow-hidden"]) expect(cls(bezel!), `${i} bezel ${c}`).toContain(c);
       expect(b.indexOf("data-hero-bezel")).toBeLessThan(b.indexOf("<img"));
-      const rt = openTag(reflectionOf(s));
-      expect(rt, `${i} reflection`).toContain("aspect-[16/7]");
-      for (const c of ["url(#hero-ripple)", "mask-image", 'aria-hidden="true"']) expect(rt, c).toContain(c);
+      const rt = openTag(reflectionOf(s)).replace(/&amp;/g, "&");
+      for (const c of [
+        "aspect-[16/4]",
+        "sm:aspect-[16/5]",
+        "opacity-25",
+        "[mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.55),transparent_78%)]",
+        "[&_[data-hero-card]]:border-transparent",
+      ])
+        expect(rt, `${i} ${c}`).toContain(c);
+      for (const c of ["aspect-[16/7]", "opacity-35", "rgb(0_0_0/0.85)"]) expect(rt, `${i} not ${c}`).not.toContain(c);
       expect(reflectionOf(s)).toContain("-scale-y-100");
     });
     expect(read(SRC)).not.toContain("border-[rgb(255_255_255/0.16)]");
