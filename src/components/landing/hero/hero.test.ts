@@ -74,9 +74,9 @@ describe("hero composition (r22 round 2)", () => {
     expect(zOf(classesOf(html, "data-hero-floor"))).toBeLessThan(zOf(wrapperClasses));
   });
 
-  // r28: title 0-30 %, the row of wide cards below it (card art ends by 76 %), floor 70-100 %.
-  // A layout model of the classes that set it (jsdom has no layout); the orchestrator checks the browser.
-  it("the first screen splits into title, card row and floor at 1440x900 and 1024x768", () => {
+  // r30: no button in the stack, standing water from under the cards to the grass; moon, card width and the
+  // reflection strip are read from the real markup/classes, never hardcoded.
+  it("the first screen splits into title, card row, water and grass at 1440x900 and 1024x768", () => {
     const html = section();
     const num = (cls: string[], re: RegExp) => {
       const m = cls.map((c) => c.match(re)).find(Boolean);
@@ -86,42 +86,105 @@ describe("hero composition (r22 round 2)", () => {
     const titleAt = html.lastIndexOf("<div", html.indexOf("<h1"));
     const titleBox = (html.slice(titleAt, html.indexOf(">", titleAt)).match(/class="([^"]*)"/)?.[1] ?? "").split(/\s+/);
     const [ptMin, ptVw, ptMax] = num(titleBox, /^lg:pt-\[clamp\(([\d.]+)rem,([\d.]+)vw,([\d.]+)rem\)\]$/);
-    // One-line title stack: h1 40 (lg:text-4xl, fits max-w-4xl), mt-2 8, sub 26 (one line in 60ch), mt-3 12, button 44.
+    // One-line title stack: h1 40 (lg:text-4xl, fits max-w-4xl), mt-2 8, sub 26 (one line in 60ch); no button.
     expect(titleBox).toContain("max-w-4xl");
     expect(classesOf(html, "<p ")).toContain("max-w-[60ch]");
-    expect(classesOf(html, 'href="/id/register"')).toContain("mt-3");
-    const STACK = 40 + 8 + 26 + 12 + 44;
+    const STACK = 40 + 8 + 26;
     const wall = html.lastIndexOf("<div", html.indexOf('role="group"'));
     const wrapper = html.lastIndexOf("<div", wall - 1);
     const wrapperClasses = (html.slice(wrapper, html.indexOf(">", wrapper)).match(/class="([^"]*)"/)?.[1] ?? "").split(/\s+/);
     for (const c of ["lg:absolute", "lg:inset-x-0", "lg:-translate-y-1/2"]) expect(wrapperClasses, c).toContain(c);
     const [top] = num(wrapperClasses, /^lg:top-\[([\d.]+)%\]$/);
-    expect(classesOf(html, "data-hero-floor")).toContain("h-[30%]");
+    const [waterPct] = num(classesOf(html, "data-hero-floor"), /^h-\[(\d+)%\]$/);
+    expect(waterPct, "the pool reaches well past the card row").toBeGreaterThanOrEqual(40);
 
     const wallSrc = read("src/components/landing/gallery/hero-wall.tsx");
     const cw = wallSrc.match(/w-\[clamp\(([\d.]+)rem,([\d.]+)vw,([\d.]+)rem\)\]/);
     expect(cw, "card width clamp").not.toBeNull();
     const [cMin, cVw, cMax] = cw!.slice(1).map(Number);
+    const reflAt = wallSrc.indexOf("data-panel-reflection");
+    const refl = wallSrc.slice(reflAt, wallSrc.indexOf(">", reflAt)).match(/aspect-\[16\/([\d.]+)\]/);
+    expect(refl, "reflection aspect ratio").not.toBeNull();
+    const reflN = Number(refl![1]);
+
+    // Sky: the moon (a circle filled with #hero-moon-fill) read from HeroBackdrop, sliced xMidYMin over the backdrop box.
+    const heroSrc = read(`${DIR}/hero-section.tsx`);
+    const backdrop = heroSrc.match(/h-\[clamp\(([\d.]+)rem,([\d.]+)vw,([\d.]+)rem\)\]/);
+    expect(backdrop, "backdrop height clamp").not.toBeNull();
+    const [bMin, bVw, bMax] = backdrop!.slice(1).map(Number);
+    const sky = renderToStaticMarkup(createElement(HeroBackdrop));
+    const [, skyW, skyH] = sky.match(/viewBox="0 0 (\d+) (\d+)"/)!.map(Number);
+    const moon = sky.match(/<circle cx="([\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)" fill="url\(#hero-moon-fill\)"/);
+    expect(moon, "moon circle").toBeTruthy();
+    const [moonCx, moonCy, moonR] = moon!.slice(1).map(Number);
+    expect(moonCx).toBe(skyW / 2);
+    expect(moonCy - moonR).toBeGreaterThanOrEqual(0);
+    const moonBottom = moonCy + moonR;
 
     for (const { vw, vh } of [{ vw: 1440, vh: 900 }, { vw: 1024, vh: 768 }]) {
       const hh = Math.max(640, vh - 56);
-      // HeroBackdrop: moon bottom at y=110 of a 1440x520 viewBox, xMidYMin slice over vw x clamp(13rem,36vw,32.5rem).
-      const moon = 110 * Math.max(vw / 1440, Math.min(520, Math.max(208, 0.36 * vw)) / 520);
+      const boxH = Math.min(bMax * 16, Math.max(bMin * 16, (bVw * vw) / 100));
+      const scale = Math.max(vw / skyW, boxH / skyH);
       const pt = Math.min(ptMax * 16, Math.max(ptMin * 16, (ptVw * vw) / 100));
-      expect(pt, `${vw}px title below the moon`).toBeGreaterThanOrEqual(moon);
+      expect(pt, `${vw}px title below the moon`).toBeGreaterThanOrEqual(moonBottom * scale);
       const titleBottom = pt + STACK;
       expect(titleBottom / hh, `${vw}px title bottom`).toBeLessThanOrEqual(0.3);
 
-      // Wrapper centred at top%: caption row (44px pause pill + pb-3), 16/10 card, 6px gap + 16/4 reflection.
+      // Wrapper centred at top%: caption row (44px pause pill + pb-3), 16/10 card, 6px gap + the reflection strip.
       const w = Math.min(cMax * 16, Math.max(cMin * 16, (cVw * vw) / 100));
-      const header = 44 + 12;
-      const wrapperH = header + w / 1.6 + 6 + w / 4;
+      const wrapperH = 56 + w / 1.6 + 6 + (w * reflN) / 16;
       const wrapperTop = (top / 100) * hh - wrapperH / 2;
-      expect(wrapperTop, `${vw}px caption clears the button`).toBeGreaterThanOrEqual(titleBottom + 8);
-      const cardTop = wrapperTop + header;
+      expect(wrapperTop, `${vw}px caption clears the sub`).toBeGreaterThanOrEqual(titleBottom + 8);
+      const cardTop = wrapperTop + 56;
       expect(cardTop / hh, `${vw}px card top`).toBeGreaterThanOrEqual(0.26);
-      expect((cardTop + w / 1.6) / hh, `${vw}px card bottom`).toBeLessThanOrEqual(0.76);
+      const cardBottom = cardTop + w / 1.6;
+      expect(cardBottom / hh, `${vw}px card bottom`).toBeLessThanOrEqual(0.76);
+      // Standing water: the pool's top edge is above the cards' bottom edge, so it starts under the row.
+      expect((hh * (100 - waterPct)) / 100, `${vw}px water top`).toBeLessThanOrEqual(cardBottom);
+      expect(wrapperTop + wrapperH, `${vw}px reflection above the grass`).toBeLessThanOrEqual(hh - 72);
     }
+  });
+
+  // r30: the pool is the whole lower half of the floor, with long ripple lines and glass orbs sitting in it.
+  it("the floor is standing water from under the cards to the grass, with ripple lines and glass orbs", () => {
+    const html = renderToStaticMarkup(createElement(HeroFloor));
+    const H = Number(html.match(/viewBox="0 0 \d+ (\d+)"/)![1]);
+    expect(html, "water group holds the pool rect").toMatch(/<g class="hero-water">\s*<rect[^>]*data-hero-water[^>]*>/);
+    const pool = html.match(/<rect[^>]*data-hero-water[^>]*>/)![0];
+    expect(Number(pool.match(/ height="([\d.]+)"/)![1])).toBeGreaterThanOrEqual(0.8 * H);
+    expect(html.match(/class="hero-ripple-line"/g)?.length ?? 0).toBeGreaterThanOrEqual(12);
+    const glass = [...html.matchAll(/<g class="hero-orb"><circle cx="[\d.]+" cy="([\d.]+)" r="[\d.]+" fill="url\(#hero-orb-glass\)"/g)];
+    expect(glass.length, "glass orbs").toBeGreaterThanOrEqual(2);
+    for (const [, cy] of glass) expect(Number(cy)).toBeGreaterThanOrEqual(0.4 * H);
+    expect(html.match(/id="hero-ripple"/g) ?? []).toHaveLength(1);
+    expect(html).toContain("#0e2a3a");
+    expect(renderToStaticMarkup(createElement(HeroFloor))).toBe(html);
+  });
+
+  // r30: a small whole moon at the top centre, a wide layered blue-teal nebula and a denser star field.
+  it("the sky has a small full moon at the top centre, a wide blurred blue-teal nebula and dense stars", () => {
+    const html = renderToStaticMarkup(createElement(HeroBackdrop));
+    const W = Number(html.match(/viewBox="0 0 (\d+) /)![1]);
+    const moon = html.match(/<circle cx="([\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)" fill="url\(#hero-moon-fill\)"/);
+    expect(moon, "moon circle").toBeTruthy();
+    const [cx, cy, r] = moon!.slice(1).map(Number);
+    expect(cx).toBe(W / 2);
+    expect(r).toBeLessThanOrEqual(90);
+    expect(cy - r).toBeGreaterThanOrEqual(0);
+    const nebAt = html.indexOf("data-hero-nebula");
+    expect(nebAt, "nebula group").toBeGreaterThan(-1);
+    const nebTag = html.slice(html.lastIndexOf("<", nebAt), html.indexOf(">", nebAt) + 1);
+    expect(nebTag).toContain('filter="url(#hero-nebula-blur)"');
+    expect(html).toContain('<filter id="hero-nebula-blur"');
+    expect(html).toContain("feGaussianBlur");
+    const rx = [...html.matchAll(/<ellipse [^>]*rx="([\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(rx.length).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...rx)).toBeGreaterThanOrEqual(0.28 * W);
+    for (const color of ["#2f6fd6", "#1fb5c9"]) expect(html, color).toContain(color);
+    expect(html.match(/class="hero-star"/g)?.length ?? 0).toBeGreaterThanOrEqual(120);
+    expect(html.match(/data-hero-leaves/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    for (const s of ["<image", "<text"]) expect(html, s).not.toContain(s);
+    expect(renderToStaticMarkup(createElement(HeroBackdrop))).toBe(html);
   });
 
   it("the hero shows the hint and the gallery label", () => {
@@ -198,6 +261,56 @@ describe("hero section", () => {
     for (const u of uses) expect(u > start && u < end, `animation at ${u}`).toBe(true);
     expect(css).toContain("prefers-reduced-motion: reduce");
     expect(css).toContain("@keyframes");
+  });
+
+  // r30: the water bobs and the ripples glide only where LANDING_MOTION_QUERY matches; reduce kills all three.
+  it("water motion runs only inside the landing motion query and stops on reduce", () => {
+    const css = read(`${DIR}/hero.css`);
+    const media = `@media ${LANDING_MOTION_QUERY}`;
+    const start = css.indexOf(media);
+    expect(start, media).toBeGreaterThan(-1);
+    let depth = 0;
+    let end = -1;
+    for (let i = css.indexOf("{", start); i < css.length; i++) {
+      if (css[i] === "{") depth++;
+      else if (css[i] === "}" && --depth === 0) {
+        end = i;
+        break;
+      }
+    }
+    expect(end).toBeGreaterThan(start);
+
+    const at = css.indexOf("@keyframes hero-bob");
+    expect(at, "@keyframes hero-bob").toBeGreaterThan(-1);
+    const open = css.indexOf("{", at);
+    let d = 0;
+    let close = -1;
+    for (let i = open; i < css.length; i++) {
+      if (css[i] === "{") d++;
+      else if (css[i] === "}" && --d === 0) {
+        close = i;
+        break;
+      }
+    }
+    expect(close).toBeGreaterThan(open);
+    for (const m of css.slice(open, close).matchAll(/(-?\d+(?:\.\d+)?)px/g)) expect(Math.abs(Number(m[1]))).toBeLessThanOrEqual(4);
+
+    const reduce = "@media (prefers-reduced-motion: reduce)";
+    const reduceAt = css.indexOf(reduce);
+    expect(reduceAt, reduce).toBeGreaterThan(-1);
+    const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    for (const sel of [".hero-water", ".hero-ripple-line", "[data-panel-reflection]"]) {
+      expect(css.slice(reduceAt), `${sel} off on reduce`).toMatch(new RegExp(`${esc(sel)}[^{}]*\\{[^{}]*animation:\\s*none`));
+      let from = 0;
+      for (;;) {
+        const i = css.indexOf(sel, from);
+        if (i < 0) break;
+        const o = css.indexOf("{", i);
+        const body = css.slice(o, css.indexOf("}", o));
+        if (/animation\s*:/.test(body) && !/animation\s*:\s*none/.test(body)) expect(i > start && i < end, `${sel} animation at ${i}`).toBe(true);
+        from = i + sel.length;
+      }
+    }
   });
 
   it("no hero source uses backdrop-blur or raster images", () => {
