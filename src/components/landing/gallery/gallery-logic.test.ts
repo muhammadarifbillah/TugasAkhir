@@ -96,4 +96,19 @@ describe("gallery logic", () => {
     expect("pointerTilt" in logic).toBe(false);
     expect(readFileSync(join(process.cwd(), "src/components/landing/gallery/gallery-logic.ts"), "utf8")).not.toMatch(/WALL_DEPTH|sidePose/);
   });
+
+  // r30: one pure function bends the row concave (download.jpeg): flat centre, sides turn inward, clamped and symmetric.
+  it("concaveTilt bends the row: flat centre, sides turn inward, clamped and symmetric", () => {
+    const { concaveTilt } = logic;
+    expect(concaveTilt(0, 500)).toBe(0);
+    expect(concaveTilt(-250, 500)).toBe(-8);
+    expect(concaveTilt(250, 500)).toBe(8);
+    expect(concaveTilt(-1e6, 500)).toBe(-16);
+    expect(concaveTilt(1e6, 500)).toBe(16);
+    for (const dx of [13, 120, 499, 800]) expect(concaveTilt(-dx, 500)).toBeCloseTo(-concaveTilt(dx, 500));
+    expect(concaveTilt(100, 0)).toBe(0);
+    expect(concaveTilt(100, -5)).toBe(0);
+    expect(concaveTilt(NaN, 500)).toBe(0);
+    for (const dx of [-1e6, -300, -8, 0, 8, 300, 1e6]) expect(Math.abs(concaveTilt(dx, 500))).toBeLessThanOrEqual(16);
+  });
 });

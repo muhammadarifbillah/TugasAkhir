@@ -1,7 +1,7 @@
 const W = 1440;
 const H = 360;
 
-/** Floating orbs: [cx, cy, r, kind]; only in the outer 30 % on each side, clear of the centred caption. */
+/** Floating orbs: [cx, cy, r, kind]; all in the outer 30 % on each side, clear of the centred caption. */
 const ORBS = [
   [250, 250, 16, "warm"],
   [380, 300, 20, "glass"],
@@ -9,21 +9,20 @@ const ORBS = [
   [1225, 300, 20, "glass"],
 ] as const;
 
-/** Bright ripple lines on the teal sheen behind the grass: [x, y, w]. */
-const SHEEN_LINES = [
-  [120, 292, 260], [520, 304, 220], [860, 296, 300], [1180, 310, 180], [330, 326, 200], [980, 330, 240],
-] as const;
+/** Ripple lines across the pool: shorter near the horizon, longer in front, on a fixed spread. */
+const RIPPLE_LINES = Array.from({ length: 14 }, (_, i) => {
+  const y = H * (0.36 + i * 0.042);
+  const w = 120 + i * 70;
+  const x = (i * 191 + 60) % (W - w);
+  return [x, y, w] as const;
+});
 
 /** The blue burst sits on the water in the lower half, below the panels' bottom edges. */
 const BURST_Y = 215;
 
-const GLINTS = [
-  [180, 120, 220], [930, 80, 160], [300, 230, 260], [1120, 260, 200], [640, 300, 180], [1260, 150, 120],
-] as const;
-
 /**
  * The water floor under the wall: the #hero-ripple filter the panel reflections use (rendered once),
- * a blue burst under the centre panels, floating orbs and thin glints.
+ * a standing pool from just under the cards down to the grass, a blue burst, ripple lines and orbs.
  */
 export function HeroFloor({ className }: { className?: string }) {
   return (
@@ -62,27 +61,27 @@ export function HeroFloor({ className }: { className?: string }) {
         </radialGradient>
         <linearGradient id="hero-sheen" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#0e2a3a" stopOpacity="0" />
-          <stop offset="1" stopColor="#0e2a3a" />
+          <stop offset="1" stopColor="#0e2a3a" stopOpacity="0.85" />
         </linearGradient>
       </defs>
-      {/* Teal water in the lowest quarter so the black grass silhouette reads against it. */}
-      <rect y={H * 0.75} width={W} height={H * 0.25} fill="url(#hero-sheen)" opacity={0.6} />
-      {SHEEN_LINES.map(([x, y, w], i) => (
-        <rect key={`s${i}`} className="hero-glint" x={x} y={y} width={w} height={1} rx={0.5} fill="#7fd0ff" opacity={0.3} />
-      ))}
-      <ellipse cx={W / 2} cy={BURST_Y} rx={240} ry={60} fill="url(#hero-burst)" />
-      {[-60, -30, 0, 30, 60].map((a) => (
-        <rect key={a} x={W / 2 - 1} y={BURST_Y - 50} width={2} height={100} fill="#7fd0ff" opacity={0.35} transform={`rotate(${a} ${W / 2} ${BURST_Y})`} />
-      ))}
-      {GLINTS.map(([x, y, w], i) => (
-        <rect key={i} className="hero-glint" x={x} y={y} width={w} height={1.2} rx={0.6} fill="#cfe7ff" opacity={0.18} />
-      ))}
-      {ORBS.map(([cx, cy, r, kind], i) => (
-        <g key={i} className="hero-orb">
-          <circle cx={cx} cy={cy} r={kind === "glass" ? r : r * 2.2} fill={`url(#hero-orb-${kind})`} />
-          {kind === "glass" && <circle cx={cx} cy={cy} r={r} fill="none" stroke="#fff" strokeOpacity={0.35} strokeWidth={1} />}
-        </g>
-      ))}
+      {/* Standing water: the pool spans almost the whole floor, from under the card row to the black grass. */}
+      <g className="hero-water">
+        <rect data-hero-water="" y={H * 0.1} width={W} height={H * 0.9} fill="url(#hero-sheen)" />
+        <ellipse cx={W / 2} cy={BURST_Y} rx={240} ry={60} fill="url(#hero-burst)" />
+        {[-60, -30, 0, 30, 60].map((a) => (
+          <rect key={a} x={W / 2 - 1} y={BURST_Y - 50} width={2} height={100} fill="#7fd0ff" opacity={0.35} transform={`rotate(${a} ${W / 2} ${BURST_Y})`} />
+        ))}
+        {RIPPLE_LINES.map(([x, y, w], i) => (
+          <rect key={i} className="hero-ripple-line" x={x} y={y} width={w} height={1.2} rx={0.6} fill="#7fd0ff" opacity={0.28} />
+        ))}
+        {ORBS.map(([cx, cy, r, kind], i) => (
+          <g key={i} className="hero-orb">
+            <circle cx={cx} cy={cy} r={kind === "glass" ? r : r * 2.2} fill={`url(#hero-orb-${kind})`} />
+            {kind === "glass" && <circle cx={cx} cy={cy} r={r} fill="none" stroke="#fff" strokeOpacity={0.35} strokeWidth={1} />}
+            {kind === "glass" && <ellipse cx={cx} cy={cy + r + 6} rx={r * 1.4} ry={r * 0.35} fill="#9ab4c8" opacity={0.18} />}
+          </g>
+        ))}
+      </g>
     </svg>
   );
 }

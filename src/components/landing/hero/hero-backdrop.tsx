@@ -1,8 +1,8 @@
 const W = 1440;
 const H = 520;
 
-/** 64 stars on a fixed hash so server and client render the same sky. */
-const STARS = Array.from({ length: 64 }, (_, i) => ({
+/** 140 stars on a fixed hash so server and client render the same sky. */
+const STARS = Array.from({ length: 140 }, (_, i) => ({
   x: (i * 367 + 53) % W,
   y: (i * 211 + i * i * 13) % H,
   r: 0.6 + ((i * 7) % 5) * 0.25,
@@ -34,7 +34,7 @@ const side = (mirror: boolean) => (
   </g>
 );
 
-/** The night sky over the hero: a moon cut by the top edge, stars, a blue halo and leaf silhouettes. */
+/** The night sky over the hero: a small whole moon at the top centre, a wide blurred blue-teal nebula, dense stars and leaves. */
 export function HeroBackdrop({ className }: { className?: string }) {
   return (
     <svg
@@ -59,17 +59,26 @@ export function HeroBackdrop({ className }: { className?: string }) {
           <stop offset="0.35" stopColor="#000" stopOpacity="0" />
           <stop offset="1" stopColor="#000" stopOpacity="0.55" />
         </linearGradient>
+        <filter id="hero-nebula-blur" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="40" />
+        </filter>
       </defs>
       {STARS.map((s, i) => (
         <circle key={i} className="hero-star" cx={s.x} cy={s.y} r={s.r} fill="#fff" opacity={s.o} />
       ))}
+      {/* Blue-teal nebula around the moon: three blurred ellipses, the widest almost a third of the sky. */}
+      <g data-hero-nebula="" filter="url(#hero-nebula-blur)">
+        <ellipse cx={W / 2} cy={64} rx={460} ry={90} fill="#2f6fd6" opacity={0.35} />
+        <ellipse cx={W / 2 - 60} cy={84} rx={300} ry={70} fill="#1fb5c9" opacity={0.3} />
+        <ellipse cx={W / 2 + 40} cy={52} rx={160} ry={60} fill="#9fd8ff" opacity={0.35} />
+      </g>
       <g data-hero-moon="">
-        <circle cx={W / 2} cy={-40} r={250} fill="url(#hero-moon-halo)" />
-        <circle cx={W / 2} cy={-40} r={150} fill="url(#hero-moon-fill)" />
-        <circle cx={W / 2 - 40} cy={20} r={22} fill="#7d8a99" opacity={0.35} />
-        <circle cx={W / 2 + 50} cy={60} r={14} fill="#7d8a99" opacity={0.3} />
-        <circle cx={W / 2 + 10} cy={-10} r={30} fill="#7d8a99" opacity={0.2} />
-        <circle cx={W / 2} cy={-40} r={150} fill="url(#hero-moon-shade)" />
+        <circle cx={W / 2} cy={56} r={130} fill="url(#hero-moon-halo)" />
+        <circle cx={W / 2} cy={56} r={44} fill="url(#hero-moon-fill)" />
+        <circle cx={W / 2 - 14} cy={44} r={7} fill="#7d8a99" opacity={0.35} />
+        <circle cx={W / 2 + 16} cy={66} r={5} fill="#7d8a99" opacity={0.3} />
+        <circle cx={W / 2 + 4} cy={38} r={9} fill="#7d8a99" opacity={0.2} />
+        <circle cx={W / 2} cy={56} r={44} fill="url(#hero-moon-shade)" />
       </g>
       {side(false)}
       {side(true)}

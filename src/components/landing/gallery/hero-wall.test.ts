@@ -58,6 +58,9 @@ describe("hero wall (r28: wide media cards in a running row, download.jpeg)", ()
       expect(img).toContain('draggable="false"');
       expect(img).toContain('sizes="(min-width:1024px) 30vw, 80vw"');
       expect(cls(img)).toEqual(expect.arrayContaining(["object-cover", "object-top"]));
+      // r30: the screenshot sits inside the dark bezel under the silver frame.
+      expect(b.indexOf("data-hero-bezel"), `${i} bezel`).toBeGreaterThan(-1);
+      expect(b.indexOf("data-hero-bezel")).toBeLessThan(b.indexOf("<img"));
     });
     const out = html();
     for (const s of ["data-browser-bar", "data-browser-dot", ".fuse.dev"]) expect(out, s).not.toContain(s);
@@ -104,15 +107,25 @@ describe("hero wall (r28: wide media cards in a running row, download.jpeg)", ()
     const src = read(SRC);
     for (const s of ["data-hero-pause", "aria-pressed={paused}", "useAmbientMotion", "copy.heroPause", "copy.heroPlay", "[animation-play-state:paused]", "motion-reduce:overflow-x-auto", "snap-x", "snap-mandatory", "min-h-11", "min-w-11"])
       expect(src, s).toContain(s);
-    for (const s of ["setInterval", "setTimeout", "requestAnimationFrame", "backdrop"]) expect(src, s).not.toContain(s);
+    // r30: requestAnimationFrame is allowed only inside the motion-gated concave-row effect (see the tilt test below).
+    for (const s of ["setInterval", "setTimeout", "backdrop"]) expect(src, s).not.toContain(s);
     // The pause pill only exists where the row moves; the server snapshot renders none.
     expect(out).not.toContain("data-hero-pause");
   });
 
-  // 6A-4
-  it("the 3D wall and its pointer parallax are gone", () => {
+  // r30: concave row needs a motion-gated rAF + perspective() on the card.
+  it("the row curves concave through --hero-tilt, written by a rAF loop only where motion is allowed", () => {
     const src = read(SRC);
-    for (const s of ["wallPose", "pointerTilt", "--tilt", "perspective", "data-browser-bar"]) expect(src, s).not.toContain(s);
+    const at = (s: string) => src.indexOf(s);
+    expect(src).toMatch(/import\s*\{[^}]*concaveTilt[^}]*\}\s*from\s*["']\.\/gallery-logic["']/);
+    for (const s of ["concaveTilt(", '"--hero-tilt"', "[data-hero-card]", "requestAnimationFrame", "cancelAnimationFrame", "perspective(", "rotateY(calc(var(--hero-tilt,0)*-1deg))"])
+      expect(src, s).toContain(s);
+    expect(at("if (!motion) return"), "the loop is gated before it starts").toBeGreaterThan(-1);
+    expect(at("if (!motion) return")).toBeLessThan(at("requestAnimationFrame"));
+    expect(src).toContain("}, [motion]);");
+    for (const s of ["wallPose", "pointerTilt", "pointermove", '"--tilt"', "setInterval", "setTimeout", "backdrop"]) expect(src, s).not.toContain(s);
+    // The tilt is written on the client only; the server snapshot carries no inline style.
+    expect(html()).not.toContain("--hero-tilt:");
     const logic = read("src/components/landing/gallery/gallery-logic.ts");
     for (const s of ["export function wallPose", "export function pointerTilt"]) expect(logic, s).not.toContain(s);
   });
@@ -144,6 +157,26 @@ describe("hero wall (r28: wide media cards in a running row, download.jpeg)", ()
     const src = read(SRC);
     expect(src).toContain("open(c.id, e.currentTarget)");
     expect(src).toContain("fmt(copy.openPanel");
+  });
+
+  // r30: thin bright silver frame over a dark bezel; the reflection strip is taller (16/7).
+  it("cards wear a thin bright silver frame over a dark bezel, reflections are longer", () => {
+    real().forEach((s, i) => {
+      const b = buttonOf(s);
+      const card = b.match(/<span[^>]*data-hero-card[^>]*>/)?.[0];
+      expect(card, `${i} card`).toBeTruthy();
+      for (const c of ["border", "border-[#d6dee8]", "bg-[#05070c]", "aspect-[16/10]", "w-[clamp(17rem,26vw,30rem)]", "overflow-hidden", "rounded-[10px]"])
+        expect(cls(card!), `${i} ${c}`).toContain(c);
+      const bezel = b.match(/<span[^>]*data-hero-bezel[^>]*>/)?.[0];
+      expect(bezel, `${i} bezel`).toBeTruthy();
+      for (const c of ["inset-[3px]", "overflow-hidden"]) expect(cls(bezel!), `${i} bezel ${c}`).toContain(c);
+      expect(b.indexOf("data-hero-bezel")).toBeLessThan(b.indexOf("<img"));
+      const rt = openTag(reflectionOf(s));
+      expect(rt, `${i} reflection`).toContain("aspect-[16/7]");
+      for (const c of ["url(#hero-ripple)", "mask-image", 'aria-hidden="true"']) expect(rt, c).toContain(c);
+      expect(reflectionOf(s)).toContain("-scale-y-100");
+    });
+    expect(read(SRC)).not.toContain("border-[rgb(255_255_255/0.16)]");
   });
 
   // 6A-6
@@ -178,15 +211,17 @@ describe("hero wall (r28: wide media cards in a running row, download.jpeg)", ()
     expect(() => renderToStaticMarkup(createElement(HeroWall))).toThrow();
   });
 
-  // Owner decision 2026-11-27: the hero is HeroSection (which renders HeroWall) with one button, no shelf link.
-  it("page.tsx renders the gallery hero and no longer the tape", () => {
+  // r30: hero has no CTA (owner 2026-11-28); the closing CTA keeps primaryCta.
+  it("page.tsx renders the gallery hero without a CTA; the closing CTA keeps primaryCta", () => {
     const pageSrc = read("src/app/[lang]/page.tsx");
     expect(pageSrc).not.toContain("HeroTape");
-    for (const s of ["<GalleryProvider", "<HeroSection", "headline={l.gallery.headline}", "sub={l.gallery.sub}", "ctaHref={cta.href}", "ctaLabel={l[cta.label]}"])
-      expect(pageSrc).toContain(s);
-    expect(pageSrc).not.toContain('href="#rak"');
-    expect(pageSrc.indexOf("<HeroSection")).toBeGreaterThan(pageSrc.indexOf("<GalleryProvider"));
-    expect(pageSrc.indexOf("<HeroSection")).toBeLessThan(pageSrc.indexOf("</GalleryProvider>"));
+    for (const s of ["<GalleryProvider", "<HeroSection", "headline={l.gallery.headline}", "sub={l.gallery.sub}"]) expect(pageSrc, s).toContain(s);
+    for (const s of ["ctaHref", "ctaLabel", 'href="#rak"']) expect(pageSrc, s).not.toContain(s);
+    const heroAt = pageSrc.indexOf("<HeroSection");
+    expect(pageSrc.slice(heroAt, pageSrc.indexOf("/>", heroAt))).not.toContain("cta");
     expect(pageSrc.match(/href=\{cta\.href\}/g) ?? []).toHaveLength(1);
+    expect(pageSrc.indexOf("href={cta.href}")).toBeGreaterThan(pageSrc.indexOf("</GalleryProvider>"));
+    expect(heroAt).toBeGreaterThan(pageSrc.indexOf("<GalleryProvider"));
+    expect(heroAt).toBeLessThan(pageSrc.indexOf("</GalleryProvider>"));
   });
 });
