@@ -66,8 +66,8 @@ export default async function HomePage({ params }: HomePageProps) {
       <div className="landing">
         <LandingMotion>
           <GalleryProvider lang={lang} appName={dict.app.name} labels={dict.categories} copy={l.gallery}>
-            {/* Hero after herosection.jpeg: headline first (LCP), one button, then the concave wall of the eight categories. */}
-            <HeroSection headline={l.gallery.headline} sub={l.gallery.sub} ctaHref={cta.href} ctaLabel={l[cta.label]} />
+            {/* Hero after herosection.jpeg: headline first (LCP), then the concave card row of the eight categories. */}
+            <HeroSection headline={l.gallery.headline} sub={l.gallery.sub} />
 
             <StandardsStrip label={l.stripLabel} items={l.stripItems} facts={factList} />
 
