@@ -117,11 +117,11 @@ export function HeroWall() {
               </span>
             </Card>
           </button>
-          {/* Water reflection: the card mirrored in the pool, rippled by #hero-ripple (HeroFloor) and faded out. */}
+          {/* Water reflection: a thin, frameless shadow of the card in the pool, rippled by #hero-ripple and fading fast. */}
           <span
             aria-hidden="true"
             data-panel-reflection=""
-            className={`mt-1.5 block aspect-[16/7] ${CARD_W} overflow-hidden rounded-[10px] opacity-35 [filter:url(#hero-ripple)] [mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.85),transparent_90%)]`}
+            className={`mt-1.5 block aspect-[16/4] sm:aspect-[16/5] ${CARD_W} overflow-hidden rounded-[10px] opacity-25 [filter:url(#hero-ripple)] [mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.55),transparent_78%)] [&_[data-hero-card]]:border-transparent [&_[data-hero-card]]:shadow-none`}
           >
             <Card image={image} hot={false} className="-scale-y-100" />
           </span>

@@ -20,17 +20,12 @@ const SPRAY: readonly (readonly [number, number, number, number])[] = [
 const leaves = (key: string) =>
   SPRAY.map(([x, y, a, s], i) => <path key={`${key}${i}`} d={LEAF} transform={`translate(${x} ${y}) rotate(${a}) scale(${s})`} />);
 
-/** One side's foliage: a corner spray plus a larger spray hanging beside the moon, seen against its halo. */
+/** One side's foliage: a corner spray only, so the moon and the nebula stay clear. */
 const side = (mirror: boolean) => (
-  <g data-hero-leaves={mirror ? "right" : "left"} transform={mirror ? `translate(${W} 0) scale(-1 1)` : undefined} fill="#000">
+  <g data-hero-leaves={mirror ? "right" : "left"} transform={mirror ? `translate(${W} 0) scale(-1 1)` : undefined} fill="#050b12" opacity={0.9}>
     <path d="M0 0 Q120 40 200 0 L200 0 L0 0 Z" />
     {leaves("c")}
     <path d="M0 0 Q60 60 150 70 M20 0 Q90 30 190 40" stroke="#000" strokeWidth={3} fill="none" />
-    <g transform="translate(380 -20) scale(1.2)">
-      <path d="M0 0 Q70 50 170 60 M40 0 Q100 20 200 18 M10 30 Q60 90 120 130" stroke="#000" strokeWidth={3} fill="none" />
-      {leaves("m")}
-      <g transform="translate(60 40) rotate(-12) scale(0.85)">{leaves("n")}</g>
-    </g>
   </g>
 );
 
@@ -66,11 +61,13 @@ export function HeroBackdrop({ className }: { className?: string }) {
       {STARS.map((s, i) => (
         <circle key={i} className="hero-star" cx={s.x} cy={s.y} r={s.r} fill="#fff" opacity={s.o} />
       ))}
-      {/* Blue-teal nebula around the moon: three blurred ellipses, the widest almost a third of the sky. */}
+      {/* Blue-teal nebula around the moon: three blurred ellipses, the widest almost a third of the sky, plus thin wisps. */}
       <g data-hero-nebula="" filter="url(#hero-nebula-blur)">
         <ellipse cx={W / 2} cy={64} rx={460} ry={90} fill="#2f6fd6" opacity={0.35} />
         <ellipse cx={W / 2 - 60} cy={84} rx={300} ry={70} fill="#1fb5c9" opacity={0.3} />
         <ellipse cx={W / 2 + 40} cy={52} rx={160} ry={60} fill="#9fd8ff" opacity={0.35} />
+        <ellipse data-hero-wisp="" cx={W / 2} cy={90} rx={420} ry={26} fill="#bfe6ff" opacity={0.16} />
+        <ellipse data-hero-wisp="" cx={W / 2 - 120} cy={124} rx={300} ry={18} fill="#bfe6ff" opacity={0.1} transform={`rotate(-8 ${W / 2} 90)`} />
       </g>
       <g data-hero-moon="">
         <circle cx={W / 2} cy={56} r={130} fill="url(#hero-moon-halo)" />
