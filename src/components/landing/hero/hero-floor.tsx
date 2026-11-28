@@ -3,9 +3,9 @@ const H = 360;
 
 /** Floating orbs: [cx, cy, r, kind]; all in the outer 30 % on each side, clear of the centred caption. */
 const ORBS = [
-  [250, 250, 16, "warm"],
+  [250, 250, 6, "warm"],
   [380, 300, 20, "glass"],
-  [1100, 235, 18, "blue"],
+  [1100, 235, 6, "blue"],
   [1225, 300, 20, "glass"],
 ] as const;
 
@@ -67,12 +67,9 @@ export function HeroFloor({ className }: { className?: string }) {
       {/* Standing water: the pool spans almost the whole floor, from under the card row to the black grass. */}
       <g className="hero-water">
         <rect data-hero-water="" y={H * 0.1} width={W} height={H * 0.9} fill="url(#hero-sheen)" />
-        <ellipse cx={W / 2} cy={BURST_Y} rx={240} ry={60} fill="url(#hero-burst)" />
-        {[-60, -30, 0, 30, 60].map((a) => (
-          <rect key={a} x={W / 2 - 1} y={BURST_Y - 50} width={2} height={100} fill="#7fd0ff" opacity={0.35} transform={`rotate(${a} ${W / 2} ${BURST_Y})`} />
-        ))}
+        <ellipse data-hero-glow="" cx={W / 2} cy={BURST_Y} rx={240} ry={60} fill="url(#hero-burst)" />
         {RIPPLE_LINES.map(([x, y, w], i) => (
-          <rect key={i} className="hero-ripple-line" x={x} y={y} width={w} height={1.2} rx={0.6} fill="#7fd0ff" opacity={0.28} />
+          <rect key={i} className="hero-ripple-line" x={x} y={y} width={w} height={1} rx={0.5} fill="#7fd0ff" opacity={0.12} />
         ))}
         {ORBS.map(([cx, cy, r, kind], i) => (
           <g key={i} className="hero-orb">

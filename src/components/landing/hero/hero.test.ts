@@ -165,7 +165,25 @@ describe("hero composition (r22 round 2)", () => {
     expect(renderToStaticMarkup(createElement(HeroFloor))).toBe(html);
   });
 
-  // r30: a small whole moon at the top centre, a wide layered blue-teal nebula and a denser star field.
+  // r30.2: the water stays calm: one soft glow instead of a starburst, dim short ripples and small orbs.
+  it("the water is calm: one soft glow, dim ripples and small warm and blue orbs", () => {
+    const html = renderToStaticMarkup(createElement(HeroFloor));
+    const src = read(`${DIR}/hero-floor.tsx`);
+    expect(src).toContain("data-hero-glow");
+    for (const s of ["rotate(", "[-60, -30, 0, 30, 60]", "BURST_Y - 50"]) expect(src, s).not.toContain(s);
+    expect(html).toContain("data-hero-glow");
+    const lines = [...html.matchAll(/<rect[^>]*class="hero-ripple-line"[^>]*>/g)].map((m) => m[0]);
+    expect(lines.length).toBeGreaterThanOrEqual(12);
+    expect(lines.length).toBeLessThanOrEqual(14);
+    for (const t of lines) expect(t).toContain('opacity="0.12"');
+    for (const kind of ["warm", "blue"]) {
+      const orb = html.match(new RegExp(`<circle cx="[\\d.]+" cy="[\\d.]+" r="([\\d.]+)" fill="url\\(#hero-orb-${kind}\\)"`));
+      expect(orb, `${kind} orb`).toBeTruthy();
+      expect(Number(orb![1]), `${kind} radius`).toBeLessThanOrEqual(14);
+    }
+  });
+
+
   it("the sky has a small full moon at the top centre, a wide blurred blue-teal nebula and dense stars", () => {
     const html = renderToStaticMarkup(createElement(HeroBackdrop));
     const W = Number(html.match(/viewBox="0 0 (\d+) /)![1]);
@@ -189,6 +207,29 @@ describe("hero composition (r22 round 2)", () => {
     expect(html.match(/data-hero-leaves/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
     for (const s of ["<image", "<text"]) expect(html, s).not.toContain(s);
     expect(renderToStaticMarkup(createElement(HeroBackdrop))).toBe(html);
+  });
+
+  // r30.2: foliage keeps to the two corners; nothing hangs in front of the moon and nebula.
+  it("leaves stay in the two corners, darker than the sky and slightly transparent", () => {
+    const html = renderToStaticMarkup(createElement(HeroBackdrop));
+    expect(html).not.toContain("translate(380 -20)");
+    const groups = [...html.matchAll(/<g[^>]*data-hero-leaves[^>]*>/g)].map((m) => m[0]);
+    expect(groups).toHaveLength(2);
+    for (const g of groups) {
+      expect(g).toContain('fill="#050b12"');
+      expect(g).toContain('opacity="0.9"');
+    }
+  });
+
+  // r30.2: two thin wisps, one tilted, finish the nebula without turning it into fog.
+  it("the nebula carries at least two thin wisps", () => {
+    const html = renderToStaticMarkup(createElement(HeroBackdrop));
+    const from = html.indexOf("data-hero-nebula");
+    const nebula = html.slice(from, html.indexOf("</g>", from));
+    const wisps = [...nebula.matchAll(/<ellipse[^>]*data-hero-wisp[^>]*>/g)].map((m) => m[0]);
+    expect(wisps.length).toBeGreaterThanOrEqual(2);
+    expect(wisps.some((t) => t.includes('transform="rotate('))).toBe(true);
+    for (const t of wisps) expect(Number(t.match(/opacity="([\d.]+)"/)?.[1]), t).toBeLessThanOrEqual(0.18);
   });
 
   it("the hero shows the hint and the gallery label", () => {
