@@ -64,6 +64,13 @@ export function tabKey(key: string, current: number, count: number): number | nu
 
 // r28: wallPose/pointerTilt (concave 3D hero wall + parallax) were removed; the hero is a running row of wide cards.
 
+/** Concave row (download.jpeg): rotateY degrees for a card dx px from the row centre; 0 at the centre, sides turn inward. */
+export const CONCAVE_MAX = 16;
+export function concaveTilt(dx: number, halfWidth: number): number {
+  if (!(halfWidth > 0) || !Number.isFinite(dx)) return 0;
+  return CONCAVE_MAX * Math.max(-1, Math.min(1, dx / halfWidth));
+}
+
 export const SHELF_ORDER: readonly ShelfId[] = ["sell", "learn", "business", "tech"];
 
 /** Categories grouped by shelf in SHELF_ORDER; empty shelves are dropped, input order kept. */
