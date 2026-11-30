@@ -1,8 +1,8 @@
 /**
  * "Lorong Bukti": a five-station room. The camera walks the corridor on
  * scroll, stops at each station, and turns left/right to face that stage's
- * 3D exhibits (see exhibits/). The last station's left side is a Manual Book
- * on a lectern whose pages can be dragged.
+ * 3D exhibits (see exhibits/). The last station holds six lecterns, one book per
+ * hand-over deliverable; the visitor steps up to one and drags its pages.
  *
  * Coordinates: x right, y up, z toward the viewer (camera walks -z).
  */
@@ -66,6 +66,10 @@ export interface Lorong {
   cancel(): void;
   /** Click in normalised device coords; true when the room handled it (book, exhibit, close-up). */
   click(nx: number, ny: number): boolean;
+  /** Step up to lectern `index` (BOOKS order), or null to step back. The book left behind closes. */
+  read(index: number | null): void;
+  onRead(cb: (index: number | null) => void): void;
+  /** These act on the book being read; with none, they do nothing. */
   openBook(): void;
   closeBook(): void;
   flipBook(dir: -1 | 1): number;
@@ -215,27 +219,34 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   const fill = new THREE.PointLight(0xdbe8f5, 0, 20, 1.6);
   scene.add(fill);
 
-  // ── Manual Book on the lectern ───────────────────────────────────────────
-  const book = createBook(BOOKS[0]);
-  // Stand it up like a lectern book: the page faces the walkway, leaning back 17°.
+  // ── Hand-over books, one per lectern ─────────────────────────────────────
+  const lecterns = buildLecterns(scene, copy.scene.deliverables);
+  // Stand each up like a lectern book: the page faces the walkway, leaning back 17°.
   const lean = 0.3;
-  const normal = new THREE.Vector3(Math.cos(lean), Math.sin(lean), 0);
-  // Viewed from the corridor (looking -x), "right" on the page is world -z.
-  const right = new THREE.Vector3(0, 0, -1);
-  const up = new THREE.Vector3().crossVectors(normal, right);
-  book.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, normal));
-  book.group.scale.setScalar(1.15);
-  buildLecterns(scene, copy.scene.deliverables);
-  book.group.position
-    .set(LECTERNS[0].x, LECTERNS[0].y, LECTERNS[0].z)
-    .addScaledVector(normal, 0.2)
-    .addScaledVector(up, 0.72);
-  scene.add(book.group);
+  const books = BOOKS.map((def, i) => {
+    const spot = LECTERNS[i];
+    const book = createBook(def);
+    const normal = new THREE.Vector3(-spot.side * Math.cos(lean), Math.sin(lean), 0);
+    // Seen from the walkway, "right" on the page is world -z on the left wall and +z on the right.
+    const right = new THREE.Vector3(0, 0, spot.side);
+    const up = new THREE.Vector3().crossVectors(normal, right);
+    book.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, normal));
+    book.group.scale.setScalar(1.15);
+    book.group.position.set(spot.x, spot.y, spot.z).addScaledVector(normal, 0.2).addScaledVector(up, 0.72);
+    scene.add(book.group);
+    return { book, normal, right, up, side: spot.side, lectern: lecterns[i] };
+  });
 
   // Read straight on: the standing page is what the visitor is here to read.
   const bookPivot = new THREE.Vector3();
+  /** The book the visitor has stepped up to, if any. */
+  let reading: number | null = null;
+  let lastRead = 0;
+  let readK = 0;
   let bookListener: ((spread: number) => void) | null = null;
-  const notifyBook = () => bookListener?.(book.spread());
+  let readListener: ((index: number | null) => void) | null = null;
+  const active = () => (reading === null ? null : books[reading].book);
+  const notifyBook = () => bookListener?.(active()?.spread() ?? 0);
 
   // ── Dust ─────────────────────────────────────────────────────────────────
   const dustCount = 260;
@@ -370,8 +381,6 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     while (t - from < -Math.PI) t += Math.PI * 2;
     return t;
   };
-  /** 1 when the visitor faces the lectern at station 5, 0 elsewhere. */
-  const bookFacing = () => (station() === 4 ? -Math.sin(yaw) : 0);
 
   /** How far back each close-up stands: wide exhibits need more room than a shelf of books. */
   const INSPECT_DIST = [5.6, 6.8, 5.8, 6.6, 5.6];
@@ -503,13 +512,15 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     eye.y += bob;
     target.y += bob * 0.4;
 
-    // At the lectern the visitor steps in to read: the more the head turns to it, the closer the camera.
-    const readBook = s === 4 ? smoothstep(0.55, 0.95, bookFacing()) : 0;
-    if (readBook > 0.001) {
-      bookPivot.copy(book.group.position).addScaledVector(right, book.spread() === 0 ? 0.63 : 0);
-      bookEye.copy(bookPivot).addScaledVector(normal, 2.45).addScaledVector(up, 0.05);
-      eye.lerp(bookEye, readBook);
-      target.lerp(bookPivot, readBook);
+    // At a lectern the visitor steps in to read, and steps back out when done.
+    if (reading !== null) lastRead = reading;
+    readK += ((reading !== null ? 1 : 0) - readK) * (still ? 1 : ease(0.1));
+    if (readK > 0.001) {
+      const r = books[lastRead];
+      bookPivot.copy(r.book.group.position).addScaledVector(r.right, r.book.spread() === 0 ? 0.63 : 0);
+      bookEye.copy(bookPivot).addScaledVector(r.normal, 2.45).addScaledVector(r.up, 0.05);
+      eye.lerp(bookEye, readK);
+      target.lerp(bookPivot, readK);
     }
 
     camera.position.copy(eye);
@@ -588,7 +599,8 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       playerCb(playerState());
     }
 
-    book.update(ease(0.12));
+    // A book at rest costs nothing here: its leaves only reshape when their angle moves.
+    for (const b of books) b.book.update(ease(0.12));
     dust.rotation.y = Math.sin(now * 0.05) * 0.01;
     renderer.render(scene, camera);
     // CPU cost of this frame (render submit included), smoothed.
@@ -601,28 +613,61 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
         scene,
         renderer,
         camera,
-        book,
+        books,
         THREE,
         state: () => ({ inspecting: Boolean(inspecting), last: Boolean(lastInspect), inspectK, spin, rush, yaw, yawTarget, pitch }),
       },
     });
 
-  const atBook = () => bookFacing() > 0.75;
   const castBook = (nx: number, ny: number) => {
+    const book = active();
+    if (!book) return null;
     ndc.set(nx, ny);
     raycaster.setFromCamera(ndc, camera);
     return book.hit(raycaster);
+  };
+  /** Which lectern (or the book on it) is under the cursor at station 5, or -1. */
+  const pickLectern = (nx: number, ny: number) => {
+    if (station() !== 4) return -1;
+    ndc.set(nx, ny);
+    raycaster.setFromCamera(ndc, camera);
+    const [first] = raycaster.intersectObjects(
+      books.flatMap((b) => [b.lectern, b.book.group]),
+      true,
+    );
+    if (!first) return -1;
+    return books.findIndex((b) => within(first.object, b.lectern) || within(first.object, b.book.group));
+  };
+  /** Step up to a lectern (it turns the head that way) or back off it; the book left behind closes. */
+  const read = (next: number | null) => {
+    if (next === reading) return;
+    if (reading !== null) books[reading].book.close();
+    reading = next;
+    if (next !== null) {
+      endInspect();
+      look = books[next].side;
+      yawTarget = steer(yaw, look * (Math.PI / 2));
+    }
+    readListener?.(reading);
+    notifyBook();
   };
 
   return {
     setProgress(p) {
       progress = clamp01(p);
       if (inspecting && stationAt(progress) !== inspecting.station) endInspect();
+      if (reading !== null && stationAt(progress) !== 4) read(null);
     },
     setLook(next) {
+      if (reading !== null && next !== books[reading].side) read(null);
       look = next;
       yawTarget = steer(yaw, next * (Math.PI / 2));
       endInspect();
+    },
+    read,
+    onRead(cb) {
+      readListener = cb;
+      cb(reading);
     },
     onFacing(cb) {
       facingCb = cb;
@@ -634,8 +679,8 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     press(nx, ny) {
       dragFrom = 0;
       dragFromY = 0;
-      const hit = atBook() ? castBook(nx, ny) : null;
-      if (hit && book.grab(hit)) {
+      const hit = castBook(nx, ny);
+      if (hit && active()?.grab(hit)) {
         mode = "book";
         grabbedSide = hit;
         return "book";
@@ -651,11 +696,11 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       dragFromY = dy;
       if (mode === "book") {
         // Pull the right page leftward to turn forward, the left page rightward to go back.
-        book.pull(grabbedSide === "right" ? -dx * 2.4 : dx * 2.4);
+        active()?.pull(grabbedSide === "right" ? -dx * 2.4 : dx * 2.4);
       } else if (mode === "room" && inspecting) {
         // The close-up turns like a turntable: a full 360° is a little over one canvas width.
         spin += step * 4.5;
-      } else if (mode === "room" && station() >= 0) {
+      } else if (mode === "room" && station() >= 0 && reading === null) {
         // Turn the whole head: a full 360° is a little over one canvas width.
         yaw = yawTarget -= step * 5;
         // And tilt it: pulling down looks up at the ceiling, pushing up looks at the floor.
@@ -664,9 +709,9 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     },
     release() {
       if (mode === "book") {
-        book.release();
+        active()?.release();
         notifyBook();
-      } else if (mode === "room" && station() >= 0) {
+      } else if (mode === "room" && station() >= 0 && reading === null) {
         // The head stays exactly where the visitor let go: no snap to the nearest exhibit,
         // so they can stop halfway round and look at the room however they like.
         yaw = wrapAngle(yaw);
@@ -677,16 +722,22 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       return look;
     },
     cancel() {
-      if (mode === "book") book.release();
+      if (mode === "book") active()?.release();
       mode = null;
     },
     click(nx, ny) {
-      if (atBook()) {
+      const book = active();
+      if (book) {
         const side = castBook(nx, ny);
         if (!side) return false;
         if (book.spread() === 0) book.open();
         else book.flip(side === "left" ? -1 : 1);
         notifyBook();
+        return true;
+      }
+      const lectern = pickLectern(nx, ny);
+      if (lectern >= 0) {
+        read(lectern);
         return true;
       }
       const hit = pick(nx, ny);
@@ -701,15 +752,15 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       return false;
     },
     openBook() {
-      book.open();
+      active()?.open();
       notifyBook();
     },
     closeBook() {
-      book.close();
+      active()?.close();
       notifyBook();
     },
     flipBook(dir) {
-      const spread = book.flip(dir);
+      const spread = active()?.flip(dir) ?? 0;
       notifyBook();
       return spread;
     },
