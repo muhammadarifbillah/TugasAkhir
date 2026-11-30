@@ -8,6 +8,12 @@ export type Action =
   | { type: "leaveBook" }
   | { type: "closeInspect" };
 
+function stepOf(key: string): Action | null {
+  if (key === "ArrowDown" || key === "PageDown" || key === "w" || key === "W") return { type: "step", dir: 1 };
+  if (key === "ArrowUp" || key === "PageUp" || key === "s" || key === "S") return { type: "step", dir: -1 };
+  return null;
+}
+
 /**
  * Keyboard map. A close-up owns Esc (and keeps ↑/↓ for walking); a book being read owns
  * ←/→, and Esc closes it, then steps back from its lectern; otherwise ←/→ turn the head one notch.
@@ -18,12 +24,10 @@ export function keyAction(
 ): Action | null {
   if (state.inspecting) {
     if (key === "Escape") return { type: "closeInspect" };
-    if (key === "ArrowDown" || key === "PageDown") return { type: "step", dir: 1 };
-    if (key === "ArrowUp" || key === "PageUp") return { type: "step", dir: -1 };
-    return null;
+    return stepOf(key);
   }
-  if (key === "ArrowDown" || key === "PageDown") return { type: "step", dir: 1 };
-  if (key === "ArrowUp" || key === "PageUp") return { type: "step", dir: -1 };
+  const step = stepOf(key);
+  if (step) return step;
   if (state.bookOpen || state.reading) {
     if (key === "ArrowRight") return { type: "page", dir: 1 };
     if (key === "ArrowLeft") return { type: "page", dir: -1 };

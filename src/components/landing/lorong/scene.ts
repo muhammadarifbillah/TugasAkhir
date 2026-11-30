@@ -1,8 +1,9 @@
 /**
  * "Lorong Bukti": a five-station room. The camera walks the corridor on
- * scroll, stops at each station, and turns left/right to face that stage's
- * 3D exhibits (see exhibits/). The last station holds six lecterns, one book per
- * hand-over deliverable; the visitor steps up to one and drags its pages.
+ * scroll or while Maju is held; banners mark each stage. It turns left/right to
+ * face that stage's 3D exhibits (see exhibits/). The last station holds six
+ * lecterns, one book per hand-over deliverable; the visitor steps up to one and
+ * drags its pages.
  *
  * Coordinates: x right, y up, z toward the viewer (camera walks -z).
  */
@@ -22,9 +23,9 @@ import {
   ROOM_H,
   STATION_Z,
   buildBackdrop,
+  buildBanner,
   buildDressing,
   buildLecterns,
-  buildReturnPlate,
   buildRoom,
 } from "./room";
 
@@ -119,25 +120,19 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 140);
   const target = new THREE.Vector3();
 
-  const { gates } = buildRoom(scene);
+  buildRoom(scene);
 
   // Fill the gaps between stations: framed gate prints, benches, plants, beams.
   buildDressing(
     scene,
     copy.beats.map((beat, i) => ({ tint: TEMPER[i], nist: beat.nist, iso: beat.iso })),
   );
-  // The gate behind each station carries the page the visitor came from.
-  for (let i = 0; i < copy.beats.length; i += 1) {
-    const prev = copy.beats[i - 1];
-    buildReturnPlate(
-      scene,
-      i,
-      prev ? prev.kicker : "00 / 05",
-      prev ? prev.title : copy.ui.entranceLabel,
-      copy.ui.backHint,
-      TEMPER[Math.max(0, i - 1)],
-    );
-  }
+  // One overhead banner per stage: the stage ahead on the front, the one behind on the back.
+  const beats = copy.beats;
+  const banners = beats.map((beat, i) => {
+    const prev = beats[i - 1];
+    return buildBanner(scene, i, { kicker: beats[i].kicker, title: beats[i].title }, prev ? { kicker: prev.kicker, title: prev.title } : { kicker: "00 / 05", title: copy.ui.entranceLabel }, TEMPER[i]);
+  });
 
   // ── Exhibits ─────────────────────────────────────────────────────────────
   interface Placed {
@@ -546,16 +541,14 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       if (lastInspect) turntableFor(lastInspect.exhibit).rotation.y = spin;
     }
 
-    // Gates: lit once passed, brighter as you approach.
-    gates.forEach((gate, i) => {
+    // Banners: hem lit once passed, brighter as you approach; a slight sway as you walk under.
+    banners.forEach((banner, i) => {
       const ahead = camZ - (STATION_Z[i] + GATE_OFFSET);
       const logged = 1 - smoothstep(-1, 3, ahead);
       const near = 1 - smoothstep(2, 14, Math.abs(ahead));
       const lit = Math.max(logged, near * 0.7);
-      gate.strips.forEach((material) => {
-        material.opacity = 0.2 + 0.8 * lit;
-      });
-      gate.pool.opacity = 0.06 + 0.22 * lit;
+      banner.edge.opacity = 0.2 + 0.8 * lit;
+      banner.group.rotation.x = still ? 0 : Math.sin(now * 0.8 + i) * 0.03 * near;
     });
 
     // Lights travel with the visitor: they glide between stations instead of jumping at the halfway mark.

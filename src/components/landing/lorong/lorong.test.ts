@@ -16,13 +16,15 @@ import {
   SCORE_AFTER,
   SCORE_BEFORE,
   STATION_STOPS,
+  TAP_STEP,
   VIDEO_SIDE,
+  WALK_RAMP,
+  WALK_SPEED,
+  type Walker,
   formatTime,
   hasPlayer,
-  nearestStop,
-  nextStop,
   scoreOf,
-  stationAt,
+  walk,
 } from "./facts";
 import { TEMPER, TEMPER_C } from "./palette";
 
@@ -119,22 +121,95 @@ describe("Lorong Bukti: stations", () => {
     });
   });
 
-  it("snaps a flick to the nearest station", () => {
-    expect(nearestStop(0.29)).toBe(0.2);
-    expect(nearestStop(0.31)).toBe(0.4);
-    expect(nearestStop(1.2)).toBe(1);
-    expect(stationAt(0.04)).toBe(-1);
-    expect(stationAt(0.62)).toBe(2);
-    expect(stationAt(1)).toBe(4);
+  // r31: free walking, no stage snap (owner 2026-11-30)
+  const run = (s: Walker, dir: -1 | 0 | 1, seconds: number, dt = 1 / 60) => {
+    for (let t = 0; t < seconds - 1e-9; t += dt) s = walk(s, dir, dt);
+    return s;
+  };
+
+  it("walks one stage in about three seconds of holding, with no snap", () => {
+    const s = run({ p: 0.2, v: 0 }, 1, 3 + WALK_RAMP / 2);
+    expect(s.p).toBeGreaterThan(0.39);
+    expect(s.p).toBeLessThan(0.41);
   });
 
-  it("moves exactly one station per Maju, even on repeat clicks mid-flight", () => {
-    // Counting from the pending target, two quick clicks from 0.2 land on 0.6, not 0.4 twice.
-    const first = nextStop(0.2, 1);
-    expect(first).toBe(0.4);
-    expect(nextStop(first, 1)).toBe(0.6);
-    expect(nextStop(1, 1)).toBe(1);
-    expect(nextStop(0, -1)).toBe(0);
+  it("ramps up and down within WALK_RAMP and stops where released", () => {
+    expect(run({ p: 0.2, v: 0 }, 1, WALK_RAMP + 0.01).v).toBeCloseTo(WALK_SPEED, 5);
+    const moving = run({ p: 0.2, v: 0 }, 1, 2);
+    const stopped = run(moving, 0, WALK_RAMP + 0.01);
+    expect(stopped.v).toBe(0);
+    expect(stopped.p - moving.p).toBeLessThan(WALK_SPEED * WALK_RAMP);
+    expect(run(stopped, 0, 2).p).toBe(stopped.p); // stays put: nothing pulls it to 0.4 or 0.2
+  });
+
+  it("clamps at both ends of the corridor", () => {
+    expect(run({ p: 0.99, v: WALK_SPEED }, 1, 2)).toEqual({ p: 1, v: 0 });
+    expect(run({ p: 0.01, v: -WALK_SPEED }, -1, 2)).toEqual({ p: 0, v: 0 });
+  });
+
+  it("ignores a frame with no time", () => {
+    const s = { p: 0.5, v: 0.03 };
+    for (const dt of [0, -1, Number.NaN]) expect(walk(s, 1, dt)).toEqual(s);
+  });
+
+  it("a tap moves a little, never a whole stage", () => {
+    expect(TAP_STEP).toBeGreaterThan(0);
+    expect(TAP_STEP).toBeLessThan(0.2 / 4);
+  });
+});
+
+describe("Lorong Bukti: free walking", () => {
+  const suite = () => source("src/components/landing/lorong/lorong-suite.tsx");
+
+  it("never pulls the visitor back to a stage", () => {
+    const s = suite();
+    for (const gone of ["nearestStop(", "snapTimer", "nextStop(", "pendingRef"]) expect(s, gone).not.toContain(gone);
+  });
+
+  it("walks while a button or key is held, and stops on every way out", () => {
+    const s = suite();
+    for (const needed of ["walk(", "requestAnimationFrame", "onPointerDown", "onPointerUp", "onPointerLeave", "onPointerCancel", '"keyup"', '"blur"', "event.repeat", "TAP_STEP"])
+      expect(s, needed).toContain(needed);
+  });
+
+  it("keeps the corridor walkable under reduced motion", () => {
+    const s = suite();
+    expect(s).not.toMatch(/height:\s*still\s*\?/);
+    expect(s).toContain('"600svh"');
+  });
+
+  it("no longer walks from a click in the middle of the canvas", () => {
+    expect(suite()).not.toMatch(/type Zone = [^;]*"forward"/);
+  });
+
+  it.each(LANGS)("explains hold-to-walk in the room hint (%s)", (lang) => {
+    const { ui } = COPY[lang];
+    expect(ui.holdHint.length).toBeGreaterThan(0);
+    expect(ui.roomHint).not.toMatch(/klik tengah|centre click/i);
+  });
+});
+
+describe("Lorong Bukti: banners instead of gates", () => {
+  const room = () => source("src/components/landing/lorong/room.ts");
+  const scene = () => source("src/components/landing/lorong/scene.ts");
+
+  it("hangs a banner over the walkway, above head height and narrower than the corridor", async () => {
+    const { BANNER, HALF_W, ROOM_H } = await import("./room");
+    expect(BANNER.y - BANNER.h / 2).toBeGreaterThanOrEqual(3.6);
+    expect(BANNER.y + BANNER.h / 2).toBeLessThan(ROOM_H);
+    expect(BANNER.w).toBeLessThanOrEqual(HALF_W * 2 * 0.6);
+  });
+
+  it("builds no steel portals or return plates any more", () => {
+    expect(room()).not.toContain("lintel");
+    expect(room()).not.toContain("export function buildReturnPlate");
+    expect(scene()).not.toContain("buildReturnPlate");
+    expect(scene()).toContain("buildBanner(");
+  });
+
+  it.each(LANGS)("names the next stage on the front and the last one on the back (%s)", (lang) => {
+    expect(scene()).toMatch(/buildBanner\([^)]*beats\[i\][\s\S]*?(beats\[i - 1\]|prev)/);
+    expect(COPY[lang].beats).toHaveLength(5);
   });
 });
 
@@ -144,6 +219,11 @@ describe("Lorong Bukti: keyboard", () => {
   it("steps with up/down and page keys", () => {
     expect(keyAction("ArrowDown", closed)).toEqual({ type: "step", dir: 1 });
     expect(keyAction("PageUp", closed)).toEqual({ type: "step", dir: -1 });
+  });
+
+  it("walks with W and S as well", () => {
+    expect(keyAction("w", closed)).toEqual({ type: "step", dir: 1 });
+    expect(keyAction("S", closed)).toEqual({ type: "step", dir: -1 });
   });
 
   it("turns the head one notch at a time", () => {

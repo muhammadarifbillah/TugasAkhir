@@ -7,7 +7,7 @@ import type { InspectInfo, Lorong, PlayerState } from "./scene";
 import { COPY, langOf } from "./copy";
 import { ARTIFACTS, DETAILS, artifactOf } from "./content";
 import { type Look, keyAction } from "./controls";
-import { BOOKS, STATION_STOPS, formatTime, hasPlayer, nearestStop, nextStop, stationAt } from "./facts";
+import { BOOKS, STATION_STOPS, TAP_STEP, type Walker, formatTime, hasPlayer, stationAt, walk } from "./facts";
 
 /** Books 0-2 stand on the left wall, 3-5 on the right (room.ts LECTERNS). */
 const bookSide = (i: number): Look => (i < 3 ? -1 : 1);
@@ -20,8 +20,10 @@ const BTN_GO =
 
 /** Pixels a press may travel and still count as a click. */
 const CLICK_SLOP = 6;
+/** A Maju/Mundur press shorter than this is a tap: a small step instead of a walk. */
+const TAP_MS = 200;
 
-type Zone = "enter" | "forward" | "back" | "left" | "right" | "front" | "page" | null;
+type Zone = "enter" | "back" | "left" | "right" | "front" | "page" | null;
 
 export function LorongSuite({ lang }: { lang: string }) {
   const copy = COPY[langOf(lang)];
@@ -33,14 +35,20 @@ export function LorongSuite({ lang }: { lang: string }) {
   const sceneRef = useRef<Lorong | null>(null);
   const goToRef = useRef<(stop: number) => void>(() => {});
   const progressRef = useRef(0);
-  /** Where the last Maju/Mundur is heading; repeat clicks count from here. */
-  const pendingRef = useRef<number | null>(null);
+  /** Writes a progress straight to the scroll position (no glide). */
+  const setScrollRef = useRef<(p: number) => void>(() => {});
+  /** Direction the visitor is holding (button or key); 0 = not walking. */
+  const heldRef = useRef<-1 | 0 | 1>(0);
+  const heldKeyRef = useRef<string | null>(null);
+  const pressAtRef = useRef(0);
+  const walkerRef = useRef<Walker>({ p: 0, v: 0 });
   const pressRef = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
 
   const [station, setStation] = useState(-1);
   const [look, setLookState] = useState<Look>(0);
-  /** A Maju/Mundur walk is under way: the room glides, the HUD says where to. */
-  const [walking, setWalking] = useState<number | null>(null);
+  /** The visitor is walking: the top pill names the nearest stage. */
+  const [moving, setMoving] = useState(false);
+  const [atEnd, setAtEnd] = useState(false);
   /** The head is turned all the way round: the way back is in front of the visitor. */
   const [back, setBack] = useState(false);
   const [spread, setSpread] = useState(0);
@@ -59,8 +67,6 @@ export function LorongSuite({ lang }: { lang: string }) {
 
   const goTo = useCallback(
     (stop: number) => {
-      pendingRef.current = stop;
-      setWalking(stop);
       // Walking on always faces forward again; a scroll drift never turns the head back.
       setLook(0);
       goToRef.current(stop);
@@ -68,10 +74,39 @@ export function LorongSuite({ lang }: { lang: string }) {
     [setLook],
   );
 
-  const step = useCallback(
-    (dir: -1 | 1) => goTo(nextStop(pendingRef.current ?? progressRef.current, dir)),
+  const startWalk = useCallback(
+    (dir: -1 | 1) => {
+      setLook(0);
+      heldRef.current = dir;
+    },
+    [setLook],
+  );
+
+  const stopWalk = useCallback(() => {
+    heldRef.current = 0;
+    heldKeyRef.current = null;
+  }, []);
+
+  /** A short tap or keyboard activation: a small step, never a whole stage. */
+  const tap = useCallback(
+    (dir: -1 | 1) => goTo(Math.min(1, Math.max(0, progressRef.current + dir * TAP_STEP))),
     [goTo],
   );
+
+  /** Maju/Mundur press: hold to walk. */
+  const holdDown = (event: React.PointerEvent<HTMLButtonElement>, dir: -1 | 1) => {
+    if (event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    pressAtRef.current = performance.now();
+    startWalk(dir);
+  };
+
+  /** Release: a press shorter than TAP_MS was a tap, so take a small step. */
+  const holdUp = (dir: -1 | 1) => {
+    const quick = heldRef.current === dir && performance.now() - pressAtRef.current < TAP_MS;
+    stopWalk();
+    if (quick) tap(dir);
+  };
 
   useEffect(() => {
     const track = trackRef.current;
@@ -84,18 +119,36 @@ export function LorongSuite({ lang }: { lang: string }) {
     let cancelled = false;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    let last = -1;
     const apply = (p: number) => {
       progressRef.current = p;
-      if (pendingRef.current !== null && Math.abs(pendingRef.current - p) < 0.003) {
-        pendingRef.current = null;
-        setWalking(null);
-      }
+      // Scroll and rail move the visitor too; holding picks up from wherever they left them.
+      if (heldRef.current === 0) walkerRef.current = { ...walkerRef.current, p };
       sceneRef.current?.setProgress(p);
-      const next = stationAt(p);
-      if (next !== last) last = next;
-      setStation(next);
+      setStation(stationAt(p));
+      setAtEnd(p >= 0.999);
     };
+
+    // Hold-to-walk: one loop for buttons and keys, writing straight to the scroll position.
+    let raf = 0;
+    let prev = performance.now();
+    let wasMoving = false;
+    const frame = (now: number) => {
+      const dt = Math.min(0.1, (now - prev) / 1000);
+      prev = now;
+      const before = walkerRef.current;
+      const next = walk(before, heldRef.current, dt);
+      walkerRef.current = next;
+      if (next.p !== before.p) setScrollRef.current(next.p);
+      // Reached an end: let go, so a held button never pushes against the wall.
+      if ((next.p >= 1 && heldRef.current === 1) || (next.p <= 0 && heldRef.current === -1)) heldRef.current = 0;
+      const isMoving = next.v !== 0;
+      if (isMoving !== wasMoving) {
+        wasMoving = isMoving;
+        setMoving(isMoving);
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
 
     void import("./scene").then(async ({ createLorong }) => {
       if (cancelled) return;
@@ -131,14 +184,29 @@ export function LorongSuite({ lang }: { lang: string }) {
       if (process.env.NODE_ENV !== "production") Object.assign(window, { __lorong: created });
 
       if (reduced) {
-        // One screen, no easing: the camera jumps, exhibits hold a still frame.
+        // Native scroll, no easing: the camera follows the visitor's own scroll, exhibits hold a still frame.
         created.setStill(true);
         setStill(true);
-        goToRef.current = (stop) => {
-          pendingRef.current = null;
-          apply(stop);
+        const span = () => ({
+          top: main.scrollTop + track.getBoundingClientRect().top - main.getBoundingClientRect().top,
+          length: track.offsetHeight - main.clientHeight,
+        });
+        const onScroll = () => {
+          const { top, length } = span();
+          apply(length > 0 ? Math.min(1, Math.max(0, (main.scrollTop - top) / length)) : 0);
         };
-        kill = () => created.destroy();
+        setScrollRef.current = (p) => {
+          const { top, length } = span();
+          main.scrollTop = top + p * length;
+        };
+        // The rail jumps: no glide the visitor did not drive.
+        goToRef.current = (stop) => setScrollRef.current(stop);
+        main.addEventListener("scroll", onScroll, { passive: true });
+        onScroll();
+        kill = () => {
+          main.removeEventListener("scroll", onScroll);
+          created.destroy();
+        };
         return;
       }
 
@@ -176,32 +244,21 @@ export function LorongSuite({ lang }: { lang: string }) {
       });
 
       goToRef.current = (stop) => {
-        // A walk, not a cut: accelerate, cruise, brake. 6s per station, slow at both ends.
+        // A walk, not a cut: accelerate, cruise, brake. 6s per station; a tap's small step is shorter.
         activeLenis.scrollTo(trigger.start + stop * (trigger.end - trigger.start), {
-          duration: 6,
+          duration: Math.min(6, Math.max(0.6, (Math.abs(stop - progressRef.current) / 0.2) * 6)),
           easing: (t) => (t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2),
         });
       };
-
-      // Snap: once the wheel settles inside the room, glide to the nearest station.
-      let snapTimer: number | undefined;
-      const snap = () => {
-        window.clearTimeout(snapTimer);
-        snapTimer = window.setTimeout(() => {
-          if (!trigger.isActive || pendingRef.current !== null) return;
-          const p = trigger.progress;
-          const stop = nearestStop(p);
-          if (Math.abs(stop - p) > 0.003) goToRef.current(stop);
-        }, 260);
+      setScrollRef.current = (p) => {
+        activeLenis.scrollTo(trigger.start + p * (trigger.end - trigger.start), { immediate: true });
       };
-      activeLenis.on("scroll", snap);
 
       const intro = gsap.timeline({ delay: 0.15 });
       intro.from("[data-hero-line]", { yPercent: 60, opacity: 0, duration: 0.85, stagger: 0.08, ease: "power3.out" });
       ScrollTrigger.refresh();
 
       kill = () => {
-        window.clearTimeout(snapTimer);
         intro.kill();
         trigger.kill();
         gsap.ticker.remove(tick);
@@ -213,6 +270,9 @@ export function LorongSuite({ lang }: { lang: string }) {
 
     return () => {
       cancelled = true;
+      cancelAnimationFrame(raf);
+      heldRef.current = 0;
+      setScrollRef.current = () => {};
       sceneRef.current = null;
       kill?.();
       lenis?.destroy();
@@ -244,19 +304,32 @@ export function LorongSuite({ lang }: { lang: string }) {
       }
       if (!action) return;
       // At either end of the room, let the page scroll on natively.
-      if (action.type === "step" && ((action.dir === 1 && station === 4) || (action.dir === -1 && station < 0))) return;
+      if (action.type === "step" && ((action.dir === 1 && atEnd) || (action.dir === -1 && station < 0))) return;
       event.preventDefault();
       const scene = sceneRef.current;
-      if (action.type === "step") step(action.dir);
-      else if (action.type === "look") setLook(station >= 0 ? action.look : 0);
+      if (action.type === "step") {
+        // Auto-repeat must not restart the walk; an open book keeps the visitor where they are.
+        if (event.repeat || (atBook && spread > 0)) return;
+        heldKeyRef.current = event.key.toLowerCase();
+        startWalk(action.dir);
+      } else if (action.type === "look") setLook(station >= 0 ? action.look : 0);
       else if (action.type === "page") scene?.flipBook(action.dir);
       else if (action.type === "closeInspect") scene?.closeInspect();
       else if (action.type === "leaveBook") scene?.read(null);
       else scene?.closeBook();
     };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (heldKeyRef.current === event.key.toLowerCase()) stopWalk();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [station, look, spread, atBook, step, setLook, inspect, back]);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", stopWalk);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", stopWalk);
+    };
+  }, [station, look, spread, atBook, atEnd, startWalk, stopWalk, setLook, inspect, back]);
 
   /** What a click would do at this horizontal position. */
   const zoneAt = (fx: number): Zone => {
@@ -268,13 +341,13 @@ export function LorongSuite({ lang }: { lang: string }) {
     if (back) return "back";
     if (fx < 0.22) return "left";
     if (fx > 0.78) return "right";
-    return station < 4 ? "forward" : null;
+    return null;
   };
 
   const runZone = (z: Zone) => {
     if (z === "enter") goTo(STATION_STOPS[1]);
-    else if (z === "forward") step(1);
-    else if (z === "back") step(-1);
+    // The banner behind names the previous stage; glide there (the entrance from stage 1).
+    else if (z === "back") goTo(STATION_STOPS[station]);
     else if (z === "left") setLook(-1);
     else if (z === "right") setLook(1);
     else if (z === "front") setLook(0);
@@ -282,7 +355,6 @@ export function LorongSuite({ lang }: { lang: string }) {
 
   const zoneLabel: Record<Exclude<Zone, null>, string> = {
     enter: `${copy.hero.secondary} ↓`,
-    forward: `${ui.forward} ↓`,
     back: `◀ ${ui.back}`,
     left: `◀ ${ui.left}`,
     right: `${ui.right} ▶`,
@@ -385,7 +457,7 @@ export function LorongSuite({ lang }: { lang: string }) {
       ref={trackRef}
       aria-label={ui.brand}
       className="relative lorong-page"
-      style={{ height: still ? "calc(100svh - 3.5rem)" : "600svh" }}
+      style={{ height: "600svh" }}
     >
       <div
         className="sticky top-0 h-[calc(100svh-3.5rem)] select-none overflow-hidden bg-[#101820]"
@@ -504,19 +576,15 @@ export function LorongSuite({ lang }: { lang: string }) {
           </span>
         </div>
 
-        {/* A Maju/Mundur walk: say where the visitor is going while the room glides. */}
+        {/* While the visitor walks: name the nearest stage. */}
         <div
           aria-live="polite"
-          data-show={walking !== null}
+          data-show={moving}
           className="pointer-events-none absolute inset-x-0 top-14 z-10 flex justify-center opacity-0 transition-opacity duration-500 data-[show=true]:opacity-100"
         >
           <p className="flex items-center gap-3 rounded-full border border-[#9aa9b8]/25 bg-[#101820]/80 px-5 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#9aa9b8] backdrop-blur">
             <span aria-hidden="true" className="inline-block h-px w-8 bg-gradient-to-r from-transparent via-[#9aa9b8] to-transparent" />
-            {walking === null
-              ? ""
-              : walking < 0.01
-                ? copy.hero.kicker
-                : `${ui.forward} · ${copy.beats[Math.min(4, Math.max(0, Math.round(walking * 5) - 1))].title}`}
+            {!moving ? "" : beat ? `${beat.kicker} · ${beat.title}` : copy.hero.kicker}
             <span aria-hidden="true" className="inline-block h-px w-8 bg-gradient-to-r from-transparent via-[#9aa9b8] to-transparent" />
           </p>
         </div>
@@ -704,13 +772,33 @@ export function LorongSuite({ lang }: { lang: string }) {
               >
                 ◀ {look === 1 ? ui.front : ui.left}
               </button>
-              <button type="button" className={BTN} onClick={() => step(-1)}>
+              {/* detail 0 = keyboard Enter/Space: a tap; pointer presses go through holdDown/holdUp. */}
+              <button
+                type="button"
+                className={`${BTN} touch-none`}
+                title={ui.holdHint}
+                onPointerDown={(event) => holdDown(event, -1)}
+                onPointerUp={() => holdUp(-1)}
+                onPointerLeave={stopWalk}
+                onPointerCancel={stopWalk}
+                onClick={(event) => event.detail === 0 && tap(-1)}
+              >
                 ↑ {ui.back}
               </button>
               <span className="min-w-[4.5rem] text-center font-mono text-[11px] tracking-[0.2em] text-[#f3f5f8]">
                 {String(station + 1).padStart(2, "0")} / 05
               </span>
-              <button type="button" className={BTN_GO} disabled={station === 4} onClick={() => step(1)}>
+              <button
+                type="button"
+                className={`${BTN_GO} touch-none`}
+                title={ui.holdHint}
+                disabled={atEnd}
+                onPointerDown={(event) => holdDown(event, 1)}
+                onPointerUp={() => holdUp(1)}
+                onPointerLeave={stopWalk}
+                onPointerCancel={stopWalk}
+                onClick={(event) => event.detail === 0 && tap(1)}
+              >
                 {ui.forward} ↓
               </button>
               <button
