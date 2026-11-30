@@ -13,7 +13,7 @@ import { createBook } from "./book";
 import type { Look } from "./controls";
 import { COPY, type Lang } from "./copy";
 import { EXHIBITS, type Exhibit } from "./exhibits";
-import { BOOKS, chase, LIGHT, lateral, PLAY_RADIUS, playingStage, stationAt, VIDEO_SIDE } from "./facts";
+import { BOOKS, chase, LIGHT, lateral, PLAY_RADIUS, playingStage, stationAt, VIDEO_SIDE, warmStage } from "./facts";
 import { C, TEMPER } from "./palette";
 import {
   EXHIBIT_X,
@@ -184,6 +184,8 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     station: number;
     /** True once the film has been asked to play at its station. */
     want: boolean;
+    /** True once the film has been told to start downloading. */
+    warm: boolean;
   }
   const screens: Screen[] = [];
   VIDEO_SIDE.forEach((side, station) => {
@@ -217,7 +219,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     glow.position.set(side * 3.4, 3.4, STATION_Z[station] - 5.2);
     object.add(glow);
     scene.add(object);
-    screens.push({ object, video, texture, station, want: false });
+    screens.push({ object, video, texture, station, want: false, warm: false });
   });
 
   // Two spotlights and a fill follow the visitor from station to station.
@@ -611,6 +613,14 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       if (still) storyT = watched.rest;
       else if (playing) storyT = (storyT + dt) % watched.duration;
       watched.update(storyT);
+    }
+    // Start fetching the film while it is still far: a download on arrival freezes the camera.
+    const warm = warmStage(camZ, STATION_Z);
+    for (const screen of screens) {
+      if (screen.station !== warm || screen.warm) continue;
+      screen.warm = true;
+      screen.video.preload = "auto";
+      screen.video.load();
     }
     // The stage films: only the closest one plays; a paused film keeps its last frame on the wall.
     const play = playingStage(camZ, STATION_Z, PLAY_RADIUS);

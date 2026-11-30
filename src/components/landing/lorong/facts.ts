@@ -349,6 +349,17 @@ export function playingStage(camZ: number, stations: readonly number[], radius: 
   return best;
 }
 
+/** The stage whose film should already be loading, in metres. Well beyond PLAY_RADIUS on purpose. */
+export const WARM_RADIUS = 34;
+
+/**
+ * Which stage's film to start fetching. Starting the download on arrival costs up to a second of
+ * frozen camera, so the film is warmed while the visitor is still walking toward it.
+ */
+export function warmStage(camZ: number, stations: readonly number[]): number {
+  return playingStage(camZ, stations, WARM_RADIUS);
+}
+
 /**
  * How far the camera closes the gap to the visitor this frame, in progress units.
  * A stalled frame (a video decode, a garbage collection) must not teleport the camera: the step is

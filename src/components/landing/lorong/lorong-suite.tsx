@@ -109,6 +109,8 @@ export function LorongSuite({ lang }: { lang: string }) {
     const { along, across } = relative(dir, 0, sceneRef.current?.heading() ?? 0);
     const p = Math.min(1, Math.max(0, progressRef.current + along * TAP_STEP));
     walkerRef.current = { p, v: 0 };
+    progressRef.current = p;
+    sceneRef.current?.setProgress(p);
     setScrollRef.current(p);
     if (across) {
       const x = lateral(strafeRef.current.x + across * TAP_METRES);
@@ -150,12 +152,13 @@ export function LorongSuite({ lang }: { lang: string }) {
     let cancelled = false;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    let wasMoving = false;
     const apply = (p: number) => {
-      // A held walk owns the camera; the page scroll must not pull it back.
-      if (heldRef.current !== 0 || heldStrafeRef.current !== 0) return;
+      // A walk owns the camera: while it runs, and while it brakes, the page scroll must not pull
+      // it back to where the walk started.
+      if (wasMoving || heldRef.current !== 0 || heldStrafeRef.current !== 0) return;
       progressRef.current = p;
-      // Scroll and rail move the visitor too; holding picks up from wherever they left them.
-      if (heldRef.current === 0) walkerRef.current = { ...walkerRef.current, p };
+      walkerRef.current = { ...walkerRef.current, p };
       sceneRef.current?.setProgress(p);
       setStation(stationAt(p));
       setAtEnd(p >= 0.999);
@@ -164,7 +167,6 @@ export function LorongSuite({ lang }: { lang: string }) {
     // Hold-to-walk: one loop for buttons and keys, moving the camera; the scroll catches up at the end.
     let raf = 0;
     let prev = performance.now();
-    let wasMoving = false;
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - prev) / 1000);
       prev = now;
@@ -189,9 +191,9 @@ export function LorongSuite({ lang }: { lang: string }) {
       strafeRef.current = side;
       const isMoving = next.v !== 0 || side.vx !== 0;
       if (isMoving !== wasMoving) {
+        wasMoving = isMoving;
         // The walk is over: hand the room back to the page scroll, in one write.
         if (!isMoving) setScrollRef.current(progressRef.current);
-        wasMoving = isMoving;
         setMoving(isMoving);
       }
       raf = requestAnimationFrame(frame);

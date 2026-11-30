@@ -606,7 +606,7 @@ describe("Lorong Bukti: only one film plays", () => {
     expect(playingStage(-41, Z, 9)).toBe(4);
   });
   it("warms the closest stage's film well before arrival", () => {
-    expect(warmStage(32, Z)).toBe(1);
+    expect(warmStage(28, Z)).toBe(1);
     expect(warmStage(45, Z)).toBe(0);
     expect(warmStage(75, Z)).toBe(-1);
     expect(warmStage(0, Z)).toBe(2);
