@@ -22,14 +22,17 @@ import {
   STRAFE_RAMP,
   STRAFE_SPEED,
   type Strafer,
+  TAP_METRES,
   TAP_STEP,
   VIDEO_SIDE,
   WALK_RAMP,
   WALK_SPEED,
   type Walker,
+  atRoomEnd,
   formatTime,
   hasPlayer,
   lateral,
+  relative,
   scoreOf,
   strafe,
   walk,
@@ -252,11 +255,20 @@ describe("Lorong Bukti: keyboard", () => {
   });
 
   it("turns the head one notch at a time", () => {
-    expect(keyAction("ArrowLeft", closed)).toEqual({ type: "look", look: -1 });
-    expect(keyAction("ArrowLeft", { bookOpen: false, look: 1 })).toEqual({ type: "look", look: 0 });
-    expect(keyAction("ArrowLeft", { bookOpen: false, look: -1 })).toEqual({ type: "look", look: -1 });
+    expect(keyAction("q", closed)).toEqual({ type: "look", look: -1 });
+    expect(keyAction("q", { bookOpen: false, look: 1 })).toEqual({ type: "look", look: 0 });
+    expect(keyAction("q", { bookOpen: false, look: -1 })).toEqual({ type: "look", look: -1 });
     expect(keyAction("Escape", { bookOpen: false, look: 1 })).toEqual({ type: "look", look: 0 });
     expect(keyAction("Escape", closed)).toBeNull();
+  });
+
+  it("moves with the arrow keys and turns with Q and E", () => {
+    const closed = { bookOpen: false, look: 0 as const };
+    expect(keyAction("ArrowLeft", closed)).toEqual({ type: "strafe", dir: -1 });
+    expect(keyAction("ArrowRight", closed)).toEqual({ type: "strafe", dir: 1 });
+    expect(keyAction("q", closed)).toEqual({ type: "look", look: -1 });
+    expect(keyAction("e", closed)).toEqual({ type: "look", look: 1 });
+    expect(keyAction("E", { bookOpen: false, look: 1 })).toEqual({ type: "look", look: 1 });
   });
 
   it("gives ←/→ and Esc to an open book", () => {
@@ -501,5 +513,83 @@ describe("Lorong Bukti: readable over the canvas", () => {
     expect(copy.slice(0, 200)).toContain("max-sm:bottom-40");
     // The body paragraph is the tallest variable block; it gives way on a phone.
     expect(copy.slice(0, 900)).toContain("max-sm:hidden");
+  });
+});
+
+describe("Lorong Bukti: jalan mengikuti arah pandang", () => {
+  const H = Math.PI / 2;
+  it("walks the way the visitor faces", () => {
+    expect(relative(1, 0, 0).along).toBeCloseTo(1, 6);
+    expect(relative(1, 0, 0).across).toBeCloseTo(0, 6);
+    expect(relative(1, 0, H).along).toBeCloseTo(0, 6);
+    expect(relative(1, 0, H).across).toBeCloseTo(1, 6);
+    expect(relative(1, 0, -H).across).toBeCloseTo(-1, 6);
+    expect(relative(1, 0, Math.PI).along).toBeCloseTo(-1, 6);
+  });
+  it("turns a sideways push into the corridor", () => {
+    expect(relative(0, 1, 0).across).toBeCloseTo(1, 6);
+    // Facing the right wall, D points back down the corridor and A points deeper in.
+    expect(relative(0, 1, H).along).toBeCloseTo(-1, 6);
+    expect(relative(0, 1, -H).along).toBeCloseTo(1, 6);
+  });
+  it("keeps a diagonal at the speed of one key", () => {
+    expect(Math.hypot(...Object.values(relative(1, 1, 0)))).toBeCloseTo(1, 6);
+    for (let a = -Math.PI; a < Math.PI; a += 0.37) {
+      const r = relative(1, 0, a);
+      expect(Math.hypot(r.along, r.across)).toBeCloseTo(1, 6);
+    }
+  });
+  it("does nothing with no key held", () => {
+    expect(relative(0, 0, 1.2)).toEqual({ along: 0, across: 0 });
+  });
+  it("lets a fractional axis run at fractional speed", () => {
+    let s: Walker = { p: 0, v: 0 };
+    for (let t = 0; t < 1; t += 1 / 60) s = walk(s, 0.5, 1 / 60);
+    expect(s.v).toBeCloseTo(WALK_SPEED * 0.5, 5);
+    let x: Strafer = { x: 0, vx: 0 };
+    for (let t = 0; t < 1; t += 1 / 60) x = strafe(x, 0.5, 1 / 60);
+    expect(x.vx).toBeCloseTo(STRAFE_SPEED * 0.5, 5);
+  });
+  it("makes a tap across the walkway as long as a tap down it", () => {
+    // 0.02 progress is 2 m: the stops sit 0.2 apart and the stages 20 m apart.
+    expect(TAP_METRES).toBe(2);
+    expect(TAP_STEP * 100).toBe(TAP_METRES);
+  });
+  it("reports the heading so the walker can follow the eyes", () => {
+    const s = source("src/components/landing/lorong/scene.ts");
+    expect(s).toContain("heading(): number");
+    expect(s).toMatch(/heading\(\)\s*\{\s*return wrapAngle\(yaw\);/);
+  });
+  it("never turns the head when the visitor walks", () => {
+    const suite = source("src/components/landing/lorong/lorong-suite.tsx");
+    const start = suite.slice(suite.indexOf("const startWalk"));
+    expect(start.slice(0, 320)).not.toContain("setLook");
+    const tap = suite.slice(suite.indexOf("const tap"));
+    expect(tap.slice(0, 700)).not.toContain("goTo(");
+  });
+  it("projects every held key onto the way the visitor faces", () => {
+    const suite = source("src/components/landing/lorong/lorong-suite.tsx");
+    expect(suite).toMatch(/relative\(heldRef\.current, heldStrafeRef\.current/);
+    expect(suite).toContain("heading()");
+  });
+  it("names the moving and turning keys in both languages", () => {
+    for (const lang of ["id", "en"] as const) {
+      const { ui } = COPY[lang];
+      expect(ui.roomHint).toContain("WASD");
+      expect(ui.roomHint).toContain("Q/E");
+      expect(ui.holdHint).toContain("WASD");
+    }
+  });
+
+  it("keeps a sideways push alive at the end of the room", () => {
+    // Facing a side wall there is no corridor component: the guard must stand down.
+    expect(atRoomEnd(relative(1, 0, Math.PI / 2).along, true, false)).toBe(false);
+    expect(atRoomEnd(relative(1, 0, -Math.PI / 2).along, false, true)).toBe(false);
+    // A push that really is aimed at an end still hands the page its scroll.
+    expect(atRoomEnd(relative(1, 0, 0).along, true, false)).toBe(true);
+    expect(atRoomEnd(relative(1, 0, Math.PI).along, false, true)).toBe(true);
+    // And a push away from an end never does.
+    expect(atRoomEnd(relative(1, 0, Math.PI).along, true, false)).toBe(false);
+    expect(atRoomEnd(relative(1, 0, 0).along, false, true)).toBe(false);
   });
 });
