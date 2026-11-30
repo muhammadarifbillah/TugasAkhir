@@ -32,6 +32,7 @@ import {
   formatTime,
   hasPlayer,
   lateral,
+  playingStage,
   relative,
   scoreOf,
   strafe,
@@ -591,5 +592,15 @@ describe("Lorong Bukti: jalan mengikuti arah pandang", () => {
     // And a push away from an end never does.
     expect(atRoomEnd(relative(1, 0, Math.PI).along, true, false)).toBe(false);
     expect(atRoomEnd(relative(1, 0, 0).along, false, true)).toBe(false);
+  });
+});
+
+describe("Lorong Bukti: only one film plays", () => {
+  const Z = [40, 20, 0, -20, -40];
+  it("plays the closest stage inside the radius, or none", () => {
+    expect(playingStage(30, Z, 9)).toBe(-1);
+    expect(playingStage(28, Z, 9)).toBe(1);
+    expect(playingStage(0, Z, 9)).toBe(2);
+    expect(playingStage(-41, Z, 9)).toBe(4);
   });
 });
