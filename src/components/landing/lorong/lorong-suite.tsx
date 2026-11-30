@@ -11,10 +11,13 @@ import {
   BOOKS,
   STATION_STOPS,
   type Strafer,
+  TAP_METRES,
   TAP_STEP,
   type Walker,
   formatTime,
   hasPlayer,
+  lateral,
+  relative,
   stationAt,
   strafe,
   walk,
@@ -90,24 +93,28 @@ export function LorongSuite({ lang }: { lang: string }) {
     [setLook],
   );
 
-  const startWalk = useCallback(
-    (dir: -1 | 1) => {
-      setLook(0);
-      heldRef.current = dir;
-    },
-    [setLook],
-  );
+  const startWalk = useCallback((dir: -1 | 1) => {
+    // Walking never turns the head: W goes wherever the visitor is looking.
+    heldRef.current = dir;
+  }, []);
 
   const stopWalk = useCallback(() => {
     heldRef.current = 0;
     heldKeyRef.current = null;
   }, []);
 
-  /** A short tap or keyboard activation: a small step, never a whole stage. */
-  const tap = useCallback(
-    (dir: -1 | 1) => goTo(Math.min(1, Math.max(0, progressRef.current + dir * TAP_STEP))),
-    [goTo],
-  );
+  /** A short tap or keyboard activation: a small step toward where the visitor faces. */
+  const tap = useCallback((dir: -1 | 1) => {
+    const { along, across } = relative(dir, 0, sceneRef.current?.heading() ?? 0);
+    const p = Math.min(1, Math.max(0, progressRef.current + along * TAP_STEP));
+    walkerRef.current = { p, v: 0 };
+    setScrollRef.current(p);
+    if (across) {
+      const x = lateral(strafeRef.current.x + across * TAP_METRES);
+      strafeRef.current = { x, vx: 0 };
+      sceneRef.current?.setStrafe(x);
+    }
+  }, []);
 
   /** Maju/Mundur press: hold to walk. */
   const holdDown = (event: React.PointerEvent<HTMLButtonElement>, dir: -1 | 1) => {
@@ -158,16 +165,19 @@ export function LorongSuite({ lang }: { lang: string }) {
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - prev) / 1000);
       prev = now;
+      // Both held axes follow the camera heading, so W walks wherever the visitor looks.
+      const heading = sceneRef.current?.heading() ?? 0;
+      const { along, across } = relative(heldRef.current, heldStrafeRef.current, heading);
       const before = walkerRef.current;
-      const next = walk(before, heldRef.current, dt);
+      const next = walk(before, along, dt);
       walkerRef.current = next;
       if (next.p !== before.p) setScrollRef.current(next.p);
-      // Reached an end: let go, so a held button never pushes against the wall.
-      if ((next.p >= 1 && heldRef.current === 1) || (next.p <= 0 && heldRef.current === -1)) heldRef.current = 0;
-      const side = strafe(strafeRef.current, heldStrafeRef.current, dt);
+      // Reached an end of the room: let go, so a held key never pushes against the wall.
+      if ((next.p >= 1 && along > 0) || (next.p <= 0 && along < 0)) heldRef.current = 0;
+      const side = strafe(strafeRef.current, across, dt);
       if (side.x !== strafeRef.current.x) sceneRef.current?.setStrafe(side.x);
       strafeRef.current = side;
-      const isMoving = next.v !== 0;
+      const isMoving = next.v !== 0 || side.vx !== 0;
       if (isMoving !== wasMoving) {
         wasMoving = isMoving;
         setMoving(isMoving);
@@ -339,7 +349,10 @@ export function LorongSuite({ lang }: { lang: string }) {
       }
       if (!action) return;
       // At either end of the room, let the page scroll on natively.
-      if (action.type === "step" && ((action.dir === 1 && atEnd) || (action.dir === -1 && station < 0))) return;
+      if (action.type === "step") {
+        const along = relative(action.dir, 0, sceneRef.current?.heading() ?? 0).along;
+        if ((along > 0 && atEnd) || (along < 0 && station < 0)) return;
+      }
       event.preventDefault();
       const scene = sceneRef.current;
       if (action.type === "step") {
