@@ -30,6 +30,7 @@ import {
   type Walker,
   atRoomEnd,
   chase,
+  exposureFor,
   formatTime,
   hasPlayer,
   lateral,
@@ -40,7 +41,7 @@ import {
   walk,
   warmStage,
 } from "./facts";
-import { TEMPER, TEMPER_C } from "./palette";
+import { PRINT_INK, TEMPER, TEMPER_C } from "./palette";
 
 const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 const LANGS: Lang[] = ["id", "en"];
@@ -350,6 +351,32 @@ describe("Lorong Bukti: focused lighting", () => {
     expect(LIGHT.hemi).toBeLessThan(0.6);
     expect(LIGHT.env).toBeLessThan(0.62);
     expect(LIGHT.trofferGlow).toBeLessThan(0.16);
+  });
+
+  it("keeps the printed ink below a lamp and above a whisper", () => {
+    // WCAG relative luminance.
+    const lum = (hexStr: string) => {
+      const n = Number.parseInt(hexStr.slice(1), 16);
+      const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+    };
+    const contrast = (a: string, b: string) => {
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    // Dazzle ceiling: the ink must stop short of paper white.
+    expect(lum(PRINT_INK)).toBeLessThanOrEqual(0.78);
+    // Readability floor against the darkest print plate.
+    expect(contrast(PRINT_INK, "#0f2238")).toBeGreaterThanOrEqual(7);
+  });
+
+  it("dims the exposure for a close-up", () => {
+    expect(exposureFor(false)).toBe(1.2);
+    expect(exposureFor(true)).toBe(1.05);
+    expect(exposureFor(true)).toBeLessThan(exposureFor(false));
   });
 
   it("keeps the room dim but lights the accents", () => {
