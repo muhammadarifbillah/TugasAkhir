@@ -9,6 +9,7 @@ import { keyAction } from "./controls";
 import {
   BOOKS,
   DELIVERABLE_FILES,
+  LIGHT,
   MANUAL_CHAPTERS,
   SAMPLE_FINDINGS,
   SCAN_TOOLS,
@@ -301,6 +302,28 @@ describe("Lorong Bukti: WASD strafe", () => {
     expect(s).toContain("setStrafe(");
     expect(s).toContain('"strafe"');
     expect(source("src/components/landing/lorong/scene.ts")).toContain("setStrafe(x");
+  });
+});
+
+describe("Lorong Bukti: focused lighting", () => {
+  it("lights each exhibit with a narrow spot instead of a wash", () => {
+    expect(LIGHT.spotAngle).toBeLessThan(0.5);
+    expect(LIGHT.spotPenumbra).toBeGreaterThan(0.7);
+    expect(LIGHT.spotMax).toBeLessThan(88);
+    expect(LIGHT.fillMax).toBeLessThan(20);
+    expect(LIGHT.hemi).toBeLessThan(0.5);
+    expect(LIGHT.env).toBeLessThan(0.62);
+    expect(LIGHT.trofferGlow).toBeLessThan(0.16);
+  });
+
+  it("uses those numbers in the room", () => {
+    const scene = source("src/components/landing/lorong/scene.ts");
+    const room = source("src/components/landing/lorong/room.ts");
+    expect(scene).toContain("LIGHT.spotAngle");
+    expect(scene).toContain("LIGHT.fillMax");
+    expect(room).toContain("LIGHT.hemi");
+    expect(room).toContain("LIGHT.troffer");
+    expect(scene).not.toMatch(/SpotLight\([\s\S]{0,80}0\.62/);
   });
 });
 
