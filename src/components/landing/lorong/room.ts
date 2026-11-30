@@ -380,6 +380,89 @@ export function buildBanner(scene: THREE.Scene, index: number, front: BannerText
   return { group, edge };
 }
 
+/** Wall panel at each stage boundary: centre height `y`, between the 1.0 m handrail and the banner. */
+export const PREVIEW = { w: 2.4, h: 1.35, y: 2.2 } as const;
+
+type PreviewText = { label: string; kicker: string; title: string; chips: readonly string[] };
+
+/**
+ * A lit panel on both walls at the boundary into stage `index`: what the visitor is about to see
+ * (kicker, title and three items). Flush on the wall, so it never stands in the walkway.
+ */
+export function buildPreview(scene: THREE.Scene, index: number, next: PreviewText, tint: number): { strips: THREE.MeshBasicMaterial[] } {
+  const hex = `#${tint.toString(16).padStart(6, "0")}`;
+  const map = canvasTexture(760, 430, (ctx) => {
+    ctx.fillStyle = "#101820";
+    ctx.fillRect(0, 0, 760, 430);
+    ctx.fillStyle = hex;
+    ctx.fillRect(0, 0, 10, 430);
+    ctx.fillRect(44, 210, 120, 6);
+    ctx.fillStyle = "rgba(154,169,184,0.85)";
+    ctx.font = "600 26px ui-monospace, monospace";
+    ctx.fillText(`${next.label} · ${next.kicker}`.toUpperCase(), 44, 70, 680);
+    ctx.fillStyle = "#f3f5f8";
+    ctx.font = "700 60px ui-sans-serif, system-ui, sans-serif";
+    ctx.fillText(next.title, 44, 180, 680);
+    ctx.fillStyle = "rgba(154,169,184,0.75)";
+    ctx.font = "500 24px ui-monospace, monospace";
+    ctx.fillText(next.chips.join("  ·  "), 44, 370, 680);
+  });
+  const face = new THREE.MeshBasicMaterial({ map, toneMapped: false });
+  const plateMaterial = new THREE.MeshStandardMaterial({ color: 0x0b1520, metalness: 0.4, roughness: 0.5 });
+  const strips: THREE.MeshBasicMaterial[] = [];
+  for (const side of [-1, 1] as const) {
+    const group = new THREE.Group();
+    group.position.set(side * (HALF_W - 0.01), PREVIEW.y, STATION_Z[index] + GATE_OFFSET);
+    group.rotation.y = -side * (Math.PI / 2);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(PREVIEW.w + 0.1, PREVIEW.h + 0.1, 0.06), plateMaterial);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(PREVIEW.w, PREVIEW.h), face);
+    screen.position.z = 0.035;
+    const strip = new THREE.MeshBasicMaterial({
+      color: tint,
+      transparent: true,
+      opacity: 0.2,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(PREVIEW.w + 0.1, 0.05), strip);
+    top.position.set(0, PREVIEW.h / 2 + 0.1, 0.035);
+    group.add(plate, screen, top);
+    scene.add(group);
+    strips.push(strip);
+  }
+  return { strips };
+}
+
+/** A walkway-wide band on the floor at the boundary into stage `index`, its number painted in the middle. */
+export function buildThreshold(scene: THREE.Scene, index: number, tint: number) {
+  const z = STATION_Z[index] + GATE_OFFSET;
+  const hex = `#${tint.toString(16).padStart(6, "0")}`;
+  const map = canvasTexture(2048, 102, (ctx) => {
+    ctx.fillStyle = "#14212e";
+    ctx.fillRect(0, 0, 2048, 102);
+    ctx.fillStyle = hex;
+    ctx.font = "700 84px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(index + 1).padStart(2, "0"), 1024, 54);
+  });
+  const band = new THREE.Mesh(
+    new THREE.PlaneGeometry(HALF_W * 2, 0.7),
+    new THREE.MeshBasicMaterial({ map, toneMapped: false }),
+  );
+  band.rotation.x = -Math.PI / 2;
+  band.position.set(0, 0.02, z);
+  scene.add(band);
+  const lineMaterial = new THREE.MeshBasicMaterial({ color: tint, toneMapped: false });
+  for (const edge of [-1, 1]) {
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, 0.06), lineMaterial);
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(0, 0.022, z + edge * (0.35 - 0.03));
+    scene.add(line);
+  }
+}
+
 /**
  * Between-station dressing so the corridor reads as a room, not a tunnel:
  * framed gate prints, benches, plants, ceiling beams and guide lines.
@@ -495,6 +578,8 @@ export function buildDressing(
     duct.position.set(side * (HALF_W - 0.3), ROOM_H - 0.62, Z_MID);
     scene.add(duct);
     for (let z = Z_FRONT - 3; z > Z_BACK + 3; z -= 7) {
+      // The boundary preview panel owns that stretch of wall (z = 8 sat behind the first one).
+      if (STATION_Z.some((s) => Math.abs(z - (s + GATE_OFFSET)) < PREVIEW.w / 2 + 0.7)) continue;
       const vent = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.66, 1.1), dark);
       vent.position.set(side * (HALF_W - 0.05), 2.35, z);
       const grille = new THREE.Mesh(

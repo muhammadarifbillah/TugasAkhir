@@ -77,6 +77,8 @@ interface Copy {
     enterHint: string;
     roomHint: string;
     holdHint: string;
+    /** Label on the wall panels at each stage boundary. */
+    nextStage: string;
     bookHint: string;
     openBook: string;
     closeBook: string;
@@ -215,6 +217,7 @@ const ID: Copy = {
     enterHint: "Gulir, klik, atau tekan ↓ untuk masuk",
     roomHint: "Gulir atau tahan Maju untuk berjalan · seret = menoleh · klik pameran = lihat dekat",
     holdHint: "Tahan Maju/Mundur atau ↑/↓ untuk berjalan",
+    nextStage: "Selanjutnya",
     bookHint: "Seret atau klik halaman · ← → balik · Esc kembali",
     openBook: "Buka buku",
     closeBook: "Tutup buku",
@@ -365,6 +368,7 @@ const EN: Copy = {
     enterHint: "Scroll, click or press ↓ to enter",
     roomHint: "Scroll or hold Forward to walk · drag = look around · click an exhibit = close-up",
     holdHint: "Hold Forward/Back or ↑/↓ to walk",
+    nextStage: "Next",
     bookHint: "Drag or click a page · ← → turn · Esc back",
     openBook: "Open book",
     closeBook: "Close book",

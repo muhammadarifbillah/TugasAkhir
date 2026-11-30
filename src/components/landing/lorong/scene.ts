@@ -26,7 +26,9 @@ import {
   buildBanner,
   buildDressing,
   buildLecterns,
+  buildPreview,
   buildRoom,
+  buildThreshold,
 } from "./room";
 
 export { TEMPER, TEMPER_C } from "./palette";
@@ -135,6 +137,16 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     const prev = beats[i - 1];
     return buildBanner(scene, i, { kicker: beats[i].kicker, title: beats[i].title }, prev ? { kicker: prev.kicker, title: prev.title } : { kicker: "00 / 05", title: copy.ui.entranceLabel }, TEMPER[i]);
   });
+  // Under each banner: wall panels previewing the stage ahead, and its number on the floor.
+  const previews = beats.map((beat, i) =>
+    buildPreview(
+      scene,
+      i,
+      { label: copy.ui.nextStage, kicker: beat.kicker, title: beat.title, chips: [beat.artifact, beat.left.title, beat.right.title] },
+      TEMPER[i],
+    ),
+  );
+  beats.forEach((_, i) => buildThreshold(scene, i, TEMPER[i]));
 
   // ── Exhibits ─────────────────────────────────────────────────────────────
   interface Placed {
@@ -551,6 +563,9 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       const near = 1 - smoothstep(2, 14, Math.abs(ahead));
       const lit = Math.max(logged, near * 0.7);
       banner.edge.opacity = 0.2 + 0.8 * lit;
+      previews[i].strips.forEach((m) => {
+        m.opacity = 0.2 + 0.8 * lit;
+      });
       banner.group.rotation.x = still ? 0 : Math.sin(now * 0.8 + i) * 0.03 * near;
     });
 
