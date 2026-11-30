@@ -21,7 +21,7 @@ import {
 } from "./facts";
 
 const BTN =
-  "inline-flex h-10 items-center gap-2 rounded-full border border-[#9aa9b8]/25 bg-[#101820]/70 px-4 text-[13px] font-medium text-[#f3f5f8] backdrop-blur transition-colors hover:border-[#9aa9b8]/70 disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]";
+  "inline-flex h-10 items-center gap-2 rounded-full border border-[#9aa9b8]/25 bg-[#101820]/92 px-4 text-[13px] font-medium text-[#f3f5f8] transition-colors hover:border-[#9aa9b8]/70 disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]";
 /** Forward is the room's main action, so it reads as one. */
 const BTN_GO =
   "inline-flex h-10 items-center gap-2 rounded-full bg-[#a50018] px-5 text-[13px] font-semibold text-[#f3f5f8] transition-colors hover:bg-[#586a79] disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]";
@@ -454,7 +454,7 @@ export function LorongSuite({ lang }: { lang: string }) {
   /** One player, used under the side caption and inside the close-up card. */
   const playerBar = () => (
     <div
-      className="pointer-events-auto mt-2 flex items-center gap-3 rounded-xl border border-[#9aa9b8]/15 bg-[#101820]/85 px-3 py-2 backdrop-blur"
+      className="pointer-events-auto mt-2 flex items-center gap-3 rounded-xl border border-[#9aa9b8]/15 bg-[#101820]/95 px-3 py-2"
       role="group"
       aria-label={ui.video}
     >
@@ -574,7 +574,7 @@ export function LorongSuite({ lang }: { lang: string }) {
         <div
           ref={cursorRef}
           aria-hidden="true"
-          className={`pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-full border border-[#9aa9b8]/30 bg-[#101820]/85 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#f3f5f8] backdrop-blur transition-opacity duration-200 ${
+          className={`pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-full border border-[#9aa9b8]/30 bg-[#101820]/95 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#f3f5f8] transition-opacity duration-200 ${
             zone && !inspect ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -592,7 +592,7 @@ export function LorongSuite({ lang }: { lang: string }) {
 
         {/* Close-up card: what this exhibit or artifact actually is. */}
         {detailView && (
-          <div className={`absolute bottom-24 z-20 w-[22rem] max-w-[calc(100%-5rem)] rounded-2xl border border-[#9aa9b8]/25 bg-[#101820]/92 px-5 py-4 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur ${detailView.opposite}`}>
+          <div className={`absolute bottom-24 z-20 w-[22rem] max-w-[calc(100%-5rem)] rounded-2xl border border-[#9aa9b8]/25 bg-[#101820]/96 px-5 py-4 shadow-[0_24px_60px_rgba(0,0,0,0.45)] ${detailView.opposite}`}>
             <div className="flex items-start justify-between gap-3">
               <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#9aa9b8]/60">{detailView.kicker}</p>
               <button
@@ -613,7 +613,7 @@ export function LorongSuite({ lang }: { lang: string }) {
         {/* Facing the way back: the gate behind carries the previous stage's page. */}
         {back && station >= 0 && !inspect && (
           <div className="pointer-events-none absolute inset-x-0 bottom-28 z-20 flex justify-center">
-            <p className="rounded-full border border-[#9aa9b8]/30 bg-[#101820]/85 px-5 py-2.5 text-sm text-[#f3f5f8] backdrop-blur">
+            <p className="rounded-full border border-[#9aa9b8]/30 bg-[#101820]/95 px-5 py-2.5 text-sm text-[#f3f5f8]">
               ◀ {ui.backHint} · <span className="text-[#9aa9b8]">{backTitle}</span>
             </p>
           </div>
@@ -633,7 +633,7 @@ export function LorongSuite({ lang }: { lang: string }) {
           data-show={moving}
           className="pointer-events-none absolute inset-x-0 top-14 z-10 flex justify-center opacity-0 transition-opacity duration-500 data-[show=true]:opacity-100"
         >
-          <p className="flex items-center gap-3 rounded-full border border-[#9aa9b8]/25 bg-[#101820]/80 px-5 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#9aa9b8] backdrop-blur">
+          <p className="flex items-center gap-3 rounded-full border border-[#9aa9b8]/25 bg-[#101820]/92 px-5 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#9aa9b8]">
             <span aria-hidden="true" className="inline-block h-px w-8 bg-gradient-to-r from-transparent via-[#9aa9b8] to-transparent" />
             {!moving ? "" : beat ? `${beat.kicker} · ${beat.title}` : copy.hero.kicker}
             <span aria-hidden="true" className="inline-block h-px w-8 bg-gradient-to-r from-transparent via-[#9aa9b8] to-transparent" />
@@ -762,7 +762,7 @@ export function LorongSuite({ lang }: { lang: string }) {
             atBook ? "w-[17rem] max-sm:hidden" : "w-[26rem]"
           }`}
         >
-          <div className="rounded-2xl border border-[#9aa9b8]/15 bg-[#101820]/85 px-5 py-4 backdrop-blur">
+          <div className="rounded-2xl border border-[#9aa9b8]/15 bg-[#101820]/95 px-5 py-4">
             <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#9aa9b8]/60">
               {beat?.kicker} · {look < 0 ? ui.sideLeft : ui.sideRight}
             </p>
