@@ -14,7 +14,19 @@ import { COPY, type Lang } from "./copy";
 import { EXHIBITS, type Exhibit } from "./exhibits";
 import { BOOKS, stationAt, VIDEO_SIDE } from "./facts";
 import { C, TEMPER } from "./palette";
-import { EXHIBIT_X, GATE_OFFSET, HALF_W, LECTERN, ROOM_H, STATION_Z, buildBackdrop, buildDressing, buildReturnPlate, buildRoom } from "./room";
+import {
+  EXHIBIT_X,
+  GATE_OFFSET,
+  HALF_W,
+  LECTERNS,
+  ROOM_H,
+  STATION_Z,
+  buildBackdrop,
+  buildDressing,
+  buildLecterns,
+  buildReturnPlate,
+  buildRoom,
+} from "./room";
 
 export { TEMPER, TEMPER_C } from "./palette";
 
@@ -213,8 +225,9 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   const up = new THREE.Vector3().crossVectors(normal, right);
   book.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, normal));
   book.group.scale.setScalar(1.15);
+  buildLecterns(scene, copy.scene.deliverables);
   book.group.position
-    .set(LECTERN.x, LECTERN.y, LECTERN.z)
+    .set(LECTERNS[0].x, LECTERNS[0].y, LECTERNS[0].z)
     .addScaledVector(normal, 0.2)
     .addScaledVector(up, 0.72);
   scene.add(book.group);

@@ -13,8 +13,17 @@ export const HALF_W = 7;
 export const ROOM_H = 6.6;
 /** Exhibits stand on plinths this far from the centre line, facing the walkway. */
 export const EXHIBIT_X = HALF_W - 2.5;
-/** Station 5 left: the lectern the Manual Book rests on. */
-export const LECTERN = { x: -EXHIBIT_X - 0.3, y: 1.55, z: STATION_Z[4] } as const;
+export interface LecternSpot {
+  x: number;
+  y: number;
+  z: number;
+  side: -1 | 1;
+}
+/** Station 5: three lecterns per wall, near → far; left carries books 0-2, right books 3-5. */
+export const LECTERN_GAP = 3.3;
+export const LECTERNS: readonly LecternSpot[] = ([-1, 1] as const).flatMap((side) =>
+  [1, 0, -1].map((k) => ({ x: side * (EXHIBIT_X + 0.3), y: 1.55, z: STATION_Z[4] + k * LECTERN_GAP, side })),
+);
 
 const Z_FRONT = 32;
 const Z_BACK = -96;
@@ -278,26 +287,60 @@ export function buildRoom(scene: THREE.Scene) {
     return { strips, pool };
   });
 
-  // ── Lectern for the Manual Book ──────────────────────────────────────────
-  const lectern = new THREE.Group();
-  lectern.position.set(LECTERN.x, 0, LECTERN.z);
-  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.5, LECTERN.y - 0.1, 0.7), steelDark);
-  stem.position.y = (LECTERN.y - 0.1) / 2;
-  lectern.add(stem);
-  const base = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 1.3), steel);
-  base.position.y = 0.04;
-  lectern.add(base);
-  const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 2.8), steel);
-  top.position.y = LECTERN.y;
-  top.rotation.z = -0.42;
-  lectern.add(top);
-  scene.add(lectern);
-  const lecternWash = new THREE.Mesh(new THREE.PlaneGeometry(4, 5), additive(TEMPER[4], radial, 0.28));
-  lecternWash.rotation.x = -Math.PI / 2;
-  lecternWash.position.set(LECTERN.x + 0.6, 0.02, LECTERN.z);
-  scene.add(lecternWash);
-
   return { gates };
+}
+
+/**
+ * Station 5: one lectern per hand-over book, in BOOKS order. Each top tilts toward the walkway;
+ * a numbered plaque on the stem says which deliverable it carries. One group per lectern, for picking.
+ */
+export function buildLecterns(scene: THREE.Scene, labels: readonly string[]) {
+  const steel = new THREE.MeshStandardMaterial({ color: 0x2b3f55, metalness: 0.55, roughness: 0.38 });
+  const steelDark = new THREE.MeshStandardMaterial({ color: 0x15222f, metalness: 0.5, roughness: 0.5 });
+  const radial = radialTexture();
+  return LECTERNS.map((spot, i) => {
+    const lectern = new THREE.Group();
+    lectern.position.set(spot.x, 0, spot.z);
+    const stem = new THREE.Mesh(new THREE.BoxGeometry(0.5, spot.y - 0.1, 0.7), steelDark);
+    stem.position.y = (spot.y - 0.1) / 2;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 1.3), steel);
+    base.position.y = 0.04;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 2.8), steel);
+    top.position.y = spot.y;
+    top.rotation.z = spot.side * 0.42;
+    lectern.add(stem, base, top);
+
+    const plaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.66, 0.3),
+      new THREE.MeshStandardMaterial({
+        roughness: 0.5,
+        map: canvasTexture(440, 200, (ctx) => {
+          ctx.fillStyle = "#0b1f36";
+          ctx.fillRect(0, 0, 440, 200);
+          ctx.strokeStyle = "rgba(154,169,184,0.4)";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(6, 6, 428, 188);
+          ctx.fillStyle = `#${TEMPER[4].toString(16)}`;
+          ctx.font = "700 64px ui-monospace, monospace";
+          ctx.fillText(String(i + 1).padStart(2, "0"), 26, 90);
+          ctx.fillStyle = "#f3f5f8";
+          ctx.font = "600 38px ui-sans-serif, system-ui, sans-serif";
+          ctx.fillText(labels[i] ?? "", 26, 158, 388);
+        }),
+      }),
+    );
+    // On the stem's walkway face, at hip height.
+    plaque.position.set(-spot.side * 0.26, 0.85, 0);
+    plaque.rotation.y = -spot.side * (Math.PI / 2);
+    lectern.add(plaque);
+    scene.add(lectern);
+
+    const wash = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.2), additive(TEMPER[4], radial, 0.24));
+    wash.rotation.x = -Math.PI / 2;
+    wash.position.set(spot.x - spot.side * 0.6, 0.02, spot.z);
+    scene.add(wash);
+    return lectern;
+  });
 }
 
 /**
