@@ -146,10 +146,10 @@ export function createStruktur(width: number, height: number, lang: Lang): Struk
 
   // Shell around the finished structure.
   const shellMaterial = new THREE.LineBasicMaterial({ color: C.slate, transparent: true, opacity: 0, toneMapped: false });
-  const shellBox = new THREE.BoxGeometry(6.4, 4.3, 3.1);
+  const shellBox = new THREE.BoxGeometry(6.4, 3.9, 3.1);
   const shell = edges(shellBox, shellMaterial);
   shellBox.dispose();
-  shell.position.set(0, -0.05, 0);
+  shell.position.set(0, -0.15, 0);
   scene.add(shell);
 
   // Stage floor: a soft additive pool of light.
@@ -182,6 +182,12 @@ export function createStruktur(width: number, height: number, lang: Lang): Struk
     line.position.set(0, y - 0.2, -1.3);
     scene.add(line);
   });
+
+  // Pay the first render now, not inside the recorder loop: a compile there freezes the clip head.
+  camera.position.set(0, 3.2, 16.8);
+  camera.lookAt(0, -0.1, 0);
+  renderer.compile(scene, camera);
+  renderer.render(scene, camera);
 
   return {
     canvas,
