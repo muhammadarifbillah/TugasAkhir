@@ -1,8 +1,8 @@
 /**
  * The room: polished concrete floor, acoustic wall panels, ceiling troffers,
- * steel portal gates. Lit by one hemisphere light and one ceiling light per
- * station; reflections on the floor are faked with additive planes so we never
- * render the scene twice.
+ * and one overhead cloth banner per stage (no gates: the visitor walks freely).
+ * Lit by one hemisphere light and one ceiling light per station; reflections on
+ * the floor are faked with additive planes so we never render the scene twice.
  */
 import * as THREE from "three";
 import { TEMPER, TEMPER_C } from "./palette";
@@ -96,23 +96,6 @@ function radialTexture() {
   });
 }
 
-function plateTexture(index: number) {
-  return canvasTexture(256, 256, (ctx) => {
-    ctx.fillStyle = "#0b1f36";
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = "rgba(154,169,184,0.4)";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(8, 8, 240, 240);
-    ctx.fillStyle = "#f3f5f8";
-    ctx.font = "700 110px ui-sans-serif, system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(String(index + 1).padStart(2, "0"), 128, 136);
-    ctx.fillStyle = `#${TEMPER[index].toString(16)}`;
-    ctx.font = "600 30px ui-monospace, monospace";
-    ctx.fillText(`${TEMPER_C[index]}°C`, 128, 192);
-  });
-}
-
 const additive = (color: number, map: THREE.Texture, opacity: number) =>
   new THREE.MeshBasicMaterial({
     color,
@@ -123,11 +106,6 @@ const additive = (color: number, map: THREE.Texture, opacity: number) =>
     depthWrite: false,
     toneMapped: false,
   });
-
-export interface Gate {
-  strips: THREE.MeshBasicMaterial[];
-  pool: THREE.MeshBasicMaterial;
-}
 
 export function buildRoom(scene: THREE.Scene) {
   const steel = new THREE.MeshStandardMaterial({ color: 0x2b3f55, metalness: 0.55, roughness: 0.38 });
@@ -227,57 +205,6 @@ export function buildRoom(scene: THREE.Scene) {
 
   scene.add(new THREE.HemisphereLight(0xc9dcef, 0x0a1931, 0.9));
 
-  // ── Gates: steel portals with temper strips ───────────────────────────────
-  const gates: Gate[] = STATION_Z.map((sz, i) => {
-    const group = new THREE.Group();
-    group.position.z = sz + GATE_OFFSET;
-    const w = HALF_W * 2;
-    const post = 0.7;
-    const depth = 0.9;
-    for (const side of [-1, 1]) {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(post, ROOM_H, depth), steel);
-      p.position.set(side * (w / 2 - post / 2), ROOM_H / 2, 0);
-      group.add(p);
-    }
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, depth), steel);
-    lintel.position.set(0, ROOM_H - 0.45, 0);
-    group.add(lintel);
-    const sill = new THREE.Mesh(new THREE.BoxGeometry(w - post * 2, 0.06, depth), steelDark);
-    sill.position.set(0, 0.03, 0);
-    group.add(sill);
-
-    const strips: THREE.MeshBasicMaterial[] = [];
-    for (const side of [-1, 1]) {
-      const material = new THREE.MeshBasicMaterial({ color: TEMPER[i], transparent: true, opacity: 0.25, toneMapped: false });
-      const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.09, ROOM_H - 1.4), material);
-      strip.rotation.y = -side * (Math.PI / 2);
-      strip.position.set(side * (w / 2 - post - 0.005), (ROOM_H - 0.9) / 2, 0);
-      group.add(strip);
-      strips.push(material);
-    }
-    const lampMaterial = new THREE.MeshBasicMaterial({ color: TEMPER[i], transparent: true, opacity: 0.25, toneMapped: false });
-    const lamp = new THREE.Mesh(new THREE.PlaneGeometry(w - post * 2, 0.07), lampMaterial);
-    lamp.position.set(0, ROOM_H - 0.9 - 0.04, depth / 2 + 0.005);
-    group.add(lamp);
-    strips.push(lampMaterial);
-
-    const plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.62, 0.62),
-      new THREE.MeshBasicMaterial({ map: plateTexture(i), toneMapped: false }),
-    );
-    plate.position.set(-(w / 2 - post / 2), 4.4, depth / 2 + 0.01);
-    group.add(plate);
-
-    const pool = additive(TEMPER[i], radial, 0.1);
-    const poolMesh = new THREE.Mesh(new THREE.PlaneGeometry(w - 2, 4), pool);
-    poolMesh.rotation.x = -Math.PI / 2;
-    poolMesh.position.set(0, 0.02, -0.6);
-    group.add(poolMesh);
-
-    scene.add(group);
-    return { strips, pool };
-  });
-
   // ── Lectern for the Manual Book ──────────────────────────────────────────
   const lectern = new THREE.Group();
   lectern.position.set(LECTERN.x, 0, LECTERN.z);
@@ -296,8 +223,6 @@ export function buildRoom(scene: THREE.Scene) {
   lecternWash.rotation.x = -Math.PI / 2;
   lecternWash.position.set(LECTERN.x + 0.6, 0.02, LECTERN.z);
   scene.add(lecternWash);
-
-  return { gates };
 }
 
 /**
@@ -341,61 +266,73 @@ export function buildBackdrop(scene: THREE.Scene, side: -1 | 1, z: number, tint:
   scene.add(spill);
 }
 
-/** A hanging sign on the back of a gate: the stage you came from, clickable to walk back. */
-export function buildReturnPlate(
-  scene: THREE.Scene,
-  index: number,
-  kicker: string,
-  title: string,
-  hint: string,
-  tint: number,
-) {
-  const hex = `#${tint.toString(16).padStart(6, "0")}`;
-  const w = 4.6;
-  const h = 2.4;
-  const group = new THREE.Group();
-  // The gate is 9 m behind the station; hang the page on its far face, toward the visitor.
-  group.position.set(0, 2.6, STATION_Z[index] + GATE_OFFSET - 0.52);
-  group.rotation.y = Math.PI;
+/** Overhead stage banner: centre height `y`, bottom edge well above the 2.65 m eye so it never blocks the view. */
+export const BANNER = { w: 5.2, h: 1.6, y: 5.4 } as const;
 
-  const plate = new THREE.Mesh(
-    new THREE.PlaneGeometry(w, h),
-    new THREE.MeshBasicMaterial({
-      map: canvasTexture(920, 480, (ctx) => {
-        ctx.fillStyle = "#101820";
-        ctx.fillRect(0, 0, 920, 480);
-        ctx.fillStyle = hex;
-        ctx.fillRect(0, 0, 10, 480);
-        ctx.strokeStyle = hex;
-        ctx.globalAlpha = 0.45;
-        ctx.lineWidth = 4;
-        ctx.strokeRect(10, 10, 900, 460);
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = "rgba(154,169,184,0.65)";
-        ctx.font = "600 26px ui-monospace, monospace";
-        ctx.fillText(kicker, 52, 74);
-        ctx.fillStyle = "#f3f5f8";
-        ctx.font = "700 76px ui-sans-serif, system-ui, sans-serif";
-        ctx.fillText(title, 52, 190, 800);
-        ctx.strokeStyle = "rgba(154,169,184,0.22)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(52, 258);
-        ctx.lineTo(868, 258);
-        ctx.stroke();
-        ctx.fillStyle = hex;
-        ctx.font = "700 34px ui-monospace, monospace";
-        ctx.fillText("◀", 52, 336);
-        ctx.fillStyle = "#9aa9b8";
-        ctx.font = "600 30px ui-sans-serif, system-ui, sans-serif";
-        ctx.fillText(hint, 106, 336, 740);
-      }),
-      toneMapped: false,
-    }),
-  );
-  plate.position.z = 0.04;
-  group.add(plate);
+export interface Banner {
+  /** Pivots at the top hem, so a sway swings the cloth from its rods. */
+  group: THREE.Group;
+  /** Tint strip along the bottom hem; scene.ts lights it as the visitor nears. */
+  edge: THREE.MeshBasicMaterial;
+}
+
+type BannerText = { kicker: string; title: string };
+
+/**
+ * A cloth banner hung from the ceiling where a gate used to stand. The front
+ * (toward the approaching visitor) names the stage ahead; the back names the
+ * stage behind, for someone facing the way back.
+ */
+export function buildBanner(scene: THREE.Scene, index: number, front: BannerText, back: BannerText, tint: number): Banner {
+  const hex = `#${tint.toString(16).padStart(6, "0")}`;
+  const face = ({ kicker, title }: BannerText, returning: boolean) =>
+    canvasTexture(1040, 320, (ctx) => {
+      ctx.fillStyle = "#101820";
+      ctx.fillRect(0, 0, 1040, 320);
+      ctx.fillStyle = hex;
+      ctx.fillRect(0, 0, 1040, 12);
+      ctx.fillStyle = "rgba(154,169,184,0.8)";
+      ctx.font = "600 30px ui-monospace, monospace";
+      ctx.fillText(kicker, 56, 96);
+      ctx.fillStyle = "#f3f5f8";
+      ctx.font = "700 84px ui-sans-serif, system-ui, sans-serif";
+      ctx.fillText(returning ? `◀ ${title}` : title, 56, 220, 928);
+    });
+
+  const group = new THREE.Group();
+  group.position.set(0, BANNER.y + BANNER.h / 2, STATION_Z[index] + GATE_OFFSET);
+
+  // Two single-sided cloths back to back: each face reads the right way round.
+  [face(front, false), face(back, true)].forEach((map, i) => {
+    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(BANNER.w, BANNER.h), new THREE.MeshBasicMaterial({ map, toneMapped: false }));
+    cloth.position.y = -BANNER.h / 2;
+    cloth.rotation.y = i * Math.PI;
+    group.add(cloth);
+  });
+
+  const edge = new THREE.MeshBasicMaterial({
+    color: tint,
+    transparent: true,
+    opacity: 0.25,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const hem = new THREE.Mesh(new THREE.PlaneGeometry(BANNER.w, 0.08), edge);
+  hem.position.y = -BANNER.h - 0.04;
+  group.add(hem);
+
+  const rodLength = ROOM_H - group.position.y;
+  const rodMaterial = new THREE.MeshStandardMaterial({ color: 0x2b3f55, metalness: 0.55, roughness: 0.38 });
+  for (const side of [-1, 1]) {
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, rodLength, 6), rodMaterial);
+    rod.position.set(side * (BANNER.w / 2 - 0.3), rodLength / 2, 0);
+    group.add(rod);
+  }
+
   scene.add(group);
+  return { group, edge };
 }
 
 /**
