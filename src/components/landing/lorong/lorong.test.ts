@@ -203,6 +203,7 @@ describe("Lorong Bukti: free walking", () => {
   it.each(LANGS)("explains hold-to-walk in the room hint (%s)", (lang) => {
     const { ui } = COPY[lang];
     expect(ui.holdHint.length).toBeGreaterThan(0);
+    expect(COPY[lang].ui.nextStage.length).toBeGreaterThan(0);
     expect(ui.roomHint).not.toMatch(/klik tengah|centre click/i);
   });
 });
@@ -324,6 +325,20 @@ describe("Lorong Bukti: focused lighting", () => {
     expect(room).toContain("LIGHT.hemi");
     expect(room).toContain("LIGHT.troffer");
     expect(scene).not.toMatch(/SpotLight\([\s\S]{0,80}0\.62/);
+  });
+});
+
+describe("Lorong Bukti: stage boundaries", () => {
+  it("previews the next stage on both walls at every boundary", async () => {
+    const { PREVIEW, HALF_W } = await import("./room");
+    expect(PREVIEW.y - PREVIEW.h / 2).toBeGreaterThan(1.4);
+    expect(PREVIEW.y + PREVIEW.h / 2).toBeLessThan(3.3);
+    const room = source("src/components/landing/lorong/room.ts");
+    expect(room).toContain("export function buildPreview");
+    expect(room).toContain("export function buildThreshold");
+    const scene = source("src/components/landing/lorong/scene.ts");
+    expect(scene).toContain("buildPreview(");
+    expect(scene).toContain("buildThreshold(");
   });
 });
 
