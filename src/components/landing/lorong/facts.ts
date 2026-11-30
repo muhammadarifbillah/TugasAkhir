@@ -223,6 +223,8 @@ export const WALK_SPEED = 0.2 / 3;
 export const WALK_RAMP = 0.3;
 /** How far a short tap on Maju/Mundur moves. */
 export const TAP_STEP = 0.02;
+/** The same tap in metres, so a tap across the walkway travels as far as one down it. */
+export const TAP_METRES = 2;
 
 export interface Walker {
   p: number;
@@ -230,7 +232,7 @@ export interface Walker {
 }
 
 /** One frame of walking: `dir` is the direction held (0 = released); no stage pulls the visitor anywhere. */
-export function walk(state: Walker, dir: -1 | 0 | 1, dt: number): Walker {
+export function walk(state: Walker, dir: number, dt: number): Walker {
   if (!(dt > 0)) return state;
   const maxDv = (WALK_SPEED / WALK_RAMP) * dt;
   const v = state.v + Math.max(-maxDv, Math.min(maxDv, dir * WALK_SPEED - state.v));
@@ -258,13 +260,32 @@ export function lateral(offset: number): number {
   return Math.max(-LATERAL_MAX, Math.min(LATERAL_MAX, offset));
 }
 
+/**
+ * Split a held push into the corridor axis and the across axis. The visitor moves wherever the head
+ * points: `yaw` is the camera heading in radians (0 = down the corridor, +pi/2 = the right-hand wall).
+ * A diagonal is normalised, so W+D is no faster than W alone.
+ */
+export function relative(
+  forward: number,
+  side: number,
+  yaw: number,
+): { along: number; across: number } {
+  const mag = Math.hypot(forward, side);
+  if (!mag) return { along: 0, across: 0 };
+  const f = forward / Math.max(1, mag);
+  const s = side / Math.max(1, mag);
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  return { along: f * cos - s * sin, across: f * sin + s * cos };
+}
+
 export interface Strafer {
   x: number;
   vx: number;
 }
 
 /** One frame of sliding sideways, the `walk` of the x axis, clamped to ±STRAFE_MAX. */
-export function strafe(state: Strafer, dir: -1 | 0 | 1, dt: number): Strafer {
+export function strafe(state: Strafer, dir: number, dt: number): Strafer {
   if (!(dt > 0)) return state;
   const maxDv = (STRAFE_SPEED / STRAFE_RAMP) * dt;
   const vx = state.vx + Math.max(-maxDv, Math.min(maxDv, dir * STRAFE_SPEED - state.vx));
