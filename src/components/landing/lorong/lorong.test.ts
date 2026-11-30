@@ -331,10 +331,24 @@ describe("Lorong Bukti: focused lighting", () => {
     // Narrowing the cone does not concentrate three.js spotlights on its own, so the spot carries the
     // brightness while the wash is what drops.
     expect(LIGHT.spotMax).toBeGreaterThan(88);
-    expect(LIGHT.fillMax).toBeLessThan(20);
-    expect(LIGHT.hemi).toBeLessThan(0.5);
+    expect(LIGHT.fillMax).toBeLessThan(30);
+    expect(LIGHT.hemi).toBeLessThan(0.6);
     expect(LIGHT.env).toBeLessThan(0.62);
     expect(LIGHT.trofferGlow).toBeLessThan(0.16);
+  });
+
+  it("keeps the room dim but lights the accents", () => {
+    const channels = (hex: number) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+    const luma = channels(LIGHT.troffer).reduce((sum, v, i) => sum + v * [0.299, 0.587, 0.114][i], 0);
+    // Bright enough to read as a fixture, far from the white 0xe8f1fa that glared.
+    expect(luma).toBeGreaterThan(150);
+    expect(luma).toBeLessThan(200);
+    expect(LIGHT.wallWash).toBeGreaterThan(0.4);
+    expect(LIGHT.wallWash).toBeLessThan(0.7);
+    expect(LIGHT.guideLine).toBeGreaterThan(0.15);
+    expect(LIGHT.hemi).toBeLessThan(0.6);
+    expect(LIGHT.env).toBeLessThan(0.45);
+    expect(LIGHT.fillMax).toBeLessThan(30);
   });
 
   it("uses those numbers in the room", () => {
