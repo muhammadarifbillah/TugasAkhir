@@ -34,8 +34,8 @@ const ID_DETAILS: { left: string; right: string }[] = [
     right: "Skor dihitung, bukan dikira: 100 − (20·critical + 10·high + 4·medium + 1·low). Contoh ini mulai dari 76 setelah pemindaian, lalu naik ke 91 ketika temuan high dan medium ditutup — angka yang sama muncul di lencana README.",
   },
   {
-    left: "Lima bab di empat lembar berengsel: Overview, Project Structure, Getting Started, Security Notes, Deployment. Klik atau seret halaman untuk membalik; tombol ← → membalik, Esc menutup. Isinya ditulis dari run.json proyek, bukan templat kosong.",
-    right: "Enam benda di rak: tiga dokumen berbentuk buku, satu kubus ZIP sumber, satu lembar repo, satu lencana skor. Klik benda mana pun untuk membaca isinya — nama berkas, isi ZIP, dan asal angka lencana.",
+    left: "Tiga podium dokumen: Manual Book, Laporan ISO 27001, dan Matriks keterlacakan. Klik podium untuk maju membacanya; tiap buku punya lima bab di empat lembar berengsel. Seret atau klik halaman, ← → membalik, Esc menutup lalu kembali. Isinya ditulis dari data proyek, bukan templat kosong.",
+    right: "Tiga podium bukti: kode sumber ZIP, repo GitHub, dan lencana skor. Bukunya berupa katalog: isi ZIP dan cara menjalankannya, satu commit per tahap dengan run.json-nya, serta asal angka lencana dan siapa yang boleh melihatnya.",
   },
 ];
 
@@ -57,8 +57,8 @@ const EN_DETAILS: { left: string; right: string }[] = [
     right: "The score is computed, not guessed: 100 − (20·critical + 10·high + 4·medium + 1·low). This sample starts at 76 after the scan and climbs to 91 once high and medium findings close — the same number the README badge shows.",
   },
   {
-    left: "Five chapters on four hinged leaves: Overview, Project Structure, Getting Started, Security Notes, Deployment. Click or drag a page to turn it; ← → turn, Esc closes. The text is written from the project's run.json, not a blank template.",
-    right: "Six things on the shelf: three documents shaped like books, one source ZIP cube, one repo sheet, one score badge. Click anything to read what is inside — file names, ZIP contents, and where the badge number comes from.",
+    left: "Three document lecterns: Manual Book, ISO 27001 report and traceability matrix. Click a lectern to step up and read; each book has five chapters on four hinged leaves. Drag or click a page, ← → turn, Esc closes and then steps back. The text comes from the project data, not a blank template.",
+    right: "Three proof lecterns: source ZIP, GitHub repo and score badge. Their books are catalogues: what the ZIP holds and how to run it, one commit per stage with its run.json, and where the badge number comes from and who may see it.",
   },
 ];
 
@@ -91,7 +91,7 @@ const ID_ARTIFACTS: Artifact[] = [
   {
     id: "badge",
     title: "Lencana publik · /api/badge",
-    body: "SVG skor 91 dengan warna status yang bisa ditempel di README. Angkanya dibaca dari hasil pemindaian terakhir, bukan diketik manual.",
+    body: "Data publik skor 91: skor, kemajuan tahap, kerangka acuan, dan waktu pembaruan. Hanya tampil bila proyek selesai dan pemiliknya mengizinkan. Angkanya dibaca dari hasil pemindaian terakhir, bukan diketik manual.",
   },
 ];
 
@@ -124,7 +124,7 @@ const EN_ARTIFACTS: Artifact[] = [
   {
     id: "badge",
     title: "Public badge · /api/badge",
-    body: "An SVG of the 91 score with a status colour, embeddable in a README. The number is read from the latest scan, not typed by hand.",
+    body: "Public data for the 91 score: score, stage progress, framework and last update. Shown only when the project is complete and its owner opts in. The number is read from the latest scan, not typed by hand.",
   },
 ];
 

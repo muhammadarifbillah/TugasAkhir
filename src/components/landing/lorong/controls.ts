@@ -5,13 +5,17 @@ export type Action =
   | { type: "look"; look: Look }
   | { type: "page"; dir: -1 | 1 }
   | { type: "closeBook" }
+  | { type: "leaveBook" }
   | { type: "closeInspect" };
 
 /**
- * Keyboard map. A close-up owns Esc (and keeps ↑/↓ for walking); an open book owns
- * ←/→ and Esc; otherwise ←/→ turn the head one notch.
+ * Keyboard map. A close-up owns Esc (and keeps ↑/↓ for walking); a book being read owns
+ * ←/→, and Esc closes it, then steps back from its lectern; otherwise ←/→ turn the head one notch.
  */
-export function keyAction(key: string, state: { bookOpen: boolean; look: Look; inspecting?: boolean }): Action | null {
+export function keyAction(
+  key: string,
+  state: { bookOpen: boolean; look: Look; inspecting?: boolean; reading?: boolean },
+): Action | null {
   if (state.inspecting) {
     if (key === "Escape") return { type: "closeInspect" };
     if (key === "ArrowDown" || key === "PageDown") return { type: "step", dir: 1 };
@@ -20,10 +24,10 @@ export function keyAction(key: string, state: { bookOpen: boolean; look: Look; i
   }
   if (key === "ArrowDown" || key === "PageDown") return { type: "step", dir: 1 };
   if (key === "ArrowUp" || key === "PageUp") return { type: "step", dir: -1 };
-  if (state.bookOpen) {
+  if (state.bookOpen || state.reading) {
     if (key === "ArrowRight") return { type: "page", dir: 1 };
     if (key === "ArrowLeft") return { type: "page", dir: -1 };
-    if (key === "Escape") return { type: "closeBook" };
+    if (key === "Escape") return state.bookOpen ? { type: "closeBook" } : { type: "leaveBook" };
     return null;
   }
   if (key === "ArrowLeft") return { type: "look", look: Math.max(-1, state.look - 1) as Look };

@@ -75,6 +75,11 @@ describe("Lorong Bukti: matches the product", () => {
     expect(en.beats.map((b) => b.id)).toEqual(id.beats.map((b) => b.id));
     expect(en.limits).toHaveLength(id.limits.length);
     expect(en.scene.requirements).toHaveLength(4);
+    expect(Object.keys(en.ui).sort()).toEqual(Object.keys(id.ui).sort());
+    for (const lang of LANGS) {
+      expect(COPY[lang].ui.lecterns.length).toBeGreaterThan(0);
+      expect(COPY[lang].ui.leaveBook.length).toBeGreaterThan(0);
+    }
     expect(langOf("en")).toBe("en");
     expect(langOf("fr")).toBe("id");
   });
@@ -155,6 +160,14 @@ describe("Lorong Bukti: keyboard", () => {
     expect(keyAction("ArrowLeft", open)).toEqual({ type: "page", dir: -1 });
     expect(keyAction("Escape", open)).toEqual({ type: "closeBook" });
     expect(keyAction("ArrowDown", open)).toEqual({ type: "step", dir: 1 });
+  });
+
+  it("gives a book being read ←/→, and Esc leaves it once closed", () => {
+    const reading = { bookOpen: false, look: -1 as const, reading: true };
+    expect(keyAction("ArrowRight", reading)).toEqual({ type: "page", dir: 1 });
+    expect(keyAction("ArrowLeft", reading)).toEqual({ type: "page", dir: -1 });
+    expect(keyAction("Escape", reading)).toEqual({ type: "leaveBook" });
+    expect(keyAction("Escape", { ...reading, bookOpen: true })).toEqual({ type: "closeBook" });
   });
 });
 

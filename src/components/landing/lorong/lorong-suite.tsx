@@ -5,9 +5,12 @@ import Link from "next/link";
 import type Lenis from "lenis";
 import type { InspectInfo, Lorong, PlayerState } from "./scene";
 import { COPY, langOf } from "./copy";
-import { DETAILS, artifactOf } from "./content";
+import { ARTIFACTS, DETAILS, artifactOf } from "./content";
 import { type Look, keyAction } from "./controls";
-import { MANUAL_CHAPTERS, STATION_STOPS, formatTime, hasPlayer, nearestStop, nextStop, stationAt } from "./facts";
+import { BOOKS, STATION_STOPS, formatTime, hasPlayer, nearestStop, nextStop, stationAt } from "./facts";
+
+/** Books 0-2 stand on the left wall, 3-5 on the right (room.ts LECTERNS). */
+const bookSide = (i: number): Look => (i < 3 ? -1 : 1);
 
 const BTN =
   "inline-flex h-10 items-center gap-2 rounded-full border border-[#9aa9b8]/25 bg-[#101820]/70 px-4 text-[13px] font-medium text-[#f3f5f8] backdrop-blur transition-colors hover:border-[#9aa9b8]/70 disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]";
@@ -41,6 +44,8 @@ export function LorongSuite({ lang }: { lang: string }) {
   /** The head is turned all the way round: the way back is in front of the visitor. */
   const [back, setBack] = useState(false);
   const [spread, setSpread] = useState(0);
+  /** The lectern the visitor stepped up to (BOOKS index), if any. */
+  const [reading, setReading] = useState<number | null>(null);
   const [still, setStill] = useState(false);
   const [zone, setZone] = useState<Zone>(null);
   const [player, setPlayer] = useState<PlayerState>({ t: 0, duration: 0, playing: true });
@@ -103,6 +108,11 @@ export function LorongSuite({ lang }: { lang: string }) {
       }
       sceneRef.current = created;
       created.onBookChange(setSpread);
+      created.onRead((index) => {
+        setReading(index);
+        // Stepping up to a lectern turns the head to its wall; keep the HUD in step.
+        if (index !== null) setLookState(bookSide(index));
+      });
       created.onFacing(setBack);
       created.onInspect((info) => {
         setInspect(info);
@@ -209,7 +219,7 @@ export function LorongSuite({ lang }: { lang: string }) {
     };
   }, [lang]);
 
-  const atBook = station === 4 && look === -1;
+  const atBook = reading !== null;
 
   // Keyboard: only while the room's sticky stage fills the viewport.
   useEffect(() => {
@@ -220,7 +230,12 @@ export function LorongSuite({ lang }: { lang: string }) {
       const rect = trackRef.current?.getBoundingClientRect();
       const main = document.getElementById("main")?.getBoundingClientRect();
       if (!rect || !main || rect.top > main.top + 2 || rect.bottom < main.bottom - 2) return;
-      const action = keyAction(event.key, { bookOpen: atBook && spread > 0, look, inspecting: Boolean(inspect) });
+      const action = keyAction(event.key, {
+        bookOpen: atBook && spread > 0,
+        reading: atBook,
+        look,
+        inspecting: Boolean(inspect),
+      });
       // Esc while facing the way back turns the visitor forward again.
       if (!action && back && event.key === "Escape") {
         event.preventDefault();
@@ -236,6 +251,7 @@ export function LorongSuite({ lang }: { lang: string }) {
       else if (action.type === "look") setLook(station >= 0 ? action.look : 0);
       else if (action.type === "page") scene?.flipBook(action.dir);
       else if (action.type === "closeInspect") scene?.closeInspect();
+      else if (action.type === "leaveBook") scene?.read(null);
       else scene?.closeBook();
     };
     window.addEventListener("keydown", onKey);
@@ -304,12 +320,15 @@ export function LorongSuite({ lang }: { lang: string }) {
       })()
     : null;
 
+  const readingInfo = reading !== null ? ARTIFACTS[langKey][reading] : null;
+
   function bookLabel(s: number) {
+    const chapters = BOOKS[reading ?? 0].chapters;
     if (s === 0) return ui.bookClosed;
-    if (s === 1) return `${ui.contents} · ${ui.chapter} 1 ${MANUAL_CHAPTERS[0].title}`;
-    if (s === 4) return `${ui.chapter} 5 ${MANUAL_CHAPTERS[4].title} · ${ui.notes}`;
+    if (s === 1) return `${ui.contents} · ${ui.chapter} 1 ${chapters[0].title}`;
+    if (s === 4) return `${ui.chapter} 5 ${chapters[4].title} · ${ui.notes}`;
     const a = s * 2 - 2;
-    return `${ui.chapter} ${a} ${MANUAL_CHAPTERS[a - 1].title} · ${ui.chapter} ${a + 1} ${MANUAL_CHAPTERS[a].title}`;
+    return `${ui.chapter} ${a} ${chapters[a - 1].title} · ${ui.chapter} ${a + 1} ${chapters[a].title}`;
   }
 
   /** One player, used under the side caption and inside the close-up card. */
@@ -358,7 +377,7 @@ export function LorongSuite({ lang }: { lang: string }) {
     : back
       ? `${ui.backHint}: ${backTitle}.`
       : beat
-        ? `${ui.stage(station + 1, beat.title)}${sideInfo ? ui.looking(look < 0 ? ui.sideLeft : ui.sideRight, sideInfo.title) : ""}${atBook ? ` ${bookLabel(spread)}.` : ""}`
+        ? `${ui.stage(station + 1, beat.title)}${sideInfo ? ui.looking(look < 0 ? ui.sideLeft : ui.sideRight, sideInfo.title) : ""}${readingInfo ? ` ${readingInfo.title}: ${bookLabel(spread)}.` : ""}`
         : ui.entrance;
 
   return (
@@ -614,14 +633,22 @@ export function LorongSuite({ lang }: { lang: string }) {
         {/* Side caption while looking at an exhibit, plus its "video" player. */}
         <div
           data-active={Boolean(sideInfo) && !inspect}
-          className="pointer-events-none absolute bottom-28 left-10 w-[26rem] max-w-[calc(100%-5rem)] opacity-0 transition-opacity duration-500 data-[active=true]:opacity-100"
+          className={`pointer-events-none absolute left-10 max-w-[calc(100%-5rem)] opacity-0 transition-opacity duration-500 data-[active=true]:opacity-100 ${
+            // The lectern or book buttons add a row above the nav; sit the card above it.
+            // On a phone the three lectern buttons wrap onto two rows.
+            station === 4 && look !== 0 && !back ? "bottom-44 max-sm:bottom-60" : "bottom-28"
+          } ${
+            // While reading, stay narrow beside the book; on a phone the page itself needs the room
+            // (the status is still announced through aria-live).
+            atBook ? "w-[17rem] max-sm:hidden" : "w-[26rem]"
+          }`}
         >
           <div className="rounded-2xl border border-[#9aa9b8]/15 bg-[#101820]/85 px-5 py-4 backdrop-blur">
             <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#9aa9b8]/60">
               {beat?.kicker} · {look < 0 ? ui.sideLeft : ui.sideRight}
             </p>
-            <p className="mt-2 text-lg font-semibold text-[#f3f5f8]">{sideInfo?.title}</p>
-            <p className="mt-1 text-sm leading-relaxed text-[#9aa9b8]">{sideInfo?.note}</p>
+            <p className="mt-2 text-lg font-semibold text-[#f3f5f8]">{readingInfo?.title ?? sideInfo?.title}</p>
+            <p className="mt-1 text-sm leading-relaxed text-[#9aa9b8]">{readingInfo?.body ?? sideInfo?.note}</p>
             {atBook && <p className="mt-3 font-mono text-[11px] text-[#f3f5f8]">{bookLabel(spread)}</p>}
           </div>
 
@@ -630,8 +657,23 @@ export function LorongSuite({ lang }: { lang: string }) {
 
         {/* Controls */}
         <div className="pointer-events-none absolute inset-x-0 bottom-6 flex flex-col items-center gap-3">
+          {station === 4 && look !== 0 && !atBook && !inspect && !back && (
+            <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2" role="group" aria-label={ui.lecterns}>
+              {[0, 1, 2]
+                .map((k) => (look < 0 ? k : 3 + k))
+                .map((i) => (
+                  <button key={BOOKS[i].id} type="button" className={BTN} onClick={() => sceneRef.current?.read(i)}>
+                    <span className="font-mono text-[11px] text-[#9aa9b8]">{String(i + 1).padStart(2, "0")}</span>
+                    {copy.scene.deliverables[i]}
+                  </button>
+                ))}
+            </div>
+          )}
           {atBook && (
-            <div className="pointer-events-auto flex items-center gap-2" role="group" aria-label={ui.bookGroup}>
+            <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2" role="group" aria-label={ui.bookGroup}>
+              <button type="button" className={BTN} onClick={() => sceneRef.current?.read(null)}>
+                ↩ {ui.leaveBook}
+              </button>
               {spread === 0 ? (
                 <button type="button" className={BTN} onClick={() => sceneRef.current?.openBook()}>
                   {ui.openBook}

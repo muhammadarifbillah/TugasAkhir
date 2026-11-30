@@ -83,6 +83,10 @@ interface Copy {
     nextPage: string;
     bookGroup: string;
     bookClosed: string;
+    /** Group label of the three lectern buttons on one wall. */
+    lecterns: string;
+    /** Step back from the lectern being read. */
+    leaveBook: string;
     video: string;
     play: string;
     pause: string;
@@ -189,8 +193,8 @@ const ID: Copy = {
       title: "Serah Terima",
       body: "Setelah tahap kelima lulus, enam keluaran terbuka: Manual Book, laporan ISO 27001, matriks keterlacakan, ZIP sumber, repo GitHub, dan lencana skor untuk README.",
       artifact: `${DELIVERABLE_FILES.length} keluaran`,
-      left: { title: "Manual Book", note: "Klik atau seret halaman untuk membalik. Lima bab: Overview, Project Structure, Getting Started, Security Notes, Deployment." },
-      right: { title: "Yang Anda bawa pulang", note: "Tiga dokumen, satu ZIP sumber, satu repo, satu lencana — semuanya dibaca dari run.json terakhir, bukan diketik manual." },
+      left: { title: "Dokumen", note: "Tiga podium: Manual Book, Laporan ISO 27001, Matriks keterlacakan. Klik podium untuk membaca bukunya." },
+      right: { title: "Sumber & bukti", note: "Tiga podium: kode sumber ZIP, repo GitHub, lencana skor. Klik podium untuk membuka katalognya." },
     },
   ].map((b, i) => ({ ...b, ...STAGES[i], at: AT[i] })),
   limits: [
@@ -209,13 +213,15 @@ const ID: Copy = {
     forward: "Maju",
     enterHint: "Gulir, klik, atau tekan ↓ untuk masuk",
     roomHint: "Klik tengah = maju · seret/tombol = menoleh · video tahap diputar otomatis · putar 180° = jalan mundur",
-    bookHint: "Seret atau klik halaman · ← → balik · Esc tutup",
+    bookHint: "Seret atau klik halaman · ← → balik · Esc kembali",
     openBook: "Buka buku",
     closeBook: "Tutup buku",
     prevPage: "Halaman sebelumnya",
     nextPage: "Halaman berikutnya",
-    bookGroup: "Buku manual",
+    bookGroup: "Buku",
     bookClosed: "Buku tertutup",
+    lecterns: "Podium",
+    leaveBook: "Kembali",
     video: "Video",
     play: "Putar",
     pause: "Jeda",
@@ -336,8 +342,8 @@ const EN: Copy = {
       title: "Handover",
       body: "Once stage five passes, six outputs unlock: Manual Book, ISO 27001 report, traceability matrix, source ZIP, GitHub repo, and a score badge for your README.",
       artifact: `${DELIVERABLE_FILES.length} outputs`,
-      left: { title: "Manual Book", note: "Click or drag a page to turn it. Five chapters: Overview, Project Structure, Getting Started, Security Notes, Deployment." },
-      right: { title: "What you take home", note: "Three documents, one source ZIP, one repo, one badge — all read from the latest run.json, not typed by hand." },
+      left: { title: "Documents", note: "Three lecterns: Manual Book, ISO 27001 report, traceability matrix. Click one to read its book." },
+      right: { title: "Source & proof", note: "Three lecterns: source ZIP, GitHub repo, score badge. Click one to open its catalogue." },
     },
   ].map((b, i) => ({ ...b, ...STAGES[i], at: AT[i] })),
   limits: [
@@ -356,13 +362,15 @@ const EN: Copy = {
     forward: "Forward",
     enterHint: "Scroll, click or press ↓ to enter",
     roomHint: "Centre click = forward · drag/buttons = look · the stage film plays on its own · turn 180° = the way back",
-    bookHint: "Drag or click a page · ← → turn · Esc close",
+    bookHint: "Drag or click a page · ← → turn · Esc back",
     openBook: "Open book",
     closeBook: "Close book",
     prevPage: "Previous page",
     nextPage: "Next page",
-    bookGroup: "Manual book",
+    bookGroup: "Book",
     bookClosed: "Book closed",
+    lecterns: "Lecterns",
+    leaveBook: "Step back",
     video: "Video",
     play: "Play",
     pause: "Pause",

@@ -518,7 +518,11 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     if (readK > 0.001) {
       const r = books[lastRead];
       bookPivot.copy(r.book.group.position).addScaledVector(r.right, r.book.spread() === 0 ? 0.63 : 0);
-      bookEye.copy(bookPivot).addScaledVector(r.normal, 2.45).addScaledVector(r.up, 0.05);
+      // Back off until the book's width fits the screen: an open spread needs ~1.25 m either side
+      // of the pivot, a closed cover ~0.7 m. Wide screens keep the usual reading distance.
+      const halfWidth = r.book.spread() === 0 ? 0.7 : 1.25;
+      const dist = Math.max(2.7, halfWidth / (Math.tan((25 * Math.PI) / 180) * camera.aspect));
+      bookEye.copy(bookPivot).addScaledVector(r.normal, dist).addScaledVector(r.up, 0.05);
       eye.lerp(bookEye, readK);
       target.lerp(bookPivot, readK);
     }
