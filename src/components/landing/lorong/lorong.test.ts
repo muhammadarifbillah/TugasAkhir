@@ -22,6 +22,7 @@ import {
   STRAFE_RAMP,
   STRAFE_SPEED,
   type Strafer,
+  TAP_METRES,
   TAP_STEP,
   VIDEO_SIDE,
   WALK_RAMP,
@@ -30,6 +31,7 @@ import {
   formatTime,
   hasPlayer,
   lateral,
+  relative,
   scoreOf,
   strafe,
   walk,
@@ -501,5 +503,46 @@ describe("Lorong Bukti: readable over the canvas", () => {
     expect(copy.slice(0, 200)).toContain("max-sm:bottom-40");
     // The body paragraph is the tallest variable block; it gives way on a phone.
     expect(copy.slice(0, 900)).toContain("max-sm:hidden");
+  });
+});
+
+describe("Lorong Bukti: jalan mengikuti arah pandang", () => {
+  const H = Math.PI / 2;
+  it("walks the way the visitor faces", () => {
+    expect(relative(1, 0, 0).along).toBeCloseTo(1, 6);
+    expect(relative(1, 0, 0).across).toBeCloseTo(0, 6);
+    expect(relative(1, 0, H).along).toBeCloseTo(0, 6);
+    expect(relative(1, 0, H).across).toBeCloseTo(1, 6);
+    expect(relative(1, 0, -H).across).toBeCloseTo(-1, 6);
+    expect(relative(1, 0, Math.PI).along).toBeCloseTo(-1, 6);
+  });
+  it("turns a sideways push into the corridor", () => {
+    expect(relative(0, 1, 0).across).toBeCloseTo(1, 6);
+    // Facing the right wall, D points back down the corridor and A points deeper in.
+    expect(relative(0, 1, H).along).toBeCloseTo(-1, 6);
+    expect(relative(0, 1, -H).along).toBeCloseTo(1, 6);
+  });
+  it("keeps a diagonal at the speed of one key", () => {
+    expect(Math.hypot(...Object.values(relative(1, 1, 0)))).toBeCloseTo(1, 6);
+    for (let a = -Math.PI; a < Math.PI; a += 0.37) {
+      const r = relative(1, 0, a);
+      expect(Math.hypot(r.along, r.across)).toBeCloseTo(1, 6);
+    }
+  });
+  it("does nothing with no key held", () => {
+    expect(relative(0, 0, 1.2)).toEqual({ along: 0, across: 0 });
+  });
+  it("lets a fractional axis run at fractional speed", () => {
+    let s: Walker = { p: 0, v: 0 };
+    for (let t = 0; t < 1; t += 1 / 60) s = walk(s, 0.5, 1 / 60);
+    expect(s.v).toBeCloseTo(WALK_SPEED * 0.5, 5);
+    let x: Strafer = { x: 0, vx: 0 };
+    for (let t = 0; t < 1; t += 1 / 60) x = strafe(x, 0.5, 1 / 60);
+    expect(x.vx).toBeCloseTo(STRAFE_SPEED * 0.5, 5);
+  });
+  it("makes a tap across the walkway as long as a tap down it", () => {
+    // 0.02 progress is 2 m: the stops sit 0.2 apart and the stages 20 m apart.
+    expect(TAP_METRES).toBe(2);
+    expect(TAP_STEP * 100).toBe(TAP_METRES);
   });
 });
