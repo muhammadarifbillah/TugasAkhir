@@ -254,11 +254,20 @@ describe("Lorong Bukti: keyboard", () => {
   });
 
   it("turns the head one notch at a time", () => {
-    expect(keyAction("ArrowLeft", closed)).toEqual({ type: "look", look: -1 });
-    expect(keyAction("ArrowLeft", { bookOpen: false, look: 1 })).toEqual({ type: "look", look: 0 });
-    expect(keyAction("ArrowLeft", { bookOpen: false, look: -1 })).toEqual({ type: "look", look: -1 });
+    expect(keyAction("q", closed)).toEqual({ type: "look", look: -1 });
+    expect(keyAction("q", { bookOpen: false, look: 1 })).toEqual({ type: "look", look: 0 });
+    expect(keyAction("q", { bookOpen: false, look: -1 })).toEqual({ type: "look", look: -1 });
     expect(keyAction("Escape", { bookOpen: false, look: 1 })).toEqual({ type: "look", look: 0 });
     expect(keyAction("Escape", closed)).toBeNull();
+  });
+
+  it("moves with the arrow keys and turns with Q and E", () => {
+    const closed = { bookOpen: false, look: 0 as const };
+    expect(keyAction("ArrowLeft", closed)).toEqual({ type: "strafe", dir: -1 });
+    expect(keyAction("ArrowRight", closed)).toEqual({ type: "strafe", dir: 1 });
+    expect(keyAction("q", closed)).toEqual({ type: "look", look: -1 });
+    expect(keyAction("e", closed)).toEqual({ type: "look", look: 1 });
+    expect(keyAction("E", { bookOpen: false, look: 1 })).toEqual({ type: "look", look: 1 });
   });
 
   it("gives ←/→ and Esc to an open book", () => {
