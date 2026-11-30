@@ -9,6 +9,7 @@ import { keyAction } from "./controls";
 import {
   BOOKS,
   DELIVERABLE_FILES,
+  LATERAL_MAX,
   LIGHT,
   MANUAL_CHAPTERS,
   SAMPLE_FINDINGS,
@@ -28,6 +29,7 @@ import {
   type Walker,
   formatTime,
   hasPlayer,
+  lateral,
   scoreOf,
   strafe,
   walk,
@@ -308,13 +310,27 @@ describe("Lorong Bukti: WASD strafe", () => {
     expect(s).toContain('"strafe"');
     expect(source("src/components/landing/lorong/scene.ts")).toContain("setStrafe(x");
   });
+
+  it("keeps the camera clear of the exhibits", () => {
+    expect(lateral(0)).toBe(0);
+    expect(lateral(1.2)).toBe(1.2);
+    expect(lateral(9)).toBe(LATERAL_MAX);
+    expect(lateral(-9)).toBe(-LATERAL_MAX);
+    expect(STRAFE_MAX).toBe(LATERAL_MAX);
+    // Exhibits stand at |x| = 4.5 with faces reaching inward to 3.35 m.
+    expect(LATERAL_MAX).toBeLessThanOrEqual(3);
+    const scene = source("src/components/landing/lorong/scene.ts");
+    expect(scene).toContain("lateral(");
+  });
 });
 
 describe("Lorong Bukti: focused lighting", () => {
-  it("lights each exhibit with a narrow spot instead of a wash", () => {
+  it("lights each exhibit with a narrow, bright spot instead of a wash", () => {
     expect(LIGHT.spotAngle).toBeLessThan(0.5);
     expect(LIGHT.spotPenumbra).toBeGreaterThan(0.7);
-    expect(LIGHT.spotMax).toBeLessThan(88);
+    // Narrowing the cone does not concentrate three.js spotlights on its own, so the spot carries the
+    // brightness while the wash is what drops.
+    expect(LIGHT.spotMax).toBeGreaterThan(88);
     expect(LIGHT.fillMax).toBeLessThan(20);
     expect(LIGHT.hemi).toBeLessThan(0.5);
     expect(LIGHT.env).toBeLessThan(0.62);
@@ -343,6 +359,21 @@ describe("Lorong Bukti: stage boundaries", () => {
     const scene = source("src/components/landing/lorong/scene.ts");
     expect(scene).toContain("buildPreview(");
     expect(scene).toContain("buildThreshold(");
+  });
+
+  it("puts the boundary panels between the handrail and the wall washer", async () => {
+    const { PREVIEW } = await import("./room");
+    expect(PREVIEW.w).toBeGreaterThan(2.4);
+    expect(PREVIEW.y - PREVIEW.h / 2).toBeGreaterThan(1.4);
+    expect(PREVIEW.y + PREVIEW.h / 2).toBeLessThan(3.2);
+  });
+
+  it("does not stop a held strafe when the on-screen walk button is released", () => {
+    const s = source("src/components/landing/lorong/lorong-suite.tsx");
+    const stopWalk = s.slice(s.indexOf("const stopWalk = useCallback"));
+    expect(stopWalk.slice(0, 400)).not.toContain("heldStrafeRef");
+    expect(s).toContain("const stopAll = useCallback");
+    expect(s).toContain('addEventListener("blur", stopAll)');
   });
 });
 

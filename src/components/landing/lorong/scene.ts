@@ -13,7 +13,7 @@ import { createBook } from "./book";
 import type { Look } from "./controls";
 import { COPY, type Lang } from "./copy";
 import { EXHIBITS, type Exhibit } from "./exhibits";
-import { BOOKS, LIGHT, STRAFE_MAX, stationAt, VIDEO_SIDE } from "./facts";
+import { BOOKS, LIGHT, lateral, stationAt, VIDEO_SIDE } from "./facts";
 import { C, TEMPER } from "./palette";
 import {
   EXHIBIT_X,
@@ -55,7 +55,7 @@ export interface InspectInfo {
 export interface Lorong {
   setProgress(p: number): void;
   setLook(look: Look): void;
-  /** Sideways offset from the centre line in metres (A/D), clamped to ±STRAFE_MAX. */
+  /** Sideways offset from the centre line in metres (A/D), clamped to ±LATERAL_MAX. */
   setStrafe(x: number): void;
   /** True while the head is turned all the way round, facing the way the visitor came. */
   onFacing(cb: (back: boolean) => void): void;
@@ -511,7 +511,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     const enter = smoothstep(0, 0.17, shown);
     const lean = -faceX * 1.9 * Math.abs(faceX);
     eye.set(
-      1.8 * (1 - enter) + lean + strafeX,
+      lateral(1.8 * (1 - enter) + lean + strafeX),
       2.65 + 0.8 * (1 - enter) - 0.06 * rush,
       camZ,
     );
@@ -697,7 +697,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       endInspect();
     },
     setStrafe(x) {
-      strafeX = Math.max(-STRAFE_MAX, Math.min(STRAFE_MAX, x));
+      strafeX = lateral(x);
     },
     read,
     onRead(cb) {

@@ -381,7 +381,7 @@ export function buildBanner(scene: THREE.Scene, index: number, front: BannerText
 }
 
 /** Wall panel at each stage boundary: centre height `y`, between the 1.0 m handrail and the banner. */
-export const PREVIEW = { w: 2.4, h: 1.35, y: 2.2 } as const;
+export const PREVIEW = { w: 2.8, h: 1.5, y: 2.3 } as const;
 
 type PreviewText = { label: string; kicker: string; title: string; chips: readonly string[] };
 
@@ -391,21 +391,21 @@ type PreviewText = { label: string; kicker: string; title: string; chips: readon
  */
 export function buildPreview(scene: THREE.Scene, index: number, next: PreviewText, tint: number): { strips: THREE.MeshBasicMaterial[] } {
   const hex = `#${tint.toString(16).padStart(6, "0")}`;
-  const map = canvasTexture(760, 430, (ctx) => {
+  const map = canvasTexture(880, 470, (ctx) => {
     ctx.fillStyle = "#101820";
-    ctx.fillRect(0, 0, 760, 430);
+    ctx.fillRect(0, 0, 880, 470);
     ctx.fillStyle = hex;
-    ctx.fillRect(0, 0, 10, 430);
-    ctx.fillRect(44, 210, 120, 6);
+    ctx.fillRect(0, 0, 10, 470);
+    ctx.fillRect(44, 230, 120, 6);
     ctx.fillStyle = "rgba(154,169,184,0.85)";
-    ctx.font = "600 26px ui-monospace, monospace";
-    ctx.fillText(`${next.label} · ${next.kicker}`.toUpperCase(), 44, 70, 680);
+    ctx.font = "600 30px ui-monospace, monospace";
+    ctx.fillText(`${next.label} · ${next.kicker}`.toUpperCase(), 44, 76, 780);
     ctx.fillStyle = "#f3f5f8";
-    ctx.font = "700 60px ui-sans-serif, system-ui, sans-serif";
-    ctx.fillText(next.title, 44, 180, 680);
+    ctx.font = "700 76px ui-sans-serif, system-ui, sans-serif";
+    ctx.fillText(next.title, 44, 200, 780);
     ctx.fillStyle = "rgba(154,169,184,0.75)";
-    ctx.font = "500 24px ui-monospace, monospace";
-    ctx.fillText(next.chips.join("  ·  "), 44, 370, 680);
+    ctx.font = "500 30px ui-monospace, monospace";
+    ctx.fillText(next.chips.join("  ·  "), 44, 404, 780);
   });
   const face = new THREE.MeshBasicMaterial({ map, toneMapped: false });
   const plateMaterial = new THREE.MeshStandardMaterial({ color: 0x0b1520, metalness: 0.4, roughness: 0.5 });
