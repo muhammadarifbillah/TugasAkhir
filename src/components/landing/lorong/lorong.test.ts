@@ -92,6 +92,8 @@ describe("Lorong Bukti: matches the product", () => {
     expect(en.beats.map((b) => b.id)).toEqual(id.beats.map((b) => b.id));
     expect(en.limits).toHaveLength(id.limits.length);
     expect(en.scene.requirements).toHaveLength(4);
+    expect(en.scene.structure.layers).toHaveLength(3);
+    expect(en.scene.structure.parts.map((p) => p.length)).toEqual(id.scene.structure.parts.map((p) => p.length));
     expect(Object.keys(en.ui).sort()).toEqual(Object.keys(id.ui).sort());
     for (const lang of LANGS) {
       expect(COPY[lang].ui.lecterns.length).toBeGreaterThan(0);
