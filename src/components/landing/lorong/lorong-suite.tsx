@@ -104,8 +104,6 @@ export function LorongSuite({ lang }: { lang: string }) {
   const stopWalk = useCallback(() => {
     heldRef.current = 0;
     heldKeyRef.current = null;
-    heldStrafeRef.current = 0;
-    heldStrafeKeyRef.current = null;
   }, []);
 
   /** A short tap or keyboard activation: a small step, never a whole stage. */
@@ -128,6 +126,13 @@ export function LorongSuite({ lang }: { lang: string }) {
     stopWalk();
     if (quick) tap(dir);
   };
+
+  /** The page lost focus or the room is going away: stop walking and strafing both. */
+  const stopAll = useCallback(() => {
+    stopWalk();
+    heldStrafeRef.current = 0;
+    heldStrafeKeyRef.current = null;
+  }, [stopWalk]);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -296,13 +301,13 @@ export function LorongSuite({ lang }: { lang: string }) {
       cancelled = true;
       cancelAnimationFrame(raf);
       heldRef.current = 0;
-      heldStrafeRef.current = 0;
+      stopAll();
       setScrollRef.current = () => {};
       sceneRef.current = null;
       kill?.();
       lenis?.destroy();
     };
-  }, [lang]);
+  }, [lang, stopAll]);
 
   // A keyboard visitor lost the button they pressed; put focus on the new row's counterpart.
   useEffect(() => {
@@ -368,13 +373,13 @@ export function LorongSuite({ lang }: { lang: string }) {
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("blur", stopWalk);
+    window.addEventListener("blur", stopAll);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("blur", stopWalk);
+      window.removeEventListener("blur", stopAll);
     };
-  }, [station, look, spread, atBook, atEnd, startWalk, stopWalk, setLook, inspect, back]);
+  }, [station, look, spread, atBook, atEnd, startWalk, stopAll, setLook, inspect, back]);
 
   /** What a click would do at this horizontal position. */
   const zoneAt = (fx: number): Zone => {
