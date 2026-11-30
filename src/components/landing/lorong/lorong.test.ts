@@ -28,6 +28,7 @@ import {
   WALK_RAMP,
   WALK_SPEED,
   type Walker,
+  atRoomEnd,
   formatTime,
   hasPlayer,
   lateral,
@@ -578,5 +579,17 @@ describe("Lorong Bukti: jalan mengikuti arah pandang", () => {
       expect(ui.roomHint).toContain("Q/E");
       expect(ui.holdHint).toContain("WASD");
     }
+  });
+
+  it("keeps a sideways push alive at the end of the room", () => {
+    // Facing a side wall there is no corridor component: the guard must stand down.
+    expect(atRoomEnd(relative(1, 0, Math.PI / 2).along, true, false)).toBe(false);
+    expect(atRoomEnd(relative(1, 0, -Math.PI / 2).along, false, true)).toBe(false);
+    // A push that really is aimed at an end still hands the page its scroll.
+    expect(atRoomEnd(relative(1, 0, 0).along, true, false)).toBe(true);
+    expect(atRoomEnd(relative(1, 0, Math.PI).along, false, true)).toBe(true);
+    // And a push away from an end never does.
+    expect(atRoomEnd(relative(1, 0, Math.PI).along, true, false)).toBe(false);
+    expect(atRoomEnd(relative(1, 0, 0).along, false, true)).toBe(false);
   });
 });
