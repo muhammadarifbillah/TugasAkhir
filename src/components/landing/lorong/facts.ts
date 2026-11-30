@@ -318,3 +318,12 @@ export function formatTime(seconds: number) {
   const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
+
+/**
+ * True when a push is aimed at an end the visitor has already reached, so the page keeps the scroll.
+ * The 0.5 dead zone matters: cos(±pi/2) is 6e-17, not 0, and someone facing a side wall at the last
+ * station must still be able to slide.
+ */
+export function atRoomEnd(along: number, atEnd: boolean, atHero: boolean): boolean {
+  return (along > 0.5 && atEnd) || (along < -0.5 && atHero);
+}

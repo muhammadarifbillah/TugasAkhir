@@ -14,6 +14,7 @@ import {
   TAP_METRES,
   TAP_STEP,
   type Walker,
+  atRoomEnd,
   formatTime,
   hasPlayer,
   lateral,
@@ -173,7 +174,7 @@ export function LorongSuite({ lang }: { lang: string }) {
       walkerRef.current = next;
       if (next.p !== before.p) setScrollRef.current(next.p);
       // Reached an end of the room: let go, so a held key never pushes against the wall.
-      if ((next.p >= 1 && along > 0) || (next.p <= 0 && along < 0)) heldRef.current = 0;
+      if (atRoomEnd(along, next.p >= 1, next.p <= 0)) heldRef.current = 0;
       const side = strafe(strafeRef.current, across, dt);
       if (side.x !== strafeRef.current.x) sceneRef.current?.setStrafe(side.x);
       strafeRef.current = side;
@@ -351,7 +352,7 @@ export function LorongSuite({ lang }: { lang: string }) {
       // At either end of the room, let the page scroll on natively.
       if (action.type === "step") {
         const along = relative(action.dir, 0, sceneRef.current?.heading() ?? 0).along;
-        if ((along > 0 && atEnd) || (along < 0 && station < 0)) return;
+        if (atRoomEnd(along, atEnd, station < 0)) return;
       }
       event.preventDefault();
       const scene = sceneRef.current;
@@ -865,7 +866,7 @@ export function LorongSuite({ lang }: { lang: string }) {
                 type="button"
                 className={`${BTN_GO} touch-none`}
                 title={ui.holdHint}
-                disabled={atEnd}
+                disabled={atEnd && look === 0 && !back}
                 onPointerDown={(event) => holdDown(event, 1)}
                 onPointerUp={() => holdUp(1)}
                 onPointerLeave={stopWalk}
