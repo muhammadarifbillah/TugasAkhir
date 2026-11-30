@@ -280,12 +280,12 @@ export function strafe(state: Strafer, dir: -1 | 0 | 1, dt: number): Strafer {
  */
 export const LIGHT = {
   spotAngle: 0.42,
-  spotPenumbra: 0.9,
-  spotMax: 64,
-  fillMax: 14,
-  glowMax: 12,
+  spotPenumbra: 0.8,
+  spotMax: 96,
+  fillMax: 16,
+  glowMax: 18,
   env: 0.3,
-  hemi: 0.35,
+  hemi: 0.45,
   troffer: 0x8fa6bb,
   trofferGlow: 0.1,
 } as const;
