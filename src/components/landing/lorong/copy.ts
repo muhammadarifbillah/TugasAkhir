@@ -76,6 +76,7 @@ interface Copy {
     forward: string;
     enterHint: string;
     roomHint: string;
+    holdHint: string;
     bookHint: string;
     openBook: string;
     closeBook: string;
@@ -208,7 +209,8 @@ const ID: Copy = {
     back: "Mundur",
     forward: "Maju",
     enterHint: "Gulir, klik, atau tekan ↓ untuk masuk",
-    roomHint: "Klik tengah = maju · seret/tombol = menoleh · video tahap diputar otomatis · putar 180° = jalan mundur",
+    roomHint: "Gulir atau tahan Maju untuk berjalan · seret = menoleh · klik pameran = lihat dekat",
+    holdHint: "Tahan Maju/Mundur atau ↑/↓ untuk berjalan",
     bookHint: "Seret atau klik halaman · ← → balik · Esc tutup",
     openBook: "Buka buku",
     closeBook: "Tutup buku",
@@ -355,7 +357,8 @@ const EN: Copy = {
     back: "Back",
     forward: "Forward",
     enterHint: "Scroll, click or press ↓ to enter",
-    roomHint: "Centre click = forward · drag/buttons = look · the stage film plays on its own · turn 180° = the way back",
+    roomHint: "Scroll or hold Forward to walk · drag = look around · click an exhibit = close-up",
+    holdHint: "Hold Forward/Back or ↑/↓ to walk",
     bookHint: "Drag or click a page · ← → turn · Esc close",
     openBook: "Open book",
     closeBook: "Close book",
