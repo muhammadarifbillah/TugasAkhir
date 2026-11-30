@@ -652,6 +652,22 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     frameMs += (performance.now() - t0 - now * 1000 - frameMs) * 0.1;
   };
   renderer.setAnimationLoop(frame);
+  // Compile every shader once, right after the first paint. A material seen for the first time
+  // otherwise compiles mid-walk and freezes the corridor for up to a second and a half.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (disposed) return;
+      const hidden: THREE.Object3D[] = [];
+      scene.traverse((object) => {
+        if (!object.visible) {
+          hidden.push(object);
+          object.visible = true;
+        }
+      });
+      renderer.compile(scene, camera);
+      for (const object of hidden) object.visible = false;
+    }),
+  );
   if (process.env.NODE_ENV !== "production")
     Object.assign(window, {
       __lorongDebug: {
