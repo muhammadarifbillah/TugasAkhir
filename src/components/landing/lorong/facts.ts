@@ -244,8 +244,19 @@ export function walk(state: Walker, dir: -1 | 0 | 1, dt: number): Walker {
 export const STRAFE_SPEED = 2.8;
 /** Seconds to reach full sideways speed, and to come to a stop. */
 export const STRAFE_RAMP = 0.25;
-/** Furthest the visitor may slide from the centre line: HALF_W 7 leaves 2 m to the wall. */
-export const STRAFE_MAX = 5;
+/** Furthest the visitor may slide from the centre line: equal to LATERAL_MAX so there is no dead zone. */
+export const STRAFE_MAX = 2.8;
+
+/**
+ * Furthest the camera may sit from the centre line: the exhibits stand at 4.5 m and their faces
+ * reach inward to 3.35 m, so the visitor is held 0.55 m short of them.
+ */
+export const LATERAL_MAX = 2.8;
+
+/** Camera offset across the walkway: entrance drift + head lean + strafe, kept off the exhibits. */
+export function lateral(offset: number): number {
+  return Math.max(-LATERAL_MAX, Math.min(LATERAL_MAX, offset));
+}
 
 export interface Strafer {
   x: number;
