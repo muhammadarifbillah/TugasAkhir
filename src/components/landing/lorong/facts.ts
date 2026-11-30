@@ -263,6 +263,22 @@ export function strafe(state: Strafer, dir: -1 | 0 | 1, dt: number): Strafer {
   return { x, vx };
 }
 
+/**
+ * Corridor lighting: narrow spots on the exhibits, a dim wash everywhere else (the owner found the
+ * old wash glaring). Pure numbers, so room.ts and scene.ts share them without importing each other.
+ */
+export const LIGHT = {
+  spotAngle: 0.42,
+  spotPenumbra: 0.9,
+  spotMax: 64,
+  fillMax: 14,
+  glowMax: 12,
+  env: 0.3,
+  hemi: 0.35,
+  troffer: 0x8fa6bb,
+  trofferGlow: 0.1,
+} as const;
+
 /** Video timecode: `0:07`. */
 export function formatTime(seconds: number) {
   const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;

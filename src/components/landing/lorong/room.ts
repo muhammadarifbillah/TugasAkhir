@@ -5,6 +5,7 @@
  * the floor are faked with additive planes so we never render the scene twice.
  */
 import * as THREE from "three";
+import { LIGHT } from "./facts";
 import { TEMPER, TEMPER_C } from "./palette";
 
 export const STATION_Z = [0, -20, -40, -60, -80] as const;
@@ -189,13 +190,13 @@ export function buildRoom(scene: THREE.Scene) {
   for (let z = Z_FRONT - 4; z > Z_BACK; z -= 5) troffers.push(z);
   const trofferMesh = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1.4, 2.6),
-    new THREE.MeshBasicMaterial({ color: 0xe8f1fa, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: LIGHT.troffer, toneMapped: false }),
     troffers.length * 2,
   );
   trofferMesh.rotation.x = Math.PI / 2;
   const reflectMesh = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1.6, 4.2),
-    additive(0xb3cfe5, glow, 0.16),
+    additive(0xb3cfe5, glow, LIGHT.trofferGlow),
     troffers.length * 2,
   );
   reflectMesh.rotation.x = -Math.PI / 2;
@@ -211,7 +212,7 @@ export function buildRoom(scene: THREE.Scene) {
   });
   scene.add(trofferMesh, reflectMesh);
 
-  scene.add(new THREE.HemisphereLight(0xc9dcef, 0x0a1931, 0.9));
+  scene.add(new THREE.HemisphereLight(0xc9dcef, 0x0a1931, LIGHT.hemi));
 
 }
 

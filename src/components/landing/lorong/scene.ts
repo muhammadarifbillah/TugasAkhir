@@ -13,7 +13,7 @@ import { createBook } from "./book";
 import type { Look } from "./controls";
 import { COPY, type Lang } from "./copy";
 import { EXHIBITS, type Exhibit } from "./exhibits";
-import { BOOKS, STRAFE_MAX, stationAt, VIDEO_SIDE } from "./facts";
+import { BOOKS, LIGHT, STRAFE_MAX, stationAt, VIDEO_SIDE } from "./facts";
 import { C, TEMPER } from "./palette";
 import {
   EXHIBIT_X,
@@ -117,7 +117,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = envTarget.texture;
-  scene.environmentIntensity = 0.62;
+  scene.environmentIntensity = LIGHT.env;
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 140);
   const target = new THREE.Vector3();
@@ -197,7 +197,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     object.position.set(side * 6.1, 3.35, STATION_Z[station] - 6.4);
     object.rotation.set(-0.04, -side * 1.34, 0);
     // The panel is the light in the room: it throws a soft wash across the walkway.
-    const glow = new THREE.PointLight(0xdfe9f5, 22, 14, 1.8);
+    const glow = new THREE.PointLight(0xdfe9f5, LIGHT.glowMax, 14, 1.8);
     glow.position.set(side * 3.4, 3.4, STATION_Z[station] - 5.2);
     object.add(glow);
     scene.add(object);
@@ -207,7 +207,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   // Two spotlights and a fill follow the visitor from station to station.
 
   const spots = ([-1, 1] as const).map((side) => {
-    const spot = new THREE.SpotLight(0xfff1dc, 0, 15, 0.62, 0.6, 1.2);
+    const spot = new THREE.SpotLight(0xfff1dc, 0, 15, LIGHT.spotAngle, LIGHT.spotPenumbra, 1.2);
     spot.position.set(side * 1.4, ROOM_H - 0.25, 0);
     spot.target.position.set(side * EXHIBIT_X, 1.4, 0);
     scene.add(spot, spot.target);
@@ -562,10 +562,10 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     spots.forEach((spot) => {
       spot.position.z = nz;
       spot.target.position.z = nz;
-      spot.intensity = 88 * near;
+      spot.intensity = LIGHT.spotMax * near;
     });
     fill.position.set(0, ROOM_H - 0.6, nz);
-    fill.intensity = 50 * near;
+    fill.intensity = LIGHT.fillMax * near;
 
     // Only nearby exhibits are drawn; the one being watched plays, the rest hold a still.
     focused = null;
