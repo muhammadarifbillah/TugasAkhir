@@ -559,4 +559,16 @@ describe("Lorong Bukti: jalan mengikuti arah pandang", () => {
     expect(s).toContain("heading(): number");
     expect(s).toMatch(/heading\(\)\s*\{\s*return wrapAngle\(yaw\);/);
   });
+  it("never turns the head when the visitor walks", () => {
+    const suite = source("src/components/landing/lorong/lorong-suite.tsx");
+    const start = suite.slice(suite.indexOf("const startWalk"));
+    expect(start.slice(0, 320)).not.toContain("setLook");
+    const tap = suite.slice(suite.indexOf("const tap"));
+    expect(tap.slice(0, 700)).not.toContain("goTo(");
+  });
+  it("projects every held key onto the way the visitor faces", () => {
+    const suite = source("src/components/landing/lorong/lorong-suite.tsx");
+    expect(suite).toMatch(/relative\(heldRef\.current, heldStrafeRef\.current/);
+    expect(suite).toContain("heading()");
+  });
 });
