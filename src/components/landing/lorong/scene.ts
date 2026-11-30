@@ -57,6 +57,8 @@ export interface Lorong {
   setLook(look: Look): void;
   /** Sideways offset from the centre line in metres (A/D), clamped to ±LATERAL_MAX. */
   setStrafe(x: number): void;
+  /** The camera heading in radians: 0 faces down the corridor, +pi/2 the right-hand wall. */
+  heading(): number;
   /** True while the head is turned all the way round, facing the way the visitor came. */
   onFacing(cb: (back: boolean) => void): void;
   /** Reduced motion: no camera easing, exhibits hold one frame. */
@@ -698,6 +700,9 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     },
     setStrafe(x) {
       strafeX = lateral(x);
+    },
+    heading() {
+      return wrapAngle(yaw);
     },
     read,
     onRead(cb) {
