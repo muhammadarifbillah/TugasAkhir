@@ -13,7 +13,7 @@ import { createBook } from "./book";
 import type { Look } from "./controls";
 import { COPY, type Lang } from "./copy";
 import { EXHIBITS, type Exhibit } from "./exhibits";
-import { BOOKS, stationAt, VIDEO_SIDE } from "./facts";
+import { BOOKS, STRAFE_MAX, stationAt, VIDEO_SIDE } from "./facts";
 import { C, TEMPER } from "./palette";
 import {
   EXHIBIT_X,
@@ -53,6 +53,8 @@ export interface InspectInfo {
 export interface Lorong {
   setProgress(p: number): void;
   setLook(look: Look): void;
+  /** Sideways offset from the centre line in metres (A/D), clamped to ±STRAFE_MAX. */
+  setStrafe(x: number): void;
   /** True while the head is turned all the way round, facing the way the visitor came. */
   onFacing(cb: (back: boolean) => void): void;
   /** Reduced motion: no camera easing, exhibits hold one frame. */
@@ -279,6 +281,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   // ── State ────────────────────────────────────────────────────────────────
   let progress = 0;
   let shown = 0;
+  let strafeX = 0;
   let look: Look = 0;
   /** Where the head is turned, in radians about the visitor. Free: a full turn is allowed. */
   let yaw = 0;
@@ -492,7 +495,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     const enter = smoothstep(0, 0.17, shown);
     const lean = -faceX * 1.9 * Math.abs(faceX);
     eye.set(
-      1.8 * (1 - enter) + lean,
+      1.8 * (1 - enter) + lean + strafeX,
       2.65 + 0.8 * (1 - enter) - 0.06 * rush,
       camZ,
     );
@@ -666,6 +669,9 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       look = next;
       yawTarget = steer(yaw, next * (Math.PI / 2));
       endInspect();
+    },
+    setStrafe(x) {
+      strafeX = Math.max(-STRAFE_MAX, Math.min(STRAFE_MAX, x));
     },
     read,
     onRead(cb) {

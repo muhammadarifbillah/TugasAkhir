@@ -240,6 +240,29 @@ export function walk(state: Walker, dir: -1 | 0 | 1, dt: number): Walker {
   return { p, v };
 }
 
+/** Sideways slide across the walkway (A/D), in metres per second. */
+export const STRAFE_SPEED = 2.8;
+/** Seconds to reach full sideways speed, and to come to a stop. */
+export const STRAFE_RAMP = 0.25;
+/** Furthest the visitor may slide from the centre line: HALF_W 7 leaves 2 m to the wall. */
+export const STRAFE_MAX = 5;
+
+export interface Strafer {
+  x: number;
+  vx: number;
+}
+
+/** One frame of sliding sideways, the `walk` of the x axis, clamped to ±STRAFE_MAX. */
+export function strafe(state: Strafer, dir: -1 | 0 | 1, dt: number): Strafer {
+  if (!(dt > 0)) return state;
+  const maxDv = (STRAFE_SPEED / STRAFE_RAMP) * dt;
+  const vx = state.vx + Math.max(-maxDv, Math.min(maxDv, dir * STRAFE_SPEED - state.vx));
+  const x = state.x + vx * dt;
+  if (x >= STRAFE_MAX) return { x: STRAFE_MAX, vx: 0 };
+  if (x <= -STRAFE_MAX) return { x: -STRAFE_MAX, vx: 0 };
+  return { x, vx };
+}
+
 /** Video timecode: `0:07`. */
 export function formatTime(seconds: number) {
   const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;

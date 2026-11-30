@@ -3,6 +3,7 @@ export type Look = -1 | 0 | 1;
 export type Action =
   | { type: "step"; dir: -1 | 1 }
   | { type: "look"; look: Look }
+  | { type: "strafe"; dir: -1 | 1 }
   | { type: "page"; dir: -1 | 1 }
   | { type: "closeBook" }
   | { type: "leaveBook" }
@@ -34,6 +35,9 @@ export function keyAction(
     if (key === "Escape") return state.bookOpen ? { type: "closeBook" } : { type: "leaveBook" };
     return null;
   }
+  // A/D slide sideways; they never turn the head or change the stage.
+  if (key === "a" || key === "A") return { type: "strafe", dir: -1 };
+  if (key === "d" || key === "D") return { type: "strafe", dir: 1 };
   if (key === "ArrowLeft") return { type: "look", look: Math.max(-1, state.look - 1) as Look };
   if (key === "ArrowRight") return { type: "look", look: Math.min(1, state.look + 1) as Look };
   if (key === "Escape" && state.look !== 0) return { type: "look", look: 0 };

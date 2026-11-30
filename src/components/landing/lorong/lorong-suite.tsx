@@ -7,7 +7,18 @@ import type { InspectInfo, Lorong, PlayerState } from "./scene";
 import { COPY, langOf } from "./copy";
 import { ARTIFACTS, DETAILS, artifactOf } from "./content";
 import { type Look, keyAction } from "./controls";
-import { BOOKS, STATION_STOPS, TAP_STEP, type Walker, formatTime, hasPlayer, stationAt, walk } from "./facts";
+import {
+  BOOKS,
+  STATION_STOPS,
+  type Strafer,
+  TAP_STEP,
+  type Walker,
+  formatTime,
+  hasPlayer,
+  stationAt,
+  strafe,
+  walk,
+} from "./facts";
 
 /** Books 0-2 stand on the left wall, 3-5 on the right (room.ts LECTERNS). */
 const bookSide = (i: number): Look => (i < 3 ? -1 : 1);
@@ -42,6 +53,10 @@ export function LorongSuite({ lang }: { lang: string }) {
   const heldKeyRef = useRef<string | null>(null);
   const pressAtRef = useRef(0);
   const walkerRef = useRef<Walker>({ p: 0, v: 0 });
+  /** Sideways slide (A/D), held separately from walking so both can run at once. */
+  const strafeRef = useRef<Strafer>({ x: 0, vx: 0 });
+  const heldStrafeRef = useRef<-1 | 0 | 1>(0);
+  const heldStrafeKeyRef = useRef<string | null>(null);
   const pressRef = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
 
   const [station, setStation] = useState(-1);
@@ -89,6 +104,8 @@ export function LorongSuite({ lang }: { lang: string }) {
   const stopWalk = useCallback(() => {
     heldRef.current = 0;
     heldKeyRef.current = null;
+    heldStrafeRef.current = 0;
+    heldStrafeKeyRef.current = null;
   }, []);
 
   /** A short tap or keyboard activation: a small step, never a whole stage. */
@@ -145,6 +162,9 @@ export function LorongSuite({ lang }: { lang: string }) {
       if (next.p !== before.p) setScrollRef.current(next.p);
       // Reached an end: let go, so a held button never pushes against the wall.
       if ((next.p >= 1 && heldRef.current === 1) || (next.p <= 0 && heldRef.current === -1)) heldRef.current = 0;
+      const side = strafe(strafeRef.current, heldStrafeRef.current, dt);
+      if (side.x !== strafeRef.current.x) sceneRef.current?.setStrafe(side.x);
+      strafeRef.current = side;
       const isMoving = next.v !== 0;
       if (isMoving !== wasMoving) {
         wasMoving = isMoving;
@@ -276,6 +296,7 @@ export function LorongSuite({ lang }: { lang: string }) {
       cancelled = true;
       cancelAnimationFrame(raf);
       heldRef.current = 0;
+      heldStrafeRef.current = 0;
       setScrollRef.current = () => {};
       sceneRef.current = null;
       kill?.();
@@ -324,6 +345,10 @@ export function LorongSuite({ lang }: { lang: string }) {
         if (event.repeat || (atBook && spread > 0)) return;
         heldKeyRef.current = event.key.toLowerCase();
         startWalk(action.dir);
+      } else if (action.type === "strafe") {
+        if (event.repeat) return;
+        heldStrafeKeyRef.current = event.key.toLowerCase();
+        heldStrafeRef.current = action.dir;
       } else if (action.type === "look") setLook(station >= 0 ? action.look : 0);
       else if (action.type === "page") scene?.flipBook(action.dir);
       else if (action.type === "closeInspect") scene?.closeInspect();
@@ -331,7 +356,15 @@ export function LorongSuite({ lang }: { lang: string }) {
       else scene?.closeBook();
     };
     const onKeyUp = (event: KeyboardEvent) => {
-      if (heldKeyRef.current === event.key.toLowerCase()) stopWalk();
+      const key = event.key.toLowerCase();
+      if (heldKeyRef.current === key) {
+        heldRef.current = 0;
+        heldKeyRef.current = null;
+      }
+      if (heldStrafeKeyRef.current === key) {
+        heldStrafeRef.current = 0;
+        heldStrafeKeyRef.current = null;
+      }
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKeyUp);
