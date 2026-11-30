@@ -156,6 +156,30 @@ describe("Lorong Bukti: free walking", () => {
   });
 });
 
+describe("Lorong Bukti: banners instead of gates", () => {
+  const room = () => source("src/components/landing/lorong/room.ts");
+  const scene = () => source("src/components/landing/lorong/scene.ts");
+
+  it("hangs a banner over the walkway, above head height and narrower than the corridor", async () => {
+    const { BANNER, HALF_W, ROOM_H } = await import("./room");
+    expect(BANNER.y - BANNER.h / 2).toBeGreaterThanOrEqual(3.6);
+    expect(BANNER.y + BANNER.h / 2).toBeLessThan(ROOM_H);
+    expect(BANNER.w).toBeLessThanOrEqual(HALF_W * 2 * 0.6);
+  });
+
+  it("builds no steel portals or return plates any more", () => {
+    expect(room()).not.toContain("lintel");
+    expect(room()).not.toContain("export function buildReturnPlate");
+    expect(scene()).not.toContain("buildReturnPlate");
+    expect(scene()).toContain("buildBanner(");
+  });
+
+  it.each(LANGS)("names the next stage on the front and the last one on the back (%s)", (lang) => {
+    expect(scene()).toMatch(/buildBanner\([^)]*beats\[i\][\s\S]*?(beats\[i - 1\]|prev)/);
+    expect(COPY[lang].beats).toHaveLength(5);
+  });
+});
+
 describe("Lorong Bukti: keyboard", () => {
   const closed = { bookOpen: false, look: 0 as const };
 
