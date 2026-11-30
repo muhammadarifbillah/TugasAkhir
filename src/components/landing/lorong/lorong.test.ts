@@ -571,4 +571,12 @@ describe("Lorong Bukti: jalan mengikuti arah pandang", () => {
     expect(suite).toMatch(/relative\(heldRef\.current, heldStrafeRef\.current/);
     expect(suite).toContain("heading()");
   });
+  it("names the moving and turning keys in both languages", () => {
+    for (const lang of ["id", "en"] as const) {
+      const { ui } = COPY[lang];
+      expect(ui.roomHint).toContain("WASD");
+      expect(ui.roomHint).toContain("Q/E");
+      expect(ui.holdHint).toContain("WASD");
+    }
+  });
 });
