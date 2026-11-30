@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { UI_ROUTES } from "../facts";
-import { C, PRINT_INK, TEMPER } from "../palette";
+import { C, PRINT_INK, PRINT_PAPER, TEMPER } from "../palette";
 import { MONO, SANS, fillRR } from "../panels/kit";
 import {
   type BuildExhibit,
@@ -139,7 +139,7 @@ export const desainLeft: BuildExhibit = (T, title) => {
     ...T.products.map((name, i) => ({
       w: 0.92, h: 0.6, x: -1.03 + i * 1.03, y: -0.66,
       draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-        fillRR(ctx, 0, 0, w, h, 16, "#fffaf3");
+        fillRR(ctx, 0, 0, w, h, 16, PRINT_PAPER);
         fillRR(ctx, 10, 10, w - 20, h * 0.42, 12, ["#c8873a", "#6b4226", "#e0b97a"][i]);
         ctx.fillStyle = BRAND.ink;
         ctx.font = `700 ${h * 0.13}px ${SANS}`;
@@ -197,11 +197,11 @@ export const desainLeft: BuildExhibit = (T, title) => {
   const CW = 1.95;
   const CH2 = 1.12;
   card.position.set(0.15, -0.04, 0.24);
-  card.add(box(CW, CH2, 0.03, mat(0xf4efe4, { roughness: 0.6 })));
+  card.add(box(CW, CH2, 0.03, mat(0xe4ded2, { roughness: 0.6 })));
   const cardFace = new THREE.Mesh(
     new THREE.PlaneGeometry(CW, CH2),
     new THREE.MeshBasicMaterial({ map: face(CW, CH2, (ctx, w, h) => {
-      ctx.fillStyle = "#f4efe4";
+      ctx.fillStyle = PRINT_PAPER;
       ctx.fillRect(0, 0, w, h);
       const g = ctx.createLinearGradient(0, 0, w * 0.45, h);
       g.addColorStop(0, "#d9a066");
@@ -209,10 +209,10 @@ export const desainLeft: BuildExhibit = (T, title) => {
       ctx.fillStyle = g;
       ctx.fillRect(w * 0.06, h * 0.1, w * 0.34, h * 0.8);
       // The product itself, so the card reads as a shop detail and not a colour block.
-      fillRR(ctx, w * 0.14, h * 0.3, w * 0.12, h * 0.34, 8, "#f4efe4");
+      fillRR(ctx, w * 0.14, h * 0.3, w * 0.12, h * 0.34, 8, PRINT_PAPER);
       ctx.beginPath();
       ctx.arc(w * 0.29, h * 0.47, h * 0.08, -Math.PI / 2, Math.PI / 2);
-      ctx.strokeStyle = "#f4efe4";
+      ctx.strokeStyle = PRINT_PAPER;
       ctx.lineWidth = 8;
       ctx.stroke();
       fillRR(ctx, w * 0.14, h * 0.66, w * 0.16, h * 0.035, 4, "rgba(244,239,228,0.75)");
@@ -318,7 +318,7 @@ export const desainRight: BuildExhibit = (T, title) => {
 
   // The style guide the design stage hands over: palette and type on a board.
   const guide = displayBoard(1.15, 0.95, TINT, (ctx, w, h) => {
-    ctx.fillStyle = "#f7f3ea";
+    ctx.fillStyle = PRINT_PAPER;
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = "#101820";
     ctx.fillRect(0, 0, w, h * 0.15);

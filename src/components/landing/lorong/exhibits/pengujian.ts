@@ -101,7 +101,7 @@ export const pengujianLeft: BuildExhibit = (T, title) => {
       size: 0.68,
       mono: true,
       weight: 700,
-      color: skipped ? "#7d8c9b" : C.snow,
+      color: skipped ? "#7d8c9b" : PRINT_INK,
       bg: "rgba(6,18,33,0.82)",
       border: skipped ? undefined : `#${TINT.toString(16).padStart(6, "0")}`,
     });

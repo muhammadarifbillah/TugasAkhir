@@ -9,6 +9,8 @@ export const TEMPER_C = [205, 260, 282, 310, 371] as const;
  * held back until a visitor facing an exhibit stops being dazzled by it.
  */
 export const PRINT_INK = "#d3e0ec";
+/** Card and page paper inside the corridor: warm off-white that still reads as paper, not as a lamp. */
+export const PRINT_PAPER = "#e4ded2";
 
 export const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 
