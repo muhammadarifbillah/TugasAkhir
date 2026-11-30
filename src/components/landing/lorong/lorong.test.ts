@@ -356,6 +356,21 @@ describe("Lorong Bukti: stage boundaries", () => {
     expect(scene).toContain("buildPreview(");
     expect(scene).toContain("buildThreshold(");
   });
+
+  it("puts the boundary panels between the handrail and the wall washer", async () => {
+    const { PREVIEW } = await import("./room");
+    expect(PREVIEW.w).toBeGreaterThan(2.4);
+    expect(PREVIEW.y - PREVIEW.h / 2).toBeGreaterThan(1.4);
+    expect(PREVIEW.y + PREVIEW.h / 2).toBeLessThan(3.2);
+  });
+
+  it("does not stop a held strafe when the on-screen walk button is released", () => {
+    const s = source("src/components/landing/lorong/lorong-suite.tsx");
+    const stopWalk = s.slice(s.indexOf("const stopWalk = useCallback"));
+    expect(stopWalk.slice(0, 400)).not.toContain("heldStrafeRef");
+    expect(s).toContain("const stopAll = useCallback");
+    expect(s).toContain('addEventListener("blur", stopAll)');
+  });
 });
 
 describe("Lorong Bukti: clickable content", () => {
