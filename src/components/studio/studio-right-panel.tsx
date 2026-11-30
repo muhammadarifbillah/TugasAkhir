@@ -67,7 +67,7 @@ export function StudioRightPanel(props: StudioRightPanelProps) {
         <Button
           size="icon"
           variant="ghost"
-          className="hidden size-7 md:inline-flex lg:hidden"
+          className="hidden size-7 md:inline-flex xl:hidden"
           onClick={props.onClose}
           aria-label={w.closePanel}
           title={w.closePanel}

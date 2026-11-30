@@ -167,8 +167,19 @@ describe("dashboard components", () => {
       "template",
     ])
       expect(iface).toMatch(new RegExp(`\\n\\s*${field}:`));
-    for (const s of ["<ProjectCard", "--card-index", "project-card-enter", "h-11 md:h-8", "grid gap-4 md:grid-cols-2 xl:grid-cols-3"])
+    for (const s of [
+      "<ProjectCard",
+      "--card-index",
+      "project-card-enter",
+      "grid gap-4 md:grid-cols-2 xl:grid-cols-3",
+      "<Select value={filter}",
+      "<SelectItem key={chip.key} value={chip.key}>",
+    ])
       expect(src, s).toContain(s);
+    // One dropdown, left-aligned with the search field and the stage select — no chip row pushed to the right.
+    expect(src).not.toContain("md:justify-between");
+    expect(src.match(/md:w-56/g)).toHaveLength(2);
+    expect(src).toContain("md:flex-row md:flex-wrap md:items-center");
     const mdiv = src.slice(src.indexOf("<m.div"), src.indexOf(">", src.indexOf("transition={{ duration")));
     expect(mdiv).toContain("layout");
     expect(mdiv).toContain("exit={{ opacity: 0, scale: 0.97 }}");
@@ -206,7 +217,7 @@ describe("dashboard components", () => {
       expect(read(`${dashDir}/${f}`), f).not.toContain('"use client"');
   });
 
-  it("dashboard.css animates cards only with hover and turns motion off for reduced motion", () => {
+  it("dashboard.css lifts the card on hover, has no page-slide rule, and turns motion off for reduced motion", () => {
     const css = read("src/components/dashboard/dashboard.css");
     const block = (marker: string) => {
       const at = css.indexOf(marker);
@@ -219,10 +230,12 @@ describe("dashboard components", () => {
       return css.slice(at);
     };
     const hover = block("@media (hover: hover)");
-    expect(hover).toContain(".project-card-art");
-    expect(hover).toContain("translateY(-50%)");
+    expect(hover).toContain(".project-card:hover");
+    expect(hover).toContain("translateY(-4px)");
+    // The picker swaps pages now, so the stacked-pages hover slide is gone.
+    expect(hover).not.toContain(".project-card-art");
     const reduced = block("@media (prefers-reduced-motion: reduce)");
-    for (const s of [".project-card-art", ".project-card-enter", "animation: none", "transform: none"]) expect(reduced, s).toContain(s);
+    for (const s of [".project-card", ".project-card-enter", "animation: none", "transform: none"]) expect(reduced, s).toContain(s);
     expect(css).not.toContain(".dashboard-poster");
   });
 
@@ -258,13 +271,30 @@ describe("dashboard components", () => {
     expect(none).toContain(en.dashboard.statNoScans);
   });
 
-  it("stat icons are decorative palette chips", () => {
+  it("stat icons are decorative palette chips pinned to the card's top-right, number and label bottom-left", () => {
     const html = stats(STATS_FIXTURE);
     for (const s of ["-success", "-warning", "-info"]) expect(html, s).not.toContain(s);
     for (const key of ["inProgress", "completed", "inRevision", "avgScore"]) {
-      const chip = statCard(html, key).match(/<span[^>]*aria-hidden="true"[^>]*>/)?.[0] ?? "";
-      expect(chip, key).toContain("bg-primary/15 text-primary");
+      const card = statCard(html, key);
+      const chip = card.match(/<span[^>]*aria-hidden="true"[^>]*>/)?.[0] ?? "";
+      expect(chip, key).toContain("bg-primary/20 text-foreground");
+      expect(chip, key).toContain("ml-auto");
+      expect(card, key).toContain('<div class="relative mt-auto">');
+      // Same rhythm: chip first in the column, value after it.
+      expect(card.indexOf("ml-auto")).toBeLessThan(card.indexOf("<p"));
     }
+  });
+
+  it("the status filter is one dropdown and its options keep the counts", () => {
+    const src = read("src/components/project-list.tsx");
+    const chips = src.slice(src.indexOf("const filterChips"), src.indexOf("];", src.indexOf("const filterChips")));
+    for (const label of ["dict.dashboard.all", "dict.dashboard.inProgress", "dict.dashboard.completed", "dict.dashboard.inRevision"])
+      expect(chips, label).toContain(label);
+    expect(chips.match(/counts\./g)).toHaveLength(4);
+    const control = src.slice(src.indexOf("<Select value={filter}")).slice(0, 400);
+    expect(control).toContain("<SelectValue />");
+    expect(control).toContain("filterChips.map");
+    expect(src).not.toContain("md:justify-between");
   });
 
   it("compact GateRail drops its label row but keeps five segments; compact ScoreBlock keeps number, band and source without the box", () => {

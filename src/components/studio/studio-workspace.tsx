@@ -85,6 +85,7 @@ import { navDirection } from "@/lib/nav-direction";
 import type { DesignChoice, PlanResult } from "@/lib/ai/result";
 import type { Dictionary } from "@/lib/i18n";
 import type { ScoreInfo } from "@/lib/project-stats";
+import { stageIsComplete } from "@/lib/stages";
 import { useSyncedState } from "@/lib/use-synced-state";
 import { cn } from "@/lib/utils";
 
@@ -106,6 +107,8 @@ interface StudioStageDef {
   name: string;
   orderIndex: number;
   status: string;
+  /** True only when status is completed AND every sub-step is met. */
+  complete: boolean;
   id: number;
 }
 
@@ -323,7 +326,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const isAnalysis = stage.code === "analysis";
   const isCodeStage = stage.code === "development" || stage.code === "testing";
   const isHandover = stage.code === "handover";
-  const stageAlreadyCompleted = stages.find((s) => s.code === stage.code)?.status === "completed";
+  // A stage counts as done only when its status AND its checklist agree; the
+  // same rule gates the stepper, so locked steps can never sit next to an
+  // unlocked next stage.
+  const stageAlreadyCompleted = stageIsComplete(
+    stages.find((s) => s.code === stage.code)?.status ?? "",
+    completionGaps,
+  );
 
   // Server-derived data that the client also updates optimistically. Each one
   // resets to the fresh prop after `router.refresh()`.
@@ -511,8 +520,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
   const stageLinks = stages.map((s) => {
     const active = s.code === stage.code;
+    // Stored-completed stages are history and stay browsable; a stage that is
+    // not finished is reachable only when every earlier stage is complete by
+    // rule (status + no gaps), so locked steps can never unlock a new stage.
     const completed = s.status === "completed";
-    const reachable = stages.filter((x) => x.orderIndex < s.orderIndex).every((x) => x.status === "completed");
+    const reachable =
+      completed ||
+      stages.filter((x) => x.orderIndex < s.orderIndex).every((x) => x.complete);
     return {
       ...s,
       active,
@@ -1300,7 +1314,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             <Button
               size="sm"
               variant={panelOpen ? "secondary" : "outline"}
-              className="hidden shrink-0 md:inline-flex lg:hidden"
+              className="hidden shrink-0 md:inline-flex xl:hidden"
               onClick={() => setPanelOpen((o) => !o)}
               aria-controls="studio-security-panel"
               aria-expanded={panelOpen}
@@ -1375,13 +1389,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         </div>
       </div>
 
-      {/* 3-column body */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-12">
+      {/* Body: 3 panes from xl up, 2 panes (security as a drawer) from md, stacked on phones */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(18rem,20rem)_minmax(0,1fr)] xl:grid-cols-[minmax(19rem,20rem)_minmax(0,1fr)_minmax(18rem,20rem)]">
         {/* Left: sub-steps & deliverables */}
         <aside
           id="studio-steps"
           className={cn(
-            "flex min-h-0 min-w-0 flex-col border-b md:col-span-4 md:border-b-0 md:border-e lg:col-span-3",
+            "flex min-h-0 min-w-0 flex-col border-b md:overflow-hidden md:border-b-0 md:border-e",
             mobileTab !== "navigate" && "max-md:hidden",
           )}
         >
@@ -1394,7 +1408,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             </Badge>
           </div>
           <p className="border-b px-4 py-1 text-[11px] text-muted-foreground">{dict.studio.subStepsHint}</p>
-          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <div className="min-h-0 flex-1 overflow-y-auto p-3 max-md:flex-none max-md:overflow-visible">
             <ol className="space-y-1.5">
               {stepRows.map((s) => {
                 const meta = stepMeta(s.id);
@@ -1489,7 +1503,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   latestRevision={latestRevision}
                   badgePublic={project.badgePublic}
                   projectStatus={project.status}
-                  completedStages={stages.filter((s) => s.status === "completed").length}
+                  completedStages={stages.filter((s) => s.complete).length}
                   totalStages={stages.length}
                   dict={dict}
                   lang={lang}
@@ -1503,7 +1517,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         <section
           id="studio-center"
           className={cn(
-            "relative flex min-h-0 min-w-0 flex-col md:col-span-8 lg:col-span-6",
+            "relative flex min-h-0 min-w-0 flex-col",
             mobileTab !== "chat" && "max-md:hidden",
           )}
         >
@@ -2280,7 +2294,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         {/* Right: security & compliance (column on lg, drawer on md, tab on mobile) */}
         {panelOpen && (
           <div
-            className="fixed inset-0 z-40 hidden bg-black/40 animate-in fade-in-0 md:block lg:hidden"
+            className="fixed inset-0 z-40 hidden bg-black/40 animate-in fade-in-0 md:block xl:hidden"
             onClick={() => setPanelOpen(false)}
             aria-hidden="true"
           />
@@ -2290,10 +2304,10 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           data-open={panelOpen}
           aria-label={dict.studio.securityPanel}
           className={cn(
-            "flex min-h-0 min-w-0 flex-col bg-background lg:col-span-3 lg:border-s",
+            "flex min-h-0 min-w-0 flex-col bg-background xl:border-s",
             mobileTab !== "security" && "max-md:hidden",
-            "md:max-lg:fixed md:max-lg:inset-y-0 md:max-lg:end-0 md:max-lg:z-50 md:max-lg:w-[min(380px,90vw)] md:max-lg:border-s md:max-lg:shadow-xl md:max-lg:data-[open=true]:animate-in md:max-lg:data-[open=true]:slide-in-from-right md:max-lg:data-[open=true]:duration-200",
-            !panelOpen && "md:max-lg:hidden",
+            "md:max-xl:fixed md:max-xl:inset-y-0 md:max-xl:end-0 md:max-xl:z-50 md:max-xl:w-[min(380px,90vw)] md:max-xl:border-s md:max-xl:shadow-xl md:max-xl:data-[open=true]:animate-in md:max-xl:data-[open=true]:slide-in-from-right md:max-xl:data-[open=true]:duration-200",
+            !panelOpen && "md:max-xl:hidden",
           )}
         >
           <StudioRightPanel

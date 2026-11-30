@@ -70,36 +70,64 @@
   --shadow-color: 215 25% 20%;
 
   /* FUSE "Colors Ideas" palette primitives; app surfaces do not read these. */
-  --fuse-ink: #0A1931;
-  --fuse-deep: #1A3D63;
-  --fuse-steel: #4A7FA7;
-  --fuse-mist: #B3CFE5;
-  --fuse-snow: #F6FAFD;
+  --fuse-ink: #101820;
+  --fuse-deep: #1A222C;
+  --fuse-steel: #65798C;
+  --fuse-mist: #9AA9B8;
+  --fuse-snow: #F3F5F8;
+
+  /*
+   * Slate Crimson corak (referensi/Warna/warna 4a.png). Same inks in both
+   * themes on purpose: a corak card is a piece of the kit, never a wash.
+   */
+  --corak-ink: #101820;
+  --corak-deep: #1A222C;
+  --corak-steel: #65798C;
+  --corak-steel-deep: #586A79;
+  --corak-mist: #9AA9B8;
+  --corak-snow: #F3F5F8;
+  --corak-accent: #A50018;
+  /* The quiet field variant is the only one that sits on page surfaces, so its
+     planes stay faint on paper and step up on ink. */
+  --corak-field-ink: 0.2;
+  --corak-field-steel: 0.1;
+  --corak-field-accent: 0.1;
+  --corak-field-line: 0.16;
+
+  /*
+   * Signature facet field, from referensi/Warna/warna 4a.png: sharp slate
+   * planes folded into the top-right and bottom-left corners, one crimson band.
+   * The same inks as the corridor room, so page and 3D room look like one build.
+   */
+  --facet-field: url("/brand/facet-light.svg?v=4");
+  /* The corridor room's steel, so page and 3D room read as one material. */
+  --room-wall: #2b3f55;
 }
 
 .dark {
   color-scheme: dark;
 
-  --background: #1e2227;
-  --foreground: #e7eaee;
-  --card: #272c33;
-  --card-foreground: #e7eaee;
-  --popover: #272c33;
-  --popover-foreground: #e7eaee;
+  --background: #101820;
+  --foreground: #F3F5F8;
+  --card: #1A222C;
+  --card-foreground: #F3F5F8;
+  --popover: #1A222C;
+  --popover-foreground: #F3F5F8;
 
-  --primary: #7fa6dc;
-  --primary-foreground: #1e2227;
-  --secondary: #2f353d;
-  --secondary-foreground: #e7eaee;
-  --muted: #2f353d;
-  --muted-foreground: #a3acb7;
-  --accent: #323942;
-  --accent-foreground: #e7eaee;
+  /* Slate, not crimson: primary is also a link colour here, and crimson fails AA on ink. */
+  --primary: #9AA9B8;
+  --primary-foreground: #101820;
+  --secondary: #1A222C;
+  --secondary-foreground: #F3F5F8;
+  --muted: #1A222C;
+  --muted-foreground: #9AA9B8;
+  --accent: #1A222C;
+  --accent-foreground: #F3F5F8;
 
   --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: #1e2227;
+  --destructive-foreground: #101820;
   --success: oklch(0.7 0.16 162.48);
-  --success-foreground: #1e2227;
+  --success-foreground: #101820;
   --warning: oklch(0.82 0.14 75);
   --danger: oklch(0.704 0.191 22.216);
   --info: oklch(0.74 0.12 235);
@@ -111,11 +139,16 @@
   --stage-4: #86ace0;
   --stage-5: #9cadbd;
 
-  --border: #3a414a;
-  --input: #6b7683;
-  --ring: #7fa6dc;
+  --border: #65798C;
+  --input: #65798C;
+  --ring: #9AA9B8;
 
   --shadow-color: 215 30% 4%;
+  --facet-field: url("/brand/facet-dark.svg?v=4");
+  --corak-field-ink: 0.55;
+  --corak-field-steel: 0.14;
+  --corak-field-accent: 0.12;
+  --corak-field-line: 0.22;
 }
 
 @theme inline {
@@ -176,6 +209,13 @@ html {
 
 body {
   background-color: var(--background);
+  background-image: var(--facet-field);
+  background-position: center top;
+  /* Stretch, not cover: the fold has to land on the real page corners, and
+     `cover` crops them away on tall viewports. */
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   transition: background-color 0.2s ease, color 0.2s ease;
@@ -243,10 +283,7 @@ body {
   display: none;
 }
 
-/* FUSE mark: brand gradient in light, mono (currentColor) in dark. */
-.dark .fuse-mark {
-  fill: currentColor;
-}
+/* FUSE mark: its own Slate Crimson gradient, painted in the lockup. */
 
 /* Soft elevated card used by panels/dialogs on top of the flat background */
 .card-elevated {
@@ -286,7 +323,7 @@ html[data-contrast="high"].dark {
 
 /* fuse-palette:start */
 /*
- * Landing "Clay" in the FUSE palette (ink, deep, steel, mist, snow). It follows
+ * Landing "Clay" in the Slate Crimson palette (ink, deep, steel, mist, snow, accent). It follows
  * the theme toggle: dark under .dark, light otherwise. When the page contains
  * .landing or .dashboard-surface the whole document (header, footer included)
  * takes these tokens. Only the five palette colours, their alpha and gradients
@@ -297,166 +334,184 @@ html[data-contrast="high"].dark {
 html.dark:has(.landing),
 html.dark:has(.dashboard-surface) {
   color-scheme: dark;
-  --background: #0A1931;
-  --foreground: #F6FAFD;
-  --card: #1A3D63;
-  --card-foreground: #F6FAFD;
-  --popover: #1A3D63;
-  --popover-foreground: #F6FAFD;
-  --primary: #B3CFE5;
-  --primary-foreground: #0A1931;
-  --secondary: #1A3D63;
-  --secondary-foreground: #F6FAFD;
-  --muted: #1A3D63;
-  --muted-foreground: #B3CFE5;
-  --accent: #1A3D63;
-  --accent-foreground: #F6FAFD;
+  --background: #101820;
+  --foreground: #F3F5F8;
+  --card: #1A222C;
+  --card-foreground: #F3F5F8;
+  --popover: #1A222C;
+  --popover-foreground: #F3F5F8;
+  --primary: #A50018;
+  --primary-foreground: #F3F5F8;
+  --secondary: #1A222C;
+  --secondary-foreground: #F3F5F8;
+  --muted: #1A222C;
+  --muted-foreground: #9AA9B8;
+  --accent: #1A222C;
+  --accent-foreground: #F3F5F8;
   --destructive: #FCA5A5;
-  --destructive-foreground: #0A1931;
+  --destructive-foreground: #101820;
   --success: #6EE7B7;
-  --success-foreground: #0A1931;
+  --success-foreground: #101820;
   --warning: #FCD34D;
   --danger: #FCA5A5;
-  --info: #B3CFE5;
-  --stage-1: #B3CFE5;
-  --stage-2: #B3CFE5;
-  --stage-3: #B3CFE5;
-  --stage-4: #B3CFE5;
-  --stage-5: #B3CFE5;
-  --border: #4A7FA7;
-  --input: #B3CFE5;
-  --ring: #B3CFE5;
+  --info: #9AA9B8;
+  --stage-1: #9AA9B8;
+  --stage-2: #9AA9B8;
+  --stage-3: #9AA9B8;
+  --stage-4: #9AA9B8;
+  --stage-5: #9AA9B8;
+  --border: #65798C;
+  --input: #65798C;
+  --ring: #65798C;
   --shadow-color: 217 66% 12%;
-  --fuse-accent-text: #B3CFE5;
-  --fuse-btn-bg: #B3CFE5;
-  --fuse-btn-fg: #0A1931;
-  --fuse-bg: linear-gradient(160deg, #0A1931 0%, #1A3D63 100%);
-  --fuse-card-bg: linear-gradient(160deg, #1A3D63 0%, #0A1931 100%);
-  --fuse-sheen: inset 0 1px 0 rgb(246 250 253 / 0.14);
-  --fuse-shadow-soft: 0 18px 40px -24px rgb(10 25 49 / 0.7), 0 2px 6px rgb(10 25 49 / 0.35);
-  --fuse-glow: rgb(74 127 167 / 0.45);
+  --fuse-accent-text: #9AA9B8;
+  --fuse-btn-bg: #A50018;
+  --fuse-btn-fg: #F3F5F8;
+  --fuse-bg: linear-gradient(160deg, #101820 0%, #1A222C 100%);
+  --fuse-card-bg: linear-gradient(160deg, #1A222C 0%, #101820 100%);
+  --fuse-sheen: inset 0 1px 0 rgb(243 245 248 / 0.14);
+  --fuse-shadow-soft: 0 18px 40px -24px rgb(16 24 32 / 0.7), 0 2px 6px rgb(16 24 32 / 0.35);
+  --fuse-glow: rgb(165 0 24 / 0.45);
 }
 html:not(.dark):has(.landing),
 html:not(.dark):has(.dashboard-surface) {
   color-scheme: light;
-  --background: #F6FAFD;
-  --foreground: #0A1931;
-  --card: #F6FAFD;
-  --card-foreground: #0A1931;
-  --popover: #F6FAFD;
-  --popover-foreground: #0A1931;
-  --primary: #1A3D63;
-  --primary-foreground: #F6FAFD;
-  --secondary: #B3CFE5;
-  --secondary-foreground: #0A1931;
-  --muted: #B3CFE5;
-  --muted-foreground: #1A3D63;
-  --accent: #B3CFE5;
-  --accent-foreground: #0A1931;
+  --background: #F3F5F8;
+  --foreground: #101820;
+  --card: #F3F5F8;
+  --card-foreground: #101820;
+  --popover: #F3F5F8;
+  --popover-foreground: #101820;
+  --primary: #1A222C;
+  --primary-foreground: #F3F5F8;
+  --secondary: #9AA9B8;
+  --secondary-foreground: #101820;
+  --muted: #9AA9B8;
+  --muted-foreground: #1A222C;
+  --accent: #9AA9B8;
+  --accent-foreground: #101820;
   --destructive: #B91C1C;
   --destructive-foreground: #FFFFFF;
   --success: #047857;
   --success-foreground: #FFFFFF;
   --warning: #92400E;
   --danger: #B91C1C;
-  --info: #1A3D63;
-  --stage-1: #1A3D63;
-  --stage-2: #1A3D63;
-  --stage-3: #1A3D63;
-  --stage-4: #1A3D63;
-  --stage-5: #1A3D63;
-  --border: #B3CFE5;
-  --input: #4A7FA7;
-  --ring: #4A7FA7;
+  --info: #1A222C;
+  --stage-1: #1A222C;
+  --stage-2: #1A222C;
+  --stage-3: #1A222C;
+  --stage-4: #1A222C;
+  --stage-5: #1A222C;
+  --border: #9AA9B8;
+  --input: #65798C;
+  --ring: #65798C;
   --shadow-color: 211 58% 25%;
-  --fuse-accent-text: #1A3D63;
-  --fuse-btn-bg: #1A3D63;
-  --fuse-btn-fg: #F6FAFD;
-  --fuse-bg: linear-gradient(180deg, #F6FAFD 0%, #B3CFE5 100%);
-  --fuse-card-bg: #F6FAFD;
-  --fuse-sheen: inset 0 1px 0 rgb(246 250 253 / 0.9);
-  --fuse-shadow-soft: 0 18px 40px -26px rgb(26 61 99 / 0.18), 0 2px 6px rgb(26 61 99 / 0.08);
-  --fuse-glow: rgb(74 127 167 / 0.25);
+  --fuse-accent-text: #1A222C;
+  --fuse-btn-bg: #1A222C;
+  --fuse-btn-fg: #F3F5F8;
+  --fuse-bg: linear-gradient(180deg, #F3F5F8 0%, #9AA9B8 100%);
+  --fuse-card-bg: #F3F5F8;
+  --fuse-sheen: inset 0 1px 0 rgb(243 245 248 / 0.9);
+  --fuse-shadow-soft: 0 18px 40px -26px rgb(26 34 44 / 0.18), 0 2px 6px rgb(26 34 44 / 0.08);
+  --fuse-glow: rgb(165 0 24 / 0.25);
 }
 /* High contrast (OS or header toggle) must win over the FUSE tokens above. */
 @media (prefers-contrast: more) {
   html.dark:has(.landing),
   html.dark:has(.dashboard-surface) {
-    --muted-foreground: #F6FAFD;
-    --border: #B3CFE5;
+    --muted-foreground: #F3F5F8;
+    --border: #9AA9B8;
   }
   html:not(.dark):has(.landing),
   html:not(.dark):has(.dashboard-surface) {
-    --muted-foreground: #0A1931;
-    --border: #1A3D63;
+    --muted-foreground: #101820;
+    --border: #1A222C;
   }
 }
 html.dark[data-contrast="high"]:has(.landing),
 html.dark[data-contrast="high"]:has(.dashboard-surface) {
-  --muted-foreground: #F6FAFD;
-  --border: #B3CFE5;
+  --muted-foreground: #F3F5F8;
+  --border: #9AA9B8;
 }
 html:not(.dark)[data-contrast="high"]:has(.landing),
 html:not(.dark)[data-contrast="high"]:has(.dashboard-surface) {
-  --muted-foreground: #0A1931;
-  --border: #1A3D63;
+  --muted-foreground: #101820;
+  --border: #1A222C;
 }
 .landing {
-  --clay-bg: #0A1931;
-  --clay-bg-2: #1A3D63;
-  --clay-surface: #0A1931;
-  --clay-surface-hi: #1A3D63;
-  --clay-edge: rgb(179 207 229 / 0.10);
-  --clay-glow: rgb(74 127 167 / 0.5);
-  --clay-hl: rgb(246 250 253 / 0.1);
-  --clay-tint: rgb(74 127 167 / 0.18);
-  --clay-figure-from: #F6FAFD;
-  --clay-figure-to: #B3CFE5;
-  --clay-ghost-bg: rgb(26 61 99 / 0.6);
-  --clay-ghost-bg-hover: rgb(26 61 99 / 0.8);
+  --clay-bg: #101820;
+  --clay-bg-2: #1A222C;
+  --clay-surface: #101820;
+  --clay-surface-hi: #1A222C;
+  --clay-edge: rgb(154 169 184 / 0.10);
+  --clay-glow: rgb(165 0 24 / 0.5);
+  --clay-hl: rgb(243 245 248 / 0.1);
+  --clay-tint: rgb(165 0 24 / 0.18);
+  --clay-figure-from: #F3F5F8;
+  --clay-figure-to: #9AA9B8;
+  --clay-ghost-bg: rgb(26 34 44 / 0.6);
+  --clay-ghost-bg-hover: rgb(26 34 44 / 0.8);
   --clay-shadow:
-    12px 14px 28px rgb(10 25 49 / 0.55),
-    -8px -8px 22px rgb(179 207 229 / 0.05),
-    inset 2px 2px 4px rgb(246 250 253 / 0.07),
-    inset -4px -6px 12px rgb(10 25 49 / 0.35);
+    12px 14px 28px rgb(16 24 32 / 0.55),
+    -8px -8px 22px rgb(154 169 184 / 0.05),
+    inset 2px 2px 4px rgb(243 245 248 / 0.07),
+    inset -4px -6px 12px rgb(16 24 32 / 0.35);
   --clay-shadow-hover:
-    16px 20px 36px rgb(10 25 49 / 0.6),
-    -8px -8px 22px rgb(179 207 229 / 0.07),
-    inset 2px 2px 4px rgb(246 250 253 / 0.09),
-    inset -4px -6px 12px rgb(10 25 49 / 0.35),
-    0 0 0 1px rgb(179 207 229 / 0.35);
+    16px 20px 36px rgb(16 24 32 / 0.6),
+    -8px -8px 22px rgb(154 169 184 / 0.07),
+    inset 2px 2px 4px rgb(243 245 248 / 0.09),
+    inset -4px -6px 12px rgb(16 24 32 / 0.35),
+    0 0 0 1px rgb(154 169 184 / 0.35);
   --clay-page:
-    radial-gradient(60rem 40rem at 50% -10rem, rgb(74 127 167 / 0.28), transparent 70%),
-    radial-gradient(40rem 30rem at 100% 30%, rgb(179 207 229 / 0.08), transparent 70%);
-  background: var(--clay-page), var(--clay-bg);
+    radial-gradient(70rem 44rem at 8% 108%, rgb(165 0 24 / 0.32), transparent 66%),
+    radial-gradient(64rem 36rem at 66% -10%, color-mix(in srgb, var(--room-wall) 26%, transparent), transparent 64%),
+    radial-gradient(52rem 34rem at 96% -6%, rgb(101 121 140 / 0.18), transparent 62%),
+    linear-gradient(118deg, transparent 38%, rgb(165 0 24 / 0.10) 54%, transparent 72%);
+  /* No colour and no facet layer here: `body` carries the fixed facet, and an
+     opaque fill on this wrapper was hiding it. Only the gradients scroll. */
+  background: var(--clay-page);
 }
 html:not(.dark) .landing {
-  --clay-bg: #F6FAFD;
-  --clay-bg-2: #B3CFE5;
-  --clay-surface: #F6FAFD;
-  --clay-surface-hi: #F6FAFD;
-  --clay-edge: rgb(26 61 99 / 0.12);
-  --clay-glow: rgb(74 127 167 / 0.35);
-  --clay-hl: rgb(246 250 253 / 0.9);
-  --clay-tint: rgb(74 127 167 / 0.12);
-  --clay-figure-from: #0A1931;
-  --clay-figure-to: #1A3D63;
-  --clay-ghost-bg: rgb(246 250 253 / 0.8);
-  --clay-ghost-bg-hover: #F6FAFD;
+  --clay-bg: #F3F5F8;
+  --clay-bg-2: #9AA9B8;
+  --clay-surface: #F3F5F8;
+  --clay-surface-hi: #F3F5F8;
+  --clay-edge: rgb(26 34 44 / 0.12);
+  --clay-glow: rgb(165 0 24 / 0.35);
+  --clay-hl: rgb(243 245 248 / 0.9);
+  --clay-tint: rgb(165 0 24 / 0.12);
+  --clay-figure-from: #101820;
+  --clay-figure-to: #1A222C;
+  --clay-ghost-bg: rgb(243 245 248 / 0.8);
+  --clay-ghost-bg-hover: #F3F5F8;
   --clay-shadow:
-    10px 12px 24px rgb(26 61 99 / 0.16),
-    -8px -8px 18px rgb(246 250 253 / 0.85),
-    inset 2px 2px 4px rgb(246 250 253 / 0.9),
-    inset -4px -6px 10px rgb(26 61 99 / 0.08);
+    10px 12px 24px rgb(26 34 44 / 0.16),
+    -8px -8px 18px rgb(243 245 248 / 0.85),
+    inset 2px 2px 4px rgb(243 245 248 / 0.9),
+    inset -4px -6px 10px rgb(26 34 44 / 0.08);
   --clay-shadow-hover:
-    14px 18px 32px rgb(26 61 99 / 0.22),
-    -8px -8px 18px rgb(246 250 253 / 0.9),
-    inset 2px 2px 4px rgb(246 250 253 / 0.9),
-    inset -4px -6px 10px rgb(26 61 99 / 0.08),
-    0 0 0 1px rgb(74 127 167 / 0.35);
+    14px 18px 32px rgb(26 34 44 / 0.22),
+    -8px -8px 18px rgb(243 245 248 / 0.9),
+    inset 2px 2px 4px rgb(243 245 248 / 0.9),
+    inset -4px -6px 10px rgb(26 34 44 / 0.08),
+    0 0 0 1px rgb(165 0 24 / 0.35);
   --clay-page:
-    radial-gradient(60rem 40rem at 50% -10rem, rgb(74 127 167 / 0.16), transparent 70%),
-    radial-gradient(40rem 30rem at 100% 30%, rgb(179 207 229 / 0.10), transparent 70%);
+    radial-gradient(70rem 44rem at 6% 104%, rgb(165 0 24 / 0.14), transparent 64%),
+    radial-gradient(64rem 36rem at 66% -10%, color-mix(in srgb, var(--room-wall) 12%, transparent), transparent 64%),
+    radial-gradient(52rem 34rem at 96% -6%, rgb(101 121 140 / 0.22), transparent 62%),
+    linear-gradient(118deg, transparent 40%, rgb(101 121 140 / 0.14) 56%, transparent 74%);
+}
+/*
+ * The workflow band is the corridor's first wall and carries no fill of its own:
+ * the facet planes come from <Corak variant="bidang">, and only a top highlight
+ * is added, so the section reads as part of the room rather than a panel on it.
+ */
+.wall-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--clay-hl), transparent 26%);
 }
 .font-wide {
   font-stretch: 125%;
@@ -495,8 +550,8 @@ html:not(.dark) .landing {
   align-items: center;
   gap: 0.4rem;
   border-radius: 999px;
-  border: 1px solid rgb(179 207 229 / 0.3);
-  background: rgb(74 127 167 / 0.12);
+  border: 1px solid rgb(154 169 184 / 0.3);
+  background: rgb(165 0 24 / 0.12);
   padding: 0.25rem 0.85rem;
   font-size: 0.8125rem;
   color: var(--primary);
@@ -514,8 +569,8 @@ html:not(.dark) .landing {
   background: var(--fuse-btn-bg);
   box-shadow:
     0 10px 26px var(--clay-glow),
-    inset 0 2px 0 rgb(246 250 253 / 0.3),
-    inset 0 -3px 6px rgb(10 25 49 / 0.25);
+    inset 0 2px 0 rgb(243 245 248 / 0.3),
+    inset 0 -3px 6px rgb(16 24 32 / 0.25);
   transition:
     transform 150ms var(--ease-out),
     box-shadow 150ms var(--ease-out);
@@ -523,15 +578,15 @@ html:not(.dark) .landing {
 .clay-btn:hover {
   box-shadow:
     0 14px 34px var(--clay-glow),
-    inset 0 2px 0 rgb(246 250 253 / 0.35),
-    inset 0 -3px 6px rgb(10 25 49 / 0.25);
+    inset 0 2px 0 rgb(243 245 248 / 0.35),
+    inset 0 -3px 6px rgb(16 24 32 / 0.25);
 }
 .clay-btn:active {
   transform: translateY(1px) scale(0.98);
   box-shadow:
     0 4px 14px var(--clay-glow),
-    inset 0 2px 0 rgb(246 250 253 / 0.2),
-    inset 0 -1px 3px rgb(10 25 49 / 0.3);
+    inset 0 2px 0 rgb(243 245 248 / 0.2),
+    inset 0 -1px 3px rgb(16 24 32 / 0.3);
 }
 .clay-btn-ghost {
   display: inline-flex;
@@ -542,7 +597,7 @@ html:not(.dark) .landing {
   padding: 0 1.5rem;
   font-weight: 600;
   color: var(--foreground);
-  border: 1px solid rgb(179 207 229 / 0.35);
+  border: 1px solid rgb(154 169 184 / 0.35);
   background: var(--clay-ghost-bg);
   box-shadow: inset 0 1px 0 var(--clay-hl);
   transition: background-color 150ms var(--ease-out);
@@ -762,7 +817,12 @@ html[data-contrast="high"] .landing .clay-card {
   }
 }
 
-/* Anchor links glide on the page scroller; reduced motion jumps. */
-@media (prefers-reduced-motion: no-preference) {
-  #main { scroll-behavior: smooth; }
+/*
+ * Lenis drives #main frame by frame (src/components/smooth-scroll.tsx), so the
+ * scroller must never animate its own scrollTop as well: a CSS smooth animation
+ * turns each Lenis step into a queued one, and a "Maju" walk arrives as one late
+ * jump. Anchor links are handed to Lenis too.
+ */
+#main {
+  scroll-behavior: auto;
 }

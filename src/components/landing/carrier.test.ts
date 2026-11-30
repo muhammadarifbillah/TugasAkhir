@@ -39,19 +39,21 @@ describe("landing layout carrier", () => {
   });
 });
 
-describe("gsap/lenis import discipline", () => {
+describe("gsap/lenis/three import discipline", () => {
+  /** Only the 3D landing module may carry the motion heavyweights. */
+  const ALLOWED = "src/components/landing/lorong/";
+  const LIB = "(gsap|lenis|three)";
   const staticPatterns = [
-    /^\s*import\s+(?!type\b)[^;]*?\bfrom\s*["'](gsap|lenis)(\/[^"']*)?["']/m,
-    /^\s*import\s*["'](gsap|lenis)(\/[^"']*)?["']/m,
-    /^\s*export\s+[^;]*?\bfrom\s*["'](gsap|lenis)(\/[^"']*)?["']/m,
-    /require\(\s*["'](gsap|lenis)/,
-    /import\(\s*["'](gsap|lenis|@gsap\/)/,
+    new RegExp(`^\\s*import\\s+(?!type\\b)[^;]*?\\bfrom\\s*["']${LIB}(\\/[^"']*)?["']`, "m"),
+    new RegExp(`^\\s*import\\s*["']${LIB}(\\/[^"']*)?["']`, "m"),
+    new RegExp(`^\\s*export\\s+[^;]*?\\bfrom\\s*["']${LIB}(\\/[^"']*)?["']`, "m"),
+    /require\(\s*["'](gsap|lenis|three)/,
   ];
 
-  it("no gsap or lenis import anywhere in src", () => {
-    const offenders = walk("src").filter((file) =>
-      staticPatterns.some((pattern) => pattern.test(read(file))),
-    );
+  it("gsap, lenis and three are imported only by the 3D landing module", () => {
+    const offenders = walk("src")
+      .filter((file) => !file.startsWith(ALLOWED))
+      .filter((file) => staticPatterns.some((pattern) => pattern.test(read(file))));
     expect(offenders).toEqual([]);
   });
 
@@ -59,20 +61,20 @@ describe("gsap/lenis import discipline", () => {
     expect(walk("src").filter((file) => read(file).includes("data-lenis-prevent"))).toEqual([]);
   });
 
-  it("LandingMotion is mounted only by the landing page", () => {
+  it("LandingMotion is no longer mounted (the corridor owns the motion)", () => {
     const users = walk("src/app").filter((file) =>
       read(file).includes("components/landing/landing-motion"),
     );
-    expect(users).toEqual(["src/app/[lang]/page.tsx"]);
+    expect(users).toEqual([]);
   });
 
-  it("package.json has no gsap or lenis dependency", () => {
+  it("package.json declares the landing motion libraries", () => {
     const pkg = JSON.parse(read("package.json")) as {
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
     };
     const names = [...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})];
-    expect(names.filter((n) => n === "gsap" || n === "lenis" || n.startsWith("@gsap/"))).toEqual([]);
+    expect(names).toEqual(expect.arrayContaining(["gsap", "lenis", "three"]));
   });
 });
 

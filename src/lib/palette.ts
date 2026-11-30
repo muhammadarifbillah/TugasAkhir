@@ -1,5 +1,13 @@
-/** The five FUSE "Colors Ideas" colours; landing and dashboard use only these, their alpha and gradients between them. */
-export const PALETTE = { ink: "#0A1931", deep: "#1A3D63", steel: "#4A7FA7", mist: "#B3CFE5", snow: "#F6FAFD" } as const;
+/** Landing "Slate Crimson": base, raised surface, phosphor slate, body slate, paper, plus the one accent. */
+export const PALETTE = {
+  ink: "#101820",
+  deep: "#1A222C",
+  steel: "#65798C",
+  steelDeep: "#586A79",
+  mist: "#9AA9B8",
+  snow: "#F3F5F8",
+  accent: "#A50018",
+} as const;
 export type PaletteName = keyof typeof PALETTE;
 
 const HEX = new Set(Object.values(PALETTE).map((h) => h.slice(1).toLowerCase()));

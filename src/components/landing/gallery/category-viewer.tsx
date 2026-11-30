@@ -29,9 +29,9 @@ const slide = {
   exit: (dir: 1 | -1) => ({ x: -dir * 40, opacity: 0 }),
 };
 const ARROW =
-  "inline-flex size-11 items-center justify-center rounded-full border border-[#B3CFE5] text-[#0A1931] transition-colors hover:bg-[#B3CFE5]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7FA7]";
+  "inline-flex size-11 items-center justify-center rounded-full border border-[#9AA9B8] text-[#101820] transition-colors hover:bg-[#9AA9B8]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A50018]";
 const PRIMARY =
-  "inline-flex min-h-11 items-center rounded-full bg-[#1A3D63] px-4 text-sm font-semibold text-[#F6FAFD] transition-colors hover:bg-[#0A1931] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7FA7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6FAFD]";
+  "inline-flex min-h-11 items-center rounded-full bg-[#1A222C] px-4 text-sm font-semibold text-[#F3F5F8] transition-colors hover:bg-[#101820] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A50018] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3F5F8]";
 
 export function ViewerBody({
   category,
@@ -82,9 +82,9 @@ export function ViewerBody({
 
   return (
     <div>
-      <div data-viewer-bar="" className="flex items-center justify-between gap-4 border-b border-[#B3CFE5] pb-4 pr-14">
-        <FuseLockup label={appName} className="h-5 w-auto text-[#0A1931]" />
-        <p className="hidden text-sm text-[#1A3D63] sm:block">{copy.barTitle}</p>
+      <div data-viewer-bar="" className="flex items-center justify-between gap-4 border-b border-[#9AA9B8] pb-4 pr-14">
+        <FuseLockup label={appName} className="h-5 w-auto text-[#101820]" />
+        <p className="hidden text-sm text-[#1A222C] sm:block">{copy.barTitle}</p>
         <a
           data-viewer-cta="bar"
           href={`/${lang}/projects/new`}
@@ -100,24 +100,24 @@ export function ViewerBody({
             <span
               data-viewer-circle=""
               aria-hidden="true"
-              className="absolute left-1/2 top-1/2 aspect-square w-[85%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#B3CFE5]"
+              className="absolute left-1/2 top-1/2 aspect-square w-[85%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#9AA9B8]"
             />
             <button
               type="button"
               aria-label={copy.nextPage}
               onClick={onNext}
-              className="relative block w-[80%] overflow-hidden rounded-[1.25rem] border border-[#B3CFE5] shadow-[0_24px_40px_-20px_rgb(10_25_49/0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7FA7]"
+              className="relative block w-[80%] overflow-hidden rounded-[1.25rem] border border-[#9AA9B8] shadow-[0_24px_40px_-20px_rgb(16_24_32/0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A50018]"
             >
-              <span data-viewer-browser="" className="flex flex-col bg-[#0A1931]">
+              <span data-viewer-browser="" className="flex flex-col bg-[#101820]">
                 <span data-viewer-browser-bar="" className="flex h-7 shrink-0 items-center gap-1.5 px-3">
-                  {["bg-[#B3CFE5]", "bg-[#4A7FA7]", "bg-[#F6FAFD]"].map((dot) => (
+                  {["bg-[#9AA9B8]", "bg-[#A50018]", "bg-[#F3F5F8]"].map((dot) => (
                     <span key={dot} data-viewer-dot="" aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} />
                   ))}
-                  <span className="ml-2 min-w-0 flex-1 truncate rounded-full bg-[#1A3D63] px-3 text-center text-[11px] leading-5 text-[#B3CFE5]">
+                  <span className="ml-2 min-w-0 flex-1 truncate rounded-full bg-[#1A222C] px-3 text-center text-[11px] leading-5 text-[#9AA9B8]">
                     {tpl.slug}.fuse.dev
                   </span>
                 </span>
-                <span className="relative block aspect-[16/10] overflow-hidden bg-[#F6FAFD]">
+                <span className="relative block aspect-[16/10] overflow-hidden bg-[#F3F5F8]">
                   <AnimatePresence initial={false} mode="popLayout" custom={dir}>
                     <m.span
                       key={`${template}-${page}`}
@@ -143,11 +143,11 @@ export function ViewerBody({
               </span>
             </button>
           </div>
-          <p data-viewer-preview-hint="" className="relative z-10 text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-[#1A3D63]">
+          <p data-viewer-preview-hint="" className="relative z-10 text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-[#1A222C]">
             {copy.previewHint}
           </p>
-          <p data-viewer-credit="" className="relative z-10 mt-2 text-center text-xs leading-relaxed text-[#1A3D63]">
-            <span className="font-semibold text-[#0A1931]">{tpl.name}</span>
+          <p data-viewer-credit="" className="relative z-10 mt-2 text-center text-xs leading-relaxed text-[#1A222C]">
+            <span className="font-semibold text-[#101820]">{tpl.name}</span>
             {" · "}
             {copy.viewerMadeBy}
           </p>
@@ -155,13 +155,13 @@ export function ViewerBody({
             <button type="button" aria-label={copy.prevPage} onClick={onPrev} className={ARROW}>
               <ChevronLeft aria-hidden="true" className="size-5" />
             </button>
-            <p className="relative z-10 rounded-full bg-[#F6FAFD] px-3 text-sm font-medium text-[#0A1931]">{fmt(copy.pageOf, { n: page + 1, total: tpl.pages.length })}</p>
+            <p className="relative z-10 rounded-full bg-[#F3F5F8] px-3 text-sm font-medium text-[#101820]">{fmt(copy.pageOf, { n: page + 1, total: tpl.pages.length })}</p>
             <button type="button" aria-label={copy.nextPage} onClick={onNext} className={ARROW}>
               <ChevronRight aria-hidden="true" className="size-5" />
             </button>
           </div>
-          <p className="mt-2 text-center text-xs text-[#1A3D63]">{copy.pageHint}</p>
-          <p className="mt-1 text-center text-xs text-[#1A3D63]">{copy.viewerGalleryLabel}</p>
+          <p className="mt-2 text-center text-xs text-[#1A222C]">{copy.pageHint}</p>
+          <p className="mt-1 text-center text-xs text-[#1A222C]">{copy.viewerGalleryLabel}</p>
         </div>
 
         <div className="order-2 flex min-w-0 items-center gap-2 lg:order-3 lg:items-start">
@@ -177,7 +177,7 @@ export function ViewerBody({
                   aria-label={pageNames[i]}
                   aria-current={i === page ? "true" : undefined}
                   onClick={() => onPage(i)}
-                  className="block w-full rounded-xl border border-transparent p-2 opacity-70 transition-[opacity,background-color] hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7FA7] aria-[current=true]:border-l-[3px] aria-[current=true]:border-l-[#4A7FA7] aria-[current=true]:bg-[#B3CFE5] aria-[current=true]:opacity-100"
+                  className="block w-full rounded-xl border border-transparent p-2 opacity-70 transition-[opacity,background-color] hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A50018] aria-[current=true]:border-l-[3px] aria-[current=true]:border-l-[#A50018] aria-[current=true]:bg-[#9AA9B8] aria-[current=true]:opacity-100"
                 >
                   <span aria-hidden="true" className="block overflow-hidden rounded-lg">
                     <Image src={p.thumb} alt="" width={400} height={250} sizes="8rem" draggable={false} className="block h-auto w-full" />
@@ -190,15 +190,15 @@ export function ViewerBody({
             type="button"
             data-viewer-see-all=""
             onClick={onSeeAll}
-            className="min-h-11 min-w-11 shrink-0 rounded-full px-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#1A3D63] transition-colors hover:bg-[#B3CFE5]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7FA7] lg:py-3 lg:[writing-mode:vertical-rl]"
+            className="min-h-11 min-w-11 shrink-0 rounded-full px-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#1A222C] transition-colors hover:bg-[#9AA9B8]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A50018] lg:py-3 lg:[writing-mode:vertical-rl]"
           >
             {copy.seeAllTemplates}
           </button>
         </div>
 
         <div className="order-3 min-w-0 lg:order-2">
-          <Title className="font-wide text-3xl text-[#0A1931] md:text-4xl">{item.name}</Title>
-          <p data-viewer-byline="" className="mt-2 text-xs uppercase tracking-wide text-[#1A3D63]">
+          <Title className="font-wide text-3xl text-[#101820] md:text-4xl">{item.name}</Title>
+          <p data-viewer-byline="" className="mt-2 text-xs uppercase tracking-wide text-[#1A222C]">
             {fmt(copy.byline, { name: appName, n: templates.length })}
           </p>
           <div
@@ -225,56 +225,56 @@ export function ViewerBody({
                 aria-controls={panelId}
                 tabIndex={i === template ? 0 : -1}
                 onClick={() => onTemplate(i)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#B3CFE5] px-4 text-left text-sm font-medium text-[#0A1931] transition-colors hover:bg-[#B3CFE5]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7FA7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6FAFD] aria-selected:border-[#1A3D63] aria-selected:bg-[#1A3D63] aria-selected:text-[#F6FAFD] aria-selected:hover:bg-[#0A1931]"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#9AA9B8] px-4 text-left text-sm font-medium text-[#101820] transition-colors hover:bg-[#9AA9B8]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A50018] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3F5F8] aria-selected:border-[#1A222C] aria-selected:bg-[#1A222C] aria-selected:text-[#F3F5F8] aria-selected:hover:bg-[#101820]"
               >
                 <span>{t.name}</span>
                 <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">{copy.viewerTabTag}</span>
               </button>
             ))}
           </div>
-          <Description className="mt-4 text-base italic leading-relaxed text-[#1A3D63]">{names.templates[tpl.slug]?.desc}</Description>
-          <p className="mt-3 text-sm leading-relaxed text-[#0A1931]">{item.desc}</p>
-          <p className="mt-3 text-sm leading-relaxed text-[#0A1931]">{copy.intro}</p>
-          <hr className="mt-5 border-[#B3CFE5]" />
+          <Description className="mt-4 text-base italic leading-relaxed text-[#1A222C]">{names.templates[tpl.slug]?.desc}</Description>
+          <p className="mt-3 text-sm leading-relaxed text-[#101820]">{item.desc}</p>
+          <p className="mt-3 text-sm leading-relaxed text-[#101820]">{copy.intro}</p>
+          <hr className="mt-5 border-[#9AA9B8]" />
           {/* Below sm every label/value pair stacks full width; from sm it is a 2-pair × 3-row table. */}
           {/* Explicit roles: WebKit drops table semantics once display is changed by max-sm:block. */}
           <table data-viewer-specs="" role="table" className="mt-4 w-full table-fixed text-left max-sm:block sm:table">
             <tbody role="rowgroup" className="max-sm:block">
               {specs.map(([k1, v1, k2, v2], i) => (
                 <tr key={k1} role="row" className="align-top max-sm:block">
-                  <th scope="row" role="rowheader" id={`${specId}-${i}-a`} className="py-2 pr-2 text-[11px] font-semibold uppercase tracking-wide text-[#1A3D63] max-sm:block max-sm:pb-0">
+                  <th scope="row" role="rowheader" id={`${specId}-${i}-a`} className="py-2 pr-2 text-[11px] font-semibold uppercase tracking-wide text-[#1A222C] max-sm:block max-sm:pb-0">
                     {k1}
                   </th>
-                  <td role="cell" headers={`${specId}-${i}-a`} className="py-2 pr-3 text-sm text-[#0A1931] max-sm:block max-sm:pt-0.5">{v1}</td>
-                  <th scope="row" role="rowheader" id={`${specId}-${i}-b`} className="py-2 pr-2 text-[11px] font-semibold uppercase tracking-wide text-[#1A3D63] max-sm:block max-sm:pb-0">
+                  <td role="cell" headers={`${specId}-${i}-a`} className="py-2 pr-3 text-sm text-[#101820] max-sm:block max-sm:pt-0.5">{v1}</td>
+                  <th scope="row" role="rowheader" id={`${specId}-${i}-b`} className="py-2 pr-2 text-[11px] font-semibold uppercase tracking-wide text-[#1A222C] max-sm:block max-sm:pb-0">
                     {k2}
                   </th>
-                  <td role="cell" headers={`${specId}-${i}-b`} className="py-2 text-sm text-[#0A1931] max-sm:block max-sm:pt-0.5">{v2}</td>
+                  <td role="cell" headers={`${specId}-${i}-b`} className="py-2 text-sm text-[#101820] max-sm:block max-sm:pt-0.5">{v2}</td>
                 </tr>
               ))}
             </tbody>
           </table>
 
-          <section data-viewer-review="" className="mt-6 border-t border-[#B3CFE5] pt-5">
+          <section data-viewer-review="" className="mt-6 border-t border-[#9AA9B8] pt-5">
             <div className="flex items-center gap-3">
               <span
                 data-viewer-avatar=""
                 aria-hidden="true"
-                className="grid size-11 shrink-0 place-items-center rounded-full bg-[#0A1931] text-[#F6FAFD]"
+                className="grid size-11 shrink-0 place-items-center rounded-full bg-[#101820] text-[#F3F5F8]"
               >
                 <FuseLockup markOnly label={appName} className="h-5 w-auto" />
               </span>
               <div>
-                <p className="text-sm font-semibold text-[#0A1931]">{fmt(copy.reviewedBy, { name: appName })}</p>
-                <p className="text-xs text-[#1A3D63]">{copy.scannerValue}</p>
+                <p className="text-sm font-semibold text-[#101820]">{fmt(copy.reviewedBy, { name: appName })}</p>
+                <p className="text-xs text-[#1A222C]">{copy.scannerValue}</p>
               </div>
             </div>
-            <h3 className="mt-4 text-sm font-semibold text-[#0A1931]">{fmt(copy.checksTitle, { name: appName })}</h3>
+            <h3 className="mt-4 text-sm font-semibold text-[#101820]">{fmt(copy.checksTitle, { name: appName })}</h3>
             <ul className="mt-3 space-y-3">
               {category.checks.map((check) => (
-                <li key={check.id} data-viewer-check="" className="text-sm text-[#0A1931]">
+                <li key={check.id} data-viewer-check="" className="text-sm text-[#101820]">
                   {item.checks[check.id]}
-                  <span className="mt-0.5 block text-xs text-[#1A3D63]">
+                  <span className="mt-0.5 block text-xs text-[#1A222C]">
                     {fmt(copy.checkCodes, { nist: check.nist, iso: check.iso })}
                   </span>
                 </li>
@@ -326,7 +326,7 @@ export function CategoryViewer({
     >
       {category && (
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#0A1931]/85 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#101820]/85 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
           <DialogPrimitive.Content
             onKeyDown={(e) => {
               const a = keyToAction(e.key);
@@ -344,7 +344,7 @@ export function CategoryViewer({
                 h?.focus();
               } else onClosed();
             }}
-            className="fixed inset-0 z-50 overflow-y-auto bg-[#F6FAFD] text-[#0A1931] shadow-[0_30px_80px_-30px_rgb(10_25_49/0.6)] focus:outline-none lg:inset-auto lg:left-1/2 lg:top-1/2 lg:max-h-[88vh] lg:w-[min(72rem,94vw)] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[2rem]"
+            className="fixed inset-0 z-50 overflow-y-auto bg-[#F3F5F8] text-[#101820] shadow-[0_30px_80px_-30px_rgb(16_24_32/0.6)] focus:outline-none lg:inset-auto lg:left-1/2 lg:top-1/2 lg:max-h-[88vh] lg:w-[min(72rem,94vw)] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[2rem]"
           >
             <m.div
               initial={{ opacity: 0, scale: 0.94, y: 12 }}
@@ -354,7 +354,7 @@ export function CategoryViewer({
             >
               <DialogPrimitive.Close
                 aria-label={copy.close}
-                className="absolute right-4 top-4 inline-flex size-11 items-center justify-center rounded-full text-[#0A1931] transition-colors hover:bg-[#B3CFE5]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7FA7]"
+                className="absolute right-4 top-4 inline-flex size-11 items-center justify-center rounded-full text-[#101820] transition-colors hover:bg-[#9AA9B8]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A50018]"
               >
                 <X aria-hidden="true" className="size-5" />
               </DialogPrimitive.Close>

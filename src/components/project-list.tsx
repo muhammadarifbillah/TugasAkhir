@@ -122,7 +122,7 @@ export function ProjectList({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b bg-background px-4 py-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
+      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b bg-background px-4 py-3 md:flex-row md:flex-wrap md:items-center">
         <div ref={searchRef} className="relative w-full max-w-xs">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -149,19 +149,18 @@ export function ProjectList({
             ))}
           </SelectContent>
         </Select>
-        <div className="flex flex-wrap gap-2">
-          {filterChips.map((chip) => (
-            <Button
-              key={chip.key}
-              size="sm"
-              className="h-11 md:h-8"
-              variant={filter === chip.key ? "default" : "outline"}
-              onClick={() => setFilter(chip.key)}
-            >
-              {chip.label}
-            </Button>
-          ))}
-        </div>
+        <Select value={filter} onValueChange={(v) => setFilter(v as FilterKey)}>
+          <SelectTrigger aria-label={dict.dashboard.status} className="h-11 w-full md:h-10 md:w-56">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {filterChips.map((chip) => (
+              <SelectItem key={chip.key} value={chip.key}>
+                {chip.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {error && (

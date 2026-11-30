@@ -85,6 +85,16 @@ export function DeliverablesPanel({
   const fileCount = codeArtifacts ? Object.keys(codeArtifacts).length : 0;
   const projectDone = projectStatus === "completed";
 
+  // Each row: full-width button, label flexes, file-type badge pinned right.
+  const downloads = [
+    { key: "zip", label: dict.deliverables.downloadZip, badge: ".zip", run: downloadZip },
+    { key: "manual-pdf", label: dict.deliverables.downloadManual, badge: dict.deliverables.asPdf, run: () => download("manual", "pdf") },
+    { key: "manual-md", label: dict.deliverables.downloadManual, badge: dict.deliverables.asMarkdown, run: () => download("manual", "md") },
+    { key: "iso-pdf", label: dict.deliverables.downloadIso, badge: dict.deliverables.asPdf, run: () => download("iso", "pdf") },
+    { key: "iso-md", label: dict.deliverables.downloadIso, badge: dict.deliverables.asMarkdown, run: () => download("iso", "md") },
+    { key: "traceability-md", label: dict.deliverables.downloadTraceability, badge: dict.deliverables.asMarkdown, run: () => download("traceability", "md") },
+  ];
+
   const badgeUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/api/badge/${projectId}`;
   const badgeMarkdown = `[![FUSE](https://img.shields.io/badge/FUSE-NIST%20SP%20800--218-brightgreen)](${badgeUrl})`;
 
@@ -295,7 +305,8 @@ export function DeliverablesPanel({
               <p className="text-[11px] text-muted-foreground">{dict.deliverables.existingRepoHint}</p>
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {/* One column: this panel lives in the narrow studio sidebar. */}
+          <div className="grid grid-cols-1 gap-3">
             <div className="grid gap-2">
               <Label htmlFor="visibility">{dict.deliverables.visibility}</Label>
               <Select name="visibility" value={visibility} onValueChange={(v) => setVisibility(v as "private" | "public")}>
@@ -412,42 +423,21 @@ export function DeliverablesPanel({
           <CardDescription>{dict.deliverables.downloadsDesc}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2">
-          <Button variant="outline" className="justify-between" onClick={() => downloadZip()} disabled={downloading !== null || fileCount === 0}>
-            <span className="flex items-center gap-2">
-              {downloading === "zip" ? <Loader2 className="animate-spin" /> : <Download className="size-4" />}
-              {dict.deliverables.downloadZip} <Badge variant="secondary">.zip</Badge>
-            </span>
-          </Button>
-          <Button variant="outline" className="justify-between" onClick={() => download("manual", "pdf")} disabled={downloading !== null || fileCount === 0}>
-            <span className="flex items-center gap-2">
-              {downloading === "manual-pdf" ? <Loader2 className="animate-spin" /> : <Download className="size-4" />}
-              {dict.deliverables.downloadManual} <Badge variant="secondary">{dict.deliverables.asPdf}</Badge>
-            </span>
-          </Button>
-          <Button variant="outline" className="justify-between" onClick={() => download("manual", "md")} disabled={downloading !== null || fileCount === 0}>
-            <span className="flex items-center gap-2">
-              {downloading === "manual-md" ? <Loader2 className="animate-spin" /> : <Download className="size-4" />}
-              {dict.deliverables.downloadManual} <Badge variant="secondary">{dict.deliverables.asMarkdown}</Badge>
-            </span>
-          </Button>
-          <Button variant="outline" className="justify-between" onClick={() => download("iso", "pdf")} disabled={downloading !== null || fileCount === 0}>
-            <span className="flex items-center gap-2">
-              {downloading === "iso-pdf" ? <Loader2 className="animate-spin" /> : <Download className="size-4" />}
-              {dict.deliverables.downloadIso} <Badge variant="secondary">{dict.deliverables.asPdf}</Badge>
-            </span>
-          </Button>
-          <Button variant="outline" className="justify-between" onClick={() => download("iso", "md")} disabled={downloading !== null || fileCount === 0}>
-            <span className="flex items-center gap-2">
-              {downloading === "iso-md" ? <Loader2 className="animate-spin" /> : <Download className="size-4" />}
-              {dict.deliverables.downloadIso} <Badge variant="secondary">{dict.deliverables.asMarkdown}</Badge>
-            </span>
-          </Button>
-          <Button variant="outline" className="justify-between" onClick={() => download("traceability", "md")} disabled={downloading !== null || fileCount === 0}>
-            <span className="flex items-center gap-2">
-              {downloading === "traceability-md" ? <Loader2 className="animate-spin" /> : <Download className="size-4" />}
-              {dict.deliverables.downloadTraceability} <Badge variant="secondary">{dict.deliverables.asMarkdown}</Badge>
-            </span>
-          </Button>
+          {downloads.map(({ key, label, badge, run }) => (
+            <Button
+              key={key}
+              variant="outline"
+              className="h-auto w-full justify-start gap-2 whitespace-normal py-2 text-start"
+              onClick={run}
+              disabled={downloading !== null || fileCount === 0}
+            >
+              {downloading === key ? <Loader2 className="animate-spin" /> : <Download />}
+              <span className="min-w-0 flex-1">{label}</span>
+              <Badge variant="secondary" className="shrink-0">
+                {badge}
+              </Badge>
+            </Button>
+          ))}
         </CardContent>
       </Card>
 

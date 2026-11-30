@@ -1,0 +1,765 @@
+/**
+ * "Lorong Bukti": a five-station room. The camera walks the corridor on
+ * scroll, stops at each station, and turns left/right to face that stage's
+ * 3D exhibits (see exhibits/). The last station's left side is a Manual Book
+ * on a lectern whose pages can be dragged.
+ *
+ * Coordinates: x right, y up, z toward the viewer (camera walks -z).
+ */
+import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { createBook } from "./book";
+import type { Look } from "./controls";
+import { COPY, type Lang } from "./copy";
+import { EXHIBITS, type Exhibit } from "./exhibits";
+import { stationAt, VIDEO_SIDE } from "./facts";
+import { C, TEMPER } from "./palette";
+import { EXHIBIT_X, GATE_OFFSET, HALF_W, LECTERN, ROOM_H, STATION_Z, buildBackdrop, buildDressing, buildReturnPlate, buildRoom } from "./room";
+
+export { TEMPER, TEMPER_C } from "./palette";
+
+/** State of the "video" the visitor is watching. */
+export interface PlayerState {
+  /** Seconds into the loop. */
+  t: number;
+  /** Length of the loop in seconds; 0 when nothing is being watched. */
+  duration: number;
+  playing: boolean;
+}
+
+/** What the visitor is looking at up close: a whole exhibit or one artifact inside it. */
+export interface InspectInfo {
+  station: number;
+  side: -1 | 1;
+  /** ARTIFACTS id when the click landed on one item, otherwise the whole exhibit. */
+  hotspot: string | null;
+  /** Click position in normalised device coords (-1 left … 1 right). */
+  x: number;
+}
+
+export interface Lorong {
+  setProgress(p: number): void;
+  setLook(look: Look): void;
+  /** True while the head is turned all the way round, facing the way the visitor came. */
+  onFacing(cb: (back: boolean) => void): void;
+  /** Reduced motion: no camera easing, exhibits hold one frame. */
+  setStill(still: boolean): void;
+  /** Pointer pressed (normalised device coords): "book" when it took hold of a page. */
+  press(nx: number, ny: number): "book" | "room";
+  /** Travel since press: `dx` a fraction of the canvas width (+ = right), `dy` of its height (+ = down). */
+  drag(dx: number, dy: number): void;
+  /** End a drag; returns the look the room settled on. */
+  release(): Look;
+  /** A press that never became a drag. */
+  cancel(): void;
+  /** Click in normalised device coords; true when the room handled it (book, exhibit, close-up). */
+  click(nx: number, ny: number): boolean;
+  openBook(): void;
+  closeBook(): void;
+  flipBook(dir: -1 | 1): number;
+  onBookChange(cb: (spread: number) => void): void;
+  /** Leave the close-up and put the exhibit back the way it was. */
+  closeInspect(): void;
+  onInspect(cb: (info: InspectInfo | null) => void): void;
+  /** Play or pause the exhibit being watched. */
+  setPlaying(next: boolean): void;
+  /** Jump to a point in the loop, 0..1. */
+  seek(fraction: number): void;
+  /** Back to the first frame, playing. */
+  restartStory(): void;
+  onPlayer(cb: (state: PlayerState) => void): void;
+  info(): { calls: number; triangles: number; fps: number; frameMs: number };
+  resize(): void;
+  destroy(): void;
+}
+
+const HERO_Z = 20;
+/** Progress 0 is the hero, 0.2 · (i + 1) is station i. */
+const camZAt = (p: number) => HERO_Z - 100 * p;
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+const smoothstep = (from: number, to: number, value: number) => {
+  const t = clamp01((value - from) / (to - from || 1));
+  return t * t * (3 - 2 * t);
+};
+
+export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Lorong {
+  const copy = COPY[lang];
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+
+  const scene = new THREE.Scene();
+  // Page ink, not a darker void: the room's far end and the sections below the
+  // corridor are the same surface, so the hero does not end in a seam.
+  scene.background = new THREE.Color(0x101820);
+  scene.fog = new THREE.Fog(0x101820, 18, 64);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  scene.environment = envTarget.texture;
+  scene.environmentIntensity = 0.62;
+
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 140);
+  const target = new THREE.Vector3();
+
+  const { gates } = buildRoom(scene);
+
+  // Fill the gaps between stations: framed gate prints, benches, plants, beams.
+  buildDressing(
+    scene,
+    copy.beats.map((beat, i) => ({ tint: TEMPER[i], nist: beat.nist, iso: beat.iso })),
+  );
+  // The gate behind each station carries the page the visitor came from.
+  for (let i = 0; i < copy.beats.length; i += 1) {
+    const prev = copy.beats[i - 1];
+    buildReturnPlate(
+      scene,
+      i,
+      prev ? prev.kicker : "00 / 05",
+      prev ? prev.title : copy.ui.entranceLabel,
+      copy.ui.backHint,
+      TEMPER[Math.max(0, i - 1)],
+    );
+  }
+
+  // ── Exhibits ─────────────────────────────────────────────────────────────
+  interface Placed {
+    exhibit: Exhibit;
+    side: -1 | 1;
+  }
+  const exhibits: Placed[][] = EXHIBITS.map((pair, station) => {
+    const placed: Placed[] = [];
+    pair.forEach((build, i) => {
+      const side = i === 0 ? -1 : 1;
+      const beat = copy.beats[station];
+      buildBackdrop(scene, side, STATION_Z[station], TEMPER[station], station, side < 0 ? beat.left.title : beat.right.title);
+      if (!build) return;
+      const exhibit = build(copy.scene, side < 0 ? beat.left.title : beat.right.title);
+      exhibit.group.position.set(side * EXHIBIT_X, 0, STATION_Z[station]);
+      exhibit.group.rotation.y = -side * (Math.PI / 2);
+      exhibit.update(exhibit.rest);
+      scene.add(exhibit.group);
+      placed.push({ exhibit, side });
+    });
+    return placed;
+  });
+
+  // ── Stage films ──────────────────────────────────────────────────────────
+  // Each stage's recorded clip hangs above its exhibit on the video side and
+  // plays on its own, so turning that way is all the visitor has to do.
+  interface Screen {
+    object: THREE.Object3D;
+    video: HTMLVideoElement;
+    texture: THREE.VideoTexture;
+    station: number;
+    /** True once the film has been asked to play at its station. */
+    want: boolean;
+  }
+  const screens: Screen[] = [];
+  VIDEO_SIDE.forEach((side, station) => {
+    if (side === null) return;
+    const video = document.createElement("video");
+    video.src = `/videos/lorong/stage-${station + 1}${lang === "en" ? "-en" : ""}.webm`;
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.preload = "none";
+    const texture = new THREE.VideoTexture(video);
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    const object = new THREE.Group();
+    const frame = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.72, 2.75),
+      new THREE.MeshBasicMaterial({ color: C.accent, toneMapped: false }),
+    );
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.5, 2.53),
+      new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
+    );
+    face.position.z = 0.01;
+    object.add(frame, face);
+    // Hangs on the free wall between this station and the next, so it never sits
+    // in front of the stage's own exhibit or its title board.
+    object.position.set(side * 6.1, 3.35, STATION_Z[station] - 6.4);
+    object.rotation.set(-0.04, -side * 1.34, 0);
+    // The panel is the light in the room: it throws a soft wash across the walkway.
+    const glow = new THREE.PointLight(0xdfe9f5, 22, 14, 1.8);
+    glow.position.set(side * 3.4, 3.4, STATION_Z[station] - 5.2);
+    object.add(glow);
+    scene.add(object);
+    screens.push({ object, video, texture, station, want: false });
+  });
+
+  // Two spotlights and a fill follow the visitor from station to station.
+
+  const spots = ([-1, 1] as const).map((side) => {
+    const spot = new THREE.SpotLight(0xfff1dc, 0, 15, 0.62, 0.6, 1.2);
+    spot.position.set(side * 1.4, ROOM_H - 0.25, 0);
+    spot.target.position.set(side * EXHIBIT_X, 1.4, 0);
+    scene.add(spot, spot.target);
+    return spot;
+  });
+  const fill = new THREE.PointLight(0xdbe8f5, 0, 20, 1.6);
+  scene.add(fill);
+
+  // ── Manual Book on the lectern ───────────────────────────────────────────
+  const book = createBook();
+  // Stand it up like a lectern book: the page faces the walkway, leaning back 17°.
+  const lean = 0.3;
+  const normal = new THREE.Vector3(Math.cos(lean), Math.sin(lean), 0);
+  // Viewed from the corridor (looking -x), "right" on the page is world -z.
+  const right = new THREE.Vector3(0, 0, -1);
+  const up = new THREE.Vector3().crossVectors(normal, right);
+  book.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, normal));
+  book.group.scale.setScalar(1.15);
+  book.group.position
+    .set(LECTERN.x, LECTERN.y, LECTERN.z)
+    .addScaledVector(normal, 0.2)
+    .addScaledVector(up, 0.72);
+  scene.add(book.group);
+
+  // Read straight on: the standing page is what the visitor is here to read.
+  const bookPivot = new THREE.Vector3();
+  let bookListener: ((spread: number) => void) | null = null;
+  const notifyBook = () => bookListener?.(book.spread());
+
+  // ── Dust ─────────────────────────────────────────────────────────────────
+  const dustCount = 260;
+  const positions = new Float32Array(dustCount * 3);
+  for (let i = 0; i < dustCount; i += 1) {
+    positions[i * 3] = (Math.random() - 0.5) * 13;
+    positions[i * 3 + 1] = 0.3 + Math.random() * 6;
+    positions[i * 3 + 2] = 24 - Math.random() * 116;
+  }
+  const dustGeometry = new THREE.BufferGeometry();
+  dustGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  const dust = new THREE.Points(
+    dustGeometry,
+    new THREE.PointsMaterial({ color: 0xb3cfe5, size: 0.025, transparent: true, opacity: 0.4, depthWrite: false }),
+  );
+  scene.add(dust);
+
+  // Speed lines: light streaks along both walls that only show while the visitor moves,
+  // so a Maju/Mundur press reads as travelling down the corridor.
+  const streakMaterial = new THREE.MeshBasicMaterial({
+    color: 0x9dc4e0,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  for (let i = 0; i < 28; i += 1) {
+    const side = i % 2 === 0 ? 1 : -1;
+    const line = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 6 + Math.random() * 10), streakMaterial);
+    line.position.set(side * (HALF_W - 0.14), 0.8 + Math.random() * 4.4, 24 - Math.random() * 120);
+    scene.add(line);
+  }
+
+  // ── State ────────────────────────────────────────────────────────────────
+  let progress = 0;
+  let shown = 0;
+  let look: Look = 0;
+  /** Where the head is turned, in radians about the visitor. Free: a full turn is allowed. */
+  let yaw = 0;
+  let yawTarget = 0;
+  /** The visitor's head is fully round, facing the way they came. */
+  let facingBack = false;
+  let facingCb: ((back: boolean) => void) | null = null;
+  let mode: "book" | "room" | null = null;
+  /** Total horizontal travel already turned into rotation, so a drag is not applied twice. */
+  let dragFrom = 0;
+  /** Same for vertical travel: it tilts the head up or down. */
+  let dragFromY = 0;
+  /** Extra tilt held by a drag, in radians; released back to level. */
+  let pitchDrag = 0;
+  let pitch = 0;
+  let grabbedSide: "left" | "right" = "right";
+  let still = false;
+  let focusKey = "";
+  let storyT = 0;
+  /** The "video" that is playing: the exhibit the visitor faces. */
+  let playing = true;
+  let focused: Exhibit | null = null;
+  let playerCb: ((state: PlayerState) => void) | null = null;
+  let lastEmit = 0;
+  /** 0..1: how hard the visitor is travelling, used for the corridor rush. */
+  let rush = 0;
+  let lastCamZ = HERO_Z;
+
+  interface InspectTarget {
+    station: number;
+    side: -1 | 1;
+    exhibit: Exhibit;
+    hotspot: string | null;
+    /** Where the click landed (normalised device x), so the card can sit on the other side. */
+    x: number;
+  }
+  let inspecting: InspectTarget | null = null;
+  let lastInspect: InspectTarget | null = null;
+  let inspectK = 0;
+  /** Degrees the visitor has spun the inspected exhibit, in radians. */
+  let spin = 0;
+  let inspectCb: ((info: InspectInfo | null) => void) | null = null;
+  const posI = new THREE.Vector3();
+  const tgtI = new THREE.Vector3();
+
+  const emitInspect = () => {
+    inspectCb?.(
+      inspecting
+        ? { station: inspecting.station, side: inspecting.side, hotspot: inspecting.hotspot, x: inspecting.x }
+        : null,
+    );
+  };
+  const endInspect = () => {
+    if (!inspecting) return;
+    inspecting = null;
+    emitInspect();
+  };
+  let visible = true;
+  let disposed = false;
+  let frames = 0;
+  let fps = 0;
+  let fpsWindow = 0;
+  let frameMs = 0;
+  const t0 = performance.now();
+  const elapsed = () => (performance.now() - t0) / 1000;
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const playerState = (): PlayerState => ({ t: storyT, duration: focused?.duration ?? 0, playing });
+
+  const resize = () => {
+    const width = canvas.clientWidth || 1;
+    const height = canvas.clientHeight || 1;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  };
+  resize();
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(canvas);
+  // Nothing to draw while the stage is scrolled away.
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+  });
+  visibility.observe(canvas);
+
+  const eye = new THREE.Vector3();
+  const bookEye = new THREE.Vector3();
+
+  const station = () => stationAt(shown);
+  /** Wrap to -π…π so a target always takes the short way round. */
+  const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  const steer = (from: number, to: number) => {
+    let t = to;
+    while (t - from > Math.PI) t -= Math.PI * 2;
+    while (t - from < -Math.PI) t += Math.PI * 2;
+    return t;
+  };
+  /** 1 when the visitor faces the lectern at station 5, 0 elsewhere. */
+  const bookFacing = () => (station() === 4 ? -Math.sin(yaw) : 0);
+
+  /** How far back each close-up stands: wide exhibits need more room than a shelf of books. */
+  const INSPECT_DIST = [5.6, 6.8, 5.8, 6.6, 5.6];
+  /** The camera's close-up: a step in from the side view, at reading height. */
+  const inspectPose = (it: InspectTarget) => {
+    const p = it.exhibit.group.position;
+    // Sit the subject opposite the card, so the explanation never covers what it explains.
+    const pan = Math.max(-1, Math.min(1, it.x)) * -1.7;
+    posI.set(p.x - it.side * INSPECT_DIST[it.station] + pan, 2.45, p.z - 0.1);
+    tgtI.set(p.x + pan, 2.3, p.z);
+  };
+  const baseRot = (side: -1 | 1) => -side * (Math.PI / 2);
+  /** Everything in an exhibit except its plinth, so a spin turns the display, not the floor. */
+  const turntables = new WeakMap<Exhibit, THREE.Group>();
+  const turntableFor = (exhibit: Exhibit) => {
+    const built = turntables.get(exhibit);
+    if (built) return built;
+    const turn = new THREE.Group();
+    exhibit.group.add(turn);
+    for (const child of [...exhibit.group.children]) {
+      if (child !== turn && !child.userData.plinth) turn.add(child);
+    }
+    turntables.set(exhibit, turn);
+    return turn;
+  };
+  const within = (node: THREE.Object3D, root: THREE.Object3D) => {
+    for (let o: THREE.Object3D | null = node; o; o = o.parent) if (o === root) return true;
+    return false;
+  };
+  /** What the ray under the cursor lands on: an artifact inside an exhibit, or the exhibit itself. */
+  const pick = (nx: number, ny: number) => {
+    const s = station();
+    if (s < 0) return null;
+    ndc.set(nx, ny);
+    raycaster.setFromCamera(ndc, camera);
+    const placed = exhibits[s].filter(({ exhibit }) => exhibit.group.visible);
+    const hits = raycaster.intersectObjects(placed.map(({ exhibit }) => exhibit.group), true);
+    for (const hit of hits) {
+      for (const { exhibit, side } of placed) {
+        if (!within(hit.object, exhibit.group)) continue;
+        const spot = exhibit.hotspots?.find((h) => within(hit.object, h.object));
+        return { station: s, side, exhibit, hotspot: spot?.id ?? null, x: nx };
+      }
+    }
+    return null;
+  };
+  const openInspect = (hit: InspectTarget) => {
+    const same = inspecting && inspecting.station === hit.station && inspecting.side === hit.side && inspecting.hotspot === hit.hotspot;
+    inspecting = hit;
+    if (!same) spin = 0;
+    look = hit.side;
+    yawTarget = steer(yaw, hit.side * (Math.PI / 2));
+    emitInspect();
+  };
+
+  let lastNow = 0;
+  const frame = () => {
+    if (disposed || !visible) return;
+    const now = elapsed();
+    // Easing is per second, not per frame: same feel at 30, 60 or 144 Hz.
+    const dt = Math.min(0.25, now - lastNow);
+    lastNow = now;
+    const ease = (perFrameAt60: number) => 1 - (1 - perFrameAt60) ** (dt * 60);
+    frames += 1;
+    if (now - fpsWindow >= 1) {
+      fps = frames / (now - fpsWindow);
+      frames = 0;
+      fpsWindow = now;
+    }
+
+    shown = still ? progress : shown + (progress - shown) * ease(0.07);
+
+    const camZ = camZAt(shown);
+    // Corridor rush: how fast the visitor is travelling, in metres per second.
+    const speed = Math.abs(camZ - lastCamZ) / Math.max(dt, 1 / 240);
+    lastCamZ = camZ;
+    // Reduced motion: no speed lines and no FOV punch.
+    const wantRush = still ? 0 : Math.min(1, speed / 14);
+    rush += (wantRush - rush) * ease(0.2);
+    streakMaterial.opacity = 0.5 * rush;
+    const fov = 50 + 9 * rush;
+    if (Math.abs(camera.fov - fov) > 0.05) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    const s = station();
+    // The entrance always faces down the corridor.
+    if (s < 0) yawTarget = 0;
+    // Head turn: eased toward the pose the buttons ask for, free while a cursor drags.
+    yaw = still ? yawTarget : yaw + (yawTarget - yaw) * ease(0.09);
+    // Looking up and down: only the visitor's own drag tilts the head, and the tilt stays put.
+    const pitchWant = pitchDrag;
+    pitch = still ? pitchWant : pitch + (pitchWant - pitch) * ease(0.08);
+    // Tell the HUD when the visitor is looking back, so a click there walks the other way.
+    const round = Math.abs(wrapAngle(yaw)) > 2.35;
+    if (round !== facingBack) {
+      facingBack = round;
+      facingCb?.(facingBack);
+    }
+
+    // The visitor is "watching" whichever exhibit they turned toward.
+    const faceX = Math.sin(yaw);
+    const focusSide = faceX < -0.35 ? -1 : faceX > 0.35 ? 1 : 0;
+    const focusNext = `${s}:${focusSide}`;
+    if (focusNext !== focusKey) {
+      focusKey = focusNext;
+      storyT = 0;
+      playing = true;
+      lastEmit = 0;
+    }
+
+    // Stand in the walkway and turn: nothing teleports, the room goes round. Facing an exhibit
+    // also shifts the visitor across the walkway, so the whole display fits without clipping.
+    const enter = smoothstep(0, 0.17, shown);
+    const lean = -faceX * 1.9 * Math.abs(faceX);
+    eye.set(
+      1.8 * (1 - enter) + lean,
+      2.65 + 0.8 * (1 - enter) - 0.06 * rush,
+      camZ,
+    );
+    target.set(
+      eye.x + faceX * 14 * Math.cos(pitch) - 2.6 * (1 - enter),
+      eye.y + Math.sin(pitch) * 14 - 0.12 - 0.55 * Math.abs(faceX) - 1.08 * (1 - enter),
+      eye.z - Math.cos(yaw) * 14 * Math.cos(pitch) - 2 * rush,
+    );
+
+    // While walking, a small bob: the difference between a camera cut and a step.
+    const bob = Math.sin(now * 7.2) * 0.014 * rush;
+    eye.y += bob;
+    target.y += bob * 0.4;
+
+    // At the lectern the visitor steps in to read: the more the head turns to it, the closer the camera.
+    const readBook = s === 4 ? smoothstep(0.55, 0.95, bookFacing()) : 0;
+    if (readBook > 0.001) {
+      bookPivot.copy(book.group.position).addScaledVector(right, book.spread() === 0 ? 0.63 : 0);
+      bookEye.copy(bookPivot).addScaledVector(normal, 2.45).addScaledVector(up, 0.05);
+      eye.lerp(bookEye, readBook);
+      target.lerp(bookPivot, readBook);
+    }
+
+    camera.position.copy(eye);
+    camera.lookAt(target);
+
+    // Close-up: step in and let the exhibit spin a full turn under the cursor.
+    if (inspecting) lastInspect = inspecting;
+    inspectK += ((inspecting ? 1 : 0) - inspectK) * (still ? 1 : ease(0.12));
+    if (lastInspect && inspectK > 0.002) {
+      inspectPose(lastInspect);
+      camera.position.lerp(posI, inspectK);
+      target.lerp(tgtI, inspectK);
+      camera.lookAt(target);
+      lastInspect.exhibit.group.rotation.y = baseRot(lastInspect.side);
+      turntableFor(lastInspect.exhibit).rotation.y = spin;
+    }
+    if (!inspecting && Math.abs(spin) > 1e-4) {
+      spin += (0 - spin) * ease(0.18);
+      if (lastInspect) turntableFor(lastInspect.exhibit).rotation.y = spin;
+    }
+
+    // Gates: lit once passed, brighter as you approach.
+    gates.forEach((gate, i) => {
+      const ahead = camZ - (STATION_Z[i] + GATE_OFFSET);
+      const logged = 1 - smoothstep(-1, 3, ahead);
+      const near = 1 - smoothstep(2, 14, Math.abs(ahead));
+      const lit = Math.max(logged, near * 0.7);
+      gate.strips.forEach((material) => {
+        material.opacity = 0.2 + 0.8 * lit;
+      });
+      gate.pool.opacity = 0.06 + 0.22 * lit;
+    });
+
+    // Lights travel with the visitor: they glide between stations instead of jumping at the halfway mark.
+    const u = Math.min(4, Math.max(0, (shown - 0.2) / 0.2));
+    const li = Math.min(3, Math.floor(u));
+    const nz = STATION_Z[li] + (STATION_Z[li + 1] - STATION_Z[li]) * (u - li);
+    const near = 1 - smoothstep(4, 16, Math.abs(camZ - nz));
+    spots.forEach((spot) => {
+      spot.position.z = nz;
+      spot.target.position.z = nz;
+      spot.intensity = 88 * near;
+    });
+    fill.position.set(0, ROOM_H - 0.6, nz);
+    fill.intensity = 50 * near;
+
+    // Only nearby exhibits are drawn; the one being watched plays, the rest hold a still.
+    focused = null;
+    exhibits.forEach((placed, i) => {
+      const show = Math.abs(camZ - STATION_Z[i]) < 30;
+      for (const { exhibit, side: sd } of placed) {
+        exhibit.group.visible = show;
+        if (i !== s) continue;
+        if (sd === focusSide) focused = exhibit;
+        else exhibit.update(exhibit.rest);
+      }
+    });
+    if (focused) {
+      const watched: Exhibit = focused;
+      if (still) storyT = watched.rest;
+      else if (playing) storyT = (storyT + dt) % watched.duration;
+      watched.update(storyT);
+    }
+    // The stage films: alive at their own station, asleep everywhere else.
+    for (const screen of screens) {
+      const object = screen.object;
+      object.visible = Math.abs(camZ - STATION_Z[screen.station]) < 34;
+      const near = Math.abs(camZ - STATION_Z[screen.station]) < 14;
+      if (near === screen.want) continue;
+      screen.want = near;
+      if (near) void screen.video.play().catch(() => {});
+      else screen.video.pause();
+    }
+    if (playerCb && (now - lastEmit > 0.1 || !playing)) {
+      lastEmit = now;
+      playerCb(playerState());
+    }
+
+    book.update(ease(0.12));
+    dust.rotation.y = Math.sin(now * 0.05) * 0.01;
+    renderer.render(scene, camera);
+    // CPU cost of this frame (render submit included), smoothed.
+    frameMs += (performance.now() - t0 - now * 1000 - frameMs) * 0.1;
+  };
+  renderer.setAnimationLoop(frame);
+  if (process.env.NODE_ENV !== "production")
+    Object.assign(window, {
+      __lorongDebug: {
+        scene,
+        renderer,
+        camera,
+        book,
+        THREE,
+        state: () => ({ inspecting: Boolean(inspecting), last: Boolean(lastInspect), inspectK, spin, rush, yaw, yawTarget, pitch }),
+      },
+    });
+
+  const atBook = () => bookFacing() > 0.75;
+  const castBook = (nx: number, ny: number) => {
+    ndc.set(nx, ny);
+    raycaster.setFromCamera(ndc, camera);
+    return book.hit(raycaster);
+  };
+
+  return {
+    setProgress(p) {
+      progress = clamp01(p);
+      if (inspecting && stationAt(progress) !== inspecting.station) endInspect();
+    },
+    setLook(next) {
+      look = next;
+      yawTarget = steer(yaw, next * (Math.PI / 2));
+      endInspect();
+    },
+    onFacing(cb) {
+      facingCb = cb;
+      cb(facingBack);
+    },
+    setStill(next) {
+      still = next;
+    },
+    press(nx, ny) {
+      dragFrom = 0;
+      dragFromY = 0;
+      const hit = atBook() ? castBook(nx, ny) : null;
+      if (hit && book.grab(hit)) {
+        mode = "book";
+        grabbedSide = hit;
+        return "book";
+      }
+      mode = "room";
+      return "room";
+    },
+    drag(dx, dy) {
+      // `dx`/`dy` are the total travel since the press; the room needs the step since the last event.
+      const step = dx - dragFrom;
+      dragFrom = dx;
+      const stepY = dy - dragFromY;
+      dragFromY = dy;
+      if (mode === "book") {
+        // Pull the right page leftward to turn forward, the left page rightward to go back.
+        book.pull(grabbedSide === "right" ? -dx * 2.4 : dx * 2.4);
+      } else if (mode === "room" && inspecting) {
+        // The close-up turns like a turntable: a full 360° is a little over one canvas width.
+        spin += step * 4.5;
+      } else if (mode === "room" && station() >= 0) {
+        // Turn the whole head: a full 360° is a little over one canvas width.
+        yaw = yawTarget -= step * 5;
+        // And tilt it: pulling down looks up at the ceiling, pushing up looks at the floor.
+        pitchDrag = Math.max(-0.55, Math.min(0.55, pitchDrag + stepY * 2.4));
+      }
+    },
+    release() {
+      if (mode === "book") {
+        book.release();
+        notifyBook();
+      } else if (mode === "room" && station() >= 0) {
+        // The head stays exactly where the visitor let go: no snap to the nearest exhibit,
+        // so they can stop halfway round and look at the room however they like.
+        yaw = wrapAngle(yaw);
+        yawTarget = yaw;
+        look = Math.abs(yaw) > (3 * Math.PI) / 4 ? 0 : yaw > Math.PI / 4 ? 1 : yaw < -Math.PI / 4 ? -1 : 0;
+      }
+      mode = null;
+      return look;
+    },
+    cancel() {
+      if (mode === "book") book.release();
+      mode = null;
+    },
+    click(nx, ny) {
+      if (atBook()) {
+        const side = castBook(nx, ny);
+        if (!side) return false;
+        if (book.spread() === 0) book.open();
+        else book.flip(side === "left" ? -1 : 1);
+        notifyBook();
+        return true;
+      }
+      const hit = pick(nx, ny);
+      if (hit) {
+        openInspect(hit);
+        return true;
+      }
+      if (inspecting) {
+        endInspect();
+        return true;
+      }
+      return false;
+    },
+    openBook() {
+      book.open();
+      notifyBook();
+    },
+    closeBook() {
+      book.close();
+      notifyBook();
+    },
+    flipBook(dir) {
+      const spread = book.flip(dir);
+      notifyBook();
+      return spread;
+    },
+    onBookChange(cb) {
+      bookListener = cb;
+    },
+    closeInspect() {
+      endInspect();
+    },
+    onInspect(cb) {
+      inspectCb = cb;
+      emitInspect();
+    },
+    setPlaying(next) {
+      playing = next;
+      if (playerCb) playerCb(playerState());
+    },
+    seek(fraction) {
+      if (!focused) return;
+      storyT = Math.min(0.999, Math.max(0, fraction)) * focused.duration;
+      focused.update(storyT);
+      if (playerCb) playerCb(playerState());
+    },
+    restartStory() {
+      storyT = 0;
+      playing = true;
+      focused?.update(0);
+      if (playerCb) playerCb(playerState());
+    },
+    onPlayer(cb) {
+      playerCb = cb;
+      cb(playerState());
+    },
+    info: () => ({
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      fps: Math.round(fps),
+      frameMs: Math.round(frameMs * 10) / 10,
+    }),
+    resize,
+    destroy() {
+      disposed = true;
+      for (const screen of screens) {
+        screen.video.pause();
+        screen.video.removeAttribute("src");
+        screen.video.load();
+        screen.texture.dispose();
+      }
+      resizeObserver.disconnect();
+      visibility.disconnect();
+      renderer.setAnimationLoop(null);
+      scene.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        mesh.geometry?.dispose();
+        const materials = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+        for (const material of materials) {
+          (material as THREE.MeshBasicMaterial).map?.dispose();
+          material.dispose();
+        }
+      });
+      envTarget.dispose();
+      pmrem.dispose();
+      renderer.dispose();
+    },
+  };
+}

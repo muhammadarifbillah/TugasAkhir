@@ -10,6 +10,7 @@ import type { Dictionary } from "@/lib/i18n";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { SITE_TEMPLATES } from "@/lib/site-templates";
 import { ProjectCard } from "./project-card";
+import { cardPages } from "./project-card-art";
 
 const BASE: ProjectCardData = {
   id: "p1",
@@ -69,11 +70,12 @@ describe("ProjectCard", () => {
   it("completed projects keep the studio link and the revise button; others only the studio link", () => {
     const done = card({ status: "completed", activeStage: "handover" });
     expect(done).toContain('href="/en/studio/p1/handover"');
-    expect(done).toMatch(new RegExp(`<button[^>]*>[\\s\\S]*?${en.dashboard.revise}</button>`));
+    expect(done).toMatch(new RegExp(`<button[^>]*class="[^"]*h-11[^"]*"[^>]*>[\\s\\S]*?${en.dashboard.revise}</button>`));
     const open = card();
     expect(open).toContain('href="/en/studio/p1/development"');
+    const actions = open.slice(open.indexOf("flex flex-wrap justify-end"));
+    expect(actions).not.toContain("<button");
     expect(open).not.toContain(`>${en.dashboard.revise}`);
-    expect(open).not.toContain("<button");
   });
 
   it("the bezel screen is a 16:10 next/image of the first template's first page: empty alt, lazy, cover-top, no SiteArt", () => {
@@ -95,7 +97,48 @@ describe("ProjectCard", () => {
     const src = readFileSync(join(process.cwd(), "src/components/dashboard/project-card.tsx"), "utf8");
     expect(src).not.toContain("SiteArt");
     expect(src).not.toContain("site-art/site-art");
-    expect(src).toContain('from "next/image"');
+    expect(readFileSync(join(process.cwd(), "src/components/dashboard/project-card-art.tsx"), "utf8")).toContain('from "next/image"');
+  });
+
+  // Before the design stage nothing has been generated, so the screen must not borrow a template's page.
+  it("before the design stage the screen is only a blank FUSE sheet, after it the screenshot returns", () => {
+    const early = card({ template: "lms", activeStage: "analysis", stageProgress: { completed: 0, total: 5 } });
+    expect(screenImgs(early)).toHaveLength(0);
+    const screen = early.slice(early.indexOf('data-card-part="screen"'), early.indexOf('data-card-part="lip"'));
+    expect(screen).toContain("aspect-[16/10]");
+    expect(screen).toContain("<svg");
+    // No template caption on the sheet, and no page picker before there is a page.
+    expect(screen).not.toContain(fmt(en.dashboard.cardTemplate, { category: categoryName("lms") }));
+    expect(screen).not.toContain('data-card-part="page-picker"');
+    expect(screen).toContain('class="fuse-lockup relative h-8 w-auto"');
+    expect(screenImgs(card({ template: "lms", activeStage: "design" })).length).toBeGreaterThan(0);
+    // A finished project has long passed design.
+    expect(screenImgs(card({ template: "lms", activeStage: "handover", stageProgress: { completed: 5, total: 5 } })).length).toBeGreaterThan(0);
+  });
+
+  it("after the design stage the art offers a Landing/Dasbor picker with the category's own dashboard page", () => {
+    const html = card({ template: "lms", activeStage: "design" });
+    const picker = html.slice(html.indexOf('data-card-part="page-picker"'));
+    const buttons = picker.match(/<button[^>]*data-page="[^"]*"[^>]*>[^<]*<\/button>/g) ?? [];
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]).toContain(">Landing<");
+    expect(buttons[1]).toContain(">Dasbor<");
+    expect(buttons[0]).toContain('aria-pressed="true"');
+    expect(buttons[1]).toContain('aria-pressed="false"');
+    // Landing is the default screenshot; the dashboard page is the second option of the same template.
+    expect(srcOf(screenImgs(html)[0])).toContain(SITE_TEMPLATES.lms[0].pages[0].src);
+    const pages = cardPages("lms");
+    expect(pages).toHaveLength(2);
+    expect(pages[1].id).not.toBe(pages[0].id);
+    expect(buttons[1]).toContain(`data-page="${pages[1].id}"`);
+    for (const c of ["marketplace", "ecommerce", "lms", "saas", "clinic", "company", "news", "api"] as const) {
+      const [landing, dashboard] = cardPages(c);
+      expect(SITE_TEMPLATES[c][0].pages.map((p) => p.id), c).toContain(dashboard.id);
+      expect(dashboard.id, c).not.toBe(landing.id);
+    }
+    const src = readFileSync(join(process.cwd(), "src/components/dashboard/project-card-art.tsx"), "utf8");
+    expect(src).toContain("fuse.cardPage.${projectId}");
+    expect(src).toContain("localStorage.setItem");
   });
 
   it("status chip and round category icon sit inside the bezel; the screen is aria-hidden", () => {
@@ -115,7 +158,9 @@ describe("ProjectCard", () => {
       expect(cat).toContain('aria-hidden="true"');
       // R13 §1.6: the round category button is 52px, like the reference's "webcam" (was size-11).
       expect(cat).toContain("size-[3.25rem]");
-      expect(tagWith(bezel, 'data-card-part="screen"')).toContain('aria-hidden="true"');
+      // The screenshot is decorative; the page picker on it must stay reachable.
+      expect(tagWith(bezel, "project-card-art")).toContain('aria-hidden="true"');
+      expect(tagWith(bezel, 'data-card-part="screen"')).not.toContain('aria-hidden="true"');
       expect(screenImgs(html).length).toBeGreaterThanOrEqual(1);
     }
   });
@@ -167,7 +212,8 @@ describe("ProjectCard", () => {
   it("action buttons are at least 44px tall and the all-done card shows the done label", () => {
     const done = card({ status: "completed", activeStage: "handover", stageProgress: { completed: 5, total: 5 } });
     expect(tagWith(done, 'href="/en/studio/p1/')).toContain("h-11");
-    expect(tagWith(done, "<button")).toContain("h-11");
+    const actions = done.slice(done.indexOf("flex flex-wrap justify-end"));
+    expect(tagWith(actions, "<button")).toContain("h-11");
     expect(done).toContain(en.dashboard.gatesAllDone);
   });
 
@@ -179,10 +225,10 @@ describe("ProjectCard", () => {
     expect(before).toContain("z-index: -1");
     const light = block(/^\.project-card \{[^}]*\}/m);
     expect(light).toContain("isolation: isolate");
-    expect(light).toContain("#B3CFE5");
-    expect(light).toContain("#F6FAFD");
+    expect(light).toContain("#9AA9B8");
+    expect(light).toContain("#F3F5F8");
     const dark = block(/^\.dark \.project-card \{[^}]*\}/m);
-    for (const hex of ["#4A7FA7", "#1A3D63", "#0A1931"]) expect(dark, hex).toContain(hex);
+    for (const hex of ["#A50018", "#1A222C", "#101820"]) expect(dark, hex).toContain(hex);
   });
 
   it("bezel has a lip row of dots inside its bottom edge", () => {
@@ -223,6 +269,24 @@ describe("ProjectCard", () => {
     const gate = html.slice(html.indexOf('data-card-part="gate"'));
     expect(gate.slice(0, gate.indexOf("</div>"))).toContain(`<strong>${en.stages.development.name}</strong>`);
     expect(tagWith(gate, "<span")).toMatch(/\bsize-11\b[^"]*\brounded-full\b|\brounded-full\b[^"]*\bsize-11\b/);
+  });
+
+  it("keeps one vertical rhythm across cards: clamped title and description, score/actions pinned to the bottom", () => {
+    // A long title or description must not push the score/action block lower than a short one.
+    const long = card({
+      name: "Toko Kopi Nusantara dengan Nama yang Sangat Panjang Sekali",
+      description: "Deskripsi panjang ".repeat(12),
+    });
+    const short = card({});
+    for (const html of [long, short]) {
+      expect(tagWith(html, '<h3 id="project-p1-title"')).toContain("min-h-[3.75rem]");
+      expect(tagWith(html, 'class="line-clamp-2 min-h-10')).toContain("line-clamp-2");
+      // The rail + score grid takes the leftover space so the action row ends at the same height.
+      expect(tagWith(html, 'class="mt-auto grid')).toContain('grid-cols-[1fr_auto]');
+    }
+    // No description still reserves its two lines.
+    const empty = card({ description: null });
+    expect(empty).toContain('<p class="line-clamp-2 min-h-10 text-sm text-muted-foreground"></p>');
   });
 
   it("project-card.tsx imports no ViewTransition, stages, gsap or lenis", () => {

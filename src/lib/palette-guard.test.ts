@@ -5,7 +5,7 @@ import { findOffPalette } from "@/lib/palette";
 
 const ROOT = process.cwd();
 
-/** Landing and dashboard sources that must stay inside the five Colors Ideas colours. */
+/** Landing and dashboard sources that must stay inside the Slate Crimson palette. */
 const SCOPE = [
   "src/components/landing",
   "src/components/dashboard",
@@ -21,8 +21,16 @@ const STATUS_ALLOWED = ["src/components/project-list.tsx"];
 /** Status tokens are the §0 exception: their values are not palette colours and stay unchanged. */
 const STATUS_TOKENS = ["--destructive", "--destructive-foreground", "--success", "--success-foreground", "--warning", "--danger"];
 
-/** Keputusan pemilik 2026-11-27: hero meniru warna herosection.jpeg. Only these two paths leave the palette. */
-const HERO_EXEMPT = ["src/components/landing/hero/", "src/components/landing/gallery/hero-wall.tsx"];
+/**
+ * Keputusan pemilik 2026-11-27: hero meniru warna herosection.jpeg.
+ * 2026-11-29: modul 3D lorong membakar nada sendiri (tiap permukaan butuh
+ * bayangan yang tidak bisa dinyatakan dengan lima warna datar).
+ */
+const HERO_EXEMPT = [
+  "src/components/landing/hero/",
+  "src/components/landing/gallery/hero-wall.tsx",
+  "src/components/landing/lorong/",
+];
 const heroExempt = (rel: string) => HERO_EXEMPT.some((p) => (p.endsWith("/") ? rel.startsWith(p) : rel === p));
 
 function scopedFiles(): string[] {
@@ -51,7 +59,7 @@ describe("palette guard", () => {
       "rgb(5_13_28/0.82)",
       "hsl(24 72% 52%)",
       "oklch(0.6 0.1 240)",
-      "color-mix(in oklab, var(--a) 45%, #0A1931)",
+      "color-mix(in oklab, var(--a) 45%, #101820)",
       "color-mix(in oklab, var(--a) 18%, var(--card))",
       "text-emerald-500",
       "bg-amber-50/40",
@@ -62,12 +70,12 @@ describe("palette guard", () => {
       'fill="white"',
     ];
     const good = [
-      "#0a1931",
-      "#B3CFE5",
-      "#F6FAFD80",
-      "rgb(10 25 49 / .6)",
-      "rgba(26, 61, 99, 0.18)",
-      "rgb(246_250_253/0.14)",
+      "#101820",
+      "#9AA9B8",
+      "#F3F5F880",
+      "rgb(16 24 32 / .6)",
+      "rgba(26, 34, 44, 0.18)",
+      "rgb(243_245_248/0.14)",
       "color-mix(in oklab, var(--x) 30%, transparent)",
       'href="#rak"',
       "#mulai-hero",
@@ -115,7 +123,7 @@ describe("palette guard", () => {
       "fill={accent}",
       'fill="url(#company-hero)"',
       "shadow-[var(--fuse-shadow-soft)]",
-      "shadow-[0_1px_3px_rgb(10_25_49/0.1)]",
+      "shadow-[0_1px_3px_rgb(16_24_32/0.1)]",
       "shadow-none",
       "box-shadow: var(--clay-shadow);",
       "--shadow-color: 217 66% 12%;",
@@ -128,7 +136,7 @@ describe("palette guard", () => {
     for (const s of good) expect(findOffPalette(s), s).toEqual([]);
   });
 
-  it("scoped landing and dashboard sources use only the five palette colours", () => {
+  it("scoped landing and dashboard sources use only the palette colours", () => {
     const files = scopedFiles();
     expect(files.length).toBeGreaterThanOrEqual(30);
     const hits: string[] = [];
@@ -139,8 +147,12 @@ describe("palette guard", () => {
     expect(hits).toEqual([]);
   });
 
-  it("the hero exemption is exactly the hero folder and hero-wall.tsx; page.tsx stays palette-only", () => {
-    expect(HERO_EXEMPT).toEqual(["src/components/landing/hero/", "src/components/landing/gallery/hero-wall.tsx"]);
+  it("the hero exemption is exactly the hero folder, hero-wall.tsx and the 3D module; page.tsx stays palette-only", () => {
+    expect(HERO_EXEMPT).toEqual([
+      "src/components/landing/hero/",
+      "src/components/landing/gallery/hero-wall.tsx",
+      "src/components/landing/lorong/",
+    ]);
     const heroDir = "src/components/landing/hero";
     const heroFiles = fs.readdirSync(path.join(ROOT, heroDir)).filter((f) => /\.(ts|tsx|css)$/.test(f) && !/\.test\./.test(f));
     expect(heroFiles.length).toBeGreaterThan(0);

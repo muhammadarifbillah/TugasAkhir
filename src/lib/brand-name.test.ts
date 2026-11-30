@@ -47,8 +47,8 @@ describe("brand name", () => {
   });
 
   it("app.tagline uses the witness tagline in en and id", () => {
-    expect(en.app.tagline).toBe("AI code ships only with a witness. Every gate is mapped to ISO/IEC 27001:2022.");
-    expect(id.app.tagline).toBe("Kode AI lolos hanya bila ada saksinya. Setiap gerbang dipetakan ke ISO/IEC 27001:2022.");
+    expect(en.app.tagline).toBe("AI code ships only with a witness. Every stage is mapped to ISO/IEC 27001:2022.");
+    expect(id.app.tagline).toBe("Kode AI lolos hanya bila ada saksinya. Setiap tahap dipetakan ke ISO/IEC 27001:2022.");
   });
 
   it("no dictionary string contains the old name", () => {
@@ -88,7 +88,7 @@ describe("brand name", () => {
     const m = manifest();
     expect(m.short_name).toBe("FUSE");
     expect(m.name?.startsWith("FUSE")).toBe(true);
-    expect(m.theme_color).toBe("#0A1931");
+    expect(m.theme_color).toBe("#101820");
   });
 
   it("layout metadata titles, OG wordmark and footer template use the new name", () => {
@@ -101,39 +101,54 @@ describe("brand name", () => {
     expect(og).toContain('alt = "FUSE');
   });
 
-  it("FuseLockup renders an accessible two-part gradient mark and the USE wordmark", async () => {
+  it("FuseLockup renders an accessible Slate Crimson mark and the USE wordmark", async () => {
     const { FuseLockup } = await import("@/components/brand/fuse-lockup");
     const html = renderToStaticMarkup(createElement(FuseLockup, { label: "FUSE" }));
     expect(html).toContain('role="img"');
     expect(html).toContain('aria-label="FUSE"');
-    expect(html.match(/class="fuse-mark"/g)).toHaveLength(2);
+    expect(html.match(/class="fuse-blade"/g)).toHaveLength(2);
     expect(html).toContain(`d="${MARK_TOP}"`);
     expect(html).toContain(`d="${MARK_BOTTOM}"`);
-    const words = html.match(/<path[^>]*class="fuse-word"[^>]*>/g) ?? [];
+    // Slate Crimson blades replace the old blue/violet pair.
+    for (const colour of ["#65798C", "#586A79", "#A50018", "#101820"]) expect(html).toContain(colour);
+    expect(html).not.toContain("#04A2FB");
+    expect(html).not.toContain("#8448FC");
+    // Soft glow behind the mark: one blurred copy of the two blades.
+    expect(html.match(/<filter /g)).toHaveLength(1);
+    expect(html).toContain("feGaussianBlur");
+    // The wordmark is three round-capped strokes at the mark's cap height.
+    const words = html.match(/<g[^>]*class="fuse-word"[^>]*>[\s\S]*?<\/g>/g) ?? [];
     expect(words).toHaveLength(1);
-    expect(words[0]).toContain('fill="currentColor"');
-    expect(html).toContain("#04A2FB");
-    expect(html).toContain("#8448FC");
+    expect(words[0]).toContain('stroke="#A50018"');
+    expect(words[0]).toContain('stroke-width="14"');
+    expect(words[0]).toContain('stroke-linecap="round"');
+    expect(words[0]?.match(/<path/g) ?? []).toHaveLength(3);
+    expect(html).not.toContain("<text");
     const ids = [...html.matchAll(/<linearGradient[^>]*id="([^"]+)"/g)].map((m) => m[1]);
     expect(ids).toHaveLength(2);
     expect(new Set(ids).size).toBe(2);
     expect(html).not.toContain("<rect");
-    expect(html).not.toContain("<text");
   });
 
-  it("header and footer render the lockup; header drops the shield icon", () => {
+  it("header and footer render the lockup; header drops the shield icon and links home", () => {
     const header = read("src/components/header.tsx");
     expect(header).toContain("<FuseLockup");
     expect(header).toContain('from "@/components/brand/fuse-lockup"');
     expect(header).not.toContain("ShieldCheck");
+    // Home is the first nav entry on desktop and in the mobile menu.
+    expect(header.match(/dict\.nav\.home/g)).toHaveLength(2);
+    expect(header).toContain('href={`/${lang}`} label={dict.nav.home}');
+    expect(read("src/components/mobile-menu.tsx")).toContain("{labels.home}");
     expect(read("src/components/site-footer.tsx")).toContain("<FuseLockup");
-    expect(read("src/app/globals.css")).toMatch(/\.dark \.fuse-mark \{[^}]*fill: currentColor/);
+    // The mark owns its colours now; it must not depend on the old mono class.
+    expect(read("src/components/brand/fuse-lockup.tsx")).not.toContain("fuse-mark");
   });
 
   it("icon.svg is the FUSE mark", () => {
     const icon = read("src/app/icon.svg");
-    expect(icon).toContain("#04A2FB");
-    expect(icon).toContain("#8448FC");
+    expect(icon).toContain("#65798C");
+    expect(icon).toContain("#A50018");
+    expect(icon).not.toContain("#04A2FB");
     expect(icon).not.toContain("#7c6cf6");
   });
 
@@ -178,7 +193,7 @@ describe("brand name", () => {
 
   it("old favicon.ico is gone and icon.svg stays the FUSE mark", () => {
     expect(existsSync(join(ROOT, "src/app/favicon.ico"))).toBe(false);
-    expect(read("src/app/icon.svg")).toContain("#04A2FB");
+    expect(read("src/app/icon.svg")).toContain("#A50018");
   });
 
   it("README starts with # FUSE and DEPLOY.md no longer names Saksi", () => {

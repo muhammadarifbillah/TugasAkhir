@@ -497,3 +497,12 @@ export function completionGaps(
   }
   return result;
 }
+
+/**
+ * A stage may advance only when its stored status AND its checklist agree.
+ * Status alone is not enough: a stage marked completed before its sub-steps
+ * were satisfied must stay blocked while `completionGaps` still reports gaps.
+ */
+export function stageIsComplete(status: string, gaps: readonly string[]): boolean {
+  return status === "completed" && gaps.length === 0;
+}

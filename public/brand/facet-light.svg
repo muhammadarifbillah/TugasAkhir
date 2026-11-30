@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="edgeTR" gradientUnits="userSpaceOnUse" x1="1600" y1="0" x2="1100" y2="330">
+      <stop offset="0" stop-color="#334155" stop-opacity="0.5"/>
+      <stop offset="0.45" stop-color="#64748B" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#64748B" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="crimTR" gradientUnits="userSpaceOnUse" x1="1600" y1="0" x2="1100" y2="330">
+      <stop offset="0" stop-color="#A50018" stop-opacity="0.24"/>
+      <stop offset="0.35" stop-color="#8A0F22" stop-opacity="0.12"/>
+      <stop offset="0.72" stop-color="#5A1425" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#5A1425" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="edgeBL" gradientUnits="userSpaceOnUse" x1="0" y1="1000" x2="390" y2="700">
+      <stop offset="0" stop-color="#334155" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#64748B" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="crimBL" gradientUnits="userSpaceOnUse" x1="0" y1="1000" x2="390" y2="700">
+      <stop offset="0" stop-color="#A50018" stop-opacity="0.13"/>
+      <stop offset="0.5" stop-color="#8A0F22" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#5A1425" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <path d="M1606 -30 L1606 46 L1160 312 L1148 268 Z" fill="url(#crimTR)"/>
+  <path d="M1600 -56 L1120 282" stroke="url(#edgeTR)" stroke-width="2.4" fill="none"/>
+
+  <path d="M-6 1030 L-6 966 L330 760 L342 800 Z" fill="url(#crimBL)"/>
+  <path d="M0 1056 L360 736" stroke="url(#edgeBL)" stroke-width="2" fill="none"/>
+</svg>

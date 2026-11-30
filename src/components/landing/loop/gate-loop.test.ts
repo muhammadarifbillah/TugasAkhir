@@ -125,13 +125,14 @@ describe("gate loop geometry", () => {
   });
 
   // Changed (fuse-v2-r11): literal 470 replaced by LOOP_VIEW.yReturn; the bottom row and its text boxes need a lower return lane.
-  it("forward path runs through every station and the back path returns below to station 1", () => {
+  it("forward path enters at the left edge, runs through every station and exits at the right edge; back returns below", () => {
     const { forward, back, stations } = loopLayout(5);
-    const { yReturn } = LOOP_VIEW;
+    const { yReturn, width } = LOOP_VIEW;
     const last = stations[4];
     const start = `${stations[0].x} ${stations[0].y}`;
-    expect(forward.startsWith(`M${start}`)).toBe(true);
-    expect(forward.trim().endsWith(`${last.x} ${last.y}`)).toBe(true);
+    expect(forward.startsWith(`M0 ${stations[0].y}`)).toBe(true);
+    for (const s of stations) expect(forward).toContain(`${s.x} ${s.y}`);
+    expect(forward.trim().endsWith(`${width} ${last.y}`)).toBe(true);
     expect(forward.match(/C/g)).toHaveLength(4);
     expect(back.startsWith(`M${last.x} ${last.y}`)).toBe(true);
     expect(back.trim().endsWith(start)).toBe(true);
@@ -163,12 +164,13 @@ describe("gate loop geometry", () => {
 
   // Changed (fuse-v2-r11): LANE_HALF now comes from the geometry (22, wider lane) plus LANE_DROP (10) for the side
   // below; the old margin >= label half + 16 + lane half assertion is dropped with that constant.
-  it("the whole loop, lane width included, stays inside the viewBox", () => {
+  // Owner 2026-11-30: stage 1's lane now runs off the left wall and stage 5's off the right wall.
+  it("the loop stays inside the viewBox vertically and bleeds to both page edges", () => {
     const { forward, back } = loopLayout(5);
     for (const d of [forward, back])
       for (const p of [...points(d), ...sample(d)]) {
-        expect(p.x - LANE_HALF).toBeGreaterThanOrEqual(0);
-        expect(p.x + LANE_HALF).toBeLessThanOrEqual(LOOP_VIEW.width);
+        expect(p.x).toBeGreaterThanOrEqual(0);
+        expect(p.x).toBeLessThanOrEqual(LOOP_VIEW.width);
         expect(p.y - LANE_HALF).toBeGreaterThanOrEqual(0);
         expect(p.y + LANE_HALF + LANE_DROP).toBeLessThanOrEqual(LOOP_VIEW.height);
       }
@@ -241,17 +243,17 @@ describe("gate loop", () => {
       expect(side, lane).toHaveLength(1);
       expect(surface, lane).toHaveLength(1);
       expect(edge, lane).toHaveLength(1);
-      expect(side[0]).toContain('stroke="#0A1931"');
+      expect(side[0]).toContain('stroke="#101820"');
       expect(side[0]).toContain('transform="translate(0 10)"');
       expect(surface[0]).toMatch(/stroke="url\(#[^)]+\)"/);
       expect(surface[0]).toContain('stroke-width="44"');
-      expect(edge[0]).toContain('stroke="#B3CFE5"');
+      expect(edge[0]).toContain('stroke="#9AA9B8"');
     }
     expect(html).toMatch(/<g[^>]*data-loop-lane="forward"/);
     expect(html).toMatch(/<g[^>]*data-loop-lane="back"/);
     const grad = chunk(html, "<linearGradient", "</linearGradient>");
-    expect(grad).toContain("#1A3D63");
-    expect(grad).toContain("#4A7FA7");
+    expect(grad).toContain("#1A222C");
+    expect(grad).toContain("#A50018");
   });
 
   it("the return lane is the same road, never dashed", () => {
@@ -263,7 +265,7 @@ describe("gate loop", () => {
     expect(read("src/components/landing/loop/gate-loop.tsx")).not.toContain("border-dashed");
   });
 
-  // Changed (fuse-v2-r11 putaran 2): the see-through glass (dark:bg-[#F6FAFD]/10, border /45) let the lane show through
+  // Changed (fuse-v2-r11 putaran 2): the see-through glass (dark:bg-[#F3F5F8]/10, border /45) let the lane show through
   // the station; the glass is now an opaque palette gradient with a /50 mist border, checked in the test after this one.
   it("stations are 88px glass boxes with a 32px icon", () => {
     const html = render("id");
@@ -272,7 +274,7 @@ describe("gate loop", () => {
     expect(buttons).toHaveLength(10);
     buttons.forEach((b, k) => {
       const tag = b.slice(0, b.indexOf(">") + 1);
-      for (const s of ["data-loop-glass", "size-22", "dark:border-[#B3CFE5]/50", 'type="button"', "aria-pressed="])
+      for (const s of ["data-loop-glass", "size-22", "dark:border-[#9AA9B8]/50", 'type="button"', "aria-pressed="])
         expect(tag, s).toContain(s);
       expect(tag).toContain(`aria-label="${escape(fmt(labels.stationLabel, { n: (k % 5) + 1, title: gates[k % 5].title }))}"`);
       expect(b).toMatch(/<svg[^>]*class="[^"]*\bsize-8\b/);
@@ -289,8 +291,8 @@ describe("gate loop", () => {
       const tag = m[0];
       if (!tag.includes("data-loop-station-m")) expect(m.index, "station after lane layers").toBeGreaterThan(laneSvgEnd);
       expect(tag).toContain("data-station-glass");
-      expect(tag).toContain("bg-[linear-gradient(180deg,#F6FAFD,#B3CFE5)]");
-      expect(tag).toContain("dark:bg-[linear-gradient(180deg,#1A3D63,#0A1931)]");
+      expect(tag).toContain("bg-[linear-gradient(180deg,#F3F5F8,#9AA9B8)]");
+      expect(tag).toContain("dark:bg-[linear-gradient(180deg,#1A222C,#101820)]");
       // No see-through fill: a palette hex with an alpha suffix as the background.
       expect(tag).not.toMatch(/(^|\s)(dark:)?bg-\[#[0-9A-Fa-f]{6}\]\/\d+/);
     }
@@ -333,7 +335,7 @@ describe("gate loop", () => {
     const back = [...html.matchAll(/<polygon[^>]*data-loop-arrow="back"[^>]*>/g)].map((m) => m[0]);
     expect(fwd).toHaveLength(4);
     expect(back).toHaveLength(1);
-    for (const a of [...fwd, ...back]) expect(a).toContain('fill="#B3CFE5"');
+    for (const a of [...fwd, ...back]) expect(a).toContain('fill="#9AA9B8"');
   });
 
   it("mobile uses the same layered road vertically, for the return lane too", () => {

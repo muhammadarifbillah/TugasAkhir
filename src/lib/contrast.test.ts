@@ -78,17 +78,18 @@ describe("stage colours as text", () => {
     STAGE_HEX.forEach((hex, i) => expect(root).toContain(`--stage-${i + 1}: ${hex};`));
   });
 
-  it("FUSE dark tokens follow the Colors Ideas role map", () => {
+  it("FUSE dark tokens follow the Slate Crimson role map", () => {
     expectRoles(block(DARK), {
-      ink: ["--background", "--primary-foreground", "--fuse-btn-fg"],
-      snow: ["--foreground", "--card-foreground", "--popover-foreground", "--secondary-foreground", "--accent-foreground"],
+      ink: ["--background"],
+      snow: ["--foreground", "--card-foreground", "--popover-foreground", "--secondary-foreground", "--accent-foreground", "--primary-foreground", "--fuse-btn-fg"],
       deep: ["--card", "--popover", "--secondary", "--muted", "--accent"],
-      mist: ["--primary", "--muted-foreground", "--info", ...STAGES, "--input", "--ring", "--fuse-accent-text", "--fuse-btn-bg"],
-      steel: ["--border"],
+      mist: ["--muted-foreground", "--info", ...STAGES, "--fuse-accent-text"],
+      steel: ["--border", "--input", "--ring"],
+      accent: ["--primary", "--fuse-btn-bg"],
     });
   });
 
-  it("FUSE light tokens follow the Colors Ideas role map", () => {
+  it("FUSE light tokens follow the Slate Crimson role map", () => {
     expectRoles(block(LIGHT), {
       snow: ["--background", "--card", "--popover", "--primary-foreground", "--fuse-btn-fg"],
       ink: ["--foreground", "--card-foreground", "--popover-foreground", "--secondary-foreground", "--accent-foreground"],
@@ -132,15 +133,17 @@ describe("stage colours as text", () => {
         expect(contrastRatio(token(body, fg), token(body, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("FUSE non-text tokens reach 3:1 and steel is never a text token", () => {
+  it("FUSE non-text tokens reach 3:1 and the accent never carries text", () => {
     for (const body of [block(DARK), block(LIGHT)]) {
       for (const fg of ["--input", "--ring"])
         for (const bg of ["--background", "--card"])
           expect(contrastRatio(token(body, fg), token(body, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(3);
       for (const fg of [...PALETTE_TEXT, "--primary-foreground", "--popover-foreground", "--fuse-btn-fg"])
-        expect(token(body, fg).toUpperCase(), fg).not.toBe("#4A7FA7");
+        expect(token(body, fg).toUpperCase(), fg).not.toBe(PALETTE.accent);
     }
-    expect(contrastRatio("#4A7FA7", "#F6FAFD")).toBeLessThan(4.5);
+    // The accent is a dark red: it reads as a fill, never as small text on ink, and snow reads on it.
+    expect(contrastRatio(PALETTE.accent, PALETTE.ink)).toBeLessThan(4.5);
+    expect(contrastRatio(PALETTE.snow, PALETTE.accent)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("FUSE utility tokens exist in both blocks", () => {
@@ -148,11 +151,11 @@ describe("stage colours as text", () => {
     for (const body of [block(DARK), block(LIGHT)]) for (const name of utils) expect(token(body, name)).not.toBe("");
     const root = block(":root {");
     for (const [name, hex] of [
-      ["--fuse-ink", "#0A1931"],
-      ["--fuse-deep", "#1A3D63"],
-      ["--fuse-steel", "#4A7FA7"],
-      ["--fuse-mist", "#B3CFE5"],
-      ["--fuse-snow", "#F6FAFD"],
+      ["--fuse-ink", "#101820"],
+      ["--fuse-deep", "#1A222C"],
+      ["--fuse-steel", "#65798C"],
+      ["--fuse-mist", "#9AA9B8"],
+      ["--fuse-snow", "#F3F5F8"],
     ])
       expect(token(root, name)).toBe(hex);
   });

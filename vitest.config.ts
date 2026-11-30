@@ -5,6 +5,9 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts"],
     environment: "node",
+    // Several tests read every file under src; the 5s default times out when the
+    // full suite runs in parallel on a busy machine (dev server, browser).
+    testTimeout: 20000,
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "lcov"],

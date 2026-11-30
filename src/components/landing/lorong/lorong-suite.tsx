@@ -1,0 +1,696 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import type Lenis from "lenis";
+import type { InspectInfo, Lorong, PlayerState } from "./scene";
+import { COPY, langOf } from "./copy";
+import { DETAILS, artifactOf } from "./content";
+import { type Look, keyAction } from "./controls";
+import { MANUAL_CHAPTERS, STATION_STOPS, formatTime, hasPlayer, nearestStop, nextStop, stationAt } from "./facts";
+
+const BTN =
+  "inline-flex h-10 items-center gap-2 rounded-full border border-[#9aa9b8]/25 bg-[#101820]/70 px-4 text-[13px] font-medium text-[#f3f5f8] backdrop-blur transition-colors hover:border-[#9aa9b8]/70 disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]";
+/** Forward is the room's main action, so it reads as one. */
+const BTN_GO =
+  "inline-flex h-10 items-center gap-2 rounded-full bg-[#a50018] px-5 text-[13px] font-semibold text-[#f3f5f8] transition-colors hover:bg-[#586a79] disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]";
+
+/** Pixels a press may travel and still count as a click. */
+const CLICK_SLOP = 6;
+
+type Zone = "enter" | "forward" | "back" | "left" | "right" | "front" | "page" | null;
+
+export function LorongSuite({ lang }: { lang: string }) {
+  const copy = COPY[langOf(lang)];
+  const { ui } = copy;
+
+  const trackRef = useRef<HTMLElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<Lorong | null>(null);
+  const goToRef = useRef<(stop: number) => void>(() => {});
+  const progressRef = useRef(0);
+  /** Where the last Maju/Mundur is heading; repeat clicks count from here. */
+  const pendingRef = useRef<number | null>(null);
+  const pressRef = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
+
+  const [station, setStation] = useState(-1);
+  const [look, setLookState] = useState<Look>(0);
+  /** A Maju/Mundur walk is under way: the room glides, the HUD says where to. */
+  const [walking, setWalking] = useState<number | null>(null);
+  /** The head is turned all the way round: the way back is in front of the visitor. */
+  const [back, setBack] = useState(false);
+  const [spread, setSpread] = useState(0);
+  const [still, setStill] = useState(false);
+  const [zone, setZone] = useState<Zone>(null);
+  const [player, setPlayer] = useState<PlayerState>({ t: 0, duration: 0, playing: true });
+  const [inspect, setInspect] = useState<InspectInfo | null>(null);
+
+  const setLook = useCallback((next: Look) => {
+    setLookState(next);
+    setZone(null);
+    sceneRef.current?.setLook(next);
+  }, []);
+
+  const goTo = useCallback(
+    (stop: number) => {
+      pendingRef.current = stop;
+      setWalking(stop);
+      // Walking on always faces forward again; a scroll drift never turns the head back.
+      setLook(0);
+      goToRef.current(stop);
+    },
+    [setLook],
+  );
+
+  const step = useCallback(
+    (dir: -1 | 1) => goTo(nextStop(pendingRef.current ?? progressRef.current, dir)),
+    [goTo],
+  );
+
+  useEffect(() => {
+    const track = trackRef.current;
+    const canvas = canvasRef.current;
+    const main = document.getElementById("main");
+    if (!track || !canvas || !main) return;
+
+    let lenis: Lenis | null = null;
+    let kill: (() => void) | undefined;
+    let cancelled = false;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let last = -1;
+    const apply = (p: number) => {
+      progressRef.current = p;
+      if (pendingRef.current !== null && Math.abs(pendingRef.current - p) < 0.003) {
+        pendingRef.current = null;
+        setWalking(null);
+      }
+      sceneRef.current?.setProgress(p);
+      const next = stationAt(p);
+      if (next !== last) last = next;
+      setStation(next);
+    };
+
+    void import("./scene").then(async ({ createLorong }) => {
+      if (cancelled) return;
+      let created: Lorong;
+      try {
+        created = createLorong(canvas, langOf(lang));
+      } catch {
+        // No WebGL: the copy stays on the CSS fallback background.
+        return;
+      }
+      sceneRef.current = created;
+      created.onBookChange(setSpread);
+      created.onFacing(setBack);
+      created.onInspect((info) => {
+        setInspect(info);
+        if (info) setZone(null);
+      });
+      // Re-render only when the visible second, the length or the play state changes.
+      created.onPlayer((next) => {
+        setPlayer((prev) =>
+          prev.playing === next.playing &&
+          Math.round(prev.duration) === Math.round(next.duration) &&
+          Math.floor(prev.t) === Math.floor(next.t)
+            ? prev
+            : next,
+        );
+      });
+      if (process.env.NODE_ENV !== "production") Object.assign(window, { __lorong: created });
+
+      if (reduced) {
+        // One screen, no easing: the camera jumps, exhibits hold a still frame.
+        created.setStill(true);
+        setStill(true);
+        goToRef.current = (stop) => {
+          pendingRef.current = null;
+          apply(stop);
+        };
+        kill = () => created.destroy();
+        return;
+      }
+
+      const [{ default: LenisCtor }, { default: gsap }, { ScrollTrigger }] = await Promise.all([
+        import("lenis"),
+        import("gsap"),
+        import("gsap/ScrollTrigger"),
+      ]);
+      if (cancelled) {
+        created.destroy();
+        return;
+      }
+
+      gsap.registerPlugin(ScrollTrigger);
+      const activeLenis = new LenisCtor({
+        wrapper: main,
+        content: (main.querySelector("#main-content") as HTMLElement | null) ?? undefined,
+        duration: 1.6,
+        smoothWheel: true,
+        // Heavier wheel: one notch travels less, so a station is not rushed past.
+        wheelMultiplier: 0.7,
+      });
+      lenis = activeLenis;
+      activeLenis.on("scroll", ScrollTrigger.update);
+      const tick = (time: number) => activeLenis.raf(time * 1000);
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+
+      const trigger = ScrollTrigger.create({
+        trigger: track,
+        scroller: main,
+        start: "top top",
+        end: "bottom bottom",
+        onUpdate: (self) => apply(self.progress),
+      });
+
+      goToRef.current = (stop) => {
+        // A walk, not a cut: accelerate, cruise, brake. 6s per station, slow at both ends.
+        activeLenis.scrollTo(trigger.start + stop * (trigger.end - trigger.start), {
+          duration: 6,
+          easing: (t) => (t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2),
+        });
+      };
+
+      // Snap: once the wheel settles inside the room, glide to the nearest station.
+      let snapTimer: number | undefined;
+      const snap = () => {
+        window.clearTimeout(snapTimer);
+        snapTimer = window.setTimeout(() => {
+          if (!trigger.isActive || pendingRef.current !== null) return;
+          const p = trigger.progress;
+          const stop = nearestStop(p);
+          if (Math.abs(stop - p) > 0.003) goToRef.current(stop);
+        }, 260);
+      };
+      activeLenis.on("scroll", snap);
+
+      const intro = gsap.timeline({ delay: 0.15 });
+      intro.from("[data-hero-line]", { yPercent: 60, opacity: 0, duration: 0.85, stagger: 0.08, ease: "power3.out" });
+      ScrollTrigger.refresh();
+
+      kill = () => {
+        window.clearTimeout(snapTimer);
+        intro.kill();
+        trigger.kill();
+        gsap.ticker.remove(tick);
+        activeLenis.destroy();
+        lenis = null;
+        created.destroy();
+      };
+    });
+
+    return () => {
+      cancelled = true;
+      sceneRef.current = null;
+      kill?.();
+      lenis?.destroy();
+    };
+  }, [lang]);
+
+  const atBook = station === 4 && look === -1;
+
+  // Keyboard: only while the room's sticky stage fills the viewport.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const el = event.target instanceof Element ? event.target : null;
+      if (el?.closest("input, textarea, select, [contenteditable=true]")) return;
+      const rect = trackRef.current?.getBoundingClientRect();
+      const main = document.getElementById("main")?.getBoundingClientRect();
+      if (!rect || !main || rect.top > main.top + 2 || rect.bottom < main.bottom - 2) return;
+      const action = keyAction(event.key, { bookOpen: atBook && spread > 0, look, inspecting: Boolean(inspect) });
+      // Esc while facing the way back turns the visitor forward again.
+      if (!action && back && event.key === "Escape") {
+        event.preventDefault();
+        setLook(0);
+        return;
+      }
+      if (!action) return;
+      // At either end of the room, let the page scroll on natively.
+      if (action.type === "step" && ((action.dir === 1 && station === 4) || (action.dir === -1 && station < 0))) return;
+      event.preventDefault();
+      const scene = sceneRef.current;
+      if (action.type === "step") step(action.dir);
+      else if (action.type === "look") setLook(station >= 0 ? action.look : 0);
+      else if (action.type === "page") scene?.flipBook(action.dir);
+      else if (action.type === "closeInspect") scene?.closeInspect();
+      else scene?.closeBook();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [station, look, spread, atBook, step, setLook, inspect, back]);
+
+  /** What a click would do at this horizontal position. */
+  const zoneAt = (fx: number): Zone => {
+    if (inspect) return null;
+    if (station < 0) return "enter";
+    if (atBook) return "page";
+    if (look !== 0) return "front";
+    // Facing the way back, the page in front of the visitor is the previous stage.
+    if (back) return "back";
+    if (fx < 0.22) return "left";
+    if (fx > 0.78) return "right";
+    return station < 4 ? "forward" : null;
+  };
+
+  const runZone = (z: Zone) => {
+    if (z === "enter") goTo(STATION_STOPS[1]);
+    else if (z === "forward") step(1);
+    else if (z === "back") step(-1);
+    else if (z === "left") setLook(-1);
+    else if (z === "right") setLook(1);
+    else if (z === "front") setLook(0);
+  };
+
+  const zoneLabel: Record<Exclude<Zone, null>, string> = {
+    enter: `${copy.hero.secondary} ↓`,
+    forward: `${ui.forward} ↓`,
+    back: `◀ ${ui.back}`,
+    left: `◀ ${ui.left}`,
+    right: `${ui.right} ▶`,
+    front: `${ui.front} ▲`,
+    page: ui.bookHint.split(" · ")[0],
+  };
+
+  const ndcOf = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const fx = (event.clientX - rect.left) / rect.width;
+    const fy = (event.clientY - rect.top) / rect.height;
+    return { fx, fy, nx: fx * 2 - 1, ny: -fy * 2 + 1, width: rect.width, height: rect.height };
+  };
+
+  const beat = station >= 0 ? copy.beats[station] : null;
+  const sideInfo = beat && look !== 0 ? (look < 0 ? beat.left : beat.right) : null;
+  /** Where a click on the page behind the visitor would land. */
+  const backTitle = station > 0 ? copy.beats[station - 1].title : ui.entranceLabel;
+  /** The book is not a video, and reduced motion keeps it paused: no player there. */
+  const watchable = hasPlayer(station, look) && !atBook && !still && player.duration > 0;
+
+  const langKey = langOf(lang);
+  const detailView = inspect
+    ? (() => {
+        const sideKey = inspect.side === -1 ? "left" : "right";
+        const at = copy.beats[inspect.station] ?? copy.beats[0];
+        const artifact = inspect.hotspot ? artifactOf(langKey, inspect.hotspot) : null;
+        return {
+          kicker: artifact ? ui.artifact : `${at.kicker} · ${inspect.side === -1 ? ui.sideLeft : ui.sideRight}`,
+          title: artifact?.title ?? at[sideKey].title,
+          body: artifact?.body ?? DETAILS[langKey][inspect.station]?.[sideKey] ?? at[sideKey].note,
+          /** Sit opposite the click, so the thing clicked is never under the card. */
+          opposite: inspect.x < 0 ? "right-10" : "left-10",
+        };
+      })()
+    : null;
+
+  function bookLabel(s: number) {
+    if (s === 0) return ui.bookClosed;
+    if (s === 1) return `${ui.contents} · ${ui.chapter} 1 ${MANUAL_CHAPTERS[0].title}`;
+    if (s === 4) return `${ui.chapter} 5 ${MANUAL_CHAPTERS[4].title} · ${ui.notes}`;
+    const a = s * 2 - 2;
+    return `${ui.chapter} ${a} ${MANUAL_CHAPTERS[a - 1].title} · ${ui.chapter} ${a + 1} ${MANUAL_CHAPTERS[a].title}`;
+  }
+
+  /** One player, used under the side caption and inside the close-up card. */
+  const playerBar = () => (
+    <div
+      className="pointer-events-auto mt-2 flex items-center gap-3 rounded-xl border border-[#9aa9b8]/15 bg-[#101820]/85 px-3 py-2 backdrop-blur"
+      role="group"
+      aria-label={ui.video}
+    >
+      <button
+        type="button"
+        className="grid size-7 shrink-0 place-items-center rounded-full border border-[#9aa9b8]/30 text-[10px] text-[#f3f5f8] transition-colors hover:border-[#9aa9b8]/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]"
+        aria-label={player.playing ? ui.pause : ui.play}
+        aria-pressed={player.playing}
+        onClick={() => sceneRef.current?.setPlaying(!player.playing)}
+      >
+        {player.playing ? "❙❙" : "▶"}
+      </button>
+      <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#9aa9b8]" aria-hidden="true">
+        {formatTime(player.t)} / {formatTime(player.duration)}
+      </span>
+      <input
+        type="range"
+        min={0}
+        max={1000}
+        step={1}
+        value={player.duration > 0 ? Math.round((player.t / player.duration) * 1000) : 0}
+        aria-label={ui.seek}
+        aria-valuetext={`${formatTime(player.t)} / ${formatTime(player.duration)}`}
+        onChange={(event) => sceneRef.current?.seek(Number(event.target.value) / 1000)}
+        className="h-1 w-full min-w-0 accent-[#a50018]"
+      />
+      <button
+        type="button"
+        className="shrink-0 font-mono text-[10px] text-[#9aa9b8] transition-colors hover:text-[#f3f5f8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]"
+        onClick={() => sceneRef.current?.restartStory()}
+      >
+        ↺
+        <span className="sr-only">{ui.restart}</span>
+      </button>
+    </div>
+  );
+
+  const status = detailView
+    ? `${ui.inspect}: ${detailView.title}.`
+    : back
+      ? `${ui.backHint}: ${backTitle}.`
+      : beat
+        ? `${ui.stage(station + 1, beat.title)}${sideInfo ? ui.looking(look < 0 ? ui.sideLeft : ui.sideRight, sideInfo.title) : ""}${atBook ? ` ${bookLabel(spread)}.` : ""}`
+        : ui.entrance;
+
+  return (
+    <section
+      ref={trackRef}
+      aria-label={ui.brand}
+      className="relative lorong-page"
+      style={{ height: still ? "calc(100svh - 3.5rem)" : "600svh" }}
+    >
+      <div
+        className="sticky top-0 h-[calc(100svh-3.5rem)] select-none overflow-hidden bg-[#101820]"
+      >
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className={`absolute inset-0 size-full touch-none ${
+            inspect
+              ? "cursor-grab active:cursor-grabbing"
+              : zone === "page"
+                ? "cursor-grab active:cursor-grabbing"
+                : zone
+                  ? "cursor-pointer"
+                  : "cursor-default"
+          }`}
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture(event.pointerId);
+            const { nx, ny } = ndcOf(event);
+            pressRef.current = { x: event.clientX, y: event.clientY, dragging: false };
+            sceneRef.current?.press(nx, ny);
+          }}
+          onPointerMove={(event) => {
+            const { fx, width, height } = ndcOf(event);
+            const cursor = cursorRef.current;
+            if (cursor) cursor.style.transform = `translate(${event.nativeEvent.offsetX + 18}px, ${event.nativeEvent.offsetY + 18}px)`;
+            const press = pressRef.current;
+            if (press) {
+              const dx = event.clientX - press.x;
+              const dy = event.clientY - press.y;
+              if (!press.dragging && (Math.abs(dx) > CLICK_SLOP || Math.abs(dy) > CLICK_SLOP)) press.dragging = true;
+              if (press.dragging) sceneRef.current?.drag(dx / width, dy / height);
+              return;
+            }
+            const next = zoneAt(fx);
+            if (next !== zone) setZone(next);
+          }}
+          onPointerLeave={() => {
+            if (!pressRef.current) setZone(null);
+          }}
+          onPointerUp={(event) => {
+            const press = pressRef.current;
+            pressRef.current = null;
+            const scene = sceneRef.current;
+            if (!press || !scene) return;
+            if (press.dragging) {
+              const settled = scene.release();
+              if (settled !== look) setLookState(settled);
+              return;
+            }
+            scene.cancel();
+            const { fx, nx, ny } = ndcOf(event);
+            if (scene.click(nx, ny)) return;
+            runZone(zoneAt(fx));
+          }}
+          onPointerCancel={() => {
+            pressRef.current = null;
+            sceneRef.current?.cancel();
+          }}
+        />
+
+        {/* Cursor hint: says what a click does here. */}
+        <div
+          ref={cursorRef}
+          aria-hidden="true"
+          className={`pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-full border border-[#9aa9b8]/30 bg-[#101820]/85 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#f3f5f8] backdrop-blur transition-opacity duration-200 ${
+            zone && !inspect ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          {zone && !inspect ? zoneLabel[back ? "back" : zone] : ""}
+        </div>
+
+        {/* Scrims: text needs a floor; the far end should melt. */}
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_45%,transparent_45%,rgba(3,8,16,0.75)_100%)]" />
+        <div
+          className={`pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050f1b]/90 via-[#050f1b]/30 to-transparent transition-opacity duration-700 ${
+            station < 0 ? "opacity-100" : look === 0 ? "opacity-60" : "opacity-0"
+          }`}
+        />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#050f1b]/90 to-transparent" />
+
+        {/* Close-up card: what this exhibit or artifact actually is. */}
+        {detailView && (
+          <div className={`absolute bottom-24 z-20 w-[22rem] max-w-[calc(100%-5rem)] rounded-2xl border border-[#9aa9b8]/25 bg-[#101820]/92 px-5 py-4 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur ${detailView.opposite}`}>
+            <div className="flex items-start justify-between gap-3">
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#9aa9b8]/60">{detailView.kicker}</p>
+              <button
+                type="button"
+                onClick={() => sceneRef.current?.closeInspect()}
+                className="-mt-1 shrink-0 rounded-full border border-[#9aa9b8]/30 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#f3f5f8] transition-colors hover:border-[#9aa9b8]/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]"
+              >
+                {ui.close} ✕
+              </button>
+            </div>
+            <p className="mt-2 text-xl font-semibold leading-snug text-[#f3f5f8]">{detailView.title}</p>
+            <p className="mt-2 text-sm leading-relaxed text-[#9aa9b8]">{detailView.body}</p>
+            {player.duration > 0 && inspect && hasPlayer(inspect.station, inspect.side) && playerBar()}
+            <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.18em] text-[#9aa9b8]/45">{ui.spinHint}</p>
+          </div>
+        )}
+
+        {/* Facing the way back: the gate behind carries the previous stage's page. */}
+        {back && station >= 0 && !inspect && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-28 z-20 flex justify-center">
+            <p className="rounded-full border border-[#9aa9b8]/30 bg-[#101820]/85 px-5 py-2.5 text-sm text-[#f3f5f8] backdrop-blur">
+              ◀ {ui.backHint} · <span className="text-[#9aa9b8]">{backTitle}</span>
+            </p>
+          </div>
+        )}
+
+        <div className="pointer-events-none absolute inset-x-10 top-5 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.24em] text-[#9aa9b8]/60">
+          <span>{ui.brand}</span>
+          <span className="flex items-center gap-2">
+            <span className="text-[#f3f5f8]">{station < 0 ? "00" : String(station + 1).padStart(2, "0")}</span>
+            <span className="text-[#9aa9b8]/40">/ 05</span>
+          </span>
+        </div>
+
+        {/* A Maju/Mundur walk: say where the visitor is going while the room glides. */}
+        <div
+          aria-live="polite"
+          data-show={walking !== null}
+          className="pointer-events-none absolute inset-x-0 top-14 z-10 flex justify-center opacity-0 transition-opacity duration-500 data-[show=true]:opacity-100"
+        >
+          <p className="flex items-center gap-3 rounded-full border border-[#9aa9b8]/25 bg-[#101820]/80 px-5 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#9aa9b8] backdrop-blur">
+            <span aria-hidden="true" className="inline-block h-px w-8 bg-gradient-to-r from-transparent via-[#9aa9b8] to-transparent" />
+            {walking === null
+              ? ""
+              : walking < 0.01
+                ? copy.hero.kicker
+                : `${ui.forward} · ${copy.beats[Math.min(4, Math.max(0, Math.round(walking * 5) - 1))].title}`}
+            <span aria-hidden="true" className="inline-block h-px w-8 bg-gradient-to-r from-transparent via-[#9aa9b8] to-transparent" />
+          </p>
+        </div>
+
+        {/* Station rail: jump straight to a stage. */}
+        <nav
+          aria-label={ui.stages}
+          inert={look !== 0 || station < 0 || back}
+          className={`absolute right-10 top-1/2 hidden -translate-y-1/2 flex-col items-end gap-3 transition-opacity duration-500 lg:flex ${
+            look === 0 && station >= 0 && !back ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          {copy.beats.map((b, i) => (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => goTo(STATION_STOPS[i + 1])}
+              aria-current={station === i ? "step" : undefined}
+              className="group flex items-center gap-3 rounded-sm py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#9aa9b8]"
+            >
+              <span
+                className={`font-mono text-[10px] uppercase tracking-[0.18em] transition-colors ${
+                  station === i ? "text-[#f3f5f8]" : "text-[#9aa9b8]/40 group-hover:text-[#9aa9b8]"
+                }`}
+              >
+                {String(i + 1).padStart(2, "0")} {b.title}
+              </span>
+              <span className={`h-px transition-all duration-500 ${station >= i ? "w-10 bg-[#f3f5f8]" : "w-5 bg-[#9aa9b8]/25"}`} />
+            </button>
+          ))}
+        </nav>
+
+        {/* Hero: sized by the viewport height as well as width, so short screens never clip it. */}
+        <div
+          inert={station !== -1}
+          data-active={station === -1}
+          className="pointer-events-none absolute inset-y-0 left-10 flex max-w-[min(46rem,58vw)] flex-col justify-center py-[7svh] transition-opacity duration-700 data-[active=false]:opacity-0 lg:left-14"
+        >
+          <p data-hero-line className="font-mono text-[clamp(10px,1.5svh,11px)] uppercase tracking-[0.28em] text-[#9aa9b8]/75">
+            {copy.hero.kicker}
+          </p>
+          <h1
+            data-hero-line
+            className="font-wide mt-[2.4svh] pb-[0.12em] text-[clamp(2rem,min(4.3vw,7.6svh),4.9rem)] leading-[0.98] tracking-[-0.02em] text-[#f3f5f8]"
+          >
+            {copy.hero.title}
+          </h1>
+          <p
+            data-hero-line
+            className="mt-[2.4svh] max-w-[38rem] text-[clamp(0.9rem,min(1.15vw,2.1svh),1.05rem)] leading-relaxed text-[#9aa9b8]"
+          >
+            {copy.hero.body}
+          </p>
+          <div data-hero-line className="pointer-events-auto mt-[3.6svh] flex items-center gap-3">
+            <Link
+              href={`/${lang}/register`}
+              className="inline-flex h-11 items-center rounded-full bg-[#a50018] px-6 text-sm font-semibold text-[#f3f5f8] transition-colors hover:bg-[#586a79]"
+            >
+              {copy.hero.primary}
+            </Link>
+            <button
+              type="button"
+              onClick={() => goTo(STATION_STOPS[1])}
+              className="inline-flex h-11 items-center rounded-full border border-[#9aa9b8]/30 px-6 text-sm font-medium text-[#f3f5f8] transition-colors hover:border-[#9aa9b8]/70"
+            >
+              {copy.hero.secondary}
+            </button>
+          </div>
+          <dl data-hero-line className="mt-[5svh] flex gap-10 [@media(max-height:640px)]:hidden">
+            {copy.hero.facts.map((fact) => (
+              <div key={fact.label}>
+                <dt className="sr-only">{fact.label}</dt>
+                <dd>
+                  <span className="block text-[clamp(1.3rem,3svh,1.5rem)] font-semibold tabular-nums text-[#f3f5f8]">{fact.value}</span>
+                  <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.16em] text-[#9aa9b8]/60">
+                    {fact.label}
+                  </span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        {/* Station copy: faces forward only. */}
+        {copy.beats.map((b, i) => (
+          <div
+            key={b.id}
+            inert={station !== i || look !== 0 || back}
+            data-active={station === i && look === 0 && !back}
+            className="pointer-events-none absolute bottom-24 left-12 max-w-[32rem] translate-y-4 opacity-0 transition-all duration-700 ease-out data-[active=true]:translate-y-0 data-[active=true]:opacity-100"
+          >
+            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-[#9aa9b8]/70">{b.kicker}</p>
+            <h2 className="font-wide mt-3 text-[clamp(1.7rem,min(2.6vw,5svh),2.9rem)] leading-[1.02] tracking-[-0.01em] text-[#f3f5f8]">
+              {b.title}
+            </h2>
+            <p className="mt-4 text-[0.98rem] leading-relaxed text-[#9aa9b8] [@media(max-height:700px)]:hidden">{b.body}</p>
+            <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3 border-t border-[#9aa9b8]/15 pt-4 font-mono text-[10px] uppercase tracking-[0.16em]">
+              <div>
+                <dt className="text-[#9aa9b8]/45">NIST</dt>
+                <dd className="mt-1 text-[#f3f5f8]">{b.nist}</dd>
+              </div>
+              <div>
+                <dt className="text-[#9aa9b8]/45">ISO 27001</dt>
+                <dd className="mt-1 text-[#f3f5f8]">{b.iso}</dd>
+              </div>
+              <div>
+                <dt className="text-[#9aa9b8]/45">{langOf(lang) === "en" ? "Artefact" : "Artefak"}</dt>
+                <dd className="mt-1 text-[#f3f5f8]">{b.artifact}</dd>
+              </div>
+            </dl>
+          </div>
+        ))}
+
+        {/* Side caption while looking at an exhibit, plus its "video" player. */}
+        <div
+          data-active={Boolean(sideInfo) && !inspect}
+          className="pointer-events-none absolute bottom-28 left-10 w-[26rem] max-w-[calc(100%-5rem)] opacity-0 transition-opacity duration-500 data-[active=true]:opacity-100"
+        >
+          <div className="rounded-2xl border border-[#9aa9b8]/15 bg-[#101820]/85 px-5 py-4 backdrop-blur">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#9aa9b8]/60">
+              {beat?.kicker} · {look < 0 ? ui.sideLeft : ui.sideRight}
+            </p>
+            <p className="mt-2 text-lg font-semibold text-[#f3f5f8]">{sideInfo?.title}</p>
+            <p className="mt-1 text-sm leading-relaxed text-[#9aa9b8]">{sideInfo?.note}</p>
+            {atBook && <p className="mt-3 font-mono text-[11px] text-[#f3f5f8]">{bookLabel(spread)}</p>}
+          </div>
+
+          {watchable && playerBar()}
+        </div>
+
+        {/* Controls */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 flex flex-col items-center gap-3">
+          {atBook && (
+            <div className="pointer-events-auto flex items-center gap-2" role="group" aria-label={ui.bookGroup}>
+              {spread === 0 ? (
+                <button type="button" className={BTN} onClick={() => sceneRef.current?.openBook()}>
+                  {ui.openBook}
+                </button>
+              ) : (
+                <>
+                  <button type="button" className={BTN} onClick={() => sceneRef.current?.flipBook(-1)}>
+                    ‹ {ui.prevPage}
+                  </button>
+                  <button type="button" className={BTN} onClick={() => sceneRef.current?.closeBook()}>
+                    {ui.closeBook}
+                  </button>
+                  <button type="button" className={BTN} disabled={spread >= 4} onClick={() => sceneRef.current?.flipBook(1)}>
+                    {ui.nextPage} ›
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          {station >= 0 && (
+            <div className="pointer-events-auto flex items-center gap-2" role="group" aria-label={ui.nav}>
+              <button
+                type="button"
+                className={BTN}
+                aria-pressed={look === -1}
+                disabled={look === -1}
+                onClick={() => setLook(look === 1 ? 0 : -1)}
+              >
+                ◀ {look === 1 ? ui.front : ui.left}
+              </button>
+              <button type="button" className={BTN} onClick={() => step(-1)}>
+                ↑ {ui.back}
+              </button>
+              <span className="min-w-[4.5rem] text-center font-mono text-[11px] tracking-[0.2em] text-[#f3f5f8]">
+                {String(station + 1).padStart(2, "0")} / 05
+              </span>
+              <button type="button" className={BTN_GO} disabled={station === 4} onClick={() => step(1)}>
+                {ui.forward} ↓
+              </button>
+              <button
+                type="button"
+                className={BTN}
+                aria-pressed={look === 1}
+                disabled={look === 1}
+                onClick={() => setLook(look === -1 ? 0 : 1)}
+              >
+                {look === -1 ? ui.front : ui.right} ▶
+              </button>
+            </div>
+          )}
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#9aa9b8]/45">
+            {station < 0 ? ui.enterHint : atBook ? ui.bookHint : ui.roomHint}
+          </p>
+        </div>
+
+        <p aria-live="polite" className="sr-only">
+          {status}
+        </p>
+      </div>
+    </section>
+  );
+}

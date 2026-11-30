@@ -2,16 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, m } from "motion/react";
 import { LogOut, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/i18n";
 
 interface MobileMenuProps {
   lang: Locale;
   labels: {
+    home: string;
     dashboard: string;
     settings: string;
     signOut: string;
@@ -47,6 +50,9 @@ export function MobileMenu({
 }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  const itemClass = (href: string) =>
+    cn("flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent", pathname === href && "bg-[#a50018] text-[#f3f5f8]");
 
   // Close on Escape and lock background scroll while the panel is open.
   useEffect(() => {
@@ -111,18 +117,28 @@ export function MobileMenu({
             className="fixed end-0 top-14 z-50 w-64 border-b bg-background p-4 shadow-lg focus:outline-none"
           >
             <nav className="flex flex-col gap-1">
+              <Link
+                href={`/${lang}`}
+                className={itemClass(`/${lang}`)}
+                aria-current={pathname === `/${lang}` ? "page" : undefined}
+                onClick={() => setOpen(false)}
+              >
+                {labels.home}
+              </Link>
               {isLoggedIn && (
                 <>
                   <Link
                     href={`/${lang}/dashboard`}
-                    className="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent"
+                    className={itemClass(`/${lang}/dashboard`)}
+                    aria-current={pathname === `/${lang}/dashboard` ? "page" : undefined}
                     onClick={() => setOpen(false)}
                   >
                     {labels.dashboard}
                   </Link>
                   <Link
                     href={`/${lang}/settings`}
-                    className="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent"
+                    className={itemClass(`/${lang}/settings`)}
+                    aria-current={pathname === `/${lang}/settings` ? "page" : undefined}
                     onClick={() => setOpen(false)}
                   >
                     {labels.settings}

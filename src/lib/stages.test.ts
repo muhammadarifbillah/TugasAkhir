@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { completionGaps, getStageDefinition, stepsTouchedByResult } from "./stages";
+import { completionGaps, getStageDefinition, stageIsComplete, stepsTouchedByResult } from "./stages";
 
 test("analysis is incomplete until every sub-step is present", () => {
   assert.deepEqual(completionGaps("analysis", {}, {}), [
@@ -81,4 +81,21 @@ test("stepsTouchedByResult returns only valid step ids", () => {
 
 test("getStageDefinition throws for an unknown stage", () => {
   assert.throws(() => getStageDefinition("nope"));
+});
+
+test("stage 1 marked completed cannot advance while a sub-step is still locked", () => {
+  // Reported bug: the stage status says "completed" but the checklist still
+  // shows security/data/recommendations locked, so the next stage must stay locked.
+  const spec = {
+    analysis: { summary: "Scope", recommendedStack: { languages: ["Next.js"] } },
+  };
+  const gaps = completionGaps("analysis", spec, { recommendationCount: 3 });
+  assert.deepEqual(gaps, ["security", "data", "recommendations"]);
+  assert.equal(stageIsComplete("completed", gaps), false);
+});
+
+test("stageIsComplete needs the completed status AND zero gaps", () => {
+  assert.equal(stageIsComplete("completed", []), true);
+  assert.equal(stageIsComplete("active", []), false);
+  assert.equal(stageIsComplete("completed", ["security"]), false);
 });

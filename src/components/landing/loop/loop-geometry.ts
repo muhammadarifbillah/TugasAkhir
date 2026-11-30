@@ -35,7 +35,7 @@ export function loopLayout(n: number, view: typeof LOOP_VIEW = LOOP_VIEW): LoopL
     y: i % 2 === 0 ? yTop : yBottom,
   }));
 
-  let forward = `M${pt(stations[0].x, stations[0].y)}`;
+  let forward = `M${pt(0, stations[0].y)} L${pt(stations[0].x, stations[0].y)}`;
   const arrows: LoopLayout["arrows"] = [];
   for (let i = 0; i + 1 < n; i++) {
     const a = stations[i];
@@ -46,6 +46,8 @@ export function loopLayout(n: number, view: typeof LOOP_VIEW = LOOP_VIEW): LoopL
     const angle = (Math.atan2(1.5 * (b.y - a.y), 0.75 * (b.x - a.x)) * 180) / Math.PI;
     arrows.push({ x: r(xm), y: r((a.y + b.y) / 2), angle: r(angle), dir: "forward" });
   }
+  // Both ends run off the wall: stage 1 enters from the left edge, stage 5 exits at the right edge.
+  forward += ` L${pt(width, stations[n - 1].y)}`;
 
   const first = stations[0];
   const last = stations[n - 1];

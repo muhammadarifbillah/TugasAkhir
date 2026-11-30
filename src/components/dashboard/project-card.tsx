@@ -1,9 +1,10 @@
 import "./dashboard.css";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, GitPullRequest, RefreshCw } from "lucide-react";
 import type { ProjectCardData } from "@/components/project-list";
 import { Hallmark } from "@/components/landing/hallmark";
+import { Corak } from "@/components/landing/corak";
+import { FuseLockup } from "@/components/brand/fuse-lockup";
 import { CategoryIcon } from "@/components/site-art/category-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,8 +12,8 @@ import type { Dictionary } from "@/lib/i18n";
 import { GATE_CODES, gateRail } from "@/lib/dashboard-view";
 import { fmt } from "@/lib/format";
 import { categoryForTemplate } from "@/lib/site-categories";
-import { SITE_TEMPLATES } from "@/lib/site-templates";
 import { GateRail } from "./gate-rail";
+import { ProjectCardArt } from "./project-card-art";
 import { ScoreBlock } from "./score-block";
 
 function statusBadge(status: string, d: Dictionary["dashboard"]) {
@@ -39,31 +40,26 @@ export function ProjectCard({
   renderTitle?: (title: React.ReactElement) => React.ReactNode;
 }) {
   const category = categoryForTemplate(p.template);
-  const template = SITE_TEMPLATES[category.id][0];
   const status = statusBadge(p.status, dict.dashboard);
   const { activeIndex } = gateRail(p.activeStage, p.stageProgress);
+  /** Stage 2 is where the first page is generated; before that the card is a blank FUSE sheet. */
+  const designReady = activeIndex !== 0;
   const stageNames = GATE_CODES.map((code) => dict.stages[code].name);
   const titleId = `project-${p.id}-title`;
 
   return (
     <article className="project-card flex h-full flex-col gap-3" aria-labelledby={titleId}>
       <div data-card-part="bezel" className="project-card-bezel mb-5">
-        <div data-card-part="screen" data-category={category.id} className="project-card-screen" aria-hidden="true">
-          {/* Two stacked 16:10 pages: the hover rule in dashboard.css slides .project-card-art up by half to show the second. */}
-          <div className="project-card-art">
-            {template.pages.slice(0, 2).map((page) => (
-              <span key={page.id} className="relative block aspect-[16/10] w-full">
-                <Image
-                  src={page.src}
-                  alt=""
-                  fill
-                  sizes="(min-width:1280px) 26rem, (min-width:768px) 45vw, 92vw"
-                  draggable={false}
-                  className="object-cover object-top"
-                />
-              </span>
-            ))}
-          </div>
+        <div data-card-part="screen" data-category={category.id} className="project-card-screen relative">
+          {designReady ? (
+            <ProjectCardArt projectId={p.id} categoryId={category.id} />
+          ) : (
+            // Nothing generated yet: a blank FUSE sheet, not someone else's template.
+            <span aria-hidden="true" className="relative flex aspect-[16/10] w-full flex-col items-center justify-center overflow-hidden bg-[#101820]">
+              <Corak variant="serpih" className="absolute inset-0" />
+              <FuseLockup label={dict.app.name} className="relative h-8 w-auto" />
+            </span>
+          )}
         </div>
         <div data-card-part="lip" aria-hidden="true" className="project-card-lip">
           {Array.from({ length: 24 }, (_, i) => (
@@ -71,16 +67,16 @@ export function ProjectCard({
           ))}
         </div>
         {/* Straddles the bezel's top edge (half outside the frame) so it never covers the screen. */}
-        <span data-card-part="status" data-chip-edge="top" className="absolute left-4 top-0 z-10 -translate-y-1/2 rounded-md bg-card shadow-[0_1px_3px_rgb(10_25_49/0.1),0_1px_2px_-1px_rgb(10_25_49/0.1)]">
+        <span data-card-part="status" data-chip-edge="top" className="absolute left-4 top-0 z-10 -translate-y-1/2 rounded-md bg-card shadow-[0_1px_3px_rgb(16_24_32/0.1),0_1px_2px_-1px_rgb(16_24_32/0.1)]">
           <Badge variant={status.variant}>{status.text}</Badge>
         </span>
         <span
           data-card-part="category"
           aria-hidden="true"
-          className="absolute bottom-0 right-5 z-10 flex size-[3.25rem] translate-y-[40%] items-center justify-center rounded-full bg-[#1A3D63] text-[#F6FAFD] shadow-[0_10px_18px_-8px_rgb(10_25_49/0.7)] ring-4 ring-[#F6FAFD] dark:bg-[#B3CFE5] dark:text-[#0A1931] dark:ring-[#1A3D63]"
+          className="absolute bottom-0 right-5 z-10 flex size-[3.25rem] translate-y-[40%] items-center justify-center rounded-full bg-[#1A222C] text-[#F3F5F8] shadow-[0_10px_18px_-8px_rgb(16_24_32/0.7)] ring-4 ring-[#F3F5F8] dark:bg-[#9AA9B8] dark:text-[#101820] dark:ring-[#1A222C]"
         >
           <CategoryIcon id={category.id} className="size-6" />
-          <span data-card-part="category-foot" className="absolute left-1/2 top-full h-2 w-5 -translate-x-1/2 rounded-b-md bg-[#1A3D63] dark:bg-[#B3CFE5]" />
+          <span data-card-part="category-foot" className="absolute left-1/2 top-full h-2 w-5 -translate-x-1/2 rounded-b-md bg-[#1A222C] dark:bg-[#9AA9B8]" />
         </span>
       </div>
 
@@ -88,7 +84,7 @@ export function ProjectCard({
 
       <div className="flex flex-col gap-2 px-1">
         {renderTitle(
-          <h3 id={titleId} className="line-clamp-2 break-words text-2xl font-semibold leading-tight">
+          <h3 id={titleId} className="line-clamp-2 min-h-[3.75rem] break-words text-2xl font-semibold leading-tight">
             {p.name}
           </h3>,
         )}
@@ -125,8 +121,8 @@ export function ProjectCard({
             )}
           </span>
         </div>
-        {p.description && <p className="line-clamp-2 text-sm text-muted-foreground">{p.description}</p>}
-        <div className="grid grid-cols-[1fr_auto] items-end gap-4">
+        <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">{p.description}</p>
+        <div className="mt-auto grid grid-cols-[1fr_auto] items-end gap-4">
           <GateRail
             compact
             activeStage={p.activeStage}
@@ -143,7 +139,7 @@ export function ProjectCard({
             labels={dict.dashboard}
           />
         </div>
-        <div className="mt-auto flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           {p.status === "completed" && (
             <Button size="sm" variant="outline" className="h-11" onClick={onRevise} disabled={revising}>
               <RefreshCw className={`size-3 ${revising ? "animate-spin" : ""}`} />

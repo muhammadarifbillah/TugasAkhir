@@ -231,11 +231,11 @@ describe("book shelf", () => {
     for (const side of ["right", "bottom"]) {
       const tags = [...html.matchAll(new RegExp(`<div[^>]*data-book-pages="${side}"[^>]*>`, "g"))].map((m) => m[0]);
       expect(tags, side).toHaveLength(12);
-      for (const t of tags) expect(t.match(/style="([^"]*)"/)?.[1], side).toContain("#F6FAFD");
+      for (const t of tags) expect(t.match(/style="([^"]*)"/)?.[1], side).toContain("#F3F5F8");
     }
     const src = read("src/components/landing/books/book-shelf.tsx");
     // Snow sheets between mist rules, and the warm paper of the reference is gone.
-    for (const s of ["#F6FAFD", "#B3CFE5"]) expect(src, s).toContain(s);
+    for (const s of ["#F3F5F8", "#9AA9B8"]) expect(src, s).toContain(s);
     for (const s of ["#FAF3E9", "#FFFCF6", "#E4D6C4", "#D9604F", "RIBBONS"]) expect(src, s).not.toContain(s);
   });
 
@@ -258,8 +258,8 @@ describe("book shelf", () => {
     }
   });
 
-  const TONE_BG: Record<string, string> = { ink: "#0A1931", deep: "#1A3D63", mist: "#B3CFE5", snow: "#F6FAFD" };
-  const TONE_FG: Record<string, string> = { ink: "#F6FAFD", deep: "#F6FAFD", mist: "#0A1931", snow: "#0A1931" };
+  const TONE_BG: Record<string, string> = { ink: "#101820", deep: "#1A222C", mist: "#9AA9B8", snow: "#F3F5F8" };
+  const TONE_FG: Record<string, string> = { ink: "#F3F5F8", deep: "#F3F5F8", mist: "#101820", snow: "#101820" };
   const bookChunks = (html: string) => html.split(/(?=<button[^>]*data-book=")/).slice(1).map((c) => c.slice(0, c.indexOf("</button>")));
 
   it("covers rotate through palette tones with contrasting text and ribbon", () => {
@@ -291,8 +291,8 @@ describe("book shelf", () => {
   it("the open spread is snow with a mist crease, and its pages keep the cover's book shape", () => {
     const html = renderToStaticMarkup(createElement(BookSpread, { book: RESULT_BOOKS[0], copy: copyOf("en"), stageName: "x" }));
     const root = html.match(/^<div class="([^"]*)"/)?.[1] ?? "";
-    expect(root.includes("bg-[#F6FAFD]") || root.includes("bg-[var(--fuse-snow)]")).toBe(true);
-    expect(html).toContain("md:border-[#B3CFE5]");
+    expect(root.includes("bg-[#F3F5F8]") || root.includes("bg-[var(--fuse-snow)]")).toBe(true);
+    expect(html).toContain("md:border-[#9AA9B8]");
     expect(html).not.toContain("#F6F1E6");
     // 120/170 per page: the closed cover and the open page share one shape, so the flying book never stretches.
     expect(root).toContain("md:aspect-[240/170]");
@@ -329,7 +329,7 @@ describe("book shelf", () => {
     const html = live(renderToStaticMarkup(createElement(BookShelf, { copy: copyOf("id"), stageNames: stageNames("id") })));
     const snow = bookChunks(html).filter((c) => c.includes('data-cover-tone="snow"'));
     expect(snow.length).toBeGreaterThan(0);
-    for (const c of snow) expect(c.match(/<rect[^>]*fill="none"[^>]*stroke="([^"]*)"/)?.[1]).toBe("#B3CFE5");
+    for (const c of snow) expect(c.match(/<rect[^>]*fill="none"[^>]*stroke="([^"]*)"/)?.[1]).toBe("#9AA9B8");
   });
 
   it("landing.books covers every verified book in both languages without forbidden words", () => {

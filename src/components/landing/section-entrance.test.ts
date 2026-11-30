@@ -54,14 +54,9 @@ describe("section heading entrance", () => {
   });
 
   it("reduced motion turns off smooth scroll and the entrance", () => {
-    const smooth = indicesOf("scroll-behavior: smooth");
-    expect(smooth.length).toBeGreaterThan(0);
-    const noPref = blocks("@media (prefers-reduced-motion: no-preference) {");
-    for (const i of smooth) {
-      const owner = noPref.find((b) => i > b.start && i < b.start + b.text.length);
-      expect(owner, `scroll-behavior: smooth at ${i}`).toBeDefined();
-      expect(owner!.text.slice(0, i - owner!.start)).toMatch(/[{}]\s*#main\s*\{\s*$/);
-    }
+    // Lenis owns the scroller (smooth-scroll.tsx); CSS must not animate it as well.
+    expect(css).toContain("#main {\n  scroll-behavior: auto;\n}");
+    expect(css).not.toContain("scroll-behavior: smooth");
 
     const [reduce] = blocks("@media (prefers-reduced-motion: reduce)");
     expect(reduce.text).toContain("scroll-behavior: auto !important");

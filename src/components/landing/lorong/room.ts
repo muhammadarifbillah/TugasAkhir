@@ -1,0 +1,567 @@
+/**
+ * The room: polished concrete floor, acoustic wall panels, ceiling troffers,
+ * steel portal gates. Lit by one hemisphere light and one ceiling light per
+ * station; reflections on the floor are faked with additive planes so we never
+ * render the scene twice.
+ */
+import * as THREE from "three";
+import { TEMPER, TEMPER_C } from "./palette";
+
+export const STATION_Z = [0, -20, -40, -60, -80] as const;
+export const GATE_OFFSET = 9;
+export const HALF_W = 7;
+export const ROOM_H = 6.6;
+/** Exhibits stand on plinths this far from the centre line, facing the walkway. */
+export const EXHIBIT_X = HALF_W - 2.5;
+/** Station 5 left: the lectern the Manual Book rests on. */
+export const LECTERN = { x: -EXHIBIT_X - 0.3, y: 1.55, z: STATION_Z[4] } as const;
+
+const Z_FRONT = 32;
+const Z_BACK = -96;
+const LENGTH = Z_FRONT - Z_BACK;
+const Z_MID = (Z_FRONT + Z_BACK) / 2;
+
+export function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (ctx) draw(ctx);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+function floorTexture() {
+  return canvasTexture(512, 512, (ctx) => {
+    ctx.fillStyle = "#33414f";
+    ctx.fillRect(0, 0, 512, 512);
+    // Aggregate speckle: what makes concrete read as concrete.
+    for (let i = 0; i < 2600; i += 1) {
+      const v = 40 + Math.random() * 50;
+      ctx.fillStyle = `rgba(${v},${v + 8},${v + 18},${0.25 + Math.random() * 0.3})`;
+      ctx.fillRect(Math.random() * 512, Math.random() * 512, 1.5, 1.5);
+    }
+    ctx.fillStyle = "rgba(8,16,28,0.55)";
+    ctx.fillRect(0, 0, 512, 3);
+    ctx.fillRect(0, 0, 3, 512);
+  });
+}
+
+function wallTexture() {
+  return canvasTexture(512, 512, (ctx) => {
+    ctx.fillStyle = "#24384f";
+    ctx.fillRect(0, 0, 512, 512);
+    // Acoustic slats.
+    for (let x = 0; x < 512; x += 16) {
+      ctx.fillStyle = x % 32 === 0 ? "rgba(10,20,34,0.45)" : "rgba(154,169,184,0.05)";
+      ctx.fillRect(x, 0, 3, 512);
+    }
+    // Panel seam every 2 m and a dark skirting band.
+    ctx.fillStyle = "rgba(6,14,24,0.85)";
+    ctx.fillRect(0, 0, 6, 512);
+    ctx.fillRect(0, 478, 512, 34);
+    ctx.fillStyle = "rgba(154,169,184,0.18)";
+    ctx.fillRect(0, 476, 512, 2);
+  });
+}
+
+function glowTexture() {
+  return canvasTexture(128, 256, (ctx) => {
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, "rgba(255,255,255,0)");
+    g.addColorStop(0.5, "rgba(255,255,255,0.9)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 256);
+    const h = ctx.createLinearGradient(0, 0, 128, 0);
+    h.addColorStop(0, "rgba(0,0,0,1)");
+    h.addColorStop(0.5, "rgba(0,0,0,0)");
+    h.addColorStop(1, "rgba(0,0,0,1)");
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = h;
+    ctx.fillRect(0, 0, 128, 256);
+  });
+}
+
+function radialTexture() {
+  return canvasTexture(256, 256, (ctx) => {
+    const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 128);
+    g.addColorStop(0, "rgba(255,255,255,0.9)");
+    g.addColorStop(0.4, "rgba(255,255,255,0.3)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+  });
+}
+
+function plateTexture(index: number) {
+  return canvasTexture(256, 256, (ctx) => {
+    ctx.fillStyle = "#0b1f36";
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = "rgba(154,169,184,0.4)";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(8, 8, 240, 240);
+    ctx.fillStyle = "#f3f5f8";
+    ctx.font = "700 110px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(String(index + 1).padStart(2, "0"), 128, 136);
+    ctx.fillStyle = `#${TEMPER[index].toString(16)}`;
+    ctx.font = "600 30px ui-monospace, monospace";
+    ctx.fillText(`${TEMPER_C[index]}°C`, 128, 192);
+  });
+}
+
+const additive = (color: number, map: THREE.Texture, opacity: number) =>
+  new THREE.MeshBasicMaterial({
+    color,
+    map,
+    transparent: true,
+    opacity,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+
+export interface Gate {
+  strips: THREE.MeshBasicMaterial[];
+  pool: THREE.MeshBasicMaterial;
+}
+
+export function buildRoom(scene: THREE.Scene) {
+  const steel = new THREE.MeshStandardMaterial({ color: 0x2b3f55, metalness: 0.55, roughness: 0.38 });
+  const steelDark = new THREE.MeshStandardMaterial({ color: 0x15222f, metalness: 0.5, roughness: 0.5 });
+  const glow = glowTexture();
+  const radial = radialTexture();
+
+  // ── Shell ────────────────────────────────────────────────────────────────
+  const floorMap = floorTexture();
+  floorMap.wrapS = floorMap.wrapT = THREE.RepeatWrapping;
+  floorMap.repeat.set(HALF_W / 2, LENGTH / 4);
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(HALF_W * 2, LENGTH),
+    new THREE.MeshStandardMaterial({ map: floorMap, roughness: 0.32, metalness: 0.05 }),
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.z = Z_MID;
+  scene.add(floor);
+
+  const wallMap = wallTexture();
+  wallMap.wrapS = THREE.RepeatWrapping;
+  wallMap.repeat.set(LENGTH / 2, 1);
+  for (const side of [-1, 1]) {
+    const wall = new THREE.Mesh(
+      new THREE.PlaneGeometry(LENGTH, ROOM_H),
+      new THREE.MeshStandardMaterial({ map: wallMap, roughness: 0.85 }),
+    );
+    wall.rotation.y = -side * (Math.PI / 2);
+    wall.position.set(side * HALF_W, ROOM_H / 2, Z_MID);
+    scene.add(wall);
+
+    // Handrail: a human-scale cue that runs the whole length.
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, LENGTH), steel);
+    rail.position.set(side * (HALF_W - 0.06), 1.0, Z_MID);
+    scene.add(rail);
+  }
+
+  const ceiling = new THREE.Mesh(
+    new THREE.PlaneGeometry(HALF_W * 2, LENGTH),
+    new THREE.MeshStandardMaterial({ color: 0x0d1724, roughness: 0.9 }),
+  );
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.set(0, ROOM_H, Z_MID);
+  scene.add(ceiling);
+
+  const endWall = new THREE.Mesh(
+    new THREE.PlaneGeometry(HALF_W * 2, ROOM_H),
+    new THREE.MeshStandardMaterial({ map: wallMap, roughness: 0.85 }),
+  );
+  endWall.position.set(0, ROOM_H / 2, Z_BACK);
+  scene.add(endWall);
+  const exitMap = canvasTexture(256, 368, (ctx) => {
+    const g = ctx.createLinearGradient(0, 0, 0, 368);
+    g.addColorStop(0, "#9fbfdc");
+    g.addColorStop(1, "#e6f0f8");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 368);
+    ctx.fillStyle = "#101820";
+    ctx.font = "600 22px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("RILIS →", 128, 56);
+  });
+  const exit = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.6), new THREE.MeshBasicMaterial({ map: exitMap, toneMapped: false }));
+  exit.position.set(0, 2.3, Z_BACK + 0.02);
+  scene.add(exit);
+  const exitWash = new THREE.Mesh(new THREE.PlaneGeometry(6, 7), additive(0x86ace0, radial, 0.4));
+  exitWash.rotation.x = -Math.PI / 2;
+  exitWash.position.set(0, 0.02, Z_BACK + 3);
+  scene.add(exitWash);
+
+  // ── Ceiling troffers + their reflections on the polished floor ─────────────
+  const troffers: number[] = [];
+  for (let z = Z_FRONT - 4; z > Z_BACK; z -= 5) troffers.push(z);
+  const trofferMesh = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(1.4, 2.6),
+    new THREE.MeshBasicMaterial({ color: 0xe8f1fa, toneMapped: false }),
+    troffers.length * 2,
+  );
+  trofferMesh.rotation.x = Math.PI / 2;
+  const reflectMesh = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(1.6, 4.2),
+    additive(0xb3cfe5, glow, 0.16),
+    troffers.length * 2,
+  );
+  reflectMesh.rotation.x = -Math.PI / 2;
+  const m = new THREE.Matrix4();
+  troffers.forEach((z, i) => {
+    [-2.4, 2.4].forEach((x, j) => {
+      // Rotated meshes: +π/2 maps local (y, z) to world (-z, y); −π/2 maps it to (z, −y).
+      m.makeTranslation(x, z, -ROOM_H + 0.01);
+      trofferMesh.setMatrixAt(i * 2 + j, m);
+      m.makeTranslation(x, -z, 0.015);
+      reflectMesh.setMatrixAt(i * 2 + j, m);
+    });
+  });
+  scene.add(trofferMesh, reflectMesh);
+
+  scene.add(new THREE.HemisphereLight(0xc9dcef, 0x0a1931, 0.9));
+
+  // ── Gates: steel portals with temper strips ───────────────────────────────
+  const gates: Gate[] = STATION_Z.map((sz, i) => {
+    const group = new THREE.Group();
+    group.position.z = sz + GATE_OFFSET;
+    const w = HALF_W * 2;
+    const post = 0.7;
+    const depth = 0.9;
+    for (const side of [-1, 1]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(post, ROOM_H, depth), steel);
+      p.position.set(side * (w / 2 - post / 2), ROOM_H / 2, 0);
+      group.add(p);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, depth), steel);
+    lintel.position.set(0, ROOM_H - 0.45, 0);
+    group.add(lintel);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(w - post * 2, 0.06, depth), steelDark);
+    sill.position.set(0, 0.03, 0);
+    group.add(sill);
+
+    const strips: THREE.MeshBasicMaterial[] = [];
+    for (const side of [-1, 1]) {
+      const material = new THREE.MeshBasicMaterial({ color: TEMPER[i], transparent: true, opacity: 0.25, toneMapped: false });
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.09, ROOM_H - 1.4), material);
+      strip.rotation.y = -side * (Math.PI / 2);
+      strip.position.set(side * (w / 2 - post - 0.005), (ROOM_H - 0.9) / 2, 0);
+      group.add(strip);
+      strips.push(material);
+    }
+    const lampMaterial = new THREE.MeshBasicMaterial({ color: TEMPER[i], transparent: true, opacity: 0.25, toneMapped: false });
+    const lamp = new THREE.Mesh(new THREE.PlaneGeometry(w - post * 2, 0.07), lampMaterial);
+    lamp.position.set(0, ROOM_H - 0.9 - 0.04, depth / 2 + 0.005);
+    group.add(lamp);
+    strips.push(lampMaterial);
+
+    const plate = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.62, 0.62),
+      new THREE.MeshBasicMaterial({ map: plateTexture(i), toneMapped: false }),
+    );
+    plate.position.set(-(w / 2 - post / 2), 4.4, depth / 2 + 0.01);
+    group.add(plate);
+
+    const pool = additive(TEMPER[i], radial, 0.1);
+    const poolMesh = new THREE.Mesh(new THREE.PlaneGeometry(w - 2, 4), pool);
+    poolMesh.rotation.x = -Math.PI / 2;
+    poolMesh.position.set(0, 0.02, -0.6);
+    group.add(poolMesh);
+
+    scene.add(group);
+    return { strips, pool };
+  });
+
+  // ── Lectern for the Manual Book ──────────────────────────────────────────
+  const lectern = new THREE.Group();
+  lectern.position.set(LECTERN.x, 0, LECTERN.z);
+  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.5, LECTERN.y - 0.1, 0.7), steelDark);
+  stem.position.y = (LECTERN.y - 0.1) / 2;
+  lectern.add(stem);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 1.3), steel);
+  base.position.y = 0.04;
+  lectern.add(base);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 2.8), steel);
+  top.position.y = LECTERN.y;
+  top.rotation.z = -0.42;
+  lectern.add(top);
+  scene.add(lectern);
+  const lecternWash = new THREE.Mesh(new THREE.PlaneGeometry(4, 5), additive(TEMPER[4], radial, 0.28));
+  lecternWash.rotation.x = -Math.PI / 2;
+  lecternWash.position.set(LECTERN.x + 0.6, 0.02, LECTERN.z);
+  scene.add(lecternWash);
+
+  return { gates };
+}
+
+/**
+ * Wall text behind an exhibit, like a museum: station number, title, a soft
+ * wash of the station colour on the wall and the floor in front of it.
+ */
+export function buildBackdrop(scene: THREE.Scene, side: -1 | 1, z: number, tint: number, index: number, title: string) {
+  const group = new THREE.Group();
+  group.position.set(side * (HALF_W - 0.02), 0, z);
+  group.rotation.y = -side * (Math.PI / 2);
+
+  const hex = `#${tint.toString(16).padStart(6, "0")}`;
+  const plate = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.2, 0.9),
+    new THREE.MeshBasicMaterial({
+      map: canvasTexture(1075, 230, (ctx) => {
+        ctx.fillStyle = hex;
+        ctx.fillRect(0, 40, 8, 150);
+        ctx.fillStyle = "rgba(154,169,184,0.75)";
+        ctx.font = "600 34px ui-monospace, monospace";
+        ctx.fillText(`${String(index + 1).padStart(2, "0")} / 05`, 36, 82);
+        ctx.fillStyle = "#f3f5f8";
+        ctx.font = "700 76px ui-sans-serif, system-ui, sans-serif";
+        ctx.fillText(title, 36, 170, 1020);
+      }),
+      transparent: true,
+      toneMapped: false,
+    }),
+  );
+  plate.position.set(0, 4.75, 0.01);
+  group.add(plate);
+
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 5.2), additive(tint, radialTexture(), 0.16));
+  halo.position.set(0, 2.4, 0.02);
+  group.add(halo);
+  scene.add(group);
+
+  const spill = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 6), additive(tint, radialTexture(), 0.12));
+  spill.rotation.x = -Math.PI / 2;
+  spill.position.set(side * EXHIBIT_X, 0.02, z);
+  scene.add(spill);
+}
+
+/** A hanging sign on the back of a gate: the stage you came from, clickable to walk back. */
+export function buildReturnPlate(
+  scene: THREE.Scene,
+  index: number,
+  kicker: string,
+  title: string,
+  hint: string,
+  tint: number,
+) {
+  const hex = `#${tint.toString(16).padStart(6, "0")}`;
+  const w = 4.6;
+  const h = 2.4;
+  const group = new THREE.Group();
+  // The gate is 9 m behind the station; hang the page on its far face, toward the visitor.
+  group.position.set(0, 2.6, STATION_Z[index] + GATE_OFFSET - 0.52);
+  group.rotation.y = Math.PI;
+
+  const plate = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({
+      map: canvasTexture(920, 480, (ctx) => {
+        ctx.fillStyle = "#101820";
+        ctx.fillRect(0, 0, 920, 480);
+        ctx.fillStyle = hex;
+        ctx.fillRect(0, 0, 10, 480);
+        ctx.strokeStyle = hex;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(10, 10, 900, 460);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "rgba(154,169,184,0.65)";
+        ctx.font = "600 26px ui-monospace, monospace";
+        ctx.fillText(kicker, 52, 74);
+        ctx.fillStyle = "#f3f5f8";
+        ctx.font = "700 76px ui-sans-serif, system-ui, sans-serif";
+        ctx.fillText(title, 52, 190, 800);
+        ctx.strokeStyle = "rgba(154,169,184,0.22)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(52, 258);
+        ctx.lineTo(868, 258);
+        ctx.stroke();
+        ctx.fillStyle = hex;
+        ctx.font = "700 34px ui-monospace, monospace";
+        ctx.fillText("◀", 52, 336);
+        ctx.fillStyle = "#9aa9b8";
+        ctx.font = "600 30px ui-sans-serif, system-ui, sans-serif";
+        ctx.fillText(hint, 106, 336, 740);
+      }),
+      toneMapped: false,
+    }),
+  );
+  plate.position.z = 0.04;
+  group.add(plate);
+  scene.add(group);
+}
+
+/**
+ * Between-station dressing so the corridor reads as a room, not a tunnel:
+ * framed gate prints, benches, plants, ceiling beams and guide lines.
+ */
+export function buildDressing(
+  scene: THREE.Scene,
+  stages: readonly { tint: number; nist: string; iso: string }[],
+) {
+  const steel = new THREE.MeshStandardMaterial({ color: 0x24384f, metalness: 0.5, roughness: 0.42 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0x24455a, metalness: 0.15, roughness: 0.6 });
+  const leaf = new THREE.MeshStandardMaterial({ color: 0x2c5a49, roughness: 0.85 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x101d2b, metalness: 0.4, roughness: 0.55 });
+
+  // Wall wash strips and a pair of floor guide lines run the whole way, so the length reads.
+  for (const side of [-1, 1]) {
+    const strip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.04, 0.05, LENGTH),
+      new THREE.MeshBasicMaterial({ color: 0x9dc4e0, transparent: true, opacity: 0.32, toneMapped: false }),
+    );
+    strip.position.set(side * (HALF_W - 0.02), 3.35, Z_MID);
+    scene.add(strip);
+
+    const line = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.05, LENGTH),
+      new THREE.MeshBasicMaterial({ color: 0x9dc4e0, transparent: true, opacity: 0.14, toneMapped: false }),
+    );
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(side * 1.6, 0.012, Z_MID);
+    scene.add(line);
+  }
+
+  const beamGeo = new THREE.BoxGeometry(HALF_W * 2, 0.28, 0.3);
+  for (let z = Z_FRONT - 4; z > Z_BACK; z -= 8) {
+    const beam = new THREE.Mesh(beamGeo, dark);
+    beam.position.set(0, ROOM_H - 0.15, z);
+    scene.add(beam);
+  }
+
+  // One printed gate sheet per gap, a bench and a plant on the other wall.
+  const gaps = stages.map((_, i) => ({ z: STATION_Z[i] - 10, i }));
+  gaps.push({ z: 14, i: 0 });
+  for (const { z, i } of gaps) {
+    const stage = stages[i];
+    const hex = `#${stage.tint.toString(16).padStart(6, "0")}`;
+    const posterSide = i % 2 === 0 ? 1 : -1;
+
+    const poster = new THREE.Group();
+    poster.position.set(posterSide * (HALF_W - 0.01), 4.45, z);
+    poster.rotation.y = -posterSide * (Math.PI / 2);
+    const w = 2;
+    const h = 1.44;
+    poster.add(new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.06), dark));
+    const print = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({
+        map: canvasTexture(640, 460, (ctx) => {
+          ctx.fillStyle = "#0b1f36";
+          ctx.fillRect(0, 0, 640, 460);
+          ctx.fillStyle = hex;
+          ctx.fillRect(0, 0, 12, 460);
+          ctx.fillStyle = "#f3f5f8";
+          ctx.font = "700 148px ui-sans-serif, system-ui, sans-serif";
+          ctx.fillText(String(i + 1).padStart(2, "0"), 44, 268);
+          ctx.fillStyle = hex;
+          ctx.fillRect(44, 306, 92, 6);
+          ctx.fillStyle = "#9aa9b8";
+          ctx.font = "600 20px ui-monospace, monospace";
+          ctx.fillText("NIST SP 800-218", 240, 124);
+          ctx.fillStyle = "#f3f5f8";
+          ctx.font = "700 36px ui-monospace, monospace";
+          ctx.fillText(stage.nist, 240, 168);
+          ctx.fillStyle = "#9aa9b8";
+          ctx.font = "600 20px ui-monospace, monospace";
+          ctx.fillText("ISO 27001", 240, 262);
+          ctx.fillStyle = "#f3f5f8";
+          ctx.font = "700 30px ui-monospace, monospace";
+          ctx.fillText(stage.iso, 240, 304, 360);
+          ctx.fillStyle = hex;
+          ctx.font = "600 20px ui-monospace, monospace";
+          ctx.fillText(`${TEMPER_C[i]}°C`, 240, 392);
+        }),
+        toneMapped: false,
+      }),
+    );
+    print.position.z = 0.04;
+    poster.add(print);
+    scene.add(poster);
+
+    const benchSide = -posterSide;
+    const benchX = benchSide * (HALF_W - 0.46);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.09, 2), wood);
+    seat.position.set(benchX, 0.45, z);
+    const legGeo = new THREE.BoxGeometry(0.42, 0.44, 0.1);
+    for (const dz of [-0.84, 0.84]) {
+      const leg = new THREE.Mesh(legGeo, steel);
+      leg.position.set(benchX, 0.22, z + dz);
+      scene.add(leg);
+    }
+    scene.add(seat);
+
+    const potX = benchSide * (HALF_W - 0.5);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.42, 14), dark);
+    pot.position.set(potX, 0.21, z + 1.45);
+    const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 0), leaf);
+    bush.position.set(potX, 0.95, z + 1.45);
+    bush.scale.set(0.85, 1.2, 0.85);
+    scene.add(pot, bush);
+  }
+
+  // Ducting, vents and ceiling pendants: the corridor reads as a working plant room.
+  for (const side of [-1, 1]) {
+    const duct = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.38, LENGTH), steel);
+    duct.position.set(side * (HALF_W - 0.3), ROOM_H - 0.62, Z_MID);
+    scene.add(duct);
+    for (let z = Z_FRONT - 3; z > Z_BACK + 3; z -= 7) {
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.66, 1.1), dark);
+      vent.position.set(side * (HALF_W - 0.05), 2.35, z);
+      const grille = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.9, 0.5),
+        new THREE.MeshBasicMaterial({ color: 0x9dc4e0, transparent: true, opacity: 0.07, toneMapped: false }),
+      );
+      grille.position.set(side * (HALF_W - 0.08), 2.35, z);
+      grille.rotation.y = -side * (Math.PI / 2);
+      scene.add(vent, grille);
+    }
+  }
+
+  // Over each station: a pendant light, two rope posts and a stack of crates against the wall.
+  for (let i = 0; i < stages.length; i += 1) {
+    const z = STATION_Z[i];
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.34, 20, 1, true), steel);
+    shade.position.set(0, ROOM_H - 0.95, z);
+    scene.add(shade);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), new THREE.MeshBasicMaterial({ color: 0xdce9f5, toneMapped: false }));
+    bulb.position.set(0, ROOM_H - 1.14, z);
+    scene.add(bulb);
+
+    for (const side of [-1, 1]) {
+      const postX = side * 2.55;
+      for (const dz of [-1.5, 1.5]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.95, 8), steel);
+        post.position.set(postX, 0.47, z + dz);
+        scene.add(post);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), dark);
+        cap.position.set(postX, 0.96, z + dz);
+        scene.add(cap);
+      }
+      const rope = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 3), dark);
+      rope.position.set(postX, 0.9, z);
+      scene.add(rope);
+    }
+
+    const crateSide = i % 2 === 0 ? -1 : 1;
+    for (let n = 0; n < 2; n += 1) {
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.7), wood);
+      crate.position.set(crateSide * (HALF_W - 0.8), 0.25 + n * 0.5, z - 3.4);
+      scene.add(crate);
+    }
+    const tag = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.56, 0.16),
+      new THREE.MeshBasicMaterial({ color: stages[i].tint, transparent: true, opacity: 0.7, toneMapped: false }),
+    );
+    tag.position.set(crateSide * (HALF_W - 0.44), 0.62, z - 3.4);
+    tag.rotation.y = -crateSide * (Math.PI / 2);
+    scene.add(tag);
+  }
+}

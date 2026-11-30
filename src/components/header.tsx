@@ -6,6 +6,7 @@ import { AccessibilityToggle } from "@/components/accessibility-toggle";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MobileMenu } from "@/components/mobile-menu";
+import { NavLink } from "@/components/nav-link";
 import { UserMenu } from "@/components/user-menu";
 import { Button } from "@/components/ui/button";
 import { getDictionary, type Locale } from "@/lib/i18n";
@@ -24,16 +25,9 @@ export async function Header({ lang }: { lang: Locale }) {
           </Link>
 
           <nav className="hidden items-center gap-1 text-sm md:flex">
-            {session?.user && (
-              <Button asChild variant="ghost" size="sm">
-                <Link href={`/${lang}/dashboard`}>{dict.nav.dashboard}</Link>
-              </Button>
-            )}
-            {session?.user && (
-              <Button asChild variant="ghost" size="sm">
-                <Link href={`/${lang}/settings`}>{dict.nav.settings}</Link>
-              </Button>
-            )}
+            <NavLink href={`/${lang}`} label={dict.nav.home} />
+            {session?.user && <NavLink href={`/${lang}/dashboard`} label={dict.nav.dashboard} />}
+            {session?.user && <NavLink href={`/${lang}/settings`} label={dict.nav.settings} />}
           </nav>
         </div>
 
@@ -81,6 +75,7 @@ export async function Header({ lang }: { lang: Locale }) {
         <MobileMenu
           lang={lang}
           labels={{
+            home: dict.nav.home,
             dashboard: dict.nav.dashboard,
             settings: dict.nav.settings,
             signOut: dict.nav.signOut,

@@ -7,7 +7,7 @@ describe("buildMatrixCsv", () => {
       { gate: "Pengembangan Aman", subStep: "Rahasia, CSRF", nist: ["PS.1.1"], iso: ["A.8.28", "A.8.22"] },
     ]);
     expect(csv.split("\r\n")).toEqual([
-      "Gerbang,Sub-langkah,NIST SSDF,ISO 27001",
+      "Tahap,Sub-langkah,NIST SSDF,ISO 27001",
       'Pengembangan Aman,"Rahasia, CSRF",PS.1.1,A.8.28;A.8.22',
     ]);
   });

@@ -33,7 +33,7 @@ const ICONS: Record<string, React.ElementType> = {
 };
 
 const STATION =
-  "relative flex size-22 items-center justify-center rounded-[1.5rem] border border-[#4A7FA7]/45 bg-[linear-gradient(180deg,#F6FAFD,#B3CFE5)] text-[#1A3D63] shadow-[inset_0_1px_0_rgb(246_250_253/0.18),0_14px_24px_-12px_rgb(10_25_49/0.7)] transition-colors hover:border-[#1A3D63] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-[#1A3D63] aria-pressed:ring-2 aria-pressed:ring-[#4A7FA7]/50 dark:border-[#B3CFE5]/50 dark:bg-[linear-gradient(180deg,#1A3D63,#0A1931)] dark:text-[#B3CFE5] dark:hover:border-[#B3CFE5] dark:aria-pressed:border-[#B3CFE5] dark:aria-pressed:ring-[#B3CFE5]/40";
+  "relative flex size-22 items-center justify-center rounded-[1.5rem] border border-[#A50018]/45 bg-[linear-gradient(180deg,#F3F5F8,#9AA9B8)] text-[#1A222C] shadow-[inset_0_1px_0_rgb(243_245_248/0.18),0_14px_24px_-12px_rgb(16_24_32/0.7)] transition-colors hover:border-[#1A222C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-[#1A222C] aria-pressed:ring-2 aria-pressed:ring-[#A50018]/50 dark:border-[#9AA9B8]/50 dark:bg-[linear-gradient(180deg,#1A222C,#101820)] dark:text-[#9AA9B8] dark:hover:border-[#9AA9B8] dark:aria-pressed:border-[#9AA9B8] dark:aria-pressed:ring-[#9AA9B8]/40";
 
 function StationButton({ gate, i, selected, label, onSelect, mobile }: {
   gate: LoopGate; i: number; selected: boolean; label: string; onSelect: () => void; mobile?: boolean;
@@ -51,7 +51,7 @@ function StationButton({ gate, i, selected, label, onSelect, mobile }: {
 function StationText({ gate, i, substeps, mobile }: { gate: LoopGate; i: number; substeps: string; mobile?: boolean }) {
   return (
     <>
-      <p className="font-wide text-3xl leading-none tabular-nums text-[#1A3D63]/55 xl:text-[40px] dark:text-[#B3CFE5]/55">0{i + 1}</p>
+      <p className="font-wide text-3xl leading-none tabular-nums text-[#1A222C]/55 xl:text-[40px] dark:text-[#9AA9B8]/55">0{i + 1}</p>
       <p className={`mt-1 font-semibold leading-snug text-foreground ${mobile ? "" : "text-sm xl:text-base"}`}>{gate.title}</p>
       <p className={`mt-0.5 leading-snug text-muted-foreground ${mobile ? "text-sm" : "text-xs xl:text-sm"}`}>{gate.why}</p>
       <p className="mt-0.5 text-xs text-[var(--fuse-accent-text)]">{substeps}</p>
@@ -64,16 +64,16 @@ function Lane({ d, kind, gradient }: { d: string; kind: "forward" | "back"; grad
   const common = { d, fill: "none", strokeLinecap: "round" as const };
   return (
     <g data-loop-lane={kind} {...(kind === "back" ? { "data-loop-return": "" } : {})}>
-      <path {...common} data-lane-layer="side" stroke="#0A1931" strokeWidth={2 * LANE_HALF} transform={`translate(0 ${LANE_DROP})`} />
+      <path {...common} data-lane-layer="side" stroke="#101820" strokeWidth={2 * LANE_HALF} transform={`translate(0 ${LANE_DROP})`} />
       <path {...common} data-lane-layer="surface" stroke={`url(#${gradient})`} strokeWidth={2 * LANE_HALF} />
       <path
         {...common}
         data-lane-layer="edge"
-        stroke="#B3CFE5"
+        stroke="#9AA9B8"
         strokeWidth={2}
         strokeOpacity={0.7}
         transform={`translate(0 ${1 - LANE_HALF})`}
-        style={{ filter: "drop-shadow(0 0 4px rgb(179 207 229 / 0.7))" }}
+        style={{ filter: "drop-shadow(0 0 4px rgb(154 169 184 / 0.7))" }}
       />
     </g>
   );
@@ -83,9 +83,9 @@ function Lane({ d, kind, gradient }: { d: string; kind: "forward" | "back"; grad
 function MobileLane({ data, className, across }: { data: Record<string, string>; className: string; across?: boolean }) {
   return (
     <div {...data} aria-hidden="true" className={`absolute ${across ? "h-6" : "w-6"} ${className}`}>
-      <span data-lane-layer="side" className={`absolute inset-0 rounded-full bg-[#0A1931] ${across ? "translate-y-[6px]" : "translate-x-[4px] translate-y-[6px]"}`} />
-      <span data-lane-layer="surface" className="absolute inset-0 rounded-full bg-[linear-gradient(180deg,#4A7FA7,#1A3D63)]" />
-      <span data-lane-layer="edge" className={`absolute bg-[#B3CFE5]/70 ${across ? "inset-x-3 top-0 h-px" : "inset-y-3 left-0 w-px"}`} />
+      <span data-lane-layer="side" className={`absolute inset-0 rounded-full bg-[#101820] ${across ? "translate-y-[6px]" : "translate-x-[4px] translate-y-[6px]"}`} />
+      <span data-lane-layer="surface" className="absolute inset-0 rounded-full bg-[linear-gradient(180deg,#A50018,#1A222C)]" />
+      <span data-lane-layer="edge" className={`absolute bg-[#9AA9B8]/70 ${across ? "inset-x-3 top-0 h-px" : "inset-y-3 left-0 w-px"}`} />
     </div>
   );
 }
@@ -146,25 +146,25 @@ export function GateLoop({ gates, labels, matrix }: { gates: LoopGate[]; labels:
           <svg viewBox={`0 0 ${LOOP_VIEW.width} ${LOOP_VIEW.height}`} aria-hidden="true" className="absolute inset-0 size-full overflow-visible">
             <defs>
               <linearGradient id={`${pathId}-surface`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#4A7FA7" />
-                <stop offset="1" stopColor="#1A3D63" />
+                <stop offset="0" stopColor="#A50018" />
+                <stop offset="1" stopColor="#1A222C" />
               </linearGradient>
             </defs>
             <path id={pathId} d={`${layout.forward} ${layout.back}`} fill="none" stroke="none" />
             <Lane d={layout.back} kind="back" gradient={`${pathId}-surface`} />
             <Lane d={layout.forward} kind="forward" gradient={`${pathId}-surface`} />
-            <CentreLine d={layout.forward} colour="#B3CFE5" ambient={ambient} />
+            <CentreLine d={layout.forward} colour="#9AA9B8" ambient={ambient} />
             {layout.arrows.map((a) => (
               <polygon
                 key={`${a.x}-${a.y}`}
                 data-loop-arrow={a.dir}
                 points="-6,-6 7,0 -6,6"
                 transform={`translate(${a.x} ${a.y}) rotate(${a.angle})`}
-                fill="#B3CFE5"
+                fill="#9AA9B8"
               />
             ))}
             {showDot && (
-              <circle r="7" data-loop-dot="" fill="#F6FAFD">
+              <circle r="7" data-loop-dot="" fill="#F3F5F8">
                 <animateMotion ref={dotRef} dur="4.5s" repeatCount="1" fill="freeze" begin="indefinite">
                   <mpath href={`#${pathId}`} />
                 </animateMotion>
@@ -217,7 +217,7 @@ export function GateLoop({ gates, labels, matrix }: { gates: LoopGate[]; labels:
             <MobileLane data={{ "data-loop-lane-m": "back" }} className="inset-y-0 right-2" />
             <MobileLane data={{ "data-lane-joint": "top" }} className="left-8 right-2 top-0" across />
             <MobileLane data={{ "data-lane-joint": "bottom" }} className="bottom-0 left-8 right-2" across />
-            <ArrowUp aria-hidden="true" className="absolute right-2 top-1/2 size-6 -translate-y-1/2 text-[#F6FAFD]" />
+            <ArrowUp aria-hidden="true" className="absolute right-2 top-1/2 size-6 -translate-y-1/2 text-[#F3F5F8]" />
             <ol className="space-y-6">
               {gates.map((gate, i) => (
                 <li key={gate.code} className="flex gap-4">

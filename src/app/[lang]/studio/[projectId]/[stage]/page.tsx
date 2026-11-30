@@ -5,7 +5,7 @@ import { PageTransition } from "@/components/page-transition";
 import { StudioWorkspace } from "@/components/studio/studio-workspace";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
-import { STAGE_DEFINITIONS, completionGaps } from "@/lib/stages";
+import { STAGE_DEFINITIONS, completionGaps, stageIsComplete } from "@/lib/stages";
 import { effectiveDesignPlan } from "@/lib/design";
 import { extractJson, planResultSchema, type PlanResult } from "@/lib/ai/result";
 import { getScoreInfo } from "@/lib/project-stats";
@@ -36,16 +36,35 @@ export default async function StudioPage(props: StudioPageProps) {
   const stageDef = STAGE_DEFINITIONS.find((s) => s.code === stage);
   if (!stageDef) notFound();
 
-  const firstIncomplete = stages.find((ps) => ps.status !== "completed");
+  // Gate: a stage is reachable only when every predecessor is complete by the
+  // same rule the checklist uses — status completed AND no unmet sub-steps.
+  // A stage whose stored status says "completed" but whose checklist still has
+  // gaps must not unlock the next one.
+  const globalSpec = (project.globalSpec as Record<string, unknown> | null) ?? {};
+  const deliverableCount = await prisma.deliverable.count({ where: { projectId } });
+  const gapsByCode = new Map(
+    stages.map((ps) => [
+      ps.stage.code,
+      completionGaps(ps.stage.code, globalSpec, {
+        recommendationCount: ps.recommendations.length,
+        deliverableCount,
+      }),
+    ]),
+  );
+  const stageComplete = (ps: (typeof stages)[number]) =>
+    stageIsComplete(ps.status, gapsByCode.get(ps.stage.code) ?? []);
+
   const requested = stages.find((ps) => ps.stage.code === stage);
   if (!requested) notFound();
 
-  // Gate: a stage is reachable only when all of its predecessors are completed.
-  const predecessorsCompleted = stages
-    .filter((ps) => ps.stage.orderIndex < stageDef.orderIndex)
-    .every((ps) => ps.status === "completed");
-  if (!predecessorsCompleted && firstIncomplete) {
-    redirect(`/${lang}/studio/${projectId}/${firstIncomplete.stage.code}`);
+  // Entering a stage that is not finished yet requires every predecessor to be
+  // complete by rule. A stage already stored as completed stays viewable, so
+  // finished work (and its deliverables) is never locked away.
+  const blocking = stages.find(
+    (ps) => ps.stage.orderIndex < stageDef.orderIndex && !stageComplete(ps),
+  );
+  if (blocking && requested.status !== "completed") {
+    redirect(`/${lang}/studio/${projectId}/${blocking.stage.code}`);
   }
 
   const current = requested;
@@ -71,7 +90,6 @@ export default async function StudioPage(props: StudioPageProps) {
     }
   }
 
-  const globalSpec = (project.globalSpec as Record<string, unknown> | null) ?? {};
   const codeArtifacts = (globalSpec.codeArtifacts as Record<string, string> | null) ?? null;
   const design = (globalSpec.design as Record<string, unknown> | null) ?? null;
   const analysis = (globalSpec.analysis as Record<string, unknown> | null) ?? null;
@@ -94,13 +112,7 @@ export default async function StudioPage(props: StudioPageProps) {
 
   const scoreInfo = getScoreInfo(project.globalSpec);
 
-
-  const deliverableCount = await prisma.deliverable.count({ where: { projectId } });
-
-  const stageGaps = completionGaps(stageDef.code, globalSpec, {
-    recommendationCount: current.recommendations.length,
-    deliverableCount,
-  });
+  const stageGaps = gapsByCode.get(stageDef.code) ?? [];
 
   // The sandboxed mockup frame inherits this page's CSP, so the inline bridge
   // only runs when it carries the same per-request nonce.
@@ -158,6 +170,7 @@ export default async function StudioPage(props: StudioPageProps) {
           name: ps.stage.name,
           orderIndex: ps.stage.orderIndex,
           status: ps.status,
+          complete: stageComplete(ps),
           id: ps.stageId,
         }))}
         messages={

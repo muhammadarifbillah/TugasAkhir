@@ -155,9 +155,9 @@ describe("category viewer", () => {
             if (i === t) {
               const tabId = /\sid="([^"]+)"/.exec(open)![1];
               expect(panelTag).toContain(`aria-labelledby="${tabId}"`);
-              for (const k of ["aria-selected:bg-[#1A3D63]", "aria-selected:text-[#F6FAFD]"]) expect(open, k).toContain(k);
+              for (const k of ["aria-selected:bg-[#1A222C]", "aria-selected:text-[#F3F5F8]"]) expect(open, k).toContain(k);
             }
-            for (const k of ["border-[#B3CFE5]", "text-[#0A1931]"]) expect(open, k).toContain(k);
+            for (const k of ["border-[#9AA9B8]", "text-[#101820]"]) expect(open, k).toContain(k);
           });
         }
   });
@@ -346,12 +346,12 @@ describe("category viewer", () => {
       return m![1];
     };
     const content = classOf("DialogPrimitive.Content");
-    expect(content).toContain("bg-[#F6FAFD]");
-    expect(content).toContain("text-[#0A1931]");
+    expect(content).toContain("bg-[#F3F5F8]");
+    expect(content).toContain("text-[#101820]");
     for (const s of ["bg-[var(", "bg-transparent", "opacity-"]) expect(content).not.toContain(s);
     const bgTokens = content.split(/\s+/).filter((t) => /(^|:)bg-/.test(t));
     for (const t of bgTokens) expect(t, t).not.toMatch(/\/(0?\.\d+|\d{1,2})\b/);
-    expect(classOf("DialogPrimitive.Overlay")).toContain("bg-[#0A1931]/85");
+    expect(classOf("DialogPrimitive.Overlay")).toContain("bg-[#101820]/85");
   });
 
   it("no component paints a gradient token as a background colour", () => {
@@ -408,7 +408,7 @@ describe("category viewer", () => {
       const html = render(lang, SITE_CATEGORIES[0]);
       const circle = tagOf(html, "data-viewer-circle");
       expect(circle).toContain("rounded-full");
-      expect(circle).toContain("bg-[#B3CFE5]");
+      expect(circle).toContain("bg-[#9AA9B8]");
       const hint = tagOf(html, "data-viewer-preview-hint");
       expect(hint).toContain("uppercase");
       expect(section(html, "data-viewer-preview-hint")).toContain(escape(copyOf(lang).previewHint));
@@ -480,7 +480,7 @@ describe("category viewer", () => {
       const thumbs = html.match(/<button[^>]*data-viewer-thumb[^>]*>/g) ?? [];
       expect(thumbs).toHaveLength(tplOf(SITE_CATEGORIES[0]).pages.length);
       for (const t of thumbs)
-        for (const k of ["aria-[current=true]:bg-[#B3CFE5]", "aria-[current=true]:border-l-[3px]", "aria-[current=true]:border-l-[#4A7FA7]"])
+        for (const k of ["aria-[current=true]:bg-[#9AA9B8]", "aria-[current=true]:border-l-[3px]", "aria-[current=true]:border-l-[#A50018]"])
           expect(t, k).toContain(k);
       expect(html.match(/aria-current="true"/g)?.length).toBe(1);
     }
@@ -510,7 +510,7 @@ describe("category viewer", () => {
 
   it("FuseLockup markOnly renders the two mark paths without the USE word", () => {
     const mark = renderToStaticMarkup(createElement(FuseLockup, { label: "FUSE", markOnly: true } as Parameters<typeof FuseLockup>[0]));
-    expect(mark.match(/class="fuse-mark"/g)?.length).toBe(2);
+    expect(mark.match(/class="fuse-blade"/g)?.length).toBe(2);
     expect(mark).not.toContain("fuse-word");
     const full = renderToStaticMarkup(createElement(FuseLockup, { label: "FUSE" }));
     expect(full.match(/fuse-word/g)?.length).toBe(1);
@@ -595,7 +595,7 @@ describe("category viewer", () => {
       const at = html.indexOf(`>${text}<`);
       expect(at, text).toBeGreaterThan(html.indexOf("data-viewer-circle"));
       const tag = html.slice(html.lastIndexOf("<", at), at + 1);
-      for (const k of ["bg-[#F6FAFD]", "relative", "z-10"]) expect(tag, k).toContain(k);
+      for (const k of ["bg-[#F3F5F8]", "relative", "z-10"]) expect(tag, k).toContain(k);
     }
   });
 });

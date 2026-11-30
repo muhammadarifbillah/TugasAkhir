@@ -5,6 +5,7 @@ import localFont from "next/font/local";
 import { Header } from "@/components/header";
 import { MotionProvider } from "@/components/motion-provider";
 import { SiteFooter } from "@/components/site-footer";
+import { SmoothScroll } from "@/components/smooth-scroll";
 import { OfflineBanner } from "@/components/offline-banner";
 import { PwaRegister } from "@/components/pwa-register";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -50,7 +51,7 @@ const META: Record<string, { title: string; description: string }> = {
   id: {
     title: "FUSE — Kode AI lolos hanya bila ada saksinya",
     description:
-      "Studio website berbasis AI dengan lima gerbang yang dijaga server. Setiap gerbang dipetakan ke ISO/IEC 27001:2022, dengan NIST SP 800-218 sebagai pelengkap.",
+      "Studio website berbasis AI dengan lima tahap yang dijaga server. Setiap tahap dipetakan ke ISO/IEC 27001:2022, dengan NIST SP 800-218 sebagai pelengkap.",
   },
 };
 
@@ -100,6 +101,7 @@ export default async function RootLayout({ children, params }: LangLayoutProps) 
         <PwaRegister />
         <ThemeProvider nonce={nonce}>
           <MotionProvider>
+            <SmoothScroll />
             <div className="flex h-svh flex-col overflow-hidden">
               <OfflineBanner label={dict.app.offline} />
               <Header lang={lang} />

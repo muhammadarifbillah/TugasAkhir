@@ -1,10 +1,11 @@
 import "./dashboard.css";
 import { Activity, CheckCircle2, GitPullRequest, ShieldCheck } from "lucide-react";
+import { Corak } from "@/components/landing/corak";
 import type { Dictionary } from "@/lib/i18n";
 import { dashboardStats } from "@/lib/dashboard-view";
 
-// Decorative icon chips use the palette; the stat label carries the meaning.
-const ICON_CHIP = "bg-primary/15 text-primary";
+// Decorative icon chips: a crimson wash, snow glyph (crimson-on-ink would fail AA). The label carries the meaning.
+const ICON_CHIP = "bg-primary/20 text-foreground";
 
 export function DashboardStats({
   cards,
@@ -33,11 +34,13 @@ export function DashboardStats({
       </h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {items.map(({ key, Icon, label, value, hint }) => (
-          <div key={key} data-stat={key} className="dashboard-stat flex flex-col gap-3 p-4">
-            <span aria-hidden="true" className={`flex size-11 rounded-full items-center justify-center ${ICON_CHIP}`}>
+          <div key={key} data-stat={key} className="dashboard-stat relative flex flex-col gap-3 overflow-hidden p-4">
+            <Corak variant="lipat" base={false} className="pointer-events-none absolute inset-0 -scale-y-100" />
+            {/* Top-right chip on every card, value and label pinned bottom-left. */}
+            <span aria-hidden="true" className={`relative ml-auto flex size-11 rounded-full items-center justify-center ${ICON_CHIP}`}>
               <Icon className="size-5" />
             </span>
-            <div>
+            <div className="relative mt-auto">
               <p className="text-3xl font-semibold tabular-nums">{value}</p>
               <p className="text-sm text-muted-foreground">{label}</p>
               {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
