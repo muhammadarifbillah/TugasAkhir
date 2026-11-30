@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { DATA_CLASS_KEYS, REQUIREMENT_IDS, STACK } from "../facts";
-import { C, TEMPER } from "../palette";
+import { C, PRINT_INK, TEMPER } from "../palette";
 import { MONO, SANS } from "../panels/kit";
 import {
   type BuildExhibit,
@@ -36,7 +36,7 @@ export const analisisLeft: BuildExhibit = (T, title) => {
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = "#101820";
     ctx.fillRect(0, 0, w, h * 0.15);
-    ctx.fillStyle = "#f3f5f8";
+    ctx.fillStyle = PRINT_INK;
     ctx.font = `800 ${h * 0.055}px ${MONO}`;
     ctx.textAlign = "left";
     ctx.fillText("REQ-SEC", w * 0.08, h * 0.105);

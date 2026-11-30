@@ -311,7 +311,14 @@ export const LIGHT = {
   trofferGlow: 0.13,
   wallWash: 0.5,
   guideLine: 0.22,
+  exposure: 1.2,
+  exposureClose: 1.05,
 } as const;
+
+/** Tone-mapping exposure: a close-up pulls the room down so the exhibit does not glare at arm's length. */
+export function exposureFor(close: boolean): number {
+  return close ? LIGHT.exposureClose : LIGHT.exposure;
+}
 
 /** Video timecode: `0:07`. */
 export function formatTime(seconds: number) {

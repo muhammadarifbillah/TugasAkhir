@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import type { SceneText } from "../copy";
 import { formatTime } from "../facts";
+import { PRINT_INK } from "../palette";
 import { MONO, SANS, fillRR } from "../panels/kit";
 import { canvasTexture } from "../room";
 
@@ -115,7 +116,7 @@ function paintLabel(ctx: CanvasRenderingContext2D, text: string, w: number, h: n
   }
   const size = (o.size ?? 0.5) * ch;
   ctx.font = `${o.weight ?? 600} ${size}px ${o.mono ? MONO : SANS}`;
-  ctx.fillStyle = o.color ?? "#f3f5f8";
+  ctx.fillStyle = o.color ?? PRINT_INK;
   ctx.textBaseline = "middle";
   ctx.textAlign = o.align ?? "center";
   const pad = (o.pad ?? 0.08) * cw;

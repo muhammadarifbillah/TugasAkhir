@@ -3,6 +3,7 @@
  * module paints inside these bounds; every frame must be a pure function of `t`.
  */
 import type { Beat, Lang, SceneText } from "../copy";
+import { PRINT_INK } from "../palette";
 import { MONO, SANS } from "../panels/kit";
 
 export type Ctx = CanvasRenderingContext2D;
@@ -20,7 +21,7 @@ export const C = {
   surface: "#1A222C",
   slate: "#65798C",
   mist: "#9AA9B8",
-  paper: "#F3F5F8",
+  paper: PRINT_INK,
   crimson: "#A50018",
 } as const;
 

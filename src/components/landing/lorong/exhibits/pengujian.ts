@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { SAMPLE_FINDINGS, SCAN_TOOLS, SCAN_WEIGHTS, SCORE_AFTER, SCORE_BEFORE, SKIPPED_TOOL, type Severity } from "../facts";
-import { C, TEMPER } from "../palette";
+import { C, PRINT_INK, TEMPER } from "../palette";
 import { MONO, SANS } from "../panels/kit";
 import {
   type BuildExhibit,
@@ -170,7 +170,7 @@ export const pengujianRight: BuildExhibit = (T, title) => {
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = "#101820";
     ctx.fillRect(0, 0, w, h * 0.15);
-    ctx.fillStyle = "#f3f5f8";
+    ctx.fillStyle = PRINT_INK;
     ctx.font = `800 ${h * 0.055}px ${MONO}`;
     ctx.textAlign = "left";
     ctx.fillText("AUDIT", w * 0.08, h * 0.105);
@@ -265,7 +265,7 @@ export const pengujianRight: BuildExhibit = (T, title) => {
       const tone = shown >= 90 ? "#5fbf8f" : shown >= 80 ? C.medium : C.high;
       for (let i = 0; i < SEGMENTS; i += 1) leds.setColorAt(i, color.set(i < on ? tone : "#1d2c3c"));
       if (leds.instanceColor) leds.instanceColor.needsUpdate = true;
-      number.set(String(shown), shown === SCORE_BEFORE ? C.high : shown >= 90 ? "#f3f5f8" : undefined);
+      number.set(String(shown), shown === SCORE_BEFORE ? C.high : shown >= 90 ? PRINT_INK : undefined);
       fade(fixedTag, ramp(t, 7.6, 8));
       fade(start, 1 - ramp(t, 4, 4.5));
     },

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The room: polished concrete floor, acoustic wall panels, ceiling troffers,
  * and one overhead cloth banner per stage (no gates: the visitor walks freely).
  * Lit by one hemisphere light and one ceiling light per station; reflections on
@@ -6,7 +6,7 @@
  */
 import * as THREE from "three";
 import { LIGHT } from "./facts";
-import { TEMPER, TEMPER_C } from "./palette";
+import { PRINT_INK, TEMPER, TEMPER_C } from "./palette";
 
 export const STATION_Z = [0, -20, -40, -60, -80] as const;
 export const GATE_OFFSET = 9;
@@ -249,7 +249,7 @@ export function buildLecterns(scene: THREE.Scene, labels: readonly string[]) {
           ctx.fillStyle = `#${TEMPER[4].toString(16).padStart(6, "0")}`;
           ctx.font = "700 64px ui-monospace, monospace";
           ctx.fillText(String(i + 1).padStart(2, "0"), 26, 90);
-          ctx.fillStyle = "#f3f5f8";
+          ctx.fillStyle = PRINT_INK;
           ctx.font = "600 38px ui-sans-serif, system-ui, sans-serif";
           ctx.fillText(labels[i] ?? "", 26, 158, 388);
         }),
@@ -289,7 +289,7 @@ export function buildBackdrop(scene: THREE.Scene, side: -1 | 1, z: number, tint:
         ctx.fillStyle = "rgba(154,169,184,0.75)";
         ctx.font = "600 34px ui-monospace, monospace";
         ctx.fillText(`${String(index + 1).padStart(2, "0")} / 05`, 36, 82);
-        ctx.fillStyle = "#f3f5f8";
+        ctx.fillStyle = PRINT_INK;
         ctx.font = "700 76px ui-sans-serif, system-ui, sans-serif";
         ctx.fillText(title, 36, 170, 1020);
       }),
@@ -339,7 +339,7 @@ export function buildBanner(scene: THREE.Scene, index: number, front: BannerText
       ctx.fillStyle = "rgba(154,169,184,0.8)";
       ctx.font = "600 30px ui-monospace, monospace";
       ctx.fillText(kicker, 56, 96);
-      ctx.fillStyle = "#f3f5f8";
+      ctx.fillStyle = PRINT_INK;
       ctx.font = "700 84px ui-sans-serif, system-ui, sans-serif";
       ctx.fillText(returning ? `â—€ ${title}` : title, 56, 220, 928);
     });
@@ -400,7 +400,7 @@ export function buildPreview(scene: THREE.Scene, index: number, next: PreviewTex
     ctx.fillStyle = "rgba(154,169,184,0.85)";
     ctx.font = "600 30px ui-monospace, monospace";
     ctx.fillText(`${next.label} · ${next.kicker}`.toUpperCase(), 44, 76, 780);
-    ctx.fillStyle = "#f3f5f8";
+    ctx.fillStyle = PRINT_INK;
     ctx.font = "700 76px ui-sans-serif, system-ui, sans-serif";
     ctx.fillText(next.title, 44, 200, 780);
     ctx.fillStyle = "rgba(154,169,184,0.75)";
@@ -523,7 +523,7 @@ export function buildDressing(
           ctx.fillRect(0, 0, 640, 460);
           ctx.fillStyle = hex;
           ctx.fillRect(0, 0, 12, 460);
-          ctx.fillStyle = "#f3f5f8";
+          ctx.fillStyle = PRINT_INK;
           ctx.font = "700 148px ui-sans-serif, system-ui, sans-serif";
           ctx.fillText(String(i + 1).padStart(2, "0"), 44, 268);
           ctx.fillStyle = hex;
@@ -531,13 +531,13 @@ export function buildDressing(
           ctx.fillStyle = "#9aa9b8";
           ctx.font = "600 20px ui-monospace, monospace";
           ctx.fillText("NIST SP 800-218", 240, 124);
-          ctx.fillStyle = "#f3f5f8";
+          ctx.fillStyle = PRINT_INK;
           ctx.font = "700 36px ui-monospace, monospace";
           ctx.fillText(stage.nist, 240, 168);
           ctx.fillStyle = "#9aa9b8";
           ctx.font = "600 20px ui-monospace, monospace";
           ctx.fillText("ISO 27001", 240, 262);
-          ctx.fillStyle = "#f3f5f8";
+          ctx.fillStyle = PRINT_INK;
           ctx.font = "700 30px ui-monospace, monospace";
           ctx.fillText(stage.iso, 240, 304, 360);
           ctx.fillStyle = hex;

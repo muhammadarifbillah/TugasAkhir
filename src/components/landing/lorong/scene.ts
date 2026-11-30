@@ -13,7 +13,7 @@ import { createBook } from "./book";
 import type { Look } from "./controls";
 import { COPY, type Lang } from "./copy";
 import { EXHIBITS, type Exhibit } from "./exhibits";
-import { BOOKS, chase, LIGHT, lateral, PLAY_RADIUS, playingStage, stationAt, VIDEO_SIDE, warmStage } from "./facts";
+import { BOOKS, chase, exposureFor, LIGHT, lateral, PLAY_RADIUS, playingStage, stationAt, VIDEO_SIDE, warmStage } from "./facts";
 import { C, TEMPER } from "./palette";
 import {
   EXHIBIT_X,
@@ -113,7 +113,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.2;
+  renderer.toneMappingExposure = LIGHT.exposure;
 
   const scene = new THREE.Scene();
   // Page ink, not a darker void: the room's far end and the sections below the
@@ -206,7 +206,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     );
     const face = new THREE.Mesh(
       new THREE.PlaneGeometry(4.5, 2.53),
-      new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ map: texture, color: 0xcfcfcf, toneMapped: true }),
     );
     face.position.z = 0.01;
     object.add(frame, face);
@@ -299,6 +299,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   // ── State ────────────────────────────────────────────────────────────────
   let progress = 0;
   let shown = 0;
+  let exposure: number = LIGHT.exposure;
   let strafeX = 0;
   let look: Look = 0;
   /** Where the head is turned, in radians about the visitor. Free: a full turn is allowed. */
@@ -472,6 +473,9 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     shown = still ? progress : shown + chase(progress - shown, dt);
 
     const camZ = camZAt(shown);
+    // Close-up: pull the exposure down, without a jump.
+    exposure += (exposureFor(inspecting !== null) - exposure) * ease(0.12);
+    renderer.toneMappingExposure = exposure;
     // Corridor rush: how fast the visitor is travelling, in metres per second.
     const speed = Math.abs(camZ - lastCamZ) / Math.max(dt, 1 / 240);
     lastCamZ = camZ;

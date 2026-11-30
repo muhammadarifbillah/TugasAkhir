@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { CODE_FILES, SAMPLE_PROJECT, SCORE_AFTER } from "../facts";
-import { C, TEMPER } from "../palette";
+import { C, PRINT_INK, TEMPER } from "../palette";
 import { MONO, SANS, fillRR } from "../panels/kit";
 import {
   type BuildExhibit,
@@ -55,7 +55,7 @@ export const pengembanganLeft: BuildExhibit = (T, title) => {
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = "#101820";
     ctx.fillRect(0, 0, w, h * 0.15);
-    ctx.fillStyle = "#f3f5f8";
+    ctx.fillStyle = PRINT_INK;
     ctx.font = `800 ${h * 0.05}px ${MONO}`;
     ctx.textAlign = "left";
     ctx.fillText(".securesdlc/run.json", w * 0.08, h * 0.105, w * 0.84);
@@ -131,7 +131,7 @@ export const pengembanganLeft: BuildExhibit = (T, title) => {
       ctx.fillText("/login · toko-kopi-senja", w * 0.04, h * 0.065);
       ctx.fillStyle = "#101820";
       ctx.fillRect(0, h * 0.1, w * 0.38, h * 0.9);
-      ctx.fillStyle = "#f3f5f8";
+      ctx.fillStyle = PRINT_INK;
       ctx.font = `800 ${h * 0.06}px ${SANS}`;
       ctx.fillText(SAMPLE_PROJECT.name, w * 0.05, h * 0.28, w * 0.3);
       ctx.fillStyle = "rgba(243,245,248,0.5)";
@@ -150,7 +150,7 @@ export const pengembanganLeft: BuildExhibit = (T, title) => {
         ctx.fillText(i === 0 ? "admin@kopisenja.id" : "••••••••", fx + w * 0.02, y + h * 0.075, w * 0.42);
       });
       fillRR(ctx, fx, h * 0.68, w * 0.46, h * 0.11, 8, "#2f6f5e");
-      ctx.fillStyle = "#f3f5f8";
+      ctx.fillStyle = PRINT_INK;
       ctx.textAlign = "center";
       ctx.font = `700 ${h * 0.05}px ${SANS}`;
       ctx.fillText("POST /api/login → 200", fx + w * 0.23, h * 0.75);
