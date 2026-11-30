@@ -37,9 +37,13 @@ dan tombol Kiri/Kanan di layar tetap menoleh).
 | `yaw` (pandangan) | W | S | A | D |
 |---|---|---|---|---|
 | 0° (menghadap koridor) | maju | mundur | geser kiri | geser kanan |
-| +90° (dinding kanan) | geser kanan | geser kiri | mundur | maju |
-| −90° (dinding kiri) | geser kiri | geser kanan | maju | mundur |
+| +90° (dinding kanan) | geser kanan | geser kiri | maju | mundur |
+| −90° (dinding kiri) | geser kiri | geser kanan | mundur | maju |
 | 180° (menoleh ke belakang) | mundur | maju | geser kanan | geser kiri |
+
+Zona mati ujung lorong: penyerahan scroll ke halaman hanya terjadi bila dorongan benar-benar menyusuri
+koridor (`|along| > 0,5`). Menghadap dinding samping memberi `along ≈ 0`, jadi W tetap menggeser dan
+tidak boleh membatalkan tombol yang ditahan.
 
 Menekan W **tidak** mengubah `yaw`. Hanya Q/E, seret, tombol Kiri/Kanan, dan rel tahap yang mengubahnya.
 

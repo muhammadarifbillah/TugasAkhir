@@ -273,7 +273,7 @@ it("projects every held key onto the way the visitor faces", () => {
       walkerRef.current = next;
       if (next.p !== before.p) setScrollRef.current(next.p);
       // Reached an end of the room: let go, so a held key never pushes against the wall.
-      if ((next.p >= 1 && along > 0) || (next.p <= 0 && along < 0)) heldRef.current = 0;
+      if (atRoomEnd(along, next.p >= 1, next.p <= 0)) heldRef.current = 0;
       const side = strafe(strafeRef.current, across, dt);
       if (side.x !== strafeRef.current.x) sceneRef.current?.setStrafe(side.x);
       strafeRef.current = side;
@@ -286,7 +286,7 @@ it("projects every held key onto the way the visitor faces", () => {
       // At either end of the room, let the page scroll on natively.
       if (action.type === "step") {
         const along = relative(action.dir, 0, sceneRef.current?.heading() ?? 0).along;
-        if ((along > 0 && atEnd) || (along < 0 && station < 0)) return;
+        if (atRoomEnd(along, atEnd, station < 0)) return;
       }
 ```
 
@@ -329,6 +329,57 @@ it("names the moving and turning keys in both languages", () => {
 - [ ] **Step 4: run** — lorong tests pass; `npm run verify` exit 0.
 - [ ] **Step 5: commit** — `test(lorong): the hints name WASD and Q/E`, then
   `feat(lorong): tell the visitor that WASD walks and Q/E turns`.
+
+---
+
+### Task 6: a sideways push at the end of the room still moves
+
+**Files:** `facts.ts`, `lorong-suite.tsx`, `lorong.test.ts`
+
+`cos(±π/2)` is `6.1e-17`, not `0`, so the end guard reads "facing a side wall at the last station" as
+"walking into the end": W and ↓ are swallowed (↓ even scrolls the page out of the corridor) and the
+frame loop clears the held key on its first frame. The guard needs a dead zone.
+
+- [ ] **Step 1: failing test**
+
+```ts
+it("keeps a sideways push alive at the end of the room", () => {
+  // Facing a side wall there is no corridor component: the guard must stand down.
+  expect(atRoomEnd(relative(1, 0, Math.PI / 2).along, true, false)).toBe(false);
+  expect(atRoomEnd(relative(1, 0, -Math.PI / 2).along, false, true)).toBe(false);
+  // A push that really is aimed at an end still hands the page its scroll.
+  expect(atRoomEnd(relative(1, 0, 0).along, true, false)).toBe(true);
+  expect(atRoomEnd(relative(1, 0, Math.PI).along, false, true)).toBe(true);
+  // And a push away from an end never does.
+  expect(atRoomEnd(relative(1, 0, Math.PI).along, true, false)).toBe(false);
+  expect(atRoomEnd(relative(1, 0, 0).along, false, true)).toBe(false);
+});
+```
+
+- [ ] **Step 2: run and see it fail.**
+
+- [ ] **Step 3: implement** — add to `facts.ts`:
+
+```ts
+/**
+ * True when a push is aimed at an end the visitor has already reached, so the page keeps the scroll.
+ * The 0.5 dead zone matters: cos(±pi/2) is 6e-17, not 0, and someone facing a side wall at the last
+ * station must still be able to slide.
+ */
+export function atRoomEnd(along: number, atEnd: boolean, atHero: boolean): boolean {
+  return (along > 0.5 && atEnd) || (along < -0.5 && atHero);
+}
+```
+
+then use it in the two places shown in Task 4, and stop disabling Maju when forward is not the corridor:
+
+```tsx
+disabled={atEnd && look === 0 && !back}
+```
+
+- [ ] **Step 4: run** — lorong tests pass; `npm run verify` exit 0.
+- [ ] **Step 5: commit** — `test(lorong): a sideways push at the end of the room`, then
+  `feat(lorong): keep the ends of the room from swallowing a sideways walk`.
 
 ---
 
