@@ -52,6 +52,11 @@ export interface SceneText {
   ready: string;
   locked: string;
   deliverables: string[];
+  structure: {
+    layers: [string, string, string];
+    parts: [string[], string[], string[]];
+    caption: string;
+  };
 }
 
 interface Copy {
@@ -287,6 +292,11 @@ const ID: Copy = {
     ready: "✓ siap diunduh",
     locked: "terkunci",
     deliverables: ["Manual Book", "Laporan ISO 27001", "Matriks keterlacakan", "Kode sumber", "Repo GitHub", "Lencana publik"],
+    structure: {
+      layers: ["01 · PERAMBAN", "02 · SERVER", "03 · BASIS DATA"],
+      parts: [["sesi", "form"], ["halaman", "rute"], ["tabel", "indeks"]],
+      caption: "Komponen terpisah, dipasang jadi satu struktur.",
+    },
   },
 };
 
@@ -438,6 +448,11 @@ const EN: Copy = {
     ready: "✓ ready",
     locked: "locked",
     deliverables: ["Manual Book", "ISO 27001 report", "Traceability matrix", "Source code", "GitHub repo", "Public badge"],
+    structure: {
+      layers: ["01 · BROWSER", "02 · SERVER", "03 · DATABASE"],
+      parts: [["session", "form"], ["page", "route"], ["tables", "index"]],
+      caption: "Separate parts, assembled into one structure.",
+    },
   },
 };
 

@@ -33,6 +33,8 @@ import {
   type FilmStage,
   type Ink,
 } from "./kit";
+import { createStruktur, type StrukturFilm } from "./struktur";
+import { strukturAt } from "./struktur-plan";
 
 export const LOOP = 12;
 export const FILM = { w: W, h: H } as const;
@@ -276,6 +278,13 @@ function settle(ctx: Ctx, t: number) {
 
 // --------------------------------------------------------------------- entry
 
+/** Stage 02's three.js scene, one per language; null when WebGL is unavailable (boardDesign then). */
+const strukturFilms = new Map<Lang, StrukturFilm | null>();
+const strukturFilm = (lang: Lang) => {
+  if (!strukturFilms.has(lang)) strukturFilms.set(lang, createStruktur(W, H, lang));
+  return strukturFilms.get(lang) ?? null;
+};
+
 export function drawFilm(
   ctx: Ctx,
   stage: FilmStage,
@@ -294,10 +303,24 @@ export function drawFilm(
   ctx.fillStyle = C.base;
   ctx.fillRect(0, 0, W, H);
 
+  const threeD = stage === 2 ? strukturFilm(lang) : null;
+  if (threeD) {
+    threeD.renderAt(time);
+    ctx.drawImage(threeD.canvas, 0, 0, W, H);
+    const { fade } = strukturAt(time);
+    if (fade < 1) {
+      ctx.save();
+      ctx.globalAlpha = 1 - fade;
+      ctx.fillStyle = C.base;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
   backdrop(ctx);
   const frame = mkFrame(ctx, stage, time, lang);
   paintHeader(frame);
-  paintBoard(frame);
+  if (threeD === null) paintBoard(frame);
   paintFooter(frame);
   settle(ctx, time);
 
