@@ -29,6 +29,7 @@ import {
   WALK_SPEED,
   type Walker,
   atRoomEnd,
+  chase,
   formatTime,
   hasPlayer,
   lateral,
@@ -602,5 +603,15 @@ describe("Lorong Bukti: only one film plays", () => {
     expect(playingStage(28, Z, 9)).toBe(1);
     expect(playingStage(0, Z, 9)).toBe(2);
     expect(playingStage(-41, Z, 9)).toBe(4);
+  });
+});
+
+describe("Lorong Bukti: a stall never throws the camera", () => {
+  it("closes the gap at a frame-rate-independent pace, capped at one 30 Hz frame", () => {
+    expect(chase(1, 1 / 60)).toBeCloseTo(0.07, 5);
+    expect(chase(1, 1 / 30)).toBeCloseTo(0.1351, 4);
+    expect(chase(1, 5)).toBe(chase(1, 1 / 30));
+    expect(chase(-0.5, 1)).toBeLessThan(0);
+    expect(chase(-0.5, 1)).toBeCloseTo(-chase(0.5, 1 / 30), 10);
   });
 });
