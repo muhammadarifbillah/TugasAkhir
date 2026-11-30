@@ -107,6 +107,10 @@ describe("Lorong Bukti: six books", () => {
     expect(BOOKS[0].chapters).toBe(MANUAL_CHAPTERS);
   });
 
+  it("gives every book its own leather, so six covers are tellable apart", () => {
+    expect(new Set(BOOKS.map((b) => b.tint)).size).toBe(BOOKS.length);
+  });
+
   it("keeps the ISO book's gap chapter honest when every control is implemented", () => {
     const implemented = BOOKS[1].chapters[2].lines.every((l) => l.includes("Implemented"));
     const gaps = BOOKS[1].chapters[3].lines.join(" ");
@@ -330,7 +334,7 @@ describe("Lorong Bukti: focused lighting", () => {
 
 describe("Lorong Bukti: stage boundaries", () => {
   it("previews the next stage on both walls at every boundary", async () => {
-    const { PREVIEW, HALF_W } = await import("./room");
+    const { PREVIEW } = await import("./room");
     expect(PREVIEW.y - PREVIEW.h / 2).toBeGreaterThan(1.4);
     expect(PREVIEW.y + PREVIEW.h / 2).toBeLessThan(3.3);
     const room = source("src/components/landing/lorong/room.ts");

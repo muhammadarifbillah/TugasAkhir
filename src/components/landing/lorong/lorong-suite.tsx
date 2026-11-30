@@ -5,7 +5,7 @@ import Link from "next/link";
 import type Lenis from "lenis";
 import type { InspectInfo, Lorong, PlayerState } from "./scene";
 import { COPY, langOf } from "./copy";
-import { ARTIFACTS, DETAILS, artifactOf } from "./content";
+import { DETAILS, artifactOf } from "./content";
 import { type Look, keyAction } from "./controls";
 import {
   BOOKS,
@@ -20,9 +20,6 @@ import {
   walk,
 } from "./facts";
 
-/** Books 0-2 stand on the left wall, 3-5 on the right (room.ts LECTERNS). */
-const bookSide = (i: number): Look => (i < 3 ? -1 : 1);
-
 const BTN =
   "inline-flex h-10 items-center gap-2 rounded-full border border-[#9aa9b8]/25 bg-[#101820]/70 px-4 text-[13px] font-medium text-[#f3f5f8] backdrop-blur transition-colors hover:border-[#9aa9b8]/70 disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]";
 /** Forward is the room's main action, so it reads as one. */
@@ -34,7 +31,7 @@ const CLICK_SLOP = 6;
 /** A Maju/Mundur press shorter than this is a tap: a small step instead of a walk. */
 const TAP_MS = 200;
 
-type Zone = "enter" | "back" | "left" | "right" | "front" | "page" | null;
+type Zone = "enter" | "back" | "left" | "right" | "front" | "open" | "page" | null;
 
 export function LorongSuite({ lang }: { lang: string }) {
   const copy = COPY[langOf(lang)];
@@ -185,10 +182,10 @@ export function LorongSuite({ lang }: { lang: string }) {
       }
       sceneRef.current = created;
       created.onBookChange(setSpread);
-      created.onRead((index) => {
+      created.onRead((index, side) => {
         setReading(index);
         // Stepping up to a lectern turns the head to its wall; keep the HUD in step.
-        if (index !== null) setLookState(bookSide(index));
+        if (side) setLookState(side);
       });
       created.onFacing(setBack);
       created.onInspect((info) => {
@@ -404,6 +401,7 @@ export function LorongSuite({ lang }: { lang: string }) {
     left: `◀ ${ui.left}`,
     right: `${ui.right} ▶`,
     front: `${ui.front} ▲`,
+    open: ui.openBook,
     page: ui.bookHint.split(" · ")[0],
   };
 
@@ -437,7 +435,7 @@ export function LorongSuite({ lang }: { lang: string }) {
       })()
     : null;
 
-  const readingInfo = reading !== null ? ARTIFACTS[langKey][reading] : null;
+  const readingInfo = reading !== null ? artifactOf(langKey, BOOKS[reading].id) : null;
 
   function bookLabel(s: number) {
     const chapters = BOOKS[reading ?? 0].chapters;
@@ -526,7 +524,7 @@ export function LorongSuite({ lang }: { lang: string }) {
             sceneRef.current?.press(nx, ny);
           }}
           onPointerMove={(event) => {
-            const { fx, width, height } = ndcOf(event);
+            const { fx, nx, ny, width, height } = ndcOf(event);
             const cursor = cursorRef.current;
             if (cursor) cursor.style.transform = `translate(${event.nativeEvent.offsetX + 18}px, ${event.nativeEvent.offsetY + 18}px)`;
             const press = pressRef.current;
@@ -538,7 +536,10 @@ export function LorongSuite({ lang }: { lang: string }) {
               return;
             }
             const next = zoneAt(fx);
-            if (next !== zone) setZone(next);
+            // Facing a wall, the cursor over a lectern opens a book, not the way back.
+            const overBook = next === "front" && sceneRef.current?.hover(nx, ny);
+            const label = overBook ? "open" : next;
+            if (label !== zone) setZone(label);
           }}
           onPointerLeave={() => {
             if (!pressRef.current) setZone(null);

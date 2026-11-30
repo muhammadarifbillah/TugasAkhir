@@ -107,7 +107,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "iso",
     file: DELIVERABLE_FILES[1].file,
     kind: DELIVERABLE_FILES[1].kind,
-    tint: "#2f6f5e",
+    tint: "#245a4b",
     title: ["ISO 27001", "Report"],
     chapters: [
       { title: "Executive Summary", lines: ["5-stage secure SDLC", `Security score ${SCORE_AFTER}/100`, "NIST SSDF → ISO Annex A"] },
@@ -157,7 +157,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "repo",
     file: DELIVERABLE_FILES[4].file,
     kind: DELIVERABLE_FILES[4].kind,
-    tint: "#1b2533",
+    tint: "#3b3350",
     title: ["GitHub", "Repo"],
     chapters: [
       { title: "Commits per Stage", lines: ["1 Analysis", "2 Design", "3 Development", "4 Testing", "5 Handover"] },
@@ -172,7 +172,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "badge",
     file: DELIVERABLE_FILES[5].file,
     kind: DELIVERABLE_FILES[5].kind,
-    tint: "#2f6f5e",
+    tint: "#1f4d52",
     title: ["Public", "Badge"],
     chapters: [
       { title: "The Score", lines: [`${SCORE_AFTER} / 100`, "FUSE · SSDF", "from the latest scan"] },

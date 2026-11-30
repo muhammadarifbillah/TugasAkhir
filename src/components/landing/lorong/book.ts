@@ -1,6 +1,7 @@
 /**
- * The Manual Book: four leaves (cover + three paper leaves) over a page block.
- * Built in its own frame: spine on local y, pages open toward +x, pages face +z.
+ * A hand-over grimoire: leather boards, a thick stack of parchment leaves and a
+ * brass-fitted spine. Built in its own frame: spine on local y, pages open toward
+ * +x, pages face +z.
  *
  * Each leaf is one bendable strip; front and back are the same geometry drawn
  * with FrontSide / BackSide materials. A turning leaf curls (its free edge
@@ -16,13 +17,16 @@ import {
   paintColophon,
   paintContents,
   paintCover,
+  paintEdges,
   paintEndpaper,
 } from "./panels/book-pages";
 import { canvasTexture } from "./room";
 
 const PW = 0.95;
 const PH = (PW * PAGE_H) / PAGE_W;
-const GAP = 0.007;
+/** Thickness of the paper block: a tome, not a brochure. */
+const DEPTH = 0.12;
+const GAP = 0.002;
 const SEG = 24;
 
 type Paint = (ctx: CanvasRenderingContext2D) => void;
@@ -48,10 +52,14 @@ export interface Book {
   dragging(): boolean;
 }
 
-/** Endpaper and back board are the same for every book, so six books share two textures. */
-let shared: { endpaper: THREE.Texture; back: THREE.Texture } | null = null;
+/** Boards, endpaper and cut edges are the same for every book, so six books share the textures. */
+let shared: { endpaper: THREE.Texture; back: THREE.Texture; edges: THREE.Texture } | null = null;
 function sharedPages() {
-  shared ??= { endpaper: texture(paintEndpaper), back: texture(paintBack) };
+  shared ??= {
+    endpaper: texture(paintEndpaper),
+    back: texture(paintBack),
+    edges: canvasTexture(256, 256, paintEdges),
+  };
   return shared;
 }
 
@@ -79,10 +87,10 @@ export function createBook(def: BookDef): Book {
     const geometry = new THREE.PlaneGeometry(PW, PH, SEG, 1).translate(PW / 2, 0, 0);
     const base = Float32Array.from(geometry.attributes.position.array);
     const pivot = new THREE.Group();
-    const roughness = i === 0 ? 0.45 : 0.85;
+    const roughness = i === 0 ? 0.8 : 0.9;
     pivot.add(
       new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture(f), roughness, side: THREE.FrontSide })),
-      new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture(b, true), roughness: 0.85, side: THREE.BackSide })),
+      new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture(b, true), roughness: 0.9, side: THREE.BackSide })),
     );
     group.add(pivot);
     return { pivot, geometry, base, angle: 0, shaped: Number.NaN };
@@ -114,25 +122,34 @@ export function createBook(def: BookDef): Book {
     leaf.geometry.computeBoundingSphere();
   };
 
-  // Page block and back board on the right.
-  const paper = new THREE.MeshStandardMaterial({ color: 0xe9e2d3, roughness: 0.9 });
-  const block = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, 0.05), [
+  // The page stack on the right: cut edges on three sides, endpaper facing the cover.
+  const paper = new THREE.MeshStandardMaterial({ color: 0xe4d7b9, roughness: 0.92 });
+  const edge = new THREE.MeshStandardMaterial({ map: sharedPages().edges, roughness: 0.85 });
+  const block = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, DEPTH - 0.008), [
+    edge,
     paper,
-    paper,
-    paper,
-    paper,
+    edge,
+    edge,
     new THREE.MeshStandardMaterial({ map: sharedPages().endpaper, roughness: 0.9 }),
     paper,
   ]);
-  block.position.set(PW / 2, 0, -0.025);
+  block.position.set(PW / 2, 0, 0.004 - (DEPTH - 0.008) / 2);
   group.add(block);
-  const board = new THREE.MeshStandardMaterial({ map: sharedPages().back, roughness: 0.5 });
-  const backBoard = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.03, PH + 0.04, 0.02), board);
-  backBoard.position.set(PW / 2, 0, -0.06);
+
+  // Boards, spine and its raised brass bands.
+  const board = new THREE.MeshStandardMaterial({ map: sharedPages().back, roughness: 0.62, metalness: 0.06 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0x9a7434, metalness: 0.72, roughness: 0.34 });
+  const backBoard = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.05, PH + 0.06, 0.03), board);
+  backBoard.position.set(PW / 2, 0, 0.004 - DEPTH - 0.015);
   group.add(backBoard);
-  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.05, PH + 0.04, 0.09), board);
-  spine.position.set(0, 0, -0.03);
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.07, PH + 0.06, DEPTH + 0.04), board);
+  spine.position.set(0, 0, 0.004 - DEPTH / 2);
   group.add(spine);
+  for (const y of [-PH * 0.33, 0, PH * 0.33]) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.035, DEPTH + 0.055), brass);
+    band.position.set(0, y, 0.004 - DEPTH / 2);
+    group.add(band);
+  }
 
   let spread = 0;
   let held: { leaf: number; dir: -1 | 1; f: number } | null = null;
@@ -152,7 +169,7 @@ export function createBook(def: BookDef): Book {
         shape(leaf, leaf.angle, pulled);
         const flipped = leaf.angle < -Math.PI / 2;
         const stack = flipped ? i : leaves.length - i;
-        leaf.pivot.position.z = stack * GAP + Math.sin(-leaf.angle) * 0.03 + (pulled ? 0.02 : 0);
+        leaf.pivot.position.z = 0.006 + stack * GAP + Math.sin(-leaf.angle) * 0.03 + (pulled ? 0.02 : 0);
       });
     },
     open() {

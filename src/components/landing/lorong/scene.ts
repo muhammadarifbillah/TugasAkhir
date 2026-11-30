@@ -71,9 +71,11 @@ export interface Lorong {
   cancel(): void;
   /** Click in normalised device coords; true when the room handled it (book, exhibit, close-up). */
   click(nx: number, ny: number): boolean;
+  /** A lectern or its book is under this point (the cursor hint says "open", not "front"). */
+  hover(nx: number, ny: number): boolean;
   /** Step up to lectern `index` (BOOKS order), or null to step back. The book left behind closes. */
   read(index: number | null): void;
-  onRead(cb: (index: number | null) => void): void;
+  onRead(cb: (index: number | null, side: -1 | 1 | null) => void): void;
   /** These act on the book being read; with none, they do nothing. */
   openBook(): void;
   closeBook(): void;
@@ -253,7 +255,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   let lastRead = 0;
   let readK = 0;
   let bookListener: ((spread: number) => void) | null = null;
-  let readListener: ((index: number | null) => void) | null = null;
+  let readListener: ((index: number | null, side: -1 | 1 | null) => void) | null = null;
   const active = () => (reading === null ? null : books[reading].book);
   const notifyBook = () => bookListener?.(active()?.spread() ?? 0);
 
@@ -381,6 +383,8 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
 
   const eye = new THREE.Vector3();
   const bookEye = new THREE.Vector3();
+  const bookLook = new THREE.Vector3();
+  const bookWant = new THREE.Vector3();
 
   const station = () => stationAt(shown);
   /** Wrap to -π…π so a target always takes the short way round. */
@@ -392,7 +396,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     return t;
   };
 
-  /** How far back each close-up stands: wide exhibits need more room than a shelf of books. */
+  /** How far back each close-up stands: wide exhibits need more room than the lecterns do. */
   const INSPECT_DIST = [5.6, 6.8, 5.8, 6.6, 5.6];
   /** The camera's close-up: a step in from the side view, at reading height. */
   const inspectPose = (it: InspectTarget) => {
@@ -532,9 +536,16 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       // of the pivot, a closed cover ~0.7 m. Wide screens keep the usual reading distance.
       const halfWidth = r.book.spread() === 0 ? 0.7 : 1.25;
       const dist = Math.max(2.7, halfWidth / (Math.tan((25 * Math.PI) / 180) * camera.aspect));
-      bookEye.copy(bookPivot).addScaledVector(r.normal, dist).addScaledVector(r.up, 0.05);
+      bookWant.copy(bookPivot).addScaledVector(r.normal, dist).addScaledVector(r.up, 0.05);
+      // Switching lecterns mid-close-up glides to the next one; only the first step in and the
+      // last step out snap the pose.
+      const glide = reading === null || readK < 0.01 || still ? 1 : ease(0.09);
+      bookEye.lerp(bookWant, glide);
+      bookLook.lerp(bookPivot, glide);
       eye.lerp(bookEye, readK);
-      target.lerp(bookPivot, readK);
+      target.lerp(bookLook, readK);
+      // Aim a little low, so the page foot (and its folio) clears the button row.
+      target.addScaledVector(r.up, -0.12 * readK);
     }
 
     camera.position.copy(eye);
@@ -669,7 +680,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       look = books[next].side;
       yawTarget = steer(yaw, look * (Math.PI / 2));
     }
-    readListener?.(reading);
+    readListener?.(reading, reading === null ? null : books[reading].side);
     notifyBook();
   };
 
@@ -691,7 +702,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     read,
     onRead(cb) {
       readListener = cb;
-      cb(reading);
+      cb(reading, reading === null ? null : books[reading].side);
     },
     onFacing(cb) {
       facingCb = cb;
@@ -774,6 +785,9 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
         return true;
       }
       return false;
+    },
+    hover(nx, ny) {
+      return pickLectern(nx, ny) >= 0;
     },
     openBook() {
       active()?.open();

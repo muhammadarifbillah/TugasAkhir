@@ -12,6 +12,8 @@ export const loop = (t: number, period: number) => t % period;
 
 export const SANS = "ui-sans-serif, system-ui, sans-serif";
 export const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
+/** The hand-over books are game grimoires, so their pages use a serif. */
+export const SERIF = 'Georgia, "Palatino Linotype", "Book Antiqua", serif';
 
 export function font(ctx: Ctx, size: number, weight = 500, family = SANS) {
   ctx.font = `${weight} ${size}px ${family}`;
@@ -24,8 +26,18 @@ export function fillRR(ctx: Ctx, x: number, y: number, w: number, h: number, r: 
   ctx.fill();
 }
 
-export function text(ctx: Ctx, s: string, x: number, y: number, color: string, size = 22, weight = 500, family = SANS) {
+export function text(
+  ctx: Ctx,
+  s: string,
+  x: number,
+  y: number,
+  color: string,
+  size = 22,
+  weight = 500,
+  family = SANS,
+  maxWidth?: number,
+) {
   font(ctx, size, weight, family);
   ctx.fillStyle = color;
-  ctx.fillText(s, x, y);
+  ctx.fillText(s, x, y, maxWidth);
 }
