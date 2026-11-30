@@ -9,6 +9,7 @@ import { keyAction } from "./controls";
 import {
   BOOKS,
   DELIVERABLE_FILES,
+  LATERAL_MAX,
   LIGHT,
   MANUAL_CHAPTERS,
   SAMPLE_FINDINGS,
@@ -28,6 +29,7 @@ import {
   type Walker,
   formatTime,
   hasPlayer,
+  lateral,
   scoreOf,
   strafe,
   walk,
@@ -303,6 +305,18 @@ describe("Lorong Bukti: WASD strafe", () => {
     expect(s).toContain("setStrafe(");
     expect(s).toContain('"strafe"');
     expect(source("src/components/landing/lorong/scene.ts")).toContain("setStrafe(x");
+  });
+
+  it("keeps the camera clear of the exhibits", () => {
+    expect(lateral(0)).toBe(0);
+    expect(lateral(1.2)).toBe(1.2);
+    expect(lateral(9)).toBe(LATERAL_MAX);
+    expect(lateral(-9)).toBe(-LATERAL_MAX);
+    expect(STRAFE_MAX).toBe(LATERAL_MAX);
+    // Exhibits stand at |x| = 4.5 with faces reaching inward to 3.35 m.
+    expect(LATERAL_MAX).toBeLessThanOrEqual(3);
+    const scene = source("src/components/landing/lorong/scene.ts");
+    expect(scene).toContain("lateral(");
   });
 });
 
