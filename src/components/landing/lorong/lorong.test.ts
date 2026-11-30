@@ -480,4 +480,12 @@ describe("Lorong Bukti: readable over the canvas", () => {
     expect(opacities.length).toBeGreaterThan(5);
     for (const o of opacities) expect(o).toBeGreaterThanOrEqual(92);
   });
+
+  it("lifts the stage copy above the wrapped button row on a phone", () => {
+    const suite = source("src/components/landing/lorong/lorong-suite.tsx");
+    const copy = suite.slice(suite.indexOf('className="pointer-events-none absolute bottom-24 left-12'));
+    expect(copy.slice(0, 200)).toContain("max-sm:bottom-40");
+    // The body paragraph is the tallest variable block; it gives way on a phone.
+    expect(copy.slice(0, 900)).toContain("max-sm:hidden");
+  });
 });
