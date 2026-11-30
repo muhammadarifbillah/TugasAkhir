@@ -554,4 +554,9 @@ describe("Lorong Bukti: jalan mengikuti arah pandang", () => {
     expect(TAP_METRES).toBe(2);
     expect(TAP_STEP * 100).toBe(TAP_METRES);
   });
+  it("reports the heading so the walker can follow the eyes", () => {
+    const s = source("src/components/landing/lorong/scene.ts");
+    expect(s).toContain("heading(): number");
+    expect(s).toMatch(/heading\(\)\s*\{\s*return wrapAngle\(yaw\);/);
+  });
 });
