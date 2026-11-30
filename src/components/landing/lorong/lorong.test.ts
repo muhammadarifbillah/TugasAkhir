@@ -321,10 +321,12 @@ describe("Lorong Bukti: WASD strafe", () => {
 });
 
 describe("Lorong Bukti: focused lighting", () => {
-  it("lights each exhibit with a narrow spot instead of a wash", () => {
+  it("lights each exhibit with a narrow, bright spot instead of a wash", () => {
     expect(LIGHT.spotAngle).toBeLessThan(0.5);
     expect(LIGHT.spotPenumbra).toBeGreaterThan(0.7);
-    expect(LIGHT.spotMax).toBeLessThan(88);
+    // Narrowing the cone does not concentrate three.js spotlights on its own, so the spot carries the
+    // brightness while the wash is what drops.
+    expect(LIGHT.spotMax).toBeGreaterThan(88);
     expect(LIGHT.fillMax).toBeLessThan(20);
     expect(LIGHT.hemi).toBeLessThan(0.5);
     expect(LIGHT.env).toBeLessThan(0.62);
