@@ -54,6 +54,10 @@ export function LorongSuite({ lang }: { lang: string }) {
   const [spread, setSpread] = useState(0);
   /** The lectern the visitor stepped up to (BOOKS index), if any. */
   const [reading, setReading] = useState<number | null>(null);
+  /** Both button rows unmount when the visitor steps up or back, so focus is handed over by hand. */
+  const leaveRef = useRef<HTMLButtonElement>(null);
+  const lecternRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const focusFromReading = useRef<number | null>(null);
   const [still, setStill] = useState(false);
   const [zone, setZone] = useState<Zone>(null);
   const [player, setPlayer] = useState<PlayerState>({ t: 0, duration: 0, playing: true });
@@ -278,6 +282,14 @@ export function LorongSuite({ lang }: { lang: string }) {
       lenis?.destroy();
     };
   }, [lang]);
+
+  // A keyboard visitor lost the button they pressed; put focus on the new row's counterpart.
+  useEffect(() => {
+    if (reading !== null) leaveRef.current?.focus();
+    const left = focusFromReading.current;
+    if (reading === null && left !== null) lecternRefs.current[left]?.focus();
+    focusFromReading.current = reading;
+  }, [reading]);
 
   const atBook = reading !== null;
 
@@ -727,10 +739,19 @@ export function LorongSuite({ lang }: { lang: string }) {
         <div className="pointer-events-none absolute inset-x-0 bottom-6 flex flex-col items-center gap-3">
           {station === 4 && look !== 0 && !atBook && !inspect && !back && (
             <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2" role="group" aria-label={ui.lecterns}>
+              {/* Right wall: screen-right is the near lectern, so the buttons run 06 → 04 like the room. */}
               {[0, 1, 2]
-                .map((k) => (look < 0 ? k : 3 + k))
+                .map((k) => (look < 0 ? k : 5 - k))
                 .map((i) => (
-                  <button key={BOOKS[i].id} type="button" className={BTN} onClick={() => sceneRef.current?.read(i)}>
+                  <button
+                    key={BOOKS[i].id}
+                    ref={(el) => {
+                      lecternRefs.current[i] = el;
+                    }}
+                    type="button"
+                    className={BTN}
+                    onClick={() => sceneRef.current?.read(i)}
+                  >
                     <span className="font-mono text-[11px] text-[#9aa9b8]">{String(i + 1).padStart(2, "0")}</span>
                     {copy.scene.deliverables[i]}
                   </button>
@@ -739,7 +760,7 @@ export function LorongSuite({ lang }: { lang: string }) {
           )}
           {atBook && (
             <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2" role="group" aria-label={ui.bookGroup}>
-              <button type="button" className={BTN} onClick={() => sceneRef.current?.read(null)}>
+              <button ref={leaveRef} type="button" className={BTN} onClick={() => sceneRef.current?.read(null)}>
                 ↩ {ui.leaveBook}
               </button>
               {spread === 0 ? (

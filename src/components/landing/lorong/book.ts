@@ -48,6 +48,13 @@ export interface Book {
   dragging(): boolean;
 }
 
+/** Endpaper and back board are the same for every book, so six books share two textures. */
+let shared: { endpaper: THREE.Texture; back: THREE.Texture } | null = null;
+function sharedPages() {
+  shared ??= { endpaper: texture(paintEndpaper), back: texture(paintBack) };
+  return shared;
+}
+
 function texture(paint: Paint, mirror = false) {
   const t = canvasTexture(PAGE_W, PAGE_H, paint);
   if (mirror) {
@@ -114,12 +121,12 @@ export function createBook(def: BookDef): Book {
     paper,
     paper,
     paper,
-    new THREE.MeshStandardMaterial({ map: texture(paintEndpaper), roughness: 0.9 }),
+    new THREE.MeshStandardMaterial({ map: sharedPages().endpaper, roughness: 0.9 }),
     paper,
   ]);
   block.position.set(PW / 2, 0, -0.025);
   group.add(block);
-  const board = new THREE.MeshStandardMaterial({ map: texture(paintBack), roughness: 0.5 });
+  const board = new THREE.MeshStandardMaterial({ map: sharedPages().back, roughness: 0.5 });
   const backBoard = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.03, PH + 0.04, 0.02), board);
   backBoard.position.set(PW / 2, 0, -0.06);
   group.add(backBoard);

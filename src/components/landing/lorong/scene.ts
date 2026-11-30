@@ -597,7 +597,13 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     }
 
     // A book at rest costs nothing here: its leaves only reshape when their angle moves.
-    for (const b of books) b.book.update(ease(0.12));
+    // Far from station 5 nobody can see the lecterns (fog ends at 64), so they are not drawn.
+    const nearHandover = Math.abs(camZ - STATION_Z[4]) < 30;
+    for (const b of books) {
+      b.lectern.visible = nearHandover;
+      b.book.group.visible = nearHandover;
+      if (nearHandover) b.book.update(ease(0.12));
+    }
     dust.rotation.y = Math.sin(now * 0.05) * 0.01;
     renderer.render(scene, camera);
     // CPU cost of this frame (render submit included), smoothed.

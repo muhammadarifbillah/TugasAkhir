@@ -245,7 +245,7 @@ export function buildLecterns(scene: THREE.Scene, labels: readonly string[]) {
           ctx.strokeStyle = "rgba(154,169,184,0.4)";
           ctx.lineWidth = 4;
           ctx.strokeRect(6, 6, 428, 188);
-          ctx.fillStyle = `#${TEMPER[4].toString(16)}`;
+          ctx.fillStyle = `#${TEMPER[4].toString(16).padStart(6, "0")}`;
           ctx.font = "700 64px ui-monospace, monospace";
           ctx.fillText(String(i + 1).padStart(2, "0"), 26, 90);
           ctx.fillStyle = "#f3f5f8";
@@ -260,10 +260,11 @@ export function buildLecterns(scene: THREE.Scene, labels: readonly string[]) {
     lectern.add(plaque);
     scene.add(lectern);
 
+    // Inside the group, so hiding the lectern hides its pool of light too.
     const wash = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.2), additive(TEMPER[4], radial, 0.24));
     wash.rotation.x = -Math.PI / 2;
-    wash.position.set(spot.x - spot.side * 0.6, 0.02, spot.z);
-    scene.add(wash);
+    wash.position.set(-spot.side * 0.6, 0.02, 0);
+    lectern.add(wash);
     return lectern;
   });
 }

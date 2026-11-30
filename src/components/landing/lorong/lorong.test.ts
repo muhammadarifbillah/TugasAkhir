@@ -93,10 +93,22 @@ describe("Lorong Bukti: six books", () => {
     BOOKS.forEach((b, i) => {
       expect(b.file).toBe(DELIVERABLE_FILES[i].file);
       expect(b.chapters).toHaveLength(5);
+      // paintChapter fits five lines; a sixth runs into the folio.
       for (const ch of b.chapters) expect(ch.lines.length).toBeGreaterThanOrEqual(3);
+      for (const ch of b.chapters) expect(ch.lines.length).toBeLessThanOrEqual(5);
       expect(b.notes.length).toBeGreaterThan(0);
     });
     expect(BOOKS[0].chapters).toBe(MANUAL_CHAPTERS);
+  });
+
+  it("keeps the ISO book's gap chapter honest when every control is implemented", () => {
+    const implemented = BOOKS[1].chapters[2].lines.every((l) => l.includes("Implemented"));
+    const gaps = BOOKS[1].chapters[3].lines.join(" ");
+    if (implemented) {
+      // buildComplianceReport lists only tasks whose status is not "Implemented".
+      expect(gaps).not.toMatch(/·|critical|high|medium|low/);
+      expect(gaps.toLowerCase()).toMatch(/no open gaps|none/);
+    }
   });
 
   it("titles the ISO and matrix books after sections docs.ts really writes", () => {
