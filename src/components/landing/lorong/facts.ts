@@ -104,9 +104,27 @@ export function stationAt(p: number) {
   return stopIndex(p) - 1;
 }
 
-/** Next stop for a Maju/Mundur press: counts from the pending target, so fast repeat clicks never collapse. */
-export function nextStop(from: number, dir: -1 | 1) {
-  return STATION_STOPS[Math.min(STATION_STOPS.length - 1, Math.max(0, stopIndex(from) + dir))];
+/** Walking speed in progress per second: one stage (0.2) every 3 s. */
+export const WALK_SPEED = 0.2 / 3;
+/** Seconds to reach full speed, and to come to a stop. */
+export const WALK_RAMP = 0.3;
+/** How far a short tap on Maju/Mundur moves. */
+export const TAP_STEP = 0.02;
+
+export interface Walker {
+  p: number;
+  v: number;
+}
+
+/** One frame of walking: `dir` is the direction held (0 = released); no stage pulls the visitor anywhere. */
+export function walk(state: Walker, dir: -1 | 0 | 1, dt: number): Walker {
+  if (!(dt > 0)) return state;
+  const maxDv = (WALK_SPEED / WALK_RAMP) * dt;
+  const v = state.v + Math.max(-maxDv, Math.min(maxDv, dir * WALK_SPEED - state.v));
+  const p = state.p + v * dt;
+  if (p >= 1) return { p: 1, v: 0 };
+  if (p <= 0) return { p: 0, v: 0 };
+  return { p, v };
 }
 
 /** Video timecode: `0:07`. */
