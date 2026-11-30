@@ -348,3 +348,13 @@ export function playingStage(camZ: number, stations: readonly number[], radius: 
   }
   return best;
 }
+
+/**
+ * How far the camera closes the gap to the visitor this frame, in progress units.
+ * A stalled frame (a video decode, a garbage collection) must not teleport the camera: the step is
+ * capped at one 30 Hz frame, so a 1 s stall moves it no further than a normal frame would.
+ */
+export function chase(gap: number, dt: number): number {
+  const step = Math.min(dt, 1 / 30);
+  return gap * (1 - 0.93 ** (step * 60));
+}

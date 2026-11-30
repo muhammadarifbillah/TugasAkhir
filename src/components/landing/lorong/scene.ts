@@ -13,7 +13,7 @@ import { createBook } from "./book";
 import type { Look } from "./controls";
 import { COPY, type Lang } from "./copy";
 import { EXHIBITS, type Exhibit } from "./exhibits";
-import { BOOKS, LIGHT, lateral, PLAY_RADIUS, playingStage, stationAt, VIDEO_SIDE } from "./facts";
+import { BOOKS, chase, LIGHT, lateral, PLAY_RADIUS, playingStage, stationAt, VIDEO_SIDE } from "./facts";
 import { C, TEMPER } from "./palette";
 import {
   EXHIBIT_X,
@@ -467,7 +467,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       fpsWindow = now;
     }
 
-    shown = still ? progress : shown + (progress - shown) * ease(0.07);
+    shown = still ? progress : shown + chase(progress - shown, dt);
 
     const camZ = camZAt(shown);
     // Corridor rush: how fast the visitor is travelling, in metres per second.

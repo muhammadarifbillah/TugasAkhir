@@ -151,6 +151,8 @@ export function LorongSuite({ lang }: { lang: string }) {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const apply = (p: number) => {
+      // A held walk owns the camera; the page scroll must not pull it back.
+      if (heldRef.current !== 0 || heldStrafeRef.current !== 0) return;
       progressRef.current = p;
       // Scroll and rail move the visitor too; holding picks up from wherever they left them.
       if (heldRef.current === 0) walkerRef.current = { ...walkerRef.current, p };
@@ -159,7 +161,7 @@ export function LorongSuite({ lang }: { lang: string }) {
       setAtEnd(p >= 0.999);
     };
 
-    // Hold-to-walk: one loop for buttons and keys, writing straight to the scroll position.
+    // Hold-to-walk: one loop for buttons and keys, moving the camera; the scroll catches up at the end.
     let raf = 0;
     let prev = performance.now();
     let wasMoving = false;
@@ -172,7 +174,14 @@ export function LorongSuite({ lang }: { lang: string }) {
       const before = walkerRef.current;
       const next = walk(before, along, dt);
       walkerRef.current = next;
-      if (next.p !== before.p) setScrollRef.current(next.p);
+      if (next.p !== before.p) {
+        // Walk the room straight away. The page scroll only has to agree once the walk ends:
+        // driving it every frame costs half the frame rate.
+        progressRef.current = next.p;
+        sceneRef.current?.setProgress(next.p);
+        setStation(stationAt(next.p));
+        setAtEnd(next.p >= 0.999);
+      }
       // Reached an end of the room: let go, so a held key never pushes against the wall.
       if (atRoomEnd(along, next.p >= 1, next.p <= 0)) heldRef.current = 0;
       const side = strafe(strafeRef.current, across, dt);
@@ -180,6 +189,8 @@ export function LorongSuite({ lang }: { lang: string }) {
       strafeRef.current = side;
       const isMoving = next.v !== 0 || side.vx !== 0;
       if (isMoving !== wasMoving) {
+        // The walk is over: hand the room back to the page scroll, in one write.
+        if (!isMoving) setScrollRef.current(progressRef.current);
         wasMoving = isMoving;
         setMoving(isMoving);
       }
