@@ -7,6 +7,7 @@ import { COPY, type Lang, langOf } from "./copy";
 import { ARTIFACT_IDS, ARTIFACTS, DETAILS } from "./content";
 import { keyAction } from "./controls";
 import {
+  BOOKS,
   DELIVERABLE_FILES,
   MANUAL_CHAPTERS,
   SAMPLE_FINDINGS,
@@ -76,6 +77,33 @@ describe("Lorong Bukti: matches the product", () => {
     expect(en.scene.requirements).toHaveLength(4);
     expect(langOf("en")).toBe("en");
     expect(langOf("fr")).toBe("id");
+  });
+});
+
+describe("Lorong Bukti: six books", () => {
+  it("gives every deliverable its own book, in hand-over order", () => {
+    expect(BOOKS.map((b) => b.id)).toEqual([...ARTIFACT_IDS]);
+    BOOKS.forEach((b, i) => {
+      expect(b.file).toBe(DELIVERABLE_FILES[i].file);
+      expect(b.chapters).toHaveLength(5);
+      for (const ch of b.chapters) expect(ch.lines.length).toBeGreaterThanOrEqual(3);
+      expect(b.notes.length).toBeGreaterThan(0);
+    });
+    expect(BOOKS[0].chapters).toBe(MANUAL_CHAPTERS);
+  });
+
+  it("titles the ISO and matrix books after sections docs.ts really writes", () => {
+    const docs = source("src/lib/docs.ts");
+    const iso = BOOKS[1].chapters.map((c) => c.title);
+    const matrix = BOOKS[2].chapters.map((c) => c.title);
+    for (const t of ["Executive Summary", "Crosswalk Matrix", "Gap Analysis"]) {
+      expect(iso).toContain(t);
+      expect(docs).toContain(`## ${t}`);
+    }
+    for (const t of ["Summary", "Matrix", "Gaps & Issues"]) {
+      expect(matrix).toContain(t);
+      expect(docs).toContain(`## ${t}`);
+    }
   });
 });
 
