@@ -282,12 +282,14 @@ export const LIGHT = {
   spotAngle: 0.42,
   spotPenumbra: 0.8,
   spotMax: 96,
-  fillMax: 16,
+  fillMax: 22,
   glowMax: 18,
-  env: 0.3,
-  hemi: 0.45,
-  troffer: 0x8fa6bb,
-  trofferGlow: 0.1,
+  env: 0.36,
+  hemi: 0.52,
+  troffer: 0x9fb6cb,
+  trofferGlow: 0.13,
+  wallWash: 0.5,
+  guideLine: 0.22,
 } as const;
 
 /** Video timecode: `0:07`. */

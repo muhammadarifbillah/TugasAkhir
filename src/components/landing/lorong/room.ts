@@ -480,14 +480,14 @@ export function buildDressing(
   for (const side of [-1, 1]) {
     const strip = new THREE.Mesh(
       new THREE.BoxGeometry(0.04, 0.05, LENGTH),
-      new THREE.MeshBasicMaterial({ color: 0x9dc4e0, transparent: true, opacity: 0.32, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: 0x9dc4e0, transparent: true, opacity: LIGHT.wallWash, toneMapped: false }),
     );
     strip.position.set(side * (HALF_W - 0.02), 3.35, Z_MID);
     scene.add(strip);
 
     const line = new THREE.Mesh(
       new THREE.PlaneGeometry(0.05, LENGTH),
-      new THREE.MeshBasicMaterial({ color: 0x9dc4e0, transparent: true, opacity: 0.14, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: 0x9dc4e0, transparent: true, opacity: LIGHT.guideLine, toneMapped: false }),
     );
     line.rotation.x = -Math.PI / 2;
     line.position.set(side * 1.6, 0.012, Z_MID);
