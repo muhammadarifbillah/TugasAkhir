@@ -469,3 +469,15 @@ describe("Lorong Bukti: the exhibit player", () => {
     }
   });
 });
+
+describe("Lorong Bukti: readable over the canvas", () => {
+  it("paints solid panels instead of blurring the room behind them", () => {
+    const suite = source("src/components/landing/lorong/lorong-suite.tsx");
+    expect(suite).not.toContain("backdrop-blur");
+    expect(suite).not.toContain("backdrop-filter");
+    // Without a blur the panels have to be nearly solid.
+    const opacities = [...suite.matchAll(/bg-\[#101820\]\/(\d+)/g)].map((m) => Number(m[1]));
+    expect(opacities.length).toBeGreaterThan(5);
+    for (const o of opacities) expect(o).toBeGreaterThanOrEqual(92);
+  });
+});
