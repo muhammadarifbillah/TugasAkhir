@@ -13,7 +13,7 @@ import { createBook } from "./book";
 import type { Look } from "./controls";
 import { COPY, type Lang } from "./copy";
 import { EXHIBITS, type Exhibit } from "./exhibits";
-import { BOOKS, LIGHT, lateral, stationAt, VIDEO_SIDE } from "./facts";
+import { BOOKS, LIGHT, lateral, PLAY_RADIUS, playingStage, stationAt, VIDEO_SIDE } from "./facts";
 import { C, TEMPER } from "./palette";
 import {
   EXHIBIT_X,
@@ -612,11 +612,12 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       else if (playing) storyT = (storyT + dt) % watched.duration;
       watched.update(storyT);
     }
-    // The stage films: alive at their own station, asleep everywhere else.
+    // The stage films: only the closest one plays; a paused film keeps its last frame on the wall.
+    const play = playingStage(camZ, STATION_Z, PLAY_RADIUS);
     for (const screen of screens) {
       const object = screen.object;
       object.visible = Math.abs(camZ - STATION_Z[screen.station]) < 34;
-      const near = Math.abs(camZ - STATION_Z[screen.station]) < 14;
+      const near = screen.station === play;
       if (near === screen.want) continue;
       screen.want = near;
       if (near) void screen.video.play().catch(() => {});

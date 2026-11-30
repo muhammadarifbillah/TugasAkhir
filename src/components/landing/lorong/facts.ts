@@ -327,3 +327,24 @@ export function formatTime(seconds: number) {
 export function atRoomEnd(along: number, atEnd: boolean, atHero: boolean): boolean {
   return (along > 0.5 && atEnd) || (along < -0.5 && atHero);
 }
+
+/** How close the camera must be to a stage for its film to play, in metres. */
+export const PLAY_RADIUS = 9;
+
+/**
+ * Which stage's film is running. Only the closest stage inside `radius` plays: stations are 20 m
+ * apart, so a wide radius puts two or three decoders to work and every one of them stalls a frame.
+ * Returns -1 when no stage is close enough.
+ */
+export function playingStage(camZ: number, stations: readonly number[], radius: number): number {
+  let best = -1;
+  let bestD = radius;
+  for (let i = 0; i < stations.length; i += 1) {
+    const d = Math.abs(camZ - stations[i]);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  return best;
+}
