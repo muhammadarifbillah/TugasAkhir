@@ -16,6 +16,10 @@ import {
   SCORE_AFTER,
   SCORE_BEFORE,
   STATION_STOPS,
+  STRAFE_MAX,
+  STRAFE_RAMP,
+  STRAFE_SPEED,
+  type Strafer,
   TAP_STEP,
   VIDEO_SIDE,
   WALK_RAMP,
@@ -24,6 +28,7 @@ import {
   formatTime,
   hasPlayer,
   scoreOf,
+  strafe,
   walk,
 } from "./facts";
 import { TEMPER, TEMPER_C } from "./palette";
@@ -260,6 +265,42 @@ describe("Lorong Bukti: keyboard", () => {
     expect(keyAction("ArrowLeft", reading)).toEqual({ type: "page", dir: -1 });
     expect(keyAction("Escape", reading)).toEqual({ type: "leaveBook" });
     expect(keyAction("Escape", { ...reading, bookOpen: true })).toEqual({ type: "closeBook" });
+  });
+});
+
+describe("Lorong Bukti: WASD strafe", () => {
+  const closed = { bookOpen: false, look: 0 as const };
+  const runStrafe = (s: Strafer, dir: -1 | 0 | 1, seconds: number, dt = 1 / 60) => {
+    for (let t = 0; t < seconds - 1e-9; t += dt) s = strafe(s, dir, dt);
+    return s;
+  };
+
+  it("slides across the walkway with a short ramp and stops at the walls", () => {
+    expect(runStrafe({ x: 0, vx: 0 }, 1, STRAFE_RAMP + 0.01).vx).toBeCloseTo(STRAFE_SPEED, 5);
+    expect(runStrafe({ x: 0, vx: 0 }, 1, 5).x).toBe(STRAFE_MAX);
+    expect(runStrafe({ x: 0, vx: 0 }, -1, 5).x).toBe(-STRAFE_MAX);
+    const moving = runStrafe({ x: 0, vx: 0 }, 1, 1);
+    const stopped = runStrafe(moving, 0, STRAFE_RAMP + 0.01);
+    expect(stopped.vx).toBe(0);
+    expect(runStrafe(stopped, 0, 2).x).toBe(stopped.x);
+  });
+
+  it("ignores a frame with no time while strafing", () => {
+    const s = { x: 0.4, vx: 0.2 };
+    for (const dt of [0, -1, Number.NaN]) expect(strafe(s, 1, dt)).toEqual(s);
+  });
+
+  it("strafes with A and D instead of turning", () => {
+    expect(keyAction("a", closed)).toEqual({ type: "strafe", dir: -1 });
+    expect(keyAction("D", closed)).toEqual({ type: "strafe", dir: 1 });
+    expect(keyAction("a", { ...closed, reading: true })).toBeNull();
+  });
+
+  it("hands the offset to the room", () => {
+    const s = source("src/components/landing/lorong/lorong-suite.tsx");
+    expect(s).toContain("setStrafe(");
+    expect(s).toContain('"strafe"');
+    expect(source("src/components/landing/lorong/scene.ts")).toContain("setStrafe(x");
   });
 });
 
