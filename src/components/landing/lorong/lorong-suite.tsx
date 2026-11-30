@@ -725,13 +725,13 @@ export function LorongSuite({ lang }: { lang: string }) {
             key={b.id}
             inert={station !== i || look !== 0 || back}
             data-active={station === i && look === 0 && !back}
-            className="pointer-events-none absolute bottom-24 left-12 max-w-[32rem] translate-y-4 opacity-0 transition-all duration-700 ease-out data-[active=true]:translate-y-0 data-[active=true]:opacity-100"
+            className="pointer-events-none absolute bottom-24 left-12 max-sm:bottom-40 max-w-[32rem] translate-y-4 opacity-0 transition-all duration-700 ease-out data-[active=true]:translate-y-0 data-[active=true]:opacity-100"
           >
             <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-[#9aa9b8]/70">{b.kicker}</p>
             <h2 className="font-wide mt-3 text-[clamp(1.7rem,min(2.6vw,5svh),2.9rem)] leading-[1.02] tracking-[-0.01em] text-[#f3f5f8]">
               {b.title}
             </h2>
-            <p className="mt-4 text-[0.98rem] leading-relaxed text-[#9aa9b8] [@media(max-height:700px)]:hidden">{b.body}</p>
+            <p className="mt-4 text-[0.98rem] leading-relaxed text-[#9aa9b8] max-sm:hidden [@media(max-height:700px)]:hidden">{b.body}</p>
             <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3 border-t border-[#9aa9b8]/15 pt-4 font-mono text-[10px] uppercase tracking-[0.16em]">
               <div>
                 <dt className="text-[#9aa9b8]/45">NIST</dt>
