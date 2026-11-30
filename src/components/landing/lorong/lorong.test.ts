@@ -38,6 +38,7 @@ import {
   scoreOf,
   strafe,
   walk,
+  warmStage,
 } from "./facts";
 import { TEMPER, TEMPER_C } from "./palette";
 
@@ -603,6 +604,12 @@ describe("Lorong Bukti: only one film plays", () => {
     expect(playingStage(28, Z, 9)).toBe(1);
     expect(playingStage(0, Z, 9)).toBe(2);
     expect(playingStage(-41, Z, 9)).toBe(4);
+  });
+  it("warms the closest stage's film well before arrival", () => {
+    expect(warmStage(32, Z)).toBe(1);
+    expect(warmStage(45, Z)).toBe(0);
+    expect(warmStage(75, Z)).toBe(-1);
+    expect(warmStage(0, Z)).toBe(2);
   });
 });
 
