@@ -125,6 +125,37 @@ describe("Lorong Bukti: stations", () => {
   });
 });
 
+describe("Lorong Bukti: free walking", () => {
+  const suite = () => source("src/components/landing/lorong/lorong-suite.tsx");
+
+  it("never pulls the visitor back to a stage", () => {
+    const s = suite();
+    for (const gone of ["nearestStop(", "snapTimer", "nextStop(", "pendingRef"]) expect(s, gone).not.toContain(gone);
+  });
+
+  it("walks while a button or key is held, and stops on every way out", () => {
+    const s = suite();
+    for (const needed of ["walk(", "requestAnimationFrame", "onPointerDown", "onPointerUp", "onPointerLeave", "onPointerCancel", '"keyup"', '"blur"', "event.repeat", "TAP_STEP"])
+      expect(s, needed).toContain(needed);
+  });
+
+  it("keeps the corridor walkable under reduced motion", () => {
+    const s = suite();
+    expect(s).not.toMatch(/height:\s*still\s*\?/);
+    expect(s).toContain('"600svh"');
+  });
+
+  it("no longer walks from a click in the middle of the canvas", () => {
+    expect(suite()).not.toMatch(/type Zone = [^;]*"forward"/);
+  });
+
+  it.each(LANGS)("explains hold-to-walk in the room hint (%s)", (lang) => {
+    const { ui } = COPY[lang];
+    expect(ui.holdHint.length).toBeGreaterThan(0);
+    expect(ui.roomHint).not.toMatch(/klik tengah|centre click/i);
+  });
+});
+
 describe("Lorong Bukti: keyboard", () => {
   const closed = { bookOpen: false, look: 0 as const };
 
