@@ -12,7 +12,7 @@ import { createBook } from "./book";
 import type { Look } from "./controls";
 import { COPY, type Lang } from "./copy";
 import { EXHIBITS, type Exhibit } from "./exhibits";
-import { stationAt, VIDEO_SIDE } from "./facts";
+import { BOOKS, stationAt, VIDEO_SIDE } from "./facts";
 import { C, TEMPER } from "./palette";
 import { EXHIBIT_X, GATE_OFFSET, HALF_W, LECTERN, ROOM_H, STATION_Z, buildBackdrop, buildDressing, buildReturnPlate, buildRoom } from "./room";
 
@@ -204,7 +204,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   scene.add(fill);
 
   // ── Manual Book on the lectern ───────────────────────────────────────────
-  const book = createBook();
+  const book = createBook(BOOKS[0]);
   // Stand it up like a lectern book: the page faces the walkway, leaning back 17°.
   const lean = 0.3;
   const normal = new THREE.Vector3(Math.cos(lean), Math.sin(lean), 0);

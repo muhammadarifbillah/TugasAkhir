@@ -1,5 +1,5 @@
-/** Manual Book pages (portrait 512 × 704). English, like the MANUAL-BOOK the product exports. */
-import { MANUAL_CHAPTERS, SAMPLE_PROJECT } from "../facts";
+/** Hand-over book pages (portrait 512 × 704). English, like the files the product exports. */
+import { type BookDef, SAMPLE_PROJECT } from "../facts";
 import { C } from "../palette";
 import { type Ctx, MONO, SANS, text } from "./kit";
 
@@ -27,9 +27,10 @@ function folio(ctx: Ctx, n: number) {
   ctx.textAlign = "left";
 }
 
-export function paintCover(ctx: Ctx) {
+export function paintCover(ctx: Ctx, def: BookDef) {
   const g = ctx.createLinearGradient(0, 0, PAGE_W, PAGE_H);
-  g.addColorStop(0, C.deep);
+  // The manual keeps its original deep-navy cover; the others carry their own colour.
+  g.addColorStop(0, def.id === "manual" ? C.deep : def.tint);
   g.addColorStop(1, C.navy);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, PAGE_W, PAGE_H);
@@ -37,20 +38,27 @@ export function paintCover(ctx: Ctx) {
   ctx.lineWidth = 2;
   ctx.strokeRect(28, 28, PAGE_W - 56, PAGE_H - 56);
   text(ctx, "FUSE · SECURE SDLC", 56, 92, C.mist, 18, 600, MONO);
-  text(ctx, "Manual", 56, 300, C.snow, 76, 800, SANS);
-  text(ctx, "Book", 56, 380, C.snow, 76, 800, SANS);
+  // Long words (Traceability) shrink to stay inside the frame.
+  const size = Math.min(76, ...def.title.map((t) => (76 * 8) / Math.max(8, t.length)));
+  text(ctx, def.title[0], 56, 300, C.snow, size, 800, SANS);
+  text(ctx, def.title[1], 56, 380, C.snow, size, 800, SANS);
   ctx.fillStyle = "#9cadbd";
   ctx.fillRect(56, 410, 120, 5);
   text(ctx, SAMPLE_PROJECT.name, 56, 470, C.snow, 28, 600);
   text(ctx, `${SAMPLE_PROJECT.version} · NIST SP 800-218`, 56, 506, C.mist, 18, 500, MONO);
-  text(ctx, "MANUAL-BOOK.pdf", 56, PAGE_H - 64, C.mist, 16, 500, MONO);
+  ctx.save();
+  // The repo and badge "files" are a URL and a route; keep them inside the frame.
+  ctx.font = `500 16px ${MONO}`;
+  ctx.fillStyle = C.mist;
+  ctx.fillText(def.file, 56, PAGE_H - 64, PAGE_W - 112);
+  ctx.restore();
 }
 
 /** Left page of the first spread (inside of the cover). */
-export function paintContents(ctx: Ctx) {
+export function paintContents(ctx: Ctx, def: BookDef) {
   paper(ctx, false);
   text(ctx, "Contents", 56, 110, INK, 40, 800);
-  MANUAL_CHAPTERS.forEach((ch, i) => {
+  def.chapters.forEach((ch, i) => {
     const y = 190 + i * 64;
     text(ctx, `${i + 1}.`, 56, y, ACCENT, 26, 700, MONO);
     text(ctx, ch.title, 104, y, INK, 26, 600);
@@ -62,28 +70,28 @@ export function paintContents(ctx: Ctx) {
 }
 
 /** Chapter pages alternate right (odd) and left (even) of a spread. */
-export function paintChapter(ctx: Ctx, index: number) {
+export function paintChapter(ctx: Ctx, def: BookDef, index: number) {
   paper(ctx, index % 2 === 0);
-  const ch = MANUAL_CHAPTERS[index];
+  const ch = def.chapters[index];
   text(ctx, `CHAPTER ${index + 1}`, 56, 96, ACCENT, 18, 700, MONO);
-  text(ctx, ch.title, 56, 150, INK, 40, 800);
+  text(ctx, ch.title, 56, 150, INK, ch.title.length > 16 ? 32 : 40, 800);
   ctx.fillStyle = ACCENT;
   ctx.fillRect(56, 172, 64, 4);
   ch.lines.forEach((line, i) => {
     const mono = /[./]/.test(line) && !line.includes(" ");
     text(ctx, line, 56, 236 + i * 46, INK, 22, 500, mono ? MONO : SANS);
   });
+  // Ruled lines below the text, never on top of it.
+  const top = Math.max(450, 236 + ch.lines.length * 46);
   ctx.fillStyle = "rgba(27,37,51,0.12)";
-  for (let i = 0; i < 6; i += 1) ctx.fillRect(56, 450 + i * 30, i === 5 ? 220 : PAGE_W - 112, 10);
+  for (let i = 0; i < 6; i += 1) ctx.fillRect(56, top + i * 30, i === 5 ? 220 : PAGE_W - 112, 10);
   folio(ctx, index + 2);
 }
 
-export function paintColophon(ctx: Ctx) {
+export function paintColophon(ctx: Ctx, def: BookDef) {
   paper(ctx, false);
   text(ctx, "Notes", 56, 110, INK, 36, 800);
-  ["Built automatically from", "the project data.", "", "Not a formal certification;", "see the ISO report (concept)."].forEach(
-    (line, i) => text(ctx, line, 56, 180 + i * 38, INK, 22, 500),
-  );
+  def.notes.forEach((line, i) => text(ctx, line, 56, 180 + i * 38, INK, 22, 500));
   folio(ctx, 7);
 }
 

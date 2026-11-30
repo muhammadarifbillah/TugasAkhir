@@ -7,6 +7,7 @@
  * trails when it turns on its own, leads when a cursor pulls it).
  */
 import * as THREE from "three";
+import type { BookDef } from "./facts";
 import {
   PAGE_H,
   PAGE_W,
@@ -57,14 +58,14 @@ function texture(paint: Paint, mirror = false) {
   return t;
 }
 
-export function createBook(): Book {
+export function createBook(def: BookDef): Book {
   const group = new THREE.Group();
 
   const faces: [Paint, Paint][] = [
-    [paintCover, paintContents],
-    [(c) => paintChapter(c, 0), (c) => paintChapter(c, 1)],
-    [(c) => paintChapter(c, 2), (c) => paintChapter(c, 3)],
-    [(c) => paintChapter(c, 4), paintColophon],
+    [(c) => paintCover(c, def), (c) => paintContents(c, def)],
+    [(c) => paintChapter(c, def, 0), (c) => paintChapter(c, def, 1)],
+    [(c) => paintChapter(c, def, 2), (c) => paintChapter(c, def, 3)],
+    [(c) => paintChapter(c, def, 4), (c) => paintColophon(c, def)],
   ];
 
   const leaves = faces.map(([f, b], i) => {
