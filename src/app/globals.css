@@ -416,13 +416,13 @@ html:not(.dark):has(.dashboard-surface) {
   --fuse-glow: rgb(165 0 24 / 0.25);
 }
 /*
- * Dashboard: the deep-sea card from referensi/Warna. The working screen takes the colour of that
- * ocean photo instead of the document grey, and it stays on the dark side on purpose (owner's
- * choice), so these tokens come after the theme blocks and win over both of them. High contrast
+ * Dashboard: two sides of one sea, both from referensi/Warna/warnabagus.jpeg. The dark side
+ * (laut) is that ocean photo; the light side (busa) reads the same palette from its pale end.
+ * They come after the theme blocks and win over both of them, one side per theme. High contrast
  * below still wins, and every pair is pinned in src/lib/contrast.test.ts.
  */
-html.dark:has(.dashboard-surface),
-html:not(.dark):has(.dashboard-surface) {
+/* fuse-dashboard-dark */
+html.dark:has(.dashboard-surface) {
   color-scheme: dark;
   --background: #033A4C;
   --foreground: #D2DFE5;
@@ -472,9 +472,60 @@ html:not(.dark):has(.dashboard-surface) {
   --corak-accent: #ECF3F6;
   --facet-field: url("/brand/facet-busa.svg?v=1");
 }
+/* fuse-dashboard-light */
+html:not(.dark):has(.dashboard-surface) {
+  color-scheme: light;
+  --background: #D2DFE5;
+  --foreground: #032937;
+  --card: #ECF3F6;
+  --card-foreground: #032937;
+  --popover: #ECF3F6;
+  --popover-foreground: #032937;
+  --primary: #035B70;
+  --primary-foreground: #ECF3F6;
+  --secondary: #ABBEC7;
+  --secondary-foreground: #032937;
+  --muted: #ABBEC7;
+  --muted-foreground: #014E62;
+  --accent: #ABBEC7;
+  --accent-foreground: #032937;
+  --destructive: #A50018;
+  --destructive-foreground: #ECF3F6;
+  --success: #047857;
+  --success-foreground: #ECF3F6;
+  --warning: #B45309;
+  --danger: #A50018;
+  --info: #014E62;
+  --stage-1: #032937;
+  --stage-2: #033A4C;
+  --stage-3: #014E62;
+  --stage-4: #033A4C;
+  --stage-5: #032937;
+  --border: #035B70;
+  --input: #035B70;
+  --ring: #035B70;
+  --shadow-color: 192 95% 23%;
+  --fuse-accent-text: #014E62;
+  --fuse-btn-bg: #035B70;
+  --fuse-btn-fg: #ECF3F6;
+  --fuse-bg: linear-gradient(160deg, #ECF3F6 0%, #D2DFE5 100%);
+  --fuse-card-bg: linear-gradient(160deg, #ECF3F6 0%, #D2DFE5 100%);
+  --fuse-sheen: inset 0 1px 0 rgb(236 243 246 / 0.7);
+  --fuse-shadow-soft: 0 18px 40px -24px rgb(3 58 76 / 0.35), 0 2px 6px rgb(3 58 76 / 0.18);
+  --fuse-glow: rgb(3 91 112 / 0.25);
+  /* Foam side up: the same corak kit, cut from the pale end of the water. */
+  --corak-ink: #014E62;
+  --corak-deep: #ABBEC7;
+  --corak-steel: #6E8C98;
+  --corak-steel-deep: #D2DFE5;
+  --corak-mist: #014E62;
+  --corak-snow: #ECF3F6;
+  --corak-accent: #035B70;
+  --facet-field: url("/brand/facet-busa-light.svg?v=1");
+}
 /*
- * High contrast (OS or header toggle) must win over the FUSE tokens above. The dashboard is left
- * out of the light-theme rules: it stays dark in both themes, and ink on the sea is unreadable.
+ * High contrast (OS or header toggle) must win over the FUSE tokens above, on both sides of the
+ * sea: ink on a dark sea is unreadable, so each theme gets its own pair.
  */
 @media (prefers-contrast: more) {
   html.dark:has(.landing),
@@ -482,7 +533,8 @@ html:not(.dark):has(.dashboard-surface) {
     --muted-foreground: #F3F5F8;
     --border: #9AA9B8;
   }
-  html:not(.dark):has(.landing) {
+  html:not(.dark):has(.landing),
+  html:not(.dark):has(.dashboard-surface) {
     --muted-foreground: #101820;
     --border: #1A222C;
   }
@@ -492,7 +544,8 @@ html.dark[data-contrast="high"]:has(.dashboard-surface) {
   --muted-foreground: #F3F5F8;
   --border: #9AA9B8;
 }
-html:not(.dark)[data-contrast="high"]:has(.landing) {
+html:not(.dark)[data-contrast="high"]:has(.landing),
+html:not(.dark)[data-contrast="high"]:has(.dashboard-surface) {
   --muted-foreground: #101820;
   --border: #1A222C;
 }

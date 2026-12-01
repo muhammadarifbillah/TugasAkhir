@@ -223,8 +223,9 @@ describe("ProjectCard", () => {
     const before = block(/^\.project-card-bezel::before \{[^}]*\}/m);
     expect(before).toContain("55%");
     expect(before).toContain("z-index: -1");
-    // One card in both themes: the dashboard stays on the dark side of the sea.
+    // The base card is the sea set; the light theme overrides it further down the file.
     const card = block(/^\.project-card \{[^}]*\}/m);
+    expect(css).toContain("html:not(.dark):has(.dashboard-surface) .project-card");
     expect(card).toContain("isolation: isolate");
     for (const hex of ["#035B70", "#014E62", "#032937"]) expect(card, hex).toContain(hex);
     expect(css).not.toMatch(/^\.dark \.project-card \{/m);

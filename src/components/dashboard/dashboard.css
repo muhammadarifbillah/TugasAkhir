@@ -8,6 +8,12 @@
 .project-card-bezel::before { content: ""; position: absolute; z-index: -1; left: -0.75rem; right: -0.75rem; top: -0.75rem; height: calc(55% + 0.75rem); border-radius: 1.75rem 1.75rem 0 0; background: var(--card-top); pointer-events: none; }
 .project-card-lip { display: flex; justify-content: center; gap: 0.375rem; overflow: hidden; padding: 0.5rem 0.75rem 0.125rem; }
 .project-card-lip > span { width: 4px; height: 4px; border-radius: 9999px; background: #ECF3F6; opacity: .55; }
+/* Foam side: one pale card in both halves, so the theme toggle only flips the water. */
+html:not(.dark):has(.dashboard-surface) .project-card { --card-top: linear-gradient(180deg, #ABBEC7, #ECF3F6); --card-bottom: linear-gradient(180deg, #ECF3F6, #D2DFE5); }
+html:not(.dark):has(.dashboard-surface) .project-card-lip > span { background: #035B70; opacity: .5; }
+html:not(.dark):has(.dashboard-surface) .project-card-bezel { box-shadow: inset 0 2px 6px rgb(3 58 76 / 0.12), var(--fuse-sheen, none), 0 10px 18px -10px rgb(3 58 76 / 0.18); }
+html:not(.dark):has(.dashboard-surface) .project-card-bezel::after { background: linear-gradient(90deg, rgb(3 91 112 / 0.4), rgb(3 91 112 / 0.05) 45%, transparent 75%); }
+html:not(.dark):has(.dashboard-surface) .project-card hr { border-color: rgb(3 91 112 / 0.35); }
 .project-card-screen { aspect-ratio: 16 / 10; overflow: hidden; border-radius: 0.875rem; background: var(--fuse-snow); }
 .project-card-art { display: block; }
 .project-card-enter { animation: project-card-in 360ms var(--ease-out) both; animation-delay: calc(var(--card-index, 0) * 50ms); }

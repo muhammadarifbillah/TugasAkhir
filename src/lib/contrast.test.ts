@@ -99,26 +99,36 @@ describe("stage colours as text", () => {
     });
   });
 
-  it("dashboard uses the deep-sea set and keeps its text AA", () => {
-    const body = block("html.dark:has(.dashboard-surface),\nhtml:not(.dark):has(.dashboard-surface) {");
-    expect(body).not.toBe("");
-    for (const [, name, value] of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
-      if (STATUS_TOKENS.includes(name)) continue;
-      expect(findOffPalette(value), `${name}: ${value}`).toEqual([]);
+  const DASH_DARK = "/* fuse-dashboard-dark */\nhtml.dark:has(.dashboard-surface) {";
+  const DASH_LIGHT = "/* fuse-dashboard-light */\nhtml:not(.dark):has(.dashboard-surface) {";
+
+  describe("dashboard sea set", () => {
+    for (const [label, selector, bg] of [
+      ["laut", DASH_DARK, ["--background", "--card", "--secondary"]],
+      ["busa", DASH_LIGHT, ["--background", "--card", "--secondary"]],
+    ] as const) {
+      it(`${label} keeps its text AA and its lines visible`, () => {
+        const body = block(selector);
+        expect(body).not.toBe("");
+        for (const [, name, value] of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
+          if (STATUS_TOKENS.includes(name)) continue;
+          expect(findOffPalette(value), `${name}: ${value}`).toEqual([]);
+        }
+        expectAA(
+          body,
+          ["--foreground", "--muted-foreground", "--fuse-accent-text", "--card-foreground", "--secondary-foreground", "--accent-foreground", ...STAGES],
+          [...bg],
+        );
+        for (const fg of ["--border", "--input", "--ring"])
+          for (const b of ["--background", "--card"])
+            expect(contrastRatio(token(body, fg), token(body, b)), `${fg} on ${b}`).toBeGreaterThanOrEqual(3);
+        for (const [fg, bl] of [
+          ["--primary-foreground", "--primary"],
+          ["--fuse-btn-fg", "--fuse-btn-bg"],
+        ])
+          expect(contrastRatio(token(body, fg), token(body, bl)), `${fg} on ${bl}`).toBeGreaterThanOrEqual(4.5);
+      });
     }
-    expectAA(
-      body,
-      ["--foreground", "--muted-foreground", "--fuse-accent-text", "--card-foreground", "--secondary-foreground", "--accent-foreground", ...STAGES],
-      ["--background", "--card", "--secondary"],
-    );
-    for (const fg of ["--border", "--input", "--ring"])
-      for (const bg of ["--background", "--card"])
-        expect(contrastRatio(token(body, fg), token(body, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(3);
-    for (const [fg, bg] of [
-      ["--primary-foreground", "--primary"],
-      ["--fuse-btn-fg", "--fuse-btn-bg"],
-    ])
-      expect(contrastRatio(token(body, fg), token(body, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
   });
 
   it("FUSE tokens use only palette colours outside the status exceptions", () => {
