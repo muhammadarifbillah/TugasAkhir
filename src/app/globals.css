@@ -424,7 +424,7 @@ html:not(.dark):has(.dashboard-surface) {
 html.dark:has(.dashboard-surface),
 html:not(.dark):has(.dashboard-surface) {
   color-scheme: dark;
-  --background: #032937;
+  --background: #033A4C;
   --foreground: #D2DFE5;
   --card: #014E62;
   --card-foreground: #D2DFE5;
@@ -432,9 +432,9 @@ html:not(.dark):has(.dashboard-surface) {
   --popover-foreground: #D2DFE5;
   --primary: #035B70;
   --primary-foreground: #ECF3F6;
-  --secondary: #033A4C;
+  --secondary: #032937;
   --secondary-foreground: #D2DFE5;
-  --muted: #033A4C;
+  --muted: #032937;
   --muted-foreground: #ABBEC7;
   --accent: #036278;
   --accent-foreground: #ECF3F6;
@@ -457,8 +457,8 @@ html:not(.dark):has(.dashboard-surface) {
   --fuse-accent-text: #ABBEC7;
   --fuse-btn-bg: #035B70;
   --fuse-btn-fg: #ECF3F6;
-  --fuse-bg: linear-gradient(160deg, #032937 0%, #035B70 100%);
-  --fuse-card-bg: linear-gradient(160deg, #014E62 0%, #032937 100%);
+  --fuse-bg: linear-gradient(160deg, #033A4C 0%, #035B70 100%);
+  --fuse-card-bg: linear-gradient(160deg, #014E62 0%, #033A4C 100%);
   --fuse-sheen: inset 0 1px 0 rgb(236 243 246 / 0.12);
   --fuse-shadow-soft: 0 18px 40px -24px rgb(3 41 55 / 0.75), 0 2px 6px rgb(3 41 55 / 0.4);
   --fuse-glow: rgb(236 243 246 / 0.28);
