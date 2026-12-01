@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LAYER_Y, PARTS, STRUKTUR_LOOP, strukturAt } from "./struktur-plan";
+import { COLUMN_X, LAYER_Y, PARTS, STRUKTUR_LOOP, strukturAt } from "./struktur-plan";
 
 describe("struktur plan", () => {
   it("has nine parts with unique ids", () => {
@@ -39,6 +39,21 @@ describe("struktur plan", () => {
   it("grows the beams between 6 and 7.2", () => {
     expect(strukturAt(6).beams).toBe(0);
     expect(strukturAt(7.2).beams).toBe(1);
+  });
+
+  it("grows the layer stubs between 4.6 and 5.6", () => {
+    expect(strukturAt(4.6).stubs).toBeCloseTo(0);
+    expect(strukturAt(5.6).stubs).toBeCloseTo(1);
+  });
+
+  it("runs one packet per column and phase", () => {
+    expect(COLUMN_X).toEqual([-2.55, 2.55]);
+    const { packets } = strukturAt(8);
+    expect(packets).toHaveLength(4);
+    for (const p of packets) {
+      expect(COLUMN_X).toContain(p.x);
+      expect(p.alpha).toBeGreaterThan(0);
+    }
   });
 
   it("draws the shell between 8.2 and 9.4", () => {

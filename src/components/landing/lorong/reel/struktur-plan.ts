@@ -4,6 +4,7 @@
  */
 export const STRUKTUR_LOOP = 12;
 export const LAYER_Y = [1.55, 0, -1.55] as const;
+export const COLUMN_X = [-2.55, 2.55] as const;
 export const PART_START = 0.9;
 export const PART_STEP = 0.26;
 export const PART_SPAN = 1.15;
@@ -36,7 +37,8 @@ export interface StrukturState {
   parts: PartState[];
   boundary: number;
   beams: number;
-  packets: { y: number; alpha: number }[];
+  stubs: number;
+  packets: { x: number; y: number; alpha: number }[];
   shell: number;
   fade: number;
   camera: { x: number; y: number; z: number };
@@ -85,16 +87,19 @@ export function strukturAt(t: number): StrukturState {
   });
 
   const alpha = t > 7.1 ? span(t, 7.1, 7.5) * (1 - span(t, 9.2, 9.6)) : 0;
-  const packets = [0, 1, 2].map((k) => {
-    if (t <= 7.1) return { y: 1.55, alpha: 0 };
-    const u = ((t - 7.1) / 2.1 + k / 3) % 1;
-    return { y: 1.55 + -3.1 * u, alpha };
-  });
+  const packets = COLUMN_X.flatMap((x) =>
+    [0, 1].map((j) => {
+      if (t <= 7.1) return { x, y: 1.55, alpha: 0 };
+      const u = ((t - 7.1) / 2.1 + j / 2) % 1;
+      return { x, y: 1.55 + -3.1 * u, alpha };
+    }),
+  );
 
   return {
     parts,
     boundary: span(t, 4.6, 5.9),
     beams: span(t, 6.1, 7.1),
+    stubs: span(t, 4.6, 5.6),
     packets,
     shell: span(t, 8.3, 9.3),
     fade: span(t, 0, 0.45) * (1 - span(t, 11.1, 12)),

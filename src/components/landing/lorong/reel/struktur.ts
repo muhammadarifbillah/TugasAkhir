@@ -7,7 +7,7 @@ import { COPY, type Lang } from "../copy";
 import { PRINT_INK } from "../palette";
 import { canvasTexture } from "../room";
 import { C } from "./kit";
-import { LAYER_Y, PARTS, strukturAt } from "./struktur-plan";
+import { COLUMN_X, LAYER_Y, PARTS, strukturAt } from "./struktur-plan";
 
 export interface StrukturFilm {
   canvas: HTMLCanvasElement;
@@ -124,17 +124,30 @@ export function createStruktur(width: number, height: number, lang: Lang): Struk
   scene.add(boundaryLabel);
   const boundaryLabelMaterial = boundaryLabel.material;
 
-  // Beams between the layers, growing downward from their anchors.
-  const beamMaterial = new THREE.MeshBasicMaterial({ color: C.slate, toneMapped: false });
-  const beams = [1.55, 0].map((anchorY) => {
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.55, 0.07), beamMaterial);
-    beam.position.set(0, anchorY, -0.85);
-    scene.add(beam);
-    return { beam, anchorY };
+  // Two columns outside the slab edges, one segment per gap, growing downward from their anchors.
+  const columnMaterial = new THREE.MeshBasicMaterial({ color: C.slate, toneMapped: false });
+  const segments = COLUMN_X.flatMap((x) =>
+    [1.55, 0].map((anchorY) => {
+      const segment = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.55, 0.07), columnMaterial);
+      segment.position.set(x, anchorY, -0.85);
+      scene.add(segment);
+      return { segment, anchorY };
+    }),
+  );
+
+  // Short stubs tying each layer slab edge into its column.
+  const stubs = COLUMN_X.flatMap((x) => {
+    const side = Math.sign(x);
+    return LAYER_Y.map((y) => {
+      const stub = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.055, 0.055), columnMaterial);
+      stub.position.set(side * 2.425, y, -0.85); // grown state, so the warm-up render matches a real frame
+      scene.add(stub);
+      return { stub, side };
+    });
   });
 
-  // Packets running down the beams.
-  const packets = [0, 1, 2].map(() => {
+  // Packets running down the columns.
+  const packets = [0, 1, 2, 3].map(() => {
     const ball = new THREE.Mesh(
       new THREE.SphereGeometry(0.085, 10, 8),
       new THREE.MeshBasicMaterial({ color: C.mist, transparent: true, opacity: 0, toneMapped: false }),
@@ -200,11 +213,16 @@ export function createStruktur(width: number, height: number, lang: Lang): Struk
       planeMaterial.opacity = 0.16 * state.boundary;
       rimMaterial.opacity = state.boundary;
       boundaryLabelMaterial.opacity = state.boundary;
-      for (const { beam, anchorY } of beams) {
-        beam.scale.y = state.beams;
-        beam.position.y = anchorY - 0.775 * state.beams;
+      for (const { segment, anchorY } of segments) {
+        segment.scale.y = state.beams;
+        segment.position.y = anchorY - 0.775 * state.beams;
+      }
+      for (const { stub, side } of stubs) {
+        stub.scale.x = state.stubs;
+        stub.position.x = side * (2.3 + 0.125 * state.stubs);
       }
       state.packets.forEach((p, i) => {
+        packets[i].position.x = p.x;
         packets[i].position.y = p.y;
         packets[i].material.opacity = p.alpha;
       });
