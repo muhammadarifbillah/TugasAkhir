@@ -52,7 +52,7 @@ export function MobileMenu({
   const panelRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const itemClass = (href: string) =>
-    cn("flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent", pathname === href && "bg-[#a50018] text-[#f3f5f8]");
+    cn("flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent", pathname === href && "bg-primary text-primary-foreground");
 
   // Close on Escape and lock background scroll while the panel is open.
   useEffect(() => {

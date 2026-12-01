@@ -14,7 +14,7 @@ export function NavLink({ href, label }: { href: string; label: string }) {
       asChild
       variant="ghost"
       size="sm"
-      className={cn(active && "bg-[#a50018] text-[#f3f5f8] hover:bg-[#a50018] hover:text-[#f3f5f8]")}
+      className={cn(active && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground")}
     >
       <Link href={href} aria-current={active ? "page" : undefined}>
         {label}

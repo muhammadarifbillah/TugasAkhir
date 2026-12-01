@@ -445,11 +445,11 @@ html:not(.dark):has(.dashboard-surface) {
   --warning: #FCD34D;
   --danger: #FCA5A5;
   --info: #A9C6CE;
-  --stage-1: #A9C6CE;
+  --stage-1: #8CD7E6;
   --stage-2: #A9C6CE;
-  --stage-3: #A9C6CE;
+  --stage-3: #EAF2F5;
   --stage-4: #A9C6CE;
-  --stage-5: #A9C6CE;
+  --stage-5: #8CD7E6;
   --border: #A9C6CE;
   --input: #A9C6CE;
   --ring: #8CD7E6;
@@ -462,16 +462,27 @@ html:not(.dark):has(.dashboard-surface) {
   --fuse-sheen: inset 0 1px 0 rgb(234 242 245 / 0.14);
   --fuse-shadow-soft: 0 18px 40px -24px rgb(2 51 63 / 0.7), 0 2px 6px rgb(2 51 63 / 0.35);
   --fuse-glow: rgb(140 215 230 / 0.35);
+  /* The corak kit and the page facets are cut from the same sea, so no crimson is left on this screen. */
+  --corak-ink: #02333F;
+  --corak-deep: #02495A;
+  --corak-steel: #02596D;
+  --corak-steel-deep: #02333F;
+  --corak-mist: #A9C6CE;
+  --corak-snow: #EAF2F5;
+  --corak-accent: #8CD7E6;
+  --facet-field: url("/brand/facet-sea.svg?v=1");
 }
-/* High contrast (OS or header toggle) must win over the FUSE tokens above. */
+/*
+ * High contrast (OS or header toggle) must win over the FUSE tokens above. The dashboard is left
+ * out of the light-theme rules: it stays dark in both themes, and ink on the sea is unreadable.
+ */
 @media (prefers-contrast: more) {
   html.dark:has(.landing),
   html.dark:has(.dashboard-surface) {
     --muted-foreground: #F3F5F8;
     --border: #9AA9B8;
   }
-  html:not(.dark):has(.landing),
-  html:not(.dark):has(.dashboard-surface) {
+  html:not(.dark):has(.landing) {
     --muted-foreground: #101820;
     --border: #1A222C;
   }
@@ -481,8 +492,7 @@ html.dark[data-contrast="high"]:has(.dashboard-surface) {
   --muted-foreground: #F3F5F8;
   --border: #9AA9B8;
 }
-html:not(.dark)[data-contrast="high"]:has(.landing),
-html:not(.dark)[data-contrast="high"]:has(.dashboard-surface) {
+html:not(.dark)[data-contrast="high"]:has(.landing) {
   --muted-foreground: #101820;
   --border: #1A222C;
 }

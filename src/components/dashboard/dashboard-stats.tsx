@@ -4,8 +4,8 @@ import { Corak } from "@/components/landing/corak";
 import type { Dictionary } from "@/lib/i18n";
 import { dashboardStats } from "@/lib/dashboard-view";
 
-// Decorative icon chips: a crimson wash, snow glyph (crimson-on-ink would fail AA). The label carries the meaning.
-const ICON_CHIP = "bg-primary/20 text-foreground";
+// Decorative icon chips: a sea wash, foam glyph (crimson-on-ink would fail AA). The label carries the meaning.
+const ICON_CHIP = "bg-[#8CD7E6]/20 text-foreground";
 
 export function DashboardStats({
   cards,

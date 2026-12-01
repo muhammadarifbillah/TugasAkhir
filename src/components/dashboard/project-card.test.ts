@@ -217,18 +217,17 @@ describe("ProjectCard", () => {
     expect(done).toContain(en.dashboard.gatesAllDone);
   });
 
-  it("card background is two-toned, split at 55% of the bezel height", () => {
+  it("card background is two-toned in the deep-sea set, split at 55% of the bezel height", () => {
     const css = readFileSync(join(process.cwd(), "src/components/dashboard/dashboard.css"), "utf8");
     const block = (re: RegExp) => css.match(re)?.[0] ?? "";
     const before = block(/^\.project-card-bezel::before \{[^}]*\}/m);
     expect(before).toContain("55%");
     expect(before).toContain("z-index: -1");
-    const light = block(/^\.project-card \{[^}]*\}/m);
-    expect(light).toContain("isolation: isolate");
-    expect(light).toContain("#9AA9B8");
-    expect(light).toContain("#F3F5F8");
-    const dark = block(/^\.dark \.project-card \{[^}]*\}/m);
-    for (const hex of ["#A50018", "#1A222C", "#101820"]) expect(dark, hex).toContain(hex);
+    // One card in both themes: the dashboard stays on the dark side of the sea.
+    const card = block(/^\.project-card \{[^}]*\}/m);
+    expect(card).toContain("isolation: isolate");
+    for (const hex of ["#02596D", "#02495A", "#02333F"]) expect(card, hex).toContain(hex);
+    expect(css).not.toMatch(/^\.dark \.project-card \{/m);
   });
 
   it("bezel has a lip row of dots inside its bottom edge", () => {
