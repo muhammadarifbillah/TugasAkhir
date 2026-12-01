@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Corak, type CorakVariant } from "./corak";
 
-const VARIANTS: CorakVariant[] = ["lipat", "serpih", "pita", "bidang"];
+const VARIANTS: CorakVariant[] = ["lipat", "serpih", "pita", "bidang", "busa"];
 const render = (variant: CorakVariant) => renderToStaticMarkup(createElement(Corak, { variant, className: "x-test" }));
 const pageSrc = () => readFileSync(join(process.cwd(), "src/app/[lang]/page.tsx"), "utf8");
 const src = () => readFileSync(join(process.cwd(), "src/components/landing/corak.tsx"), "utf8");
@@ -50,7 +50,7 @@ describe("Corak", () => {
     expect(page).toContain('<Corak variant="bidang"');
     expect(page).not.toContain("CorakShowcase");
     const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
-    expect(read("src/components/dashboard/dashboard-stats.tsx")).toContain('<Corak variant="lipat"');
+    expect(read("src/components/dashboard/dashboard-stats.tsx")).toContain('<Corak variant="busa"');
     expect(read("src/components/dashboard/project-card.tsx")).toContain('<Corak variant="serpih"');
   });
 });

@@ -156,7 +156,7 @@ describe("ProjectCard", () => {
       expect(statusPart.slice(0, statusPart.indexOf("</span>") + 200)).toContain(text);
       const cat = tagWith(bezel, 'data-card-part="category"');
       expect(cat).toContain('aria-hidden="true"');
-      // R13 §1.6: the round category button is 52px, like the reference's "webcam" (was size-11).
+      // R13 Â§1.6: the round category button is 52px, like the reference's "webcam" (was size-11).
       expect(cat).toContain("size-[3.25rem]");
       // The screenshot is decorative; the page picker on it must stay reachable.
       expect(tagWith(bezel, "project-card-art")).toContain('aria-hidden="true"');
@@ -217,7 +217,7 @@ describe("ProjectCard", () => {
     expect(done).toContain(en.dashboard.gatesAllDone);
   });
 
-  it("card background is two-toned in the deep-sea set, split at 55% of the bezel height", () => {
+  it("card background is two-toned in the foam set, split at 55% of the bezel height", () => {
     const css = readFileSync(join(process.cwd(), "src/components/dashboard/dashboard.css"), "utf8");
     const block = (re: RegExp) => css.match(re)?.[0] ?? "";
     const before = block(/^\.project-card-bezel::before \{[^}]*\}/m);
@@ -226,7 +226,7 @@ describe("ProjectCard", () => {
     // One card in both themes: the dashboard stays on the dark side of the sea.
     const card = block(/^\.project-card \{[^}]*\}/m);
     expect(card).toContain("isolation: isolate");
-    for (const hex of ["#02596D", "#02495A", "#02333F"]) expect(card, hex).toContain(hex);
+    for (const hex of ["#035B70", "#014E62", "#032937"]) expect(card, hex).toContain(hex);
     expect(css).not.toMatch(/^\.dark \.project-card \{/m);
   });
 

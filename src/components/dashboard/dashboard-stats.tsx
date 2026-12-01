@@ -4,8 +4,8 @@ import { Corak } from "@/components/landing/corak";
 import type { Dictionary } from "@/lib/i18n";
 import { dashboardStats } from "@/lib/dashboard-view";
 
-// Decorative icon chips: a sea wash, foam glyph (crimson-on-ink would fail AA). The label carries the meaning.
-const ICON_CHIP = "bg-[#8CD7E6]/20 text-foreground";
+// Decorative icon chips: a foam wash, foam glyph (crimson-on-ink would fail AA). The label carries the meaning.
+const ICON_CHIP = "bg-[#ECF3F6]/15 text-foreground";
 
 export function DashboardStats({
   cards,
@@ -35,14 +35,14 @@ export function DashboardStats({
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {items.map(({ key, Icon, label, value, hint }) => (
           <div key={key} data-stat={key} className="dashboard-stat relative flex flex-col gap-3 overflow-hidden p-4">
-            <Corak variant="lipat" base={false} className="pointer-events-none absolute inset-0 -scale-y-100" />
+            <Corak variant="busa" base={false} className="pointer-events-none absolute inset-0" />
             {/* Top-right chip on every card, value and label pinned bottom-left. */}
             <span aria-hidden="true" className={`relative ml-auto flex size-11 rounded-full items-center justify-center ${ICON_CHIP}`}>
               <Icon className="size-5" />
             </span>
             <div className="relative mt-auto">
               <p className="text-3xl font-semibold tabular-nums">{value}</p>
-              <p className="text-sm text-muted-foreground">{label}</p>
+              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">{label}</p>
               {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
             </div>
           </div>

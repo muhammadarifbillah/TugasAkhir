@@ -3,11 +3,11 @@ import { cn } from "@/lib/utils";
 
 /**
  * The Slate Crimson corak set, taken from referensi/Warna/warna 4a.png.
- * Four variants of one family: a folded corner, stacked shards, a full
- * diagonal band, and a near-flat facet field. Colours come from the
- * `--corak-*` tokens, so every card is cut from the same kit in both themes.
+ * Five variants of one family: a folded corner, stacked shards, a full
+ * diagonal band, a near-flat facet field and a feathered foam edge. Colours
+ * come from the `--corak-*` tokens, so every card is cut from the same kit in both themes.
  */
-export type CorakVariant = "lipat" | "serpih" | "pita" | "bidang";
+export type CorakVariant = "lipat" | "serpih" | "pita" | "bidang" | "busa";
 
 interface CorakProps {
   variant: CorakVariant;
@@ -88,11 +88,30 @@ function Bidang() {
   );
 }
 
+/** Foam: two feathered crests hugging one edge, no hard plane. */
+function Busa() {
+  return (
+    <>
+      <defs>
+        <linearGradient id="corak-busa-fill" gradientUnits="userSpaceOnUse" x1="800" y1="0" x2="470" y2="0">
+          <stop offset="0" stopColor="var(--corak-accent)" stopOpacity="0.18" />
+          <stop offset="0.5" stopColor="var(--corak-accent)" stopOpacity="0.06" />
+          <stop offset="1" stopColor="var(--corak-accent)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="M820 -20 L820 520 L470 520 C 520 420, 480 300, 560 210 C 630 130, 600 60, 690 -20 Z" fill="url(#corak-busa-fill)" />
+      <path d="M820 -20 C 760 60, 800 140, 730 210 C 660 290, 700 390, 620 520" fill="none" stroke="var(--corak-snow)" strokeOpacity="0.32" strokeWidth="2" />
+      <path d="M820 -20 C 780 70, 820 150, 770 220 C 720 300, 760 400, 706 520" fill="none" stroke="var(--corak-snow)" strokeOpacity="0.14" strokeWidth="1.5" />
+    </>
+  );
+}
+
 const ART: Record<CorakVariant, () => JSX.Element> = {
   lipat: Lipat,
   serpih: Serpih,
   pita: Pita,
   bidang: Bidang,
+  busa: Busa,
 };
 
 export function Corak({ variant, className, base = true }: CorakProps) {

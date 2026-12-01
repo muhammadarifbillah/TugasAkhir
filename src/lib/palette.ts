@@ -7,13 +7,17 @@ export const PALETTE = {
   mist: "#9AA9B8",
   snow: "#F3F5F8",
   accent: "#A50018",
-  /** Dashboard "deep sea" set, from referensi/Warna/download (1).jpeg. */
-  lagoon: "#02333F",
-  tide: "#02596D",
-  sea: "#02495A",
-  foam: "#EAF2F5",
-  surf: "#A9C6CE",
-  spray: "#8CD7E6",
+  /** Dashboard "Flow with it" set, measured from referensi/Warna/warnabagus.jpeg. */
+  abyss: "#032937",
+  trench: "#033A4C",
+  sea: "#014E62",
+  tide: "#035B70",
+  surge: "#036278",
+  reef: "#206578",
+  haze: "#6E8C98",
+  pale: "#ABBEC7",
+  veil: "#D2DFE5",
+  foam: "#ECF3F6",
 } as const;
 export type PaletteName = keyof typeof PALETTE;
 

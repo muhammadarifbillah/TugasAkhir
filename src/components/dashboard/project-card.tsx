@@ -116,7 +116,7 @@ export function ProjectCard({
               dict.dashboard.gatesAllDone
             ) : (
               <>
-                {fmt(dict.dashboard.gateActive, { n: activeIndex + 1 })} · <strong>{stageNames[activeIndex]}</strong>
+                {fmt(dict.dashboard.gateActive, { n: activeIndex + 1 })} Â· <strong>{stageNames[activeIndex]}</strong>
               </>
             )}
           </span>
@@ -141,12 +141,12 @@ export function ProjectCard({
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           {p.status === "completed" && (
-            <Button size="sm" variant="outline" className="h-11" onClick={onRevise} disabled={revising}>
+            <Button size="sm" variant="outline" className="h-11 bg-transparent uppercase tracking-[0.12em]" onClick={onRevise} disabled={revising}>
               <RefreshCw className={`size-3 ${revising ? "animate-spin" : ""}`} />
               {dict.dashboard.revise}
             </Button>
           )}
-          <Button asChild size="sm" variant="outline" className="h-11">
+          <Button asChild size="sm" variant="outline" className="h-11 bg-transparent uppercase tracking-[0.12em]">
             <Link href={`/${lang}/studio/${p.id}/${p.activeStage}`} transitionTypes={["nav-forward"]}>
               {dict.dashboard.openStudio} <ArrowRight className="size-3" />
             </Link>
