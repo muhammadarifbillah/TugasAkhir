@@ -314,6 +314,9 @@ export function buildBackdrop(scene: THREE.Scene, side: -1 | 1, z: number, tint:
 /** Overhead stage banner: centre height `y`, bottom edge well above the 2.65 m eye so it never blocks the view. */
 export const BANNER = { w: 5.2, h: 1.6, y: 5.4 } as const;
 
+/** Film tiap tahap: digantung di atas jalur, menghadap pengunjung, di atas kepala. */
+export const FILM = { w: 4.0, h: 2.34, y: 3.7, gap: 6.4, tilt: -0.05 } as const;
+
 export interface Banner {
   /** Pivots at the top hem, so a sway swings the cloth from its rods. */
   group: THREE.Group;

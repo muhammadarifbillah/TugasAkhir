@@ -17,6 +17,7 @@ import { BOOKS, chase, exposureFor, LIGHT, lateral, PLAY_RADIUS, playingStage, s
 import { C, TEMPER } from "./palette";
 import {
   EXHIBIT_X,
+  FILM,
   GATE_OFFSET,
   HALF_W,
   LECTERNS,
@@ -175,8 +176,8 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   });
 
   // ── Stage films ──────────────────────────────────────────────────────────
-  // Each stage's recorded clip hangs above its exhibit on the video side and
-  // plays on its own, so turning that way is all the visitor has to do.
+  // Each stage's recorded clip hangs over the walkway just before its own
+  // station, and plays on its own: walking straight is all the visitor has to do.
   interface Screen {
     object: THREE.Object3D;
     video: HTMLVideoElement;
@@ -188,8 +189,8 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     warm: boolean;
   }
   const screens: Screen[] = [];
-  VIDEO_SIDE.forEach((side, station) => {
-    if (side === null) return;
+  VIDEO_SIDE.forEach((hasFilm, station) => {
+    if (hasFilm === null) return;
     const video = document.createElement("video");
     video.src = `/videos/lorong/stage-${station + 1}${lang === "en" ? "-en" : ""}.webm`;
     video.muted = true;
@@ -201,22 +202,29 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
 
     const object = new THREE.Group();
     const frame = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.72, 2.75),
+      new THREE.PlaneGeometry(FILM.w, FILM.h),
       new THREE.MeshBasicMaterial({ color: C.accent, toneMapped: false }),
     );
     const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.5, 2.53),
+      new THREE.PlaneGeometry(FILM.w - 0.22, FILM.h - 0.22),
       new THREE.MeshBasicMaterial({ map: texture, color: 0xcfcfcf, toneMapped: true }),
     );
     face.position.z = 0.01;
     object.add(frame, face);
-    // Hangs on the free wall between this station and the next, so it never sits
-    // in front of the stage's own exhibit or its title board.
-    object.position.set(side * 6.1, 3.35, STATION_Z[station] - 6.4);
-    object.rotation.set(-0.04, -side * 1.34, 0);
+    // Hangs over the walkway: part of the journey, not a wall ornament the visitor must turn to see.
+    object.position.set(0, FILM.y, STATION_Z[station] - FILM.gap);
+    object.rotation.set(FILM.tilt, 0, 0);
+    // Two rods up to the ceiling, so the panel reads as hung rather than floating.
+    const rodTop = ROOM_H - (FILM.y + FILM.h / 2);
+    const rodMaterial = new THREE.MeshStandardMaterial({ color: 0x2b3f55, metalness: 0.55, roughness: 0.38 });
+    for (const rodSide of [-1, 1]) {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, rodTop, 6), rodMaterial);
+      rod.position.set(rodSide * (FILM.w / 2 - 0.3), FILM.h / 2 + rodTop / 2, 0);
+      object.add(rod);
+    }
     // The panel is the light in the room: it throws a soft wash across the walkway.
     const glow = new THREE.PointLight(0xdfe9f5, LIGHT.glowMax, 14, 1.8);
-    glow.position.set(side * 3.4, 3.4, STATION_Z[station] - 5.2);
+    glow.position.set(0, -0.4, 1.4);
     object.add(glow);
     scene.add(object);
     screens.push({ object, video, texture, station, want: false, warm: false });

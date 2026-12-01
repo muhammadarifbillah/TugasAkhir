@@ -60,6 +60,16 @@ export function LorongSuite({ lang }: { lang: string }) {
   const heldStrafeKeyRef = useRef<string | null>(null);
   const pressRef = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
 
+  const [entered, setEntered] = useState(false);
+  const enteredRef = useRef(false);
+  /** Masuk lorong: ruangan memanjang jadi enam layar, lalu kamera berjalan ke stasiun 1. */
+  const enterStopRef = useRef<(stop: number) => void>(() => {});
+  const enter = useCallback(() => {
+    if (enteredRef.current) return;
+    enteredRef.current = true;
+    setEntered(true);
+  }, []);
+
   const [station, setStation] = useState(-1);
   const [look, setLookState] = useState<Look>(0);
   /** The visitor is walking: the top pill names the nearest stage. */
@@ -94,10 +104,18 @@ export function LorongSuite({ lang }: { lang: string }) {
     [setLook],
   );
 
-  const startWalk = useCallback((dir: -1 | 1) => {
-    // Walking never turns the head: W goes wherever the visitor is looking.
-    heldRef.current = dir;
-  }, []);
+  const startWalk = useCallback(
+    (dir: -1 | 1) => {
+      // Ruangan belum dibuka: input jalan mana pun membuka lorong dan menunjukkan jalannya.
+      if (!enteredRef.current) {
+        enter();
+        return;
+      }
+      // Walking never turns the head: W goes wherever the visitor is looking.
+      heldRef.current = dir;
+    },
+    [enter],
+  );
 
   const stopWalk = useCallback(() => {
     heldRef.current = 0;
@@ -154,6 +172,8 @@ export function LorongSuite({ lang }: { lang: string }) {
 
     let wasMoving = false;
     const apply = (p: number) => {
+      // Sebelum masuk, scroll milik halaman, bukan kamera.
+      if (!enteredRef.current) return;
       // A walk owns the camera: while it runs, and while it brakes, the page scroll must not pull
       // it back to where the walk started.
       if (wasMoving || heldRef.current !== 0 || heldStrafeRef.current !== 0) return;
@@ -251,6 +271,9 @@ export function LorongSuite({ lang }: { lang: string }) {
         };
         // The rail jumps: no glide the visitor did not drive.
         goToRef.current = (stop) => setScrollRef.current(stop);
+        enterStopRef.current = (stop) => goToRef.current(stop);
+        // Pengunjung bisa menekan "Masuk lorong" sebelum modul adegan selesai dimuat.
+        if (enteredRef.current) enterStopRef.current(STATION_STOPS[1]);
         main.addEventListener("scroll", onScroll, { passive: true });
         onScroll();
         kill = () => {
@@ -303,10 +326,18 @@ export function LorongSuite({ lang }: { lang: string }) {
       setScrollRef.current = (p) => {
         activeLenis.scrollTo(trigger.start + p * (trigger.end - trigger.start), { immediate: true });
       };
+      enterStopRef.current = (stop) => {
+        // Ruangan baru saja memanjang dari satu layar jadi enam: hitung ulang kedua model scroll.
+        trigger.refresh();
+        activeLenis.resize();
+        goToRef.current(stop);
+      };
 
       const intro = gsap.timeline({ delay: 0.15 });
       intro.from("[data-hero-line]", { yPercent: 60, opacity: 0, duration: 0.85, stagger: 0.08, ease: "power3.out" });
       ScrollTrigger.refresh();
+      // Pengunjung bisa menekan "Masuk lorong" sebelum modul adegan selesai dimuat.
+      if (enteredRef.current) enterStopRef.current(STATION_STOPS[1]);
 
       kill = () => {
         intro.kill();
@@ -324,11 +355,17 @@ export function LorongSuite({ lang }: { lang: string }) {
       heldRef.current = 0;
       stopAll();
       setScrollRef.current = () => {};
+      enterStopRef.current = () => {};
       sceneRef.current = null;
       kill?.();
       lenis?.destroy();
     };
   }, [lang, stopAll]);
+
+  // Ruangan sudah memanjang: berjalan masuk dari pintu.
+  useEffect(() => {
+    if (entered) enterStopRef.current(STATION_STOPS[1]);
+  }, [entered]);
 
   // A keyboard visitor lost the button they pressed; put focus on the new row's counterpart.
   useEffect(() => {
@@ -419,7 +456,7 @@ export function LorongSuite({ lang }: { lang: string }) {
   };
 
   const runZone = (z: Zone) => {
-    if (z === "enter") goTo(STATION_STOPS[1]);
+    if (z === "enter") enter();
     // The banner behind names the previous stage; glide there (the entrance from stage 1).
     else if (z === "back") goTo(STATION_STOPS[station]);
     else if (z === "left") setLook(-1);
@@ -532,7 +569,7 @@ export function LorongSuite({ lang }: { lang: string }) {
       ref={trackRef}
       aria-label={ui.brand}
       className="relative lorong-page"
-      style={{ height: "600svh" }}
+      style={{ height: entered ? "600svh" : "100svh" }}
     >
       <div
         className="sticky top-0 h-[calc(100svh-3.5rem)] select-none overflow-hidden bg-[#101820]"
@@ -725,7 +762,7 @@ export function LorongSuite({ lang }: { lang: string }) {
             </Link>
             <button
               type="button"
-              onClick={() => goTo(STATION_STOPS[1])}
+              onClick={enter}
               className="inline-flex h-11 items-center rounded-full border border-[#9aa9b8]/30 px-6 text-sm font-medium text-[#f3f5f8] transition-colors hover:border-[#9aa9b8]/70"
             >
               {copy.hero.secondary}

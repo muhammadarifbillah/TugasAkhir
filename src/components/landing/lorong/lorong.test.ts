@@ -221,6 +221,21 @@ describe("Lorong Bukti: free walking", () => {
     expect(COPY[lang].ui.nextStage.length).toBeGreaterThan(0);
     expect(ui.roomHint).not.toMatch(/klik tengah|centre click/i);
   });
+
+  // r41: the hero scrolls the page; the camera only runs once the visitor steps in (owner 2026-12-01)
+  it("leaves the page scroll alone until the visitor steps in", () => {
+    const s = suite();
+    expect(s).toContain('entered ? "600svh" : "100svh"');
+    expect(s).toContain("if (!enteredRef.current) return;");
+    expect(s).toMatch(/if \(!enteredRef\.current\) \{\s*enter\(\);/);
+  });
+
+  it("grows the room to its full length and walks in on entry", () => {
+    const s = suite();
+    expect(s).toContain("enterStopRef.current(STATION_STOPS[1])");
+    expect(s).toContain("trigger.refresh()");
+    expect(s).toContain("activeLenis.resize()");
+  });
 });
 
 describe("Lorong Bukti: banners instead of gates", () => {
@@ -244,6 +259,19 @@ describe("Lorong Bukti: banners instead of gates", () => {
   it.each(LANGS)("names the next stage on the front and the last one on the back (%s)", (lang) => {
     expect(scene()).toMatch(/buildBanner\([^)]*beats\[i\][\s\S]*?(beats\[i - 1\]|prev)/);
     expect(COPY[lang].beats).toHaveLength(5);
+  });
+
+  // r41: the stage films hang over the walkway, where walking straight brings them into view.
+  it("hangs each stage film over the walkway, facing the visitor", async () => {
+    const { FILM, HALF_W, ROOM_H } = await import("./room");
+    expect(FILM.y - FILM.h / 2).toBeGreaterThan(2.2);
+    expect(FILM.y + FILM.h / 2).toBeLessThan(ROOM_H);
+    expect(FILM.w).toBeLessThan(HALF_W);
+    expect(FILM.gap).toBeGreaterThan(0);
+    expect(FILM.tilt).toBeLessThan(0);
+    const text = source("src/components/landing/lorong/scene.ts");
+    expect(text).toContain("STATION_Z[station] - FILM.gap");
+    expect(text).not.toContain("side * 6.1");
   });
 });
 
