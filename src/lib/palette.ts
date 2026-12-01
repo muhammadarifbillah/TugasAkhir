@@ -7,6 +7,13 @@ export const PALETTE = {
   mist: "#9AA9B8",
   snow: "#F3F5F8",
   accent: "#A50018",
+  /** Dashboard "deep sea" set, from referensi/Warna/download (1).jpeg. */
+  lagoon: "#02333F",
+  tide: "#02596D",
+  sea: "#02495A",
+  foam: "#EAF2F5",
+  surf: "#A9C6CE",
+  spray: "#8CD7E6",
 } as const;
 export type PaletteName = keyof typeof PALETTE;
 

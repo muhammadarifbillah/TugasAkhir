@@ -415,6 +415,54 @@ html:not(.dark):has(.dashboard-surface) {
   --fuse-shadow-soft: 0 18px 40px -26px rgb(26 34 44 / 0.18), 0 2px 6px rgb(26 34 44 / 0.08);
   --fuse-glow: rgb(165 0 24 / 0.25);
 }
+/*
+ * Dashboard: the deep-sea card from referensi/Warna. The working screen takes the colour of that
+ * ocean photo instead of the document grey, and it stays on the dark side on purpose (owner's
+ * choice), so these tokens come after the theme blocks and win over both of them. High contrast
+ * below still wins, and every pair is pinned in src/lib/contrast.test.ts.
+ */
+html.dark:has(.dashboard-surface),
+html:not(.dark):has(.dashboard-surface) {
+  color-scheme: dark;
+  --background: #02333F;
+  --foreground: #EAF2F5;
+  --card: #02495A;
+  --card-foreground: #EAF2F5;
+  --popover: #02495A;
+  --popover-foreground: #EAF2F5;
+  --primary: #02596D;
+  --primary-foreground: #EAF2F5;
+  --secondary: #02495A;
+  --secondary-foreground: #EAF2F5;
+  --muted: #02495A;
+  --muted-foreground: #A9C6CE;
+  --accent: #02495A;
+  --accent-foreground: #EAF2F5;
+  --destructive: #FCA5A5;
+  --destructive-foreground: #02333F;
+  --success: #6EE7B7;
+  --success-foreground: #02333F;
+  --warning: #FCD34D;
+  --danger: #FCA5A5;
+  --info: #A9C6CE;
+  --stage-1: #A9C6CE;
+  --stage-2: #A9C6CE;
+  --stage-3: #A9C6CE;
+  --stage-4: #A9C6CE;
+  --stage-5: #A9C6CE;
+  --border: #A9C6CE;
+  --input: #A9C6CE;
+  --ring: #8CD7E6;
+  --shadow-color: 192 94% 13%;
+  --fuse-accent-text: #A9C6CE;
+  --fuse-btn-bg: #02596D;
+  --fuse-btn-fg: #EAF2F5;
+  --fuse-bg: linear-gradient(160deg, #02333F 0%, #02596D 100%);
+  --fuse-card-bg: linear-gradient(160deg, #02495A 0%, #02333F 100%);
+  --fuse-sheen: inset 0 1px 0 rgb(234 242 245 / 0.14);
+  --fuse-shadow-soft: 0 18px 40px -24px rgb(2 51 63 / 0.7), 0 2px 6px rgb(2 51 63 / 0.35);
+  --fuse-glow: rgb(140 215 230 / 0.35);
+}
 /* High contrast (OS or header toggle) must win over the FUSE tokens above. */
 @media (prefers-contrast: more) {
   html.dark:has(.landing),
