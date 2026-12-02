@@ -88,6 +88,7 @@ export function DeliverablesPanel({
   // Each row: full-width button, label flexes, file-type badge pinned right.
   const downloads = [
     { key: "zip", label: dict.deliverables.downloadZip, badge: ".zip", run: downloadZip },
+    { key: "sbom", label: dict.deliverables.downloadSbom, badge: "SBOM", run: downloadSbom, hint: dict.deliverables.sbomHint },
     { key: "manual-pdf", label: dict.deliverables.downloadManual, badge: dict.deliverables.asPdf, run: () => download("manual", "pdf") },
     { key: "manual-md", label: dict.deliverables.downloadManual, badge: dict.deliverables.asMarkdown, run: () => download("manual", "md") },
     { key: "iso-pdf", label: dict.deliverables.downloadIso, badge: dict.deliverables.asPdf, run: () => download("iso", "pdf") },
@@ -214,6 +215,14 @@ export function DeliverablesPanel({
   function downloadZip() {
     if (fileCount === 0) return;
     void downloadBlob(`/api/export/zip?projectId=${projectId}`, `fuse-${projectId}.zip`, "zip");
+  }
+
+  function downloadSbom() {
+    void downloadBlob(
+      `/api/export/sbom?projectId=${projectId}`,
+      `sbom-${projectId}.json`,
+      "sbom",
+    );
   }
 
   function download(kind: "manual" | "iso" | "traceability", format: "pdf" | "md") {
@@ -423,7 +432,7 @@ export function DeliverablesPanel({
           <CardDescription>{dict.deliverables.downloadsDesc}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2">
-          {downloads.map(({ key, label, badge, run }) => (
+          {downloads.map(({ key, label, badge, run, hint }) => (
             <Button
               key={key}
               variant="outline"
@@ -432,7 +441,14 @@ export function DeliverablesPanel({
               disabled={downloading !== null || fileCount === 0}
             >
               {downloading === key ? <Loader2 className="animate-spin" /> : <Download />}
-              <span className="min-w-0 flex-1">{label}</span>
+              <span className="min-w-0 flex-1">
+                {label}
+                {hint ? (
+                  <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
+                    {hint}
+                  </span>
+                ) : null}
+              </span>
               <Badge variant="secondary" className="shrink-0">
                 {badge}
               </Badge>

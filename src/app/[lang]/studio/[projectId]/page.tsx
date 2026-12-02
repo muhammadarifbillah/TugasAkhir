@@ -193,6 +193,13 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
           <p className="mt-1 text-2xl font-semibold">{artifactCount}</p>
         </div>
       </div>
+
+      <Link
+        href={`/${lang}/studio/${projectId}/activity`}
+        className="mt-4 inline-flex text-xs font-medium underline underline-offset-2 hover:text-foreground"
+      >
+        {overview.activity}
+      </Link>
     </div>
   );
 }

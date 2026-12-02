@@ -4,8 +4,9 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { buildTraceabilityRows } from "@/lib/docs";
-import { buildControlMap } from "@/lib/control-map";
+import { buildControlMap, controlReadiness } from "@/lib/control-map";
 import { SECURE_DEVELOPMENT_CONTROLS } from "@/lib/iso-controls";
+import { Badge } from "@/components/ui/badge";
 
 interface ControlsPageProps {
   params: Promise<{ lang: string; projectId: string }>;
@@ -60,17 +61,24 @@ export default async function ControlsPage(props: ControlsPageProps) {
         <h1 className="text-2xl font-semibold">{controlsDict.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{controlsDict.subtitle}</p>
         <p className="mt-2 text-xs text-muted-foreground">{controlsDict.note}</p>
+        <p className="mt-1 text-[11px] text-muted-foreground">{controlsDict.readinessHint}</p>
       </div>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {SECURE_DEVELOPMENT_CONTROLS.map((control) => {
           const row = secureRows.find((r) => r.code === control.code);
           const coverage = row?.coverage ?? { total: 0, implemented: 0, partial: 0, gap: 0, issue: 0 };
+          const readiness = controlReadiness(coverage);
           return (
             <section key={control.code} className="rounded-lg border border-border bg-card p-4">
-              <div className="flex items-baseline justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-mono text-sm font-semibold">{control.code}</h2>
-                <span className="text-xs text-muted-foreground">{control.name[locale]}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">{control.name[locale]}</span>
+                  <Badge variant={readiness === "ready" ? "success" : readiness === "partial" ? "warning" : "muted"}>
+                    {readiness === "ready" ? controlsDict.ready : controlsDict.notReady}
+                  </Badge>
+                </div>
               </div>
               <div className="mt-3">
                 <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">

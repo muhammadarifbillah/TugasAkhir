@@ -117,7 +117,15 @@ export function StudioRightPanel(props: StudioRightPanelProps) {
         {tab === "traceability" && (
           <TraceabilityPanel
             projectId={props.projectId}
-            labels={{ title: dict.studio.traceTitle, empty: dict.studio.traceEmpty }}
+            lang={props.lang}
+            labels={{
+              title: dict.studio.traceTitle,
+              empty: dict.studio.traceEmpty,
+              verified: dict.studio.traceVerified,
+              scan: dict.studio.traceScan,
+              findings: dict.studio.traceFindings,
+              rescan: dict.studio.traceRescan,
+            }}
             onOpenFile={(f) => props.onOpenFile(f)}
           />
         )}

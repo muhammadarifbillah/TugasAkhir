@@ -330,7 +330,10 @@
     "signOut": "Sign out",
     "profile": "Profile",
     "openMenu": "Open navigation menu",
-    "closeMenu": "Close navigation menu"
+    "closeMenu": "Close navigation menu",
+    "anchorStages": "Stages",
+    "anchorResults": "Results",
+    "anchorLimits": "Limits"
   },
   "errors": {
     "title": "Something went wrong",
@@ -710,7 +713,8 @@
       "deliverables": "Deliverables",
       "artifacts": "Code files",
       "updated": "Updated",
-      "controlMap": "View control map"
+      "controlMap": "View control map",
+      "activity": "Activity"
     },
     "controls": {
       "title": "ISO/IEC 27001:2022 control map",
@@ -725,7 +729,36 @@
       "others": "Other supporting controls",
       "control": "Control",
       "taskCount": "Tasks",
-      "requirementCount": "Requirements"
+      "requirementCount": "Requirements",
+      "ready": "Ready",
+      "notReady": "Not ready",
+      "readinessHint": "Ready means every mapped requirement is implemented and the last scan found no issues."
+    },
+    "traceVerified": "Verified by the scan on {date}",
+    "traceScan": "Last scan {date}",
+    "traceFindings": "{count} findings",
+    "traceRescan": "Fix the reported code, then rescan so these findings close.",
+    "activity": {
+      "title": "Project activity",
+      "subtitle": "The most recent 50 actions recorded for this project.",
+      "empty": "No recorded activity for this project yet.",
+      "back": "Back to project",
+      "action": "Action",
+      "time": "Time",
+      "details": "Details",
+      "note": "AI calls are recorded in AI usage, not in the audit log.",
+      "actions": {
+        "CREATE_PROJECT": "Project created",
+        "UPDATE_PROJECT": "Project updated",
+        "START_STAGE": "Stage started",
+        "COMPLETE_STAGE": "Stage completed",
+        "START_REVISION": "Revision started",
+        "RUN_SCAN": "Security scan run",
+        "PUSH_GITHUB": "Pushed to GitHub",
+        "GENERATE_DELIVERABLE": "Deliverable generated",
+        "RUN_APP": "App started",
+        "STOP_APP": "App stopped"
+      }
     }
   },
   "stages": {
@@ -947,7 +980,9 @@
     "phRevSummary": "e.g. Add input validation, upgrade auth to OAuth2, improve mobile layout...",
     "badgePublic": "Show public compliance badge",
     "badgeLocked": "Finish the project to publish the badge.",
-    "incompleteNotice": "Project in progress — {completed}/{total} stages completed. Finish all stages to unlock badge & revision."
+    "incompleteNotice": "Project in progress — {completed}/{total} stages completed. Finish all stages to unlock badge & revision.",
+    "downloadSbom": "Download SBOM (CycloneDX)",
+    "sbomHint": "CycloneDX 1.5 list of direct dependencies from package.json."
   },
   "workspace": {
     "trustVerified": "Verified by scanner",
@@ -1433,5 +1468,21 @@
     "intro": "Step by step for a demo or a test run, from installing dependencies to completing the first stage.",
     "note": "This guide is for local demos; the ISO mapping is conceptual, not a certification.",
     "home": "Back to home"
+  },
+  "profile": {
+    "title": "Profile",
+    "subtitle": "Your account, identity, and workspace summary.",
+    "name": "Name",
+    "email": "Email",
+    "username": "Username",
+    "role": "Role",
+    "joined": "Joined",
+    "projects": "Projects",
+    "apiKeys": "API keys",
+    "github": "GitHub",
+    "githubLinked": "GitHub connected",
+    "githubNot": "GitHub not connected",
+    "editSettings": "Edit settings",
+    "noName": "No name set"
   }
 }

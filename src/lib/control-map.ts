@@ -19,6 +19,18 @@ export interface ControlRow {
   coverage: ControlCoverage;
 }
 
+export type ControlReadiness = "ready" | "partial" | "empty";
+
+/**
+ * A control is ready only when it has at least one mapped requirement and every
+ * requirement is implemented with no gap, issue, or partial coverage.
+ */
+export function controlReadiness(c: ControlCoverage): ControlReadiness {
+  if (c.total === 0) return "empty";
+  if (c.gap === 0 && c.issue === 0 && c.partial === 0) return "ready";
+  return "partial";
+}
+
 /** Orders codes by their numeric segments so A.5.2 comes before A.5.15. */
 export function controlCodeOrder(a: string, b: string): number {
   const left = a.split(/(\d+)/);

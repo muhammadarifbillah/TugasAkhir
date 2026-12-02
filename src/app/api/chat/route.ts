@@ -6,6 +6,7 @@ import { rateLimitedAny } from "@/lib/rate-limit";
 import { requestIp } from "@/lib/audit";
 import { chatPromptSchema, parseJsonBody } from "@/lib/api-schemas";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
+import { scanPromptInjection } from "@/lib/sanitize";
 
 export async function POST(request: Request) {
   const csrfError = await validateCsrfRequest(request, "/api/chat");
@@ -31,6 +32,13 @@ export async function POST(request: Request) {
   const parsed = await parseJsonBody(request, chatPromptSchema);
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
+
+  if (scanPromptInjection(body.prompt).length > 0) {
+    return NextResponse.json(
+      { error: "That prompt looks like an instruction-override attempt. Rephrase it as a normal request." },
+      { status: 422 },
+    );
+  }
 
   try {
     const result = await runStageTurn({

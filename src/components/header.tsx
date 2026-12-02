@@ -26,6 +26,13 @@ export async function Header({ lang }: { lang: Locale }) {
 
           <nav className="hidden items-center gap-1 text-sm md:flex">
             <NavLink href={`/${lang}`} label={dict.nav.home} />
+            {!session?.user && (
+              <>
+                <NavLink href={`/${lang}#tahap`} label={dict.nav.anchorStages} />
+                <NavLink href={`/${lang}#hasil`} label={dict.nav.anchorResults} />
+                <NavLink href={`/${lang}#batasan`} label={dict.nav.anchorLimits} />
+              </>
+            )}
             {session?.user && <NavLink href={`/${lang}/dashboard`} label={dict.nav.dashboard} />}
             {session?.user && <NavLink href={`/${lang}/settings`} label={dict.nav.settings} />}
           </nav>
@@ -50,6 +57,7 @@ export async function Header({ lang }: { lang: Locale }) {
               labels={{
                 dashboard: dict.nav.dashboard,
                 settings: dict.nav.settings,
+                profile: dict.nav.profile,
                 signOut: dict.nav.signOut,
                 user: dict.auth.user,
               }}
@@ -78,6 +86,10 @@ export async function Header({ lang }: { lang: Locale }) {
             home: dict.nav.home,
             dashboard: dict.nav.dashboard,
             settings: dict.nav.settings,
+            profile: dict.nav.profile,
+            anchorStages: dict.nav.anchorStages,
+            anchorResults: dict.nav.anchorResults,
+            anchorLimits: dict.nav.anchorLimits,
             signOut: dict.nav.signOut,
             signIn: dict.auth.signInLink,
             user: dict.auth.user,

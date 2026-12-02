@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { buildTraceabilityRows } from "@/lib/docs";
+import { scanEvidence } from "@/lib/project-stats";
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -30,7 +31,15 @@ export async function GET(_request: Request, { params }: RouteProps) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const rows = buildTraceabilityRows(project.requirements);
+  const scan = scanEvidence(project.globalSpec);
+  const rows = buildTraceabilityRows(project.requirements).map((row, i) => ({
+    ...row,
+    // A requirement is verified only when the last scan cleared at least one
+    // of its links; the scan timestamp is the evidence for that claim.
+    verifiedAt: project.requirements[i]?.links.some((link) => link.status === "verified")
+      ? scan?.at ?? null
+      : null,
+  }));
   const summary = {
     total: rows.length,
     implemented: rows.filter((r) => r.status === "Implemented").length,
@@ -39,5 +48,5 @@ export async function GET(_request: Request, { params }: RouteProps) {
     issue: rows.filter((r) => r.status === "Issue").length,
   };
 
-  return NextResponse.json({ rows, summary });
+  return NextResponse.json({ rows, summary, scan });
 }

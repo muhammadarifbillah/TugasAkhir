@@ -330,7 +330,10 @@
     "signOut": "Keluar",
     "profile": "Profil",
     "openMenu": "Buka menu navigasi",
-    "closeMenu": "Tutup menu navigasi"
+    "closeMenu": "Tutup menu navigasi",
+    "anchorStages": "Tahap",
+    "anchorResults": "Hasil",
+    "anchorLimits": "Batasan"
   },
   "errors": {
     "title": "Terjadi kesalahan",
@@ -710,7 +713,8 @@
       "deliverables": "Deliverable",
       "artifacts": "Berkas kode",
       "updated": "Diperbarui",
-      "controlMap": "Lihat peta kontrol"
+      "controlMap": "Lihat peta kontrol",
+      "activity": "Aktivitas"
     },
     "controls": {
       "title": "Peta kontrol ISO/IEC 27001:2022",
@@ -725,7 +729,36 @@
       "others": "Kontrol pendukung lainnya",
       "control": "Kontrol",
       "taskCount": "Tugas",
-      "requirementCount": "Kebutuhan"
+      "requirementCount": "Kebutuhan",
+      "ready": "Siap",
+      "notReady": "Belum siap",
+      "readinessHint": "Siap berarti setiap kebutuhan yang dipetakan sudah terimplementasi dan pindai terakhir tidak menemukan masalah."
+    },
+    "traceVerified": "Terverifikasi oleh pindai {date}",
+    "traceScan": "Pindai terakhir {date}",
+    "traceFindings": "{count} temuan",
+    "traceRescan": "Perbaiki kode yang dilaporkan, lalu pindai ulang agar temuan ini tertutup.",
+    "activity": {
+      "title": "Aktivitas proyek",
+      "subtitle": "50 tindakan terakhir yang tercatat untuk proyek ini.",
+      "empty": "Belum ada aktivitas tercatat untuk proyek ini.",
+      "back": "Kembali ke proyek",
+      "action": "Aksi",
+      "time": "Waktu",
+      "details": "Rincian",
+      "note": "Panggilan AI dicatat di pemakaian AI, bukan di log audit.",
+      "actions": {
+        "CREATE_PROJECT": "Proyek dibuat",
+        "UPDATE_PROJECT": "Proyek diperbarui",
+        "START_STAGE": "Tahap dimulai",
+        "COMPLETE_STAGE": "Tahap selesai",
+        "START_REVISION": "Revisi dimulai",
+        "RUN_SCAN": "Pemindaian keamanan dijalankan",
+        "PUSH_GITHUB": "Didorong ke GitHub",
+        "GENERATE_DELIVERABLE": "Deliverable dibuat",
+        "RUN_APP": "Aplikasi dijalankan",
+        "STOP_APP": "Aplikasi dihentikan"
+      }
     }
   },
   "stages": {
@@ -947,7 +980,9 @@
     "phRevSummary": "misal: Tambah validasi input, tingkatkan auth ke OAuth2, perbaiki tata letak seluler...",
     "badgePublic": "Tampilkan lencana kepatuhan publik",
     "badgeLocked": "Selesaikan proyek untuk mempublikasikan lencana.",
-    "incompleteNotice": "Proyek berjalan — {completed}/{total} tahap selesai. Selesaikan semua tahap untuk membuka lencana & revisi."
+    "incompleteNotice": "Proyek berjalan — {completed}/{total} tahap selesai. Selesaikan semua tahap untuk membuka lencana & revisi.",
+    "downloadSbom": "Unduh SBOM (CycloneDX)",
+    "sbomHint": "Daftar dependensi langsung dari package.json dalam format CycloneDX 1.5."
   },
   "workspace": {
     "trustVerified": "Terverifikasi pemindai",
@@ -1433,5 +1468,21 @@
     "intro": "Langkah demi langkah untuk demonstrasi dan pengujian, dari memasang dependensi sampai menyelesaikan tahap pertama.",
     "note": "Panduan ini untuk demonstrasi lokal; pemetaan ISO bersifat konsep, bukan sertifikasi.",
     "home": "Kembali ke beranda"
+  },
+  "profile": {
+    "title": "Profil",
+    "subtitle": "Akun, identitas, dan ringkasan ruang kerja Anda.",
+    "name": "Nama",
+    "email": "Email",
+    "username": "Nama pengguna",
+    "role": "Peran",
+    "joined": "Bergabung",
+    "projects": "Proyek",
+    "apiKeys": "Kunci API",
+    "github": "GitHub",
+    "githubLinked": "GitHub terhubung",
+    "githubNot": "GitHub belum terhubung",
+    "editSettings": "Ubah pengaturan",
+    "noName": "Belum ada nama"
   }
 }

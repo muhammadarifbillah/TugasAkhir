@@ -65,6 +65,31 @@ export function getScoreInfo(globalSpec: Prisma.JsonValue | null): ScoreInfo {
 }
 
 /**
+ * The last scanner run recorded in `globalSpec.testing.scan`. Returns null when
+ * no usable scan exists, so the UI never shows a fake timestamp.
+ */
+export interface ScanEvidence {
+  at: string;
+  score: number | null;
+  findings: number;
+}
+
+export function scanEvidence(globalSpec: unknown): ScanEvidence | null {
+  const gs = (globalSpec as Record<string, unknown> | null) ?? {};
+  const testing = (gs.testing as Record<string, unknown> | null) ?? {};
+  const scan = testing.scan;
+  if (!scan || typeof scan !== "object") return null;
+  const record = scan as Record<string, unknown>;
+  if (typeof record.scannedAt !== "string") return null;
+  const rawScore = testing.scanScore ?? record.score;
+  return {
+    at: record.scannedAt,
+    score: typeof rawScore === "number" ? Math.max(0, Math.min(100, Math.round(rawScore))) : null,
+    findings: typeof record.findingCount === "number" ? record.findingCount : 0,
+  };
+}
+
+/**
  * Stage the user should land on when opening a project: the first stage that
  * is not completed, or the last stage when everything is done.
  */

@@ -17,6 +17,10 @@ interface MobileMenuProps {
     home: string;
     dashboard: string;
     settings: string;
+    profile: string;
+    anchorStages: string;
+    anchorResults: string;
+    anchorLimits: string;
     signOut: string;
     signIn: string;
     user: string;
@@ -128,6 +132,14 @@ export function MobileMenu({
               {isLoggedIn && (
                 <>
                   <Link
+                    href={`/${lang}/profile`}
+                    className={itemClass(`/${lang}/profile`)}
+                    aria-current={pathname === `/${lang}/profile` ? "page" : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    {labels.profile}
+                  </Link>
+                  <Link
                     href={`/${lang}/dashboard`}
                     className={itemClass(`/${lang}/dashboard`)}
                     aria-current={pathname === `/${lang}/dashboard` ? "page" : undefined}
@@ -142,6 +154,32 @@ export function MobileMenu({
                     onClick={() => setOpen(false)}
                   >
                     {labels.settings}
+                  </Link>
+                </>
+              )}
+
+              {!isLoggedIn && (
+                <>
+                  <Link
+                    href={`/${lang}#tahap`}
+                    className={itemClass(`/${lang}#tahap`)}
+                    onClick={() => setOpen(false)}
+                  >
+                    {labels.anchorStages}
+                  </Link>
+                  <Link
+                    href={`/${lang}#hasil`}
+                    className={itemClass(`/${lang}#hasil`)}
+                    onClick={() => setOpen(false)}
+                  >
+                    {labels.anchorResults}
+                  </Link>
+                  <Link
+                    href={`/${lang}#batasan`}
+                    className={itemClass(`/${lang}#batasan`)}
+                    onClick={() => setOpen(false)}
+                  >
+                    {labels.anchorLimits}
                   </Link>
                 </>
               )}

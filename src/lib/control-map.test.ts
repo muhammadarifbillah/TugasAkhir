@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { buildControlMap, controlCodeOrder } from "./control-map";
+import { buildControlMap, controlCodeOrder, controlReadiness } from "./control-map";
 import type { TraceRow } from "./docs";
 
 const task = (taskCode: string, iso27001Mapping: unknown) => ({
@@ -62,6 +62,18 @@ test("urutan alami: A.5.2 sebelum A.5.15 dan A.8.8 sebelum A.8.25", () => {
   );
   assert.deepEqual(rows.map((r) => r.code), ["A.5.2", "A.5.15", "A.8.8", "A.8.25"]);
   assert.deepEqual(rows[0].tasks.map((t) => t.taskCode), ["PW.1.10"]);
+});
+
+test("controlReadiness: empty, ready, partial (implemented gap), partial (issue)", () => {
+  assert.equal(controlReadiness({ total: 0, implemented: 0, partial: 0, gap: 0, issue: 0 }), "empty");
+  assert.equal(controlReadiness({ total: 2, implemented: 2, partial: 0, gap: 0, issue: 0 }), "ready");
+  assert.equal(controlReadiness({ total: 2, implemented: 1, partial: 0, gap: 1, issue: 0 }), "partial");
+  assert.equal(controlReadiness({ total: 2, implemented: 1, partial: 0, gap: 0, issue: 1 }), "partial");
+});
+
+test("controlReadiness treats partial and gap coverage as not ready", () => {
+  assert.equal(controlReadiness({ total: 1, implemented: 0, partial: 1, gap: 0, issue: 0 }), "partial");
+  assert.equal(controlReadiness({ total: 3, implemented: 2, partial: 0, gap: 1, issue: 0 }), "partial");
 });
 
 test("kontrol dari seed tetap tampil walau tanpa kebutuhan; masukan kosong menghasilkan daftar kosong", () => {

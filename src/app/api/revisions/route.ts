@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { buildProjectFiles } from "@/lib/export-files";
 import { githubRevisionWarning } from "@/lib/github-push-error";
 import { ensureBranch } from "@/lib/github-push";
+import { rateLimited } from "@/lib/rate-limit";
 
 const bodySchema = z.object({
   projectId: z.string().min(1),
@@ -31,6 +32,10 @@ export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (rateLimited(`revision:${session.user.id}`, 10, 60_000)) {
+    return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
   }
 
   const parsed = bodySchema.safeParse(await request.json());

@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
+import { rateLimited } from "@/lib/rate-limit";
 
 const bodySchema = z.object({
   status: z.enum(["merged", "cancelled"]),
@@ -20,6 +21,10 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (rateLimited(`revision:${session.user.id}`, 10, 60_000)) {
+    return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
   }
 
   try {

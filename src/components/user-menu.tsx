@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, m } from "motion/react";
-import { ChevronDown, LayoutDashboard, LogOut, Settings } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Settings, User } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import { menuKeyNav } from "@/components/studio/tab-key-nav";
 
 interface UserMenuProps {
   lang: Locale;
-  labels: { dashboard: string; settings: string; signOut: string; user: string };
+  labels: { dashboard: string; settings: string; profile: string; signOut: string; user: string };
   name: string | null;
   email: string | null;
   image: string | null;
@@ -95,6 +95,14 @@ export function UserMenu({
             {email && <p className="truncate text-[11px] text-muted-foreground">{email}</p>}
           </div>
           <div className="my-1 border-t" />
+          <Link
+            role="menuitem"
+            href={`/${lang}/profile`}
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent"
+          >
+            <User className="size-4" /> {labels.profile}
+          </Link>
           <Link
             role="menuitem"
             href={`/${lang}/dashboard`}

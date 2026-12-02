@@ -11,6 +11,26 @@ interface TraceRowData {
   iso: string[];
   files: string[];
   status: string;
+  verifiedAt?: string | null;
+}
+
+interface ScanEvidenceData {
+  at: string;
+  score: number | null;
+  findings: number;
+}
+
+interface TraceabilityLabels {
+  title: string;
+  empty: string;
+  verified: string;
+  scan: string;
+  findings: string;
+  rescan: string;
+}
+
+function formatDate(iso: string, lang?: string): string {
+  return new Date(iso).toLocaleDateString(lang);
 }
 
 const STATUS_VARIANT: Record<string, "success" | "warning" | "info" | "danger"> = {
@@ -22,14 +42,17 @@ const STATUS_VARIANT: Record<string, "success" | "warning" | "info" | "danger"> 
 
 export function TraceabilityPanel({
   projectId,
+  lang,
   labels,
   onOpenFile,
 }: {
   projectId: string;
-  labels: { title: string; empty: string };
+  lang?: string;
+  labels: TraceabilityLabels;
   onOpenFile?: (file: string) => void;
 }) {
   const [rows, setRows] = useState<TraceRowData[]>([]);
+  const [scan, setScan] = useState<ScanEvidenceData | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,8 +60,11 @@ export function TraceabilityPanel({
       try {
         const res = await fetch(`/api/projects/${projectId}/traceability`);
         if (!res.ok) return;
-        const data = (await res.json()) as { rows?: TraceRowData[] };
-        if (!cancelled) setRows(Array.isArray(data.rows) ? data.rows : []);
+        const data = (await res.json()) as { rows?: TraceRowData[]; scan?: ScanEvidenceData | null };
+        if (!cancelled) {
+          setRows(Array.isArray(data.rows) ? data.rows : []);
+          setScan(data.scan ?? null);
+        }
       } catch {
         // A failed background load should not block the panel.
       }
@@ -54,6 +80,13 @@ export function TraceabilityPanel({
         <ListChecks className="size-3.5 text-primary" />
         {labels.title}
       </div>
+
+      {scan ? (
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          {labels.scan.replace("{date}", formatDate(scan.at, lang))} ·{" "}
+          {labels.findings.replace("{count}", String(scan.findings))}
+        </p>
+      ) : null}
 
       {rows.length === 0 ? (
         <p className="mt-2 rounded-md border border-dashed p-3 text-center text-[11px] text-muted-foreground">
@@ -86,6 +119,17 @@ export function TraceabilityPanel({
                   ))}
                 </div>
               )}
+              {r.status === "Implemented" && r.verifiedAt ? (
+                <p className="mt-1 text-[11px] text-primary">
+                  {labels.verified.replace("{date}", formatDate(r.verifiedAt, lang))}
+                </p>
+              ) : null}
+              {r.status === "Issue" ? (
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {scan ? `${labels.findings.replace("{count}", String(scan.findings))}. ` : ""}
+                  {labels.rescan}
+                </p>
+              ) : null}
             </div>
           ))}
         </div>

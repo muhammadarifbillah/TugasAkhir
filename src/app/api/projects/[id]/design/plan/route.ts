@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { generateText } from "ai";
 import { auth } from "@/auth";
+import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
@@ -144,6 +145,12 @@ export async function POST(request: Request, { params }: RouteProps) {
       updatedAt: new Date().toISOString(),
     };
     const saved = await persistPlan(id, session.user.id, plan);
+    await writeAudit(
+      session.user.id,
+      "UPDATE_PROJECT",
+      { projectId: id, part: "designPlan" },
+      requestIp(request),
+    );
     // Return the effective plan so Analysis roles stay connected to the Studio.
     const merged = effectiveDesignPlan({
       analysis: { roles: knownRoles },
@@ -188,5 +195,11 @@ export async function PATCH(request: Request, { params }: RouteProps) {
     updatedAt: new Date().toISOString(),
   };
   const saved = await persistPlan(id, session.user.id, plan);
+  await writeAudit(
+    session.user.id,
+    "UPDATE_PROJECT",
+    { projectId: id, part: "designPlan" },
+    requestIp(request),
+  );
   return NextResponse.json({ ok: true, plan: saved });
 }
