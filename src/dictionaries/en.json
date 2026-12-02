@@ -690,7 +690,27 @@
     "advanceCriteria": "Requirements to advance to next stage",
     "outputLanguage": "Website Content Language",
     "uiDesignTitle": "UI/UX Layout & Visual Design",
-    "frontendFilesTitle": "Frontend Pages & UI Components"
+    "frontendFilesTitle": "Frontend Pages & UI Components",
+    "overview": {
+      "title": "Project overview",
+      "subtitle": "The whole project journey on one page.",
+      "back": "Dashboard",
+      "continue": "Continue",
+      "stages": "Stages",
+      "done": "Done",
+      "active": "In progress",
+      "ready": "Ready",
+      "locked": "Locked",
+      "gaps": "Steps left",
+      "requirements": "Security requirements",
+      "mapped": "Mapped to ISO/IEC 27001:2022",
+      "implemented": "Implemented",
+      "partial": "Partial",
+      "unmapped": "Unmapped",
+      "deliverables": "Deliverables",
+      "artifacts": "Code files",
+      "updated": "Updated"
+    }
   },
   "stages": {
     "analysis": {

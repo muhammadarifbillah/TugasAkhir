@@ -1250,7 +1250,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             </Link>
             <ArrowRight className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
             <ViewTransition name={`project-title-${project.id}`} share="morph" default="none">
-              <span className="truncate font-medium">{project.name}</span>
+              <Link href={`/${lang}/studio/${project.id}`} transitionTypes={["nav-back"]} className="truncate font-medium hover:text-foreground">{project.name}</Link>
             </ViewTransition>
             <Badge variant="secondary">{project.version}</Badge>
             <ArrowRight className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />

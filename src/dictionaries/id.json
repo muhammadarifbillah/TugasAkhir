@@ -690,7 +690,27 @@
     "advanceCriteria": "Syarat lanjut ke tahap berikutnya",
     "outputLanguage": "Bahasa Konten Website",
     "uiDesignTitle": "Desain Tampilan & Tata Letak UI/UX",
-    "frontendFilesTitle": "Halaman Frontend & Komponen UI"
+    "frontendFilesTitle": "Halaman Frontend & Komponen UI",
+    "overview": {
+      "title": "Ringkasan proyek",
+      "subtitle": "Seluruh perjalanan proyek dalam satu halaman.",
+      "back": "Dasbor",
+      "continue": "Lanjutkan",
+      "stages": "Tahap",
+      "done": "Selesai",
+      "active": "Sedang dikerjakan",
+      "ready": "Siap dikerjakan",
+      "locked": "Terkunci",
+      "gaps": "Langkah tersisa",
+      "requirements": "Kebutuhan keamanan",
+      "mapped": "Terpetakan ke ISO/IEC 27001:2022",
+      "implemented": "Terimplementasi",
+      "partial": "Sebagian",
+      "unmapped": "Belum terpetakan",
+      "deliverables": "Deliverable",
+      "artifacts": "Berkas kode",
+      "updated": "Diperbarui"
+    }
   },
   "stages": {
     "analysis": {
