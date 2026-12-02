@@ -143,6 +143,12 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
               <dd className="font-medium">{requirementCounts.gap}</dd>
             </div>
           </dl>
+          <Link
+            href={`/${lang}/studio/${projectId}/controls`}
+            className="mt-3 inline-flex text-xs font-medium underline underline-offset-2 hover:text-foreground"
+          >
+            {overview.controlMap}
+          </Link>
         </section>
       </div>
 

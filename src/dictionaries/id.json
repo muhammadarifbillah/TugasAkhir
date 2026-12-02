@@ -628,7 +628,7 @@
     "scanHelp": "Menjalankan Semgrep dan Trivy pada kode yang dihasilkan. Temuan diurutkan berdasarkan tingkat bahaya; buka untuk melihat berkasnya, atau pakai Perbaiki dengan AI untuk menyusun patch yang kamu tinjau dulu.",
     "scanDone": "Pemindaian selesai: {count} temuan",
     "traceTitle": "Ketertelusuran Requirement",
-    "traceEmpty": "Belum ada requirement keamanan. Selesaikan tahap Analysis terlebih dahulu.",
+    "traceEmpty": "Belum ada requirement keamanan. Minta AI menetapkan kebutuhan pada tahap ini.",
     "markApplied": "Tandai sudah diterapkan",
     "markNotApplied": "Tandai belum diterapkan",
     "emptyFiller": "Pilih file atau jalankan AI untuk menghasilkan kode.",
@@ -709,7 +709,23 @@
       "unmapped": "Belum terpetakan",
       "deliverables": "Deliverable",
       "artifacts": "Berkas kode",
-      "updated": "Diperbarui"
+      "updated": "Diperbarui",
+      "controlMap": "Lihat peta kontrol"
+    },
+    "controls": {
+      "title": "Peta kontrol ISO/IEC 27001:2022",
+      "subtitle": "Setiap tugas NIST SP 800-218 dipetakan ke kontrol Annex A; kebutuhan proyek ditampilkan per kontrol.",
+      "note": "Ini pemetaan konsep, bukan sertifikasi.",
+      "tasks": "Tugas NIST",
+      "implemented": "Terimplementasi",
+      "partial": "Sebagian",
+      "gap": "Belum tertangani",
+      "issue": "Temuan pemindai",
+      "empty": "Belum ada kebutuhan yang dipetakan ke kontrol ini.",
+      "others": "Kontrol pendukung lainnya",
+      "control": "Kontrol",
+      "taskCount": "Tugas",
+      "requirementCount": "Kebutuhan"
     }
   },
   "stages": {
@@ -985,7 +1001,6 @@
     "closePanel": "Tutup panel",
     "applied": "Diterapkan",
     "notApplied": "Belum diterapkan",
-    "traceabilityUnavailable": "Keterlacakan tersedia di stage Pengujian dan Serah Terima.",
     "planTitle": "Rencana implementasi",
     "planMeta": "{actions} aksi · {files} file",
     "approveBuild": "Setujui & Bangun",
@@ -1406,10 +1421,17 @@
     }
   },
   "footer": {
-    "credits": "Contoh template"
+    "credits": "Contoh template",
+    "guide": "Panduan"
   },
   "credits": {
     "title": "Contoh template",
     "intro": "Kedua puluh empat contoh template di galeri ini dibuat sendiri oleh FUSE untuk menggambarkan jenis website yang bisa Anda bangun. Semua teksnya berbahasa Indonesia, ilustrasinya digambar dengan CSS, tanpa foto atau kode dari pihak lain."
+  },
+  "guide": {
+    "title": "Panduan menjalankan aplikasi",
+    "intro": "Langkah demi langkah untuk demonstrasi dan pengujian, dari memasang dependensi sampai menyelesaikan tahap pertama.",
+    "note": "Panduan ini untuk demonstrasi lokal; pemetaan ISO bersifat konsep, bukan sertifikasi.",
+    "home": "Kembali ke beranda"
   }
 }

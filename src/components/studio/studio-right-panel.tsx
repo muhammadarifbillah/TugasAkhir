@@ -18,11 +18,7 @@ import { cn } from "@/lib/utils";
 
 export type PanelTab = "score" | "findings" | "compliance" | "traceability";
 
-export function panelTabsFor(stageCode: string): PanelTab[] {
-  return stageCode === "testing" || stageCode === "handover"
-    ? ["score", "findings", "compliance", "traceability"]
-    : ["score", "findings", "compliance"];
-}
+export const PANEL_TABS: PanelTab[] = ["score", "findings", "compliance", "traceability"];
 
 export function panelTabLabel(tab: PanelTab, dict: Dictionary): string {
   const w = dict.workspace;
@@ -55,9 +51,9 @@ export interface StudioRightPanelProps {
 }
 
 export function StudioRightPanel(props: StudioRightPanelProps) {
-  const { dict, stage, tab, onTabChange } = props;
+  const { dict, tab, onTabChange } = props;
   const w = dict.workspace;
-  const tabs = panelTabsFor(stage.code);
+  const tabs = PANEL_TABS;
 
   return (
     <>

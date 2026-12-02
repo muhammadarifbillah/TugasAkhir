@@ -63,7 +63,7 @@ import { StudioComposer } from "@/components/studio/studio-composer";
 import {
   StudioRightPanel,
   panelTabLabel,
-  panelTabsFor,
+  PANEL_TABS,
   type PanelTab,
 } from "@/components/studio/studio-right-panel";
 import {
@@ -1133,7 +1133,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const panelTabs = panelTabsFor(stage.code);
+  const panelTabs = PANEL_TABS;
   const canComplete = completionGaps.length === 0 && !stageAlreadyCompleted;
   const completeLabel = isHandover ? dict.studio.finishProject : dict.studio.completeStage;
   const commands: PaletteCommand[] = [

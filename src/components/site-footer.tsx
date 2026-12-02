@@ -23,7 +23,13 @@ export function SiteFooter({ name, label }: { name: string; label: string }) {
     <footer className="mt-auto border-t px-4 py-6 text-center text-xs text-muted-foreground">
       <FuseLockup label={name} className="mx-auto mb-2 h-5 w-auto text-foreground" />
       {label}
-      <p className="mt-1">
+      <p className="mt-1 flex flex-wrap items-center justify-center gap-x-4">
+        <Link
+          href={`/${lang}/guide`}
+          className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {FOOTER[lang].guide}
+        </Link>
         <Link
           href={`/${lang}/credits`}
           className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

@@ -628,7 +628,7 @@
     "scanHelp": "Runs Semgrep and Trivy on the generated code. Findings are ranked by severity; open one to see the file, or use Fix with AI to draft a patch you review first.",
     "scanDone": "Scan finished: {count} findings",
     "traceTitle": "Requirements Traceability",
-    "traceEmpty": "No security requirements captured yet. Complete the Analysis stage first.",
+    "traceEmpty": "No security requirements captured yet. Ask the AI to define them in this stage.",
     "markApplied": "Mark as applied",
     "markNotApplied": "Mark as not applied",
     "emptyFiller": "Select a file or run the AI to generate source code.",
@@ -709,7 +709,23 @@
       "unmapped": "Unmapped",
       "deliverables": "Deliverables",
       "artifacts": "Code files",
-      "updated": "Updated"
+      "updated": "Updated",
+      "controlMap": "View control map"
+    },
+    "controls": {
+      "title": "ISO/IEC 27001:2022 control map",
+      "subtitle": "Every NIST SP 800-218 task is mapped to an Annex A control; project requirements are shown per control.",
+      "note": "This is a conceptual mapping, not a certification.",
+      "tasks": "NIST tasks",
+      "implemented": "Implemented",
+      "partial": "Partial",
+      "gap": "Unaddressed",
+      "issue": "Scanner findings",
+      "empty": "No requirement is mapped to this control yet.",
+      "others": "Other supporting controls",
+      "control": "Control",
+      "taskCount": "Tasks",
+      "requirementCount": "Requirements"
     }
   },
   "stages": {
@@ -985,7 +1001,6 @@
     "closePanel": "Close panel",
     "applied": "Applied",
     "notApplied": "Not applied",
-    "traceabilityUnavailable": "Traceability is available in the Testing and Handover stages.",
     "planTitle": "Implementation plan",
     "planMeta": "{actions} actions · {files} files",
     "approveBuild": "Approve & Build",
@@ -1406,10 +1421,17 @@
     }
   },
   "footer": {
-    "credits": "Example templates"
+    "credits": "Example templates",
+    "guide": "Guide"
   },
   "credits": {
     "title": "Example templates",
     "intro": "The 24 example templates in this gallery were made by FUSE to show the kinds of website you can build. They are Indonesian example templates: all copy is in Indonesian and the illustrations are drawn in CSS, with no photos or code from anyone else."
+  },
+  "guide": {
+    "title": "How to run the application",
+    "intro": "Step by step for a demo or a test run, from installing dependencies to completing the first stage.",
+    "note": "This guide is for local demos; the ISO mapping is conceptual, not a certification.",
+    "home": "Back to home"
   }
 }
