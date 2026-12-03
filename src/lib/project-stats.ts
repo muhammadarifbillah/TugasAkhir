@@ -72,6 +72,8 @@ export interface ScanEvidence {
   at: string;
   score: number | null;
   findings: number;
+  /** Fingerprint of the code the scan saw; compare with the current tree. */
+  fingerprint: string | null;
 }
 
 export function scanEvidence(globalSpec: unknown): ScanEvidence | null {
@@ -86,6 +88,7 @@ export function scanEvidence(globalSpec: unknown): ScanEvidence | null {
     at: record.scannedAt,
     score: typeof rawScore === "number" ? Math.max(0, Math.min(100, Math.round(rawScore))) : null,
     findings: typeof record.findingCount === "number" ? record.findingCount : 0,
+    fingerprint: typeof record.codeFingerprint === "string" ? record.codeFingerprint : null,
   };
 }
 

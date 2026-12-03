@@ -12,7 +12,7 @@ function req(partial: Partial<TraceRequirement> & { reqId: string }): TraceRequi
   };
 }
 
-test("marks a requirement Implemented when a linked recommendation is applied", () => {
+test("marks a requirement Implemented when the link status is implemented", () => {
   const md = buildTraceabilityMatrix({
     name: "Demo",
     currentVersion: "v1.0",
@@ -24,8 +24,8 @@ test("marks a requirement Implemented when a linked recommendation is applied", 
           {
             filePath: "src/auth.ts",
             stageCode: "development",
-            status: "recommended",
-            recommendation: { isApplied: true, nistControl: { taskCode: "PW.4.1" } },
+            status: "implemented",
+            recommendation: { isApplied: false, nistControl: { taskCode: "PW.4.1" } },
           },
         ],
       }),
@@ -37,6 +37,29 @@ test("marks a requirement Implemented when a linked recommendation is applied", 
   assert.match(md, /A\.8\.28/);
   assert.match(md, /src\/auth\.ts/);
   assert.match(md, /\| Implemented \|/);
+});
+
+test("a recommendation flagged applied alone does not mark a requirement Implemented", () => {
+  const md = buildTraceabilityMatrix({
+    name: "Demo",
+    currentVersion: "v1.0",
+    requirements: [
+      req({
+        reqId: "REQ-SEC-009",
+        links: [
+          {
+            filePath: "src/auth.ts",
+            stageCode: "development",
+            status: "recommended",
+            recommendation: { isApplied: true, nistControl: null },
+          },
+        ],
+      }),
+    ],
+  });
+
+  assert.match(md, /\| Partial \|/);
+  assert.doesNotMatch(md, /\| Implemented \|/);
 });
 
 test("marks a requirement Partial when a link exists but is not applied", () => {

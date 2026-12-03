@@ -532,7 +532,7 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
     if (stepId === "owasp") {
       const findings = ctx.testingFindings;
       if (findings.length === 0) return { ...none, raw: raw([]) };
-      const text = fmt(w.findingsCount, { count: findings.length });
+      const text = `${fmt(w.findingsCount, { count: findings.length })} ${w.modelFindingsNote}`;
       return {
         title: label,
         overview: <OverviewSummary title={w.owaspTitle} text={text} />,

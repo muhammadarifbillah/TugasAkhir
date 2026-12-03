@@ -8,6 +8,7 @@ import { getDictionary, type Locale } from "@/lib/i18n";
 import { buildTraceabilityRows } from "@/lib/docs";
 import { activeStageCode, overviewRows } from "@/lib/project-overview";
 import { getProjectStack, getScoreInfo } from "@/lib/project-stats";
+import { countHandoverDeliverables } from "@/lib/deliverables";
 import { completionGaps } from "@/lib/stages";
 
 interface ProjectOverviewPageProps {
@@ -38,6 +39,7 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
   if (!project || project.userId !== session.user.id) notFound();
 
   const deliverableCount = await prisma.deliverable.count({ where: { projectId } });
+  const handoverDeliverableCount = await countHandoverDeliverables(projectId);
 
   const stageInput = project.projectStages.map((ps) => ({
     code: ps.stage.code,
@@ -45,7 +47,7 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
     status: ps.status,
     gaps: completionGaps(ps.stage.code, project.globalSpec as Record<string, unknown> | null, {
       recommendationCount: ps._count.recommendations,
-      deliverableCount,
+      deliverableCount: handoverDeliverableCount,
     }),
   }));
   const stageRows = overviewRows(stageInput);

@@ -5,6 +5,8 @@ import { classifyProviderError } from "@/lib/ai/errors";
 import { rateLimited } from "@/lib/rate-limit";
 import { chatPromptSchema, parseJsonBody } from "@/lib/api-schemas";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
+import { scanPromptInjection } from "@/lib/sanitize";
+import { loadStageGuard } from "@/lib/stage-guard";
 
 export async function POST(request: Request) {
   const csrfError = await validateCsrfRequest(request, "/api/chat/plan");
@@ -22,6 +24,28 @@ export async function POST(request: Request) {
   const parsed = await parseJsonBody(request, chatPromptSchema);
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
+
+  if (scanPromptInjection(body.prompt).length > 0) {
+    return NextResponse.json(
+      { error: "That prompt looks like an instruction-override attempt. Rephrase it as a normal request." },
+      { status: 422 },
+    );
+  }
+
+  const guard = await loadStageGuard(body.projectStageId, session.user.id);
+  if (!guard) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (guard.blockingStage) {
+    return NextResponse.json(
+      { error: "Complete the previous stage first.", stage: guard.blockingStage },
+      { status: 409 },
+    );
+  }
+  if (guard.completed) {
+    return NextResponse.json(
+      { error: "This stage is completed. Start a revision to change it." },
+      { status: 409 },
+    );
+  }
 
   try {
     const result = await runPlanTurn({

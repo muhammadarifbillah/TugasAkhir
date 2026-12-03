@@ -123,6 +123,7 @@ export function StudioRightPanel(props: StudioRightPanelProps) {
               empty: dict.studio.traceEmpty,
               verified: dict.studio.traceVerified,
               scan: dict.studio.traceScan,
+              stale: dict.studio.traceStale,
               findings: dict.studio.traceFindings,
               rescan: dict.studio.traceRescan,
             }}

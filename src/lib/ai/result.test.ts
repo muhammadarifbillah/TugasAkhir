@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { choicesSchema, stageResultSchema } from "./result";
+import { choicesSchema, mergeArtifacts, stageResultSchema } from "./result";
 
 const option = (label: string, extra: Record<string, unknown> = {}) => ({
   label,
@@ -39,4 +39,23 @@ test("stageResultSchema keeps choices and unrelated fields", () => {
   assert.equal(parsed.choices?.question, "Scope?");
   assert.equal(parsed.choices?.options.length, 2);
   assert.deepEqual(parsed.recommendedStack, { frontend: "Next.js" });
+});
+
+test("mergeArtifacts removes deleted files and reports the change", () => {
+  const { files, changed } = mergeArtifacts(
+    { "src/old.ts": "x", "src/keep.ts": "y" },
+    { "src/new.ts": "z" },
+    ["src/old.ts"],
+  );
+  assert.deepEqual(files, { "src/keep.ts": "y", "src/new.ts": "z" });
+  assert.equal(changed, true);
+
+  const noop = mergeArtifacts({ "a.ts": "x" }, {}, ["missing.ts"]);
+  assert.equal(noop.changed, false);
+  assert.deepEqual(noop.files, { "a.ts": "x" });
+});
+
+test("stageResultSchema rejects a traversing deletedFiles path", () => {
+  const parsed = stageResultSchema.safeParse({ deletedFiles: ["../../.env"] });
+  assert.equal(parsed.success, false);
 });

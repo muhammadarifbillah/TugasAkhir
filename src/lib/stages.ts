@@ -195,6 +195,7 @@ Complete the following sub-steps IN ORDER (each one must be fulfilled before mov
 Output structured "stage_result" JSON with keys:
    - "summary"
    - "codeArtifacts": { "<filePath>": "<fileContent>" }  (all UI + backend files)
+   - "deletedFiles": ["<filePath>"]  (optional: files that must be removed; do not blank their contents instead)
    - "recommendations": array of at least 3 items { "category", "severity", "title", "content", "suggestedCode", "nistTask", "requirementIds" }
    For each recommendation, set "requirementIds" to the list of security requirement ids from the earlier analysis context (format "REQ-SEC-001") that this change implements or helps satisfy. Use [] when none apply. This drives the requirement → code traceability matrix, so be accurate.
 Always end your final assistant message with the JSON block (the entire message must contain only valid JSON after any prose).
@@ -362,6 +363,29 @@ function artifactMatches(artifacts: Record<string, string>, predicate: (path: st
   return Object.entries(artifacts).some(([path, content]) => predicate(path, content));
 }
 
+/** Source files only: prose such as README.md must not satisfy a code check. */
+function isCodeFile(path: string): boolean {
+  return /\.(ts|tsx|js|jsx|mjs|cjs|py|rb|php|go|java|kt|kts|cs|rs|swift|vue|svelte|html?)$/i.test(path);
+}
+
+/** High/critical findings still open: a scanner hit, or a model finding whose file is not fixed. */
+function openSevereFindings(stage: Record<string, unknown>): number {
+  const fixed = asRecord(stage.fixedArtifacts) ?? {};
+  const model = Array.isArray(stage.findings) ? stage.findings : [];
+  const modelSevere = model.filter((f) => {
+    const rec = asRecord(f);
+    if (rec?.severity !== "high" && rec?.severity !== "critical") return false;
+    // Findings without a file cannot be checked against the fix map; the fix map
+    // itself is the evidence that remediation was attempted.
+    const file = typeof rec.file === "string" ? rec.file : null;
+    return file !== null && !(file in fixed);
+  }).length;
+  const counts = asRecord(asRecord(stage.scan)?.counts);
+  const critical = typeof counts?.critical === "number" ? counts.critical : 0;
+  const high = typeof counts?.high === "number" ? counts.high : 0;
+  return modelSevere + critical + high;
+}
+
 export interface StepCheckContext {
   /** Count of recommendations persisted for this stage (>= 3 required). */
   recommendationCount?: number;
@@ -425,28 +449,33 @@ export function completionGaps(
         met[step.id] = asStringArray(stage.mermaid).length > 0;
         break;
       case "schema":
-        met[step.id] = asStringArray(stage.databaseSchema).length > 0;
+        met[step.id] =
+          asStringArray(stage.databaseSchema).length > 0 &&
+          (Boolean(stage.erdDiagram && String(stage.erdDiagram).trim()) ||
+            Boolean(stage.authFlowDiagram && String(stage.authFlowDiagram).trim()));
         break;
       case "frontend":
         met[step.id] = artifactCount > 0 && Object.keys(codeArtifacts).some(isFrontendFile);
         break;
       case "scaffold":
         met[step.id] = artifactMatches(codeArtifacts, (p) =>
-          /(package\.json|requirements\.txt|pyproject\.toml|\.env\.example|\.gitignore|README|Dockerfile|\.github|go\.mod|composer\.json|Gemfile)/i.test(p),
+          /(^|\/)(package\.json|requirements\.txt|pyproject\.toml|go\.mod|composer\.json|Gemfile|Dockerfile|\.env\.example)$/i.test(p),
         );
         break;
       case "auth":
         met[step.id] = artifactMatches(
           codeArtifacts,
           (p, c) =>
-            /(auth|login|register|session|oauth|jwt|password|user)/i.test(p) ||
-            /(argon2|bcrypt|hash|session|jwt|oauth)/i.test(c),
+            isCodeFile(p) &&
+            (/(auth|login|register|session|oauth|jwt|password|user)/i.test(p) ||
+              /(argon2|bcrypt|hash|session|jwt|oauth)/i.test(c)),
         );
         break;
       case "antiInjection":
         met[step.id] = artifactMatches(
           codeArtifacts,
           (p, c) =>
+            isCodeFile(p) &&
             /(sql|query|parameterized|prepareStatement|orm|prisma|sanitize|escape\(|textContent|innerText|@Bind|PreparedStatement)/i.test(
               `${p} ${c}`,
             ),
@@ -456,17 +485,19 @@ export function completionGaps(
         met[step.id] = artifactMatches(
           codeArtifacts,
           (p, c) =>
+            isCodeFile(p) &&
             /(csrf|helmet|session|cookie|secret|process\.env|dotenv|\.env)/i.test(`${p} ${c}`),
         );
         break;
       case "owasp":
-        met[step.id] = Array.isArray(stage.findings) && stage.findings.length > 0;
+        // An audit that found nothing is still an audit that ran.
+        met[step.id] = Array.isArray(stage.findings) || typeof stage.scanScore === "number";
         break;
       case "score":
         met[step.id] = typeof stage.securityScore === "number" || typeof stage.scanScore === "number";
         break;
       case "remediation":
-        met[step.id] = asRecord(stage.fixedArtifacts) !== null;
+        met[step.id] = asRecord(stage.fixedArtifacts) !== null && openSevereFindings(stage) === 0;
         break;
       case "manual":
         met[step.id] = Boolean(stage.manualBook && String(stage.manualBook).trim().length > 0);

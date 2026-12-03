@@ -989,7 +989,10 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         return;
       }
       setFinalizedAt(data.finalizedAt ?? null);
-      addToast("success", data.finalizedAt ? dict.studio.markedFixed : dict.studio.unmarkedFixed);
+      addToast(
+        "success",
+        data.finalizedAt ? dict.studio.projectFinalized : dict.studio.projectUnfinalized,
+      );
       router.refresh();
     } catch {
       setAreaError("stage", dict.studio.networkError);
@@ -1577,11 +1580,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     variant={finalizedAt ? "secondary" : "outline"}
                     onClick={toggleFinalize}
                     disabled={dbBusy}
-                    title={finalizedAt ? dict.studio.unmarkFixed : dict.studio.markFixed}
+                    title={finalizedAt ? dict.studio.unfinalizeProject : dict.studio.finalizeProject}
                     aria-pressed={!!finalizedAt}
                   >
                     <CheckCircle2 className="size-3.5" />
-                    {finalizedAt ? dict.studio.fixed : dict.studio.markFixed}
+                    {finalizedAt ? dict.studio.finalizedLabel : dict.studio.finalizeProject}
                   </Button>
                   {finalizedAt && !database && (
                     <Button size="sm" onClick={createDatabase} disabled={dbBusy}>

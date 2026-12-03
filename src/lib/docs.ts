@@ -222,7 +222,8 @@ type RequirementStatus = "Implemented" | "Partial" | "Gap" | "Issue";
 function requirementStatus(links: TraceRequirementLink[]): RequirementStatus {
   if (links.some((l) => l.status === "issue")) return "Issue";
   if (links.length === 0) return "Gap";
-  if (links.some((l) => l.recommendation?.isApplied || l.status === "implemented" || l.status === "verified")) {
+  // Only a code-level status counts: "mark as applied" is a user claim, not proof.
+  if (links.some((l) => l.status === "implemented" || l.status === "verified")) {
     return "Implemented";
   }
   return "Partial";

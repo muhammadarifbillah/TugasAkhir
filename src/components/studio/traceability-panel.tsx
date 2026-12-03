@@ -18,6 +18,7 @@ interface ScanEvidenceData {
   at: string;
   score: number | null;
   findings: number;
+  stale?: boolean;
 }
 
 interface TraceabilityLabels {
@@ -25,6 +26,7 @@ interface TraceabilityLabels {
   empty: string;
   verified: string;
   scan: string;
+  stale: string;
   findings: string;
   rescan: string;
 }
@@ -82,9 +84,17 @@ export function TraceabilityPanel({
       </div>
 
       {scan ? (
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          {labels.scan.replace("{date}", formatDate(scan.at, lang))} ·{" "}
-          {labels.findings.replace("{count}", String(scan.findings))}
+        <p
+          className={
+            scan.stale
+              ? "mt-1 text-[11px] text-warning"
+              : "mt-1 text-[11px] text-muted-foreground"
+          }
+        >
+          {scan.stale
+            ? labels.stale
+            : labels.scan.replace("{date}", formatDate(scan.at, lang))}{" "}
+          · {labels.findings.replace("{count}", String(scan.findings))}
         </p>
       ) : null}
 

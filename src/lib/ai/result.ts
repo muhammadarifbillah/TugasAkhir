@@ -6,11 +6,12 @@ import type {
 } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requirementIdFor } from "@/lib/requirement-id";
+import { requirementIdFor, surplusRequirementIds } from "@/lib/requirement-id";
 import { normalizePlan } from "@/lib/design";
 import {
   findArtifactProblems,
   MAX_MODEL_OUTPUT_CHARS,
+  validateArtifactPath,
 } from "@/lib/artifact-paths";
 
 /**
@@ -75,6 +76,10 @@ export const stageResultSchema = z
     authFlowDiagram: z.string().optional(),
     mermaid: z.array(z.string()).optional(),
     codeArtifacts: artifactRecordSchema.optional(),
+    /** Files the model wants removed from the generated tree. */
+    deletedFiles: z
+      .array(z.string().refine((p) => validateArtifactPath(p) === null, "unsafe path"))
+      .optional(),
     fixedArtifacts: artifactRecordSchema.optional(),
     findings: z.array(recommendationSchema).optional(),
     securityScore: z.number().optional(),
@@ -86,6 +91,24 @@ export const stageResultSchema = z
   .passthrough();
 
 export type StageResult = z.infer<typeof stageResultSchema>;
+
+/**
+ * Applies a stage result on top of the current tree. Deletions win over
+ * additions, and a deletion of a path that is not there is not a change.
+ */
+export function mergeArtifacts(
+  existing: Record<string, string> | null,
+  added: Record<string, string> | null,
+  deleted: string[] | undefined,
+): { files: Record<string, string>; changed: boolean } {
+  const files = { ...(existing ?? {}), ...(added ?? {}) };
+  let removed = 0;
+  for (const path of deleted ?? []) {
+    if (path in files) removed += 1;
+    delete files[path];
+  }
+  return { files, changed: Object.keys(added ?? {}).length > 0 || removed > 0 };
+}
 
 export const planActionSchema = z.object({
   step: z.number(),
@@ -319,14 +342,20 @@ export async function persistStageResult(input: {
     const existingArtifacts =
       (globalSpec.codeArtifacts as Record<string, string> | null) ?? null;
 
+    // Deletions win over additions; only real removals count as a change.
+    const { files: mergedArtifacts, changed: artifactsChanged } = mergeArtifacts(
+      existingArtifacts,
+      newArtifacts,
+      result.deletedFiles,
+    );
+
     let snapshotSaved = false;
-    if (Object.keys(newArtifacts).length > 0) {
-      const merged = { ...(existingArtifacts ?? {}), ...newArtifacts };
+    if (artifactsChanged) {
       await tx.websiteSnapshot.create({
         data: {
           projectStageId: projectStage.id,
           version: project.currentVersion,
-          codeArtifacts: merged,
+          codeArtifacts: mergedArtifacts,
           diffSummary: result.summary ?? `Stage ${stageCode} update`,
         },
       });
@@ -335,11 +364,8 @@ export async function persistStageResult(input: {
 
     // Build the next globalSpec once, so there is exactly one write.
     let nextSpec: Record<string, unknown> = { ...globalSpec };
-    if (Object.keys(newArtifacts).length > 0) {
-      nextSpec.codeArtifacts = {
-        ...(existingArtifacts ?? {}),
-        ...newArtifacts,
-      };
+    if (artifactsChanged) {
+      nextSpec.codeArtifacts = mergedArtifacts;
     }
 
     const stageKnowledge: Record<string, unknown> = {};
@@ -426,6 +452,21 @@ export async function persistStageResult(input: {
           create: { projectId: project.id, reqId, text: texts[i] },
         });
         requirementIdByReqId.set(reqId, row.id);
+      }
+      // A shorter list means the earlier extra requirements are gone. Delete the
+      // leftovers, but never one that already has traceability links.
+      const surplus = surplusRequirementIds(
+        [...requirementIdByReqId.keys()],
+        texts.length,
+      );
+      if (surplus.length > 0) {
+        await tx.securityRequirement.deleteMany({
+          where: {
+            projectId: project.id,
+            reqId: { in: surplus },
+            links: { none: {} },
+          },
+        });
       }
     }
 

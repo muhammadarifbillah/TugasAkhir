@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { buildTraceabilityRows } from "@/lib/docs";
-import { scanEvidence } from "@/lib/project-stats";
+import { artifactsFingerprint, scanEvidence } from "@/lib/project-stats";
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -32,12 +32,19 @@ export async function GET(_request: Request, { params }: RouteProps) {
   }
 
   const scan = scanEvidence(project.globalSpec);
+  const globalSpec = (project.globalSpec as Record<string, unknown> | null) ?? {};
+  const currentFingerprint = artifactsFingerprint(
+    globalSpec.codeArtifacts as Record<string, string> | null,
+  );
+  const scanInfo = scan
+    ? { ...scan, stale: scan.fingerprint != null && scan.fingerprint !== currentFingerprint }
+    : null;
   const rows = buildTraceabilityRows(project.requirements).map((row, i) => ({
     ...row,
     // A requirement is verified only when the last scan cleared at least one
     // of its links; the scan timestamp is the evidence for that claim.
     verifiedAt: project.requirements[i]?.links.some((link) => link.status === "verified")
-      ? scan?.at ?? null
+      ? (scanInfo && !scanInfo.stale ? scanInfo.at : null)
       : null,
   }));
   const summary = {
@@ -48,5 +55,5 @@ export async function GET(_request: Request, { params }: RouteProps) {
     issue: rows.filter((r) => r.status === "Issue").length,
   };
 
-  return NextResponse.json({ rows, summary, scan });
+  return NextResponse.json({ rows, summary, scan: scanInfo });
 }

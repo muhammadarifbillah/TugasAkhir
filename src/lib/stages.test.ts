@@ -99,3 +99,103 @@ test("stageIsComplete needs the completed status AND zero gaps", () => {
   assert.equal(stageIsComplete("active", []), false);
   assert.equal(stageIsComplete("completed", ["security"]), false);
 });
+
+test("an audit that found nothing still satisfies the OWASP step", () => {
+  const spec = {
+    testing: {
+      summary: "audit",
+      findings: [],
+      fixedArtifacts: {},
+      scanScore: 100,
+    },
+  };
+  assert.ok(!completionGaps("testing", spec, { recommendationCount: 3 }).includes("owasp"));
+  assert.ok(completionGaps("testing", {}, { recommendationCount: 3 }).includes("owasp"));
+});
+
+test("open high/critical findings block the remediation step", () => {
+  const modelFinding = {
+    testing: {
+      findings: [{ severity: "high", file: "src/api.ts" }],
+      fixedArtifacts: {},
+      scanScore: 90,
+    },
+  };
+  assert.ok(
+    completionGaps("testing", modelFinding, { recommendationCount: 3 }).includes("remediation"),
+  );
+
+  const fixedFile = {
+    testing: {
+      findings: [{ severity: "high", file: "src/api.ts" }],
+      fixedArtifacts: { "src/api.ts": "// fixed" },
+      scanScore: 90,
+    },
+  };
+  assert.ok(
+    !completionGaps("testing", fixedFile, { recommendationCount: 3 }).includes("remediation"),
+  );
+
+  const scanFinding = {
+    testing: {
+      findings: [],
+      fixedArtifacts: {},
+      scanScore: 90,
+      scan: { counts: { critical: 2, high: 0, medium: 0, low: 0 } },
+    },
+  };
+  assert.ok(
+    completionGaps("testing", scanFinding, { recommendationCount: 3 }).includes("remediation"),
+  );
+
+  const clean = {
+    testing: {
+      findings: [{ severity: "low" }],
+      fixedArtifacts: {},
+      scanScore: 99,
+      scan: { counts: { critical: 0, high: 0, medium: 1, low: 0 } },
+    },
+  };
+  assert.ok(!completionGaps("testing", clean, { recommendationCount: 3 }).includes("remediation"));
+});
+
+test("documentation keywords do not satisfy development code steps", () => {
+  const docsOnly = {
+    codeArtifacts: {
+      "README.md": "Uses bcrypt, Prisma, CSRF tokens, sessions and process.env.",
+      "src/App.tsx": "export default function App() { return null; }",
+    },
+  };
+  const gaps = completionGaps("development", docsOnly, { recommendationCount: 3 });
+  for (const step of ["scaffold", "auth", "antiInjection", "secrets"]) {
+    assert.ok(gaps.includes(step), `${step} must stay unmet`);
+  }
+
+  const realCode = {
+    codeArtifacts: {
+      "package.json": "{}",
+      "src/App.tsx": "export default function App() { return null; }",
+      "src/auth.ts": "import bcrypt from 'bcrypt'; const csrf = process.env.CSRF; prisma.$queryRaw;",
+    },
+  };
+  const met = completionGaps("development", realCode, { recommendationCount: 3 });
+  for (const step of ["auth", "antiInjection", "secrets"]) {
+    assert.ok(!met.includes(step), `${step} should be met by code`);
+  }
+});
+
+test("the design schema step requires an ERD or auth flow, not just tables", () => {
+  const base = {
+    design: {
+      uiDesign: ["hero"],
+      architecture: ["layers"],
+      threatModel: [{ severity: "high" }],
+      mermaid: ["graph TD"],
+      databaseSchema: ["users(id)"],
+    },
+  };
+  assert.ok(completionGaps("design", base, {}).includes("schema"));
+
+  const withErd = { design: { ...base.design, erdDiagram: "erDiagram" } };
+  assert.ok(!completionGaps("design", withErd, {}).includes("schema"));
+});
