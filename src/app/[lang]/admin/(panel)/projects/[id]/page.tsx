@@ -197,44 +197,10 @@ export default async function AdminProjectDetailPage({
               </span>
             ))}
           </div>
-          {findings.latest.length === 0 ? (
+          {findingsTotal === 0 && (
             <p className="px-4 pb-4 text-xs text-muted-foreground">
               {score.scannedAt ? dict.admin.findingsClean : dict.admin.notScanned}
             </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>{dict.admin.colTitle}</th>
-                    <th>{dict.admin.colSeverity}</th>
-                    <th>{dict.admin.colFileLine}</th>
-                    <th>{dict.admin.colCweOwasp}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {findings.latest.map((finding) => (
-                    <tr key={finding.id}>
-                      <td className="max-w-64">
-                        <p className="truncate">{finding.title}</p>
-                        <p className="text-[11px] text-muted-foreground">{finding.tool}</p>
-                      </td>
-                      <td>
-                        <SeverityBadge severity={finding.severity} dict={dict} />
-                      </td>
-                      <td className="whitespace-nowrap text-xs text-muted-foreground">
-                        {finding.filePath
-                          ? `${finding.filePath}${finding.line ? `:${finding.line}` : ""}`
-                          : dict.admin.noValue}
-                      </td>
-                      <td className="text-xs text-muted-foreground">
-                        {[finding.cwe, finding.owasp].filter(Boolean).join(" · ") || dict.admin.noValue}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           )}
         </section>
 

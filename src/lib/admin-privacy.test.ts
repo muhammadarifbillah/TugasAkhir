@@ -80,4 +80,39 @@ describe("admin privacy", () => {
     expect(page).not.toContain("githubBranch");
     expect(page).not.toContain("item.filePath");
   });
+
+  test("security views show counts without titles, tools, locations, or CWE", () => {
+    const data = read("src/lib/admin-data.ts");
+    expect(data).not.toContain("securityTools");
+    expect(data).not.toContain("cwe: true");
+    expect(data).not.toContain("owasp: true");
+    expect(data).not.toContain("filePath: true");
+    expect(data).not.toContain("line: true");
+    expect(data).not.toContain("tool: true");
+
+    const security = read("src/app/[lang]/admin/(panel)/security/page.tsx");
+    for (const token of [
+      "finding.title",
+      "finding.filePath",
+      "finding.cwe",
+      "finding.owasp",
+      "finding.tool",
+      "searchFindings",
+      "filterTool",
+      "securityTools",
+    ]) {
+      expect(security).not.toContain(token);
+    }
+
+    const userDetail = read("src/app/[lang]/admin/(panel)/users/[id]/page.tsx");
+    expect(userDetail).not.toContain("finding.title");
+    expect(userDetail).not.toContain("finding.tool");
+
+    const projectDetail = read("src/app/[lang]/admin/(panel)/projects/[id]/page.tsx");
+    expect(projectDetail).not.toContain("finding.title");
+    expect(projectDetail).not.toContain("finding.filePath");
+    expect(projectDetail).not.toContain("finding.cwe");
+    expect(projectDetail).not.toContain("finding.owasp");
+    expect(projectDetail).not.toContain("finding.tool");
+  });
 });

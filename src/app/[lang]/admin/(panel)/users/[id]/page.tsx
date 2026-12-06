@@ -30,6 +30,7 @@ export default async function AdminUserDetailPage({
     detail;
   const basePath = `/${lang}/admin`;
   const severityOrder = ["critical", "high", "medium", "low"] as const;
+  const findingsTotal = severityOrder.reduce((sum, severity) => sum + (findings.counts[severity] ?? 0), 0);
 
   return (
     <div className="space-y-6">
@@ -206,39 +207,8 @@ export default async function AdminUserDetailPage({
               </span>
             ))}
           </div>
-          {findings.latest.length === 0 ? (
+          {findingsTotal === 0 && (
             <p className="px-4 pb-4 text-xs text-muted-foreground">{dict.admin.noFindingsUser}</p>
-          ) : (
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>{dict.admin.colTitle}</th>
-                  <th>{dict.admin.colProject}</th>
-                  <th>{dict.admin.colTime}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {findings.latest.map((finding) => (
-                  <tr key={finding.id}>
-                    <td className="max-w-64">
-                      <p className="truncate">{finding.title}</p>
-                      <p className="text-[11px] text-muted-foreground">{finding.tool}</p>
-                    </td>
-                    <td className="max-w-40 truncate">
-                      <Link
-                        href={`${basePath}/projects/${finding.projectId}`}
-                        className="text-muted-foreground hover:underline"
-                      >
-                        {finding.projectName}
-                      </Link>
-                    </td>
-                    <td className="whitespace-nowrap text-muted-foreground">
-                      {formatRelative(finding.createdAt, lang)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           )}
         </section>
 

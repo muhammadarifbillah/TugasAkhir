@@ -333,15 +333,6 @@ export interface AdminUserDetail {
   projects: AdminUserProject[];
   findings: {
     counts: Record<string, number>;
-    latest: {
-      id: string;
-      title: string;
-      severity: string;
-      tool: string;
-      projectId: string;
-      projectName: string;
-      createdAt: Date;
-    }[];
   };
   usage: { prompt: number; completion: number; bySource: { source: string; tokens: number }[] };
   audit: {
@@ -384,7 +375,6 @@ export async function userDetail(id: string, days: number): Promise<AdminUserDet
   const [
     projects,
     severity,
-    latestFindings,
     usageSplit,
     bySource,
     audit,
@@ -413,19 +403,6 @@ export async function userDetail(id: string, days: number): Promise<AdminUserDet
       by: ["severity"],
       where: { project: { userId: id } },
       _count: { _all: true },
-    }),
-    prisma.securityFinding.findMany({
-      where: { project: { userId: id } },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      select: {
-        id: true,
-        title: true,
-        severity: true,
-        tool: true,
-        createdAt: true,
-        project: { select: { id: true, name: true } },
-      },
     }),
     usageByUserSplit(id, since),
     usageBySource(id, since),
@@ -463,18 +440,7 @@ export async function userDetail(id: string, days: number): Promise<AdminUserDet
     messages,
     auditTotal: user._count.auditLogs,
     projects,
-    findings: {
-      counts,
-      latest: latestFindings.map((finding) => ({
-        id: finding.id,
-        title: finding.title,
-        severity: finding.severity,
-        tool: finding.tool,
-        projectId: finding.project.id,
-        projectName: finding.project.name,
-        createdAt: finding.createdAt,
-      })),
-    },
+    findings: { counts },
     usage: { ...usageSplit, bySource },
     audit,
   };
@@ -615,17 +581,6 @@ export interface AdminProjectDetail {
   }[];
   findings: {
     counts: Record<string, number>;
-    latest: {
-      id: string;
-      title: string;
-      severity: string;
-      tool: string;
-      filePath: string | null;
-      line: number | null;
-      cwe: string | null;
-      owasp: string | null;
-      createdAt: Date;
-    }[];
   };
   requirements: Record<string, number>;
   deliverables: {
@@ -677,27 +632,11 @@ export async function projectDetail(id: string): Promise<AdminProjectDetail | nu
   });
   if (!project) return null;
 
-  const [severity, latestFindings, links, deliverables, revisions, audit] = await Promise.all([
+  const [severity, links, deliverables, revisions, audit] = await Promise.all([
     prisma.securityFinding.groupBy({
       by: ["severity"],
       where: { projectId: id },
       _count: { _all: true },
-    }),
-    prisma.securityFinding.findMany({
-      where: { projectId: id },
-      orderBy: { createdAt: "desc" },
-      take: 10,
-      select: {
-        id: true,
-        title: true,
-        severity: true,
-        tool: true,
-        filePath: true,
-        line: true,
-        cwe: true,
-        owasp: true,
-        createdAt: true,
-      },
     }),
     prisma.requirementLink.groupBy({
       by: ["status"],
@@ -769,10 +708,7 @@ export async function projectDetail(id: string): Promise<AdminProjectDetail | nu
         startedAt: row.startedAt,
         completedAt: row.completedAt,
       })),
-    findings: {
-      counts,
-      latest: latestFindings,
-    },
+    findings: { counts },
     requirements,
     deliverables,
     revisions,
@@ -781,17 +717,11 @@ export async function projectDetail(id: string): Promise<AdminProjectDetail | nu
 }
 
 export interface AdminSecurityRow {
-  id: string;
-  title: string;
-  severity: string;
-  tool: string;
-  filePath: string | null;
-  line: number | null;
-  cwe: string | null;
-  owasp: string | null;
-  createdAt: Date;
   projectId: string;
   projectName: string;
+  severity: string;
+  count: number;
+  latestAt: Date;
 }
 
 /** `days` is optional: without it the full history is returned, so scans older than the default range still show up. */
@@ -800,19 +730,9 @@ export async function securityRows(params: AdminParams, days?: number): Promise<
   total: number;
   counts: Record<string, number>;
 }> {
-  const { skip, take } = pageWindow(params.page);
-
-  // Tiles count every filter except severity, so they always agree with the table.
   const base: Prisma.SecurityFindingWhereInput = {};
   if (days) base.createdAt = { gte: sinceDays(days) };
-  if (params.filters.tool) base.tool = params.filters.tool;
   if (params.filters.project) base.projectId = params.filters.project;
-  if (params.q) {
-    base.OR = [
-      { title: { contains: params.q, mode: "insensitive" } },
-      { project: { name: { contains: params.q, mode: "insensitive" } } },
-    ];
-  }
 
   const where: Prisma.SecurityFindingWhereInput = { ...base };
   const severity = params.filters.severity;
@@ -820,58 +740,37 @@ export async function securityRows(params: AdminParams, days?: number): Promise<
     where.severity = severity as "low" | "medium" | "high" | "critical";
   }
 
-  const [rows, total, bySeverity] = await Promise.all([
-    prisma.securityFinding.findMany({
+  const [groups, bySeverity] = await Promise.all([
+    prisma.securityFinding.groupBy({
+      by: ["projectId", "severity"],
       where,
-      orderBy: { createdAt: "desc" },
-      skip,
-      take,
-      select: {
-        id: true,
-        title: true,
-        severity: true,
-        tool: true,
-        filePath: true,
-        line: true,
-        cwe: true,
-        owasp: true,
-        createdAt: true,
-        project: { select: { id: true, name: true } },
-      },
+      _count: { _all: true },
+      _max: { createdAt: true },
     }),
-    prisma.securityFinding.count({ where }),
     prisma.securityFinding.groupBy({ where: base, by: ["severity"], _count: { _all: true } }),
   ]);
 
+  const projects = await prisma.project.findMany({
+    where: { id: { in: [...new Set(groups.map((row) => row.projectId))] } },
+    select: { id: true, name: true },
+  });
+  const nameById = new Map(projects.map((row) => [row.id, row.name]));
+
+  const sorted = groups
+    .map((row) => ({
+      projectId: row.projectId,
+      projectName: nameById.get(row.projectId) ?? "",
+      severity: row.severity,
+      count: row._count._all,
+      latestAt: row._max.createdAt ?? new Date(0),
+    }))
+    .sort((a, b) => b.count - a.count || b.latestAt.getTime() - a.latestAt.getTime());
+
+  const { skip, take } = pageWindow(params.page);
   const counts: Record<string, number> = {};
   for (const row of bySeverity) counts[row.severity] = row._count._all;
 
-  return {
-    rows: rows.map((row) => ({
-      id: row.id,
-      title: row.title,
-      severity: row.severity,
-      tool: row.tool,
-      filePath: row.filePath,
-      line: row.line,
-      cwe: row.cwe,
-      owasp: row.owasp,
-      createdAt: row.createdAt,
-      projectId: row.project.id,
-      projectName: row.project.name,
-    })),
-    total,
-    counts,
-  };
-}
-
-export async function securityTools(): Promise<string[]> {
-  const rows = await prisma.securityFinding.findMany({
-    distinct: ["tool"],
-    select: { tool: true },
-    orderBy: { tool: "asc" },
-  });
-  return rows.map((row) => row.tool);
+  return { rows: sorted.slice(skip, skip + take), total: sorted.length, counts };
 }
 
 export interface AdminAuditRow {
