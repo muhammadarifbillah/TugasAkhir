@@ -42,10 +42,7 @@ export async function POST(request: Request) {
     },
   });
 
-  await writeAudit(session.user.id, "ADD_API_KEY", {
-    providerCode: provider.code,
-    label: body.label ?? null,
-  }, requestIp(request));
+  await writeAudit(session.user.id, "ADD_API_KEY", { providerCode: provider.code }, requestIp(request));
 
   return NextResponse.json(
     { id: key.id, providerCode: key.providerCode, keyMasked: key.keyMasked, label: key.label, isActive: key.isActive },
