@@ -86,6 +86,10 @@ enum AuditAction {
   RUN_APP
   STOP_APP
   RUN_SCAN
+  UPDATE_ROLE
+  LOGIN_FAILED
+  VIEW_ADMIN
+  EXPORT_DATA
 }
 
 // ── Identity & BYOK ──────────────────────────────────────────
@@ -106,6 +110,8 @@ model User {
 
   preferredLanguage          String    @default("en")
   role                       String    @default("developer")
+  // Incremented in SQL to revoke every existing session for this account.
+  sessionVersion             Int       @default(0)
 
   createdAt                  DateTime  @default(now())
   updatedAt                  DateTime  @updatedAt
@@ -276,6 +282,7 @@ model Project {
   findings          SecurityFinding[]
 
   @@index([userId])
+  @@index([updatedAt])
   @@map("projects")
 }
 
@@ -472,6 +479,7 @@ model SecurityFinding {
 
   @@index([projectId])
   @@index([projectId, severity])
+  @@index([severity, createdAt])
   @@map("security_findings")
 }
 
@@ -507,5 +515,6 @@ model AuditLog {
 
   @@index([userId])
   @@index([createdAt])
+  @@index([action, createdAt])
   @@map("audit_logs")
 }
