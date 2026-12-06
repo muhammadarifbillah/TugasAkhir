@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { AuditDetails } from "@/components/admin/audit-details";
 import { formatDateTime, formatRelative, initials } from "@/components/admin/format";
 import { ProjectStatusBadge, RoleBadge, SeverityBadge } from "@/components/admin/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +30,6 @@ export default async function AdminUserDetailPage({
     detail;
   const basePath = `/${lang}/admin`;
   const severityOrder = ["critical", "high", "medium", "low"] as const;
-  const showIp = audit.some((row) => row.ipAddress);
 
   return (
     <div className="space-y-6">
@@ -294,8 +292,6 @@ export default async function AdminUserDetailPage({
               <tr>
                 <th>{dict.admin.colTime}</th>
                 <th>{dict.admin.colAction}</th>
-                {showIp && <th>{dict.admin.colIp}</th>}
-                <th>{dict.admin.colDetails}</th>
               </tr>
             </thead>
             <tbody>
@@ -305,12 +301,6 @@ export default async function AdminUserDetailPage({
                     {formatDateTime(row.createdAt, lang)}
                   </td>
                   <td>{auditActionLabel(row.action, dict)}</td>
-                  {showIp && (
-                    <td className="text-muted-foreground">{row.ipAddress ?? dict.admin.noValue}</td>
-                  )}
-                  <td>
-                    <AuditDetails details={row.details} emptyLabel={dict.admin.noValue} />
-                  </td>
                 </tr>
               ))}
             </tbody>

@@ -81,13 +81,11 @@ export async function POST(
     const { rows: data, total } = await auditRows(params, EXPORT_LIMIT);
     truncated = total > data.length;
     rows = [
-      [dict.admin.colTime, dict.admin.colAction, dict.admin.colEmail, dict.admin.colIp, dict.admin.colDetails],
+      [dict.admin.colTime, dict.admin.colAction, dict.admin.colEmail],
       ...data.map((row) => [
         row.createdAt.toISOString(),
         auditActionLabel(row.action, dict),
         row.email,
-        row.ipAddress,
-        row.details == null ? "" : JSON.stringify(row.details),
       ]),
     ];
   } else if (type === "users") {

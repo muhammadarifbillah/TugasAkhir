@@ -348,8 +348,6 @@ export interface AdminUserDetail {
     id: string;
     action: string;
     createdAt: Date;
-    ipAddress: string | null;
-    details: unknown;
   }[];
 }
 
@@ -435,7 +433,7 @@ export async function userDetail(id: string, days: number): Promise<AdminUserDet
       where: { userId: id },
       orderBy: { createdAt: "desc" },
       take: 20,
-      select: { id: true, action: true, createdAt: true, ipAddress: true, details: true },
+      select: { id: true, action: true, createdAt: true },
     }),
     prisma.message.count({ where: { chat: { userId: id } } }),
   ]);
@@ -652,8 +650,6 @@ export interface AdminProjectDetail {
     id: string;
     action: string;
     createdAt: Date;
-    ipAddress: string | null;
-    details: unknown;
   }[];
 }
 
@@ -745,7 +741,7 @@ export async function projectDetail(id: string): Promise<AdminProjectDetail | nu
       where: { details: { path: ["projectId"], equals: id } },
       orderBy: { createdAt: "desc" },
       take: 10,
-      select: { id: true, action: true, createdAt: true, ipAddress: true, details: true },
+      select: { id: true, action: true, createdAt: true },
     }),
   ]);
 
@@ -893,8 +889,6 @@ export interface AdminAuditRow {
   id: string;
   action: string;
   createdAt: Date;
-  ipAddress: string | null;
-  details: unknown;
   userId: string | null;
   email: string | null;
 }
@@ -927,8 +921,6 @@ export async function auditRows(
         id: true,
         action: true,
         createdAt: true,
-        ipAddress: true,
-        details: true,
         user: { select: { id: true, email: true } },
       },
     }),
@@ -940,8 +932,6 @@ export async function auditRows(
       id: row.id,
       action: row.action,
       createdAt: row.createdAt,
-      ipAddress: row.ipAddress,
-      details: row.details,
       userId: row.user?.id ?? null,
       email: row.user?.email ?? null,
     })),

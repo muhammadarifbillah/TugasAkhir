@@ -39,4 +39,30 @@ describe("admin privacy", () => {
     const start = keys.indexOf('"ADD_API_KEY"');
     expect(keys.slice(start, keys.indexOf("return NextResponse.json", start))).not.toContain("label");
   });
+
+  test("audit data layer and views drop IP and raw details", () => {
+    const data = read("src/lib/admin-data.ts");
+    expect(data).not.toContain("ipAddress");
+    expect(data).not.toContain("details: true");
+
+    for (const path of [
+      "src/app/[lang]/admin/(panel)/audit/page.tsx",
+      "src/app/[lang]/admin/(panel)/page.tsx",
+      "src/app/[lang]/admin/(panel)/users/[id]/page.tsx",
+      "src/app/[lang]/admin/(panel)/projects/[id]/page.tsx",
+    ]) {
+      const src = read(path);
+      expect(src).not.toContain("AuditDetails");
+      expect(src).not.toContain("ipAddress");
+    }
+  });
+
+  test("audit export omits IP and raw details", () => {
+    const route = read("src/app/[lang]/admin/(panel)/export/download/route.ts");
+    const audit = route.slice(route.indexOf('type === "audit"'), route.indexOf('type === "users"'));
+    expect(audit).not.toContain("colIp");
+    expect(audit).not.toContain("colDetails");
+    expect(audit).not.toContain("row.ipAddress");
+    expect(audit).not.toContain("JSON.stringify(row.details)");
+  });
 });
