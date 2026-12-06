@@ -594,7 +594,6 @@ export interface AdminProjectDetail {
   project: {
     id: string;
     name: string;
-    description: string | null;
     status: string;
     currentVersion: string;
     template: string | null;
@@ -634,16 +633,12 @@ export interface AdminProjectDetail {
     type: string;
     title: string;
     version: string;
-    githubRepoUrl: string | null;
-    filePath: string | null;
     createdAt: Date;
   }[];
   revisions: {
     id: string;
     version: string;
     status: string;
-    githubBranch: string | null;
-    githubPrUrl: string | null;
     createdAt: Date;
   }[];
   audit: {
@@ -659,7 +654,6 @@ export async function projectDetail(id: string): Promise<AdminProjectDetail | nu
     select: {
       id: true,
       name: true,
-      description: true,
       status: true,
       currentVersion: true,
       template: true,
@@ -719,8 +713,6 @@ export async function projectDetail(id: string): Promise<AdminProjectDetail | nu
         type: true,
         title: true,
         version: true,
-        githubRepoUrl: true,
-        filePath: true,
         createdAt: true,
       },
     }),
@@ -732,8 +724,6 @@ export async function projectDetail(id: string): Promise<AdminProjectDetail | nu
         id: true,
         version: true,
         status: true,
-        githubBranch: true,
-        githubPrUrl: true,
         createdAt: true,
       },
     }),
@@ -758,7 +748,6 @@ export async function projectDetail(id: string): Promise<AdminProjectDetail | nu
     project: {
       id: project.id,
       name: project.name,
-      description: project.description,
       status: project.status,
       currentVersion: project.currentVersion,
       template: project.template,

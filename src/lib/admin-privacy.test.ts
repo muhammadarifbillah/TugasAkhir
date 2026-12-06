@@ -65,4 +65,19 @@ describe("admin privacy", () => {
     expect(audit).not.toContain("row.ipAddress");
     expect(audit).not.toContain("JSON.stringify(row.details)");
   });
+
+  test("project data layer and page drop description, repo links, and file paths", () => {
+    const data = read("src/lib/admin-data.ts");
+    expect(data).not.toContain("githubRepoUrl");
+    expect(data).not.toContain("githubPrUrl");
+    expect(data).not.toContain("githubBranch");
+    expect(data).not.toContain("description: true");
+
+    const page = read("src/app/[lang]/admin/(panel)/projects/[id]/page.tsx");
+    expect(page).not.toContain("project.description");
+    expect(page).not.toContain("githubRepoUrl");
+    expect(page).not.toContain("githubPrUrl");
+    expect(page).not.toContain("githubBranch");
+    expect(page).not.toContain("item.filePath");
+  });
 });

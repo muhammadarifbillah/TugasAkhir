@@ -62,7 +62,6 @@ export default async function AdminProjectDetailPage({
           <h1 className="text-xl font-semibold">{project.name}</h1>
           <ProjectStatusBadge status={project.status} dict={dict} />
         </div>
-        {project.description && <p className="text-sm text-muted-foreground">{project.description}</p>}
       </header>
 
       <section className="grid grid-cols-3 gap-3">
@@ -272,20 +271,6 @@ export default async function AdminProjectDetailPage({
                   <tr key={item.id}>
                     <td className="max-w-56">
                       <p className="truncate">{item.title}</p>
-                      {item.githubRepoUrl ? (
-                        <a
-                          href={item.githubRepoUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-[11px] text-info hover:underline"
-                        >
-                          {dict.admin.openRepo}
-                        </a>
-                      ) : (
-                        item.filePath && (
-                          <p className="truncate text-[11px] text-muted-foreground">{item.filePath}</p>
-                        )
-                      )}
                     </td>
                     <td className="text-xs text-muted-foreground">{humanize(item.type)}</td>
                     <td className="whitespace-nowrap text-muted-foreground">{item.version}</td>
@@ -309,7 +294,6 @@ export default async function AdminProjectDetailPage({
                 <tr>
                   <th>{dict.admin.colVersion}</th>
                   <th>{dict.dashboard.status}</th>
-                  <th>{dict.admin.colBranch}</th>
                   <th>{dict.admin.colCreated}</th>
                 </tr>
               </thead>
@@ -318,20 +302,6 @@ export default async function AdminProjectDetailPage({
                   <tr key={revision.id}>
                     <td className="font-medium">{revision.version}</td>
                     <td className="text-xs text-muted-foreground">{humanize(revision.status)}</td>
-                    <td className="text-xs text-muted-foreground">
-                      {revision.githubPrUrl ? (
-                        <a
-                          href={revision.githubPrUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-info hover:underline"
-                        >
-                          {dict.admin.openPr}
-                        </a>
-                      ) : (
-                        (revision.githubBranch ?? dict.admin.noValue)
-                      )}
-                    </td>
                     <td className="whitespace-nowrap text-muted-foreground">
                       {formatDateTime(revision.createdAt, lang)}
                     </td>
