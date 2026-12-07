@@ -1,10 +1,11 @@
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GATE_MAPPING, TEMPER as STAGE_TEMPER } from "@/lib/landing-facts";
 import { SCORE_WEIGHTS } from "@/lib/scanner/score";
 import { COPY, type Lang, langOf } from "./copy";
-import { ARTIFACT_IDS, ARTIFACTS, DETAILS } from "./content";
+import { ARTIFACT_IDS, ARTIFACTS, DETAILS, HOTSPOT_IDS, artifactOf } from "./content";
 import { keyAction } from "./controls";
 import {
   BOOKS,
@@ -12,6 +13,7 @@ import {
   LATERAL_MAX,
   LIGHT,
   MANUAL_CHAPTERS,
+  REQUIREMENT_IDS,
   SAMPLE_FINDINGS,
   SCAN_TOOLS,
   SCAN_WEIGHTS,
@@ -42,6 +44,11 @@ import {
   warmStage,
 } from "./facts";
 import { PRINT_INK, TEMPER, TEMPER_C } from "./palette";
+import { EXHIBITS } from "./exhibits";
+import { glow } from "./exhibits/kit";
+import { drawFilm } from "./reel/film";
+import { LECTERNS, buildLecterns } from "./room";
+import * as THREE from "three";
 
 const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 const LANGS: Lang[] = ["id", "en"];
@@ -505,11 +512,54 @@ describe("Lorong Bukti: the exhibit player", () => {
     expect(VIDEO_SIDE).toEqual([null, -1, -1, -1, null]);
   });
 
-  it("shows the player only on hi-fi, architecture, develop and scanning", () => {
+  it("shows the player on all eight animated exhibits in stages 1-4, and none at handover", () => {
     const kept = [0, 1, 2, 3, 4].flatMap((s) => ([-1, 1] as const).filter((side) => hasPlayer(s, side)).map((side) => `${s}:${side}`));
-    expect(kept).toEqual(["1:-1", "1:1", "2:-1", "3:-1"]);
+    expect(kept).toEqual(["0:-1", "0:1", "1:-1", "1:1", "2:-1", "2:1", "3:-1", "3:1"]);
     expect(hasPlayer(1, 0)).toBe(false);
     expect(hasPlayer(-1, -1)).toBe(false);
+    expect(hasPlayer(4, -1)).toBe(false);
+    expect(hasPlayer(4, 1)).toBe(false);
+  });
+
+  it("keeps every lorong source file free of mojibake and localises the release portal", () => {
+    const walkFiles = (dir: string): string[] =>
+      readdirSync(join(process.cwd(), dir), { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory() ? walkFiles(`${dir}/${entry.name}`) : /\.(ts|tsx)$/.test(entry.name) ? [`${dir}/${entry.name}`] : [],
+      );
+    for (const file of walkFiles("src/components/landing/lorong")) {
+      if (file.endsWith(".test.ts")) continue;
+      expect(source(file), file).not.toMatch(/[ÃÂâÏ]/);
+    }
+    for (const lang of LANGS) {
+      expect(COPY[lang].ui.releaseExit).toContain("→");
+      expect(COPY[lang].ui.releaseCta.length).toBeGreaterThan(4);
+    }
+    expect(source("src/components/landing/lorong/scene.ts")).toContain("buildRoom(scene, copy.ui.releaseExit)");
+  });
+
+  it("maps each requirement to both a NIST task and an ISO 27001 control, and resolves stage hotspots", () => {
+    for (const req of REQUIREMENT_IDS) {
+      expect(req.nist).toMatch(/^(PO|PW|PS|RV)\./);
+      expect(req.iso).toMatch(/^A\.\d+\.\d+$/);
+    }
+    expect(HOTSPOT_IDS).toEqual([
+      "req-rack",
+      "pii-vault",
+      "ui-plan",
+      "stride-gate",
+      "run-manifest",
+      "param-gate",
+      "code-scanner",
+      "score-gauge",
+    ]);
+    for (const lang of LANGS) {
+      expect(ARTIFACTS[lang]).toHaveLength(6);
+      for (const id of HOTSPOT_IDS) {
+        const spot = artifactOf(lang, id);
+        expect(spot, `${lang}:${id}`).not.toBeNull();
+        expect(spot!.body.length).toBeGreaterThan(60);
+      }
+    }
   });
 
   it("ships a recorded clip for every stage, in both languages", () => {
@@ -527,13 +577,13 @@ describe("Lorong Bukti: the exhibit player", () => {
     );
   });
 
-  it("draws stages 2, 3 and 4 from their own board modules", () => {
+  it("draws stages 1, 2, 3 and 4 from their own board modules without leaking a red scan sweep onto build", () => {
     const film = source("src/components/landing/lorong/reel/film.ts");
-    for (const board of ["board-design", "board-build", "board-scan"]) {
+    for (const board of ["board-analysis", "board-design", "board-build", "board-scan"]) {
       expect(film, board).toContain(`from "./${board}"`);
     }
-    // Stage 4 draws its own scan rail, so the shared sweep must stay off it.
-    expect(film).toContain("if (f.stage !== 4) scanOverlay(f);");
+    expect(film).not.toContain("if (f.stage !== 4) scanOverlay(f);");
+    expect(film).toContain("if (f.stage === 5) scanOverlay(f);");
   });
 
   it("leaves the head where the visitor dropped it", () => {    const scene = source("src/components/landing/lorong/scene.ts");
@@ -562,7 +612,7 @@ describe("Lorong Bukti: readable over the canvas", () => {
     expect(suite).not.toContain("backdrop-blur");
     expect(suite).not.toContain("backdrop-filter");
     // Without a blur the panels have to be nearly solid.
-    const opacities = [...suite.matchAll(/bg-\[#101820\]\/(\d+)/g)].map((m) => Number(m[1]));
+    const opacities = [...suite.matchAll(/bg-\[#0A1533\]\/(\d+)/gi)].map((m) => Number(m[1]));
     expect(opacities.length).toBeGreaterThan(5);
     for (const o of opacities) expect(o).toBeGreaterThanOrEqual(92);
   });
@@ -573,6 +623,16 @@ describe("Lorong Bukti: readable over the canvas", () => {
     expect(copy.slice(0, 200)).toContain("max-sm:bottom-40");
     // The body paragraph is the tallest variable block; it gives way on a phone.
     expect(copy.slice(0, 900)).toContain("max-sm:hidden");
+  });
+
+  it("shows an exit-corridor button once inside that collapses the 600svh lock and scrolls to #masalah", () => {
+    expect(COPY.id.ui.exitCorridor).toBe("Keluar lorong");
+    expect(COPY.en.ui.exitCorridor).toBe("Exit corridor");
+    const suite = source("src/components/landing/lorong/lorong-suite.tsx");
+    expect(suite).toContain("data-lorong-exit");
+    expect(suite).toContain("onClick={exitCorridor}");
+    expect(suite).toContain("setEntered(false)");
+    expect(suite).toContain('document.getElementById("masalah")');
   });
 });
 
@@ -677,5 +737,362 @@ describe("Lorong Bukti: a stall never throws the camera", () => {
     expect(chase(1, 5)).toBe(chase(1, 1 / 30));
     expect(chase(-0.5, 1)).toBeLessThan(0);
     expect(chase(-0.5, 1)).toBeCloseTo(-chase(0.5, 1 / 30), 10);
+  });
+});
+
+function withCanvasStub<T>(run: (drawnText: string[], ctx: CanvasRenderingContext2D) => T): T {
+  const drawnText: string[] = [];
+  const prev = (globalThis as { document?: unknown }).document;
+  const grad = () => ({ addColorStop() {} });
+  const ctx = {
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    font: "",
+    textAlign: "left",
+    textBaseline: "alphabetic",
+    globalAlpha: 1,
+    globalCompositeOperation: "source-over",
+    clearRect() {},
+    fillRect() {},
+    strokeRect() {},
+    beginPath() {},
+    closePath() {},
+    moveTo() {},
+    lineTo() {},
+    bezierCurveTo() {},
+    quadraticCurveTo() {},
+    arc() {},
+    ellipse() {},
+    roundRect() {},
+    stroke() {},
+    fill() {},
+    save() {},
+    restore() {},
+    setTransform() {},
+    translate() {},
+    scale() {},
+    rotate() {},
+    clip() {},
+    rect() {},
+    setLineDash() {},
+    createLinearGradient: grad,
+    createRadialGradient: grad,
+    measureText: (s: string) => ({ width: s.length * 8 }),
+    fillText(s: string) {
+      drawnText.push(String(s));
+    },
+  };
+  (globalThis as { document?: unknown }).document = {
+    createElement: () => ({ width: 256, height: 256, getContext: () => ctx }),
+  };
+  try {
+    return run(drawnText, ctx as unknown as CanvasRenderingContext2D);
+  } finally {
+    if (prev === undefined) delete (globalThis as { document?: unknown }).document;
+    else (globalThis as { document?: unknown }).document = prev;
+  }
+}
+
+describe("Lorong Bukti: crafted stage exhibits", () => {
+  it("grounds Stage 01 with an ISO-mapped requirement rack, a top-locked PII vault and both display boards", () => {
+    withCanvasStub((drawn) => {
+      const [buildLeft, buildRight] = EXHIBITS[0];
+      const left = buildLeft!(COPY.id.scene, COPY.id.beats[0].left.title);
+      left.update(0);
+      left.update(left.rest);
+      expect(left.group.children.some((c) => c.userData.displayBoard)).toBe(true);
+      expect(left.hotspots?.map((h) => h.id)).toContain("req-rack");
+      for (const req of REQUIREMENT_IDS) {
+        expect(drawn.some((t) => t.includes(req.iso)), req.iso).toBe(true);
+      }
+
+      const right = buildRight!(COPY.id.scene, COPY.id.beats[0].right.title);
+      right.update(0);
+      right.update(right.rest);
+      expect(right.group.children.some((c) => c.userData.displayBoard)).toBe(true);
+      expect(right.hotspots?.map((h) => h.id)).toContain("pii-vault");
+      let piiLock: { x: number; y: number } | null = null;
+      let hasStackConsole = false;
+      right.group.traverse((o) => {
+        if (o.userData.piiLock) piiLock = { x: o.position.x, y: o.position.y };
+        if (o.userData.stackConsole) hasStackConsole = true;
+      });
+      expect(piiLock).not.toBeNull();
+      expect(Math.abs(piiLock!.x - 1.6)).toBeLessThan(0.25);
+      expect(piiLock!.y).toBeGreaterThan(1.2);
+      expect(hasStackConsole).toBe(true);
+    });
+  });
+
+  it("grounds Stage 02 with a uiPlan console, swapped STYLE/STRIDE boards, a physical trust gate and no AI orb or emoji", () => {
+    const desainSrc = source("src/components/landing/lorong/exhibits/desain.ts");
+    expect(desainSrc).not.toContain("IcosahedronGeometry");
+    expect(desainSrc).not.toContain("\u2615");
+    expect(DETAILS.id[1].right).not.toContain("Tiga kotak bertumpuk");
+    expect(DETAILS.en[1].right).not.toContain("Three stacked boxes");
+
+    withCanvasStub((drawn) => {
+      const [buildLeft, buildRight] = EXHIBITS[1];
+      const left = buildLeft!(COPY.id.scene, COPY.id.beats[1].left.title);
+      left.update(0);
+      left.update(left.rest);
+      expect(left.group.children.some((c) => c.userData.displayBoard)).toBe(true);
+      expect(left.hotspots?.map((h) => h.id)).toContain("ui-plan");
+      let hasMonitorStand = false;
+      left.group.traverse((o) => {
+        if (o.userData.monitorStand) hasMonitorStand = true;
+      });
+      expect(hasMonitorStand).toBe(true);
+      expect(drawn).toContain("STYLE");
+
+      drawn.length = 0;
+      const right = buildRight!(COPY.id.scene, COPY.id.beats[1].right.title);
+      right.update(0);
+      right.update(right.rest);
+      expect(right.group.children.some((c) => c.userData.displayBoard)).toBe(true);
+      expect(right.hotspots?.map((h) => h.id)).toContain("stride-gate");
+      let hasTrustGate = false;
+      let hasStrideBoard = false;
+      right.group.traverse((o) => {
+        if (o.userData.trustGate) hasTrustGate = true;
+        if (o.userData.strideBoard) hasStrideBoard = true;
+      });
+      expect(hasTrustGate).toBe(true);
+      expect(hasStrideBoard).toBe(true);
+      expect(drawn).toContain("STRIDE");
+    });
+  });
+
+  it("grounds Stage 03 with readable secure code, a mechanical cassette clamp, a side preview and a parameter gate", () => {
+    withCanvasStub((drawn) => {
+      const [buildLeft, buildRight] = EXHIBITS[2];
+      const left = buildLeft!(COPY.id.scene, COPY.id.beats[2].left.title);
+      left.update(0);
+      left.update(11.5);
+      expect(left.group.children.some((c) => c.userData.displayBoard)).toBe(true);
+      expect(left.hotspots?.map((h) => h.id)).toContain("run-manifest");
+      let hasSealClamp = false;
+      let codeStaysVisible = false;
+      left.group.traverse((o) => {
+        if (o.userData.sealClamp) hasSealClamp = true;
+        if (o.userData.codeSurface) codeStaysVisible = o.visible;
+      });
+      expect(hasSealClamp).toBe(true);
+      expect(codeStaysVisible).toBe(true);
+      expect(drawn.some((t) => t.includes("argon2") || t.includes("findFirst"))).toBe(true);
+
+      drawn.length = 0;
+      const right = buildRight!(COPY.id.scene, COPY.id.beats[2].right.title);
+      right.update(0);
+      right.update(right.rest);
+      expect(right.group.children.some((c) => c.userData.displayBoard)).toBe(true);
+      expect(right.hotspots?.map((h) => h.id)).toContain("param-gate");
+      let hasParamGate = false;
+      let hasShardTray = false;
+      right.group.traverse((o) => {
+        if (o.userData.paramGate) hasParamGate = true;
+        if (o.userData.shardTray) hasShardTray = true;
+      });
+      expect(hasParamGate).toBe(true);
+      expect(hasShardTray).toBe(true);
+      expect(drawn.some((t) => t.includes("PW.5.1"))).toBe(true);
+    });
+  });
+
+  it("grounds Stage 04 with laser gantry rails, a docked pip-audit pad, a pedestal score gauge and an explicit formula plate", () => {
+    withCanvasStub((drawn) => {
+      const [buildLeft, buildRight] = EXHIBITS[3];
+      const left = buildLeft!(COPY.id.scene, COPY.id.beats[3].left.title);
+      left.update(0);
+      left.update(left.rest);
+      expect(left.group.children.some((c) => c.userData.displayBoard)).toBe(true);
+      expect(left.hotspots?.map((h) => h.id)).toContain("code-scanner");
+      let hasGantryRails = false;
+      let hasDockPad = false;
+      let skippedY = Number.POSITIVE_INFINITY;
+      left.group.traverse((o) => {
+        if (o.userData.gantryRails) hasGantryRails = true;
+        if (o.userData.dockPad) hasDockPad = true;
+        if (o.userData.skippedDrone) skippedY = o.position.y;
+      });
+      expect(hasGantryRails).toBe(true);
+      expect(hasDockPad).toBe(true);
+      expect(skippedY).toBeLessThan(1.5);
+
+      drawn.length = 0;
+      const right = buildRight!(COPY.id.scene, COPY.id.beats[3].right.title);
+      right.update(0);
+      right.update(right.rest);
+      expect(right.group.children.some((c) => c.userData.displayBoard)).toBe(true);
+      expect(right.hotspots?.map((h) => h.id)).toContain("score-gauge");
+      let hasGaugePedestal = false;
+      right.group.traverse((o) => {
+        if (o.userData.gaugePedestal) hasGaugePedestal = true;
+      });
+      expect(hasGaugePedestal).toBe(true);
+      expect(drawn.some((t) => t.includes("20") && t.includes("10") && t.includes("4") && t.includes("1"))).toBe(true);
+    });
+  });
+
+  it("enriches Stage 05 lecterns with book-stop ledges and release CTAs while leaving the book modules untouched", () => {
+    withCanvasStub(() => {
+      const testScene = new THREE.Scene();
+      const built = buildLecterns(testScene, COPY.id.scene.deliverables);
+      expect(built).toHaveLength(LECTERNS.length);
+      built.forEach((lectern, i) => {
+        expect(lectern.position.x).toBe(LECTERNS[i].x);
+        expect(lectern.position.z).toBe(LECTERNS[i].z);
+        let hasBookStop = false;
+        let hasCollar = false;
+        lectern.traverse((o) => {
+          if (o.userData.bookStop) hasBookStop = true;
+          if (o.userData.collar) hasCollar = true;
+        });
+        expect(hasBookStop, `lectern ${i} bookStop`).toBe(true);
+        expect(hasCollar, `lectern ${i} collar`).toBe(true);
+      });
+    });
+
+    const suite = source("src/components/landing/lorong/lorong-suite.tsx");
+    expect(suite).toContain("#hasil");
+    expect(suite).toContain("ui.releaseCta");
+
+    const bookDiff = execFileSync(
+      "git",
+      ["diff", "--", "src/components/landing/lorong/book.ts", "src/components/landing/lorong/panels/book-pages.ts"],
+      { encoding: "utf8" },
+    );
+    expect(bookDiff).toBe("");
+  });
+
+  it("keeps floor display boards stationary on spin, double-sides glow planes, localises EN boards, and prevents geometry or HUD collisions", () => {
+    expect(glow(0xffffff).side).toBe(THREE.DoubleSide);
+
+    const within = (node: THREE.Object3D, root: THREE.Object3D) => {
+      for (let o: THREE.Object3D | null = node; o; o = o.parent) if (o === root) return true;
+      return false;
+    };
+
+    withCanvasStub((drawn, ctx) => {
+      // Stage 01 reel film renders cleanly in both languages without a red SCAN overlay.
+      for (const lang of LANGS) {
+        drawn.length = 0;
+        drawFilm(ctx, 1, 6, lang, { w: 1280, h: 720 });
+        const joined = drawn.join("");
+        expect(joined).toContain(REQUIREMENT_IDS[0].id);
+        expect(drawn).toContain(COPY[lang].scene.requirements[0]);
+        expect(joined).not.toContain("SCAN ");
+      }
+
+      // Every displayBoard across stages 01-04 carries userData.plinth so turntable spin leaves floor easels put.
+      for (let s = 0; s < 4; s += 1) {
+        const [bL, bR] = EXHIBITS[s];
+        for (const built of [bL!(COPY.en.scene, COPY.en.beats[s].left.title), bR!(COPY.en.scene, COPY.en.beats[s].right.title)]) {
+          const boards = built.group.children.filter((c) => c.userData.displayBoard);
+          expect(boards.length).toBe(1);
+          expect(boards[0].userData.plinth, `stage ${s} displayBoard plinth flag`).toBe(true);
+        }
+      }
+
+      // Stage 01 EN board uses English dataItems rather than hardcoded Indonesian strings.
+      drawn.length = 0;
+      EXHIBITS[0][1]!(COPY.en.scene, COPY.en.beats[0].right.title);
+      expect(drawn.some((t) => t.includes("Menu, Prices"))).toBe(true);
+      expect(drawn.some((t) => t.includes("Harga") || t.includes("Pesanan"))).toBe(false);
+
+      // Stage 01 Left: NIST and ISO badges do not overlap, and front raycast hits req-rack on the first hit.
+      const s1Left = EXHIBITS[0][0]!(COPY.id.scene, COPY.id.beats[0].left.title);
+      s1Left.update(s1Left.rest);
+      s1Left.group.updateMatrixWorld(true);
+      let nistMesh: THREE.Object3D | null = null;
+      let isoMesh: THREE.Object3D | null = null;
+      s1Left.group.traverse((o) => {
+        if (!nistMesh && o.userData.badge === "nist") nistMesh = o;
+        if (!isoMesh && o.userData.badge === "iso") isoMesh = o;
+      });
+      expect(nistMesh).not.toBeNull();
+      expect(isoMesh).not.toBeNull();
+      const nistBox = new THREE.Box3().setFromObject(nistMesh!);
+      const isoBox = new THREE.Box3().setFromObject(isoMesh!);
+      expect(nistBox.max.x).toBeLessThan(isoBox.min.x);
+
+      const raycaster = new THREE.Raycaster(new THREE.Vector3(0.88, 2.78, 5), new THREE.Vector3(0, 0, -1));
+      const hits = raycaster.intersectObjects([s1Left.group], true);
+      expect(hits.length).toBeGreaterThan(0);
+      const reqSpot = s1Left.hotspots!.find((h) => h.id === "req-rack")!;
+      expect(within(hits[0].object, reqSpot.object)).toBe(true);
+
+      // Stage 03: app bracket connects editor to appFrame; paramGate guide rails bridge terminal to PostgreSQL.
+      const s3Left = EXHIBITS[2][0]!(COPY.id.scene, COPY.id.beats[2].left.title);
+      s3Left.update(s3Left.rest);
+      s3Left.group.updateMatrixWorld(true);
+      let appBracket: THREE.Object3D | null = null;
+      s3Left.group.traverse((o) => {
+        if (o.userData.appBracket) appBracket = o;
+      });
+      expect(appBracket).not.toBeNull();
+
+      const s3Right = EXHIBITS[2][1]!(COPY.id.scene, COPY.id.beats[2].right.title);
+      s3Right.update(s3Right.rest);
+      s3Right.group.updateMatrixWorld(true);
+      let paramGateObj: THREE.Object3D | null = null;
+      s3Right.group.traverse((o) => {
+        if (o.userData.paramGate) paramGateObj = o;
+      });
+      const gateBox = new THREE.Box3().setFromObject(paramGateObj!);
+      expect(gateBox.min.x).toBeLessThanOrEqual(-1.88);
+      expect(gateBox.max.x).toBeGreaterThanOrEqual(1.55);
+
+      // Stage 04 Left: dockPad clears every city block and the sweeping laser carriage.
+      const s4Left = EXHIBITS[3][0]!(COPY.id.scene, COPY.id.beats[3].left.title);
+      s4Left.update(6.99);
+      s4Left.group.updateMatrixWorld(true);
+      let dockPadObj: THREE.Object3D | null = null;
+      let laserObj: THREE.Object3D | null = null;
+      const cityBlocks: THREE.Object3D[] = [];
+      s4Left.group.traverse((o) => {
+        if (o.userData.dockPad) dockPadObj = o;
+        if (o.userData.laserCarriage) laserObj = o;
+        if (o.userData.cityBlock) cityBlocks.push(o);
+      });
+      expect(dockPadObj).not.toBeNull();
+      expect(laserObj).not.toBeNull();
+      expect(cityBlocks).toHaveLength(28);
+      for (const blk of cityBlocks) {
+        expect(Math.hypot(blk.position.x - dockPadObj!.position.x, blk.position.z - dockPadObj!.position.z)).toBeGreaterThan(0.65);
+      }
+      expect(laserObj!.position.x).toBeLessThan(dockPadObj!.position.x - 0.38);
+
+      // Stage 04 Right: formulaStand touches the plinth and chute posts stay clear of the 60-LED dial bezel.
+      const s4Right = EXHIBITS[3][1]!(COPY.id.scene, COPY.id.beats[3].right.title);
+      s4Right.update(s4Right.rest);
+      s4Right.group.updateMatrixWorld(true);
+      let formulaObj: THREE.Object3D | null = null;
+      let bezelObj: THREE.Object3D | null = null;
+      let leftChutePost: THREE.Object3D | null = null;
+      s4Right.group.traverse((o) => {
+        if (o.userData.formulaStand) formulaObj = o;
+        if (o.userData.dialBezel) bezelObj = o;
+        if (o.userData.chuteLeftPost) leftChutePost = o;
+      });
+      expect(formulaObj).not.toBeNull();
+      expect(bezelObj).not.toBeNull();
+      expect(leftChutePost).not.toBeNull();
+      expect(new THREE.Box3().setFromObject(formulaObj!).min.y).toBeLessThanOrEqual(0.26);
+      expect(new THREE.Box3().setFromObject(leftChutePost!).min.x).toBeGreaterThan(
+        new THREE.Box3().setFromObject(bezelObj!).max.x + 0.06,
+      );
+    });
+
+    // HUD & navigation guards in lorong-suite.tsx
+    const suite = source("src/components/landing/lorong/lorong-suite.tsx");
+    expect(suite).toMatch(/const watchable =[^\n]*!inspect/);
+    expect(suite).toContain("inert={!sideInfo || Boolean(inspect)}");
+    expect(suite).toMatch(/!still && player\.duration > 0 && inspect/);
+    const inspectHook = suite.slice(suite.indexOf("created.onInspect"), suite.indexOf("created.onInspect") + 220);
+    expect(inspectHook).toContain("setLookState(info.side)");
+    expect(suite).toContain('getElementById("keluaran")');
+    expect(suite).not.toContain("inline-flex h-9 items-center");
   });
 });

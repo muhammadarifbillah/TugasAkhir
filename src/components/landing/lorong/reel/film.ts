@@ -10,6 +10,7 @@ import {
   formatTime,
 } from "../facts";
 import { SANS } from "../panels/kit";
+import { boardAnalysis } from "./board-analysis";
 import { boardBuild } from "./board-build";
 import { boardDesign } from "./board-design";
 import { boardScan } from "./board-scan";
@@ -136,6 +137,9 @@ function paintBoard(f: Frame) {
   rule(ctx, M, BOARD_TOP, W - M, BOARD_TOP, C.surface);
   rule(ctx, M, BOARD_BOT, W - M, BOARD_BOT, C.surface);
   switch (f.stage) {
+    case 1:
+      boardAnalysis(f);
+      break;
     case 2:
       boardDesign(f);
       break;
@@ -148,7 +152,7 @@ function paintBoard(f: Frame) {
     default:
       board5(f);
   }
-  if (f.stage !== 4) scanOverlay(f);
+  if (f.stage === 5) scanOverlay(f);
 }
 
 /** Stage 5 — handover: the six outputs, two columns. */

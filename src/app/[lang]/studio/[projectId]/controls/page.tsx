@@ -41,27 +41,28 @@ export default async function ControlsPage(props: ControlsPageProps) {
   const locale = lang === "id" ? "id" : "en";
 
   const coverageCounts = (coverage: { implemented: number; partial: number; gap: number; issue: number }) => [
-    { label: controlsDict.implemented, value: coverage.implemented },
-    { label: controlsDict.partial, value: coverage.partial },
-    { label: controlsDict.gap, value: coverage.gap },
-    { label: controlsDict.issue, value: coverage.issue },
+    { label: controlsDict.implemented, value: coverage.implemented, tone: coverage.implemented > 0 ? "text-success" : "text-foreground" },
+    { label: controlsDict.partial, value: coverage.partial, tone: coverage.partial > 0 ? "text-warning" : "text-foreground" },
+    { label: controlsDict.gap, value: coverage.gap, tone: "text-foreground" },
+    { label: controlsDict.issue, value: coverage.issue, tone: coverage.issue > 0 ? "text-danger" : "text-foreground" },
   ];
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
-      <nav className="flex items-center gap-2 text-sm text-muted-foreground">
+      <nav className="inline-flex items-center gap-2 rounded-full border border-border/25 bg-card px-3.5 py-1 text-xs text-muted-foreground">
         <Link href={`/${lang}/studio/${projectId}`} className="hover:text-foreground">
           {project.name}
         </Link>
         <span aria-hidden="true">/</span>
-        <span className="truncate">{controlsDict.title}</span>
+        <span className="truncate font-medium text-foreground">{controlsDict.title}</span>
       </nav>
 
-      <div className="mt-4">
-        <h1 className="text-2xl font-semibold">{controlsDict.title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{controlsDict.subtitle}</p>
+      <div className="mt-5">
+        <h1 className="display-type text-2xl sm:text-3xl">{controlsDict.title}</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">{controlsDict.subtitle}</p>
         <p className="mt-2 text-xs text-muted-foreground">{controlsDict.note}</p>
         <p className="mt-1 text-[11px] text-muted-foreground">{controlsDict.readinessHint}</p>
+        <div className="satin-foil-rule mt-5 w-full" aria-hidden="true" />
       </div>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -70,9 +71,9 @@ export default async function ControlsPage(props: ControlsPageProps) {
           const coverage = row?.coverage ?? { total: 0, implemented: 0, partial: 0, gap: 0, issue: 0 };
           const readiness = controlReadiness(coverage);
           return (
-            <section key={control.code} className="rounded-lg border border-border bg-card p-4">
+            <section key={control.code} className="card-elevated rounded-2xl border border-border/25 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-mono text-sm font-semibold">{control.code}</h2>
+                <h2 className="font-mono text-sm font-semibold text-primary">{control.code}</h2>
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">{control.name[locale]}</span>
                   <Badge variant={readiness === "ready" ? "success" : readiness === "partial" ? "warning" : "muted"}>
@@ -88,7 +89,7 @@ export default async function ControlsPage(props: ControlsPageProps) {
                   <ul className="mt-1 space-y-0.5">
                     {row.tasks.map((task) => (
                       <li key={task.taskCode} className="text-xs text-muted-foreground">
-                        <span className="font-mono">{task.taskCode}</span> — {task.title}
+                        <span className="font-mono text-foreground">{task.taskCode}</span> · {task.title}
                       </li>
                     ))}
                   </ul>
@@ -98,7 +99,7 @@ export default async function ControlsPage(props: ControlsPageProps) {
                 {coverageCounts(coverage).map((item) => (
                   <div key={item.label}>
                     <dt className="text-xs text-muted-foreground">{item.label}</dt>
-                    <dd className="font-medium">{item.value}</dd>
+                    <dd className={`font-medium tabular-nums ${item.tone}`}>{item.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -111,12 +112,12 @@ export default async function ControlsPage(props: ControlsPageProps) {
       </div>
 
       {otherRows.length > 0 ? (
-        <section className="mt-6 rounded-lg border border-border bg-card p-4">
+        <section className="card-elevated mt-6 rounded-2xl border border-border/25 p-5">
           <h2 className="text-sm font-medium text-muted-foreground">{controlsDict.others}</h2>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                <tr className="border-b border-border/25 text-left text-xs text-muted-foreground">
                   <th className="py-2 pr-4 font-medium">{controlsDict.control}</th>
                   <th className="py-2 pr-4 font-medium">{controlsDict.taskCount}</th>
                   <th className="py-2 font-medium">{controlsDict.requirementCount}</th>
@@ -124,7 +125,7 @@ export default async function ControlsPage(props: ControlsPageProps) {
               </thead>
               <tbody>
                 {otherRows.map((row) => (
-                  <tr key={row.code} className="border-b border-border last:border-0">
+                  <tr key={row.code} className="border-b border-border/20 last:border-0 transition-colors hover:bg-muted/35">
                     <td className="py-2 pr-4 font-mono text-xs">{row.code}</td>
                     <td className="py-2 pr-4 tabular-nums">{row.tasks.length}</td>
                     <td className="py-2 tabular-nums">{row.coverage.total}</td>

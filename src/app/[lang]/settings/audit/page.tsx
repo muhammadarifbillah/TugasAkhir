@@ -29,21 +29,28 @@ export default async function AuditPage({ params }: AuditPageProps) {
     <div className="mx-auto max-w-4xl px-4 py-8">
       <Link
         href={`/${lang}/settings`}
-        className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-border/25 bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
       >
-        <ArrowLeft className="size-4" /> {dict.audit.back}
+        <ArrowLeft className="size-3.5" aria-hidden="true" /> {dict.audit.back}
       </Link>
 
-      <div className="mb-6">
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <ShieldCheck className="size-6 text-primary" /> {dict.audit.title}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{dict.audit.subtitle}</p>
+      <div className="mb-5 flex items-start gap-3.5">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#0A1533] text-[#F0DCAD] dark:bg-[#1C3163]">
+          <ShieldCheck className="size-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h1 className="display-type text-2xl">{dict.audit.title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{dict.audit.subtitle}</p>
+        </div>
       </div>
+      <div className="satin-foil-rule mb-6 w-full" aria-hidden="true" />
 
-      <Card>
-        <CardHeader>
+      <Card className="card-elevated rounded-2xl border-border/25">
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle className="text-base">{dict.audit.recent}</CardTitle>
+          <Badge variant="outline" className="font-mono tabular-nums">
+            {logs.length}
+          </Badge>
         </CardHeader>
         <CardContent>
           {logs.length === 0 ? (
@@ -52,7 +59,7 @@ export default async function AuditPage({ params }: AuditPageProps) {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[520px] text-left text-xs">
                 <thead>
-                  <tr className="border-b text-muted-foreground">
+                  <tr className="border-b border-border/25 text-muted-foreground">
                     <th className="py-2 pr-3 font-medium">{dict.audit.action}</th>
                     <th className="py-2 pr-3 font-medium">{dict.audit.details}</th>
                     <th className="py-2 pr-3 font-medium">{dict.audit.ip}</th>
@@ -60,26 +67,29 @@ export default async function AuditPage({ params }: AuditPageProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {logs.map((log) => (
-                    <tr key={log.id} className="border-b last:border-0 odd:bg-muted/20">
-                      <td className="py-2 pr-3">
-                        <Badge variant="secondary" className="font-mono text-[11px]">
-                          {log.action}
-                        </Badge>
-                      </td>
-                      <td className="max-w-[280px] py-2 pr-3">
-                        <span className="line-clamp-1 font-mono text-[11px] text-muted-foreground">
-                          {log.details ? JSON.stringify(log.details) : "—"}
-                        </span>
-                      </td>
-                      <td className="py-2 pr-3 font-mono text-[11px] text-muted-foreground">
-                        {log.ipAddress ?? "—"}
-                      </td>
-                      <td className="whitespace-nowrap py-2 text-muted-foreground">
-                        {log.createdAt.toISOString().replace("T", " ").slice(0, 19)}
-                      </td>
-                    </tr>
-                  ))}
+                  {logs.map((log) => {
+                    const serialized = log.details ? JSON.stringify(log.details) : null;
+                    return (
+                      <tr key={log.id} className="border-b border-border/20 last:border-0 odd:bg-muted/20 transition-colors hover:bg-muted/40">
+                        <td className="py-2.5 pr-3">
+                          <Badge variant="secondary" className="font-mono text-[11px]">
+                            {log.action}
+                          </Badge>
+                        </td>
+                        <td className="max-w-[280px] py-2.5 pr-3" title={serialized ?? undefined}>
+                          <span className="line-clamp-1 font-mono text-[11px] text-muted-foreground">
+                            {serialized ?? "—"}
+                          </span>
+                        </td>
+                        <td className="py-2.5 pr-3 font-mono text-[11px] tabular-nums text-muted-foreground">
+                          {log.ipAddress ?? "—"}
+                        </td>
+                        <td className="whitespace-nowrap py-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                          {log.createdAt.toISOString().replace("T", " ").slice(0, 19)}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

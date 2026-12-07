@@ -56,6 +56,62 @@ export function inferLanguage(path: string): string {
 }
 
 type EditorInstance = Parameters<NonNullable<ComponentProps<typeof MonacoEditor>["onMount"]>>[0];
+type MonacoInstance = Parameters<NonNullable<ComponentProps<typeof MonacoEditor>["beforeMount"]>>[0];
+
+let themesRegistered = false;
+
+function registerFuseMonacoThemes(monaco: MonacoInstance) {
+  if (themesRegistered) return;
+  themesRegistered = true;
+  monaco.editor.defineTheme("fuse-pearl", {
+    base: "vs",
+    inherit: true,
+    rules: [
+      { token: "comment", foreground: "3B507D", fontStyle: "italic" },
+      { token: "keyword", foreground: "112250", fontStyle: "bold" },
+      { token: "type", foreground: "7A5A22" },
+      { token: "string", foreground: "145C43" },
+      { token: "number", foreground: "3B507D" },
+    ],
+    colors: {
+      "editor.background": "#FCF9F5",
+      "editor.foreground": "#112250",
+      "editorGutter.background": "#F5F0EA",
+      "editorLineNumber.foreground": "#67779B",
+      "editorLineNumber.activeForeground": "#3B507D",
+      "editor.lineHighlightBackground": "#EAE2D7",
+      "editor.selectionBackground": "#E0C58E66",
+      "editor.inactiveSelectionBackground": "#E0C58E33",
+      "editorCursor.foreground": "#112250",
+      "editorIndentGuide.background1": "#EAE2D7",
+      "editorIndentGuide.activeBackground1": "#67779B55",
+    },
+  });
+  monaco.editor.defineTheme("fuse-midnight", {
+    base: "vs-dark",
+    inherit: true,
+    rules: [
+      { token: "comment", foreground: "B9C3D8", fontStyle: "italic" },
+      { token: "keyword", foreground: "E0C58E", fontStyle: "bold" },
+      { token: "type", foreground: "F0DCAD" },
+      { token: "string", foreground: "5BD19F" },
+      { token: "number", foreground: "F0DCAD" },
+    ],
+    colors: {
+      "editor.background": "#112250",
+      "editor.foreground": "#F5F0EA",
+      "editorGutter.background": "#0A1533",
+      "editorLineNumber.foreground": "#67779B",
+      "editorLineNumber.activeForeground": "#E0C58E",
+      "editor.lineHighlightBackground": "#1C3163",
+      "editor.selectionBackground": "#3B507D66",
+      "editor.inactiveSelectionBackground": "#3B507D33",
+      "editorCursor.foreground": "#E0C58E",
+      "editorIndentGuide.background1": "#1C3163",
+      "editorIndentGuide.activeBackground1": "#67779B88",
+    },
+  });
+}
 
 export function FileEditor({ value, language, onChange, readOnly, loadingLabel, revealLine, revealKey, fontSize = 13 }: FileEditorProps) {
   const editorRef = useRef<EditorInstance | null>(null);
@@ -91,7 +147,8 @@ export function FileEditor({ value, language, onChange, readOnly, loadingLabel, 
       automaticLayout: true,
       padding: { top: 8, bottom: 8 },
     },
-    theme: resolvedTheme === "light" ? "light" : "vs-dark",
+    theme: resolvedTheme === "light" ? "fuse-pearl" : "fuse-midnight",
+    beforeMount: registerFuseMonacoThemes,
     onMount: (editor) => {
       editorRef.current = editor;
       setMounted(true);
@@ -133,7 +190,8 @@ export function MonacoDiff({
         original={original}
         modified={modified}
         language={language}
-        theme={resolvedTheme === "light" ? "light" : "vs-dark"}
+        theme={resolvedTheme === "light" ? "fuse-alabaster" : "fuse-obsidian"}
+        beforeMount={registerFuseMonacoThemes}
         options={{
           readOnly: true,
           minimap: { enabled: false },

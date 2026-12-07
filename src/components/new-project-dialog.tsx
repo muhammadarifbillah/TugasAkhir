@@ -3,14 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2, Rocket } from "lucide-react";
+import { CategoryIcon } from "@/components/site-art/category-icon";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -23,6 +18,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { csrfFetch } from "@/lib/csrf-client";
 import type { Dictionary } from "@/lib/i18n";
+import { categoryForTemplate } from "@/lib/site-categories";
+import { cn } from "@/lib/utils";
 
 const TEMPLATES = [
   { code: "custom", label: "templateCustom", desc: null, req: null },
@@ -91,52 +88,72 @@ export function NewProjectDialog({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Rocket className="size-5 text-primary" />
-          {dict.dashboard.newProject}
-        </CardTitle>
-        <CardDescription>{dict.dashboard.subtitle}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="name">{dict.dashboard.name}</Label>
-            <Input id="name" name="name" required maxLength={120} placeholder={dict.dashboard.phName} />
-          </div>
+    <Card className="card-elevated overflow-hidden rounded-[1.5rem] border-border/25">
+      <div className="stage-ramp h-[2px] w-full" aria-hidden="true" />
+      <CardContent className="pt-6">
+        <form onSubmit={onSubmit} className="flex flex-col gap-5">
+          <div className="grid gap-4 sm:grid-cols-[1.35fr_1fr]">
+            <div className="grid gap-2">
+              <Label htmlFor="name">{dict.dashboard.name}</Label>
+              <Input id="name" name="name" required maxLength={120} placeholder={dict.dashboard.phName} />
+            </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="template">{dict.dashboard.template}</Label>
-            <Select name="template" value={template} onValueChange={changeTemplate}>
-              <SelectTrigger id="template">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {TEMPLATES.map((t) => (
-                  <SelectItem key={t.code} value={t.code}>
-                    {dict.dashboard[t.label]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="grid gap-2">
+              <Label htmlFor="outputLanguage">{dict.dashboard.contentLanguage}</Label>
+              <Select name="outputLanguage" value={outputLanguage} onValueChange={setOutputLanguage}>
+                <SelectTrigger id="outputLanguage">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(dict.dashboard.languages).map(([code, label]) => (
+                    <SelectItem key={code} value={code}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
+          <p className="-mt-3 text-xs text-muted-foreground">{dict.dashboard.contentLanguageHint}</p>
 
-          <div className="grid gap-2">
-            <Label htmlFor="outputLanguage">{dict.dashboard.contentLanguage}</Label>
-            <Select name="outputLanguage" value={outputLanguage} onValueChange={setOutputLanguage}>
-              <SelectTrigger id="outputLanguage">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(dict.dashboard.languages).map(([code, label]) => (
-                  <SelectItem key={code} value={code}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">{dict.dashboard.contentLanguageHint}</p>
+          <div className="grid gap-2.5">
+            <Label id="template-group-label">{dict.dashboard.template}</Label>
+            <input type="hidden" name="template" value={template} />
+            <div
+              role="radiogroup"
+              aria-labelledby="template-group-label"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+            >
+              {TEMPLATES.map((t) => {
+                const active = template === t.code;
+                const cat = categoryForTemplate(t.code);
+                return (
+                  <button
+                    key={t.code}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => changeTemplate(t.code)}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                      active
+                        ? "border-primary bg-primary/10 text-foreground ring-1 ring-primary/30"
+                        : "border-border/25 bg-muted/35 text-muted-foreground hover:border-border/45 hover:text-foreground",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "flex size-7 shrink-0 items-center justify-center rounded-lg",
+                        active ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground",
+                      )}
+                    >
+                      <CategoryIcon id={cat.id} className="size-3.5" />
+                    </span>
+                    <span className="truncate">{dict.dashboard[t.label]}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="grid gap-2">
@@ -176,13 +193,13 @@ export function NewProjectDialog({
           </div>
 
           {error && (
-            <p className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
               {error}
             </p>
           )}
 
-          <Button type="submit" disabled={loading} className="w-full">
-            {loading && <Loader2 className="animate-spin" />}
+          <Button type="submit" disabled={loading} size="lg" className="w-full">
+            {loading ? <Loader2 className="animate-spin" /> : <Rocket className="size-4" aria-hidden="true" />}
             {dict.dashboard.newProject}
           </Button>
         </form>

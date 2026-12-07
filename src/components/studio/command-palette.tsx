@@ -113,12 +113,18 @@ function PaletteBody({
                 onMouseMove={() => setIndex(i)}
                 onClick={() => run(cmd)}
                 className={cn(
-                  "flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm",
-                  i === active ? "bg-accent text-accent-foreground" : "text-foreground",
+                  "flex cursor-pointer items-center justify-between gap-2 rounded-md border-l-2 px-2.5 py-1.5 text-sm transition-colors",
+                  i === active
+                    ? "border-primary bg-primary/12 text-foreground"
+                    : "border-transparent text-foreground hover:bg-muted/50",
                 )}
               >
                 <span className="truncate">{cmd.label}</span>
-                {cmd.hint && <kbd className="shrink-0 font-sans text-[11px] text-muted-foreground">{cmd.hint}</kbd>}
+                {cmd.hint && (
+                  <kbd className="shrink-0 rounded border border-border/35 bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                    {cmd.hint}
+                  </kbd>
+                )}
               </div>
             </li>
           );

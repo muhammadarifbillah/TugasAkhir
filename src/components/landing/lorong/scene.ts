@@ -119,8 +119,8 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   const scene = new THREE.Scene();
   // Page ink, not a darker void: the room's far end and the sections below the
   // corridor are the same surface, so the hero does not end in a seam.
-  scene.background = new THREE.Color(0x101820);
-  scene.fog = new THREE.Fog(0x101820, 18, 64);
+  scene.background = new THREE.Color(0x0a1533);
+  scene.fog = new THREE.Fog(0x0a1533, 18, 64);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = envTarget.texture;
@@ -129,7 +129,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 140);
   const target = new THREE.Vector3();
 
-  buildRoom(scene);
+  buildRoom(scene, copy.ui.releaseExit);
 
   // Fill the gaps between stations: framed gate prints, benches, plants, beams.
   buildDressing(
@@ -216,14 +216,14 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     object.rotation.set(FILM.tilt, 0, 0);
     // Two rods up to the ceiling, so the panel reads as hung rather than floating.
     const rodTop = ROOM_H - (FILM.y + FILM.h / 2);
-    const rodMaterial = new THREE.MeshStandardMaterial({ color: 0x2b3f55, metalness: 0.55, roughness: 0.38 });
+    const rodMaterial = new THREE.MeshStandardMaterial({ color: 0x3b507d, metalness: 0.55, roughness: 0.38 });
     for (const rodSide of [-1, 1]) {
       const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, rodTop, 6), rodMaterial);
       rod.position.set(rodSide * (FILM.w / 2 - 0.3), FILM.h / 2 + rodTop / 2, 0);
       object.add(rod);
     }
     // The panel is the light in the room: it throws a soft wash across the walkway.
-    const glow = new THREE.PointLight(0xdfe9f5, LIGHT.glowMax, 14, 1.8);
+    const glow = new THREE.PointLight(0xf5ead2, LIGHT.glowMax, 14, 1.8);
     glow.position.set(0, -0.4, 1.4);
     object.add(glow);
     scene.add(object);
@@ -239,7 +239,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     scene.add(spot, spot.target);
     return spot;
   });
-  const fill = new THREE.PointLight(0xdbe8f5, 0, 20, 1.6);
+  const fill = new THREE.PointLight(0xebe2d0, 0, 20, 1.6);
   scene.add(fill);
 
   // ── Hand-over books, one per lectern ─────────────────────────────────────
@@ -283,14 +283,14 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   dustGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   const dust = new THREE.Points(
     dustGeometry,
-    new THREE.PointsMaterial({ color: 0xb3cfe5, size: 0.025, transparent: true, opacity: 0.4, depthWrite: false }),
+    new THREE.PointsMaterial({ color: 0xe0c58e, size: 0.025, transparent: true, opacity: 0.4, depthWrite: false }),
   );
   scene.add(dust);
 
   // Speed lines: light streaks along both walls that only show while the visitor moves,
   // so a Maju/Mundur press reads as travelling down the corridor.
   const streakMaterial = new THREE.MeshBasicMaterial({
-    color: 0x9dc4e0,
+    color: 0xe0c58e,
     transparent: true,
     opacity: 0,
     blending: THREE.AdditiveBlending,

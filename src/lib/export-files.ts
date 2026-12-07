@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { filterSafeArtifacts } from "@/lib/artifact-paths";
 import {
   buildComplianceReport,
+  buildDocsIndex,
   buildManualBook,
   buildReadme,
   buildSecurityWorkflowYaml,
@@ -48,6 +49,7 @@ export async function buildProjectFiles(projectId: string, userId: string) {
 
   const files: Record<string, string> = { ...safeArtifacts };
   files["README.md"] = buildReadme(project);
+  files["docs/README.md"] = buildDocsIndex(project);
   files["docs/MANUAL-BOOK.md"] = buildManualBook(project);
   files["docs/ISO-27001-COMPLIANCE.md"] = buildComplianceReport(project);
   files["docs/TRACEABILITY-MATRIX.md"] = buildTraceabilityMatrix({

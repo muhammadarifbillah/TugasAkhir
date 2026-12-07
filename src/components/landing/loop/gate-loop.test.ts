@@ -124,56 +124,40 @@ describe("gate loop geometry", () => {
     expect(stations.map((s) => s.y)).toEqual([yTop, yBottom, yTop, yBottom, yTop]);
   });
 
-  // Changed (fuse-v2-r11): literal 470 replaced by LOOP_VIEW.yReturn; the bottom row and its text boxes need a lower return lane.
-  it("forward path enters at the left edge, runs through every station and exits at the right edge; back returns below", () => {
-    const { forward, back, stations } = loopLayout(5);
-    const { yReturn, width } = LOOP_VIEW;
+  it("forward path enters at the left edge, runs through every station and exits at the right edge with no bottom return pipe", () => {
+    const layout = loopLayout(5);
+    const { forward, stations } = layout;
+    const { width, height } = LOOP_VIEW;
     const last = stations[4];
-    const start = `${stations[0].x} ${stations[0].y}`;
+    expect("back" in layout).toBe(false);
     expect(forward.startsWith(`M0 ${stations[0].y}`)).toBe(true);
     for (const s of stations) expect(forward).toContain(`${s.x} ${s.y}`);
     expect(forward.trim().endsWith(`${width} ${last.y}`)).toBe(true);
     expect(forward.match(/C/g)).toHaveLength(4);
-    expect(back.startsWith(`M${last.x} ${last.y}`)).toBe(true);
-    expect(back.trim().endsWith(start)).toBe(true);
-    expect(back).toContain(String(yReturn));
-    for (const d of [forward, back])
-      for (const p of points(d)) {
-        expect(p.y).toBeLessThanOrEqual(yReturn);
-        expect(p.y).toBeGreaterThanOrEqual(0);
-      }
+    for (const p of points(forward)) {
+      expect(p.y).toBeLessThanOrEqual(height);
+      expect(p.y).toBeGreaterThanOrEqual(0);
+    }
   });
 
-  // Changed (fuse-v2-r11): literal 470 replaced by LOOP_VIEW.yReturn.
-  it("arrows point forward along the path and back along the return", () => {
+  it("arrows point forward along the path with no bottom return arrow", () => {
     const { arrows } = loopLayout(5);
-    const fwd = arrows.filter((a) => a.dir === "forward");
-    const back = arrows.filter((a) => a.dir === "back");
-    expect(fwd).toHaveLength(4);
-    for (const a of fwd) {
+    expect(arrows).toHaveLength(4);
+    for (const a of arrows) {
+      expect(a.dir).toBe("forward");
       expect(a.angle).toBeGreaterThan(-90);
       expect(a.angle).toBeLessThan(90);
     }
-    expect(back).toHaveLength(1);
-    expect(back[0].angle).toBe(180);
-    expect(back[0].y).toBe(LOOP_VIEW.yReturn);
   });
 
-  // Replaced (fuse-v2-r11): "the return lane passes outside the text columns of the first and last station" is covered
-  // by A2 below; the old half-width constant of the centred text columns is gone and A2 checks every text box against both lanes.
-
-  // Changed (fuse-v2-r11): LANE_HALF now comes from the geometry (22, wider lane) plus LANE_DROP (10) for the side
-  // below; the old margin >= label half + 16 + lane half assertion is dropped with that constant.
-  // Owner 2026-11-30: stage 1's lane now runs off the left wall and stage 5's off the right wall.
-  it("the loop stays inside the viewBox vertically and bleeds to both page edges", () => {
-    const { forward, back } = loopLayout(5);
-    for (const d of [forward, back])
-      for (const p of [...points(d), ...sample(d)]) {
-        expect(p.x).toBeGreaterThanOrEqual(0);
-        expect(p.x).toBeLessThanOrEqual(LOOP_VIEW.width);
-        expect(p.y - LANE_HALF).toBeGreaterThanOrEqual(0);
-        expect(p.y + LANE_HALF + LANE_DROP).toBeLessThanOrEqual(LOOP_VIEW.height);
-      }
+  it("the forward lane stays inside the viewBox vertically and bleeds to both page edges", () => {
+    const { forward } = loopLayout(5);
+    for (const p of [...points(forward), ...sample(forward)]) {
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.x).toBeLessThanOrEqual(LOOP_VIEW.width);
+      expect(p.y - LANE_HALF).toBeGreaterThanOrEqual(0);
+      expect(p.y + LANE_HALF + LANE_DROP).toBeLessThanOrEqual(LOOP_VIEW.height);
+    }
   });
 
   it("loopLayout gives every station a text box to its right, above the lane on top rows and below it on bottom rows", () => {
@@ -187,13 +171,10 @@ describe("gate loop geometry", () => {
     });
   });
 
-  it("no sampled point of the forward or return lane touches a text box", () => {
-    const { forward, back, labels } = loopLayout(5);
-    for (const d of [forward, back])
-      for (const p of sample(d))
-        for (const box of labels) expect(overlaps(laneBox(p), box), `${p.x},${p.y}`).toBe(false);
-    // sample() keeps only the ends of the straight return run, so check that run's top edge directly.
-    for (const box of labels) expect(box.y + box.h).toBeLessThanOrEqual(LOOP_VIEW.yReturn - LANE_HALF);
+  it("no sampled point of the forward lane touches a text box", () => {
+    const { forward, labels } = loopLayout(5);
+    for (const p of sample(forward))
+      for (const box of labels) expect(overlaps(laneBox(p), box), `${p.x},${p.y}`).toBe(false);
   });
 
   it("text boxes and stations stay inside the viewBox and never overlap each other", () => {
@@ -204,12 +185,6 @@ describe("gate loop geometry", () => {
       for (let j = i + 1; j < labels.length; j++) expect(overlaps(labels[i], labels[j]), `${i}-${j}`).toBe(false);
       for (const b of boxes) expect(overlaps(labels[i], b), `${i}`).toBe(false);
     }
-  });
-
-  it("return label sits under the return lane inside the viewBox", () => {
-    const { returnLabel } = loopLayout(5);
-    expect(returnLabel.y).toBeGreaterThanOrEqual(LOOP_VIEW.yReturn + LANE_HALF + LANE_DROP);
-    expect(returnLabel.y + 40).toBeLessThanOrEqual(LOOP_VIEW.height);
   });
 });
 
@@ -234,31 +209,29 @@ describe("gate loop", () => {
   // Replaced (fuse-v2-r11): "station text columns are as wide as 2 x the label half-width ..." is covered by B4 below;
   // the text no longer sits centred under the station.
 
-  it("desktop lane is layered: side, surface and edge for the forward and the return lane", () => {
+  it("desktop lane is layered (side, surface, edge) for the forward lane only, with no bottom return pipe", () => {
     const html = render("id");
-    for (const lane of ["forward", "back"]) {
-      const g = chunk(html, `data-loop-lane="${lane}"`, "</g>");
-      const layer = (k: string) => [...g.matchAll(new RegExp(`<path[^>]*data-lane-layer="${k}"[^>]*>`, "g"))].map((m) => m[0]);
-      const [side, surface, edge] = ["side", "surface", "edge"].map(layer);
-      expect(side, lane).toHaveLength(1);
-      expect(surface, lane).toHaveLength(1);
-      expect(edge, lane).toHaveLength(1);
-      expect(side[0]).toContain('stroke="#101820"');
-      expect(side[0]).toContain('transform="translate(0 10)"');
-      expect(surface[0]).toMatch(/stroke="url\(#[^)]+\)"/);
-      expect(surface[0]).toContain('stroke-width="44"');
-      expect(edge[0]).toContain('stroke="#9AA9B8"');
-    }
+    expect(html).not.toContain('data-loop-lane="back"');
+    const g = chunk(html, 'data-loop-lane="forward"', "</g>");
+    const layer = (k: string) => [...g.matchAll(new RegExp(`<path[^>]*data-lane-layer="${k}"[^>]*>`, "g"))].map((m) => m[0]);
+    const [side, surface, edge] = ["side", "surface", "edge"].map(layer);
+    expect(side).toHaveLength(1);
+    expect(surface).toHaveLength(1);
+    expect(edge).toHaveLength(1);
+    expect(side[0]).toContain('stroke="#0A1533"');
+    expect(side[0]).toContain('transform="translate(0 10)"');
+    expect(surface[0]).toMatch(/stroke="url\(#[^)]+\)"/);
+    expect(surface[0]).toContain('stroke-width="44"');
+    expect(edge[0]).toContain('stroke="#F0DCAD"');
     expect(html).toMatch(/<g[^>]*data-loop-lane="forward"/);
-    expect(html).toMatch(/<g[^>]*data-loop-lane="back"/);
     const grad = chunk(html, "<linearGradient", "</linearGradient>");
-    expect(grad).toContain("#1A222C");
-    expect(grad).toContain("#A50018");
+    expect(grad).toContain("#112250");
+    expect(grad).toContain("#3B507D");
+    expect(grad).toContain("#E0C58E");
   });
 
-  it("the return lane is the same road, never dashed", () => {
+  it("the revision rule sits in a clean callout strip with no dashed or looping bottom pipes", () => {
     const html = render("id");
-    expect(chunk(html, 'data-loop-lane="back"', "</g>")).not.toContain("stroke-dasharray");
     const tags = [...html.matchAll(/<[^>]*data-loop-return[^>]*>/g)].map((m) => m[0]);
     expect(tags.length).toBeGreaterThan(0);
     for (const t of tags) expect(t).not.toContain("stroke-dasharray");
@@ -274,7 +247,7 @@ describe("gate loop", () => {
     expect(buttons).toHaveLength(10);
     buttons.forEach((b, k) => {
       const tag = b.slice(0, b.indexOf(">") + 1);
-      for (const s of ["data-loop-glass", "size-22", "dark:border-[#9AA9B8]/50", 'type="button"', "aria-pressed="])
+      for (const s of ["data-loop-glass", "size-22", "dark:border-[#E0C58E]/50", 'type="button"', "aria-pressed="])
         expect(tag, s).toContain(s);
       expect(tag).toContain(`aria-label="${escape(fmt(labels.stationLabel, { n: (k % 5) + 1, title: gates[k % 5].title }))}"`);
       expect(b).toMatch(/<svg[^>]*class="[^"]*\bsize-8\b/);
@@ -291,22 +264,25 @@ describe("gate loop", () => {
       const tag = m[0];
       if (!tag.includes("data-loop-station-m")) expect(m.index, "station after lane layers").toBeGreaterThan(laneSvgEnd);
       expect(tag).toContain("data-station-glass");
-      expect(tag).toContain("bg-[linear-gradient(180deg,#F3F5F8,#9AA9B8)]");
-      expect(tag).toContain("dark:bg-[linear-gradient(180deg,#1A222C,#101820)]");
+      expect(tag).toContain("bg-[linear-gradient(180deg,#FCF9F5,#EAE2D7)]");
+      expect(tag).toContain("dark:bg-[linear-gradient(180deg,#1C3163,#0A1533)]");
       // No see-through fill: a palette hex with an alpha suffix as the background.
       expect(tag).not.toMatch(/(^|\s)(dark:)?bg-\[#[0-9A-Fa-f]{6}\]\/\d+/);
     }
   });
 
-  it("mobile road closes the loop with top and bottom joints in the same layers", () => {
+  it("mobile road renders only the forward vertical lane with no top/bottom/back loop pipes", () => {
     const html = render("id");
-    for (const joint of ["top", "bottom"]) {
-      const tag = html.match(new RegExp(`<div[^>]*data-lane-joint="${joint}"[^>]*>`))?.[0] ?? "";
-      expect(tag, joint).toContain('aria-hidden="true"');
-      const body = chunk(html, `data-lane-joint="${joint}"`, "</div>");
-      for (const k of ["side", "surface", "edge"])
-        expect(body.match(new RegExp(`<span[^>]*data-lane-layer="${k}"`, "g")), `${joint} ${k}`).toHaveLength(1);
-    }
+    expect(html).not.toContain("data-lane-joint=");
+    expect(html).not.toContain('data-loop-lane-m="back"');
+    const tag = html.match(/<div[^>]*data-loop-lane-m="forward"[^>]*>/)?.[0] ?? "";
+    expect(tag).toContain('aria-hidden="true"');
+    const body = chunk(html, 'data-loop-lane-m="forward"', "</div>");
+    for (const k of ["side", "surface", "edge"])
+      expect(body.match(new RegExp(`<span[^>]*data-lane-layer="${k}"`, "g")), k).toHaveLength(1);
+    const loop = loopOf("id");
+    expect(html).toContain(escape(loop.returnLabel));
+    expect(html).toContain(escape(loop.returnNote));
   });
 
   it("text sits right of each station at its layout box", () => {
@@ -334,22 +310,8 @@ describe("gate loop", () => {
     const fwd = [...html.matchAll(/<polygon[^>]*data-loop-arrow="forward"[^>]*>/g)].map((m) => m[0]);
     const back = [...html.matchAll(/<polygon[^>]*data-loop-arrow="back"[^>]*>/g)].map((m) => m[0]);
     expect(fwd).toHaveLength(4);
-    expect(back).toHaveLength(1);
-    for (const a of [...fwd, ...back]) expect(a).toContain('fill="#9AA9B8"');
-  });
-
-  it("mobile uses the same layered road vertically, for the return lane too", () => {
-    const html = render("id");
-    for (const lane of ["forward", "back"]) {
-      const tag = html.match(new RegExp(`<div[^>]*data-loop-lane-m="${lane}"[^>]*>`))?.[0] ?? "";
-      expect(tag, lane).toContain('aria-hidden="true"');
-      const body = chunk(html, `data-loop-lane-m="${lane}"`, "</div>");
-      for (const k of ["side", "surface", "edge"])
-        expect(body.match(new RegExp(`<span[^>]*data-lane-layer="${k}"`, "g")), `${lane} ${k}`).toHaveLength(1);
-    }
-    const loop = loopOf("id");
-    expect(html).toContain(escape(loop.returnLabel));
-    expect(html).toContain(escape(loop.returnNote));
+    expect(back).toHaveLength(0);
+    for (const a of fwd) expect(a).toContain('fill="#B9C3D8"');
   });
 
   it("sub-step counts are 5, 6, 6, 4, 5 and total 26", () => {

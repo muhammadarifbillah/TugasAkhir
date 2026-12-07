@@ -224,6 +224,28 @@ export function normalizeSeverity(value: string | undefined): Severity {
   return (value && SEVERITIES.has(value) ? value : "medium") as Severity;
 }
 
+/**
+ * Models sometimes return a file list (`[{ path, content }]`) where the schema
+ * expects a path→content map. Accept both; safety checks still run afterwards.
+ */
+export function normalizeArtifactRecord(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  const files: Record<string, string> = {};
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const row = item as Record<string, unknown>;
+    const path = [row.path, row.file, row.name].find(
+      (v): v is string => typeof v === "string" && v.trim().length > 0,
+    );
+    const content = [row.content, row.code, row.source].find(
+      (v): v is string => typeof v === "string",
+    );
+    if (path && content !== undefined) files[path] = content;
+    else for (const [k, v] of Object.entries(row)) if (typeof v === "string") files[k] = v;
+  }
+  return files;
+}
+
 export function parseStageResult(text: string): StageResult | null {
   // Refuse to parse implausibly large payloads before allocating anything else.
   if (text.length > MAX_MODEL_OUTPUT_CHARS) {
@@ -234,6 +256,12 @@ export function parseStageResult(text: string): StageResult | null {
   }
   const parsed = extractJson(text);
   if (!parsed) return null;
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+    const obj = parsed as Record<string, unknown>;
+    for (const key of ["codeArtifacts", "fixedArtifacts"]) {
+      if (key in obj) obj[key] = normalizeArtifactRecord(obj[key]);
+    }
+  }
   const validated = stageResultSchema.safeParse(parsed);
   if (!validated.success) {
     // Surface WHY a structured response was rejected; otherwise a rejected

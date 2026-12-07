@@ -5,6 +5,7 @@ import {
   MAX_ROLES,
   MAX_SCREENS,
   MAX_SCREEN_HTML,
+  cardScreens,
   createScreen,
   designScreensSchema,
   effectiveDesignPlan,
@@ -224,4 +225,51 @@ test("screenForHref maps the root route to a home-like screen", () => {
   assert.equal(screenForHref("/", screens, plan)?.id, "scr_root");
   assert.equal(screenForHref("/index", screens, plan)?.id, "scr_index");
   assert.equal(screenForHref("#plans", screens, plan), null);
+});
+
+test("cardScreens lists the home mockup first once Stage 2 has designs", () => {
+  const home: DesignScreen = {
+    id: "scr_home",
+    name: "Landing",
+    device: "desktop",
+    html: "<html>home</html>",
+    planKey: "role1.pg1",
+  };
+  const spec = {
+    design: {
+      uiPlan: {
+        version: 1,
+        roles: [{ id: "role1", name: "Guest", pages: [{ id: "pg1", name: "Landing", route: "/" }] }],
+      },
+      designScreens: [
+        { id: "scr_login", name: "Login", device: "desktop", html: "<html>login</html>" },
+        home,
+      ],
+    },
+  };
+  // Home first (the card's default), the other saved pages after it for the picker.
+  assert.deepEqual(cardScreens(spec).map((s) => s.id), ["scr_home", "scr_login"]);
+});
+
+test("cardScreens is empty before any design and falls back to a desktop screen", () => {
+  assert.deepEqual(cardScreens(null), []);
+  assert.deepEqual(cardScreens({}), []);
+  assert.deepEqual(cardScreens({ design: { designScreens: [] } }), []);
+
+  const mobileOnly = {
+    design: {
+      designScreens: [{ id: "scr_m", name: "Menu", device: "mobile", html: "<html>m</html>" }],
+    },
+  };
+  assert.equal(cardScreens(mobileOnly)[0]?.id, "scr_m");
+
+  const mixed = {
+    design: {
+      designScreens: [
+        { id: "scr_m", name: "Menu", device: "mobile", html: "<html>m</html>" },
+        { id: "scr_d", name: "Checkout", device: "desktop", html: "<html>d</html>" },
+      ],
+    },
+  };
+  assert.deepEqual(cardScreens(mixed).map((s) => s.id), ["scr_d", "scr_m"]);
 });

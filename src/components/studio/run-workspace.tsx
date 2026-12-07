@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { AlertTriangle, Check, Eraser, ExternalLink, Loader2, Monitor, Pause, Play, RotateCw, Search, Smartphone, Square, Tablet, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { CodeWorkspace } from "@/components/studio/code-workspace";
 import { CopyButton } from "@/components/ui/copy-button";
 import { useToast } from "@/components/ui/toast";
@@ -300,7 +301,7 @@ export function RunWorkspace({
           key={iframeKey}
           src={appUrl}
           title={labels.appPreview}
-          className="h-full w-full rounded-md border bg-white"
+          className="h-full w-full rounded-md border border-border/25 bg-[#FCF9F5]"
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
         />
       </div>
@@ -523,14 +524,14 @@ function LogViewer({ logs, labels }: { logs: string; labels: RunWorkspaceLabels 
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-1 border-b px-1 pb-1.5">
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute start-1.5 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
-          <input
+          <Search className="pointer-events-none absolute start-2 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
+          <Input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={labels.logSearch}
             aria-label={labels.logSearch}
-            className="h-7 w-full rounded-md border border-input bg-background ps-6 pe-2 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-7 ps-6 pe-2 text-[11px]"
           />
         </div>
         <button

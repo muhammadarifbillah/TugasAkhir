@@ -25,10 +25,10 @@ import {
 } from "./facts";
 
 const BTN =
-  "inline-flex h-10 items-center gap-2 rounded-full border border-[#9aa9b8]/25 bg-[#101820]/92 px-4 text-[13px] font-medium text-[#f3f5f8] transition-colors hover:border-[#9aa9b8]/70 disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]";
+  "inline-flex h-10 items-center gap-2 rounded-full border border-[#B9C3D8]/25 bg-[#0A1533]/92 px-4 text-[13px] font-medium text-[#F5F0EA] transition-colors hover:border-[#E0C58E]/80 disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]";
 /** Forward is the room's main action, so it reads as one. */
 const BTN_GO =
-  "inline-flex h-10 items-center gap-2 rounded-full bg-[#a50018] px-5 text-[13px] font-semibold text-[#f3f5f8] transition-colors hover:bg-[#586a79] disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]";
+  "inline-flex h-10 items-center gap-2 rounded-full bg-[#E0C58E] px-5 text-[13px] font-semibold text-[#0A1533] transition-colors hover:bg-[#F0DCAD] disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]";
 
 /** Pixels a press may travel and still count as a click. */
 const CLICK_SLOP = 6;
@@ -46,6 +46,7 @@ export function LorongSuite({ lang }: { lang: string }) {
   const cursorRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<Lorong | null>(null);
   const goToRef = useRef<(stop: number) => void>(() => {});
+  const scrollToElRef = useRef<(el: HTMLElement) => void>((el) => el.scrollIntoView());
   const progressRef = useRef(0);
   /** Writes a progress straight to the scroll position (no glide). */
   const setScrollRef = useRef<(p: number) => void>(() => {});
@@ -64,6 +65,7 @@ export function LorongSuite({ lang }: { lang: string }) {
   const enteredRef = useRef(false);
   /** Masuk lorong: ruangan memanjang jadi enam layar, lalu kamera berjalan ke stasiun 1. */
   const enterStopRef = useRef<(stop: number) => void>(() => {});
+  const exitScrollRef = useRef<() => void>(() => {});
   const enter = useCallback(() => {
     if (enteredRef.current) return;
     enteredRef.current = true;
@@ -159,6 +161,32 @@ export function LorongSuite({ lang }: { lang: string }) {
     heldStrafeKeyRef.current = null;
   }, [stopWalk]);
 
+  /** Keluar lorong: kembalikan tinggi ruangan ke 1 layar, tutup buku/inspeksi, lalu gulir ke seksi bawah lorong. */
+  const exitCorridor = useCallback(() => {
+    if (!enteredRef.current) return;
+    stopAll();
+    walkerRef.current = { p: 0, v: 0 };
+    strafeRef.current = { x: 0, vx: 0 };
+    progressRef.current = 0;
+    sceneRef.current?.closeBook();
+    sceneRef.current?.read(null);
+    sceneRef.current?.closeInspect();
+    sceneRef.current?.setProgress(0);
+    sceneRef.current?.setStrafe(0);
+    setReading(null);
+    setInspect(null);
+    setLook(0);
+    setBack(false);
+    setStation(-1);
+    setAtEnd(false);
+    setMoving(false);
+    enteredRef.current = false;
+    setEntered(false);
+    requestAnimationFrame(() => {
+      exitScrollRef.current();
+    });
+  }, [stopAll, setLook]);
+
   useEffect(() => {
     const track = trackRef.current;
     const canvas = canvasRef.current;
@@ -239,7 +267,10 @@ export function LorongSuite({ lang }: { lang: string }) {
       created.onFacing(setBack);
       created.onInspect((info) => {
         setInspect(info);
-        if (info) setZone(null);
+        if (info) {
+          setLookState(info.side);
+          setZone(null);
+        }
       });
       // Re-render only when the visible second, the length or the play state changes.
       created.onPlayer((next) => {
@@ -272,6 +303,10 @@ export function LorongSuite({ lang }: { lang: string }) {
         // The rail jumps: no glide the visitor did not drive.
         goToRef.current = (stop) => setScrollRef.current(stop);
         enterStopRef.current = (stop) => goToRef.current(stop);
+        exitScrollRef.current = () => {
+          const after = document.getElementById("masalah");
+          if (after) after.scrollIntoView();
+        };
         // Pengunjung bisa menekan "Masuk lorong" sebelum modul adegan selesai dimuat.
         if (enteredRef.current) enterStopRef.current(STATION_STOPS[1]);
         main.addEventListener("scroll", onScroll, { passive: true });
@@ -326,11 +361,21 @@ export function LorongSuite({ lang }: { lang: string }) {
       setScrollRef.current = (p) => {
         activeLenis.scrollTo(trigger.start + p * (trigger.end - trigger.start), { immediate: true });
       };
+      scrollToElRef.current = (el) => {
+        activeLenis.scrollTo(el);
+      };
       enterStopRef.current = (stop) => {
         // Ruangan baru saja memanjang dari satu layar jadi enam: hitung ulang kedua model scroll.
         trigger.refresh();
         activeLenis.resize();
         goToRef.current(stop);
+      };
+      exitScrollRef.current = () => {
+        trigger.refresh();
+        activeLenis.resize();
+        const after = document.getElementById("masalah");
+        if (after) activeLenis.scrollTo(after, { duration: 0.9 });
+        else activeLenis.scrollTo(trigger.end, { immediate: true });
       };
 
       const intro = gsap.timeline({ delay: 0.15 });
@@ -355,7 +400,9 @@ export function LorongSuite({ lang }: { lang: string }) {
       heldRef.current = 0;
       stopAll();
       setScrollRef.current = () => {};
+      scrollToElRef.current = (el) => el.scrollIntoView();
       enterStopRef.current = () => {};
+      exitScrollRef.current = () => {};
       sceneRef.current = null;
       kill?.();
       lenis?.destroy();
@@ -485,8 +532,8 @@ export function LorongSuite({ lang }: { lang: string }) {
   const sideInfo = beat && look !== 0 ? (look < 0 ? beat.left : beat.right) : null;
   /** Where a click on the page behind the visitor would land. */
   const backTitle = station > 0 ? copy.beats[station - 1].title : ui.entranceLabel;
-  /** The book is not a video, and reduced motion keeps it paused: no player there. */
-  const watchable = hasPlayer(station, look) && !atBook && !still && player.duration > 0;
+  /** The book is not a video, close-up owns its own bar, and reduced motion keeps it paused: no side player there. */
+  const watchable = hasPlayer(station, look) && !atBook && !inspect && !still && player.duration > 0;
 
   const langKey = langOf(lang);
   const detailView = inspect
@@ -518,20 +565,20 @@ export function LorongSuite({ lang }: { lang: string }) {
   /** One player, used under the side caption and inside the close-up card. */
   const playerBar = () => (
     <div
-      className="pointer-events-auto mt-2 flex items-center gap-3 rounded-xl border border-[#9aa9b8]/15 bg-[#101820]/95 px-3 py-2"
+      className="pointer-events-auto mt-2 flex items-center gap-3 rounded-xl border border-[#E0C58E]/20 bg-[#0A1533]/95 px-3 py-2"
       role="group"
       aria-label={ui.video}
     >
       <button
         type="button"
-        className="grid size-7 shrink-0 place-items-center rounded-full border border-[#9aa9b8]/30 text-[10px] text-[#f3f5f8] transition-colors hover:border-[#9aa9b8]/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]"
+        className="grid size-7 shrink-0 place-items-center rounded-full border border-[#B9C3D8]/30 text-[10px] text-[#F5F0EA] transition-colors hover:border-[#E0C58E]/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]"
         aria-label={player.playing ? ui.pause : ui.play}
         aria-pressed={player.playing}
         onClick={() => sceneRef.current?.setPlaying(!player.playing)}
       >
         {player.playing ? "❙❙" : "▶"}
       </button>
-      <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#9aa9b8]" aria-hidden="true">
+      <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#B9C3D8]" aria-hidden="true">
         {formatTime(player.t)} / {formatTime(player.duration)}
       </span>
       <input
@@ -543,11 +590,11 @@ export function LorongSuite({ lang }: { lang: string }) {
         aria-label={ui.seek}
         aria-valuetext={`${formatTime(player.t)} / ${formatTime(player.duration)}`}
         onChange={(event) => sceneRef.current?.seek(Number(event.target.value) / 1000)}
-        className="h-1 w-full min-w-0 accent-[#a50018]"
+        className="h-1 w-full min-w-0 accent-[#E0C58E]"
       />
       <button
         type="button"
-        className="shrink-0 font-mono text-[10px] text-[#9aa9b8] transition-colors hover:text-[#f3f5f8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]"
+        className="shrink-0 font-mono text-[10px] text-[#B9C3D8] transition-colors hover:text-[#F5F0EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]"
         onClick={() => sceneRef.current?.restartStory()}
       >
         ↺
@@ -572,7 +619,7 @@ export function LorongSuite({ lang }: { lang: string }) {
       style={{ height: entered ? "600svh" : "100svh" }}
     >
       <div
-        className="sticky top-0 h-[calc(100svh-3.5rem)] select-none overflow-hidden bg-[#101820]"
+        className="sticky top-0 h-[calc(100svh-3.5rem)] select-none overflow-hidden bg-[#0A1533]"
       >
         <canvas
           ref={canvasRef}
@@ -638,7 +685,7 @@ export function LorongSuite({ lang }: { lang: string }) {
         <div
           ref={cursorRef}
           aria-hidden="true"
-          className={`pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-full border border-[#9aa9b8]/30 bg-[#101820]/95 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#f3f5f8] transition-opacity duration-200 ${
+          className={`pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-full border border-[#E0C58E]/35 bg-[#0A1533]/95 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F5F0EA] transition-opacity duration-200 ${
             zone && !inspect ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -646,49 +693,62 @@ export function LorongSuite({ lang }: { lang: string }) {
         </div>
 
         {/* Scrims: text needs a floor; the far end should melt. */}
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_45%,transparent_45%,rgba(3,8,16,0.75)_100%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_45%,transparent_45%,rgba(10,21,51,0.78)_100%)]" />
         <div
-          className={`pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050f1b]/90 via-[#050f1b]/30 to-transparent transition-opacity duration-700 ${
+          className={`pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0A1533]/90 via-[#0A1533]/30 to-transparent transition-opacity duration-700 ${
             station < 0 ? "opacity-100" : look === 0 ? "opacity-60" : "opacity-0"
           }`}
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#050f1b]/90 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0A1533]/90 to-transparent" />
 
         {/* Close-up card: what this exhibit or artifact actually is. */}
         {detailView && (
-          <div className={`absolute bottom-24 z-20 w-[22rem] max-w-[calc(100%-5rem)] rounded-2xl border border-[#9aa9b8]/25 bg-[#101820]/96 px-5 py-4 shadow-[0_24px_60px_rgba(0,0,0,0.45)] ${detailView.opposite}`}>
+          <div className={`absolute bottom-24 z-20 w-[22rem] max-w-[calc(100%-5rem)] rounded-2xl border border-[#E0C58E]/30 bg-[#0A1533]/96 px-5 py-4 shadow-[inset_0_1px_0_rgb(240_220_173/0.14),0_24px_60px_rgba(0,0,0,0.45)] ${detailView.opposite}`}>
             <div className="flex items-start justify-between gap-3">
-              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#9aa9b8]/60">{detailView.kicker}</p>
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#E0C58E]">{detailView.kicker}</p>
               <button
                 type="button"
                 onClick={() => sceneRef.current?.closeInspect()}
-                className="-mt-1 shrink-0 rounded-full border border-[#9aa9b8]/30 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#f3f5f8] transition-colors hover:border-[#9aa9b8]/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9aa9b8]"
+                className="-mt-1 shrink-0 rounded-full border border-[#B9C3D8]/35 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#F5F0EA] transition-colors hover:border-[#E0C58E]/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]"
               >
                 {ui.close} ✕
               </button>
             </div>
-            <p className="mt-2 text-xl font-semibold leading-snug text-[#f3f5f8]">{detailView.title}</p>
-            <p className="mt-2 text-sm leading-relaxed text-[#9aa9b8]">{detailView.body}</p>
-            {player.duration > 0 && inspect && hasPlayer(inspect.station, inspect.side) && playerBar()}
-            <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.18em] text-[#9aa9b8]/45">{ui.spinHint}</p>
+            <p className="mt-2 text-xl font-semibold leading-snug text-[#F5F0EA]">{detailView.title}</p>
+            <p className="mt-2 text-sm leading-relaxed text-[#B9C3D8]">{detailView.body}</p>
+            {!still && player.duration > 0 && inspect && hasPlayer(inspect.station, inspect.side) && playerBar()}
+            <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.18em] text-[#B9C3D8]/85">{ui.spinHint}</p>
           </div>
         )}
 
         {/* Facing the way back: the gate behind carries the previous stage's page. */}
         {back && station >= 0 && !inspect && (
           <div className="pointer-events-none absolute inset-x-0 bottom-28 z-20 flex justify-center">
-            <p className="rounded-full border border-[#9aa9b8]/30 bg-[#101820]/95 px-5 py-2.5 text-sm text-[#f3f5f8]">
-              ◀ {ui.backHint} · <span className="text-[#9aa9b8]">{backTitle}</span>
+            <p className="rounded-full border border-[#E0C58E]/30 bg-[#0A1533]/95 px-5 py-2.5 text-sm text-[#F5F0EA]">
+              ◀ {ui.backHint} · <span className="text-[#B9C3D8]">{backTitle}</span>
             </p>
           </div>
         )}
 
-        <div className="pointer-events-none absolute inset-x-10 top-5 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.24em] text-[#9aa9b8]/60">
+        <div className="pointer-events-none absolute inset-x-10 top-5 z-20 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.24em] text-[#B9C3D8]/90 max-sm:inset-x-4">
           <span>{ui.brand}</span>
-          <span className="flex items-center gap-2">
-            <span className="text-[#f3f5f8]">{station < 0 ? "00" : String(station + 1).padStart(2, "0")}</span>
-            <span className="text-[#9aa9b8]/40">/ 05</span>
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="flex items-center gap-2">
+              <span className="text-[#F5F0EA]">{station < 0 ? "00" : String(station + 1).padStart(2, "0")}</span>
+              <span className="text-[#B9C3D8]/85">/ 05</span>
+            </span>
+            {entered && (
+              <button
+                type="button"
+                data-lorong-exit=""
+                onClick={exitCorridor}
+                className="pointer-events-auto inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E0C58E]/55 bg-[#0A1533]/95 px-4 font-sans text-xs font-medium normal-case tracking-normal text-[#F5F0EA] transition-colors hover:border-[#F0DCAD] hover:bg-[#112250] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]"
+              >
+                <span>{ui.exitCorridor}</span>
+                <span aria-hidden="true" className="text-[#E0C58E]">✕</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* While the visitor walks: name the nearest stage. */}
@@ -697,10 +757,10 @@ export function LorongSuite({ lang }: { lang: string }) {
           data-show={moving}
           className="pointer-events-none absolute inset-x-0 top-14 z-10 flex justify-center opacity-0 transition-opacity duration-500 data-[show=true]:opacity-100"
         >
-          <p className="flex items-center gap-3 rounded-full border border-[#9aa9b8]/25 bg-[#101820]/92 px-5 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#9aa9b8]">
-            <span aria-hidden="true" className="inline-block h-px w-8 bg-gradient-to-r from-transparent via-[#9aa9b8] to-transparent" />
+          <p className="flex items-center gap-3 rounded-full border border-[#E0C58E]/25 bg-[#0A1533]/92 px-5 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#B9C3D8]">
+            <span aria-hidden="true" className="inline-block h-px w-8 bg-gradient-to-r from-transparent via-[#E0C58E] to-transparent" />
             {!moving ? "" : beat ? `${beat.kicker} · ${beat.title}` : copy.hero.kicker}
-            <span aria-hidden="true" className="inline-block h-px w-8 bg-gradient-to-r from-transparent via-[#9aa9b8] to-transparent" />
+            <span aria-hidden="true" className="inline-block h-px w-8 bg-gradient-to-r from-transparent via-[#E0C58E] to-transparent" />
           </p>
         </div>
 
@@ -718,16 +778,16 @@ export function LorongSuite({ lang }: { lang: string }) {
               type="button"
               onClick={() => goTo(STATION_STOPS[i + 1])}
               aria-current={station === i ? "step" : undefined}
-              className="group flex items-center gap-3 rounded-sm py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#9aa9b8]"
+              className="group flex items-center gap-3 rounded-sm py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E0C58E]"
             >
               <span
                 className={`font-mono text-[10px] uppercase tracking-[0.18em] transition-colors ${
-                  station === i ? "text-[#f3f5f8]" : "text-[#9aa9b8]/40 group-hover:text-[#9aa9b8]"
+                  station === i ? "text-[#F5F0EA]" : "text-[#B9C3D8]/85 group-hover:text-[#F5F0EA]"
                 }`}
               >
                 {String(i + 1).padStart(2, "0")} {b.title}
               </span>
-              <span className={`h-px transition-all duration-500 ${station >= i ? "w-10 bg-[#f3f5f8]" : "w-5 bg-[#9aa9b8]/25"}`} />
+              <span className={`h-px transition-all duration-500 ${station >= i ? "w-10 bg-[#E0C58E]" : "w-5 bg-[#B9C3D8]/25"}`} />
             </button>
           ))}
         </nav>
@@ -738,32 +798,32 @@ export function LorongSuite({ lang }: { lang: string }) {
           data-active={station === -1}
           className="pointer-events-none absolute inset-y-0 left-10 flex max-w-[min(46rem,58vw)] flex-col justify-center py-[7svh] transition-opacity duration-700 data-[active=false]:opacity-0 lg:left-14"
         >
-          <p data-hero-line className="font-mono text-[clamp(10px,1.5svh,11px)] uppercase tracking-[0.28em] text-[#9aa9b8]/75">
+          <p data-hero-line className="font-mono text-[clamp(10px,1.5svh,11px)] uppercase tracking-[0.28em] text-[#E0C58E]/85">
             {copy.hero.kicker}
           </p>
           <h1
             data-hero-line
-            className="font-wide mt-[2.4svh] pb-[0.12em] text-[clamp(2rem,min(4.3vw,7.6svh),4.9rem)] leading-[0.98] tracking-[-0.02em] text-[#f3f5f8]"
+            className="font-wide mt-[2.4svh] pb-[0.12em] text-balance text-[clamp(2rem,min(4.3vw,7.6svh),4.9rem)] leading-[0.98] tracking-[-0.02em] text-[#F5F0EA]"
           >
             {copy.hero.title}
           </h1>
           <p
             data-hero-line
-            className="mt-[2.4svh] max-w-[38rem] text-[clamp(0.9rem,min(1.15vw,2.1svh),1.05rem)] leading-relaxed text-[#9aa9b8]"
+            className="mt-[2.4svh] max-w-[38rem] text-[clamp(0.9rem,min(1.15vw,2.1svh),1.05rem)] leading-relaxed text-[#B9C3D8]"
           >
             {copy.hero.body}
           </p>
           <div data-hero-line className="pointer-events-auto mt-[3.6svh] flex items-center gap-3">
             <Link
               href={`/${lang}/register`}
-              className="inline-flex h-11 items-center rounded-full bg-[#a50018] px-6 text-sm font-semibold text-[#f3f5f8] transition-colors hover:bg-[#586a79]"
+              className="inline-flex h-11 items-center rounded-full bg-[#E0C58E] px-6 text-sm font-semibold text-[#0A1533] transition-colors hover:bg-[#F0DCAD]"
             >
               {copy.hero.primary}
             </Link>
             <button
               type="button"
               onClick={enter}
-              className="inline-flex h-11 items-center rounded-full border border-[#9aa9b8]/30 px-6 text-sm font-medium text-[#f3f5f8] transition-colors hover:border-[#9aa9b8]/70"
+              className="inline-flex h-11 items-center rounded-full border border-[#B9C3D8]/35 px-6 text-sm font-medium text-[#F5F0EA] transition-colors hover:border-[#E0C58E]"
             >
               {copy.hero.secondary}
             </button>
@@ -773,8 +833,8 @@ export function LorongSuite({ lang }: { lang: string }) {
               <div key={fact.label}>
                 <dt className="sr-only">{fact.label}</dt>
                 <dd>
-                  <span className="block text-[clamp(1.3rem,3svh,1.5rem)] font-semibold tabular-nums text-[#f3f5f8]">{fact.value}</span>
-                  <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.16em] text-[#9aa9b8]/60">
+                  <span className="block text-[clamp(1.3rem,3svh,1.5rem)] font-semibold tabular-nums text-[#F5F0EA]">{fact.value}</span>
+                  <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.16em] text-[#B9C3D8]/90">
                     {fact.label}
                   </span>
                 </dd>
@@ -791,48 +851,71 @@ export function LorongSuite({ lang }: { lang: string }) {
             data-active={station === i && look === 0 && !back}
             className="pointer-events-none absolute bottom-24 left-12 max-sm:bottom-40 max-w-[32rem] translate-y-4 opacity-0 transition-all duration-700 ease-out data-[active=true]:translate-y-0 data-[active=true]:opacity-100"
           >
-            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-[#9aa9b8]/70">{b.kicker}</p>
-            <h2 className="font-wide mt-3 text-[clamp(1.7rem,min(2.6vw,5svh),2.9rem)] leading-[1.02] tracking-[-0.01em] text-[#f3f5f8]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-[#E0C58E]/85">{b.kicker}</p>
+            <h2 className="font-wide mt-3 text-[clamp(1.7rem,min(2.6vw,5svh),2.9rem)] leading-[1.02] tracking-[-0.01em] text-[#F5F0EA]">
               {b.title}
             </h2>
-            <p className="mt-4 text-[0.98rem] leading-relaxed text-[#9aa9b8] max-sm:hidden [@media(max-height:700px)]:hidden">{b.body}</p>
-            <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3 border-t border-[#9aa9b8]/15 pt-4 font-mono text-[10px] uppercase tracking-[0.16em]">
+            <p className="mt-4 text-[0.98rem] leading-relaxed text-[#B9C3D8] max-sm:hidden [@media(max-height:700px)]:hidden">{b.body}</p>
+            <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3 border-t border-[#E0C58E]/25 pt-4 font-mono text-[10px] uppercase tracking-[0.16em]">
               <div>
-                <dt className="text-[#9aa9b8]/45">NIST</dt>
-                <dd className="mt-1 text-[#f3f5f8]">{b.nist}</dd>
+                <dt className="text-[#B9C3D8]/90">NIST</dt>
+                <dd className="mt-1 text-[#F5F0EA]">{b.nist}</dd>
               </div>
               <div>
-                <dt className="text-[#9aa9b8]/45">ISO 27001</dt>
-                <dd className="mt-1 text-[#f3f5f8]">{b.iso}</dd>
+                <dt className="text-[#B9C3D8]/90">ISO 27001</dt>
+                <dd className="mt-1 text-[#F5F0EA]">{b.iso}</dd>
               </div>
               <div>
-                <dt className="text-[#9aa9b8]/45">{langOf(lang) === "en" ? "Artefact" : "Artefak"}</dt>
-                <dd className="mt-1 text-[#f3f5f8]">{b.artifact}</dd>
+                <dt className="text-[#B9C3D8]/90">{langOf(lang) === "en" ? "Artefact" : "Artefak"}</dt>
+                <dd className="mt-1 text-[#F5F0EA]">{b.artifact}</dd>
               </div>
             </dl>
+            {i === 4 && (
+              <div className="pointer-events-auto mt-5 flex flex-wrap items-center gap-2.5">
+                <Link
+                  href={`/${lang}/register`}
+                  className="inline-flex h-10 items-center rounded-full bg-[#E0C58E] px-5 text-xs font-semibold text-[#0A1533] transition-colors hover:bg-[#F0DCAD] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]"
+                >
+                  {copy.hero.primary}
+                </Link>
+                <a
+                  href="#hasil"
+                  onClick={(event) => {
+                    const target = document.getElementById("hasil") ?? document.getElementById("keluaran");
+                    if (!target) return;
+                    event.preventDefault();
+                    scrollToElRef.current(target);
+                  }}
+                  className="inline-flex h-10 items-center rounded-full border border-[#B9C3D8]/35 bg-[#0A1533]/95 px-5 text-xs font-medium text-[#F5F0EA] transition-colors hover:border-[#E0C58E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]"
+                >
+                  {ui.releaseCta}
+                </a>
+              </div>
+            )}
           </div>
         ))}
 
         {/* Side caption while looking at an exhibit, plus its "video" player. */}
         <div
+          inert={!sideInfo || Boolean(inspect)}
           data-active={Boolean(sideInfo) && !inspect}
           className={`pointer-events-none absolute left-10 max-w-[calc(100%-5rem)] opacity-0 transition-opacity duration-500 data-[active=true]:opacity-100 ${
             // The lectern or book buttons add a row above the nav; sit the card above it.
-            // On a phone the three lectern buttons wrap onto two rows.
-            station === 4 && look !== 0 && !back ? "bottom-44 max-sm:bottom-60" : "bottom-28"
+            // On a phone the three lectern buttons wrap onto two rows; on short laptops keep clear of the top.
+            station === 4 && look !== 0 && !back ? "bottom-44 [@media(max-height:740px)]:bottom-36 max-sm:bottom-60" : "bottom-28"
           } ${
             // While reading, stay narrow beside the book; on a phone the page itself needs the room
             // (the status is still announced through aria-live).
             atBook ? "w-[17rem] max-sm:hidden" : "w-[26rem]"
           }`}
         >
-          <div className="rounded-2xl border border-[#9aa9b8]/15 bg-[#101820]/95 px-5 py-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#9aa9b8]/60">
+          <div className="rounded-2xl border border-[#E0C58E]/25 bg-[#0A1533]/95 px-5 py-4 shadow-[inset_0_1px_0_rgb(240_220_173/0.14)] [@media(max-height:740px)]:py-3">
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#E0C58E]">
               {beat?.kicker} · {look < 0 ? ui.sideLeft : ui.sideRight}
             </p>
-            <p className="mt-2 text-lg font-semibold text-[#f3f5f8]">{readingInfo?.title ?? sideInfo?.title}</p>
-            <p className="mt-1 text-sm leading-relaxed text-[#9aa9b8]">{readingInfo?.body ?? sideInfo?.note}</p>
-            {atBook && <p className="mt-3 font-mono text-[11px] text-[#f3f5f8]">{bookLabel(spread)}</p>}
+            <p className="mt-2 text-lg font-semibold text-[#F5F0EA]">{readingInfo?.title ?? sideInfo?.title}</p>
+            <p className="mt-1 text-sm leading-relaxed text-[#B9C3D8]">{readingInfo?.body ?? sideInfo?.note}</p>
+            {atBook && <p className="mt-3 font-mono text-[11px] text-[#F5F0EA]">{bookLabel(spread)}</p>}
           </div>
 
           {watchable && playerBar()}
@@ -855,7 +938,7 @@ export function LorongSuite({ lang }: { lang: string }) {
                     className={BTN}
                     onClick={() => sceneRef.current?.read(i)}
                   >
-                    <span className="font-mono text-[11px] text-[#9aa9b8]">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-mono text-[11px] text-[#E0C58E]">{String(i + 1).padStart(2, "0")}</span>
                     {copy.scene.deliverables[i]}
                   </button>
                 ))}
@@ -909,7 +992,7 @@ export function LorongSuite({ lang }: { lang: string }) {
               >
                 ↑ {ui.back}
               </button>
-              <span className="min-w-[4.5rem] text-center font-mono text-[11px] tracking-[0.2em] text-[#f3f5f8]">
+              <span className="min-w-[4.5rem] text-center font-mono text-[11px] tracking-[0.2em] text-[#F5F0EA]">
                 {String(station + 1).padStart(2, "0")} / 05
               </span>
               <button
@@ -936,7 +1019,7 @@ export function LorongSuite({ lang }: { lang: string }) {
               </button>
             </div>
           )}
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#9aa9b8]/45">
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#B9C3D8]/85">
             {station < 0 ? ui.enterHint : atBook ? ui.bookHint : ui.roomHint}
           </p>
         </div>

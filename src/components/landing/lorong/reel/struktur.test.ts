@@ -74,4 +74,11 @@ describe("struktur plan", () => {
   it("wraps time around the loop", () => {
     expect(strukturAt(STRUKTUR_LOOP + 5.5)).toEqual(strukturAt(5.5));
   });
+
+  it("models the database layer chips as cylinders so storage reads distinct from browser and server boxes", () => {
+    const dbChips = PARTS.filter((p) => p.id.startsWith("chip-2-"));
+    expect(dbChips).toHaveLength(2);
+    for (const chip of dbChips) expect(chip.shape).toBe("cyl");
+    for (const other of PARTS.filter((p) => !p.id.startsWith("chip-2-"))) expect(other.shape).toBe("box");
+  });
 });

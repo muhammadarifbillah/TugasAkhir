@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { choicesSchema, mergeArtifacts, stageResultSchema } from "./result";
+import { choicesSchema, mergeArtifacts, parseStageResult, stageResultSchema } from "./result";
 
 const option = (label: string, extra: Record<string, unknown> = {}) => ({
   label,
@@ -58,4 +58,27 @@ test("mergeArtifacts removes deleted files and reports the change", () => {
 test("stageResultSchema rejects a traversing deletedFiles path", () => {
   const parsed = stageResultSchema.safeParse({ deletedFiles: ["../../.env"] });
   assert.equal(parsed.success, false);
+});
+
+test("parseStageResult accepts codeArtifacts supplied as a file list", () => {
+  const result = parseStageResult(
+    JSON.stringify({
+      summary: "ok",
+      codeArtifacts: [
+        { path: "src/app/page.tsx", content: "export default 1" },
+        { file: "src/lib/a.ts", code: "export const a = 1" },
+      ],
+    }),
+  );
+  assert.deepEqual(result?.codeArtifacts, {
+    "src/app/page.tsx": "export default 1",
+    "src/lib/a.ts": "export const a = 1",
+  });
+});
+
+test("parseStageResult still rejects an unsafe path in the file list", () => {
+  const result = parseStageResult(
+    JSON.stringify({ codeArtifacts: [{ path: "../../.env", content: "x" }] }),
+  );
+  assert.equal(result, null);
 });

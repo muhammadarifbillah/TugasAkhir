@@ -110,7 +110,7 @@ export function RecommendationCard({
   onAutoFix?: (rec: RecommendationRow) => void;
 }) {
   return (
-    <div className="rounded-lg border p-3">
+    <div className="rounded-xl border border-border/25 bg-card p-3">
       <div className="mb-1 flex flex-wrap items-center gap-1.5">
         <SeverityBadge level={rec.severity} dict={dict} />
         <Badge variant="muted">{rec.category}</Badge>
@@ -128,7 +128,7 @@ export function RecommendationCard({
             className={`ms-auto inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
               rec.isApplied
                 ? "border-success/40 bg-success/10 text-success hover:bg-success/15"
-                : "border-border text-muted-foreground hover:bg-accent hover:text-foreground"
+                : "border-border/35 text-muted-foreground hover:bg-accent hover:text-foreground"
             }`}
           >
             {rec.isApplied ? <CheckCircle2 className="size-3.5" /> : <Circle className="size-3.5" />}
@@ -327,7 +327,7 @@ export function FindingsView({ findings, dict }: { findings: Record<string, unkn
         ))}
       </div>
       {sorted.map((f, i) => (
-        <div key={i} className="rounded-md border p-3">
+        <div key={i} className="rounded-xl border border-border/25 bg-card p-3">
           <div className="mb-1 flex items-center gap-2">
             <SeverityBadge level={String(f.severity ?? "")} dict={dict} />
             <span className="text-sm font-medium">{String(f.title ?? "")}</span>

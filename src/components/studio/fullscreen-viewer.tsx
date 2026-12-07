@@ -100,11 +100,11 @@ export function FullscreenViewer({
   }, []);
 
   const iconBtn =
-    "flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-muted disabled:opacity-40";
+    "flex size-9 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-40";
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby={headingId} className="fixed inset-0 z-[60] flex flex-col bg-background">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b px-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4 sm:py-3 md:px-6">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border/25 bg-card/90 px-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4 sm:py-3 md:px-6">
         <h2 id={headingId} className="min-w-0 flex-1 truncate text-sm font-semibold sm:text-base md:text-lg">{title}</h2>
         <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-0.5">
           <button onClick={zoomOut} disabled={zoom <= MIN_ZOOM} aria-label="Zoom out" title="Zoom out" className={iconBtn}>
@@ -124,7 +124,7 @@ export function FullscreenViewer({
           <button onClick={resetZoom} aria-label="Fit to screen" title="Fit to screen" className={iconBtn}>
             <RotateCcw className="size-4" />
           </button>
-          <span className="mx-0.5 hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
+          <span className="mx-0.5 hidden h-5 w-px bg-border/35 sm:block" aria-hidden="true" />
           <button
             onClick={onToggleMaximize}
             aria-label={maximized ? "Restore" : "Maximize"}

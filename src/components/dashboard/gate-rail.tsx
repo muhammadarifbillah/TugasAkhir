@@ -27,7 +27,11 @@ export function GateRail({
             data-gate-segment=""
             data-state={s.state}
             className={`h-2 flex-1 rounded-full ${
-              s.state === "active" ? "border-2 bg-transparent" : s.state === "pending" ? "bg-muted" : ""
+              s.state === "active"
+                ? "border-2 bg-transparent"
+                : s.state === "pending"
+                  ? "bg-muted ring-1 ring-[#67779B]/25 dark:ring-0"
+                  : ""
             }`}
             style={
               s.state === "done"

@@ -93,8 +93,8 @@
         "caption": "Ruang kerja studio"
       },
       {
-        "alt": "Panel skor keamanan yang menampilkan skor terverifikasi pemindai",
-        "caption": "Skor keamanan terverifikasi"
+        "alt": "Panel pindai keamanan dengan skor proyek dan status pemindaian saat ini",
+        "caption": "Pindai keamanan"
       },
       {
         "alt": "Panel pemetaan yang menghubungkan task NIST SSDF ke kontrol ISO/IEC 27001:2022",
@@ -137,13 +137,6 @@
       "Tanpa artefak per tahap, sulit menunjukkan kontrol mana yang dipenuhi dan kapan."
     ],
     "figure": "Gbr. {n}",
-    "limitsTitle": "Batasan",
-    "limits": [
-      "Bukan sertifikasi ISO 27001 atau NIST; FUSE memetakan kontrol dan menyiapkan bukti",
-      "Pemindai menemukan pola yang dikenal; tinjauan manusia tetap diperlukan",
-      "Kualitas hasil AI bergantung pada model yang Anda pilih",
-      "Docker dibutuhkan untuk menjalankan aplikasi dan pemindaian"
-    ],
     "stripLabel": "Dipetakan ke dan diperiksa dengan",
     "stripItems": [
       "ISO/IEC 27001:2022 Annex A",
@@ -156,7 +149,7 @@
       "gates": "Alur kerja",
       "studio": "Studio",
       "results": "Hasil",
-      "limits": "Batasan & FAQ",
+      "faq": "FAQ",
       "start": "Mulai"
     },
     "faqHeading": "Pertanyaan yang sering diajukan",
@@ -231,13 +224,10 @@
       "download": "Unduh matriks {count} sub-langkah (CSV)"
     },
     "books": {
-      "title": "Yang Anda dapatkan dari satu proyek.",
-      "lede": "Dua rak: yang bisa diunduh atau dipakai di luar FUSE, dan yang Anda pakai di dalam studio. Buka bukunya untuk melihat isi dan syaratnya.",
-      "shelfHome": "Dibawa pulang",
-      "shelfHomeLede": "Berkas dan tautan yang tetap milik Anda di luar FUSE.",
+      "title": "Alat yang bekerja di dalam studio.",
+      "lede": "Enam alat yang tersedia selama proyek berjalan. Buka bukunya untuk tahu fungsinya, isinya, dan kapan bisa dipakai.",
       "shelfStudio": "Dipakai di studio",
       "shelfStudioLede": "Alat yang bekerja di dalam studio selama proyek berjalan.",
-      "studioBadge": "Tersedia di studio",
       "open": "Buka buku {title}",
       "close": "Tutup buku",
       "contents": "Isi",
@@ -245,81 +235,50 @@
       "when": "Kapan tersedia",
       "stage": "Tahap asal",
       "items": {
-        "sourceZip": {
-          "title": "Kode sumber",
-          "contents": "Semua berkas proyek yang ditulis AI, siap dibuka di editor Anda.",
-          "format": "ZIP",
-          "when": "Setelah tahap Pengembangan menghasilkan kode."
-        },
-        "github": {
-          "title": "Repo GitHub",
-          "contents": "Kode didorong ke repo Anda; revisi berikutnya datang sebagai pull request.",
-          "format": "Repo Git + pull request",
-          "when": "Setelah GitHub disambungkan. Pull request revisi hanya untuk proyek selesai yang sudah dipush."
-        },
-        "manual": {
-          "title": "Manual book",
-          "contents": "Ringkasan proyek, struktur berkas, cara menjalankan, catatan keamanan, dan langkah deployment.",
-          "format": "PDF atau Markdown",
-          "when": "Setelah kelima tahap selesai."
-        },
-        "iso": {
-          "title": "Laporan ISO/IEC 27001",
-          "contents": "Pemetaan tiap tahap ke kontrol Annex A beserta buktinya, untuk mendukung audit. Bukan sertifikat.",
-          "format": "PDF atau Markdown",
-          "when": "Setelah kelima tahap selesai."
-        },
-        "traceability": {
-          "title": "Matriks ketertelusuran",
-          "contents": "Kebutuhan keamanan dihubungkan ke rekomendasi dan kontrol NIST yang menutupnya.",
-          "format": "Markdown",
-          "when": "Setelah kelima tahap selesai; tampilannya juga ada di studio."
-        },
-        "badge": {
-          "title": "Lencana keamanan",
-          "contents": "Lencana publik dengan skor dan jumlah tahap selesai untuk README atau situs Anda.",
-          "format": "Tautan lencana (Markdown)",
-          "when": "Opsional: Anda yang menyalakannya, dan hanya untuk proyek selesai."
-        },
         "scanReport": {
           "title": "Laporan pindai keamanan",
+          "explain": "Menunjukkan temuan Semgrep dan Trivy pada kode Anda, diurutkan dari yang paling berbahaya, supaya Anda tahu bagian mana yang perlu diperbaiki lebih dulu.",
           "contents": "Temuan Semgrep & Trivy per tingkat keparahan dan skor keamanan proyek.",
           "format": "Panel di studio",
           "when": "Setelah ada kode dari tahap Pengembangan; pemindai berjalan di kontainer, jadi host butuh Docker."
         },
         "mockup": {
           "title": "Mockup desain klik-able",
+          "explain": "Contoh tampilan aplikasi yang bisa diklik. Pakai untuk menyetujui susunan halaman sebelum kode ditulis.",
           "contents": "Layar contoh yang bisa diklik, untuk web dan mobile sesuai target proyek.",
           "format": "Pratinjau interaktif di studio",
           "when": "Dibuat di tahap Desain."
         },
         "threatModel": {
           "title": "Threat model & arsitektur",
+          "explain": "Daftar ancaman yang mungkin menyerang aplikasi Anda beserta cara menanganinya, ditambah diagram arsitektur sebagai rujukan.",
           "contents": "Tabel ancaman STRIDE dengan kemungkinan, dampak, dan mitigasi, ditambah diagram arsitektur.",
           "format": "Tabel + diagram Mermaid di studio",
           "when": "Dibuat di tahap Desain; hanya tampil di studio."
         },
         "runPreview": {
           "title": "Pratinjau aplikasi berjalan",
+          "explain": "Menjalankan aplikasi hasil AI di dalam studio agar Anda bisa mencoba alurnya sendiri, lengkap dengan log.",
           "contents": "Aplikasi hasil AI dijalankan agar bisa Anda coba langsung, lengkap dengan log.",
           "format": "Aplikasi berjalan + log di studio",
           "when": "Butuh kode dan Docker di host FUSE."
         },
         "database": {
           "title": "Database terkelola",
+          "explain": "Database yang disiapkan untuk aplikasi Anda dan bisa dikelola dari studio setelah proyek difinalisasi.",
           "contents": "Database tetap untuk aplikasi Anda, dikelola dari studio.",
           "format": "Layanan di studio",
           "when": "Setelah proyek difinalisasi; berjalan di runner Docker."
         },
         "snapshots": {
           "title": "Riwayat versi",
+          "explain": "Salinan proyek pada titik tertentu. Kalau perubahan berikutnya tidak sesuai, Anda bisa kembali ke salinan itu.",
           "contents": "Snapshot proyek yang bisa dipulihkan bila perubahan tidak sesuai harapan.",
           "format": "Daftar snapshot di studio",
           "when": "Selama proyek berjalan; pulihkan kapan saja dari studio."
         }
       }
-    },
-    "limitsSectionTitle": "Yang tidak kami janjikan, dan pertanyaan yang sering muncul."
+    }
   },
   "nav": {
     "dashboard": "Dasbor",
@@ -333,7 +292,7 @@
     "closeMenu": "Tutup menu navigasi",
     "anchorStages": "Tahap",
     "anchorResults": "Hasil",
-    "anchorLimits": "Batasan"
+    "anchorLimits": "FAQ"
   },
   "errors": {
     "title": "Terjadi kesalahan",
@@ -729,6 +688,46 @@
     "githubDisconnect": "Putuskan"
   },
   "studio": {
+    "overview": {
+      "title": "Ringkasan proyek",
+      "subtitle": "Seluruh perjalanan proyek dalam satu halaman.",
+      "back": "Dasbor",
+      "continue": "Lanjutkan",
+      "stages": "Tahap",
+      "done": "Selesai",
+      "active": "Sedang dikerjakan",
+      "ready": "Siap dikerjakan",
+      "locked": "Terkunci",
+      "gaps": "Langkah tersisa",
+      "requirements": "Kebutuhan keamanan",
+      "mapped": "Terpetakan ke ISO/IEC 27001:2022",
+      "implemented": "Terimplementasi",
+      "partial": "Sebagian",
+      "unmapped": "Belum terpetakan",
+      "deliverables": "Deliverable",
+      "artifacts": "Berkas kode",
+      "updated": "Diperbarui",
+      "controlMap": "Lihat peta kontrol",
+      "activity": "Aktivitas"
+    },
+    "controls": {
+      "title": "Peta kontrol ISO/IEC 27001:2022",
+      "subtitle": "Setiap tugas NIST SP 800-218 dipetakan ke kontrol Annex A; kebutuhan proyek ditampilkan per kontrol.",
+      "note": "Ini pemetaan konsep, bukan sertifikasi.",
+      "tasks": "Tugas NIST",
+      "implemented": "Terimplementasi",
+      "partial": "Sebagian",
+      "gap": "Belum tertangani",
+      "issue": "Temuan pemindai",
+      "empty": "Belum ada kebutuhan yang dipetakan ke kontrol ini.",
+      "others": "Kontrol pendukung lainnya",
+      "control": "Kontrol",
+      "taskCount": "Tugas",
+      "requirementCount": "Kebutuhan",
+      "ready": "Siap",
+      "notReady": "Belum siap",
+      "readinessHint": "Siap berarti setiap kebutuhan yang dipetakan sudah terimplementasi dan pindai terakhir tidak menemukan masalah."
+    },
     "back": "Kembali",
     "stage": "Tahap",
     "chatTitle": "Mesin Prompt AI",
@@ -902,46 +901,6 @@
     "outputLanguage": "Bahasa Konten Website",
     "uiDesignTitle": "Desain Tampilan & Tata Letak UI/UX",
     "frontendFilesTitle": "Halaman Frontend & Komponen UI",
-    "overview": {
-      "title": "Ringkasan proyek",
-      "subtitle": "Seluruh perjalanan proyek dalam satu halaman.",
-      "back": "Dasbor",
-      "continue": "Lanjutkan",
-      "stages": "Tahap",
-      "done": "Selesai",
-      "active": "Sedang dikerjakan",
-      "ready": "Siap dikerjakan",
-      "locked": "Terkunci",
-      "gaps": "Langkah tersisa",
-      "requirements": "Kebutuhan keamanan",
-      "mapped": "Terpetakan ke ISO/IEC 27001:2022",
-      "implemented": "Terimplementasi",
-      "partial": "Sebagian",
-      "unmapped": "Belum terpetakan",
-      "deliverables": "Deliverable",
-      "artifacts": "Berkas kode",
-      "updated": "Diperbarui",
-      "controlMap": "Lihat peta kontrol",
-      "activity": "Aktivitas"
-    },
-    "controls": {
-      "title": "Peta kontrol ISO/IEC 27001:2022",
-      "subtitle": "Setiap tugas NIST SP 800-218 dipetakan ke kontrol Annex A; kebutuhan proyek ditampilkan per kontrol.",
-      "note": "Ini pemetaan konsep, bukan sertifikasi.",
-      "tasks": "Tugas NIST",
-      "implemented": "Terimplementasi",
-      "partial": "Sebagian",
-      "gap": "Belum tertangani",
-      "issue": "Temuan pemindai",
-      "empty": "Belum ada kebutuhan yang dipetakan ke kontrol ini.",
-      "others": "Kontrol pendukung lainnya",
-      "control": "Kontrol",
-      "taskCount": "Tugas",
-      "requirementCount": "Kebutuhan",
-      "ready": "Siap",
-      "notReady": "Belum siap",
-      "readinessHint": "Siap berarti setiap kebutuhan yang dipetakan sudah terimplementasi dan pindai terakhir tidak menemukan masalah."
-    },
     "traceVerified": "Terverifikasi oleh pindai {date}",
     "traceScan": "Pindai terakhir {date}",
     "traceStale": "Kode berubah setelah pindai terakhir — pindai ulang sebelum memakai bukti ini",

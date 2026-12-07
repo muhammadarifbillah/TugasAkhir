@@ -87,11 +87,11 @@ export function NextActionBar({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t bg-warning/5 px-4 py-2 text-xs"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-[#3B507D]/20 bg-[#E0C58E]/20 px-4 py-2 text-xs dark:border-[#E0C58E]/22 dark:bg-[#1C3163]/60"
       aria-label={w.nextActionLabel}
       role="region"
     >
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
         {w.nextActionLabel}
       </span>
       {currentStep && (
@@ -107,7 +107,7 @@ export function NextActionBar({
               type="button"
               onClick={() => onViewResult(g.id)}
               title={fmt(w.viewStepResult, { step: g.label })}
-              className="rounded-full border border-warning/40 bg-background px-2 py-0.5 text-[11px] text-foreground hover:bg-warning/10"
+              className="rounded-full border border-primary/30 bg-card px-2 py-0.5 text-[11px] text-foreground transition-colors hover:border-primary/55 hover:bg-primary/10"
             >
               {g.label}
             </button>

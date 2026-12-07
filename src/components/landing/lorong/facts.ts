@@ -8,10 +8,10 @@ export type Severity = "critical" | "high" | "medium" | "low";
 export const SAMPLE_PROJECT = { name: "Toko Kopi Senja", slug: "toko-kopi-senja", version: "v1" } as const;
 
 export const REQUIREMENT_IDS = [
-  { id: "REQ-SEC-001", nist: "PW.1.1" },
-  { id: "REQ-SEC-002", nist: "PW.5.1" },
-  { id: "REQ-SEC-003", nist: "PW.5.1" },
-  { id: "REQ-SEC-004", nist: "PO.5.2" },
+  { id: "REQ-SEC-001", nist: "PW.1.1", iso: "A.8.26" },
+  { id: "REQ-SEC-002", nist: "PW.5.1", iso: "A.8.28" },
+  { id: "REQ-SEC-003", nist: "PW.5.1", iso: "A.8.28" },
+  { id: "REQ-SEC-004", nist: "PO.5.2", iso: "A.5.8" },
 ] as const;
 
 export const DATA_CLASS_KEYS = ["public", "sensitive", "PII"] as const;
@@ -98,7 +98,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "manual",
     file: DELIVERABLE_FILES[0].file,
     kind: DELIVERABLE_FILES[0].kind,
-    tint: "#1a222c",
+    tint: "#0A1533",
     title: ["Manual", "Book"],
     chapters: MANUAL_CHAPTERS,
     notes: ["Built automatically from", "the project data.", "", "Not a formal certification;", "see the ISO report (concept)."],
@@ -107,7 +107,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "iso",
     file: DELIVERABLE_FILES[1].file,
     kind: DELIVERABLE_FILES[1].kind,
-    tint: "#245a4b",
+    tint: "#112250",
     title: ["ISO 27001", "Report"],
     chapters: [
       { title: "Executive Summary", lines: ["5-stage secure SDLC", `Security score ${SCORE_AFTER}/100`, "NIST SSDF → ISO Annex A"] },
@@ -127,7 +127,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "matrix",
     file: DELIVERABLE_FILES[2].file,
     kind: DELIVERABLE_FILES[2].kind,
-    tint: "#8b6c1f",
+    tint: "#8F6D32",
     title: ["Traceability", "Matrix"],
     chapters: [
       { title: "Summary", lines: [`${REQUIREMENT_IDS.length} requirements`, `${REQUIREMENT_IDS.length} implemented`, "0 gaps · 0 issues"] },
@@ -142,7 +142,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "source",
     file: DELIVERABLE_FILES[3].file,
     kind: DELIVERABLE_FILES[3].kind,
-    tint: "#6b4226",
+    tint: "#3B507D",
     title: ["Source", "Code"],
     chapters: [
       { title: "What's Inside", lines: [DELIVERABLE_FILES[3].file, "app/ · prisma/", `${CODE_FILES.length} required files`] },
@@ -157,7 +157,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "repo",
     file: DELIVERABLE_FILES[4].file,
     kind: DELIVERABLE_FILES[4].kind,
-    tint: "#3b3350",
+    tint: "#1C3163",
     title: ["GitHub", "Repo"],
     chapters: [
       { title: "Commits per Stage", lines: ["1 Analysis", "2 Design", "3 Development", "4 Testing", "5 Handover"] },
@@ -172,7 +172,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "badge",
     file: DELIVERABLE_FILES[5].file,
     kind: DELIVERABLE_FILES[5].kind,
-    tint: "#1f4d52",
+    tint: "#67779B",
     title: ["Public", "Badge"],
     chapters: [
       { title: "The Score", lines: [`${SCORE_AFTER} / 100`, "FUSE · SSDF", "from the latest scan"] },
@@ -197,8 +197,8 @@ export const STATION_STOPS = [0, 0.2, 0.4, 0.6, 0.8, 1] as const;
  */
 export const VIDEO_SIDE: (null | -1 | 1)[] = [null, -1, -1, -1, null];
 
-/** Exhibits that keep the video player: stage 2 hi-fi + architecture, stage 3 develop, stage 4 scanning. */
-const PLAYER_SIDES: (-1 | 1)[][] = [[], [-1, 1], [-1], [-1], []];
+/** Exhibits that keep the video player: all eight animated exhibits in stages 1-4; handover holds the six books. */
+const PLAYER_SIDES: (-1 | 1)[][] = [[-1, 1], [-1, 1], [-1, 1], [-1, 1], []];
 
 export function hasPlayer(station: number, side: number) {
   return PLAYER_SIDES[station]?.some((s) => s === side) ?? false;
@@ -307,7 +307,7 @@ export const LIGHT = {
   glowMax: 18,
   env: 0.36,
   hemi: 0.52,
-  troffer: 0x9fb6cb,
+  troffer: 0xc8baa0,
   trofferGlow: 0.13,
   wallWash: 0.5,
   guideLine: 0.22,

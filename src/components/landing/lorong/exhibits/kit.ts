@@ -60,6 +60,7 @@ export function glow(color: THREE.ColorRepresentation, opacity = 1) {
     color,
     transparent: true,
     opacity,
+    side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     toneMapped: false,
@@ -154,19 +155,29 @@ export function face(w: number, h: number, draw: (ctx: CanvasRenderingContext2D,
   return canvasTexture(Math.round(w * PX), Math.round(h * PX), (ctx) => draw(ctx, w * PX, h * PX));
 }
 
-/** Low steel plinth with a lit front lip in the station colour. */
+/** Low steel plinth with stepped foot skirt, corner deck bolts and a lit front lip in the station colour. */
 export function plinth(width: number, depth: number, tint: number) {
   const g = new THREE.Group();
   // The scene spins the content on inspect; the plinth stays put.
   g.userData.plinth = true;
-  const base = box(width, 0.22, depth, mat(0x122131, { metalness: 0.5, roughness: 0.35 }));
-  base.position.y = 0.11;
-  g.add(base);
-  const top = box(width - 0.1, 0.02, depth - 0.1, mat(0x1b2f44, { metalness: 0.3, roughness: 0.25 }));
-  top.position.y = 0.23;
-  g.add(top);
-  const lip = new THREE.Mesh(new THREE.PlaneGeometry(width, 0.035), glow(tint, 0.9));
-  lip.position.set(0, 0.2, depth / 2 + 0.002);
+  const skirt = box(width + 0.14, 0.05, depth + 0.14, mat(0x0d1926, { metalness: 0.55, roughness: 0.42 }));
+  skirt.position.y = 0.025;
+  const base = box(width, 0.17, depth, mat(0x122131, { metalness: 0.5, roughness: 0.35 }));
+  base.position.y = 0.135;
+  const top = box(width - 0.08, 0.025, depth - 0.08, mat(0x1b2f44, { metalness: 0.35, roughness: 0.25 }));
+  top.position.y = 0.232;
+  g.add(skirt, base, top);
+  const boltMat = mat(0x65798c, { metalness: 0.72, roughness: 0.28 });
+  const boltGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.014, 10);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const bolt = new THREE.Mesh(boltGeo, boltMat);
+      bolt.position.set(sx * (width / 2 - 0.12), 0.248, sz * (depth / 2 - 0.12));
+      g.add(bolt);
+    }
+  }
+  const lip = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.04, 0.035), glow(tint, 0.9));
+  lip.position.set(0, 0.195, depth / 2 + 0.002);
   g.add(lip);
   return g;
 }
@@ -222,27 +233,55 @@ export function plaque(title: string, seconds: number | null, tint: number, side
 }
 
 /**
- * A printed sheet on a floor board beside the display: the stage's physical output
- * (requirement register, style guide, sealed manifest, audit report). Painted face toward +z.
+ * A printed sheet in a steel museum frame beside the display: the stage's physical output
+ * (requirement register, style guide, STRIDE matrix, sealed manifest, audit report). Painted face toward +z.
  */
-export function displayBoard(w: number, h: number, tint: number, draw: (ctx: CanvasRenderingContext2D, cw: number, ch: number) => void) {
+export function displayBoard(
+  w: number,
+  h: number,
+  tint: number,
+  draw: (ctx: CanvasRenderingContext2D, cw: number, ch: number) => void,
+  side: 1 | -1 = 1,
+) {
   const g = new THREE.Group();
+  g.userData.plinth = true;
+  g.userData.displayBoard = true;
+  const steel = mat(0x1c2e42, { metalness: 0.62, roughness: 0.32 });
+  const dark = mat(0x0e1a28, { metalness: 0.55, roughness: 0.38 });
   const paper = mat(0xece6da, { roughness: 0.85 });
-  const board = box(w, h, 0.04, [paper, paper, paper, paper, new THREE.MeshStandardMaterial({ map: face(w, h, draw), roughness: 0.6 }), paper]);
+
+  const frame = box(w + 0.09, h + 0.09, 0.045, dark);
+  frame.position.set(0, 0.86 + h / 2, -0.012);
+  const board = box(w, h, 0.036, [
+    paper,
+    paper,
+    paper,
+    paper,
+    new THREE.MeshStandardMaterial({ map: face(w, h, draw), roughness: 0.6 }),
+    paper,
+  ]);
   board.position.y = 0.86 + h / 2;
-  g.add(board);
-  const trim = box(w + 0.05, 0.03, 0.05, glow(tint, 0.8));
-  trim.position.set(0, 0.86, 0.01);
-  g.add(trim);
-  // One post and a floor plate, so it stands like a sign at the plinth's corner rather than an easel.
-  const leg = mat(0x23384d, { metalness: 0.6, roughness: 0.3 });
-  const post = box(0.06, 0.86, 0.06, leg);
-  post.position.set(0, 0.43, -0.06);
-  const foot = box(0.26, 0.03, 0.26, leg);
-  foot.position.set(0, 0.015, -0.06);
-  g.add(post, foot);
+  const clampBar = box(w + 0.11, 0.055, 0.065, steel);
+  clampBar.position.set(0, 0.86 + h + 0.04, 0);
+  const trim = box(w + 0.07, 0.026, 0.055, glow(tint, 0.85));
+  trim.position.set(0, 0.835, 0.012);
+  g.add(frame, board, clampBar, trim);
+
+  // Twin steel legs with a cross-brace and floor pads so the sheet stands like a real spec easel.
+  const spanX = Math.max(0.22, w * 0.32);
+  for (const lx of [-spanX, spanX]) {
+    const post = box(0.045, 0.84, 0.045, steel);
+    post.position.set(lx, 0.42, -0.045);
+    const foot = box(0.14, 0.028, 0.24, dark);
+    foot.position.set(lx, 0.014, -0.045);
+    g.add(post, foot);
+  }
+  const brace = box(spanX * 2 + 0.05, 0.036, 0.036, steel);
+  brace.position.set(0, 0.28, -0.045);
+  g.add(brace);
+
   g.rotation.x = -0.06;
-  // At the plinth's outer corner, below the chapter list drawn top right and above the controls.
-  g.position.set(3.2, 0, 0.25);
+  // At the plinth's outer corner, clear of the display deck and HUD controls.
+  g.position.set(side * 3.2, 0, 0.25);
   return g;
 }

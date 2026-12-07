@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Database, History, ShieldCheck } from "lucide-react";
+import { ChevronRight, Database, History, ShieldCheck } from "lucide-react";
 import { auth, githubConfigured } from "@/auth";
+import { Corak } from "@/components/landing/corak";
 import { ByokManager } from "@/components/settings/byok-manager";
 import { GithubActions } from "@/components/settings/github-actions";
 import { UsageCard } from "@/components/settings/usage-card";
@@ -89,44 +90,73 @@ export default async function SettingsPage({ params }: SettingsProps) {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">{dict.settings.title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{dict.settings.aiModelsSubtitle}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-4">
+      <div className="fuse-atelier-deck mb-6 overflow-hidden rounded-[1.5rem] border">
+        <div className="relative px-6 py-6 md:px-8">
+          <Corak variant="lipat" base={false} className="pointer-events-none absolute inset-0 opacity-40 dark:opacity-55" />
+          <div className="relative">
+            <h1 className="display-type text-2xl text-foreground sm:text-3xl">{dict.settings.title}</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">{dict.settings.aiModelsSubtitle}</p>
+          </div>
+        </div>
+        <div className="satin-foil-rule w-full" aria-hidden="true" />
+        <div className="satin-plinth grid gap-2.5 p-4 sm:grid-cols-3">
           <Link
             href={`/${lang}/settings/audit`}
-            className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+            className="group flex items-center gap-3 rounded-xl border border-border/25 bg-card/90 px-4 py-3 text-sm font-medium transition-all hover:-translate-y-0.5 hover:border-primary/45"
           >
-            <ShieldCheck className="size-4" /> {dict.audit.title}
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#112250] text-[#E0C58E] dark:bg-[#1C3163] dark:text-[#F0DCAD]">
+              <ShieldCheck className="size-4" aria-hidden="true" />
+            </span>
+            <span className="truncate">{dict.audit.title}</span>
+            <ChevronRight className="ms-auto size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
           </Link>
           <Link
             href={`/${lang}/settings/databases`}
-            className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+            className="group flex items-center gap-3 rounded-xl border border-border/25 bg-card/90 px-4 py-3 text-sm font-medium transition-all hover:-translate-y-0.5 hover:border-primary/45"
           >
-            <Database className="size-4" /> {dict.databases.title}
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#112250] text-[#E0C58E] dark:bg-[#1C3163] dark:text-[#F0DCAD]">
+              <Database className="size-4" aria-hidden="true" />
+            </span>
+            <span className="truncate">{dict.databases.title}</span>
+            <ChevronRight className="ms-auto size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
           </Link>
           <Link
             href={`/${lang}/settings/history`}
-            className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+            className="group flex items-center gap-3 rounded-xl border border-border/25 bg-card/90 px-4 py-3 text-sm font-medium transition-all hover:-translate-y-0.5 hover:border-primary/45"
           >
-            <History className="size-4" /> {dict.history.title}
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#112250] text-[#E0C58E] dark:bg-[#1C3163] dark:text-[#F0DCAD]">
+              <History className="size-4" aria-hidden="true" />
+            </span>
+            <span className="truncate">{dict.history.title}</span>
+            <ChevronRight className="ms-auto size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
           </Link>
         </div>
+        <div className="stage-ramp h-[2px] w-full" aria-hidden="true" />
       </div>
 
-      <div className="mb-6 grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
+      <div className="mb-6 flex flex-col gap-6">
+        <Card className="card-elevated rounded-2xl border-border/25">
+          <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <GithubIcon className="size-4" /> {dict.settings.githubTitle}
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3 text-sm">
+          <CardContent className="flex flex-wrap items-center justify-between gap-4 text-sm">
             {user?.githubUsername ? (
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Badge variant="success">{dict.settings.githubConnected}</Badge>
-                  <span className="font-mono text-xs">@{user.githubUsername}</span>
+              <>
+                <div className="flex items-center gap-3">
+                  {user.githubAvatarUrl && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={user.githubAvatarUrl}
+                      alt=""
+                      className="size-9 rounded-full border border-border/30 object-cover"
+                    />
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="success">{dict.settings.githubConnected}</Badge>
+                    <span className="font-mono text-xs text-foreground">@{user.githubUsername}</span>
+                  </div>
                 </div>
                 <GithubActions
                   dict={dict}
@@ -134,14 +164,17 @@ export default async function SettingsPage({ params }: SettingsProps) {
                   connected
                   oauthAvailable={githubConfigured}
                 />
-              </div>
+              </>
             ) : (
-              <GithubActions
-                dict={dict}
-                lang={lang}
-                connected={false}
-                oauthAvailable={githubConfigured}
-              />
+              <div className="flex w-full flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-muted-foreground">{dict.settings.githubNotLinked}</p>
+                <GithubActions
+                  dict={dict}
+                  lang={lang}
+                  connected={false}
+                  oauthAvailable={githubConfigured}
+                />
+              </div>
             )}
           </CardContent>
         </Card>

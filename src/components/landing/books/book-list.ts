@@ -14,27 +14,6 @@ export interface ResultBook {
 }
 
 export const RESULT_BOOKS: readonly ResultBook[] = [
-  { id: "sourceZip", shelf: "home", stage: "development", icon: "files",
-    sources: [{ file: "src/app/api/export/zip/route.ts", proof: "No source files yet" }] },
-  { id: "github", shelf: "home", stage: "development", icon: "branch",
-    sources: [
-      { file: "src/app/api/github/push/route.ts", proof: "githubAccessTokenEncrypted" },
-      { file: "src/app/api/revisions/route.ts", proof: "Only completed projects can be revised." },
-    ] },
-  { id: "manual", shelf: "home", stage: "handover", icon: "manual",
-    sources: [
-      { file: "src/app/api/export/doc/route.ts", proof: "MANUAL-BOOK.pdf" },
-      { file: "src/app/api/export/doc/route.ts", proof: "Export is available after all 5 stages are completed." },
-    ] },
-  { id: "iso", shelf: "home", stage: "handover", icon: "shield",
-    sources: [{ file: "src/app/api/export/doc/route.ts", proof: "ISO-27001-COMPLIANCE.pdf" }] },
-  { id: "traceability", shelf: "home", stage: "analysis", icon: "matrix",
-    sources: [
-      { file: "src/app/api/export/doc/route.ts", proof: "Traceability matrix is available as Markdown only." },
-      { file: "src/app/api/projects/[id]/traceability/route.ts", proof: '"Implemented"' },
-    ] },
-  { id: "badge", shelf: "home", stage: "handover", icon: "badge",
-    sources: [{ file: "src/app/api/badge/[projectId]/route.ts", proof: "!project.badgePublic" }] },
   { id: "scanReport", shelf: "studio", stage: "testing", icon: "radar",
     sources: [
       { file: "src/app/api/projects/[id]/scan/route.ts", proof: "scanScore" },

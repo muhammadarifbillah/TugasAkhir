@@ -20,23 +20,40 @@ export function SiteFooter({ name, label }: { name: string; label: string }) {
   const segment = pathname?.split("/")[1] ?? "";
   const lang = isLocale(segment) ? segment : defaultLocale;
   return (
-    <footer className="mt-auto border-t px-4 py-6 text-center text-xs text-muted-foreground">
-      <FuseLockup label={name} className="mx-auto mb-2 h-5 w-auto text-foreground" />
-      {label}
-      <p className="mt-1 flex flex-wrap items-center justify-center gap-x-4">
-        <Link
-          href={`/${lang}/guide`}
-          className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {FOOTER[lang].guide}
-        </Link>
-        <Link
-          href={`/${lang}/credits`}
-          className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {FOOTER[lang].credits}
-        </Link>
-      </p>
+    <footer className="mt-auto border-t-2 border-[#E0C58E] bg-[#112250] text-xs text-[#B9C3D8]">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-7 sm:flex-row">
+        <div className="flex flex-col items-center gap-1.5 text-center sm:items-start sm:text-left">
+          <FuseLockup label={name} className="h-5 w-auto text-[#F5F0EA]" />
+          <p className="max-w-xl leading-relaxed text-[#B9C3D8]">{label}</p>
+        </div>
+        <nav aria-label={name} className="flex flex-wrap items-center justify-center gap-2">
+          <Link
+            href={`/${lang}/guide`}
+            className="inline-flex min-h-11 items-center rounded-full border border-[#E0C58E]/38 bg-[#1C3163] px-4 font-medium text-[#F5F0EA] transition-colors hover:border-[#E0C58E] hover:bg-[#3B507D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0C58E]"
+          >
+            {FOOTER[lang].guide}
+          </Link>
+          <Link
+            href={`/${lang}/credits`}
+            className="inline-flex min-h-11 items-center rounded-full border border-[#E0C58E]/38 bg-[#1C3163] px-4 font-medium text-[#F5F0EA] transition-colors hover:border-[#E0C58E] hover:bg-[#3B507D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0C58E]"
+          >
+            {FOOTER[lang].credits}
+          </Link>
+        </nav>
+      </div>
+      <svg aria-hidden="true" viewBox="0 0 1200 22" preserveAspectRatio="none" className="block h-4 w-full">
+        <path
+          d="M0 22V14L65 9L138 16L215 7L292 15L378 8L462 16L548 6L635 15L722 8L805 16L892 7L975 15L1058 9L1136 16L1200 11V22Z"
+          fill="#0A1533"
+        />
+        <path
+          d="M0 14L65 9L138 16L215 7L292 15L378 8L462 16L548 6L635 15L722 8L805 16L892 7L975 15L1058 9L1136 16L1200 11"
+          fill="none"
+          stroke="#E0C58E"
+          strokeOpacity="0.48"
+          strokeWidth="1"
+        />
+      </svg>
     </footer>
   );
 }

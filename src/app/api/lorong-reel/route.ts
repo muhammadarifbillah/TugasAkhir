@@ -18,8 +18,8 @@ export async function POST(request: Request) {
 
   const body = (await request.json()) as { stage?: number; lang?: string; base64?: string };
   const stage = Number(body.stage);
-  if (!body.base64 || ![2, 3, 4, 5].includes(stage)) {
-    return NextResponse.json({ error: "stage 2-5 and base64 are required" }, { status: 400 });
+  if (!body.base64 || ![1, 2, 3, 4, 5].includes(stage)) {
+    return NextResponse.json({ error: "stage 1-5 and base64 are required" }, { status: 400 });
   }
 
   const name = `stage-${stage}${body.lang === "en" ? "-en" : ""}.webm`;

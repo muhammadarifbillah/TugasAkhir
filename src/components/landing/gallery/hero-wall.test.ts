@@ -218,13 +218,13 @@ describe("hero wall (r28: wide media cards in a running row, download.jpeg)", ()
     expect(() => renderToStaticMarkup(createElement(HeroWall))).toThrow();
   });
 
-  // 2026-11-30: the corridor is the landing hero; the gallery wall stays in the repo, unused.
+  // 2026-12-04: the corridor is the landing hero; the template shelf and its GalleryProvider are gone.
   it("page.tsx opens with the corridor; the closing CTA keeps primaryCta", () => {
     const pageSrc = read("src/app/[lang]/page.tsx");
     expect(pageSrc).not.toContain("HeroTape");
     expect(pageSrc).toContain("<LorongSuite");
     const corridorAt = pageSrc.indexOf("<LorongSuite");
-    for (const s of ["<GalleryProvider", "<HeroSection", 'href="#rak"', 'href="#gerbang"']) expect(pageSrc, s).not.toContain(s);
+    for (const s of ["<HeroSection", "<HeroWall", "<GalleryProvider", 'href="#rak"', 'href="#gerbang"']) expect(pageSrc, s).not.toContain(s);
     expect(pageSrc.match(/href=\{cta\.href\}/g) ?? []).toHaveLength(1);
     expect(pageSrc.indexOf("href={cta.href}")).toBeGreaterThan(corridorAt);
   });

@@ -59,7 +59,7 @@ export function UserMenu({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center gap-2 rounded-full border py-1 ps-1 pe-2 text-xs transition-colors hover:bg-accent"
+        className="flex items-center gap-2 rounded-full border border-border/25 bg-card/75 py-1 ps-1 pe-2.5 text-xs transition-colors hover:border-border/45 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -88,18 +88,18 @@ export function UserMenu({
           exit={{ opacity: 0, y: -4, scale: 0.98 }}
           transition={{ duration: 0.15 }}
           style={{ transformOrigin: "top right" }}
-          className="card-elevated absolute end-0 top-[calc(100%+6px)] z-50 w-56 overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground"
+          className="card-elevated absolute end-0 top-[calc(100%+6px)] z-50 w-56 overflow-hidden rounded-xl border border-border/25 bg-popover p-1 text-popover-foreground"
         >
           <div className="px-3 py-2">
             <p className="truncate text-xs font-medium">{display}</p>
             {email && <p className="truncate text-[11px] text-muted-foreground">{email}</p>}
           </div>
-          <div className="my-1 border-t" />
+          <div className="satin-foil-rule my-1 w-full" aria-hidden="true" />
           <Link
             role="menuitem"
             href={`/${lang}/profile`}
             onClick={() => setOpen(false)}
-            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent"
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
           >
             <User className="size-4" /> {labels.profile}
           </Link>
@@ -107,7 +107,7 @@ export function UserMenu({
             role="menuitem"
             href={`/${lang}/dashboard`}
             onClick={() => setOpen(false)}
-            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent"
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
           >
             <LayoutDashboard className="size-4" /> {labels.dashboard}
           </Link>
@@ -115,11 +115,11 @@ export function UserMenu({
             role="menuitem"
             href={`/${lang}/settings`}
             onClick={() => setOpen(false)}
-            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent"
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
           >
             <Settings className="size-4" /> {labels.settings}
           </Link>
-          <div className="my-1 border-t" />
+          <div className="satin-foil-rule my-1 w-full" aria-hidden="true" />
           <form
             action={async () => {
               await logoutAction();
@@ -128,7 +128,7 @@ export function UserMenu({
             <button
               type="submit"
               role="menuitem"
-              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-destructive hover:bg-destructive/10"
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-destructive hover:bg-destructive/10 focus-visible:bg-destructive/10 focus-visible:outline-none"
             >
               <LogOut className="size-4" /> {labels.signOut}
             </button>

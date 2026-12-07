@@ -3,6 +3,7 @@
 import type { PlanResult } from "@/lib/ai/result";
 import { AlertTriangle, Check, FileCode2, FilePlus2, FilePen, Loader2, Play, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/format";
 import { scoreBadgeVariant } from "@/lib/project-stats";
 
@@ -34,7 +35,7 @@ export function PlanCard({ plan, onApprove, onCancel, loading, labels }: PlanCar
   const totalFiles = plan.actions.reduce((acc, a) => acc + a.files.length, 0);
 
   return (
-    <div className="card-elevated overflow-hidden rounded-xl border border-primary/30 bg-primary/5">
+    <div className="card-elevated-tinted overflow-hidden rounded-xl border border-primary/30 bg-primary/5">
       <div className="flex items-center justify-between border-b border-primary/20 px-4 py-3">
         <div className="flex items-center gap-2">
           <div className="flex size-7 items-center justify-center rounded-lg bg-primary/15">
@@ -55,7 +56,7 @@ export function PlanCard({ plan, onApprove, onCancel, loading, labels }: PlanCar
 
       <ol className="max-h-60 space-y-2.5 overflow-y-auto px-4 py-3">
         {plan.actions.map((action) => (
-          <li key={action.step} className="flex gap-3 rounded-lg border border-border bg-background/60 p-2.5">
+          <li key={action.step} className="flex gap-3 rounded-lg border border-border/25 bg-card/85 p-2.5">
             <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15">
               <span className="text-[11px] font-bold text-primary tabular-nums">{action.step}</span>
             </div>
@@ -91,13 +92,14 @@ export function PlanCard({ plan, onApprove, onCancel, loading, labels }: PlanCar
       )}
 
       <div className="flex items-center gap-2 border-t border-primary/20 px-4 py-3">
-        <button
+        <Button
           type="button"
+          size="sm"
           onClick={onApprove}
           disabled={loading}
           title={labels.approveShortcut}
           aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90 disabled:opacity-50"
+          className="flex-1 text-xs"
         >
           {loading ? <Loader2 className="size-3 animate-spin" /> : <Play className="size-3" />}
           {loading ? labels.building : labels.approveBuild}
@@ -106,17 +108,18 @@ export function PlanCard({ plan, onApprove, onCancel, loading, labels }: PlanCar
               {labels.approveShortcut}
             </kbd>
           )}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          size="sm"
+          variant="secondary"
           onClick={onCancel}
           disabled={loading}
           aria-label={labels.discardPlan}
           title={labels.discardPlan}
-          className="rounded-lg bg-secondary px-3 py-2 text-xs text-secondary-foreground transition hover:bg-secondary/80 disabled:opacity-50"
         >
           <X className="size-3" />
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -143,7 +146,7 @@ export function BuildResultCard({
     ...result.filesModified.map((f) => ({ file: f, created: false })),
   ];
   return (
-    <div className="card-elevated overflow-hidden rounded-xl border border-success/30 bg-success/5">
+    <div className="card-elevated-tinted overflow-hidden rounded-xl border border-success/30 bg-success/5">
       <div className="flex items-center gap-2 border-b border-success/20 px-4 py-3">
         <div className="flex size-7 items-center justify-center rounded-lg bg-success/15">
           <Check className="size-4 text-success" />

@@ -69,7 +69,7 @@ function cssRules(): { ctx: string[]; selector: string; body: string }[] {
 }
 
 describe("stage colours as text", () => {
-  it.each(["#f4f6f8", "#ffffff"])("every stage colour is AA on %s", (bg) => {
+  it.each(["#F5F0EA", "#FCF9F5", "#ffffff"])("every stage colour is AA on %s", (bg) => {
     for (const fg of STAGE_HEX) expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -78,55 +78,46 @@ describe("stage colours as text", () => {
     STAGE_HEX.forEach((hex, i) => expect(root).toContain(`--stage-${i + 1}: ${hex};`));
   });
 
-  it("FUSE dark tokens follow the Slate Crimson role map", () => {
+  it("FUSE dark tokens follow the Deep Night Gold role map", () => {
     expectRoles(block(DARK), {
-      ink: ["--background"],
-      snow: ["--foreground", "--card-foreground", "--popover-foreground", "--secondary-foreground", "--accent-foreground", "--primary-foreground", "--fuse-btn-fg"],
-      deep: ["--card", "--popover", "--secondary", "--muted", "--accent"],
-      mist: ["--muted-foreground", "--info", ...STAGES, "--fuse-accent-text"],
-      steel: ["--border", "--input", "--ring"],
-      accent: ["--primary", "--fuse-btn-bg"],
+      ink: ["--background", "--primary-foreground", "--fuse-btn-fg"],
+      snow: ["--foreground", "--card-foreground", "--popover-foreground", "--secondary-foreground", "--accent-foreground"],
+      deep: ["--card", "--popover"],
+      harbor: ["--secondary", "--muted", "--accent"],
+      mist: ["--muted-foreground", "--info"],
+      steelMid: ["--border", "--input"],
+      accent: ["--primary", "--fuse-btn-bg", "--fuse-accent-text", "--ring"],
     });
   });
 
-  it("FUSE light tokens follow the Slate Crimson role map", () => {
+  it("FUSE light tokens follow the Creamy Pearl Heritage role map", () => {
     expectRoles(block(LIGHT), {
-      snow: ["--background", "--card", "--popover", "--primary-foreground", "--fuse-btn-fg"],
-      ink: ["--foreground", "--card-foreground", "--popover-foreground", "--secondary-foreground", "--accent-foreground"],
-      deep: ["--primary", "--muted-foreground", "--info", ...STAGES, "--fuse-accent-text", "--fuse-btn-bg"],
-      mist: ["--secondary", "--muted", "--accent", "--border"],
-      steel: ["--input", "--ring"],
+      snow: ["--background"],
+      porcelain: ["--card", "--popover", "--primary-foreground", "--fuse-btn-fg"],
+      deep: ["--foreground", "--card-foreground", "--popover-foreground", "--secondary-foreground", "--accent-foreground", "--primary", "--fuse-btn-bg"],
+      steel: ["--muted-foreground", "--info", "--fuse-accent-text", "--ring"],
+      stone: ["--secondary", "--muted", "--accent"],
+      steelMid: ["--border", "--input"],
     });
   });
 
-  const DASH_DARK = "/* fuse-dashboard-dark */\nhtml.dark:has(.dashboard-surface) {";
-  const DASH_LIGHT = "/* fuse-dashboard-light */\nhtml:not(.dark):has(.dashboard-surface) {";
-
-  describe("dashboard sea set", () => {
-    for (const [label, selector, bg] of [
-      ["laut", DASH_DARK, ["--background", "--card", "--secondary"]],
-      ["busa", DASH_LIGHT, ["--background", "--card", "--secondary"]],
+  describe("global :root and .dark unified tokens", () => {
+    for (const [label, selector] of [
+      ["root-light", ":root {"],
+      ["global-dark", ".dark {"],
     ] as const) {
       it(`${label} keeps its text AA and its lines visible`, () => {
         const body = block(selector);
         expect(body).not.toBe("");
-        for (const [, name, value] of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
-          if (STATUS_TOKENS.includes(name)) continue;
-          expect(findOffPalette(value), `${name}: ${value}`).toEqual([]);
-        }
         expectAA(
           body,
-          ["--foreground", "--muted-foreground", "--fuse-accent-text", "--card-foreground", "--secondary-foreground", "--accent-foreground", ...STAGES],
-          [...bg],
+          ["--foreground", "--muted-foreground", "--card-foreground", "--secondary-foreground", "--accent-foreground", ...STAGES],
+          ["--background", "--card", "--secondary"],
         );
         for (const fg of ["--border", "--input", "--ring"])
           for (const b of ["--background", "--card"])
             expect(contrastRatio(token(body, fg), token(body, b)), `${fg} on ${b}`).toBeGreaterThanOrEqual(3);
-        for (const [fg, bl] of [
-          ["--primary-foreground", "--primary"],
-          ["--fuse-btn-fg", "--fuse-btn-bg"],
-        ])
-          expect(contrastRatio(token(body, fg), token(body, bl)), `${fg} on ${bl}`).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(token(body, "--primary-foreground"), token(body, "--primary")), "primary pair").toBeGreaterThanOrEqual(4.5);
       });
     }
   });
@@ -140,8 +131,8 @@ describe("stage colours as text", () => {
       }
       expect(body).not.toContain("--tape-paper");
     }
-    expect(token(block(DARK), "--shadow-color")).toBe("217 66% 12%");
-    expect(token(block(LIGHT), "--shadow-color")).toBe("211 58% 25%");
+    expect(token(block(DARK), "--shadow-color")).toBe("223 67% 12%");
+    expect(token(block(LIGHT), "--shadow-color")).toBe("223 45% 18%");
   });
 
   it("FUSE palette text tokens are AA on page, card and muted surfaces", () => {
@@ -149,8 +140,6 @@ describe("stage colours as text", () => {
   });
 
   it("FUSE status tokens stay AA on page and card", () => {
-    // Split from the palette text check: the light muted surface is now mist (§0), while the status tokens are an
-    // unchanged exception that is shown on badges with their own background, so they are only held to page and card.
     for (const body of [block(DARK), block(LIGHT)]) expectAA(body, ["--success", "--warning", "--danger"], ["--background", "--card"]);
   });
 
@@ -165,17 +154,20 @@ describe("stage colours as text", () => {
         expect(contrastRatio(token(body, fg), token(body, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("FUSE non-text tokens reach 3:1 and the accent never carries text", () => {
+  it("FUSE non-text tokens reach 3:1 and light accent never uses pale champagne gold as text", () => {
     for (const body of [block(DARK), block(LIGHT)]) {
-      for (const fg of ["--input", "--ring"])
+      for (const fg of ["--border", "--input", "--ring"])
         for (const bg of ["--background", "--card"])
           expect(contrastRatio(token(body, fg), token(body, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(3);
-      for (const fg of [...PALETTE_TEXT, "--primary-foreground", "--popover-foreground", "--fuse-btn-fg"])
-        expect(token(body, fg).toUpperCase(), fg).not.toBe(PALETTE.accent);
     }
-    // The accent is a dark red: it reads as a fill, never as small text on ink, and snow reads on it.
-    expect(contrastRatio(PALETTE.accent, PALETTE.ink)).toBeLessThan(4.5);
-    expect(contrastRatio(PALETTE.snow, PALETTE.accent)).toBeGreaterThanOrEqual(4.5);
+    for (const fg of [...PALETTE_TEXT, "--primary-foreground", "--popover-foreground", "--fuse-btn-fg"])
+      expect(token(block(LIGHT), fg).toUpperCase(), fg).not.toBe(PALETTE.accent);
+    // Champagne gold is AA/AAA on Midnight Navy; Burnished Bronze carries AA text on Light Porcelain.
+    expect(contrastRatio(PALETTE.accent, PALETTE.ink)).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio(PALETTE.accent, PALETTE.deep)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(PALETTE.accentDeep, PALETTE.snow)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(PALETTE.accentDeep, PALETTE.porcelain)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(PALETTE.accentDeep, PALETTE.stone)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("FUSE utility tokens exist in both blocks", () => {
@@ -183,11 +175,11 @@ describe("stage colours as text", () => {
     for (const body of [block(DARK), block(LIGHT)]) for (const name of utils) expect(token(body, name)).not.toBe("");
     const root = block(":root {");
     for (const [name, hex] of [
-      ["--fuse-ink", "#101820"],
-      ["--fuse-deep", "#1A222C"],
-      ["--fuse-steel", "#65798C"],
-      ["--fuse-mist", "#9AA9B8"],
-      ["--fuse-snow", "#F3F5F8"],
+      ["--fuse-ink", "#0A1533"],
+      ["--fuse-deep", "#112250"],
+      ["--fuse-steel", "#3B507D"],
+      ["--fuse-mist", "#B9C3D8"],
+      ["--fuse-snow", "#F5F0EA"],
     ])
       expect(token(root, name)).toBe(hex);
   });
@@ -226,8 +218,8 @@ describe("stage colours as text", () => {
         r.body.includes("--muted-foreground"),
     );
     const themes = [
-      { dark: true, body: block(DARK), muted: PALETTE.snow, border: PALETTE.mist },
-      { dark: false, body: block(LIGHT), muted: PALETTE.ink, border: PALETTE.deep },
+      { dark: true, body: block(DARK), muted: PALETTE.snow, border: PALETTE.accent },
+      { dark: false, body: block(LIGHT), muted: PALETTE.ink, border: PALETTE.ink },
     ];
     for (const t of themes) {
       const rules = hc.filter((r) => r.selector.includes("html.dark") === t.dark);

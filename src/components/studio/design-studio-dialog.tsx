@@ -501,7 +501,7 @@ export function DesignStudioDialog({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-        <aside className="flex w-full min-w-0 shrink-0 flex-col gap-3 border-b p-3 lg:w-80 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+        <aside className="flex w-full min-w-0 shrink-0 flex-col gap-3 border-b bg-muted/40 p-3 dark:bg-[#0A1533] lg:w-80 lg:overflow-y-auto lg:border-b-0 lg:border-r">
           <div className="flex rounded-lg border bg-muted p-0.5">
             {deviceBtn("desktop", Monitor)}
             {deviceBtn("tablet", Tablet)}
@@ -698,7 +698,7 @@ export function DesignStudioDialog({
                 name="designRole"
                 value={activeRoleId}
                 onChange={(e) => setActiveRoleId(e.target.value)}
-                className="h-8 appearance-none rounded-md border bg-background pe-7 ps-2 text-xs font-medium"
+                className="h-8 appearance-none rounded-md border border-input/55 bg-card pe-7 ps-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35"
               >
                 <option value={GENERAL}>{labels.general}</option>
                 {plan.roles.map((r) => (

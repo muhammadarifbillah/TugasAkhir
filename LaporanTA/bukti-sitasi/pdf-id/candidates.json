@@ -1,0 +1,708 @@
+[
+ {
+  "doi": "10.35870/jimik.v4i3.291",
+  "title": "ADOPSI DEVSECOPS UNTUK MENDUKUNG METODE AGILE MENGGUNAKAN TRIVY SEBAGAI SECURITY SCANNER DOCKER IMAGE DAN DOCKERFILE",
+  "year": 2023,
+  "src": "Jurnal Indonesia Manajemen Informatika dan Komunikasi",
+  "pdf": "https://journal.amikindonesia.ac.id/index.php/jimik/article/download/291/218",
+  "biblio": {
+   "volume": "4",
+   "issue": "3",
+   "first_page": "856",
+   "last_page": "863"
+  },
+  "authors": [
+   "Panca Rizki Perkasa",
+   "Evangs Mailoa"
+  ]
+ },
+ {
+  "doi": "10.30865/json.v7i1.8946",
+  "title": "Deteksi Malware Berbasiskan Analisis Statis Menggunakan Algoritma Convolutional Neural Network (CNN)",
+  "year": 2025,
+  "src": "Jurnal Sistem Komputer dan Informatika (JSON)",
+  "pdf": "https://ejurnal.stmik-budidarma.ac.id/index.php/JSON/article/download/8946/4198",
+  "biblio": {
+   "volume": "7",
+   "issue": "1",
+   "first_page": "94",
+   "last_page": "104"
+  },
+  "authors": [
+   "Tri Wiyono",
+   "Edrian Hadinata",
+   "Ahmad Zakir",
+   "Andi Marwan Elhanafi"
+  ]
+ },
+ {
+  "doi": "10.24252/instek.v10i2.60503",
+  "title": "ANALISIS REVERSE ENGINEERING MALWARE WINRAR SFX MENGGUNAKAN GHIDRA UNTUK DETEKSI TEKNIK OBFUSCATION DAN UAC BYPASS",
+  "year": 2025,
+  "src": "JURNAL INSTEK (INFORMATIKA SAINS DAN TEKNOLOGI)",
+  "pdf": "https://journal.uin-alauddin.ac.id/index.php/instek/article/download/60503/23946",
+  "biblio": {
+   "volume": "10",
+   "issue": "2",
+   "first_page": "507",
+   "last_page": "517"
+  },
+  "authors": [
+   "Rosmiati",
+   "Muh. Ikhsan Amar",
+   "Muhammad Arham Arsyad"
+  ]
+ },
+ {
+  "doi": "10.47709/digitech.v4i1.4270",
+  "title": "Deteksi Serangan Malware Pada Web Aplikasi Menggunakan Metode Malware Analis Dinamis dan Statis",
+  "year": 2024,
+  "src": "Digital Transformation Technology",
+  "pdf": "https://jurnal.itscience.org/index.php/digitech/article/download/4270/3284",
+  "biblio": {
+   "volume": "4",
+   "issue": "1",
+   "first_page": "461",
+   "last_page": "470"
+  },
+  "authors": [
+   "W Yunanri",
+   "Yasinta Bella Fitriana",
+   "Shinta Esabela",
+   "Fahri Hamdani"
+  ]
+ },
+ {
+  "doi": "10.14421/csecurity.2023.6.2.4180",
+  "title": "Analisis Malware Hummingbad Dan Copycat Pada Android Menggunakan Metode Hybrid",
+  "year": 2024,
+  "src": "Cyber Security dan Forensik Digital",
+  "pdf": "https://ejournal.uin-suka.ac.id/saintek/cybersecurity/article/download/4180/2740",
+  "biblio": {
+   "volume": "6",
+   "issue": "2",
+   "first_page": "39",
+   "last_page": "47"
+  },
+  "authors": [
+   "Nurul Qomariah",
+   "Erick Irawadi Alwi",
+   "Muhammad Arfah Asis"
+  ]
+ },
+ {
+  "doi": "10.24246/itexplore.v2i2.2023.pp99-103",
+  "title": "ANALISIS QUALITY CODE MENGGUNAKAN SONARQUBE DALAM SUATU APLIKASI BERBASIS LARAVEL",
+  "year": 2023,
+  "src": "IT-Explore Jurnal Penerapan Teknologi Informasi dan Komunikasi",
+  "pdf": "https://ejournal.uksw.edu/itexplore/article/download/8609/2449",
+  "biblio": {
+   "volume": "2",
+   "issue": "2",
+   "first_page": "99",
+   "last_page": "103"
+  },
+  "authors": [
+   "Ajeng Rahmawati",
+   "Yeremia Alfa Susetyo"
+  ]
+ },
+ {
+  "doi": "10.56427/jcbd.v4i1.606",
+  "title": "Analisis Code Review Menggunakan SonarQube Terhadap Aplikasi Rumah Kreatif Toba Berbasis Website",
+  "year": 2025,
+  "src": "Journal of Computers and Digital Business",
+  "pdf": "https://jurnal.delitekno.co.id/index.php/jcbd/article/download/606/45",
+  "biblio": {
+   "volume": "4",
+   "issue": "1",
+   "first_page": "16",
+   "last_page": "23"
+  },
+  "authors": [
+   "Nehemia Sitorus",
+   "Asri Sirait",
+   "Efran Lumbantoruan",
+   "Frans Panjaitan",
+   "Handika Sukri Husni Harahap",
+   "Christian Yohanes Simangunsong"
+  ]
+ },
+ {
+  "doi": "10.35143/jkt.v10i1.6211",
+  "title": "Pengujian Kualitas Coding Pada Aplikasi Bank Sampah DLHK Kota Pekanbaru Menggunakan Code Smell Tools",
+  "year": 2024,
+  "src": "Jurnal Komputer Terapan",
+  "pdf": "https://jurnal.pcr.ac.id/index.php/jkt/article/download/6211/2187",
+  "biblio": {
+   "volume": "10",
+   "issue": "1",
+   "first_page": "86",
+   "last_page": "97"
+  },
+  "authors": [
+   "Mardhiah Fadhli",
+   "Yuli Fitrisia",
+   "Dini Nurmalasari"
+  ]
+ },
+ {
+  "doi": "10.12962/j23373539.v11i3.99436",
+  "title": "Implementasi Continuous Integration dan Continuous Delivery Pada Aplikasi myITS Single Sign On",
+  "year": 2022,
+  "src": "Jurnal Teknik ITS",
+  "pdf": "https://ejurnal.its.ac.id/index.php/teknik/article/download/99436/7243",
+  "biblio": {
+   "volume": "11",
+   "issue": "3",
+   "first_page": null,
+   "last_page": null
+  },
+  "authors": [
+   "Restu Agung Parama",
+   "Hudan Studiawan",
+   "Rizky Januar Akbar"
+  ]
+ },
+ {
+  "doi": "10.36040/jati.v9i4.13837",
+  "title": "PENGEMBANGAN PROTOTYPE ARSITEKTUR CI/CD PADA SISTEM INFORMASI MANAJEMEN TERINTEGRASI UNIVERSITAS PERJUANGAN MENGGUNAKAN JENKINS",
+  "year": 2025,
+  "src": "JATI (Jurnal Mahasiswa Teknik Informatika)",
+  "pdf": "https://doi.org/10.36040/jati.v9i4.13837",
+  "biblio": {
+   "volume": "9",
+   "issue": "4",
+   "first_page": "6873",
+   "last_page": "6881"
+  },
+  "authors": [
+   "Nizar Fadilah",
+   "Rudi Hartono",
+   "Dede Syahrul Anwar"
+  ]
+ },
+ {
+  "doi": "10.56706/ik.v19i1.116",
+  "title": "Pengamanan Arsitektur Microservices pada Aplikasi Perusahaan: Strategi dan Implementasi",
+  "year": 2025,
+  "src": "Info Kripto",
+  "pdf": "https://infokripto.poltekssn.ac.id/index.php/infokripto/article/download/116/107",
+  "biblio": {
+   "volume": "19",
+   "issue": "1",
+   "first_page": "29",
+   "last_page": "37"
+  },
+  "authors": [
+   "Ibnu Muakhori",
+   "Nurul Syamsiah"
+  ]
+ },
+ {
+  "doi": "10.33022/ijcs.v14i2.4498",
+  "title": "Eksplorasi Kebutuhan Pelanggan dari Produk Backlog untuk Pengembangan Produk Berkelanjutan",
+  "year": 2025,
+  "src": "Indonesian Journal of Computer Science",
+  "pdf": "https://ijcs.net/ijcs/index.php/ijcs/article/download/4498/1059",
+  "biblio": {
+   "volume": "14",
+   "issue": "2",
+   "first_page": null,
+   "last_page": null
+  },
+  "authors": [
+   "Indah Permatasari",
+   "Ade Raka Santana"
+  ]
+ },
+ {
+  "doi": "10.71282/jurmie.v2i5.312",
+  "title": "Chatgpt vs Akuntan Tantangan dan Peluang Kecerdasan Buatan Dalam Akuntansi",
+  "year": 2025,
+  "src": "Jurnal Riset Multidisiplin Edukasi",
+  "pdf": "https://journal.hasbaedukasi.co.id/index.php/jurmie/article/download/312/312",
+  "biblio": {
+   "volume": "2",
+   "issue": "5",
+   "first_page": "237",
+   "last_page": "244"
+  },
+  "authors": [
+   "Ilham Maulana"
+  ]
+ },
+ {
+  "doi": "10.11591/ijeecs.v39.i3.pp1807-1814",
+  "title": "Comprehensive secure code review analysis of web application security vulnerabilities",
+  "year": 2025,
+  "src": "Indonesian Journal of Electrical Engineering and Computer Science",
+  "pdf": "https://ijeecs.iaescore.com/index.php/IJEECS/article/download/41751/19539",
+  "biblio": {
+   "volume": "39",
+   "issue": "3",
+   "first_page": "1807",
+   "last_page": "1807"
+  },
+  "authors": [
+   "Azlinda Abdul Aziz",
+   "Nur Razia Mohd Suradi",
+   "Rahayu Handan",
+   "Mohd Noor Rizal Arbain"
+  ]
+ },
+ {
+  "doi": "10.21512/emacsjournal.v7i2.13429",
+  "title": "Combining Academia and Industry Approach for Secure Coding and Requirements Checklist in S-SDLC: Systematic Literature Review",
+  "year": 2025,
+  "src": "Engineering MAthematics and Computer Science (EMACS) Journal",
+  "pdf": "https://journal.binus.ac.id/index.php/EMACS/article/download/13429/5417",
+  "biblio": {
+   "volume": "7",
+   "issue": "2",
+   "first_page": "129",
+   "last_page": "138"
+  },
+  "authors": [
+   "Anderies Anderies",
+   "Ika Dyah Agustia Rachmawati",
+   "Kenny Jingga",
+   "Calvin Linardy Candra"
+  ]
+ },
+ {
+  "doi": "10.61306/jnastek.v5i3.216",
+  "title": "Penerapan Secure Coding Sebagai Cyber Security Based Pada PT. Industri Karet Deli",
+  "year": 2025,
+  "src": "Jurnal Nasional Teknologi Komputer",
+  "pdf": "https://publikasi.hawari.id/index.php/jnastek/article/download/216/150",
+  "biblio": {
+   "volume": "5",
+   "issue": "3",
+   "first_page": "312",
+   "last_page": "323"
+  },
+  "authors": [
+   "Denny Ramahdana",
+   "Zuhri Ramadhan"
+  ]
+ },
+ {
+  "doi": "10.21043/jetli.v6i2.19681",
+  "title": "Code-switching in EFL Classroom Settings: A Review from Teachers’ and Students’ Outlook",
+  "year": 2023,
+  "src": "Journal of English Teaching and Learning Issues",
+  "pdf": "http://dx.doi.org/10.21043/jetli.v6i2.19681",
+  "biblio": {
+   "volume": "6",
+   "issue": "2",
+   "first_page": "107",
+   "last_page": "107"
+  },
+  "authors": [
+   "Iwan Fauzi"
+  ]
+ },
+ {
+  "doi": "10.23887/insert.v5i1.75244",
+  "title": "Rancang Bangun Secure Document Management System (DMS) Menggunakan Metode Agile-SSDLC",
+  "year": 2024,
+  "src": "INSERT Information System and Emerging Technology Journal",
+  "pdf": "http://dx.doi.org/10.23887/insert.v5i1.75244",
+  "biblio": {
+   "volume": "5",
+   "issue": "1",
+   "first_page": "73",
+   "last_page": "84"
+  },
+  "authors": [
+   "Hermawan Setiawan",
+   "Rayhan Ramdhany Hanaputra",
+   "Christopher Ralin Anggoman",
+   "I Gede Maha Putra",
+   "Rheva Anindya Wijayanti",
+   "Achmad Luthfan Aufar Hindami"
+  ]
+ },
+ {
+  "doi": "10.14419/0g3a5r31",
+  "title": "A Feature Centric Survey of Blockchain-Based E-Voting Systems with Secure QR Authentication and Post-Quantum Cryptographic Enhancement",
+  "year": 2025,
+  "src": "International Journal of Basic and Applied Sciences",
+  "pdf": "https://www.sciencepubco.com/index.php/IJBAS/article/download/36033/19317",
+  "biblio": {
+   "volume": "14",
+   "issue": "6",
+   "first_page": "398",
+   "last_page": "401"
+  },
+  "authors": [
+   "T. Prabakar",
+   "S. Kanchana"
+  ]
+ },
+ {
+  "doi": "10.11591/ijeecs.v37.i2.pp1209-1224",
+  "title": "Navigating the smart contract threat landscape: a systematic review",
+  "year": 2025,
+  "src": "Indonesian Journal of Electrical Engineering and Computer Science",
+  "pdf": "https://ijeecs.iaescore.com/index.php/IJEECS/article/download/38166/18960",
+  "biblio": {
+   "volume": "37",
+   "issue": "2",
+   "first_page": "1209",
+   "last_page": "1209"
+  },
+  "authors": [
+   "Unyime Ufok Ibekwe",
+   "Uche Magnus Mbanaso",
+   "Nwojo Agwu Nnanna",
+   "Umar Adam Ibrahim"
+  ]
+ },
+ {
+  "doi": "10.62527/joiv.8.4.3665",
+  "title": "A Systematic Literature Review on Characteristics Influencing Software Reliability",
+  "year": 2024,
+  "src": "JOIV International Journal on Informatics Visualization",
+  "pdf": "https://joiv.org/index.php/joiv/article/download/3665/1164",
+  "biblio": {
+   "volume": "8",
+   "issue": "4",
+   "first_page": "2344",
+   "last_page": "2344"
+  },
+  "authors": [
+   "Lehka Subramanium",
+   "Sa’adah Hassan",
+   "Mohd Hafeez Osman",
+   "Hazura Binti Zulzalil"
+  ]
+ },
+ {
+  "doi": "10.14419/dkd88024",
+  "title": "Patient-Centered Care in The Digital Era: A Systematic Review of Patient Satisfaction Measures in Virtual Healthcare",
+  "year": 2025,
+  "src": "International Journal of Basic and Applied Sciences",
+  "pdf": "https://www.sciencepubco.com/index.php/IJBAS/article/download/36671/19528",
+  "biblio": {
+   "volume": "14",
+   "issue": "7",
+   "first_page": "316",
+   "last_page": "325"
+  },
+  "authors": [
+   "Eng. Samar Magdy Abdelsalam",
+   "Asad Ur Rehman"
+  ]
+ },
+ {
+  "doi": "10.15575/join.v10i1.1545",
+  "title": "Reviewing the Blockchain’s Framework and its Role in Sustainable Industries",
+  "year": 2025,
+  "src": "Jurnal Online Informatika",
+  "pdf": "https://join.if.uinsgd.ac.id/index.php/join/article/download/1545/353",
+  "biblio": {
+   "volume": "10",
+   "issue": "1",
+   "first_page": "177",
+   "last_page": "195"
+  },
+  "authors": [
+   "N. Nasurudeen Ahamed",
+   "Tanweer Alam",
+   "Mohamed Benaida"
+  ]
+ },
+ {
+  "doi": "10.34151/jarkom.v13i02.5379",
+  "title": "PEMINDAI KERENTANAN SEDERHANA BERBASIS NMAP OTOMATIS",
+  "year": 2025,
+  "src": "Jurnal Jarkom",
+  "pdf": "https://doi.org/10.34151/jarkom.v13i02.5379",
+  "biblio": {
+   "volume": "13",
+   "issue": "02",
+   "first_page": "61",
+   "last_page": "68"
+  },
+  "authors": [
+   "Ganggang Canggi Arnanto"
+  ]
+ },
+ {
+  "doi": "10.30787/restia.v3i1.1886",
+  "title": "Analisis dan Pengujian Kerentanan Website Menggunakan OWASP ZAP",
+  "year": 2025,
+  "src": "Jurnal Riset Sistem dan Teknologi Informasi",
+  "pdf": "https://journal.aiska-university.ac.id/index.php/restia/article/download/1886/776",
+  "biblio": {
+   "volume": "3",
+   "issue": "1",
+   "first_page": "36",
+   "last_page": "50"
+  },
+  "authors": [
+   "Galih Pramuja Inngam Fanani",
+   "Muhammad Amirul Mu’min",
+   "Novi Tristanti"
+  ]
+ },
+ {
+  "doi": "10.31004/riggs.v4i4.3686",
+  "title": "Pengujian Kerentanan dan Mitigasi Website SIAKAD Fakultas Kedokteran UNESA dengan OWASP ZAP",
+  "year": 2025,
+  "src": "RIGGS Journal of Artificial Intelligence and Digital Business",
+  "pdf": "https://journal.ilmudata.co.id/index.php/RIGGS/article/download/3686/2726",
+  "biblio": {
+   "volume": "4",
+   "issue": "4",
+   "first_page": "2671",
+   "last_page": "2679"
+  },
+  "authors": [
+   "Fauzan Ainur Rofiq",
+   "Mahbubi Mahbubi",
+   "Dewangga Alun Kalokajaya",
+   "Andika Faliyastats Yunus",
+   "Riski Surya Permana",
+   "Ahmad Marwan Taufiq",
+   "I Gusti Lanang Putra Eka Prismana",
+   "Mohammad Wildan Habibi"
+  ]
+ },
+ {
+  "doi": "10.69916/comtechno.v3i1.333",
+  "title": "ANALISIS KERENTANAN WEBSITE PRODI TEKNOLOGI INFORMASI UBB MENGGUNAKAN METODE APPLICATION SCANNING",
+  "year": 2025,
+  "src": "Journal Computer and Technology",
+  "pdf": "https://ojs.ninetyjournal.com/index.php/COMTECHNO/article/download/333/118",
+  "biblio": {
+   "volume": "3",
+   "issue": "1",
+   "first_page": "26",
+   "last_page": "38"
+  },
+  "authors": [
+   "Femiliana Septarita",
+   "Wenny Anggraini"
+  ]
+ },
+ {
+  "doi": "10.33592/jutis.v13i1.5679",
+  "title": "Automated Blind SQL injection Dengan Script Pyton Menggunakan Metode PTES untuk Eksploitasi Keamanan Database E-goverment",
+  "year": 2025,
+  "src": "JURNAL TEKNIK INFORMATIKA UNIS",
+  "pdf": "https://ejournal.unis.ac.id/index.php/jutis/article/download/5679/2767",
+  "biblio": {
+   "volume": "13",
+   "issue": "1",
+   "first_page": "42",
+   "last_page": "58"
+  },
+  "authors": [
+   "Rizkie Irfan Awaludin",
+   "Alam Rahmatulloh"
+  ]
+ },
+ {
+  "doi": "10.30656/prosisko.v12i1.10128",
+  "title": "PENGEMBANGAN APLIKASI ANDROID UNTUK VULNERABILITY ASSESMENT MENGGUNAKAN API OWASP ZAP",
+  "year": 2025,
+  "src": "PROSISKO Jurnal Pengembangan Riset dan Observasi Sistem Komputer",
+  "pdf": "https://e-jurnal.lppmunsera.org/index.php/PROSISKO/article/download/10128/3439",
+  "biblio": {
+   "volume": "12",
+   "issue": "1",
+   "first_page": null,
+   "last_page": null
+  },
+  "authors": [
+   "Aulia Putri",
+   "Sigit Auliana",
+   "Gelard Untirtha Pratama"
+  ]
+ },
+ {
+  "doi": "10.36040/jati.v9i4.13969",
+  "title": "PENGUJIAN PERANGKAT LUNAK PADA WEBSITE KA’CAKE: IMPLEMENTASI UNIT TESTING, INTEGRATION TESTING, SYSTEM TESTING, DAN VALIDATION TESTING UNTUK MENJAMIN KUALITAS DAN KEANDALAN SISTEM",
+  "year": 2025,
+  "src": "JATI (Jurnal Mahasiswa Teknik Informatika)",
+  "pdf": "https://ejournal.itn.ac.id/jati/article/download/13969/7930",
+  "biblio": {
+   "volume": "9",
+   "issue": "4",
+   "first_page": "6805",
+   "last_page": "6811"
+  },
+  "authors": [
+   "Muhammad Amin Rahim Hidayat",
+   "Nadia Nura Izzati",
+   "Andika Rizky Putra Prirhatama",
+   "Yudhistira Patria",
+   "Susanti Kurmilasari"
+  ]
+ },
+ {
+  "doi": "10.26618/j-linears.v8i1.17373",
+  "title": "Analisis Kawasan Negative List Sebagai Arahan Penentuan Lahan Aman Bagi Pengembangan Perumahan dan Permukiman",
+  "year": 2025,
+  "src": "Jurnal Linears",
+  "pdf": "https://journal.unismuh.ac.id/index.php/linears/article/download/17373/pdf",
+  "biblio": {
+   "volume": "8",
+   "issue": "1",
+   "first_page": null,
+   "last_page": null
+  },
+  "authors": [
+   "Hasniar Baharuddin",
+   "Izharul Haq",
+   "Andi Annisa Amalia"
+  ]
+ },
+ {
+  "doi": "10.59562/intec.v2i3.437",
+  "title": "Pengembangan Sistem Informasi Kelurahan Bulu Tempe Kabupaten Bone Berbasis Android",
+  "year": 2023,
+  "src": "Information Technology Education Journal",
+  "pdf": "https://journal.unm.ac.id/index.php/INTEC/article/download/437/371",
+  "biblio": {
+   "volume": "2",
+   "issue": "3",
+   "first_page": "41",
+   "last_page": "46"
+  },
+  "authors": [
+   "Andi Qodrat Munandar",
+   "Zulhajji Zulhajji",
+   "Satria Gunawan Zain"
+  ]
+ },
+ {
+  "doi": "10.52005/restikom.v3i3.87",
+  "title": "PENGUJIAN KERENTANAN WEBSITE WORDPRESS DENGAN MENGGUNAKAN PENETRATION TESTING UNTUK MENGHASILKAN WEBSITE YANG AMAN",
+  "year": 2022,
+  "src": "Jurnal RESTIKOM Riset Teknik Informatika dan Komputer",
+  "pdf": "https://restikom.nusaputra.ac.id/article/download/87/57",
+  "biblio": {
+   "volume": "3",
+   "issue": "3",
+   "first_page": "93",
+   "last_page": "105"
+  },
+  "authors": [
+   "Rifqi Azis",
+   "Setiadi Yazid"
+  ]
+ },
+ {
+  "doi": "10.31539/intecoms.v7i6.12758",
+  "title": "Inovasi Dalam Pengembangan Aplikasi Mobile Untuk Monitoring Pembayaran Wifi",
+  "year": 2024,
+  "src": "INTECOMS Journal of Information Technology and Computer Science",
+  "pdf": "https://journal.ipm2kpe.or.id/index.php/INTECOM/article/download/12758/8289",
+  "biblio": {
+   "volume": "7",
+   "issue": "6",
+   "first_page": "1902",
+   "last_page": "1912"
+  },
+  "authors": [
+   "Muhammad Tegar Prayogo",
+   "Anita Fira Waluyo"
+  ]
+ },
+ {
+  "doi": "10.26740/jinacs.v5n03.p389-394",
+  "title": "Transformasi Penggunaan Laboratorium: Pengembangan UI/UX untuk Aplikasi Manajemen Laboratorium Menggunakan Metode Design Thinking",
+  "year": 2024,
+  "src": "Journal of Informatics and Computer Science (JINACS)",
+  "pdf": "https://ejournal.unesa.ac.id/index.php/jinacs/article/download/57595/45239",
+  "biblio": {
+   "volume": "5",
+   "issue": "03",
+   "first_page": "389",
+   "last_page": "394"
+  },
+  "authors": [
+   "Dyan Dananjaya Tejo Pamungkas",
+   "Yunus Dhanzky Handitra",
+   "Ahmd Mufahras Li Alfazh Assardew",
+   "I Made Suartana"
+  ]
+ },
+ {
+  "doi": "10.36040/jati.v9i2.12910",
+  "title": "PENGUJIAN BLACK BOX MENGGUNAKAN METODE SCRUM SOFTWARE DEVELOPMENT PADA PENGEMBANGAN SISTEM INFORMASI AKADEMIK (SIAKAD) DI POLITEKNIK ANGKATAN DARAT",
+  "year": 2025,
+  "src": "JATI (Jurnal Mahasiswa Teknik Informatika)",
+  "pdf": "https://ejournal.itn.ac.id/index.php/jati/article/download/12910/7276",
+  "biblio": {
+   "volume": "9",
+   "issue": "2",
+   "first_page": "2376",
+   "last_page": "2383"
+  },
+  "authors": [
+   "Asep Suryanta",
+   "Linda Wahyu Widianti",
+   "Mirsya Ashari"
+  ]
+ },
+ {
+  "doi": "10.33197/justinfo.vol1.iss1.2023.1228",
+  "title": "Optimasi Keamanan dalam Pengembangan Aplikasi Menggunakan Metode Agile Scrum dan JSON Web Token",
+  "year": 2023,
+  "src": "Jurnal Sistem Informasi dan Teknologi Informasi.",
+  "pdf": "https://journal.widyatama.ac.id/index.php/JUSTINFO/article/download/1228/934",
+  "biblio": {
+   "volume": "1",
+   "issue": "1",
+   "first_page": "34",
+   "last_page": "41"
+  },
+  "authors": [
+   "Huda Prasetyo",
+   "Ucu Nugraha"
+  ]
+ },
+ {
+  "doi": "10.37012/jtik.v10i2.3581",
+  "title": "Pengembangan Aplikasi Manajemen Inventaris Berbasis Android Guna Digitalisasi UMKM di Wilayah Jakarta",
+  "year": 2024,
+  "src": "Jurnal Teknologi Informatika dan Komputer",
+  "pdf": "https://journal.thamrin.ac.id/index.php/jtik/article/download/3581/2955",
+  "biblio": {
+   "volume": "10",
+   "issue": "2",
+   "first_page": "790",
+   "last_page": "801"
+  },
+  "authors": [
+   "Abu Sopian",
+   "Yohanes Bowo Widodo",
+   "Mohammad Ikhsan Saputro",
+   "Sondang Sibuea",
+   "Muhammad Ridwan Effendi"
+  ]
+ },
+ {
+  "doi": "10.57176/jn.v5i1.183",
+  "title": "Peran Program Kebijakan Sekolah tentang Penyalahgunaan Zat dan Perasaan Aman dalam Meningkatkan Literasi Siswa",
+  "year": 2025,
+  "src": "Journal of Nusantara Education",
+  "pdf": "https://journal.unu-jogja.ac.id/fip/index.php/JONED/article/download/183/75",
+  "biblio": {
+   "volume": "5",
+   "issue": "1",
+   "first_page": "74",
+   "last_page": "86"
+  },
+  "authors": [
+   "Tina Deviana",
+   "Valendra Granitha Shandika Puri",
+   "Kuni Saffana"
+  ]
+ }
+]

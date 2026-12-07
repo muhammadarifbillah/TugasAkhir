@@ -152,10 +152,10 @@ export function SecurityScanPanel({
   const shown = filtered.slice(0, limit);
 
   const selectClass =
-    "h-7 min-w-0 flex-1 rounded-md border border-input bg-background px-1.5 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+    "h-7 min-w-0 flex-1 rounded-md border border-input/55 bg-background/85 px-1.5 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35";
 
   return (
-    <div className="rounded-lg border p-4">
+    <div className="rounded-xl border border-border/25 bg-card p-4">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs font-medium">
           <ShieldAlert className="size-3.5 text-primary" />
@@ -260,7 +260,7 @@ export function SecurityScanPanel({
             {shown.map((f) => {
               const location = f.filePath ? `${f.filePath}${f.line != null ? `:${f.line}` : ""}` : null;
               return (
-                <li key={f.id} className="rounded-md border p-2">
+                <li key={f.id} className="rounded-lg border border-border/25 bg-muted/20 p-2.5">
                   <div className="mb-1 flex items-center gap-1.5">
                     <Badge variant={severityVariant(f.severity)}>{labels.severityLabel(f.severity)}</Badge>
                     <Badge variant="muted">{f.tool}</Badge>

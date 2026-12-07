@@ -54,32 +54,43 @@ export function DatabaseList({ rows, labels }: DatabaseListProps) {
           {error}
         </p>
       )}
-      {items.map((row) => (
-        <div
-          key={row.projectId}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <Badge variant="secondary">{row.service}</Badge>
-            <span className="truncate font-medium">{row.projectName}</span>
-            <span className="font-mono text-xs text-muted-foreground">:{row.hostPort}</span>
-            <Badge variant="success">{row.status}</Badge>
-          </div>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => remove(row.projectId)}
-            disabled={busy === row.projectId}
+      {items.map((row) => {
+        const normalized = row.status.toLowerCase();
+        const badgeVariant =
+          normalized === "ready" || normalized === "running" || normalized === "active"
+            ? ("success" as const)
+            : normalized === "error" || normalized === "failed"
+              ? ("danger" as const)
+              : normalized === "starting" || normalized === "provisioning" || normalized === "stopped"
+                ? ("warning" as const)
+                : ("muted" as const);
+        return (
+          <div
+            key={row.projectId}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/25 bg-card/75 px-3.5 py-2.5 text-sm"
           >
-            {busy === row.projectId ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Trash2 className="size-3.5 text-destructive" />
-            )}
-            {labels.delete}
-          </Button>
-        </div>
-      ))}
+            <div className="flex min-w-0 items-center gap-2">
+              <Badge variant="secondary">{row.service}</Badge>
+              <span className="truncate font-medium">{row.projectName}</span>
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">:{row.hostPort}</span>
+              <Badge variant={badgeVariant}>{row.status}</Badge>
+            </div>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => remove(row.projectId)}
+              disabled={busy === row.projectId}
+            >
+              {busy === row.projectId ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="size-3.5 text-destructive" />
+              )}
+              {labels.delete}
+            </Button>
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -46,6 +46,7 @@ export interface StrukturState {
 
 const SLAB: Vec3 = [4.6, 0.18, 2.5];
 const CHIP: Vec3 = [1.45, 0.3, 0.85];
+const DB_CYL: Vec3 = [0.64, 0.34, 0.64];
 
 const TABLE: Omit<StrukturPart, "start">[] = [
   { id: "layer-0", shape: "box", size: SLAB, slot: [0, 1.55, 0], from: [0, 7.5, -4], spin: [0.55, -0.5, 0.35] },
@@ -55,8 +56,8 @@ const TABLE: Omit<StrukturPart, "start">[] = [
   { id: "chip-1-0", shape: "box", size: CHIP, slot: [-1.35, 0.24, 0.25], from: [-8, -1.4, -3], spin: [0.5, 0.8, 0.4], label: { layer: 1, index: 0 } },
   { id: "chip-1-1", shape: "box", size: CHIP, slot: [1.35, 0.24, 0.25], from: [8, -1.8, -3], spin: [-0.5, -0.8, -0.4], label: { layer: 1, index: 1 } },
   { id: "layer-2", shape: "box", size: SLAB, slot: [0, -1.55, 0], from: [0, -8.5, 3], spin: [0.5, -0.35, 0.25] },
-  { id: "chip-2-0", shape: "box", size: CHIP, slot: [-1.35, -1.31, 0.25], from: [-8, -5, 3], spin: [-0.45, 0.75, 0.5], label: { layer: 2, index: 0 } },
-  { id: "chip-2-1", shape: "box", size: CHIP, slot: [1.35, -1.31, 0.25], from: [8, -5.4, 3], spin: [0.45, -0.75, -0.5], label: { layer: 2, index: 1 } },
+  { id: "chip-2-0", shape: "cyl", size: DB_CYL, slot: [-1.35, -1.29, 0.25], from: [-8, -5, 3], spin: [-0.45, 0.75, 0.5], label: { layer: 2, index: 0 } },
+  { id: "chip-2-1", shape: "cyl", size: DB_CYL, slot: [1.35, -1.29, 0.25], from: [8, -5.4, 3], spin: [0.45, -0.75, -0.5], label: { layer: 2, index: 1 } },
 ];
 
 export const PARTS: readonly StrukturPart[] = TABLE.map((p, i) => ({ ...p, start: PART_START + i * PART_STEP }));

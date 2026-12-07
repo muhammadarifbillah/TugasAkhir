@@ -10,17 +10,28 @@ import { OfflineBanner } from "@/components/offline-banner";
 import { PwaRegister } from "@/components/pwa-register";
 import { ThemeProvider } from "@/components/theme-provider";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
+import { adminOnly } from "@/lib/admin";
 import "../globals.css";
 
-// Self-hosted Archivo (latin subset, weight 100-900 + width 62-125%) so the app
-// does not depend on Google Fonts at build/runtime and works fully offline.
-const archivoSans = localFont({
-  src: "../fonts/Archivo.woff2",
-  variable: "--font-archivo",
+// Self-hosted Inter (UI/body) + Vollkorn SC (editorial display) + GeistMono (code/telemetry)
+// so the app does not depend on Google Fonts at build/runtime and works fully offline.
+const interSans = localFont({
+  src: "../fonts/Inter.woff2",
+  variable: "--font-inter",
   weight: "100 900",
   display: "swap",
-  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
   fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
+});
+
+const vollkornSc = localFont({
+  src: [
+    { path: "../fonts/VollkornSC-Regular.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/VollkornSC-SemiBold.woff2", weight: "600", style: "normal" },
+    { path: "../fonts/VollkornSC-Bold.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-vollkorn-sc",
+  display: "swap",
+  fallback: ["Georgia", "serif"],
 });
 
 const geistMono = localFont({
@@ -89,7 +100,7 @@ export default async function RootLayout({ children, params }: LangLayoutProps) 
       lang={lang}
       dir="ltr"
       suppressHydrationWarning
-      className={`${archivoSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${interSans.variable} ${vollkornSc.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <a
@@ -102,20 +113,29 @@ export default async function RootLayout({ children, params }: LangLayoutProps) 
         <ThemeProvider nonce={nonce}>
           <MotionProvider>
             <SmoothScroll />
-            <div className="flex h-svh flex-col overflow-hidden">
-              <OfflineBanner label={dict.app.offline} />
-              <Header lang={lang} />
-              {/* relative keeps sr-only text from scrolling the window; #main is the page scroller. */}
-              <main id="main" className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
-                <div id="main-content" className="flex shrink-0 grow flex-col">
+            {adminOnly ? (
+              // The admin instance has no site chrome: the console owns the frame.
+              <div className="flex h-svh flex-col overflow-hidden">
+                <main id="main" className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
                   {children}
-                  <SiteFooter
-                    name={dict.app.name}
-                    label={`${dict.app.name} — ${dict.app.tagline} ${dict.app.frameworkNote}`}
-                  />
-                </div>
-              </main>
-            </div>
+                </main>
+              </div>
+            ) : (
+              <div className="flex h-svh flex-col overflow-hidden">
+                <OfflineBanner label={dict.app.offline} />
+                <Header lang={lang} />
+                {/* relative keeps sr-only text from scrolling the window; #main is the page scroller. */}
+                <main id="main" className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
+                  <div id="main-content" className="flex shrink-0 grow flex-col">
+                    {children}
+                    <SiteFooter
+                      name={dict.app.name}
+                      label={`${dict.app.name} — ${dict.app.tagline} ${dict.app.frameworkNote}`}
+                    />
+                  </div>
+                </main>
+              </div>
+            )}
           </MotionProvider>
         </ThemeProvider>
       </body>

@@ -5,7 +5,9 @@ import bcrypt from "bcryptjs";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 import { encryptSecret } from "@/lib/crypto";
-import { writeAudit } from "@/lib/audit";
+import { requestIp, writeAudit } from "@/lib/audit";
+import { rateLimitedAny } from "@/lib/rate-limit";
+import { isSessionVersionValid } from "@/lib/session-version";
 import type { NextAuthConfig } from "next-auth";
 
 // Legacy dev-account email: changing it orphans the existing dev user's projects.
@@ -93,22 +95,39 @@ export const authConfig = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         if (!credentials?.email || !credentials?.password) return null;
 
+        const email = credentials.email as string;
+        const ip = request ? requestIp(request) : null;
+        // Five tries per account and ten per address in five minutes. The buckets
+        // are in-memory, so a restart clears them and a second instance would not
+        // share them.
+        const limited = rateLimitedAny([
+          { key: `login:email:${email.toLowerCase()}`, limit: 5, windowMs: 5 * 60_000 },
+          { key: `login:ip:${ip ?? "unknown"}`, limit: 10, windowMs: 5 * 60_000 },
+        ]);
+        if (limited) return null;
+
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email as string },
+          where: { email },
         });
 
-        if (!user || !user.passwordHash) return null;
+        if (!user || !user.passwordHash) {
+          await writeAudit(null, "LOGIN_FAILED", { email }, ip);
+          return null;
+        }
 
         const valid = await bcrypt.compare(
           credentials.password as string,
           user.passwordHash,
         );
-        if (!valid) return null;
+        if (!valid) {
+          await writeAudit(null, "LOGIN_FAILED", { email }, ip);
+          return null;
+        }
 
-        await writeAudit(user.id, "LOGIN", { provider: "credentials" });
+        await writeAudit(user.id, "LOGIN", { provider: "credentials" }, ip);
         return {
           id: user.id,
           email: user.email ?? undefined,
@@ -119,18 +138,21 @@ export const authConfig = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user, account, profile, trigger }) {
+    async jwt({ token, user, account, profile }) {
       if (user?.id) token.sub = user.id;
-      if (trigger === "signIn" || !token.emailVerified) {
-        // Re-validate the user row so deleted accounts can't keep sessions.
-        if (token.sub) {
-          const dbUser = await prisma.user.findUnique({
-            where: { id: token.sub },
-            select: { id: true, githubUsername: true },
-          });
-          if (!dbUser) return null; // invalidate the session
-          token.githubUsername = dbUser.githubUsername;
-        }
+      if (token.sub) {
+        // Re-read the row on every call: a deleted account, a demoted admin or a
+        // bumped `sessionVersion` invalidates the session immediately instead of
+        // waiting out the 30-day JWT.
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.sub },
+          select: { id: true, githubUsername: true, sessionVersion: true },
+        });
+        if (!dbUser) return null; // invalidate the session
+        // Revoked by UPDATE users SET "sessionVersion" = "sessionVersion" + 1.
+        if (!isSessionVersionValid(token.sessionVersion, dbUser.sessionVersion)) return null;
+        token.sessionVersion = dbUser.sessionVersion;
+        token.githubUsername = dbUser.githubUsername;
       }
       if (account?.provider === "github" && account.access_token) {
         // Persist the GitHub token encrypted at rest (AES-256-GCM).

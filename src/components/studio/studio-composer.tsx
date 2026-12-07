@@ -38,12 +38,12 @@ export function StudioComposer({
     mode === "plan" ? dict.studio.chatPlaceholder : planActions !== null ? w.buildPlaceholder : w.buildNeedsPlan;
 
   return (
-    <div className="border-t px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <div className="border-t border-border/25 bg-card px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
       <div className="mb-1.5 flex items-center gap-2">
         <div
           role="radiogroup"
           aria-label={w.modeLabel}
-          className="flex rounded-lg border bg-muted p-0.5"
+          className="flex rounded-lg border border-border/25 bg-muted/75 p-0.5"
           onKeyDown={(e) => tabKeyNav(e, MODES, mode, onModeChange)}
         >
           {MODES.map((opt) => {
@@ -59,20 +59,13 @@ export function StudioComposer({
                 onClick={() => onModeChange(opt)}
                 className={cn(
                   "relative isolate flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                  checked
-                    ? mode === "plan"
-                      ? "text-primary-foreground"
-                      : "text-success-foreground"
-                    : "text-muted-foreground hover:text-foreground",
+                  checked ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {checked && (
                   <m.span
                     layoutId="composer-mode-indicator"
-                    className={cn(
-                      "absolute inset-0 -z-10 rounded-md shadow-sm transition-colors",
-                      mode === "plan" ? "bg-primary" : "bg-success",
-                    )}
+                    className="absolute inset-0 -z-10 rounded-md bg-primary shadow-[inset_0_1px_0_rgb(252_249_245/0.24)]"
                     transition={{ type: "spring", stiffness: 500, damping: 40 }}
                     aria-hidden="true"
                   />

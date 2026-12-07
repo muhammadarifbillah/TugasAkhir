@@ -168,7 +168,7 @@ export function CodeWorkspace({
   return (
     <div ref={rootRef} className="flex h-full min-h-0 flex-col bg-background">
       {/* Tab bar */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b px-2 py-1.5">
+      <div className="flex items-center gap-1 overflow-x-auto border-b bg-card/85 px-2 py-1.5">
         {hasPreview && (
           <button type="button" onClick={() => setView("preview")} className={tabClass(view === "preview")}>
             <Eye className="size-3.5" />
@@ -189,7 +189,7 @@ export function CodeWorkspace({
 
       <div className="flex min-h-0 flex-1">
         {variant === "popup" && (
-          <div className="flex w-10 shrink-0 flex-col items-center gap-1 border-r py-2">
+          <div className="flex w-10 shrink-0 flex-col items-center gap-1 border-r bg-muted/45 py-2 dark:bg-[#0A1533]">
             <button
               type="button"
               title={labels?.explorer ?? "Explorer"}
@@ -222,7 +222,7 @@ export function CodeWorkspace({
         )}
 
         {sidePanel === "explorer" && (
-          <div className="hidden w-56 shrink-0 overflow-y-auto border-r p-2 sm:block">
+          <div className="hidden w-56 shrink-0 overflow-y-auto border-r bg-muted/45 p-2 dark:bg-[#0A1533] sm:block">
             {sortedFiles.map((file) => (
               <button
                 key={file}
@@ -240,7 +240,7 @@ export function CodeWorkspace({
         )}
 
         {sidePanel === "demo" && demoPanel && (
-          <div className="w-56 shrink-0 overflow-y-auto border-r p-2">{demoPanel}</div>
+          <div className="w-56 shrink-0 overflow-y-auto border-r bg-muted/45 p-2 dark:bg-[#0A1533]">{demoPanel}</div>
         )}
 
         <div className="flex min-h-0 flex-1 flex-col">
@@ -252,7 +252,7 @@ export function CodeWorkspace({
                 onPointerDown={(e) => {
                   dragRef.current = { y: e.clientY, h: terminalHeight };
                 }}
-                className="h-1 shrink-0 cursor-row-resize bg-border/60 hover:bg-primary/50"
+                className="h-1 shrink-0 cursor-row-resize bg-border/35 transition-colors hover:bg-primary/60"
               />
               <div style={{ height: terminalHeight }} className="shrink-0 overflow-auto border-t bg-muted/30">
                 <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-background px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">

@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, KeyRound, Loader2, Plus, RefreshCw, Star, Trash2 } from "lucide-react";
+import { Check, Cpu, KeyRound, Loader2, Plus, RefreshCw, Star, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -339,11 +340,11 @@ export function ByokManager({
 
   return (
     <div className="flex flex-col gap-6">
-      <Card>
+      <Card className="card-elevated rounded-2xl border-border/25">
         <CardHeader>
-          <CardTitle className="flex items-center justify-between">
+          <CardTitle className="flex items-center justify-between text-base">
             <span className="flex items-center gap-2">
-              <KeyRound className="size-5 text-primary" />
+              <KeyRound className="size-4 text-primary" aria-hidden="true" />
               {dict.settings.aiModels}
             </span>
             <Button size="sm" variant="outline" onClick={() => setShowKeyForm((v) => !v)}>
@@ -353,7 +354,7 @@ export function ByokManager({
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {showKeyForm && (
-            <form onSubmit={addKey} className="flex flex-col gap-3 rounded-lg border p-4">
+            <form onSubmit={addKey} className="satin-plinth flex flex-col gap-3 rounded-xl border border-border/25 p-4">
               <div className="grid gap-2">
                 <Label htmlFor="keyProvider">{dict.settings.provider}</Label>
                 <Select name="keyProvider" value={keyProvider} onValueChange={changeKeyProvider}>
@@ -413,11 +414,16 @@ export function ByokManager({
           )}
 
           {keys.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{dict.settings.noApiKeys}</p>
+            <EmptyState icon={KeyRound} description={dict.settings.noApiKeys} className="border-0 py-6" />
           ) : (
             <div className="flex flex-col gap-2">
               {keys.map((k) => (
-                <div key={k.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+                <div
+                  key={k.id}
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/25 bg-card/75 px-3.5 py-2.5 text-sm transition-opacity ${
+                    !k.isActive ? "opacity-65" : ""
+                  }`}
+                >
                   <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <Badge variant="secondary">{k.providerCode}</Badge>
                     <code className="font-mono text-xs text-muted-foreground truncate">{k.keyMasked}</code>
@@ -445,10 +451,13 @@ export function ByokManager({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="card-elevated rounded-2xl border-border/25">
         <CardHeader>
-          <CardTitle className="flex items-center justify-between">
-            <span>{dict.settings.aiModelsCard}</span>
+          <CardTitle className="flex items-center justify-between text-base">
+            <span className="flex items-center gap-2">
+              <Cpu className="size-4 text-primary" aria-hidden="true" />
+              {dict.settings.aiModelsCard}
+            </span>
             <Button size="sm" variant="outline" onClick={() => setShowModelForm((v) => !v)}>
               <Plus /> {dict.settings.addModel}
             </Button>
@@ -456,7 +465,7 @@ export function ByokManager({
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {showModelForm && (
-            <form onSubmit={addModel} className="flex flex-col gap-3 rounded-lg border p-4">
+            <form onSubmit={addModel} className="satin-plinth flex flex-col gap-3 rounded-xl border border-border/25 p-4">
               <div className="grid gap-2">
                 <Label htmlFor="modelProvider">{dict.settings.provider}</Label>
                 <Select
@@ -614,16 +623,23 @@ export function ByokManager({
           )}
 
           {modelRows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{dict.settings.noModels}</p>
+            <EmptyState icon={Cpu} description={dict.settings.noModels} className="border-0 py-6" />
           ) : (
             <div className="flex flex-col gap-2">
               {modelRows.map((m) => (
-                <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
-                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <div
+                  key={m.id}
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-sm ${
+                    m.isDefault
+                      ? "border-primary/40 bg-primary/5"
+                      : "border-border/25 bg-card/75"
+                  }`}
+                >
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <Badge variant="secondary">{m.providerCode}</Badge>
-                    <span className="font-mono truncate">{m.modelName}</span>
+                    <span className="truncate font-mono">{m.modelName}</span>
                     {m.isDefault && (
-                      <Badge variant="success"><Star className="size-3" /> {dict.settings.defaultModel}</Badge>
+                      <Badge variant="default"><Star className="size-3" /> {dict.settings.defaultModel}</Badge>
                     )}
                     <span className="text-xs text-muted-foreground">
                       {dict.settings.temperatureTokens.replace("{temperature}", String(m.temperature)).replace("{tokens}", String(m.maxTokens))}

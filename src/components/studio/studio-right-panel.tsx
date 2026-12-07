@@ -11,18 +11,22 @@ import { SecurityScanPanel, type ScanFinding } from "@/components/studio/securit
 import { TraceabilityPanel } from "@/components/studio/traceability-panel";
 import { RecommendationList, levelLabel, type RecommendationRow } from "@/components/studio/studio-views";
 import { tabKeyNav } from "@/components/studio/tab-key-nav";
+import { panelTabsFor, type PanelTab } from "@/lib/panel-tabs";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
 import { scoreBadgeVariant, scoreBgClass, type ScoreInfo } from "@/lib/project-stats";
 import { cn } from "@/lib/utils";
 
-export type PanelTab = "score" | "findings" | "compliance" | "traceability";
-
-export const PANEL_TABS: PanelTab[] = ["score", "findings", "compliance", "traceability"];
-
+export type { PanelTab };
 export function panelTabLabel(tab: PanelTab, dict: Dictionary): string {
   const w = dict.workspace;
-  return { score: w.tabScore, findings: w.tabFindings, compliance: w.tabCompliance, traceability: w.tabTraceability }[tab];
+  return {
+    score: w.tabScore,
+    findings: w.tabFindings,
+    recommendations: dict.studio.recommendations,
+    compliance: w.tabCompliance,
+    traceability: w.tabTraceability,
+  }[tab];
 }
 
 export interface StudioRightPanelProps {
@@ -53,7 +57,7 @@ export interface StudioRightPanelProps {
 export function StudioRightPanel(props: StudioRightPanelProps) {
   const { dict, tab, onTabChange } = props;
   const w = dict.workspace;
-  const tabs = PANEL_TABS;
+  const tabs = panelTabsFor(props.stage.code);
 
   return (
     <>
@@ -113,6 +117,7 @@ export function StudioRightPanel(props: StudioRightPanelProps) {
       >
         {tab === "score" && <ScoreSection {...props} />}
         {tab === "findings" && <FindingsSection {...props} />}
+        {tab === "recommendations" && <RecommendationsSection {...props} />}
         {tab === "compliance" && <ComplianceSection {...props} />}
         {tab === "traceability" && (
           <TraceabilityPanel
@@ -148,7 +153,7 @@ function ScoreSection({ dict, lang, scoreInfo }: StudioRightPanelProps) {
           : { variant: "info" as const, icon: ShieldQuestion, label: w.trustAi, hint: w.trustAiHint };
 
   return (
-    <div className="rounded-lg border p-4">
+    <div className="fuse-instrument card-elevated rounded-xl border border-border/25 bg-card p-4">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-xs font-medium">{dict.studio.score}</span>
         {score == null ? (
@@ -178,45 +183,50 @@ function ScoreSection({ dict, lang, scoreInfo }: StudioRightPanelProps) {
 }
 
 function FindingsSection(props: StudioRightPanelProps) {
-  const { dict, stage, recommendations, isCodeStage } = props;
+  const { dict } = props;
+  const w = dict.workspace;
+  return (
+    <SecurityScanPanel
+      projectId={props.projectId}
+      hasCode={props.hasCode}
+      onOpenFile={(f, line) => props.onOpenFile(f, line)}
+      onFixWithAi={props.onFixWithAi}
+      onFixAllWithAi={props.onFixAllWithAi}
+      onScanComplete={props.onScanComplete}
+      labels={{
+        title: dict.studio.scanTitle,
+        run: dict.studio.scanRun,
+        running: dict.studio.scanRunning,
+        empty: dict.studio.scanEmpty,
+        failed: dict.studio.scanFailed,
+        needCode: dict.studio.scanNeedCode,
+        skipped: dict.studio.scanSkipped,
+        filterSeverity: w.filterSeverity,
+        filterTool: w.filterTool,
+        filterAll: w.filterAll,
+        showingOf: w.showingOf,
+        showMore: w.showMore,
+        fixWithAi: w.fixWithAi,
+        fixAllWithAi: w.fixAllWithAi,
+        help: dict.studio.scanHelp,
+        helpLabel: dict.a11y.help,
+        scanDone: dict.studio.scanDone,
+        openLocation: w.openLocation,
+        dismiss: w.dismiss,
+        severityLabel: (s) => levelLabel(s, dict),
+      }}
+    />
+  );
+}
+
+function RecommendationsSection(props: StudioRightPanelProps) {
+  const { dict, recommendations, isCodeStage } = props;
   const w = dict.workspace;
   const fixable = recommendations.filter(
     (r) => r.suggestedCode && r.filePath && !r.isApplied,
   ).length;
   return (
-    <>
-      {stage.code === "testing" && (
-        <SecurityScanPanel
-          projectId={props.projectId}
-          hasCode={props.hasCode}
-          onOpenFile={(f, line) => props.onOpenFile(f, line)}
-          onFixWithAi={props.onFixWithAi}
-          onFixAllWithAi={props.onFixAllWithAi}
-          onScanComplete={props.onScanComplete}
-          labels={{
-            title: dict.studio.scanTitle,
-            run: dict.studio.scanRun,
-            running: dict.studio.scanRunning,
-            empty: dict.studio.scanEmpty,
-            failed: dict.studio.scanFailed,
-            needCode: dict.studio.scanNeedCode,
-            skipped: dict.studio.scanSkipped,
-            filterSeverity: w.filterSeverity,
-            filterTool: w.filterTool,
-            filterAll: w.filterAll,
-            showingOf: w.showingOf,
-            showMore: w.showMore,
-            fixWithAi: w.fixWithAi,
-            fixAllWithAi: w.fixAllWithAi,
-            help: dict.studio.scanHelp,
-            helpLabel: dict.a11y.help,
-            scanDone: dict.studio.scanDone,
-            openLocation: w.openLocation,
-            dismiss: w.dismiss,
-            severityLabel: (s) => levelLabel(s, dict),
-          }}
-        />
-      )}
+    <div className="flex flex-col gap-2">
       {props.error && (
         <InlineAlert message={props.error} onDismiss={props.onDismissError} dismissLabel={w.dismiss} />
       )}
@@ -225,7 +235,7 @@ function FindingsSection(props: StudioRightPanelProps) {
           {dict.studio.noRecommendations}
         </p>
       ) : (
-        <div className="flex flex-col gap-2">
+        <>
           <div className="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground">
             <span>{dict.studio.recommendations}</span>
             <div className="flex items-center gap-2">
@@ -252,9 +262,9 @@ function FindingsSection(props: StudioRightPanelProps) {
             onToggleApplied={props.onToggleApplied}
             onAutoFix={isCodeStage ? props.onAutoFix : undefined}
           />
-        </div>
+        </>
       )}
-    </>
+    </div>
   );
 }
 
@@ -278,7 +288,7 @@ function ComplianceSection({ dict, stage, secureParams, recommendations }: Studi
 
   return (
     <>
-      <div className="rounded-lg border p-4">
+      <div className="rounded-xl border border-border/25 bg-card p-4">
         <div className="mb-2 flex items-center justify-between">
           <span className="text-xs font-medium">{dict.studio.stageSecurityParams}</span>
           <div className="flex gap-1">
@@ -329,7 +339,7 @@ function ComplianceSection({ dict, stage, secureParams, recommendations }: Studi
                 .filter((task) => recommendations.some((r) => r.nistControl?.taskCode === task));
               if (groupTasks.length === 0) return null;
               return (
-                <div key={group} className="min-w-0 rounded-md border border-dashed p-2">
+                <div key={group} className="min-w-0 rounded-lg border border-border/25 bg-card/80 p-2.5">
                   <div className="mb-1 flex items-center justify-between">
                     <span className="text-[11px] font-bold">{group}</span>
                     <AppliedMark applied={groupTasks.every(taskApplied)} dict={dict} />

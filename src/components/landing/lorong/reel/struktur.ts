@@ -62,9 +62,23 @@ export function createStruktur(width: number, height: number, lang: Lang): Struk
         : new THREE.BoxGeometry(p.size[0], p.size[1], p.size[2]);
     const mesh = new THREE.Mesh(
       geometry,
-      new THREE.MeshStandardMaterial({ color: slab ? C.surface : 0x24384f, roughness: 0.62, metalness: 0.12, toneMapped: true }),
+      new THREE.MeshStandardMaterial({
+        color: slab ? C.surface : p.shape === "cyl" ? 0x1e3348 : 0x24384f,
+        roughness: 0.58,
+        metalness: p.shape === "cyl" ? 0.28 : 0.12,
+        toneMapped: true,
+      }),
     );
-    mesh.add(edges(geometry, new THREE.LineBasicMaterial({ color: C.slate, transparent: true, opacity: slab ? 0.55 : 0.5 })));
+    mesh.add(edges(geometry, new THREE.LineBasicMaterial({ color: p.shape === "cyl" ? 0xd08a4e : C.slate, transparent: true, opacity: slab ? 0.55 : 0.55 })));
+    if (p.shape === "cyl") {
+      const band = new THREE.Mesh(
+        new THREE.TorusGeometry(p.size[0], 0.014, 6, 32),
+        new THREE.MeshBasicMaterial({ color: 0xd08a4e, transparent: true, opacity: 0.75, toneMapped: false }),
+      );
+      band.rotation.x = Math.PI / 2;
+      band.position.y = p.size[1] / 2;
+      mesh.add(band);
+    }
     if (p.label) {
       const word = text.structure.parts[p.label.layer][p.label.index];
       const plate = textPlate(1.38, 0.26, 512, 96, (ctx) => {
@@ -74,7 +88,7 @@ export function createStruktur(width: number, height: number, lang: Lang): Struk
         ctx.textBaseline = "middle";
         ctx.fillText(word, 256, 48);
       });
-      plate.position.z = 0.43;
+      plate.position.z = p.shape === "cyl" ? p.size[0] + 0.04 : p.size[2] / 2 + 0.01;
       mesh.add(plate);
     }
     scene.add(mesh);

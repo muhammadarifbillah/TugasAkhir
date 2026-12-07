@@ -10,6 +10,7 @@ import {
   Bot,
   CheckCheck,
   CheckCircle2,
+  CircleDot,
   Command,
   Database,
   Download,
@@ -63,9 +64,9 @@ import { StudioComposer } from "@/components/studio/studio-composer";
 import {
   StudioRightPanel,
   panelTabLabel,
-  PANEL_TABS,
   type PanelTab,
 } from "@/components/studio/studio-right-panel";
+import { panelTabsFor } from "@/lib/panel-tabs";
 import {
   DataClassificationTable,
   NumberedList,
@@ -409,6 +410,12 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [activeStepResult, setActiveStepResult] = useState<string | null>(null);
+
+  // A tab that no longer exists for this stage (e.g. traceability in handover)
+  // must not leave the panel blank; fall back without a setState effect.
+  const activePanelTab: PanelTab = panelTabsFor(props.stage.code).includes(panelTab)
+    ? panelTab
+    : "score";
 
   // Sub-steps with unseen changes (dot on the eye icon). Persisted per project+stage.
   const changesKey = `sf.stepChanges.${props.project.id}.${props.stage.code}`;
@@ -1136,7 +1143,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const panelTabs = PANEL_TABS;
+  const panelTabs = panelTabsFor(stage.code);
   const canComplete = completionGaps.length === 0 && !stageAlreadyCompleted;
   const completeLabel = isHandover ? dict.studio.finishProject : dict.studio.completeStage;
   const commands: PaletteCommand[] = [
@@ -1245,7 +1252,14 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   return (
     <div className="flex h-auto min-h-0 flex-col md:h-[calc(100dvh-3.5rem)]">
       {/* Top bar + stepper + next action */}
-      <div className="sticky top-0 z-30 border-b bg-background" style={{ viewTransitionName: "studio-topbar" }}>
+      <div
+        className="sticky top-0 z-30 border-b border-[#3B507D]/24 bg-[#FCF9F5]/95 shadow-[0_6px_18px_-14px_rgb(17_34_80/0.2)] backdrop-blur-md dark:border-[#E0C58E]/20 dark:bg-[#0A1533]/92"
+        style={{ viewTransitionName: "studio-topbar" }}
+      >
+        <div
+          className="h-[2px] w-full bg-[linear-gradient(90deg,#112250_0%,#E0C58E_50%,#3B507D_100%)]"
+          aria-hidden="true"
+        />
         <div className="flex flex-col gap-2 px-4 py-2 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
           <div className="flex min-w-0 items-center gap-2 text-sm">
             <Link href={`/${lang}/dashboard`} transitionTypes={["nav-back"]} className="shrink-0 text-muted-foreground hover:text-foreground">
@@ -1265,12 +1279,12 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
           <div className="flex min-w-0 items-center gap-2">
             <nav aria-label={w.stepperLabel} className="min-w-0 overflow-x-auto scrollbar-none">
-              <ol className="flex items-center gap-1">
+              <ol className="flex items-center gap-1 rounded-lg border border-border/20 bg-muted/60 p-0.5">
                 {stageLinks.map((s) => {
                   const linkClass = cn(
                     "flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
                     s.active
-                      ? "bg-primary text-primary-foreground"
+                      ? "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(252_249_245/0.28)]"
                       : s.completed
                         ? "text-success hover:bg-accent"
                         : s.locked
@@ -1398,7 +1412,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         <aside
           id="studio-steps"
           className={cn(
-            "flex min-h-0 min-w-0 flex-col border-b md:overflow-hidden md:border-b-0 md:border-e",
+            "flex min-h-0 min-w-0 flex-col border-b border-[#3B507D]/20 bg-[#F5F0EA] dark:border-border/25 dark:bg-[#0A1533] md:overflow-hidden md:border-b-0 md:border-e",
             mobileTab !== "navigate" && "max-md:hidden",
           )}
         >
@@ -1419,7 +1433,10 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                 return (
                   <li
                     key={s.id}
-                    className={cn("flex items-start gap-2 rounded-md p-1", s.current && "bg-warning/5")}
+                    className={cn(
+                      "flex items-start gap-2 rounded-lg border border-transparent p-1.5 transition-colors",
+                      s.current && "border-[#E0C58E] bg-[#E0C58E]/22 dark:border-[#E0C58E]/45 dark:bg-[#1C3163]/80",
+                    )}
                     aria-current={s.current ? "step" : undefined}
                   >
                     {/* Pops only when the status changes; the loaded checklist stays still. */}
@@ -1434,9 +1451,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                         {s.met ? (
                           <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
                         ) : s.locked ? (
-                          <Lock className="size-4 text-muted-foreground/40" aria-hidden="true" />
+                          <Lock className="size-4 text-muted-foreground/45" aria-hidden="true" />
                         ) : (
-                          <X className="size-4 text-warning" aria-hidden="true" />
+                          <CircleDot className="size-4 text-primary" aria-hidden="true" />
                         )}
                       </m.span>
                     </AnimatePresence>
@@ -1449,7 +1466,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                       >
                         {meta.label}
                         {s.current && (
-                          <span className="ms-1 text-[11px] font-semibold text-warning">
+                          <span className="ms-1 text-[11px] font-semibold text-primary">
                             ({dict.studio.advanceCriteria})
                           </span>
                         )}
@@ -1520,15 +1537,15 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         <section
           id="studio-center"
           className={cn(
-            "relative flex min-h-0 min-w-0 flex-col",
+            "relative flex min-h-0 min-w-0 flex-col bg-[#FCF9F5] dark:bg-[#112250]",
             mobileTab !== "chat" && "max-md:hidden",
           )}
         >
-          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-1.5">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-card/85 px-3 py-1.5">
             <div
               role="tablist"
               aria-label={w.centerTabs}
-              className="flex rounded-lg border bg-muted p-0.5"
+              className="flex rounded-lg border border-border/25 bg-muted/75 p-0.5"
               onKeyDown={(e) => tabKeyNav(e, CENTER_TABS, centerTab, setCenterTab)}
             >
               {CENTER_TABS.map((t) => {
@@ -1552,7 +1569,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     {selected && (
                       <m.span
                         layoutId="center-tab-indicator"
-                        className="absolute inset-0 -z-10 rounded-md bg-background shadow-sm"
+                        className="absolute inset-0 -z-10 rounded-md bg-card ring-1 ring-primary/30 shadow-[var(--fuse-shadow-soft)]"
                         transition={{ type: "spring", stiffness: 500, damping: 40 }}
                         aria-hidden="true"
                       />
@@ -1707,7 +1724,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           >
             {isAnalysis && (
               <div className="space-y-4 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
+                <div className="card-elevated flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/25 bg-card p-3.5">
                   <div className="flex items-center gap-2 text-xs font-semibold">
                     <Languages className="size-4 text-primary" aria-hidden="true" /> {dict.studio.outputLanguage}
                   </div>
@@ -1736,7 +1753,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     {savingLanguage && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
                   </div>
                 </div>
-                <div className="rounded-lg border p-4">
+                <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5">
                       <h3 className="text-sm font-semibold">{dict.studio.targetsTitle}</h3>
@@ -1777,7 +1794,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">{dict.studio.targetsHint}</p>
                 </div>
-                <div className="rounded-lg border p-4">
+                <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
                   <h3 className="mb-2 text-sm font-semibold">{dict.studio.stackTitle}</h3>
                   {analysisInfo?.recommendedStack ? (
                     <dl className="space-y-1 font-mono text-xs">
@@ -1808,13 +1825,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   )}
                 </div>
                 {analysisInfo?.securityRequirements && analysisInfo.securityRequirements.length > 0 && (
-                  <div className="rounded-lg border p-4">
+                  <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
                     <h3 className="mb-2 text-sm font-semibold">{dict.studio.securityRequirementsTitle}</h3>
                     <NumberedList items={analysisInfo.securityRequirements} tone="success" />
                   </div>
                 )}
                 {props.analysisDataClassification.length > 0 && (
-                  <div className="rounded-lg border p-4">
+                  <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
                     <h3 className="mb-2 text-sm font-semibold">{w.dataTitle}</h3>
                     <DataClassificationTable items={props.analysisDataClassification} dict={dict} />
                   </div>
@@ -1825,7 +1842,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             {isDesign && (
               <div className="space-y-4 p-4">
                 {designScreens.length > 0 && (
-                  <div className="rounded-lg border p-4">
+                  <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <h3 className="text-sm font-semibold">{dict.studio.designStudioTitle}</h3>
                       <Button size="sm" variant="outline" onClick={() => setShowDesignCanvas(true)}>
@@ -1857,7 +1874,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 )}
                 {uiDesign.length > 0 && (
-                  <div className="rounded-lg border p-4">
+                  <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
                     <h3 className="mb-2 text-sm font-semibold">{dict.studio.uiDesignTitle}</h3>
                     <ul className="list-inside list-disc space-y-1 text-xs text-muted-foreground">
                       {uiDesign.map((u, i) => (
@@ -1867,7 +1884,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 )}
                 {architecture.length > 0 && (
-                  <div className="rounded-lg border p-4">
+                  <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
                     <h3 className="mb-2 text-sm font-semibold">{dict.studio.architectureTitle}</h3>
                     <ul className="list-inside list-disc space-y-1 text-xs text-muted-foreground">
                       {architecture.map((a, i) => (
@@ -1877,13 +1894,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 )}
                 {threatModel.length > 0 && (
-                  <div className="rounded-lg border p-4">
+                  <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
                     <h3 className="mb-2 text-sm font-semibold">{dict.studio.threatModelTitle}</h3>
                     <ThreatModelView threats={threatModel} dict={dict} />
                   </div>
                 )}
                 {diagrams.map((d, i) => (
-                  <div key={i} className="rounded-lg border p-4">
+                  <div key={i} className="card-elevated rounded-xl border border-border/25 bg-card p-4">
                     <h3 className="mb-2 text-sm font-semibold">
                       {dict.studio.diagram} {i + 1}
                     </h3>
@@ -2195,7 +2212,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                           )}
                         </div>
                       ) : (
-                        <div className="min-w-0 whitespace-pre-wrap break-words rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground [overflow-wrap:anywhere]">
+                        <div className="min-w-0 whitespace-pre-wrap break-words rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-sm text-foreground [overflow-wrap:anywhere] dark:border-[#E0C58E]/35 dark:bg-[#1C3163] dark:text-[#F5F0EA]">
                           {msg.content}
                         </div>
                       )}
@@ -2297,7 +2314,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         {/* Right: security & compliance (column on lg, drawer on md, tab on mobile) */}
         {panelOpen && (
           <div
-            className="fixed inset-0 z-40 hidden bg-black/40 animate-in fade-in-0 md:block xl:hidden"
+            className="fixed inset-0 z-40 hidden bg-[#0A1533]/60 backdrop-blur-xs animate-in fade-in-0 md:block xl:hidden"
             onClick={() => setPanelOpen(false)}
             aria-hidden="true"
           />
@@ -2307,9 +2324,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           data-open={panelOpen}
           aria-label={dict.studio.securityPanel}
           className={cn(
-            "flex min-h-0 min-w-0 flex-col bg-background xl:border-s",
+            "flex min-h-0 min-w-0 flex-col border-[#3B507D]/20 bg-[#F5F0EA] dark:border-border/25 dark:bg-[#0A1533] xl:border-s",
             mobileTab !== "security" && "max-md:hidden",
-            "md:max-xl:fixed md:max-xl:inset-y-0 md:max-xl:end-0 md:max-xl:z-50 md:max-xl:w-[min(380px,90vw)] md:max-xl:border-s md:max-xl:shadow-xl md:max-xl:data-[open=true]:animate-in md:max-xl:data-[open=true]:slide-in-from-right md:max-xl:data-[open=true]:duration-200",
+            "md:max-xl:fixed md:max-xl:inset-y-0 md:max-xl:end-0 md:max-xl:z-50 md:max-xl:w-[min(380px,90vw)] md:max-xl:border-s md:max-xl:bg-card md:max-xl:shadow-[var(--fuse-shadow-soft)] md:max-xl:data-[open=true]:animate-in md:max-xl:data-[open=true]:slide-in-from-right md:max-xl:data-[open=true]:duration-200",
             !panelOpen && "md:max-xl:hidden",
           )}
         >
@@ -2323,7 +2340,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             recommendations={recommendations}
             hasCode={hasCode}
             isCodeStage={isCodeStage}
-            tab={panelTab}
+            tab={activePanelTab}
             onTabChange={setPanelTab}
             error={errors.findings ?? null}
             onDismissError={() => setAreaError("findings", null)}
