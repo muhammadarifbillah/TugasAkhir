@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, m } from "motion/react";
 import { LogOut, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AccessibilityToggle } from "@/components/accessibility-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,10 @@ interface MobileMenuProps {
     home: string;
     dashboard: string;
     settings: string;
+    profile: string;
+    anchorStages: string;
+    anchorResults: string;
+    anchorLimits: string;
     signOut: string;
     signIn: string;
     user: string;
@@ -24,6 +29,13 @@ interface MobileMenuProps {
     language: string;
     openMenu: string;
     closeMenu: string;
+  };
+  a11yLabels?: {
+    title: string;
+    fontSize: string;
+    contrast: string;
+    contrastHigh: string;
+    contrastNormal: string;
   };
   isLoggedIn: boolean;
   userName: string | null;
@@ -41,6 +53,7 @@ interface MobileMenuProps {
 export function MobileMenu({
   lang,
   labels,
+  a11yLabels,
   isLoggedIn,
   userName,
   userEmail,
@@ -52,7 +65,7 @@ export function MobileMenu({
   const panelRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const itemClass = (href: string) =>
-    cn("flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent", pathname === href && "bg-[#a50018] text-[#f3f5f8]");
+    cn("flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent", pathname === href && "bg-primary text-primary-foreground");
 
   // Close on Escape and lock background scroll while the panel is open.
   useEffect(() => {
@@ -95,7 +108,7 @@ export function MobileMenu({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-40 bg-black/50"
+            className="fixed inset-0 z-40 bg-[#0A1533]/65 backdrop-blur-xs"
             onClick={() => setOpen(false)}
             aria-hidden="true"
           />
@@ -114,7 +127,7 @@ export function MobileMenu({
             role="dialog"
             aria-modal="true"
             aria-label={labels.openMenu}
-            className="fixed end-0 top-14 z-50 w-64 border-b bg-background p-4 shadow-lg focus:outline-none"
+            className="card-elevated fixed end-0 top-14 z-50 w-72 rounded-bl-2xl border-b border-l border-border/25 bg-card p-4 focus:outline-none"
           >
             <nav className="flex flex-col gap-1">
               <Link
@@ -127,6 +140,14 @@ export function MobileMenu({
               </Link>
               {isLoggedIn && (
                 <>
+                  <Link
+                    href={`/${lang}/profile`}
+                    className={itemClass(`/${lang}/profile`)}
+                    aria-current={pathname === `/${lang}/profile` ? "page" : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    {labels.profile}
+                  </Link>
                   <Link
                     href={`/${lang}/dashboard`}
                     className={itemClass(`/${lang}/dashboard`)}
@@ -146,6 +167,32 @@ export function MobileMenu({
                 </>
               )}
 
+              {!isLoggedIn && (
+                <>
+                  <Link
+                    href={`/${lang}#tahap`}
+                    className={itemClass(`/${lang}#tahap`)}
+                    onClick={() => setOpen(false)}
+                  >
+                    {labels.anchorStages}
+                  </Link>
+                  <Link
+                    href={`/${lang}#hasil`}
+                    className={itemClass(`/${lang}#hasil`)}
+                    onClick={() => setOpen(false)}
+                  >
+                    {labels.anchorResults}
+                  </Link>
+                  <Link
+                    href={`/${lang}#faq`}
+                    className={itemClass(`/${lang}#faq`)}
+                    onClick={() => setOpen(false)}
+                  >
+                    {labels.anchorLimits}
+                  </Link>
+                </>
+              )}
+
               <div className="my-2 border-t" />
 
               <div className="flex items-center justify-between gap-2 px-3 py-1">
@@ -155,10 +202,13 @@ export function MobileMenu({
 
               <div className="flex items-center justify-between px-3 py-1">
                 <span className="text-xs text-muted-foreground">{labels.toggleTheme}</span>
-                <ThemeToggle label={labels.toggleTheme} />
+                <div className="flex items-center gap-1">
+                  {a11yLabels && <AccessibilityToggle labels={a11yLabels} />}
+                  <ThemeToggle label={labels.toggleTheme} />
+                </div>
               </div>
 
-              <div className="my-2 border-t" />
+              <div className="satin-foil-rule my-2 w-full" aria-hidden="true" />
 
               {isLoggedIn ? (
                 <>
@@ -186,7 +236,7 @@ export function MobileMenu({
                     <Button
                       type="submit"
                       variant="ghost"
-                      className="w-full justify-start gap-2 px-3 text-sm"
+                      className="w-full justify-start gap-2 px-3 text-sm text-destructive hover:bg-destructive/10 hover:text-destructive"
                       onClick={() => setOpen(false)}
                     >
                       <LogOut className="size-4" />

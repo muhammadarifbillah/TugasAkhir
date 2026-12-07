@@ -52,6 +52,11 @@ export interface SceneText {
   ready: string;
   locked: string;
   deliverables: string[];
+  structure: {
+    layers: [string, string, string];
+    parts: [string[], string[], string[]];
+    caption: string;
+  };
 }
 
 interface Copy {
@@ -110,15 +115,23 @@ interface Copy {
     entranceLabel: string;
     watch: string;
     backHint: string;
+    releaseExit: string;
+    releaseCta: string;
+    exitCorridor: string;
   };
   page: {
     problemKicker: string;
     problemTitle: string;
     problemStat: string;
     problemBody: string;
+    dioramaLabel: string;
+    dioramaHint: string;
+    studioLede: string;
     outputsKicker: string;
     outputsTitle: string;
     outputsBody: string;
+    vaultKicker: string;
+    vaultHint: string;
     limitsKicker: string;
     limitsTitle: string;
     ctaKicker: string;
@@ -142,8 +155,8 @@ const AT = [0.1, 0.3, 0.5, 0.7, 0.9];
 const ID: Copy = {
   hero: {
     kicker: "Studio website berbasis AI · Secure SDLC",
-    title: "Kode dari AI baru boleh tayang setelah lima tahap.",
-    body: "FUSE membangun website Anda dengan AI, lalu menahan rilis sampai setiap tahap punya bukti: aturan yang dipetakan, temuan yang ditutup, jejak yang bisa dibuka.",
+    title: "Kode AI dengan bukti di setiap tahap.",
+    body: "Setiap rilis melewati lima tahap Secure SDLC, dari kebutuhan sampai serah terima. Hasilnya artefak, temuan pemindai, dan pemetaan ke ISO/IEC 27001:2022 yang bisa Anda periksa sendiri.",
     primary: "Mulai proyek",
     secondary: "Masuk ke lorong",
     facts: [
@@ -215,8 +228,8 @@ const ID: Copy = {
     back: "Mundur",
     forward: "Maju",
     enterHint: "Gulir, klik, atau tekan ↓ untuk masuk",
-    roomHint: "Gulir atau tahan Maju untuk berjalan · seret = menoleh · klik pameran = lihat dekat",
-    holdHint: "Tahan Maju/Mundur atau ↑/↓ untuk berjalan",
+    roomHint: "WASD atau panah = jalan ke arah pandang · seret atau Q/E = menoleh · klik pameran = lihat dekat",
+    holdHint: "Tahan Maju/Mundur, WASD, atau panah untuk berjalan",
     nextStage: "Selanjutnya",
     bookHint: "Seret atau klik halaman · ← → balik · Esc kembali",
     openBook: "Buka buku",
@@ -247,15 +260,23 @@ const ID: Copy = {
     entranceLabel: "Pintu masuk",
     watch: "Putar video tahap ini",
     backHint: "Klik untuk kembali",
+    releaseExit: "RILIS →",
+    releaseCta: "Lihat 6 keluaran ↓",
+    exitCorridor: "Keluar lorong",
   },
   page: {
     problemKicker: "Masalah",
     problemTitle: "AI menulis cepat. Menguji bukan pekerjaannya.",
     problemStat: "kode yang dihasilkan AI mengandung kerentanan OWASP Top 10 pada pengujian Veracode. Yang gagal bukan penulisannya, tetapi tidak ada yang memeriksa sebelum tayang.",
     problemBody: "FUSE memindahkan pemeriksaan itu ke dalam alur: lima tahap berjalan di server, dan rilis berhenti bila salah satunya belum punya bukti.",
+    dioramaLabel: "Meja Putar Pameran 3D",
+    dioramaHint: "Seret kanvas untuk memutar 360° · pilih tahap di bawah",
+    studioLede: "Tiga panel nyata dari ruang kerja FUSE: percakapan terpandu per sub-langkah, status pemindaian keamanan, dan matriks kontrol ISO/IEC 27001:2022.",
     outputsKicker: "Hasil",
     outputsTitle: "Enam keluaran yang bisa Anda unduh.",
     outputsBody: "Setiap tahap menyimpan hasilnya di proyek. Setelah tahap kelima, dokumen dan kode terbuka untuk diunduh dan diserahkan ke klien atau auditor.",
+    vaultKicker: "Kubah Keluaran 3D",
+    vaultHint: "Seret untuk memutar podium 3D · klik berkas untuk menyorot jilidnya",
     limitsKicker: "Batasan",
     limitsTitle: "Yang tidak kami janjikan.",
     ctaKicker: "Mulai",
@@ -287,14 +308,19 @@ const ID: Copy = {
     ready: "✓ siap diunduh",
     locked: "terkunci",
     deliverables: ["Manual Book", "Laporan ISO 27001", "Matriks keterlacakan", "Kode sumber", "Repo GitHub", "Lencana publik"],
+    structure: {
+      layers: ["01 · PERAMBAN", "02 · SERVER", "03 · BASIS DATA"],
+      parts: [["sesi", "form"], ["halaman", "rute"], ["tabel", "indeks"]],
+      caption: "Komponen terpisah, dipasang jadi satu struktur.",
+    },
   },
 };
 
 const EN: Copy = {
   hero: {
     kicker: "AI website studio · Secure SDLC",
-    title: "AI-written code ships only after five stages.",
-    body: "FUSE builds your website with AI, then holds the release until every stage has evidence: mapped rules, closed findings, a trail you can open.",
+    title: "AI code with evidence at every stage.",
+    body: "Every release passes five secure SDLC stages, from requirements to handover. The result is artifacts, scanner findings, and a mapping to ISO/IEC 27001:2022 you can inspect yourself.",
     primary: "Start a project",
     secondary: "Enter the corridor",
     facts: [
@@ -366,8 +392,8 @@ const EN: Copy = {
     back: "Back",
     forward: "Forward",
     enterHint: "Scroll, click or press ↓ to enter",
-    roomHint: "Scroll or hold Forward to walk · drag = look around · click an exhibit = close-up",
-    holdHint: "Hold Forward/Back or ↑/↓ to walk",
+    roomHint: "WASD or arrows = walk where you look · drag or Q/E = turn · click an exhibit = close-up",
+    holdHint: "Hold Forward/Back, WASD or the arrows to walk",
     nextStage: "Next",
     bookHint: "Drag or click a page · ← → turn · Esc back",
     openBook: "Open book",
@@ -398,15 +424,23 @@ const EN: Copy = {
     entranceLabel: "Entrance",
     watch: "Play this stage's video",
     backHint: "Click to go back",
+    releaseExit: "RELEASE →",
+    releaseCta: "See all 6 outputs ↓",
+    exitCorridor: "Exit corridor",
   },
   page: {
     problemKicker: "Problem",
     problemTitle: "AI writes fast. Testing is not its job.",
     problemStat: "of AI-generated code contained OWASP Top 10 flaws in Veracode's testing. The writing did not fail; nobody checked before it shipped.",
     problemBody: "FUSE moves that check into the flow: five stages run on the server, and the release stops while any of them lacks evidence.",
+    dioramaLabel: "3D Exhibit Turntable",
+    dioramaHint: "Drag canvas to orbit 360° · switch stage below",
+    studioLede: "Three live panels from the FUSE workspace: guided sub-step chat, security scan status, and the ISO/IEC 27001:2022 control crosswalk.",
     outputsKicker: "Outputs",
     outputsTitle: "Six outputs you can download.",
     outputsBody: "Each stage stores its results in the project. After stage five, documents and code unlock for download and handover to a client or auditor.",
+    vaultKicker: "3D Deliverable Vault",
+    vaultHint: "Drag to spin the 3D pedestal · click any file to spotlight its volume",
     limitsKicker: "Limits",
     limitsTitle: "What we do not promise.",
     ctaKicker: "Start",
@@ -438,6 +472,11 @@ const EN: Copy = {
     ready: "✓ ready",
     locked: "locked",
     deliverables: ["Manual Book", "ISO 27001 report", "Traceability matrix", "Source code", "GitHub repo", "Public badge"],
+    structure: {
+      layers: ["01 · BROWSER", "02 · SERVER", "03 · DATABASE"],
+      parts: [["session", "form"], ["page", "route"], ["tables", "index"]],
+      caption: "Separate parts, assembled into one structure.",
+    },
   },
 };
 

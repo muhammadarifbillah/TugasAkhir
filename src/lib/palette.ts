@@ -1,12 +1,21 @@
-/** Landing "Slate Crimson": base, raised surface, phosphor slate, body slate, paper, plus the one accent. */
+/**
+ * Unified FUSE Heritage Architecture palette:
+ * Deep Night Blue (#112250), Warm Gold (#E0C58E), Creamy Pearl (#F5F0EA),
+ * Mountain Blue (#3B507D), and calibrated tonal companions.
+ */
 export const PALETTE = {
-  ink: "#101820",
-  deep: "#1A222C",
-  steel: "#65798C",
-  steelDeep: "#586A79",
-  mist: "#9AA9B8",
-  snow: "#F3F5F8",
-  accent: "#A50018",
+  ink: "#0A1533",
+  deep: "#112250",
+  harbor: "#1C3163",
+  steel: "#3B507D",
+  steelMid: "#67779B",
+  mist: "#B9C3D8",
+  stone: "#EAE2D7",
+  snow: "#F5F0EA",
+  porcelain: "#FCF9F5",
+  accent: "#E0C58E",
+  accentDeep: "#7A5A22",
+  accentGlow: "#F0DCAD",
 } as const;
 export type PaletteName = keyof typeof PALETTE;
 

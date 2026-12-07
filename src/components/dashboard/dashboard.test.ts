@@ -277,11 +277,11 @@ describe("dashboard components", () => {
     for (const key of ["inProgress", "completed", "inRevision", "avgScore"]) {
       const card = statCard(html, key);
       const chip = card.match(/<span[^>]*aria-hidden="true"[^>]*>/)?.[0] ?? "";
-      expect(chip, key).toContain("bg-primary/20 text-foreground");
+      expect(chip, key).toContain("bg-[#E0C58E]/15 text-foreground");
       expect(chip, key).toContain("ml-auto");
       expect(card, key).toContain('<div class="relative mt-auto">');
       // Same rhythm: chip first in the column, value after it.
-      expect(card.indexOf("ml-auto")).toBeLessThan(card.indexOf("<p"));
+      expect(card.indexOf("ml-auto")).toBeLessThan(card.indexOf("<p class="));
     }
   });
 

@@ -318,8 +318,7 @@ export function normalizePlan(input: unknown): DesignPlan {
  * with the user roles identified earlier in Analysis (`analysis.roles`). Roles
  * from Analysis that are not yet in the plan are added as page-less roles, so
  * the plan stays connected to Stage 1 even before Stage 2 emits a plan.
- */
-export function effectiveDesignPlan(globalSpec: unknown): DesignPlan {
+ */export function effectiveDesignPlan(globalSpec: unknown): DesignPlan {
   const spec = (globalSpec && typeof globalSpec === "object" ? globalSpec : {}) as Record<
     string,
     unknown
@@ -345,4 +344,25 @@ export function effectiveDesignPlan(globalSpec: unknown): DesignPlan {
   }
   if (extra.length === 0) return plan;
   return { ...plan, roles: [...plan.roles, ...extra].slice(0, MAX_ROLES) };
+}
+
+/**
+ * The mockups a dashboard card can show once Stage 2 has generated designs: the
+ * project's home/landing screen first (the card's default), then the rest in
+ * saved order so the card's picker can switch pages. Empty until the design
+ * stage has produced something.
+ */
+export function cardScreens(globalSpec: unknown): DesignScreen[] {
+  const spec = (globalSpec && typeof globalSpec === "object" ? globalSpec : {}) as Record<
+    string,
+    unknown
+  >;
+  const design = (spec.design as Record<string, unknown> | null) ?? {};
+  const screens = normalizeScreens(design.designScreens);
+  if (screens.length === 0) return [];
+  const first =
+    screenForHref("/", screens, effectiveDesignPlan(spec)) ??
+    screens.find((s) => s.device === "desktop") ??
+    screens[0];
+  return [first, ...screens.filter((s) => s.id !== first.id)];
 }

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="foamEdge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0">
+      <stop offset="0" stop-color="#014E62" stop-opacity="0.12"/>
+      <stop offset="0.35" stop-color="#6E8C98" stop-opacity="0.07"/>
+      <stop offset="0.75" stop-color="#014E62" stop-opacity="0.03"/>
+      <stop offset="1" stop-color="#014E62" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="foamCrest" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0">
+      <stop offset="0" stop-color="#014E62" stop-opacity="0.32"/>
+      <stop offset="0.55" stop-color="#014E62" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#014E62" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M-20 -20 L210 -20 C 160 120, 230 210, 170 330 C 110 450, 220 560, 150 700 C 100 810, 190 930, 140 1020 L -20 1020 Z" fill="url(#foamEdge)"/>
+  <path d="M-20 -20 L96 -20 C 66 130, 120 220, 74 340 C 34 455, 110 590, 60 720 C 22 830, 88 960, 46 1020 L -20 1020 Z" fill="url(#foamEdge)"/>
+  <path d="M210 -20 C 160 120, 230 210, 170 330 C 110 450, 220 560, 150 700 C 100 810, 190 930, 140 1020" fill="none" stroke="url(#foamCrest)" stroke-width="1.5"/>
+</svg>

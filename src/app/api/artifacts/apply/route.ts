@@ -6,6 +6,8 @@ import { rateLimited } from "@/lib/rate-limit";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
+import { validateArtifactPath } from "@/lib/artifact-paths";
+import { loadStageGuard } from "@/lib/stage-guard";
 
 const bodySchema = z.object({
   projectStageId: z.string().min(1),
@@ -35,6 +37,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
+  const pathError = validateArtifactPath(parsed.data.file);
+  if (pathError) {
+    return NextResponse.json({ error: `Invalid file path: ${pathError}` }, { status: 400 });
+  }
+
+  const guard = await loadStageGuard(parsed.data.projectStageId, session.user.id);
+  if (!guard) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (guard.blockingStage) {
+    return NextResponse.json(
+      { error: "Complete the previous stage first.", stage: guard.blockingStage },
+      { status: 409 },
+    );
+  }
+  if (guard.completed) {
+    return NextResponse.json(
+      { error: "This stage is completed. Start a revision to change it." },
+      { status: 409 },
+    );
+  }
+
   const projectStage = await prisma.projectStage.findUnique({
     where: { id: parsed.data.projectStageId },
     include: { project: true },
@@ -62,6 +84,12 @@ export async function POST(request: Request) {
         globalSpec: { ...globalSpec, codeArtifacts: merged } as unknown as Prisma.InputJsonValue,
         updatedAt: new Date(),
       },
+    }),
+    // The file really changed on disk (in the generated tree), so any
+    // requirement mapped to it is now implemented rather than "recommended".
+    prisma.requirementLink.updateMany({
+      where: { filePath: parsed.data.file, requirement: { projectId: projectStage.projectId } },
+      data: { status: "implemented" },
     }),
   ]);
 

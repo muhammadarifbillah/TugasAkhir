@@ -9,7 +9,7 @@ import { BookShelf, BookSpread } from "./book-shelf";
 
 type Json = Record<string, unknown>;
 type Copy = Parameters<typeof BookShelf>[0]["copy"];
-type Item = { title: string; contents: string; format: string; when: string };
+type Item = { title: string; explain: string; contents: string; format: string; when: string };
 type Dict = { landing: Json; stages: Record<string, { name: string }> };
 
 const ROOT = process.cwd();
@@ -50,12 +50,6 @@ function strings(value: unknown): string[] {
 }
 
 const EXPECTED_STAGE: Record<string, string> = {
-  sourceZip: "development",
-  github: "development",
-  manual: "handover",
-  iso: "handover",
-  traceability: "analysis",
-  badge: "handover",
   scanReport: "testing",
   mockup: "design",
   threatModel: "design",
@@ -65,12 +59,12 @@ const EXPECTED_STAGE: Record<string, string> = {
 };
 
 describe("result books data", () => {
-  it("RESULT_BOOKS holds the six take-home and six studio results", () => {
-    expect(RESULT_BOOKS).toHaveLength(12);
-    expect(booksOnShelf("home").map((b) => b.id)).toEqual(["sourceZip", "github", "manual", "iso", "traceability", "badge"]);
+  it("RESULT_BOOKS holds the six studio tools", () => {
+    expect(RESULT_BOOKS).toHaveLength(6);
     expect(booksOnShelf("studio").map((b) => b.id)).toEqual(["scanReport", "mockup", "threatModel", "runPreview", "database", "snapshots"]);
+    expect(booksOnShelf("home")).toEqual([]);
     for (const b of RESULT_BOOKS) expect({ id: b.id, stage: b.stage }).toEqual({ id: b.id, stage: EXPECTED_STAGE[b.id] });
-    expect(new Set(RESULT_BOOKS.map((b) => b.id)).size).toBe(12);
+    expect(new Set(RESULT_BOOKS.map((b) => b.id)).size).toBe(6);
   });
 
   it("every book source file exists and still contains its proof", () => {
@@ -108,37 +102,34 @@ describe("result books data", () => {
 });
 
 describe("book shelf", () => {
-  it("BookShelf renders two shelves of labelled books with spine and ribbon", () => {
+  it("BookShelf renders the studio shelf of labelled books with spine and ribbon", () => {
     const copy = copyOf("id");
     const items = itemsOf("id");
     const page = renderToStaticMarkup(createElement(BookShelf, { copy, stageNames: stageNames("id") }));
     const html = live(page);
-    const home = page.indexOf('data-book-shelf="home"');
     const studio = page.indexOf('data-book-shelf="studio"');
-    expect(home).toBeGreaterThan(-1);
-    expect(studio).toBeGreaterThan(home);
-    expect(page).toContain(escape(copy.shelfHome));
+    expect(studio).toBeGreaterThan(-1);
+    expect(page).not.toContain('data-book-shelf="home"');
     expect(page).toContain(escape(copy.shelfStudio));
     const tags = [...html.matchAll(/<button[^>]*data-book="[^"]+"[^>]*>/g)].map((m) => m[0]);
-    expect(tags).toHaveLength(12);
-    expect(html.match(/data-book="/g)).toHaveLength(12);
+    expect(tags).toHaveLength(6);
+    expect(html.match(/data-book="/g)).toHaveLength(6);
     tags.forEach((tag, i) => {
       const b = RESULT_BOOKS[i];
       expect(tag).toContain('type="button"');
       expect(tag).toContain(`data-book="${b.id}"`);
       expect(tag).toContain(`aria-label="${escape(fmt(copy.open, { title: items[b.id].title }))}"`);
     });
-    expect(html.match(/data-shelf="home"/g)).toHaveLength(6);
+    expect(html.match(/data-shelf="home"/g)).toBeNull();
     expect(html.match(/data-shelf="studio"/g)).toHaveLength(6);
-    expect(html.match(/data-book-spine/g)).toHaveLength(12);
-    expect(html.match(/data-book-ribbon/g)).toHaveLength(12);
+    expect(html.match(/data-book-spine/g)).toHaveLength(6);
+    expect(html.match(/data-book-ribbon/g)).toHaveLength(6);
     // The opening animation measures this cover box, not the button (which includes the caption).
-    expect(html.match(/data-book-cover=/g)).toHaveLength(12);
-    expect(html.split(escape(copy.studioBadge)).length - 1).toBeGreaterThanOrEqual(6);
+    expect(html.match(/data-book-cover=/g)).toHaveLength(6);
     for (const s of ["alsoInStudio", "backdrop", "blur", "<image"]) expect(page, s).not.toContain(s);
   });
 
-  it("BookSpread shows contents, format, when and the source stage", () => {
+  it("BookSpread shows the explanation, contents, format, when and the source stage", () => {
     for (const lang of LANGS) {
       const copy = copyOf(lang);
       const items = itemsOf(lang);
@@ -146,10 +137,8 @@ describe("book shelf", () => {
         const stageName = DICTS[lang].stages[book.stage].name;
         const html = renderToStaticMarkup(createElement(BookSpread, { book, copy, stageName }));
         const item = items[book.id];
-        for (const k of ["title", "contents", "format", "when"] as const) expect(html, `${lang}/${book.id}/${k}`).toContain(escape(item[k]));
+        for (const k of ["title", "explain", "contents", "format", "when"] as const) expect(html, `${lang}/${book.id}/${k}`).toContain(escape(item[k]));
         expect(html).toContain(escape(stageName));
-        if (book.shelf === "studio") expect(html, `${lang}/${book.id}`).toContain(escape(copy.studioBadge));
-        else expect(html, `${lang}/${book.id}`).not.toContain(escape(copy.studioBadge));
       }
     }
   });
@@ -175,46 +164,41 @@ describe("book shelf", () => {
     expect(src).toContain("bg-[var(--fuse-snow)]");
   });
 
-  it("each shelf sits in a themed card, and the books stand inside it", () => {
+  it("the shelf sits in a themed card, and the books stand inside it", () => {
     const html = renderToStaticMarkup(createElement(BookShelf, { copy: copyOf("id"), stageNames: stageNames("id") }));
     expect(html).not.toContain("fuse-card-bg");
     const cases = [...html.matchAll(/<div[^>]*data-book-case=""[^>]*>/g)].map((m) => m[0]);
-    expect(cases).toHaveLength(2);
+    expect(cases).toHaveLength(1);
     for (const c of cases) {
       // The case follows the landing cards instead of painting its own warm paper surface.
       expect(c).toContain("clay-card");
       expect(c).not.toContain("#FAF3E9");
       expect(c).not.toContain("--foreground");
     }
-    // Each rail lives inside a case, and the case's heading comes first.
-    for (const shelf of ["home", "studio"]) {
-      const at = html.indexOf(`data-book-shelf="${shelf}"`);
-      expect(html.indexOf("data-book-case", at)).toBeGreaterThan(at);
-      expect(html.indexOf("data-book-track", at)).toBeGreaterThan(html.indexOf("data-book-case", at));
-    }
+    // The rail lives inside the case, and the case's heading comes first.
+    const at = html.indexOf('data-book-shelf="studio"');
+    expect(html.indexOf("data-book-case", at)).toBeGreaterThan(at);
+    expect(html.indexOf("data-book-track", at)).toBeGreaterThan(html.indexOf("data-book-case", at));
   });
 
-  it("each shelf paints three identical rails; clones are untabbable but still open their book", () => {
+  it("the shelf paints three identical rails; clones are untabbable but still open their book", () => {
     for (const lang of LANGS) {
       const html = renderToStaticMarkup(createElement(BookShelf, { copy: copyOf(lang), stageNames: stageNames(lang) }));
       const rails = html.split(/<div[^>]*data-book-track=/).slice(1);
-      expect(rails).toHaveLength(6);
-      for (let shelf = 0; shelf < 2; shelf++) {
-        const group = rails.slice(shelf * 3, shelf * 3 + 3);
-        expect(group.map((r) => r.match(/^"([^"]+)"/)?.[1])).toEqual(["live", "clone", "clone"]);
-        const ids = group.map((r) => [...r.matchAll(/data-book="([^"]+)"/g)].map((m) => m[1]));
-        expect(ids[1]).toEqual(ids[0]);
-        expect(ids[2]).toEqual(ids[0]);
-        // Two of the three visible books are clones: inert would swallow the click, so they stay clickable and only leave the tab order.
-        for (const clone of group.slice(1)) {
-          expect(clone).toContain('aria-hidden="true"');
-          expect(clone).not.toContain("inert");
-          const buttons = [...clone.matchAll(/<button\b[^>]*>/g)].map((m) => m[0]);
-          expect(buttons).toHaveLength(ids[0].length);
-          for (const b of buttons) expect(b).toContain('tabindex="-1"');
-        }
-        expect(group[0]).not.toContain("inert");
+      expect(rails).toHaveLength(3);
+      expect(rails.map((r) => r.match(/^"([^"]+)"/)?.[1])).toEqual(["live", "clone", "clone"]);
+      const ids = rails.map((r) => [...r.matchAll(/data-book="([^"]+)"/g)].map((m) => m[1]));
+      expect(ids[1]).toEqual(ids[0]);
+      expect(ids[2]).toEqual(ids[0]);
+      // Two of the three visible books are clones: inert would swallow the click, so they stay clickable and only leave the tab order.
+      for (const clone of rails.slice(1)) {
+        expect(clone).toContain('aria-hidden="true"');
+        expect(clone).not.toContain("inert");
+        const buttons = [...clone.matchAll(/<button\b[^>]*>/g)].map((m) => m[0]);
+        expect(buttons).toHaveLength(ids[0].length);
+        for (const b of buttons) expect(b).toContain('tabindex="-1"');
       }
+      expect(rails[0]).not.toContain("inert");
     }
   });
 
@@ -230,12 +214,12 @@ describe("book shelf", () => {
     const html = live(renderToStaticMarkup(createElement(BookShelf, { copy: copyOf("id"), stageNames: stageNames("id") })));
     for (const side of ["right", "bottom"]) {
       const tags = [...html.matchAll(new RegExp(`<div[^>]*data-book-pages="${side}"[^>]*>`, "g"))].map((m) => m[0]);
-      expect(tags, side).toHaveLength(12);
-      for (const t of tags) expect(t.match(/style="([^"]*)"/)?.[1], side).toContain("#F3F5F8");
+      expect(tags, side).toHaveLength(6);
+      for (const t of tags) expect(t.match(/style="([^"]*)"/)?.[1], side).toContain("#F5F0EA");
     }
     const src = read("src/components/landing/books/book-shelf.tsx");
-    // Snow sheets between mist rules, and the warm paper of the reference is gone.
-    for (const s of ["#F3F5F8", "#9AA9B8"]) expect(src, s).toContain(s);
+    // Alabaster sheets between brushed platinum rules, and the warm paper of the reference is gone.
+    for (const s of ["#F5F0EA", "#B9C3D8"]) expect(src, s).toContain(s);
     for (const s of ["#FAF3E9", "#FFFCF6", "#E4D6C4", "#D9604F", "RIBBONS"]) expect(src, s).not.toContain(s);
   });
 
@@ -247,7 +231,7 @@ describe("book shelf", () => {
       const caps = [
         ...html.matchAll(/<span[^>]*data-book-caption[^>]*><span class="([^"]*)">([^<]*)<\/span><span class="([^"]*)">([^<]*)<\/span><\/span>/g),
       ];
-      expect(caps, lang).toHaveLength(12);
+      expect(caps, lang).toHaveLength(6);
       caps.forEach((m, i) => {
         const b = RESULT_BOOKS[i];
         expect(m[1].split(" "), `${lang}/${b.id}`).toContain("font-semibold");
@@ -258,18 +242,17 @@ describe("book shelf", () => {
     }
   });
 
-  const TONE_BG: Record<string, string> = { ink: "#101820", deep: "#1A222C", mist: "#9AA9B8", snow: "#F3F5F8" };
-  const TONE_FG: Record<string, string> = { ink: "#F3F5F8", deep: "#F3F5F8", mist: "#101820", snow: "#101820" };
+  const TONE_BG: Record<string, string> = { ink: "#0A1533", deep: "#112250", mist: "#EAE2D7", snow: "#F5F0EA" };
+  const TONE_FG: Record<string, string> = { ink: "#F5F0EA", deep: "#F5F0EA", mist: "#0A1533", snow: "#0A1533" };
   const bookChunks = (html: string) => html.split(/(?=<button[^>]*data-book=")/).slice(1).map((c) => c.slice(0, c.indexOf("</button>")));
 
   it("covers rotate through palette tones with contrasting text and ribbon", () => {
     const html = live(renderToStaticMarkup(createElement(BookShelf, { copy: copyOf("id"), stageNames: stageNames("id") })));
     const chunks = bookChunks(html);
-    expect(chunks).toHaveLength(12);
+    expect(chunks).toHaveLength(6);
     const tones = chunks.map((c) => c.match(/data-cover-tone="([^"]*)"/)?.[1] ?? "");
     for (const t of tones) expect(Object.keys(TONE_BG)).toContain(t);
-    expect(new Set(tones.slice(0, 6)).size).toBeGreaterThanOrEqual(3);
-    expect(new Set(tones.slice(6)).size).toBeGreaterThanOrEqual(3);
+    expect(new Set(tones).size).toBeGreaterThanOrEqual(3);
     chunks.forEach((c, i) => {
       const t = tones[i];
       expect(c.match(/<rect[^>]*fill="([^"]*)"/)?.[1], `${i} bg`).toBe(TONE_BG[t]);
@@ -288,11 +271,11 @@ describe("book shelf", () => {
     });
   });
 
-  it("the open spread is snow with a mist crease, and its pages keep the cover's book shape", () => {
+  it("the open spread is ivory with a silver-slate crease, and its pages keep the cover's book shape", () => {
     const html = renderToStaticMarkup(createElement(BookSpread, { book: RESULT_BOOKS[0], copy: copyOf("en"), stageName: "x" }));
     const root = html.match(/^<div class="([^"]*)"/)?.[1] ?? "";
-    expect(root.includes("bg-[#F3F5F8]") || root.includes("bg-[var(--fuse-snow)]")).toBe(true);
-    expect(html).toContain("md:border-[#9AA9B8]");
+    expect(root.includes("bg-[#F5F0EA]") || root.includes("bg-[var(--fuse-snow)]")).toBe(true);
+    expect(html).toContain("md:border-[#B9C3D8]");
     expect(html).not.toContain("#F6F1E6");
     // 120/170 per page: the closed cover and the open page share one shape, so the flying book never stretches.
     expect(root).toContain("md:aspect-[240/170]");
@@ -305,7 +288,7 @@ describe("book shelf", () => {
 
   it("the bottom page strip lies flat under the cover so it stays visible", () => {
     const tags = pagesTags("bottom");
-    expect(tags).toHaveLength(12);
+    expect(tags).toHaveLength(6);
     for (const t of tags) {
       const cls = (t.match(/class="([^"]*)"/)?.[1] ?? "").split(" ");
       expect(t).not.toContain("rotateX");
@@ -317,7 +300,7 @@ describe("book shelf", () => {
 
   it("the right page strip stays visible under reduced motion", () => {
     const tags = pagesTags("right");
-    expect(tags).toHaveLength(12);
+    expect(tags).toHaveLength(6);
     for (const t of tags) {
       const cls = (t.match(/class="([^"]*)"/)?.[1] ?? "").split(" ");
       expect(cls).toContain("motion-reduce:[transform:none]");
@@ -329,7 +312,7 @@ describe("book shelf", () => {
     const html = live(renderToStaticMarkup(createElement(BookShelf, { copy: copyOf("id"), stageNames: stageNames("id") })));
     const snow = bookChunks(html).filter((c) => c.includes('data-cover-tone="snow"'));
     expect(snow.length).toBeGreaterThan(0);
-    for (const c of snow) expect(c.match(/<rect[^>]*fill="none"[^>]*stroke="([^"]*)"/)?.[1]).toBe("#9AA9B8");
+    for (const c of snow) expect(c.match(/<rect[^>]*fill="none"[^>]*stroke="([^"]*)"/)?.[1]).toBe("#B9C3D8");
   });
 
   it("landing.books covers every verified book in both languages without forbidden words", () => {
@@ -350,12 +333,11 @@ describe("book shelf", () => {
       expect(books.open).toContain("{title}");
       for (const bid of ["scanReport", "runPreview", "database"]) expect(items[bid].when, `${lang}/${bid}`).toContain("Docker");
       expect(items.database.when).toContain("final");
+      for (const item of Object.values(items)) expect(item.explain.trim().length, `${lang}/${item.title}`).toBeGreaterThan(40);
       const hits = strings(books)
         .map((s) => s.toLowerCase())
         .flatMap((s) => FORBIDDEN.filter((p) => s.includes(p)).map((p) => `${lang} ${p}: ${s}`));
       expect(hits).toEqual([]);
     }
-    expect(itemsOf("id").iso.contents).toContain("Bukan sertifikat");
-    expect(itemsOf("en").iso.contents).toContain("Not a certificate");
   });
 });

@@ -13,10 +13,11 @@ import { createBook } from "./book";
 import type { Look } from "./controls";
 import { COPY, type Lang } from "./copy";
 import { EXHIBITS, type Exhibit } from "./exhibits";
-import { BOOKS, LIGHT, lateral, stationAt, VIDEO_SIDE } from "./facts";
+import { BOOKS, chase, exposureFor, LIGHT, lateral, PLAY_RADIUS, playingStage, stationAt, VIDEO_SIDE, warmStage } from "./facts";
 import { C, TEMPER } from "./palette";
 import {
   EXHIBIT_X,
+  FILM,
   GATE_OFFSET,
   HALF_W,
   LECTERNS,
@@ -57,6 +58,8 @@ export interface Lorong {
   setLook(look: Look): void;
   /** Sideways offset from the centre line in metres (A/D), clamped to ±LATERAL_MAX. */
   setStrafe(x: number): void;
+  /** The camera heading in radians: 0 faces down the corridor, +pi/2 the right-hand wall. */
+  heading(): number;
   /** True while the head is turned all the way round, facing the way the visitor came. */
   onFacing(cb: (back: boolean) => void): void;
   /** Reduced motion: no camera easing, exhibits hold one frame. */
@@ -111,13 +114,13 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.2;
+  renderer.toneMappingExposure = LIGHT.exposure;
 
   const scene = new THREE.Scene();
   // Page ink, not a darker void: the room's far end and the sections below the
   // corridor are the same surface, so the hero does not end in a seam.
-  scene.background = new THREE.Color(0x101820);
-  scene.fog = new THREE.Fog(0x101820, 18, 64);
+  scene.background = new THREE.Color(0x0a1533);
+  scene.fog = new THREE.Fog(0x0a1533, 18, 64);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = envTarget.texture;
@@ -126,7 +129,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 140);
   const target = new THREE.Vector3();
 
-  buildRoom(scene);
+  buildRoom(scene, copy.ui.releaseExit);
 
   // Fill the gaps between stations: framed gate prints, benches, plants, beams.
   buildDressing(
@@ -173,8 +176,8 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   });
 
   // ── Stage films ──────────────────────────────────────────────────────────
-  // Each stage's recorded clip hangs above its exhibit on the video side and
-  // plays on its own, so turning that way is all the visitor has to do.
+  // Each stage's recorded clip hangs over the walkway just before its own
+  // station, and plays on its own: walking straight is all the visitor has to do.
   interface Screen {
     object: THREE.Object3D;
     video: HTMLVideoElement;
@@ -182,10 +185,12 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     station: number;
     /** True once the film has been asked to play at its station. */
     want: boolean;
+    /** True once the film has been told to start downloading. */
+    warm: boolean;
   }
   const screens: Screen[] = [];
-  VIDEO_SIDE.forEach((side, station) => {
-    if (side === null) return;
+  VIDEO_SIDE.forEach((hasFilm, station) => {
+    if (hasFilm === null) return;
     const video = document.createElement("video");
     video.src = `/videos/lorong/stage-${station + 1}${lang === "en" ? "-en" : ""}.webm`;
     video.muted = true;
@@ -197,25 +202,32 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
 
     const object = new THREE.Group();
     const frame = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.72, 2.75),
+      new THREE.PlaneGeometry(FILM.w, FILM.h),
       new THREE.MeshBasicMaterial({ color: C.accent, toneMapped: false }),
     );
     const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.5, 2.53),
-      new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
+      new THREE.PlaneGeometry(FILM.w - 0.22, FILM.h - 0.22),
+      new THREE.MeshBasicMaterial({ map: texture, color: 0xcfcfcf, toneMapped: true }),
     );
     face.position.z = 0.01;
     object.add(frame, face);
-    // Hangs on the free wall between this station and the next, so it never sits
-    // in front of the stage's own exhibit or its title board.
-    object.position.set(side * 6.1, 3.35, STATION_Z[station] - 6.4);
-    object.rotation.set(-0.04, -side * 1.34, 0);
+    // Hangs over the walkway: part of the journey, not a wall ornament the visitor must turn to see.
+    object.position.set(0, FILM.y, STATION_Z[station] - FILM.gap);
+    object.rotation.set(FILM.tilt, 0, 0);
+    // Two rods up to the ceiling, so the panel reads as hung rather than floating.
+    const rodTop = ROOM_H - (FILM.y + FILM.h / 2);
+    const rodMaterial = new THREE.MeshStandardMaterial({ color: 0x3b507d, metalness: 0.55, roughness: 0.38 });
+    for (const rodSide of [-1, 1]) {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, rodTop, 6), rodMaterial);
+      rod.position.set(rodSide * (FILM.w / 2 - 0.3), FILM.h / 2 + rodTop / 2, 0);
+      object.add(rod);
+    }
     // The panel is the light in the room: it throws a soft wash across the walkway.
-    const glow = new THREE.PointLight(0xdfe9f5, LIGHT.glowMax, 14, 1.8);
-    glow.position.set(side * 3.4, 3.4, STATION_Z[station] - 5.2);
+    const glow = new THREE.PointLight(0xf5ead2, LIGHT.glowMax, 14, 1.8);
+    glow.position.set(0, -0.4, 1.4);
     object.add(glow);
     scene.add(object);
-    screens.push({ object, video, texture, station, want: false });
+    screens.push({ object, video, texture, station, want: false, warm: false });
   });
 
   // Two spotlights and a fill follow the visitor from station to station.
@@ -227,7 +239,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     scene.add(spot, spot.target);
     return spot;
   });
-  const fill = new THREE.PointLight(0xdbe8f5, 0, 20, 1.6);
+  const fill = new THREE.PointLight(0xebe2d0, 0, 20, 1.6);
   scene.add(fill);
 
   // ── Hand-over books, one per lectern ─────────────────────────────────────
@@ -271,14 +283,14 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   dustGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   const dust = new THREE.Points(
     dustGeometry,
-    new THREE.PointsMaterial({ color: 0xb3cfe5, size: 0.025, transparent: true, opacity: 0.4, depthWrite: false }),
+    new THREE.PointsMaterial({ color: 0xe0c58e, size: 0.025, transparent: true, opacity: 0.4, depthWrite: false }),
   );
   scene.add(dust);
 
   // Speed lines: light streaks along both walls that only show while the visitor moves,
   // so a Maju/Mundur press reads as travelling down the corridor.
   const streakMaterial = new THREE.MeshBasicMaterial({
-    color: 0x9dc4e0,
+    color: 0xe0c58e,
     transparent: true,
     opacity: 0,
     blending: THREE.AdditiveBlending,
@@ -295,6 +307,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   // ── State ────────────────────────────────────────────────────────────────
   let progress = 0;
   let shown = 0;
+  let exposure: number = LIGHT.exposure;
   let strafeX = 0;
   let look: Look = 0;
   /** Where the head is turned, in radians about the visitor. Free: a full turn is allowed. */
@@ -465,9 +478,12 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       fpsWindow = now;
     }
 
-    shown = still ? progress : shown + (progress - shown) * ease(0.07);
+    shown = still ? progress : shown + chase(progress - shown, dt);
 
     const camZ = camZAt(shown);
+    // Close-up: pull the exposure down, without a jump.
+    exposure += (exposureFor(inspecting !== null) - exposure) * ease(0.12);
+    renderer.toneMappingExposure = exposure;
     // Corridor rush: how fast the visitor is travelling, in metres per second.
     const speed = Math.abs(camZ - lastCamZ) / Math.max(dt, 1 / 240);
     lastCamZ = camZ;
@@ -610,11 +626,20 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       else if (playing) storyT = (storyT + dt) % watched.duration;
       watched.update(storyT);
     }
-    // The stage films: alive at their own station, asleep everywhere else.
+    // Start fetching the film while it is still far: a download on arrival freezes the camera.
+    const warm = warmStage(camZ, STATION_Z);
+    for (const screen of screens) {
+      if (screen.station !== warm || screen.warm) continue;
+      screen.warm = true;
+      screen.video.preload = "auto";
+      screen.video.load();
+    }
+    // The stage films: only the closest one plays; a paused film keeps its last frame on the wall.
+    const play = playingStage(camZ, STATION_Z, PLAY_RADIUS);
     for (const screen of screens) {
       const object = screen.object;
       object.visible = Math.abs(camZ - STATION_Z[screen.station]) < 34;
-      const near = Math.abs(camZ - STATION_Z[screen.station]) < 14;
+      const near = screen.station === play;
       if (near === screen.want) continue;
       screen.want = near;
       if (near) void screen.video.play().catch(() => {});
@@ -639,6 +664,29 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     frameMs += (performance.now() - t0 - now * 1000 - frameMs) * 0.1;
   };
   renderer.setAnimationLoop(frame);
+  // Compile every shader and upload every texture and buffer once, right after the first paint.
+  // The first draw of a new material blocks the GPU process for up to two seconds on integrated
+  // graphics, and those seconds otherwise land mid-walk. Measured over the same walk: 8.1 s of
+  // stalls without this, 2.4 s with it.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (disposed) return;
+      const restore: [THREE.Object3D, boolean, boolean][] = [];
+      scene.traverse((object) => {
+        restore.push([object, object.visible, object.frustumCulled]);
+        object.visible = true;
+        object.frustumCulled = false;
+      });
+      renderer.compile(scene, camera);
+      renderer.render(scene, camera);
+      for (const [object, visible, frustumCulled] of restore) {
+        object.visible = visible;
+        object.frustumCulled = frustumCulled;
+      }
+      // Both passes run in one task, so only this second, restored frame is composited.
+      renderer.render(scene, camera);
+    }),
+  );
   if (process.env.NODE_ENV !== "production")
     Object.assign(window, {
       __lorongDebug: {
@@ -698,6 +746,9 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     },
     setStrafe(x) {
       strafeX = lateral(x);
+    },
+    heading() {
+      return wrapAngle(yaw);
     },
     read,
     onRead(cb) {

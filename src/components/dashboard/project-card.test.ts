@@ -28,6 +28,7 @@ const BASE: ProjectCardData = {
   updatedAt: "2026-11-24T08:00:00.000Z",
   scannedAt: null,
   template: null,
+  design: null,
 };
 
 const card = (overrides: Partial<ProjectCardData> = {}, extra: Record<string, unknown> = {}) =>
@@ -114,6 +115,65 @@ describe("ProjectCard", () => {
     expect(screenImgs(card({ template: "lms", activeStage: "design" })).length).toBeGreaterThan(0);
     // A finished project has long passed design.
     expect(screenImgs(card({ template: "lms", activeStage: "handover", stageProgress: { completed: 5, total: 5 } })).length).toBeGreaterThan(0);
+  });
+
+  it("once Stage 2 has a design, the card shows that design in a sandboxed frame, not a template", () => {
+    const design = [
+      {
+        id: "scr_landing",
+        html: "<!doctype html><html><body><h1>Toko Kopi</h1></body></html>",
+        name: "Landing",
+        device: "desktop" as const,
+      },
+    ];
+    const html = card({ template: "lms", activeStage: "design", design });
+    const screen = html.slice(html.indexOf('data-card-part="screen"'), html.indexOf('data-card-part="lip"'));
+    // The template screenshot and its picker are replaced, not layered under the design.
+    expect(screenImgs(html)).toHaveLength(0);
+    expect(screen).not.toContain('data-card-part="page-picker"');
+    // One page needs no page picker.
+    expect(screen).not.toContain('data-card-part="screen-picker"');
+    const frame = tagWith(screen, "<iframe");
+    expect(frame).toContain('sandbox=""');
+    expect(frame).toContain('loading="lazy"');
+    expect(frame).toContain('title="Landing"');
+    expect(screen).toContain("Toko Kopi");
+    expect(screen).toContain("aspect-[16/10]");
+    // It stays once the project moves on (a revision reopens Analysis).
+    expect(screenImgs(card({ activeStage: "analysis", design }))).toHaveLength(0);
+  });
+
+  it("a card with several generated pages lets the picker switch between them, starting on the home screen", () => {
+    const design = [
+      { id: "scr_home", name: "Landing", device: "desktop" as const, html: "<html><body>home page</body></html>" },
+      { id: "scr_cart", name: "Cart", device: "desktop" as const, html: "<html><body>cart page</body></html>" },
+    ];
+    const html = card({ template: "lms", activeStage: "design", design });
+    const screen = html.slice(html.indexOf('data-card-part="screen"'), html.indexOf('data-card-part="lip"'));
+    expect(screen).not.toContain('data-card-part="page-picker"');
+    const picker = screen.slice(screen.indexOf('data-card-part="screen-picker"'));
+    const select = tagWith(picker, "<select");
+    expect(select).toContain('aria-label="Halaman desain"');
+    const options = picker.match(/<option[^>]*value="[^"]*"[^>]*>[^<]*<\/option>/g) ?? [];
+    expect(options).toHaveLength(2);
+    expect(options[0]).toContain('value="scr_home"');
+    expect(options[0]).toContain(">Landing<");
+    expect(options[1]).toContain('value="scr_cart"');
+    expect(options[1]).toContain(">Cart<");
+    // The native list inherits the pill's near-white text; each option pins its own
+    // colours so the page names stay readable in the (light) dropdown.
+    for (const o of options) {
+      expect(o).toContain("bg-[#F5F0EA]");
+      expect(o).toContain("text-[#0A1533]");
+    }
+    // The default frame is the first (home) design, not the second one.
+    expect(tagWith(screen, "<iframe")).toContain("home page");
+    expect(tagWith(screen, "<iframe")).not.toContain("cart page");
+    // The picker stays outside the inert screenshot so it is still clickable.
+    expect(screen.indexOf('data-card-part="screen-picker"')).toBeGreaterThan(screen.indexOf("inert"));
+    const src = readFileSync(join(process.cwd(), "src/components/dashboard/project-card-art.tsx"), "utf8");
+    expect(src).toContain("fuse.cardScreen.${projectId}");
+    expect(src).toContain("localStorage.setItem");
   });
 
   it("after the design stage the art offers a Landing/Dasbor picker with the category's own dashboard page", () => {
@@ -217,18 +277,18 @@ describe("ProjectCard", () => {
     expect(done).toContain(en.dashboard.gatesAllDone);
   });
 
-  it("card background is two-toned, split at 55% of the bezel height", () => {
+  it("card background is two-toned in the foam set, split at 55% of the bezel height", () => {
     const css = readFileSync(join(process.cwd(), "src/components/dashboard/dashboard.css"), "utf8");
     const block = (re: RegExp) => css.match(re)?.[0] ?? "";
     const before = block(/^\.project-card-bezel::before \{[^}]*\}/m);
     expect(before).toContain("55%");
     expect(before).toContain("z-index: -1");
-    const light = block(/^\.project-card \{[^}]*\}/m);
-    expect(light).toContain("isolation: isolate");
-    expect(light).toContain("#9AA9B8");
-    expect(light).toContain("#F3F5F8");
-    const dark = block(/^\.dark \.project-card \{[^}]*\}/m);
-    for (const hex of ["#A50018", "#1A222C", "#101820"]) expect(dark, hex).toContain(hex);
+    // The base card is the sea set; the light theme overrides it further down the file.
+    const card = block(/^\.project-card \{[^}]*\}/m);
+    expect(css).toContain("html:not(.dark):has(.dashboard-surface) .project-card");
+    expect(card).toContain("isolation: isolate");
+    for (const hex of ["#1C3163", "#112250", "#0A1533"]) expect(card, hex).toContain(hex);
+    expect(css).not.toMatch(/^\.dark \.project-card \{/m);
   });
 
   it("bezel has a lip row of dots inside its bottom edge", () => {

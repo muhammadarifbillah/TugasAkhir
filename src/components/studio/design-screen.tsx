@@ -82,6 +82,8 @@ interface DesignScreenProps {
   scaleToFit?: boolean;
   /** Card height when scaled to fit. */
   viewportHeight?: number;
+  /** Ignore `viewportHeight` and scale into the parent box's height (list cards). */
+  fill?: boolean;
   className?: string;
   /** Offer the "click around" mode (fullscreen only). */
   allowInteractive?: boolean;
@@ -104,6 +106,7 @@ export function DesignScreen({
   device = "desktop",
   scaleToFit = true,
   viewportHeight = 240,
+  fill = false,
   className,
   allowInteractive = false,
   nonce = "",
@@ -116,6 +119,7 @@ export function DesignScreen({
   const { w, h } = LOGICAL[device] ?? LOGICAL.desktop;
   const [scale, setScale] = useState(0.3);
   const [left, setLeft] = useState(0);
+  const [top, setTop] = useState(0);
 
   const onMessage = useCallback(
     (event: MessageEvent) => {
@@ -139,11 +143,14 @@ export function DesignScreen({
     if (!el) return;
     const update = () => {
       const cw = el.clientWidth;
-      if (cw <= 0) return;
-      const s = Math.min(cw / w, viewportHeight / h);
+      const ch = fill ? el.clientHeight : viewportHeight;
+      if (cw <= 0 || ch <= 0) return;
+      const s = Math.min(cw / w, ch / h);
       const l = Math.max(0, (cw - w * s) / 2);
+      const t = Math.max(0, (ch - h * s) / 2);
       setScale((prev) => (Math.abs(prev - s) < 0.001 ? prev : s));
       setLeft((prev) => (Math.abs(prev - l) < 0.5 ? prev : l));
+      setTop((prev) => (Math.abs(prev - t) < 0.5 ? prev : t));
     };
     const ro = new ResizeObserver(update);
     ro.observe(el);
@@ -152,7 +159,7 @@ export function DesignScreen({
       ro.disconnect();
       cancelAnimationFrame(raf);
     };
-  }, [scaleToFit, w, h, viewportHeight]);
+  }, [scaleToFit, w, h, viewportHeight, fill]);
 
   if (!scaleToFit) {
     return (
@@ -166,7 +173,7 @@ export function DesignScreen({
               "absolute end-2 top-2 z-10 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm transition-colors",
               interactive
                 ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-background text-foreground hover:bg-muted",
+                : "border-border/35 bg-card text-foreground hover:bg-muted",
             )}
           >
             <MousePointerClick className="size-3.5" aria-hidden="true" />
@@ -185,7 +192,7 @@ export function DesignScreen({
           sandbox={interactive ? "allow-scripts" : ""}
           loading="lazy"
           style={{ width: w, height: h }}
-          className={cn("border-0 bg-white", className)}
+          className={cn("border-0 bg-[#FCF9F5]", className)}
         />
       </div>
     );
@@ -194,8 +201,8 @@ export function DesignScreen({
   return (
     <div
       ref={containerRef}
-      className={cn("relative overflow-hidden bg-white", className)}
-      style={{ height: viewportHeight }}
+      className={cn("relative overflow-hidden bg-muted/35 dark:bg-[#0A1533]", className)}
+      style={{ height: fill ? "100%" : viewportHeight }}
     >
       <iframe
         title={title}
@@ -205,10 +212,10 @@ export function DesignScreen({
         style={{
           width: w,
           height: h,
-          transform: `translateX(${left}px) scale(${scale})`,
+          transform: `translate(${left}px, ${top}px) scale(${scale})`,
           transformOrigin: "top left",
         }}
-        className="pointer-events-none border-0 bg-white"
+        className="pointer-events-none border-0 bg-[#FCF9F5]"
       />
     </div>
   );

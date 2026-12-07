@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Corak, type CorakVariant } from "./corak";
 
-const VARIANTS: CorakVariant[] = ["lipat", "serpih", "pita", "bidang"];
+const VARIANTS: CorakVariant[] = ["lipat", "serpih", "pita", "bidang", "busa"];
 const render = (variant: CorakVariant) => renderToStaticMarkup(createElement(Corak, { variant, className: "x-test" }));
 const pageSrc = () => readFileSync(join(process.cwd(), "src/app/[lang]/page.tsx"), "utf8");
 const src = () => readFileSync(join(process.cwd(), "src/components/landing/corak.tsx"), "utf8");
@@ -30,11 +30,20 @@ describe("Corak", () => {
     expect(src()).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   });
 
-  it("gives each variant its own geometry", () => {
+  it("gives each variant its own heritage architectural motif with corak and foil tokens", () => {
     const html = VARIANTS.map(render);
     expect(new Set(html).size).toBe(VARIANTS.length);
-    expect(html[0]).toContain("rotate(138)");
-    expect(html[2]).toContain("rotate(-32)");
+    const expectedIds = [
+      "corak-lipat-frame",
+      "corak-serpih-tile",
+      "corak-pita-band",
+      "corak-bidang-horizon",
+      "corak-busa-seal",
+    ];
+    VARIANTS.forEach((v, i) => {
+      expect(html[i], v).toContain(expectedIds[i]);
+      expect(html[i], `${v} foil crest`).toContain("var(--corak-foil)");
+    });
   });
 
   it("can drop its base so a card keeps its own fill", () => {
@@ -42,15 +51,17 @@ describe("Corak", () => {
     const noBase = renderToStaticMarkup(createElement(Corak, { variant: "lipat", base: false }));
     expect(withBase).toContain('fill="var(--corak-deep)"');
     expect(noBase).not.toContain('fill="var(--corak-deep)"');
-    expect(noBase).toContain("rotate(138)");
+    expect(noBase).toContain("corak-lipat-frame");
   });
 
   it("is applied to the page and the FUSE cards, not a demo block", () => {
     const page = pageSrc();
     expect(page).toContain('<Corak variant="bidang"');
+    expect(page).toContain('<Corak variant="pita"');
     expect(page).not.toContain("CorakShowcase");
     const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
-    expect(read("src/components/dashboard/dashboard-stats.tsx")).toContain('<Corak variant="lipat"');
+    expect(read("src/app/[lang]/dashboard/page.tsx")).toContain('<Corak variant="pita"');
+    expect(read("src/components/dashboard/dashboard-stats.tsx")).toContain('<Corak variant="busa"');
     expect(read("src/components/dashboard/project-card.tsx")).toContain('<Corak variant="serpih"');
   });
 });

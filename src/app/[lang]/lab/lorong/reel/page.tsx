@@ -22,6 +22,7 @@ declare global {
   interface Window {
     __renderReel?: (stage: FilmStage, lang: Lang) => Promise<ReelResult>;
     __reelResult?: ReelResult;
+    __reelStarted?: boolean;
   }
 }
 
@@ -95,8 +96,11 @@ export default function ReelPage() {
     window.__renderReel = render;
 
     const query = new URLSearchParams(window.location.search);
-    if (query.get("auto") === "1") {
-      const stage = Math.min(5, Math.max(2, Number(query.get("stage") ?? 2))) as FilmStage;
+    if (query.get("auto") === "1" && !window.__reelStarted) {
+      // React Strict Mode mounts the effect twice in dev; two recorders on one canvas halve the
+      // frame rate and freeze the clip. One recording per page load.
+      window.__reelStarted = true;
+      const stage = Math.min(5, Math.max(1, Number(query.get("stage") ?? 2))) as FilmStage;
       const lang: Lang = query.get("lang") === "en" ? "en" : "id";
       void render(stage, lang).then(async (result) => {
         window.__reelResult = result;

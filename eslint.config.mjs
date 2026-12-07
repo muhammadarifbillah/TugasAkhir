@@ -9,6 +9,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    // The admin console builds into its own dev directory (see .gitignore).
+    ".next-*/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

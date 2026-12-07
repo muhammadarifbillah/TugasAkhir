@@ -47,7 +47,7 @@ export function LocaleSwitcher({
     <div
       role="group"
       aria-label={label}
-      className={cn("inline-flex items-center rounded-md border p-0.5", className)}
+      className={cn("inline-flex items-center rounded-md border border-border/25 bg-muted/65 p-0.5", className)}
     >
       {options.map((loc) => {
         const active = loc === currentLocale;
@@ -61,8 +61,8 @@ export function LocaleSwitcher({
             className={cn(
               "rounded px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               active
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                ? "bg-card text-foreground shadow-[0_1px_2px_rgb(10_21_51/0.1)] ring-1 ring-border/20"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {loc.toUpperCase()}

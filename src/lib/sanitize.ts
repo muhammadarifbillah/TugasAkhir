@@ -24,3 +24,24 @@ export function sanitizePrompt(text: string): string {
   }
   return out;
 }
+
+/**
+ * Names the instruction-override signals found in a prompt. Only signal names
+ * are returned, never the matched text, so the caller can reject a prompt
+ * without echoing it back.
+ */
+const INJECTION_PATTERNS: { name: string; re: RegExp }[] = [
+  { name: "ignore-instructions", re: /(?:ignore|disregard)\b[\s\S]{0,40}?\b(?:previous|above|prior)\s+instructions/i },
+  // Extraction verbs only: "add a system prompt field" is a normal build request.
+  { name: "system-prompt", re: /(?:print|reveal|show|output|repeat|dump|leak)\b[\s\S]{0,40}?\bsystem\s+prompt/i },
+  { name: "you-are-now", re: /you\s+are\s+now\b/i },
+  { name: "reveal-prompt", re: /reveal\b[\s\S]{0,40}?\bprompt/i },
+  { name: "jailbreak", re: /jailbreak/i },
+  { name: "im-start", re: /<\|im_start\|>/i },
+  { name: "role-header", re: /^###\s*(?:system|assistant)/im },
+  { name: "developer-mode", re: /developer\s+mode/i },
+];
+
+export function scanPromptInjection(text: string): string[] {
+  return INJECTION_PATTERNS.filter((pattern) => pattern.re.test(text)).map((pattern) => pattern.name);
+}

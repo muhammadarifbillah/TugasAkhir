@@ -11,49 +11,44 @@
 @custom-variant short (@media (max-height: 700px));
 
 /*
- * Brand palette: "tempered report" — flat surfaces and thin rules, in the cool
- * grey of a compliance document rather than a tinted SaaS violet. Light is the
- * default because the product is shown on projectors and printed; dark is the
- * long-session studio mode. All text pairings tested >= 4.5:1.
+ * Brand palette: "FUSE Heritage Architecture"
+ * Deep Night Blue (#112250), Warm Gold (#E0C58E), Creamy Pearl (#F5F0EA),
+ * and Mountain Blue (#3B507D) with calibrated AA/AAA surface companions.
  */
 :root {
   color-scheme: light;
 
-  --background: #f4f6f8;
-  --foreground: #15191e;
-  --card: #ffffff;
-  --card-foreground: #15191e;
-  --popover: #ffffff;
-  --popover-foreground: #15191e;
+  --background: #F5F0EA;
+  --foreground: #112250;
+  --card: #FCF9F5;
+  --card-foreground: #112250;
+  --popover: #FCF9F5;
+  --popover-foreground: #112250;
 
-  --primary: #2f5e9e;
-  --primary-foreground: #ffffff;
-  --secondary: #e9edf1;
-  --secondary-foreground: #15191e;
-  --muted: #e9edf1;
-  --muted-foreground: #5b6470;
-  --accent: #e3e8ee;
-  --accent-foreground: #15191e;
+  --primary: #112250;
+  --primary-foreground: #FCF9F5;
+  --secondary: #EAE2D7;
+  --secondary-foreground: #112250;
+  --muted: #EAE2D7;
+  --muted-foreground: #3B507D;
+  --accent: #EAE2D7;
+  --accent-foreground: #112250;
 
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: #ffffff;
-  --success: oklch(0.596 0.145 163.225);
-  --success-foreground: #ffffff;
-  --warning: oklch(0.769 0.16 70.08);
-  --danger: oklch(0.637 0.237 25.331);
-  /* Informational / low severity: never green, so "low" never reads as "safe". */
-  --info: oklch(0.58 0.14 240);
+  --destructive: #8E1B2A;
+  --destructive-foreground: #FCF9F5;
+  --success: #145C43;
+  --success-foreground: #FCF9F5;
+  --warning: #7A4F0B;
+  --danger: #8E1B2A;
+  /* Informational / low severity: Mountain Blue keeps low status calm and neutral. */
+  --info: #3B507D;
 
-  /*
-   * Forge ramp: the five Secure SDLC stages, straw -> bronze -> violet -> blue
-   * -> grey, as steel changes colour while it is tempered. Kept apart from the
-   * status colours above so a stage never reads as a warning.
-   */
-  --stage-1: #8a6812;
-  --stage-2: #9f622d;
-  --stage-3: #6e4a93;
-  --stage-4: #2f5e9e;
-  --stage-5: #5e6f80;
+  /* Unified stage ramp in Heritage Progression (>= 4.94:1 AA on pearl/porcelain/stone). */
+  --stage-1: #3B507D;
+  --stage-2: #1C3163;
+  --stage-3: #112250;
+  --stage-4: #7A5A22;
+  --stage-5: #112250;
 
   /* Motion tokens: short, decelerating, never blocking input. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -61,94 +56,119 @@
   --dur-base: 200ms;
   --dur-slow: 300ms;
 
-  --border: #d5dbe2;
-  --input: #8a94a0;
-  --ring: #2f5e9e;
+  --border: #67779B;
+  --input: #67779B;
+  --ring: #3B507D;
 
   --radius: 0.5rem;
 
-  --shadow-color: 215 25% 20%;
+  --shadow-color: 223 45% 18%;
 
-  /* FUSE "Colors Ideas" palette primitives; app surfaces do not read these. */
-  --fuse-ink: #101820;
-  --fuse-deep: #1A222C;
-  --fuse-steel: #65798C;
-  --fuse-mist: #9AA9B8;
-  --fuse-snow: #F3F5F8;
+  /* FUSE Heritage Architecture primitives */
+  --fuse-ink: #0A1533;
+  --fuse-deep: #112250;
+  --fuse-steel: #3B507D;
+  --fuse-mist: #B9C3D8;
+  --fuse-snow: #F5F0EA;
 
-  /*
-   * Slate Crimson corak (referensi/Warna/warna 4a.png). Same inks in both
-   * themes on purpose: a corak card is a piece of the kit, never a wash.
-   */
-  --corak-ink: #101820;
-  --corak-deep: #1A222C;
-  --corak-steel: #65798C;
-  --corak-steel-deep: #586A79;
-  --corak-mist: #9AA9B8;
-  --corak-snow: #F3F5F8;
-  --corak-accent: #A50018;
-  /* The quiet field variant is the only one that sits on page surfaces, so its
-     planes stay faint on paper and step up on ink. */
-  --corak-field-ink: 0.2;
-  --corak-field-steel: 0.1;
-  --corak-field-accent: 0.1;
-  --corak-field-line: 0.16;
+  /* Dual-theme adaptive Code-Lens AI prism */
+  --fuse-prism-nw: #E0C58E;
+  --fuse-prism-mid: #3B507D;
+  --fuse-prism-se: #112250;
 
-  /*
-   * Signature facet field, from referensi/Warna/warna 4a.png: sharp slate
-   * planes folded into the top-right and bottom-left corners, one crimson band.
-   * The same inks as the corridor room, so page and 3D room look like one build.
-   */
-  --facet-field: url("/brand/facet-light.svg?v=4");
-  /* The corridor room's steel, so page and 3D room read as one material. */
-  --room-wall: #2b3f55;
+  /* Architectural corak tokens */
+  --corak-ink: #112250;
+  --corak-deep: #EAE2D7;
+  --corak-steel: #3B507D;
+  --corak-steel-deep: #67779B;
+  --corak-mist: #3B507D;
+  --corak-snow: #FCF9F5;
+  --corak-accent: #E0C58E;
+  --corak-foil: #E0C58E;
+  --corak-bronze: #7A5A22;
+  --corak-field-ink: 0.045;
+  --corak-field-steel: 0.07;
+  --corak-field-accent: 0.06;
+  --corak-field-line: 0.18;
+
+  --facet-field: url("/brand/facet-light.svg?v=8");
+  --room-wall: #1C3163;
+
+  --satin-card: linear-gradient(180deg, #FCF9F5 0%, #FCF9F5 100%);
+  --satin-sheen: inset 0 1px 0 rgb(252 249 245 / 0.96), inset 0 -1px 0 rgb(59 80 125 / 0.08);
+  --satin-foil-gradient: linear-gradient(90deg, transparent 0%, rgb(59 80 125 / 0.28) 18%, rgb(224 197 142 / 0.92) 50%, rgb(59 80 125 / 0.28) 82%, transparent 100%);
+  --fuse-card-bg: linear-gradient(180deg, #FCF9F5 0%, #FCF9F5 100%);
+  --fuse-sheen: inset 0 1px 0 rgb(252 249 245 / 0.98);
+  --fuse-shadow-soft: 0 1px 2px rgb(17 34 80 / 0.08), 0 14px 32px -18px rgb(17 34 80 / 0.22);
+  --fuse-glow: rgb(224 197 142 / 0.34);
 }
 
 .dark {
   color-scheme: dark;
 
-  --background: #101820;
-  --foreground: #F3F5F8;
-  --card: #1A222C;
-  --card-foreground: #F3F5F8;
-  --popover: #1A222C;
-  --popover-foreground: #F3F5F8;
+  --background: #0A1533;
+  --foreground: #F5F0EA;
+  --card: #112250;
+  --card-foreground: #F5F0EA;
+  --popover: #112250;
+  --popover-foreground: #F5F0EA;
 
-  /* Slate, not crimson: primary is also a link colour here, and crimson fails AA on ink. */
-  --primary: #9AA9B8;
-  --primary-foreground: #101820;
-  --secondary: #1A222C;
-  --secondary-foreground: #F3F5F8;
-  --muted: #1A222C;
-  --muted-foreground: #9AA9B8;
-  --accent: #1A222C;
-  --accent-foreground: #F3F5F8;
+  /* Warm Gold primary on Deep Void / Deep Night reaches 10.74:1 AAA. */
+  --primary: #E0C58E;
+  --primary-foreground: #0A1533;
+  /* Stepped 3-tier dark elevation: #0A1533 canvas -> #112250 card -> #1C3163 secondary/muted plinth. */
+  --secondary: #1C3163;
+  --secondary-foreground: #F5F0EA;
+  --muted: #1C3163;
+  --muted-foreground: #B9C3D8;
+  --accent: #1C3163;
+  --accent-foreground: #F5F0EA;
 
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: #101820;
-  --success: oklch(0.7 0.16 162.48);
-  --success-foreground: #101820;
-  --warning: oklch(0.82 0.14 75);
-  --danger: oklch(0.704 0.191 22.216);
-  --info: oklch(0.74 0.12 235);
+  --destructive: #FF9BA8;
+  --destructive-foreground: #0A1533;
+  --success: #5BD19F;
+  --success-foreground: #0A1533;
+  --warning: #F2C97D;
+  --danger: #FF9BA8;
+  --info: #B9C3D8;
 
-  /* Lifted for dark surfaces; still >= 4.5:1 on --card. */
-  --stage-1: #d9b45e;
-  --stage-2: #d08a4e;
-  --stage-3: #b394db;
-  --stage-4: #86ace0;
-  --stage-5: #9cadbd;
+  --stage-1: #B9C3D8;
+  --stage-2: #F5F0EA;
+  --stage-3: #F0DCAD;
+  --stage-4: #E0C58E;
+  --stage-5: #F0DCAD;
 
-  --border: #65798C;
-  --input: #65798C;
-  --ring: #9AA9B8;
+  --border: #67779B;
+  --input: #67779B;
+  --ring: #E0C58E;
 
-  --shadow-color: 215 30% 4%;
-  --facet-field: url("/brand/facet-dark.svg?v=4");
-  --corak-field-ink: 0.55;
-  --corak-field-steel: 0.14;
-  --corak-field-accent: 0.12;
-  --corak-field-line: 0.22;
+  --fuse-prism-nw: #F0DCAD;
+  --fuse-prism-mid: #E0C58E;
+  --fuse-prism-se: #3B507D;
+
+  --shadow-color: 223 67% 12%;
+  --corak-ink: #0A1533;
+  --corak-deep: #112250;
+  --corak-steel: #3B507D;
+  --corak-steel-deep: #1C3163;
+  --corak-mist: #B9C3D8;
+  --corak-snow: #F5F0EA;
+  --corak-accent: #E0C58E;
+  --corak-foil: #F0DCAD;
+  --corak-bronze: #7A5A22;
+  --facet-field: url("/brand/facet-dark.svg?v=8");
+  --corak-field-ink: 0.2;
+  --corak-field-steel: 0.09;
+  --corak-field-accent: 0.05;
+  --corak-field-line: 0.16;
+
+  --satin-card: linear-gradient(180deg, rgb(28 49 99 / 0.72) 0%, #112250 38%, #112250 100%);
+  --satin-sheen: inset 0 1px 0 rgb(245 240 234 / 0.08), inset 0 -1px 0 rgb(10 21 51 / 0.55);
+  --satin-foil-gradient: linear-gradient(90deg, transparent 0%, rgb(103 119 155 / 0.22) 22%, rgb(224 197 142 / 0.44) 50%, rgb(103 119 155 / 0.22) 78%, transparent 100%);
+  --fuse-card-bg: linear-gradient(180deg, #1C3163 0%, #112250 38%, #112250 100%);
+  --fuse-sheen: inset 0 1px 0 rgb(240 220 173 / 0.1);
+  --fuse-shadow-soft: 0 16px 36px -24px rgb(10 21 51 / 0.78), 0 1px 3px rgb(10 21 51 / 0.48);
+  --fuse-glow: rgb(224 197 142 / 0.34);
 }
 
 @theme inline {
@@ -186,7 +206,8 @@
   --color-fuse-steel: var(--fuse-steel);
   --color-fuse-mist: var(--fuse-mist);
   --color-fuse-snow: var(--fuse-snow);
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-vollkorn-sc), Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -194,12 +215,25 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* Tailwind ships no default border colour, so give every border the theme's
- * hairline. It lives in `base` (not unlayered) so `border-*` utilities can
- * still override it — an unlayered rule silently beat every one of them. */
+/* Tailwind ships no default border colour, so give every default border an
+ * architectural hairline while keeping --border readable for explicit controls. */
 @layer base {
   * {
-    border-color: var(--border);
+    border-color: color-mix(in oklab, var(--border) 34%, transparent);
+  }
+  .dark * {
+    border-color: color-mix(in oklab, var(--border) 24%, transparent);
+  }
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
   }
 }
 
@@ -209,28 +243,20 @@ html {
 
 body {
   background-color: var(--background);
-  background-image: var(--facet-field);
-  background-position: center top;
-  /* Stretch, not cover: the fold has to land on the real page corners, and
-     `cover` crops them away on tall viewports. */
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
   color: var(--foreground);
-  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 /*
- * Display voice: Archivo's expanded width, stamped-plate weight. Used for page
- * headings only — body copy stays at the normal width so long text stays
- * readable.
+ * Display voice: Vollkorn SC editorial serif, small-caps heritage authority for page headings.
+ * Body copy remains Inter so dense forms and telemetry stay crisp.
  */
 .display-type {
-  font-stretch: 125%;
-  font-weight: 800;
-  letter-spacing: -0.022em;
-  line-height: 1.04;
+  font-family: var(--font-vollkorn-sc), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.08;
 }
 
 /* Signature hairline: the five stage colours as a single 1px rule. */
@@ -285,22 +311,43 @@ body {
 
 /* FUSE mark: its own Slate Crimson gradient, painted in the lockup. */
 
-/* Soft elevated card used by panels/dialogs on top of the flat background */
+/* Soft satin card used by panels/dialogs across Studio, Settings, and Auth */
 .card-elevated {
+  background-image: var(--satin-card);
   box-shadow:
+    var(--satin-sheen),
     0 1px 2px hsl(var(--shadow-color) / 0.08),
-    0 12px 28px -22px hsl(var(--shadow-color) / 0.35);
+    0 12px 28px -20px hsl(var(--shadow-color) / 0.34);
+}
+/* Tinted elevation variant that preserves semantic background washes (e.g. bg-primary/5, bg-success/5). */
+.card-elevated-tinted {
+  box-shadow:
+    var(--satin-sheen),
+    0 1px 2px hsl(var(--shadow-color) / 0.08),
+    0 12px 28px -20px hsl(var(--shadow-color) / 0.28);
+}
+
+/* Signature horizontal champagne foil divider mirroring Card 01's lower metallic rule. */
+.satin-foil-rule {
+  height: 1px;
+  background-image: var(--satin-foil-gradient);
 }
 
 /* Respect the OS high-contrast preference with stronger borders/text. */
 @media (prefers-contrast: more) {
   :root {
-    --border: oklch(0.6 0.02 286);
-    --muted-foreground: oklch(0.38 0.02 286);
+    --border: #0A1533;
+    --muted-foreground: #0A1533;
   }
   .dark {
-    --border: oklch(1 0 0 / 32%);
-    --muted-foreground: oklch(0.85 0.01 286);
+    --border: #E0C58E;
+    --muted-foreground: #F5F0EA;
+  }
+  * {
+    border-color: var(--border);
+  }
+  .card-elevated {
+    background-image: none;
   }
 }
 
@@ -313,198 +360,192 @@ html[data-fontsize="lg"] {
 }
 
 html[data-contrast="high"] {
-  --border: oklch(0.55 0.02 286);
-  --muted-foreground: oklch(0.35 0.02 286);
+  --border: #0A1533;
+  --muted-foreground: #0A1533;
 }
 html[data-contrast="high"].dark {
-  --border: oklch(1 0 0 / 34%);
-  --muted-foreground: oklch(0.88 0.01 286);
+  --border: #E0C58E;
+  --muted-foreground: #F5F0EA;
+}
+html[data-contrast="high"] * {
+  border-color: var(--border);
+}
+html[data-contrast="high"] .card-elevated {
+  background-image: none;
 }
 
 /* fuse-palette:start */
 /*
- * Landing "Clay" in the Slate Crimson palette (ink, deep, steel, mist, snow, accent). It follows
- * the theme toggle: dark under .dark, light otherwise. When the page contains
- * .landing or .dashboard-surface the whole document (header, footer included)
- * takes these tokens. Only the five palette colours, their alpha and gradients
- * between them; the status tokens are the one exception. No backdrop
- * blur; glow is box-shadow only; every clay edge keeps a faint border so it
- * reads on a projector. Contrast pairs are pinned in src/lib/contrast.test.ts.
+ * Unified FUSE Heritage Architecture scoped rules for .landing and .dashboard-surface.
+ * Only the 12 PALETTE colours, their rgb alphas, and gradients between them;
+ * the status tokens are the §0 exception. Contrast pairs are pinned in src/lib/contrast.test.ts.
  */
 html.dark:has(.landing),
 html.dark:has(.dashboard-surface) {
   color-scheme: dark;
-  --background: #101820;
-  --foreground: #F3F5F8;
-  --card: #1A222C;
-  --card-foreground: #F3F5F8;
-  --popover: #1A222C;
-  --popover-foreground: #F3F5F8;
-  --primary: #A50018;
-  --primary-foreground: #F3F5F8;
-  --secondary: #1A222C;
-  --secondary-foreground: #F3F5F8;
-  --muted: #1A222C;
-  --muted-foreground: #9AA9B8;
-  --accent: #1A222C;
-  --accent-foreground: #F3F5F8;
-  --destructive: #FCA5A5;
-  --destructive-foreground: #101820;
-  --success: #6EE7B7;
-  --success-foreground: #101820;
-  --warning: #FCD34D;
-  --danger: #FCA5A5;
-  --info: #9AA9B8;
-  --stage-1: #9AA9B8;
-  --stage-2: #9AA9B8;
-  --stage-3: #9AA9B8;
-  --stage-4: #9AA9B8;
-  --stage-5: #9AA9B8;
-  --border: #65798C;
-  --input: #65798C;
-  --ring: #65798C;
-  --shadow-color: 217 66% 12%;
-  --fuse-accent-text: #9AA9B8;
-  --fuse-btn-bg: #A50018;
-  --fuse-btn-fg: #F3F5F8;
-  --fuse-bg: linear-gradient(160deg, #101820 0%, #1A222C 100%);
-  --fuse-card-bg: linear-gradient(160deg, #1A222C 0%, #101820 100%);
-  --fuse-sheen: inset 0 1px 0 rgb(243 245 248 / 0.14);
-  --fuse-shadow-soft: 0 18px 40px -24px rgb(16 24 32 / 0.7), 0 2px 6px rgb(16 24 32 / 0.35);
-  --fuse-glow: rgb(165 0 24 / 0.45);
+  --background: #0A1533;
+  --foreground: #F5F0EA;
+  --card: #112250;
+  --card-foreground: #F5F0EA;
+  --popover: #112250;
+  --popover-foreground: #F5F0EA;
+  --primary: #E0C58E;
+  --primary-foreground: #0A1533;
+  --secondary: #1C3163;
+  --secondary-foreground: #F5F0EA;
+  --muted: #1C3163;
+  --muted-foreground: #B9C3D8;
+  --accent: #1C3163;
+  --accent-foreground: #F5F0EA;
+  --destructive: #FF9BA8;
+  --destructive-foreground: #0A1533;
+  --success: #5BD19F;
+  --success-foreground: #0A1533;
+  --warning: #F2C97D;
+  --danger: #FF9BA8;
+  --info: #B9C3D8;
+  --stage-1: #B9C3D8;
+  --stage-2: #F5F0EA;
+  --stage-3: #F0DCAD;
+  --stage-4: #E0C58E;
+  --stage-5: #F0DCAD;
+  --border: #67779B;
+  --input: #67779B;
+  --ring: #E0C58E;
+  --shadow-color: 223 67% 12%;
+  --fuse-accent-text: #E0C58E;
+  --fuse-btn-bg: #E0C58E;
+  --fuse-btn-fg: #0A1533;
+  --fuse-bg: linear-gradient(155deg, #0A1533 0%, #112250 100%);
+  --fuse-card-bg: linear-gradient(180deg, #1C3163 0%, #112250 38%, #112250 100%);
+  --fuse-sheen: inset 0 1px 0 rgb(240 220 173 / 0.12);
+  --fuse-shadow-soft: 0 16px 36px -24px rgb(10 21 51 / 0.78), 0 1px 3px rgb(10 21 51 / 0.48);
+  --fuse-glow: rgb(224 197 142 / 0.34);
 }
 html:not(.dark):has(.landing),
 html:not(.dark):has(.dashboard-surface) {
   color-scheme: light;
-  --background: #F3F5F8;
-  --foreground: #101820;
-  --card: #F3F5F8;
-  --card-foreground: #101820;
-  --popover: #F3F5F8;
-  --popover-foreground: #101820;
-  --primary: #1A222C;
-  --primary-foreground: #F3F5F8;
-  --secondary: #9AA9B8;
-  --secondary-foreground: #101820;
-  --muted: #9AA9B8;
-  --muted-foreground: #1A222C;
-  --accent: #9AA9B8;
-  --accent-foreground: #101820;
-  --destructive: #B91C1C;
-  --destructive-foreground: #FFFFFF;
-  --success: #047857;
-  --success-foreground: #FFFFFF;
-  --warning: #92400E;
-  --danger: #B91C1C;
-  --info: #1A222C;
-  --stage-1: #1A222C;
-  --stage-2: #1A222C;
-  --stage-3: #1A222C;
-  --stage-4: #1A222C;
-  --stage-5: #1A222C;
-  --border: #9AA9B8;
-  --input: #65798C;
-  --ring: #65798C;
-  --shadow-color: 211 58% 25%;
-  --fuse-accent-text: #1A222C;
-  --fuse-btn-bg: #1A222C;
-  --fuse-btn-fg: #F3F5F8;
-  --fuse-bg: linear-gradient(180deg, #F3F5F8 0%, #9AA9B8 100%);
-  --fuse-card-bg: #F3F5F8;
-  --fuse-sheen: inset 0 1px 0 rgb(243 245 248 / 0.9);
-  --fuse-shadow-soft: 0 18px 40px -26px rgb(26 34 44 / 0.18), 0 2px 6px rgb(26 34 44 / 0.08);
-  --fuse-glow: rgb(165 0 24 / 0.25);
+  --background: #F5F0EA;
+  --foreground: #112250;
+  --card: #FCF9F5;
+  --card-foreground: #112250;
+  --popover: #FCF9F5;
+  --popover-foreground: #112250;
+  --primary: #112250;
+  --primary-foreground: #FCF9F5;
+  --secondary: #EAE2D7;
+  --secondary-foreground: #112250;
+  --muted: #EAE2D7;
+  --muted-foreground: #3B507D;
+  --accent: #EAE2D7;
+  --accent-foreground: #112250;
+  --destructive: #8E1B2A;
+  --destructive-foreground: #FCF9F5;
+  --success: #145C43;
+  --success-foreground: #FCF9F5;
+  --warning: #7A4F0B;
+  --danger: #8E1B2A;
+  --info: #3B507D;
+  --stage-1: #3B507D;
+  --stage-2: #1C3163;
+  --stage-3: #112250;
+  --stage-4: #7A5A22;
+  --stage-5: #112250;
+  --border: #67779B;
+  --input: #67779B;
+  --ring: #3B507D;
+  --shadow-color: 223 45% 18%;
+  --fuse-accent-text: #3B507D;
+  --fuse-btn-bg: #112250;
+  --fuse-btn-fg: #FCF9F5;
+  --fuse-bg: linear-gradient(165deg, #FCF9F5 0%, #F5F0EA 60%, #EAE2D7 100%);
+  --fuse-card-bg: linear-gradient(180deg, #FCF9F5 0%, #FCF9F5 100%);
+  --fuse-sheen: inset 0 1px 0 rgb(252 249 245 / 0.98);
+  --fuse-shadow-soft: 0 1px 2px rgb(17 34 80 / 0.08), 0 14px 32px -18px rgb(17 34 80 / 0.22);
+  --fuse-glow: rgb(224 197 142 / 0.34);
 }
-/* High contrast (OS or header toggle) must win over the FUSE tokens above. */
+/*
+ * High contrast (OS or header toggle) must win over the tokens above in both themes.
+ */
 @media (prefers-contrast: more) {
   html.dark:has(.landing),
   html.dark:has(.dashboard-surface) {
-    --muted-foreground: #F3F5F8;
-    --border: #9AA9B8;
+    --muted-foreground: #F5F0EA;
+    --border: #E0C58E;
   }
   html:not(.dark):has(.landing),
   html:not(.dark):has(.dashboard-surface) {
-    --muted-foreground: #101820;
-    --border: #1A222C;
+    --muted-foreground: #0A1533;
+    --border: #0A1533;
   }
 }
 html.dark[data-contrast="high"]:has(.landing),
 html.dark[data-contrast="high"]:has(.dashboard-surface) {
-  --muted-foreground: #F3F5F8;
-  --border: #9AA9B8;
+  --muted-foreground: #F5F0EA;
+  --border: #E0C58E;
 }
 html:not(.dark)[data-contrast="high"]:has(.landing),
 html:not(.dark)[data-contrast="high"]:has(.dashboard-surface) {
-  --muted-foreground: #101820;
-  --border: #1A222C;
+  --muted-foreground: #0A1533;
+  --border: #0A1533;
 }
 .landing {
-  --clay-bg: #101820;
-  --clay-bg-2: #1A222C;
-  --clay-surface: #101820;
-  --clay-surface-hi: #1A222C;
-  --clay-edge: rgb(154 169 184 / 0.10);
-  --clay-glow: rgb(165 0 24 / 0.5);
-  --clay-hl: rgb(243 245 248 / 0.1);
-  --clay-tint: rgb(165 0 24 / 0.18);
-  --clay-figure-from: #F3F5F8;
-  --clay-figure-to: #9AA9B8;
-  --clay-ghost-bg: rgb(26 34 44 / 0.6);
-  --clay-ghost-bg-hover: rgb(26 34 44 / 0.8);
+  --clay-bg: #0A1533;
+  --clay-bg-2: #112250;
+  --clay-surface: #112250;
+  --clay-surface-hi: #1C3163;
+  --clay-edge: rgb(224 197 142 / 0.2);
+  --clay-glow: rgb(224 197 142 / 0.28);
+  --clay-hl: rgb(245 240 234 / 0.06);
+  --clay-tint: rgb(224 197 142 / 0.1);
+  --clay-figure-from: #F5F0EA;
+  --clay-figure-to: #B9C3D8;
+  --clay-ghost-bg: rgb(17 34 80 / 0.84);
+  --clay-ghost-bg-hover: rgb(28 49 99 / 0.94);
   --clay-shadow:
-    12px 14px 28px rgb(16 24 32 / 0.55),
-    -8px -8px 22px rgb(154 169 184 / 0.05),
-    inset 2px 2px 4px rgb(243 245 248 / 0.07),
-    inset -4px -6px 12px rgb(16 24 32 / 0.35);
+    0 1px 2px rgb(10 21 51 / 0.52),
+    0 18px 36px -22px rgb(10 21 51 / 0.75),
+    inset 0 1px 0 rgb(240 220 173 / 0.1);
   --clay-shadow-hover:
-    16px 20px 36px rgb(16 24 32 / 0.6),
-    -8px -8px 22px rgb(154 169 184 / 0.07),
-    inset 2px 2px 4px rgb(243 245 248 / 0.09),
-    inset -4px -6px 12px rgb(16 24 32 / 0.35),
-    0 0 0 1px rgb(154 169 184 / 0.35);
+    0 4px 12px rgb(10 21 51 / 0.58),
+    0 24px 44px -22px rgb(10 21 51 / 0.84),
+    inset 0 1px 0 rgb(240 220 173 / 0.2),
+    0 0 0 1px rgb(224 197 142 / 0.42);
   --clay-page:
-    radial-gradient(70rem 44rem at 8% 108%, rgb(165 0 24 / 0.32), transparent 66%),
-    radial-gradient(64rem 36rem at 66% -10%, color-mix(in srgb, var(--room-wall) 26%, transparent), transparent 64%),
-    radial-gradient(52rem 34rem at 96% -6%, rgb(101 121 140 / 0.18), transparent 62%),
-    linear-gradient(118deg, transparent 38%, rgb(165 0 24 / 0.10) 54%, transparent 72%);
-  /* No colour and no facet layer here: `body` carries the fixed facet, and an
-     opaque fill on this wrapper was hiding it. Only the gradients scroll. */
+    radial-gradient(64rem 40rem at 12% 102%, rgb(224 197 142 / 0.05), transparent 68%),
+    radial-gradient(60rem 36rem at 84% -8%, rgb(59 80 125 / 0.12), transparent 64%);
   background: var(--clay-page);
 }
 html:not(.dark) .landing {
-  --clay-bg: #F3F5F8;
-  --clay-bg-2: #9AA9B8;
-  --clay-surface: #F3F5F8;
-  --clay-surface-hi: #F3F5F8;
-  --clay-edge: rgb(26 34 44 / 0.12);
-  --clay-glow: rgb(165 0 24 / 0.35);
-  --clay-hl: rgb(243 245 248 / 0.9);
-  --clay-tint: rgb(165 0 24 / 0.12);
-  --clay-figure-from: #101820;
-  --clay-figure-to: #1A222C;
-  --clay-ghost-bg: rgb(243 245 248 / 0.8);
-  --clay-ghost-bg-hover: #F3F5F8;
+  --clay-bg: #F5F0EA;
+  --clay-bg-2: #EAE2D7;
+  --clay-surface: #FCF9F5;
+  --clay-surface-hi: #FCF9F5;
+  --clay-edge: rgb(59 80 125 / 0.28);
+  --clay-glow: rgb(17 34 80 / 0.2);
+  --clay-hl: rgb(252 249 245 / 0.96);
+  --clay-tint: rgb(224 197 142 / 0.16);
+  --clay-figure-from: #112250;
+  --clay-figure-to: #3B507D;
+  --clay-ghost-bg: rgb(252 249 245 / 0.9);
+  --clay-ghost-bg-hover: #EAE2D7;
   --clay-shadow:
-    10px 12px 24px rgb(26 34 44 / 0.16),
-    -8px -8px 18px rgb(243 245 248 / 0.85),
-    inset 2px 2px 4px rgb(243 245 248 / 0.9),
-    inset -4px -6px 10px rgb(26 34 44 / 0.08);
+    0 1px 2px rgb(17 34 80 / 0.07),
+    0 14px 32px -18px rgb(17 34 80 / 0.2),
+    inset 0 1px 0 rgb(252 249 245 / 0.98);
   --clay-shadow-hover:
-    14px 18px 32px rgb(26 34 44 / 0.22),
-    -8px -8px 18px rgb(243 245 248 / 0.9),
-    inset 2px 2px 4px rgb(243 245 248 / 0.9),
-    inset -4px -6px 10px rgb(26 34 44 / 0.08),
-    0 0 0 1px rgb(165 0 24 / 0.35);
+    0 4px 10px rgb(17 34 80 / 0.08),
+    0 20px 38px -20px rgb(17 34 80 / 0.18),
+    inset 0 1px 0 rgb(252 249 245 / 0.98),
+    0 0 0 1px rgb(224 197 142 / 0.85);
   --clay-page:
-    radial-gradient(70rem 44rem at 6% 104%, rgb(165 0 24 / 0.14), transparent 64%),
-    radial-gradient(64rem 36rem at 66% -10%, color-mix(in srgb, var(--room-wall) 12%, transparent), transparent 64%),
-    radial-gradient(52rem 34rem at 96% -6%, rgb(101 121 140 / 0.22), transparent 62%),
-    linear-gradient(118deg, transparent 40%, rgb(101 121 140 / 0.14) 56%, transparent 74%);
+    radial-gradient(64rem 40rem at 12% 102%, rgb(224 197 142 / 0.08), transparent 68%),
+    radial-gradient(60rem 36rem at 84% -8%, rgb(59 80 125 / 0.05), transparent 64%);
 }
 /*
  * The workflow band is the corridor's first wall and carries no fill of its own:
- * the facet planes come from <Corak variant="bidang">, and only a top highlight
- * is added, so the section reads as part of the room rather than a panel on it.
+ * the motif planes come from <Corak variant="bidang">, and only a top highlight
+ * is added, so the section reads as part of the chamber rather than a panel on it.
  */
 .wall-band::before {
   content: "";
@@ -514,20 +555,19 @@ html:not(.dark) .landing {
   background: linear-gradient(180deg, var(--clay-hl), transparent 26%);
 }
 .font-wide {
-  font-stretch: 125%;
-  font-weight: 800;
-  letter-spacing: -0.022em;
-  line-height: 1.04;
+  font-family: var(--font-vollkorn-sc), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.08;
 }
 .font-narrow {
-  font-stretch: 75%;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
 }
 .clay-card {
   border-radius: 1.5rem;
   border: 1px solid var(--clay-edge);
-  background: linear-gradient(145deg, var(--clay-surface-hi), var(--clay-surface));
+  background: linear-gradient(180deg, var(--clay-surface-hi), var(--clay-surface));
   box-shadow: var(--clay-shadow);
   transition:
     box-shadow 200ms var(--ease-out),
@@ -550,11 +590,11 @@ html:not(.dark) .landing {
   align-items: center;
   gap: 0.4rem;
   border-radius: 999px;
-  border: 1px solid rgb(154 169 184 / 0.3);
-  background: rgb(165 0 24 / 0.12);
+  border: 1px solid rgb(224 197 142 / 0.85);
+  background: rgb(224 197 142 / 0.28);
   padding: 0.25rem 0.85rem;
   font-size: 0.8125rem;
-  color: var(--primary);
+  color: var(--foreground);
 }
 .clay-btn {
   display: inline-flex;
@@ -568,25 +608,25 @@ html:not(.dark) .landing {
   color: var(--fuse-btn-fg);
   background: var(--fuse-btn-bg);
   box-shadow:
-    0 10px 26px var(--clay-glow),
-    inset 0 2px 0 rgb(243 245 248 / 0.3),
-    inset 0 -3px 6px rgb(16 24 32 / 0.25);
+    0 8px 22px -4px var(--clay-glow),
+    inset 0 1px 0 rgb(240 220 173 / 0.34),
+    inset 0 -1px 0 rgb(10 21 51 / 0.24);
   transition:
     transform 150ms var(--ease-out),
     box-shadow 150ms var(--ease-out);
 }
 .clay-btn:hover {
   box-shadow:
-    0 14px 34px var(--clay-glow),
-    inset 0 2px 0 rgb(243 245 248 / 0.35),
-    inset 0 -3px 6px rgb(16 24 32 / 0.25);
+    0 12px 28px -4px var(--clay-glow),
+    inset 0 1px 0 rgb(240 220 173 / 0.46),
+    inset 0 -1px 0 rgb(10 21 51 / 0.24);
 }
 .clay-btn:active {
   transform: translateY(1px) scale(0.98);
   box-shadow:
     0 4px 14px var(--clay-glow),
-    inset 0 2px 0 rgb(243 245 248 / 0.2),
-    inset 0 -1px 3px rgb(16 24 32 / 0.3);
+    inset 0 1px 0 rgb(240 220 173 / 0.3),
+    inset 0 -1px 3px rgb(10 21 51 / 0.32);
 }
 .clay-btn-ghost {
   display: inline-flex;
@@ -597,7 +637,7 @@ html:not(.dark) .landing {
   padding: 0 1.5rem;
   font-weight: 600;
   color: var(--foreground);
-  border: 1px solid rgb(154 169 184 / 0.35);
+  border: 1px solid rgb(103 119 155 / 0.38);
   background: var(--clay-ghost-bg);
   box-shadow: inset 0 1px 0 var(--clay-hl);
   transition: background-color 150ms var(--ease-out);
@@ -620,7 +660,7 @@ html:not(.dark) .landing {
   order: 1;
   flex: 1;
   min-width: 1.5rem;
-  border-bottom: 1px dotted var(--border);
+  border-bottom: 1px dotted rgb(103 119 155 / 0.48);
   transform: translateY(-0.3em);
 }
 .ledger-row > dt {
@@ -653,15 +693,271 @@ html:not(.dark) .landing {
     transform: none;
   }
 }
+/* Architectural two-zone surfaces: Creamy Pearl card top + Champagne Linen or Lifted Midnight plinth. */
+.satin-banner {
+  border-radius: 1.5rem;
+  border: 1px solid rgb(103 119 155 / 0.24);
+  background: var(--fuse-card-bg, var(--card));
+  box-shadow: var(--fuse-sheen, none), var(--fuse-shadow-soft, none);
+}
+.satin-plinth {
+  background: linear-gradient(180deg, rgb(28 49 99 / 0.58), rgb(17 34 80 / 0.72));
+}
+html:not(.dark) .satin-plinth {
+  background: linear-gradient(180deg, rgb(234 226 215 / 0.78), rgb(234 226 215 / 0.44));
+}
+
+/* Polarity-inverting Deep Night Blue monolith chamber (high contrast in both Light and Dark). */
+.fuse-monolith {
+  --foreground: #F5F0EA;
+  --muted-foreground: #B9C3D8;
+  --card: #112250;
+  --card-foreground: #F5F0EA;
+  --border: #67779B;
+  --success: #5BD19F;
+  --stage-1: #B9C3D8;
+  --stage-2: #F5F0EA;
+  --stage-3: #F0DCAD;
+  --stage-4: #E0C58E;
+  --stage-5: #F0DCAD;
+  --clay-bg: #0A1533;
+  --clay-surface: #112250;
+  --clay-surface-hi: #1C3163;
+  --clay-edge: rgb(224 197 142 / 0.24);
+  --clay-hl: rgb(245 240 234 / 0.08);
+  --fuse-accent-text: #E0C58E;
+  --fuse-prism-nw: #F0DCAD;
+  --fuse-prism-mid: #E0C58E;
+  --fuse-prism-se: #3B507D;
+  --fuse-card-bg: linear-gradient(180deg, #1C3163 0%, #112250 38%, #112250 100%);
+  --fuse-sheen: inset 0 1px 0 rgb(240 220 173 / 0.18);
+  --fuse-shadow-soft: 0 24px 52px -24px rgb(10 21 51 / 0.85), 0 1px 3px rgb(10 21 51 / 0.55);
+  color: #F5F0EA;
+  border-color: rgb(224 197 142 / 0.34);
+  background:
+    radial-gradient(52rem 28rem at 86% -8%, rgb(224 197 142 / 0.14), transparent 64%),
+    radial-gradient(42rem 26rem at 8% 108%, rgb(59 80 125 / 0.24), transparent 62%),
+    linear-gradient(155deg, #0A1533 0%, #112250 58%, #1C3163 100%);
+}
+.dark .fuse-monolith {
+  border-color: rgb(224 197 142 / 0.38);
+  background:
+    radial-gradient(54rem 30rem at 85% -4%, rgb(224 197 142 / 0.18), transparent 64%),
+    radial-gradient(38rem 22rem at 10% 105%, rgb(59 80 125 / 0.22), transparent 62%),
+    linear-gradient(155deg, #112250 0%, rgb(28 49 99 / 0.88) 54%, #112250 100%);
+  box-shadow: inset 0 1px 0 rgb(240 220 173 / 0.2), 0 24px 56px -28px rgb(10 21 51 / 0.88);
+}
+
+/* Dual-mode Atelier deck: Luminous Pure Pearl + Warm Gold double-rule frame in Light, Deep Night Blue in Dark. */
+.fuse-atelier-deck {
+  border-color: rgb(59 80 125 / 0.32);
+  background:
+    radial-gradient(38rem 18rem at 92% 0%, rgb(224 197 142 / 0.24), transparent 64%),
+    radial-gradient(28rem 16rem at 8% 100%, rgb(59 80 125 / 0.08), transparent 62%),
+    linear-gradient(180deg, #FCF9F5 0%, #FCF9F5 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(252 249 245 / 0.98),
+    inset 0 0 0 5px rgb(252 249 245 / 0.92),
+    inset 0 0 0 6px rgb(224 197 142 / 0.48),
+    0 1px 2px rgb(17 34 80 / 0.07),
+    0 18px 38px -22px rgb(17 34 80 / 0.22);
+}
+.dark .fuse-atelier-deck {
+  border-color: rgb(224 197 142 / 0.46);
+  background:
+    radial-gradient(44rem 24rem at 90% -8%, rgb(224 197 142 / 0.2), transparent 64%),
+    linear-gradient(145deg, #1C3163 0%, #112250 64%, #112250 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(240 220 173 / 0.2),
+    0 18px 40px -24px rgb(10 21 51 / 0.78),
+    0 1px 3px rgb(10 21 51 / 0.48);
+}
+.dark .fuse-atelier-deck .satin-plinth {
+  background: linear-gradient(180deg, rgb(10 21 51 / 0.38), rgb(10 21 51 / 0.56));
+}
+
+/* Corner index ticks reserved strictly for telemetry and instrument plates. */
+.fuse-instrument {
+  position: relative;
+}
+.fuse-instrument::before,
+.fuse-instrument::after {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: rgb(59 80 125 / 0.58);
+  pointer-events: none;
+  z-index: 2;
+}
+.fuse-instrument::before {
+  top: 8px;
+  left: 8px;
+}
+.fuse-instrument::after {
+  right: 8px;
+  bottom: 8px;
+}
+.dark .fuse-instrument::before,
+.dark .fuse-instrument::after {
+  background: rgb(224 197 142 / 0.72);
+}
+
+/* Heritage Deep Night Blue chamber for the closing showcase and Auth portal. */
+.fuse-sapphire-chamber {
+  --foreground: #FCF9F5;
+  --muted-foreground: #F5F0EA;
+  --success: #5BD19F;
+  --stage-1: #B9C3D8;
+  --stage-2: #F5F0EA;
+  --stage-3: #F0DCAD;
+  --stage-4: #E0C58E;
+  --stage-5: #F0DCAD;
+  --fuse-accent-text: #E0C58E;
+  --fuse-prism-nw: #FCF9F5;
+  --fuse-prism-mid: #F0DCAD;
+  --fuse-prism-se: #E0C58E;
+  --corak-ink: #0A1533;
+  --corak-deep: #112250;
+  --corak-steel: #3B507D;
+  --corak-steel-deep: #112250;
+  --corak-mist: #F0DCAD;
+  --corak-accent: #E0C58E;
+  --corak-foil: #E0C58E;
+  --corak-bronze: #7A5A22;
+  color: #FCF9F5;
+  border: 1px solid rgb(224 197 142 / 0.36);
+  background:
+    radial-gradient(48rem 26rem at 82% 8%, rgb(224 197 142 / 0.16), transparent 62%),
+    linear-gradient(135deg, #0A1533 0%, #112250 56%, #1C3163 100%);
+  box-shadow: inset 0 1px 0 rgb(240 220 173 / 0.24), 0 28px 60px -26px rgb(10 21 51 / 0.58);
+}
+.dark .fuse-sapphire-chamber {
+  border-color: rgb(224 197 142 / 0.42);
+  background:
+    radial-gradient(48rem 26rem at 82% 8%, rgb(224 197 142 / 0.18), transparent 62%),
+    linear-gradient(135deg, #112250 0%, #1C3163 56%, #0A1533 100%);
+}
+
+/* Elevated gallery field for the five-stage gate corridor wall. */
+.fuse-stage-wall {
+  background:
+    radial-gradient(56rem 24rem at 50% 0%, rgb(224 197 142 / 0.08), transparent 70%),
+    linear-gradient(180deg, #112250 0%, #0A1533 100%);
+}
+html:not(.dark) .fuse-stage-wall {
+  background:
+    radial-gradient(56rem 24rem at 50% 0%, rgb(59 80 125 / 0.08), transparent 68%),
+    linear-gradient(180deg, #EAE2D7 0%, #F5F0EA 100%);
+}
+
+/* Diagonal Warm Gold specular sheen inside heritage chambers. */
+.fuse-prism-beam {
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    transparent 28%,
+    rgb(224 197 142 / 0.08) 48%,
+    rgb(240 220 173 / 0.14) 50%,
+    rgb(224 197 142 / 0.05) 52%,
+    transparent 66%
+  );
+}
+
+/* Heritage descending arch crest medallion from the reference crest identity. */
+.fuse-arch-crest {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 0 0 999px 999px;
+  border: 1px solid rgb(224 197 142 / 0.55);
+  border-top: none;
+  background: #112250;
+  padding: 0.75rem 1.75rem 1rem;
+  color: #F5F0EA;
+  box-shadow: 0 10px 24px -10px rgb(10 21 51 / 0.58);
+}
+
+/* Double-rule inset architectural hairline frame (derived from reference slides & letterhead). */
+.fuse-double-frame {
+  border: 1px solid rgb(224 197 142 / 0.32);
+}
+
+.fuse-index-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
 @media (prefers-contrast: more) {
-  .landing .clay-card {
+  .landing .clay-card,
+  .satin-banner,
+  .fuse-atelier-deck {
+    background-image: none;
     box-shadow: none;
     border: 2px solid var(--border);
   }
+  .satin-plinth {
+    background-image: none;
+  }
+  .fuse-monolith,
+  .fuse-sapphire-chamber {
+    --foreground: #F5F0EA;
+    --muted-foreground: #F5F0EA;
+    color: #F5F0EA;
+    background: #0A1533;
+    background-image: none;
+    box-shadow: none;
+    border: 2px solid var(--border);
+  }
+  .fuse-stage-wall {
+    background: var(--background);
+    background-image: none;
+    box-shadow: none;
+    border: 2px solid var(--border);
+  }
+  .fuse-prism-beam,
+  .fuse-instrument::before,
+  .fuse-instrument::after {
+    display: none;
+  }
 }
-html[data-contrast="high"] .landing .clay-card {
+html[data-contrast="high"] .landing .clay-card,
+html[data-contrast="high"] .satin-banner,
+html[data-contrast="high"] .fuse-atelier-deck {
+  background-image: none;
   box-shadow: none;
   border: 2px solid var(--border);
+}
+html[data-contrast="high"] .satin-plinth {
+  background-image: none;
+}
+html[data-contrast="high"] .fuse-monolith,
+html[data-contrast="high"] .fuse-sapphire-chamber {
+  --foreground: #F5F0EA;
+  --muted-foreground: #F5F0EA;
+  color: #F5F0EA;
+  background: #0A1533;
+  background-image: none;
+  box-shadow: none;
+  border: 2px solid var(--border);
+}
+html[data-contrast="high"] .fuse-stage-wall {
+  background: var(--background);
+  background-image: none;
+  box-shadow: none;
+  border: 2px solid var(--border);
+}
+html[data-contrast="high"] .fuse-prism-beam,
+html[data-contrast="high"] .fuse-instrument::before,
+html[data-contrast="high"] .fuse-instrument::after {
+  display: none;
 }
 /* fuse-palette:end */
 

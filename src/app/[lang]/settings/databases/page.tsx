@@ -39,19 +39,23 @@ export default async function DatabasesPage({ params }: DatabasesPageProps) {
     <div className="mx-auto max-w-4xl px-4 py-8">
       <Link
         href={`/${lang}/settings`}
-        className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-border/25 bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
       >
-        <ArrowLeft className="size-4" /> {dict.databases.back}
+        <ArrowLeft className="size-3.5" aria-hidden="true" /> {dict.databases.back}
       </Link>
 
-      <div className="mb-6">
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <Database className="size-6 text-primary" /> {dict.databases.title}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{dict.databases.subtitle}</p>
+      <div className="mb-5 flex items-start gap-3.5">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#0A1533] text-[#F0DCAD] dark:bg-[#1C3163]">
+          <Database className="size-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h1 className="display-type text-2xl">{dict.databases.title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{dict.databases.subtitle}</p>
+        </div>
       </div>
+      <div className="satin-foil-rule mb-6 w-full" aria-hidden="true" />
 
-      <Card>
+      <Card className="card-elevated rounded-2xl border-border/25">
         <CardHeader>
           <CardTitle className="text-base">{dict.databases.provisioned}</CardTitle>
         </CardHeader>

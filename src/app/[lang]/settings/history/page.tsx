@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, History } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, History } from "lucide-react";
 import { auth } from "@/auth";
+import { Hallmark } from "@/components/landing/hallmark";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { fmt } from "@/lib/format";
@@ -66,22 +68,24 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
     <div className="mx-auto max-w-4xl px-4 py-8">
       <Link
         href={`/${lang}/settings`}
-        className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-border/25 bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
       >
-        <ArrowLeft className="size-4" /> {dict.history.back}
+        <ArrowLeft className="size-3.5" aria-hidden="true" /> {dict.history.back}
       </Link>
 
-      <div className="mb-6">
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <History className="size-6 text-primary" /> {dict.history.title}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{dict.history.subtitle}</p>
+      <div className="mb-5 flex items-start gap-3.5">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#0A1533] text-[#F0DCAD] dark:bg-[#1C3163]">
+          <History className="size-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h1 className="display-type text-2xl">{dict.history.title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{dict.history.subtitle}</p>
+        </div>
       </div>
+      <div className="satin-foil-rule mb-6 w-full" aria-hidden="true" />
 
       {projects.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-          {dict.history.empty}
-        </p>
+        <EmptyState icon={History} description={dict.history.empty} />
       ) : (
         <div className="space-y-4">
           {projects.map((project) => {
@@ -91,8 +95,8 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
                 : project.status === "in_revision"
                   ? { variant: "warning" as const, text: dict.dashboard.statusInRevision }
                   : project.status === "draft"
-                    ? { variant: "default" as const, text: dict.dashboard.statusDraft }
-                    : { variant: "muted" as const, text: dict.dashboard.statusInProgress };
+                    ? { variant: "muted" as const, text: dict.dashboard.statusDraft }
+                    : { variant: "default" as const, text: dict.dashboard.statusInProgress };
             const done = project.projectStages.filter((s) => s.status === "completed").length;
             const sessions = project.projectStages
               .flatMap((stage) => stage.chats.map((chat) => ({ chat, stage })))
@@ -102,27 +106,31 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
                   (a.chat.messages[0]?.createdAt ?? a.chat.createdAt).getTime(),
               );
             return (
-              <Card key={project.id}>
-                <CardHeader>
+              <Card key={project.id} className="card-elevated rounded-2xl border-border/25">
+                <CardHeader className="pb-3">
                   <CardTitle className="flex flex-wrap items-center gap-2 text-base">
                     <span className="min-w-0 truncate">{project.name}</span>
                     <Badge variant={status.variant}>{status.text}</Badge>
-                    <span className="text-xs font-normal text-muted-foreground">
+                    <Badge variant="outline" className="font-mono text-[11px] tabular-nums">
                       {project.currentVersion}
-                    </span>
-                    <span className="ms-auto text-xs font-normal text-muted-foreground">
+                    </Badge>
+                    <span className="ms-auto text-xs font-normal tabular-nums text-muted-foreground">
                       {dict.history.createdAt}: {date(project.createdAt)}
                     </span>
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3 text-sm">
+                <CardContent className="space-y-4 text-sm">
                   <div>
-                    <p className="mb-1 text-xs font-medium text-muted-foreground">
+                    <p className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground tabular-nums">
                       {dict.history.stages} ({done}/{project.projectStages.length})
                     </p>
-                    <ul className="grid gap-1 sm:grid-cols-2">
-                      {project.projectStages.map((stage) => (
-                        <li key={stage.id} className="flex items-center gap-2 text-xs">
+                    <ul className="grid gap-1.5 sm:grid-cols-2">
+                      {project.projectStages.map((stage, idx) => (
+                        <li
+                          key={stage.id}
+                          className="flex items-center gap-2 rounded-lg border border-border/20 bg-muted/25 px-2.5 py-1.5 text-xs"
+                        >
+                          <Hallmark stage={((idx % 5) + 1) as 1 | 2 | 3 | 4 | 5} className="size-3.5 shrink-0" />
                           <span
                             className={`size-1.5 shrink-0 rounded-full ${
                               stage.status === "completed" ? "bg-success" : "bg-muted-foreground/40"
@@ -131,12 +139,12 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
                           />
                           <Link
                             href={`/${lang}/studio/${project.id}/${stage.stage.code}`}
-                            className="truncate hover:underline"
+                            className="truncate font-medium hover:text-primary hover:underline"
                           >
                             {stage.stage.name}
                           </Link>
                           {stage.completedAt && (
-                            <span className="ms-auto shrink-0 text-muted-foreground">
+                            <span className="ms-auto shrink-0 tabular-nums text-muted-foreground">
                               {date(stage.completedAt)}
                             </span>
                           )}
@@ -145,19 +153,21 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
                     </ul>
                   </div>
 
+                  <div className="satin-foil-rule w-full" aria-hidden="true" />
+
                   <div>
-                    <p className="mb-1 text-xs font-medium text-muted-foreground">
+                    <p className="mb-1.5 text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
                       {dict.history.revisions}
                     </p>
                     {project.revisions.length === 0 ? (
                       <p className="text-xs text-muted-foreground">{dict.history.noRevisions}</p>
                     ) : (
-                      <ul className="space-y-1">
+                      <ul className="space-y-1.5">
                         {project.revisions.map((revision) => (
                           <li key={revision.id} className="flex items-center gap-2 text-xs">
-                            <span className="font-mono">{revision.version}</span>
+                            <Badge variant="outline" className="font-mono text-[11px] tabular-nums">{revision.version}</Badge>
                             <span className="min-w-0 truncate">{revision.revisionSummary}</span>
-                            <span className="ms-auto shrink-0 text-muted-foreground">
+                            <span className="ms-auto shrink-0 tabular-nums text-muted-foreground">
                               {date(revision.createdAt)}
                             </span>
                           </li>
@@ -166,26 +176,28 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
                     )}
                   </div>
 
+                  <div className="satin-foil-rule w-full" aria-hidden="true" />
+
                   <div>
-                    <p className="mb-1 text-xs font-medium text-muted-foreground">
+                    <p className="mb-1.5 text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
                       {dict.history.chatSessions}
                     </p>
                     {sessions.length === 0 ? (
                       <p className="text-xs text-muted-foreground">{dict.history.noChatSessions}</p>
                     ) : (
-                      <ul className="space-y-1">
+                      <ul className="space-y-1.5">
                         {sessions.map(({ chat, stage }) => (
                           <li key={chat.id} className="flex items-center gap-2 text-xs">
                             <Link
                               href={`/${lang}/studio/${project.id}/${stage.stage.code}`}
-                              className="truncate hover:underline"
+                              className="truncate font-medium hover:text-primary hover:underline"
                             >
                               {stage.stage.name}
                             </Link>
-                            <span className="shrink-0 text-muted-foreground">
+                            <span className="shrink-0 tabular-nums text-muted-foreground">
                               {fmt(dict.history.messageCount, { count: chat._count.messages })}
                             </span>
-                            <span className="ms-auto shrink-0 text-muted-foreground">
+                            <span className="ms-auto shrink-0 tabular-nums text-muted-foreground">
                               {date(chat.messages[0]?.createdAt ?? chat.createdAt)}
                             </span>
                           </li>
@@ -194,12 +206,15 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
                     )}
                   </div>
 
-                  <Link
-                    href={`/${lang}/studio/${project.id}/${project.projectStages[0]?.stage.code ?? "analysis"}`}
-                    className="inline-flex text-xs text-primary hover:underline"
-                  >
-                    {dict.history.open}
-                  </Link>
+                  <div className="pt-1">
+                    <Link
+                      href={`/${lang}/studio/${project.id}/${project.projectStages[0]?.stage.code ?? "analysis"}`}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                    >
+                      {dict.history.open}
+                      <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
                 </CardContent>
               </Card>
             );

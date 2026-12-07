@@ -4,8 +4,8 @@ import { Corak } from "@/components/landing/corak";
 import type { Dictionary } from "@/lib/i18n";
 import { dashboardStats } from "@/lib/dashboard-view";
 
-// Decorative icon chips: a crimson wash, snow glyph (crimson-on-ink would fail AA). The label carries the meaning.
-const ICON_CHIP = "bg-primary/20 text-foreground";
+// Decorative icon chips: restrained optical sapphire tint with foreground glyph. The label carries the meaning.
+const ICON_CHIP = "bg-[#E0C58E]/15 text-foreground ring-1 ring-[#E0C58E]/60 dark:ring-[#E0C58E]/35";
 
 export function DashboardStats({
   cards,
@@ -34,16 +34,26 @@ export function DashboardStats({
       </h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {items.map(({ key, Icon, label, value, hint }) => (
-          <div key={key} data-stat={key} className="dashboard-stat relative flex flex-col gap-3 overflow-hidden p-4">
-            <Corak variant="lipat" base={false} className="pointer-events-none absolute inset-0 -scale-y-100" />
+          <div
+            key={key}
+            data-stat={key}
+            className={`dashboard-stat relative flex flex-col gap-3 overflow-hidden p-4 ${key === "avgScore" ? "fuse-instrument" : ""}`}
+          >
+            <Corak variant="busa" base={false} className="pointer-events-none absolute inset-0 opacity-60 dark:opacity-70" />
             {/* Top-right chip on every card, value and label pinned bottom-left. */}
             <span aria-hidden="true" className={`relative ml-auto flex size-11 rounded-full items-center justify-center ${ICON_CHIP}`}>
               <Icon className="size-5" />
             </span>
             <div className="relative mt-auto">
-              <p className="text-3xl font-semibold tabular-nums">{value}</p>
-              <p className="text-sm text-muted-foreground">{label}</p>
-              {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+              <p
+                className={`font-wide text-3xl tabular-nums sm:text-4xl ${
+                  key === "avgScore" && s.avgScanScore !== null ? "text-[#112250] dark:text-[#F0DCAD]" : ""
+                }`}
+              >
+                {value}
+              </p>
+              <p className="mt-1 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">{label}</p>
+              {hint && <p className="mt-0.5 text-[11px] text-muted-foreground">{hint}</p>}
             </div>
           </div>
         ))}

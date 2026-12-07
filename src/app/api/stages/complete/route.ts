@@ -6,6 +6,7 @@ import { rateLimited } from "@/lib/rate-limit";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { completionGaps } from "@/lib/stages";
+import { countHandoverDeliverables } from "@/lib/deliverables";
 
 const bodySchema = z.object({
   projectStageId: z.string().min(1),
@@ -61,9 +62,7 @@ export async function POST(request: Request) {
     const recCount = await prisma.aiRecommendation.count({
       where: { projectStageId: projectStage.id },
     });
-    const deliverableCount = await prisma.deliverable.count({
-      where: { projectId: projectStage.projectId },
-    });
+    const deliverableCount = await countHandoverDeliverables(projectStage.projectId);
 
     const gaps = completionGaps(
       projectStage.stage.code,

@@ -8,10 +8,10 @@ export type Severity = "critical" | "high" | "medium" | "low";
 export const SAMPLE_PROJECT = { name: "Toko Kopi Senja", slug: "toko-kopi-senja", version: "v1" } as const;
 
 export const REQUIREMENT_IDS = [
-  { id: "REQ-SEC-001", nist: "PW.1.1" },
-  { id: "REQ-SEC-002", nist: "PW.5.1" },
-  { id: "REQ-SEC-003", nist: "PW.5.1" },
-  { id: "REQ-SEC-004", nist: "PO.5.2" },
+  { id: "REQ-SEC-001", nist: "PW.1.1", iso: "A.8.26" },
+  { id: "REQ-SEC-002", nist: "PW.5.1", iso: "A.8.28" },
+  { id: "REQ-SEC-003", nist: "PW.5.1", iso: "A.8.28" },
+  { id: "REQ-SEC-004", nist: "PO.5.2", iso: "A.5.8" },
 ] as const;
 
 export const DATA_CLASS_KEYS = ["public", "sensitive", "PII"] as const;
@@ -98,7 +98,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "manual",
     file: DELIVERABLE_FILES[0].file,
     kind: DELIVERABLE_FILES[0].kind,
-    tint: "#1a222c",
+    tint: "#0A1533",
     title: ["Manual", "Book"],
     chapters: MANUAL_CHAPTERS,
     notes: ["Built automatically from", "the project data.", "", "Not a formal certification;", "see the ISO report (concept)."],
@@ -107,7 +107,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "iso",
     file: DELIVERABLE_FILES[1].file,
     kind: DELIVERABLE_FILES[1].kind,
-    tint: "#245a4b",
+    tint: "#112250",
     title: ["ISO 27001", "Report"],
     chapters: [
       { title: "Executive Summary", lines: ["5-stage secure SDLC", `Security score ${SCORE_AFTER}/100`, "NIST SSDF → ISO Annex A"] },
@@ -127,7 +127,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "matrix",
     file: DELIVERABLE_FILES[2].file,
     kind: DELIVERABLE_FILES[2].kind,
-    tint: "#8b6c1f",
+    tint: "#8F6D32",
     title: ["Traceability", "Matrix"],
     chapters: [
       { title: "Summary", lines: [`${REQUIREMENT_IDS.length} requirements`, `${REQUIREMENT_IDS.length} implemented`, "0 gaps · 0 issues"] },
@@ -142,7 +142,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "source",
     file: DELIVERABLE_FILES[3].file,
     kind: DELIVERABLE_FILES[3].kind,
-    tint: "#6b4226",
+    tint: "#3B507D",
     title: ["Source", "Code"],
     chapters: [
       { title: "What's Inside", lines: [DELIVERABLE_FILES[3].file, "app/ · prisma/", `${CODE_FILES.length} required files`] },
@@ -157,7 +157,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "repo",
     file: DELIVERABLE_FILES[4].file,
     kind: DELIVERABLE_FILES[4].kind,
-    tint: "#3b3350",
+    tint: "#1C3163",
     title: ["GitHub", "Repo"],
     chapters: [
       { title: "Commits per Stage", lines: ["1 Analysis", "2 Design", "3 Development", "4 Testing", "5 Handover"] },
@@ -172,7 +172,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "badge",
     file: DELIVERABLE_FILES[5].file,
     kind: DELIVERABLE_FILES[5].kind,
-    tint: "#1f4d52",
+    tint: "#67779B",
     title: ["Public", "Badge"],
     chapters: [
       { title: "The Score", lines: [`${SCORE_AFTER} / 100`, "FUSE · SSDF", "from the latest scan"] },
@@ -197,8 +197,8 @@ export const STATION_STOPS = [0, 0.2, 0.4, 0.6, 0.8, 1] as const;
  */
 export const VIDEO_SIDE: (null | -1 | 1)[] = [null, -1, -1, -1, null];
 
-/** Exhibits that keep the video player: stage 2 hi-fi + architecture, stage 3 develop, stage 4 scanning. */
-const PLAYER_SIDES: (-1 | 1)[][] = [[], [-1, 1], [-1], [-1], []];
+/** Exhibits that keep the video player: all eight animated exhibits in stages 1-4; handover holds the six books. */
+const PLAYER_SIDES: (-1 | 1)[][] = [[-1, 1], [-1, 1], [-1, 1], [-1, 1], []];
 
 export function hasPlayer(station: number, side: number) {
   return PLAYER_SIDES[station]?.some((s) => s === side) ?? false;
@@ -223,6 +223,8 @@ export const WALK_SPEED = 0.2 / 3;
 export const WALK_RAMP = 0.3;
 /** How far a short tap on Maju/Mundur moves. */
 export const TAP_STEP = 0.02;
+/** The same tap in metres, so a tap across the walkway travels as far as one down it. */
+export const TAP_METRES = 2;
 
 export interface Walker {
   p: number;
@@ -230,7 +232,7 @@ export interface Walker {
 }
 
 /** One frame of walking: `dir` is the direction held (0 = released); no stage pulls the visitor anywhere. */
-export function walk(state: Walker, dir: -1 | 0 | 1, dt: number): Walker {
+export function walk(state: Walker, dir: number, dt: number): Walker {
   if (!(dt > 0)) return state;
   const maxDv = (WALK_SPEED / WALK_RAMP) * dt;
   const v = state.v + Math.max(-maxDv, Math.min(maxDv, dir * WALK_SPEED - state.v));
@@ -258,13 +260,32 @@ export function lateral(offset: number): number {
   return Math.max(-LATERAL_MAX, Math.min(LATERAL_MAX, offset));
 }
 
+/**
+ * Split a held push into the corridor axis and the across axis. The visitor moves wherever the head
+ * points: `yaw` is the camera heading in radians (0 = down the corridor, +pi/2 = the right-hand wall).
+ * A diagonal is normalised, so W+D is no faster than W alone.
+ */
+export function relative(
+  forward: number,
+  side: number,
+  yaw: number,
+): { along: number; across: number } {
+  const mag = Math.hypot(forward, side);
+  if (!mag) return { along: 0, across: 0 };
+  const f = forward / Math.max(1, mag);
+  const s = side / Math.max(1, mag);
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  return { along: f * cos - s * sin, across: f * sin + s * cos };
+}
+
 export interface Strafer {
   x: number;
   vx: number;
 }
 
 /** One frame of sliding sideways, the `walk` of the x axis, clamped to ±STRAFE_MAX. */
-export function strafe(state: Strafer, dir: -1 | 0 | 1, dt: number): Strafer {
+export function strafe(state: Strafer, dir: number, dt: number): Strafer {
   if (!(dt > 0)) return state;
   const maxDv = (STRAFE_SPEED / STRAFE_RAMP) * dt;
   const vx = state.vx + Math.max(-maxDv, Math.min(maxDv, dir * STRAFE_SPEED - state.vx));
@@ -286,14 +307,72 @@ export const LIGHT = {
   glowMax: 18,
   env: 0.36,
   hemi: 0.52,
-  troffer: 0x9fb6cb,
+  troffer: 0xc8baa0,
   trofferGlow: 0.13,
   wallWash: 0.5,
   guideLine: 0.22,
+  exposure: 1.2,
+  exposureClose: 1.05,
 } as const;
+
+/** Tone-mapping exposure: a close-up pulls the room down so the exhibit does not glare at arm's length. */
+export function exposureFor(close: boolean): number {
+  return close ? LIGHT.exposureClose : LIGHT.exposure;
+}
 
 /** Video timecode: `0:07`. */
 export function formatTime(seconds: number) {
   const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+/**
+ * True when a push is aimed at an end the visitor has already reached, so the page keeps the scroll.
+ * The 0.5 dead zone matters: cos(±pi/2) is 6e-17, not 0, and someone facing a side wall at the last
+ * station must still be able to slide.
+ */
+export function atRoomEnd(along: number, atEnd: boolean, atHero: boolean): boolean {
+  return (along > 0.5 && atEnd) || (along < -0.5 && atHero);
+}
+
+/** How close the camera must be to a stage for its film to play, in metres. */
+export const PLAY_RADIUS = 9;
+
+/**
+ * Which stage's film is running. Only the closest stage inside `radius` plays: stations are 20 m
+ * apart, so a wide radius puts two or three decoders to work and every one of them stalls a frame.
+ * Returns -1 when no stage is close enough.
+ */
+export function playingStage(camZ: number, stations: readonly number[], radius: number): number {
+  let best = -1;
+  let bestD = radius;
+  for (let i = 0; i < stations.length; i += 1) {
+    const d = Math.abs(camZ - stations[i]);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/** The stage whose film should already be loading, in metres. Well beyond PLAY_RADIUS on purpose. */
+export const WARM_RADIUS = 34;
+
+/**
+ * Which stage's film to start fetching. Starting the download on arrival costs up to a second of
+ * frozen camera, so the film is warmed while the visitor is still walking toward it.
+ */
+export function warmStage(camZ: number, stations: readonly number[]): number {
+  return playingStage(camZ, stations, WARM_RADIUS);
+}
+
+/**
+ * How far the camera closes the gap to the visitor this frame, in progress units.
+ * A stalled frame (a video decode, a garbage collection) must not teleport the camera: the step is
+ * capped at one 30 Hz frame, so a 1 s stall moves it no further than a normal frame would.
+ */
+export function chase(gap: number, dt: number): number {
+  const step = Math.min(dt, 1 / 30);
+  return gap * (1 - 0.93 ** (step * 60));
 }

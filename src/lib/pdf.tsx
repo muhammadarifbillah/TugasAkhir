@@ -18,40 +18,167 @@ const styles = StyleSheet.create({
     paddingHorizontal: 44,
     fontSize: 10,
     lineHeight: 1.5,
-    color: "#15191e",
+    color: "#112250",
   },
-  title: { fontSize: 20, fontWeight: 700, marginBottom: 4 },
-  subtitle: { fontSize: 10, color: "#5b6470", marginBottom: 10 },
+  kicker: { fontSize: 8, letterSpacing: 2, color: "#3B507D", marginBottom: 10 },
+  coverBanner: {
+    backgroundColor: "#112250",
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    marginBottom: 14,
+    borderBottomWidth: 2,
+    borderBottomColor: "#E0C58E",
+  },
+  coverBannerKicker: { fontSize: 8, letterSpacing: 2, color: "#E0C58E", marginBottom: 4 },
+  coverTitle: { fontSize: 22, fontWeight: 700, color: "#F5F0EA", marginBottom: 3 },
+  coverSubtitle: { fontSize: 12, color: "#E0C58E" },
+  title: { fontSize: 20, fontWeight: 700, color: "#112250", marginBottom: 4 },
+  subtitle: { fontSize: 10, color: "#3B507D", marginBottom: 10 },
   ramp: { flexDirection: "row", height: 3, marginBottom: 14 },
   rampCell: { flex: 1 },
-  h2: { fontSize: 13, fontWeight: 700, marginTop: 14, marginBottom: 6 },
+  h2: { fontSize: 13, fontWeight: 700, color: "#112250", marginTop: 14, marginBottom: 6 },
+  h3: { fontSize: 11, fontWeight: 700, color: "#3B507D", marginTop: 8, marginBottom: 3 },
   paragraph: { marginBottom: 6 },
-  muted: { color: "#5b6470" },
+  muted: { color: "#3B507D" },
   bullet: { marginBottom: 2 },
   table: { marginTop: 8 },
-  row: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#d5dbe2", paddingVertical: 4 },
-  head: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#8a94a0", paddingVertical: 4, fontWeight: 700 },
+  metaTable: { borderTopWidth: 1, borderTopColor: "#EAE2D7" },
+  metaRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#EAE2D7", paddingVertical: 3 },
+  metaKey: { width: "32%", color: "#3B507D" },
+  metaValue: { width: "68%" },
+  row: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#EAE2D7", paddingVertical: 4 },
+  head: { flexDirection: "row", borderBottomWidth: 1.5, borderBottomColor: "#67779B", backgroundColor: "#F5F0EA", paddingVertical: 5, fontWeight: 700 },
   colTask: { width: "14%", paddingRight: 6 },
   colTitle: { width: "40%", paddingRight: 6 },
   colIso: { width: "26%", paddingRight: 6 },
   colStatus: { width: "20%" },
-  note: { marginTop: 14, fontSize: 8.5, color: "#5b6470", fontStyle: "italic" },
+  colRole: { width: "28%", paddingRight: 6 },
+  colName: { width: "32%", paddingRight: 6 },
+  colSign: { width: "24%", paddingRight: 6 },
+  colDate: { width: "16%" },
+  contentsItem: { marginBottom: 2 },
+  note: { marginTop: 14, fontSize: 8.5, color: "#3B507D", fontStyle: "italic" },
 });
+
+const RAMP = ["#3B507D", "#1C3163", "#112250", "#7A5A22", "#E0C58E"];
 
 /** The five-stage forge ramp, the same mark the web header carries. */
 function StageRamp() {
   return (
     <View style={styles.ramp}>
-      {["#8a6812", "#a5662f", "#6e4a93", "#2f5e9e", "#5e6f80"].map((color) => (
+      {RAMP.map((color) => (
         <View key={color} style={[styles.rampCell, { backgroundColor: color }]} />
       ))}
     </View>
   );
 }
 
-function escapeMd(_value: string): string {
-  // PDF text is plain — no markdown escaping needed.
-  return _value;
+function docId(name: string, kind: string, version: string): string {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "project";
+  return `FUSE-${slug}-${kind}-${version}`;
+}
+
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/** Cover page shared by every generated PDF: who issued it, for what, and at which version. */
+function Cover({
+  project,
+  kind,
+  id,
+  framework,
+  entries,
+}: {
+  project: ProjectWithData;
+  kind: string;
+  id: string;
+  framework: string;
+  entries: string[];
+}) {
+  const rows: [string, string][] = [
+    ["Document ID", id],
+    ["Document type", kind],
+    ["Project", project.name],
+    ["Project version", project.currentVersion],
+    ["Date of issue", today()],
+    ["Classification", "Internal"],
+    ["Prepared by", "FUSE — NIST SP 800-218 engine"],
+    ["Status", "Generated; awaiting owner review"],
+    ["Framework", framework],
+  ];
+  return (
+    <Page size="A4" style={styles.page}>
+      <View style={styles.coverBanner}>
+        <Text style={styles.coverBannerKicker}>FUSE · HERITAGE SECURE SDLC REPORT</Text>
+        <Text style={styles.coverTitle}>{project.name}</Text>
+        <Text style={styles.coverSubtitle}>{kind}</Text>
+      </View>
+      <StageRamp />
+
+      <Text style={styles.h2}>Document Control</Text>
+      <View style={styles.metaTable}>
+        {rows.map(([k, v]) => (
+          <View key={k} style={styles.metaRow}>
+            <Text style={styles.metaKey}>{k}</Text>
+            <Text style={styles.metaValue}>{v}</Text>
+          </View>
+        ))}
+      </View>
+
+      <Text style={styles.h2}>Revision History</Text>
+      <View style={styles.table}>
+        <View style={styles.head}>
+          <Text style={styles.colTask}>Version</Text>
+          <Text style={styles.colName}>Date</Text>
+          <Text style={styles.colStatus}>Description</Text>
+        </View>
+        <View style={styles.row}>
+          <Text style={styles.colTask}>{project.currentVersion}</Text>
+          <Text style={styles.colName}>{today()}</Text>
+          <Text style={styles.colStatus}>Initial generation from project data</Text>
+        </View>
+      </View>
+
+      <Text style={styles.h2}>Contents</Text>
+      {entries.map((entry, i) => (
+        <Text key={entry} style={styles.contentsItem}>{`${i + 1}. ${entry}`}</Text>
+      ))}
+
+      <Text style={styles.note}>
+        Generated by FUSE (NIST SP 800-218 engine). This document is generated from project data;
+        human review and signature are recorded on the approval page.
+      </Text>
+    </Page>
+  );
+}
+
+/** Signature block for documents that leave the tool and enter a review process. */
+function Approval() {
+  return (
+    <>
+      <Text style={styles.paragraph}>
+        This document is generated from project data. The signatures below record the human review,
+        not the generator.
+      </Text>
+      <View style={styles.table}>
+        <View style={styles.head}>
+          <Text style={styles.colRole}>Role</Text>
+          <Text style={styles.colName}>Name</Text>
+          <Text style={styles.colSign}>Signature</Text>
+          <Text style={styles.colDate}>Date</Text>
+        </View>
+        {["Project owner", "Technical reviewer", "Security reviewer"].map((role) => (
+          <View key={role} style={styles.row}>
+            <Text style={styles.colRole}>{role}</Text>
+            <Text style={styles.colName}> </Text>
+            <Text style={styles.colSign}> </Text>
+            <Text style={styles.colDate}> </Text>
+          </View>
+        ))}
+      </View>
+    </>
+  );
 }
 
 export function buildManualBookPdf(project: ProjectWithData): PdfDocument {
@@ -64,13 +191,34 @@ export function buildManualBookPdf(project: ProjectWithData): PdfDocument {
 
   return (
     <Document>
+      <Cover
+        project={project}
+        kind="Manual Book"
+        id={docId(project.name, "MANUAL", project.currentVersion)}
+        framework="NIST SP 800-218 (SSDF v1.1) · ISO/IEC 27001:2022 Annex A"
+        entries={[
+          "Overview",
+          "Project Structure",
+          "Getting Started",
+          "Security Notes",
+          "Deployment",
+          "Approval",
+          "Limitations",
+        ]}
+      />
       <Page size="A4" style={styles.page}>
         <Text style={styles.title}>{project.name} — Manual Book</Text>
         <Text style={styles.subtitle}>Generated by FUSE (NIST SP 800-218 engine).</Text>
         <StageRamp />
 
         <Text style={styles.h2}>1. Overview</Text>
+        <Text style={styles.h3}>1.1 Purpose</Text>
+        <Text style={styles.paragraph}>
+          This manual explains how to install, run, and maintain the project described below.
+        </Text>
+        <Text style={styles.h3}>1.2 Scope</Text>
         <Text style={styles.paragraph}>{project.description ?? "No description provided."}</Text>
+        <Text style={styles.h3}>1.3 Project Information</Text>
         <Text style={styles.paragraph}>
           {`Version: ${project.currentVersion}  ·  Recommended stack: ${stack}  ·  Output language: ${project.outputLanguage}`}
         </Text>
@@ -110,6 +258,14 @@ export function buildManualBookPdf(project: ProjectWithData): PdfDocument {
         <Text style={styles.paragraph}>
           • Run the security pipeline (npm audit + Trivy + SARIF) on every push before release.
         </Text>
+
+        <Text style={styles.h2}>6. Approval</Text>
+        <Approval />
+        <Text style={styles.h2}>7. Limitations</Text>
+        <Text style={styles.note}>
+          This manual is generated from project data and does not replace a human security review or
+          a formal certification.
+        </Text>
       </Page>
     </Document>
   );
@@ -145,23 +301,47 @@ export function buildComplianceReportPdf(project: ProjectWithData): PdfDocument 
 
   return (
     <Document>
+      <Cover
+        project={project}
+        kind="ISO/IEC 27001:2022 Compliance Mapping Report"
+        id={docId(project.name, "ISO27001", project.currentVersion)}
+        framework="NIST SP 800-218 (SSDF v1.1) → ISO/IEC 27001:2022 Annex A crosswalk"
+        entries={[
+          "Executive Summary",
+          "Scope and Method",
+          "Crosswalk Matrix",
+          "Gap Analysis",
+          "Approval",
+          "Disclaimer",
+        ]}
+      />
       <Page size="A4" style={styles.page}>
-        <Text style={styles.title}>ISO 27001:2022 Compliance Report (Concept)</Text>
+        <Text style={styles.title}>ISO/IEC 27001:2022 Compliance Mapping Report</Text>
         <Text style={styles.subtitle}>
           {`Project: ${project.name}  ·  Version: ${project.currentVersion}`}
         </Text>
         <StageRamp />
         <Text style={styles.paragraph}>
-          Framework: NIST SP 800-218 (SSDF v1.1) → ISO 27001:2022 Annex A crosswalk.
+          Framework: NIST SP 800-218 (SSDF v1.1) → ISO/IEC 27001:2022 Annex A crosswalk.
         </Text>
 
         <Text style={styles.h2}>Executive Summary</Text>
         <Text style={styles.paragraph}>
           The website was produced through a 5-stage AI-guided secure SDLC. Security controls are
-          grounded in NIST SSDF tasks and mapped to ISO 27001:2022 Annex A controls.
+          grounded in NIST SSDF tasks and mapped to ISO/IEC 27001:2022 Annex A controls.
         </Text>
         <Text style={styles.paragraph}>
-          {`Security Score: ${score ?? "not scored yet"}  ·  Controls implemented: ${appliedTasks.size} NIST tasks → ${appliedIso.size} ISO Annex A controls.`}
+          {`Security Score: ${score != null ? `${score}/100` : "not scored yet"}  ·  Controls implemented: ${appliedTasks.size} NIST task${appliedTasks.size === 1 ? "" : "s"} → ${appliedIso.size} ISO Annex A control${appliedIso.size === 1 ? "" : "s"}.`}
+        </Text>
+
+        <Text style={styles.h2}>Scope and Method</Text>
+        <Text style={styles.paragraph}>
+          This report covers the controls exercised by the five FUSE stages: Analysis, Design,
+          Development, Testing, and Handover. Each recommendation carries a NIST SSDF task code and,
+          where available, the ISO/IEC 27001:2022 Annex A control it supports.
+        </Text>
+        <Text style={styles.paragraph}>
+          The mapping is a crosswalk for planning and evidence collection. It is not an audit opinion.
         </Text>
 
         <Text style={styles.h2}>Crosswalk Matrix</Text>
@@ -175,16 +355,32 @@ export function buildComplianceReportPdf(project: ProjectWithData): PdfDocument 
           {uniqueRows.map((r, i) => (
             <View key={i} style={styles.row}>
               <Text style={styles.colTask}>{r.task}</Text>
-              <Text style={styles.colTitle}>{escapeMd(r.title)}</Text>
-              <Text style={styles.colIso}>{escapeMd(r.iso)}</Text>
+              <Text style={styles.colTitle}>{r.title}</Text>
+              <Text style={styles.colIso}>{r.iso}</Text>
               <Text style={styles.colStatus}>{r.status}</Text>
             </View>
           ))}
         </View>
 
+        <Text style={styles.h2}>Gap Analysis</Text>
+        {uniqueRows.filter((r) => r.status !== "Implemented").length === 0 ? (
+          <Text style={styles.paragraph}>No open gaps: every mapped NIST task is implemented.</Text>
+        ) : (
+          uniqueRows
+            .filter((r) => r.status !== "Implemented")
+            .map((r) => (
+              <Text key={r.task} style={styles.bullet}>
+                • {r.task} ({r.iso}): {r.title} — not yet implemented.
+              </Text>
+            ))
+        )}
+
+        <Text style={styles.h2}>Approval</Text>
+        <Approval />
+        <Text style={styles.h2}>Disclaimer</Text>
         <Text style={styles.note}>
           This report is auto-generated by FUSE as a conceptual mapping between NIST SP 800-218
-          tasks and ISO 27001:2022 Annex A controls. It is an implementation-guidance artifact, not a
+          tasks and ISO/IEC 27001:2022 Annex A controls. It is an implementation-guidance artifact, not a
           formal certification or a compliance assessment issued by a certification body.
         </Text>
       </Page>

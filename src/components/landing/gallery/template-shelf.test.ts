@@ -263,7 +263,7 @@ describe("template shelf", () => {
     const html = renderShelf();
     const panels = [...html.matchAll(/<div[^>]*data-shelf-panel[^>]*>/g)];
     expect(panels).toHaveLength(1);
-    for (const k of ["rounded-[2rem]", "bg-[#F3F5F8]", "border-[#9AA9B8]", "dark:bg-[#1A222C]"]) expect(classOf(panels[0][0])).toContain(k);
+    for (const k of ["rounded-[2rem]", "bg-[#F5F0EA]", "border-[#B9C3D8]/55", "dark:bg-[#112250]"]) expect(classOf(panels[0][0])).toContain(k);
     const sections = [...html.matchAll(/<section[^>]*data-shelf/g)];
     expect(sections).toHaveLength(4);
     // the panel is the root element, so every section is inside it
@@ -348,18 +348,18 @@ describe("template shelf", () => {
       expect(body.indexOf("data-cover-scrim")).toBeGreaterThan(body.indexOf("<img"));
       expect(body.indexOf("data-book-title")).toBeGreaterThan(body.indexOf("data-cover-scrim"));
       const title = /<span[^>]*data-book-title[^>]*>/.exec(body)![0];
-      expect(title).toContain("text-[#F3F5F8]");
+      expect(title).toContain("text-[#F5F0EA]");
     }
-    // Worst case under the name is a white screenshot: snow text over ink at 92% blended onto snow.
+    // Worst case under the name is a white screenshot: alabaster text over ink at 92% blended onto white.
     const blend = (a: number) => {
-      const ink = [0x0a, 0x19, 0x31];
-      const snow = [0xf6, 0xfa, 0xfd];
+      const ink = [0x0a, 0x0b, 0x0e];
+      const snow = [0xf7, 0xf6, 0xf3];
       const hex = ink.map((c, i) => Math.round(c * a + snow[i] * (1 - a)).toString(16).padStart(2, "0")).join("");
       return `#${hex}`;
     };
     // R29: the scrim is bottom-heavy so the top of each screenshot stays visible; the name sits in the 92 % band.
     expect(contrastRatio(PALETTE.snow, blend(0.92))).toBeGreaterThanOrEqual(4.5);
-    expect(SRC()).toContain("rgb(16_24_32/0.92)");
+    expect(SRC()).toContain("rgb(10_21_51/0.92)");
     expect(SRC()).toContain("justify-end");
   });
 
@@ -375,7 +375,7 @@ describe("template shelf", () => {
   it("deep covers stay visible on the dark deep panel", () => {
     const books = [...renderShelf().matchAll(/<span data-book=""[^>]*data-cover-tone="deep"[\s\S]*?<\/button>/g)].map((m) => m[0]);
     expect(books.length).toBeGreaterThan(0);
-    for (const b of books) for (const k of ["dark:ring-1", "dark:ring-[#9AA9B8]"]) expect(b).toContain(k);
+    for (const b of books) for (const k of ["dark:ring-1", "dark:ring-[#B9C3D8]"]) expect(b).toContain(k);
   });
 
   it("search input keeps a usable width at 390px", () => {
@@ -422,7 +422,7 @@ describe("template shelf", () => {
     expect(planks).toHaveLength(4);
     for (const c of planks) {
       // R27: the plank stays mist in both themes; snow read as a bright empty strip under two books.
-      expect(c).toContain("bg-[#9AA9B8]");
+      expect(c).toContain("bg-[#B9C3D8]");
       expect(c).not.toContain("dark:bg-");
       for (const k of c) if (/(^|:)bg-/.test(k)) expect(k, "opaque plank").not.toContain("/");
     }

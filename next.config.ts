@@ -23,6 +23,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // A second dev server (e.g. the admin console on another port) must not share
+  // the build directory of the first one.
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   // `npm run typecheck` (tsc --noEmit) is the authoritative type gate and runs
   // before builds; Next's in-build worker duplicates it.
   typescript: { ignoreBuildErrors: true },

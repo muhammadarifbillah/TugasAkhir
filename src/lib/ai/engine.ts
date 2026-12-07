@@ -5,6 +5,7 @@ import { approvedDesignReference } from "@/lib/ai/design-reference";
 import { projectContext } from "@/lib/ai/context";
 import { stageGuidance, withGuidance } from "@/lib/ai/guidance";
 import { completionGaps, getStageDefinition, stepsTouchedByResult } from "@/lib/stages";
+import { countHandoverDeliverables } from "@/lib/deliverables";
 import { sanitizePrompt } from "@/lib/sanitize";
 import { writeAudit } from "@/lib/audit";
 import {
@@ -168,7 +169,7 @@ async function computeChangedSteps(opts: {
     const [after, recCount, delCount] = await Promise.all([
       prisma.project.findUnique({ where: { id: opts.projectId }, select: { globalSpec: true } }),
       prisma.aiRecommendation.count({ where: { projectStageId: opts.projectStageId } }),
-      prisma.deliverable.count({ where: { projectId: opts.projectId } }),
+      countHandoverDeliverables(opts.projectId),
     ]);
     const ctx = { recommendationCount: recCount, deliverableCount: delCount };
     const asJson = (v: unknown): Record<string, unknown> | null =>

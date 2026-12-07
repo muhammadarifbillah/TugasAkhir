@@ -1,0 +1,7 @@
+-- AlterEnum
+ALTER TYPE "AuditAction" ADD VALUE 'LOGIN_FAILED';
+ALTER TYPE "AuditAction" ADD VALUE 'VIEW_ADMIN';
+ALTER TYPE "AuditAction" ADD VALUE 'EXPORT_DATA';
+
+-- AlterTable
+ALTER TABLE "users" ADD COLUMN     "sessionVersion" INTEGER NOT NULL DEFAULT 0;

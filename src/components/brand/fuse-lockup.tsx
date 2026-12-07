@@ -1,44 +1,39 @@
 import { useId } from "react";
 import { cn } from "@/lib/utils";
 
-const MARK_TOP =
-  "M 0,26.8 A 26.8,26.8 0 0 1 26.8,0 L 102.1,0 A 2.5,2.5 0 0 1 104.6,2.5 L 104.6,12.6 A 19.2,19.2 0 0 1 85.4,31.8 L 17,31.8 A 21,21 0 0 0 0,40.47 Z";
-const MARK_BOTTOM =
-  "M 26.8,39 L 80.3,39 A 2.5,2.5 0 0 1 82.8,41.5 L 82.8,51.6 A 16.7,16.7 0 0 1 66.1,68.3 L 40.2,68.3 A 10.9,10.9 0 0 0 29.3,79.2 L 29.3,81.6 A 18.4,18.4 0 0 1 10.9,100 L 2.5,100 A 2.5,2.5 0 0 1 0,97.5 L 0,65.8 A 26.8,26.8 0 0 1 26.8,39 Z";
+/** Top and bottom ISO/SDLC lock bars forming the scanner reticle boundary. */
+const BAR_TOP = "26,9 74,9 80,15 74,21 26,21 20,15";
+const BAR_BOTTOM = "26,79 74,79 80,85 74,91 26,91 20,85";
 
-// Slate Crimson: both blades run out of steel blue gray into the crimson stem,
-// and the lower tail cools off into charcoal.
-const TOP_STOPS: Array<[number, string]> = [
-  [0, "#65798C"],
-  [0.45, "#586A79"],
-  [1, "#A50018"],
-];
-const BOTTOM_STOPS: Array<[number, string]> = [
-  [0, "#A50018"],
-  [0.5, "#586A79"],
-  [0.86, "#101820"],
-];
+/** Symmetrical web code brackets (< >) integrated into the left and right scanner walls. */
+const CHEVRON_LEFT = "M 28.5,24 L 6,46.5 L 6,53.5 L 28.5,76 L 36.8,67.7 L 19.1,50 L 36.8,32.3 Z";
+const CHEVRON_RIGHT = "M 71.5,24 L 94,46.5 L 94,53.5 L 71.5,76 L 63.2,67.7 L 80.9,50 L 63.2,32.3 Z";
 
-// "USE" drawn as 100-tall round-capped strokes, so the letters share the mark's
-// cap height, blade weight and rounded ends instead of a borrowed font's.
-const WORD_U = "M 7,7 L 7,61 A 32,32 0 0 0 71,61 L 71,7";
-const WORD_S =
-  "M 60,20 C 59,11 50,7 40,7 C 27,7 17,14 17,25 C 17,34 24,39 33,42 C 46,46 56,51 56,62 C 56,76 48,93 36,93 C 25,93 15,88 15,79";
-const WORD_E = "M 7,7 L 63,7 M 7,50 L 55,50 M 7,93 L 63,93 M 7,7 L 7,93";
+/** Sculptural 4-facet Breguet Sapphire gemstone core representing governed Generative AI. */
+const PRISM_NW = "M 50,50 L 30.8,50 Q 44.62,44.62 50,30.8 Z";
+const PRISM_NE = "M 50,50 L 50,30.8 Q 55.38,44.62 69.2,50 Z";
+const PRISM_SW = "M 50,50 L 50,69.2 Q 44.62,55.38 30.8,50 Z";
+const PRISM_SE = "M 50,50 L 69.2,50 Q 55.38,55.38 50,69.2 Z";
+
+/** Full 4-letter DIN/Bahnschrift-proportioned geometric wordmark "FUSE" (y=13..87). */
+const WORD_FUSE = [
+  "M0 87V13H13.94V87ZM5.09 57.63V44.2H43.01V57.63ZM5.09 26.44V13H48.6V26.44Z",
+  "M86.08 87.76Q73.22 87.76 66.16 80.56Q59.1 73.36 59.1 60.23V13H73.05V60.59Q73.05 66.95 76.46 70.46Q79.86 73.97 86.08 73.97Q92.34 73.97 95.77 70.46Q99.21 66.95 99.21 60.59V13H113.15V60.23Q113.15 73.36 106.07 80.56Q98.98 87.76 86.08 87.76Z",
+  "M151.49 87.76Q146.2 87.76 141.14 86.69Q136.07 85.63 131.64 83.56Q127.22 81.5 123.65 78.6L130.12 67.1Q134.39 70.61 139.99 72.52Q145.59 74.43 151.49 74.43Q158.31 74.43 162.08 72.11Q165.84 69.8 165.84 65.57V65.52Q165.84 62.32 163.96 60.61Q162.08 58.91 159 58.09Q155.92 57.28 152.31 56.72Q147.98 56.06 143.55 55.06Q139.13 54.07 135.41 51.91Q131.69 49.75 129.43 45.72Q127.17 41.7 127.17 34.99V34.94Q127.17 24.09 134.29 18.17Q141.42 12.24 154.44 12.24Q160.45 12.24 166.66 14.25Q172.87 16.26 178.21 19.97L172.31 31.78Q168.03 28.78 163.38 27.17Q158.72 25.57 154.44 25.57Q148.03 25.57 144.52 27.68Q141.01 29.8 141.01 33.61V33.66Q141.01 37.23 143.09 39.06Q145.18 40.89 148.54 41.78Q151.9 42.67 155.77 43.43Q160.04 44.25 164.27 45.44Q168.49 46.64 172 48.88Q175.51 51.12 177.6 55.04Q179.69 58.96 179.69 65.22V65.32Q179.69 76.01 172.31 81.89Q164.93 87.76 151.49 87.76Z",
+  "M190.19 87V13H204.13V87ZM195.23 87V73.56H239.76V87ZM195.23 56.97V43.54H234.16V56.97ZM195.23 26.44V13H239.76V26.44Z",
+] as const;
 
 const CAP = 100;
-const MARK_W = 104.6;
-const PAD = 4; // room for the glow outside the mark
-const WORD_X = 118; // mark + one letter gap
-const WORD_RIGHT = 350; // end of the E's arm
+const PAD = 2;
+const WORD_X = 122;
+const FULL_WIDTH = 361.76;
 
-/** FUSE lockup: Slate Crimson mark with a soft glow, and USE as matching geometric strokes. */
+/** FUSE Code-Lens Hub lockup: brushed rails, < > code chevrons, theme-calibrated Heritage AI jewel, and FUSE wordmark. */
 export function FuseLockup({ label, className, markOnly }: { label: string; className?: string; markOnly?: boolean }) {
   const id = useId();
-  const top = `${id}-top`;
-  const bottom = `${id}-bottom`;
-  const glow = `${id}-glow`;
-  const width = markOnly ? MARK_W + PAD * 2 : WORD_RIGHT + PAD * 2;
+  const railId = `${id}-rail`;
+  const width = markOnly ? CAP + PAD * 2 : FULL_WIDTH + PAD * 2;
+
   return (
     <svg
       role="img"
@@ -48,39 +43,30 @@ export function FuseLockup({ label, className, markOnly }: { label: string; clas
       className={cn("fuse-lockup", className)}
     >
       <defs>
-        <linearGradient id={top} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={MARK_W} y2="40">
-          {TOP_STOPS.map(([offset, color]) => (
-            <stop key={offset} offset={offset} stopColor={color} />
-          ))}
+        {/* Brushed rail sheen derived from currentColor so light and dark surfaces both stay legible. */}
+        <linearGradient id={railId} gradientUnits="userSpaceOnUse" x1="20" y1="50" x2="80" y2="50">
+          <stop offset="0" stopColor="currentColor" stopOpacity="0.48" />
+          <stop offset="0.5" stopColor="currentColor" stopOpacity="0.74" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0.48" />
         </linearGradient>
-        <linearGradient id={bottom} gradientUnits="userSpaceOnUse" x1="82.8" y1="39" x2="0" y2="100">
-          {BOTTOM_STOPS.map(([offset, color]) => (
-            <stop key={offset} offset={offset} stopColor={color} />
-          ))}
-        </linearGradient>
-        <filter id={glow} x="-15%" y="-15%" width="130%" height="130%" colorInterpolationFilters="sRGB">
-          <feGaussianBlur stdDeviation="1.8" />
-        </filter>
       </defs>
-      <g filter={`url(#${glow})`} opacity="0.32" fill="#A50018" aria-hidden="true">
-        <path d={MARK_TOP} />
-        <path d={MARK_BOTTOM} />
+
+      <g className="fuse-lens" aria-hidden="true">
+        <polygon className="fuse-rail" points={BAR_TOP} fill={`url(#${railId})`} />
+        <polygon className="fuse-rail" points={BAR_BOTTOM} fill={`url(#${railId})`} />
+        <path className="fuse-bracket" d={CHEVRON_LEFT} fill="currentColor" />
+        <path className="fuse-bracket" d={CHEVRON_RIGHT} fill="currentColor" />
+        <path className="fuse-prism" d={PRISM_NW} fill="var(--fuse-prism-nw, #E0C58E)" />
+        <path className="fuse-prism" d={PRISM_NE} fill="var(--fuse-prism-mid, #3B507D)" />
+        <path className="fuse-prism" d={PRISM_SW} fill="var(--fuse-prism-mid, #3B507D)" />
+        <path className="fuse-prism" d={PRISM_SE} fill="var(--fuse-prism-se, #112250)" />
       </g>
-      <path className="fuse-blade" d={MARK_TOP} fill={`url(#${top})`} />
-      <path className="fuse-blade" d={MARK_BOTTOM} fill={`url(#${bottom})`} />
+
       {!markOnly && (
-        <g
-          className="fuse-word"
-          transform={`translate(${WORD_X} 0)`}
-          stroke="#A50018"
-          strokeWidth="14"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d={WORD_U} />
-          <path d={WORD_S} transform="translate(82 0)" />
-          <path d={WORD_E} transform="translate(162 0)" />
+        <g className="fuse-word" transform={`translate(${WORD_X} 0)`} fill="currentColor" aria-hidden="true">
+          {WORD_FUSE.map((d, index) => (
+            <path key={index} d={d} />
+          ))}
         </g>
       )}
     </svg>

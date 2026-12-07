@@ -202,13 +202,13 @@ export function Markdown({ source, className }: { source: string; className?: st
           }
           case "paragraph":
             return (
-              <p key={key} className="text-muted-foreground">
+              <p key={key} className="text-foreground/90">
                 {renderInline(b.text, key)}
               </p>
             );
           case "code":
             return (
-              <pre key={key} className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs">
+              <pre key={key} className="overflow-x-auto rounded-lg border border-border/20 bg-muted p-3 font-mono text-xs">
                 <code>{b.code}</code>
               </pre>
             );
@@ -219,7 +219,7 @@ export function Markdown({ source, className }: { source: string; className?: st
               </blockquote>
             );
           case "hr":
-            return <hr key={key} className="border-border" />;
+            return <hr key={key} className="border-border/25" />;
           case "table":
             return (
               <div key={key} className="overflow-x-auto">
@@ -252,7 +252,7 @@ export function Markdown({ source, className }: { source: string; className?: st
             return (
               <ListTag
                 key={key}
-                className={cn("space-y-1 ps-5 text-muted-foreground", b.ordered ? "list-decimal" : "list-disc")}
+                className={cn("space-y-1 ps-5 text-foreground/90", b.ordered ? "list-decimal" : "list-disc")}
               >
                 {b.items.map((item, li) => (
                   <li key={li} className={item.checked !== null ? "list-none -ms-5" : undefined}>

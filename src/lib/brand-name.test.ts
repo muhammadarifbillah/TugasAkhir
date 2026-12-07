@@ -26,10 +26,9 @@ function strings(v: unknown, path = ""): Array<[string, string]> {
 
 const DICTS = { en, id } as Record<string, Record<string, unknown>>;
 
-const MARK_TOP =
-  "M 0,26.8 A 26.8,26.8 0 0 1 26.8,0 L 102.1,0 A 2.5,2.5 0 0 1 104.6,2.5 L 104.6,12.6 A 19.2,19.2 0 0 1 85.4,31.8 L 17,31.8 A 21,21 0 0 0 0,40.47 Z";
-const MARK_BOTTOM =
-  "M 26.8,39 L 80.3,39 A 2.5,2.5 0 0 1 82.8,41.5 L 82.8,51.6 A 16.7,16.7 0 0 1 66.1,68.3 L 40.2,68.3 A 10.9,10.9 0 0 0 29.3,79.2 L 29.3,81.6 A 18.4,18.4 0 0 1 10.9,100 L 2.5,100 A 2.5,2.5 0 0 1 0,97.5 L 0,65.8 A 26.8,26.8 0 0 1 26.8,39 Z";
+// Geometry constants pinned by brand-name tests so the Code-Lens Hub lockup cannot regress.
+const CHEVRON_LEFT = "M 28.5,24 L 6,46.5 L 6,53.5 L 28.5,76 L 36.8,67.7 L 19.1,50 L 36.8,32.3 Z";
+const CHEVRON_RIGHT = "M 71.5,24 L 94,46.5 L 94,53.5 L 71.5,76 L 63.2,67.7 L 80.9,50 L 63.2,32.3 Z";
 
 describe("brand name", () => {
   it('app.name is "FUSE" in en and id', () => {
@@ -88,7 +87,7 @@ describe("brand name", () => {
     const m = manifest();
     expect(m.short_name).toBe("FUSE");
     expect(m.name?.startsWith("FUSE")).toBe(true);
-    expect(m.theme_color).toBe("#101820");
+    expect(m.theme_color).toBe("#0A1533");
   });
 
   it("layout metadata titles, OG wordmark and footer template use the new name", () => {
@@ -101,32 +100,30 @@ describe("brand name", () => {
     expect(og).toContain('alt = "FUSE');
   });
 
-  it("FuseLockup renders an accessible Slate Crimson mark and the USE wordmark", async () => {
+  it("FuseLockup renders the Obsidian Sapphire Code-Lens mark and full geometric FUSE wordmark", async () => {
     const { FuseLockup } = await import("@/components/brand/fuse-lockup");
     const html = renderToStaticMarkup(createElement(FuseLockup, { label: "FUSE" }));
     expect(html).toContain('role="img"');
     expect(html).toContain('aria-label="FUSE"');
-    expect(html.match(/class="fuse-blade"/g)).toHaveLength(2);
-    expect(html).toContain(`d="${MARK_TOP}"`);
-    expect(html).toContain(`d="${MARK_BOTTOM}"`);
-    // Slate Crimson blades replace the old blue/violet pair.
-    for (const colour of ["#65798C", "#586A79", "#A50018", "#101820"]) expect(html).toContain(colour);
+    expect(html.match(/class="fuse-rail"/g)).toHaveLength(2);
+    expect(html.match(/class="fuse-bracket"/g)).toHaveLength(2);
+    expect(html.match(/class="fuse-prism"/g)).toHaveLength(4);
+    expect(html).toContain(`d="${CHEVRON_LEFT}"`);
+    expect(html).toContain(`d="${CHEVRON_RIGHT}"`);
+    // Sculptural 4-facet Heritage Warm Gold + Mountain Blue + Deep Night gemstone tones inside the lens core.
+    for (const colour of ["#E0C58E", "#3B507D", "#112250"]) expect(html).toContain(colour);
     expect(html).not.toContain("#04A2FB");
     expect(html).not.toContain("#8448FC");
-    // Soft glow behind the mark: one blurred copy of the two blades.
-    expect(html.match(/<filter /g)).toHaveLength(1);
-    expect(html).toContain("feGaussianBlur");
-    // The wordmark is three round-capped strokes at the mark's cap height.
+    // Pure crisp vector without blurry filters.
+    expect(html).not.toContain("feGaussianBlur");
+    // Wordmark renders all 4 filled F-U-S-E letter paths in currentColor without <text>.
     const words = html.match(/<g[^>]*class="fuse-word"[^>]*>[\s\S]*?<\/g>/g) ?? [];
     expect(words).toHaveLength(1);
-    expect(words[0]).toContain('stroke="#A50018"');
-    expect(words[0]).toContain('stroke-width="14"');
-    expect(words[0]).toContain('stroke-linecap="round"');
-    expect(words[0]?.match(/<path/g) ?? []).toHaveLength(3);
+    expect(words[0]).toContain('fill="currentColor"');
+    expect(words[0]?.match(/<path/g) ?? []).toHaveLength(4);
     expect(html).not.toContain("<text");
     const ids = [...html.matchAll(/<linearGradient[^>]*id="([^"]+)"/g)].map((m) => m[1]);
-    expect(ids).toHaveLength(2);
-    expect(new Set(ids).size).toBe(2);
+    expect(ids).toHaveLength(1);
     expect(html).not.toContain("<rect");
   });
 
@@ -146,8 +143,8 @@ describe("brand name", () => {
 
   it("icon.svg is the FUSE mark", () => {
     const icon = read("src/app/icon.svg");
-    expect(icon).toContain("#65798C");
-    expect(icon).toContain("#A50018");
+    expect(icon).toContain("#3B507D");
+    expect(icon).toContain("#E0C58E");
     expect(icon).not.toContain("#04A2FB");
     expect(icon).not.toContain("#7c6cf6");
   });
@@ -193,7 +190,7 @@ describe("brand name", () => {
 
   it("old favicon.ico is gone and icon.svg stays the FUSE mark", () => {
     expect(existsSync(join(ROOT, "src/app/favicon.ico"))).toBe(false);
-    expect(read("src/app/icon.svg")).toContain("#A50018");
+    expect(read("src/app/icon.svg")).toContain("#E0C58E");
   });
 
   it("README starts with # FUSE and DEPLOY.md no longer names Saksi", () => {

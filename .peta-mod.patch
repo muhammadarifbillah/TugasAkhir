@@ -1,0 +1,155 @@
+diff --git a/src/components/site-footer.tsx b/src/components/site-footer.tsx
+index b69f170..9210003 100644
+--- a/src/components/site-footer.tsx
++++ b/src/components/site-footer.tsx
+@@ -23,7 +23,13 @@ export function SiteFooter({ name, label }: { name: string; label: string }) {
+     <footer className="mt-auto border-t px-4 py-6 text-center text-xs text-muted-foreground">
+       <FuseLockup label={name} className="mx-auto mb-2 h-5 w-auto text-foreground" />
+       {label}
+-      <p className="mt-1">
++      <p className="mt-1 flex flex-wrap items-center justify-center gap-x-4">
++        <Link
++          href={`/${lang}/guide`}
++          className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
++        >
++          {FOOTER[lang].guide}
++        </Link>
+         <Link
+           href={`/${lang}/credits`}
+           className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+diff --git a/src/components/studio/studio-workspace.tsx b/src/components/studio/studio-workspace.tsx
+index 6425a14..f549253 100644
+--- a/src/components/studio/studio-workspace.tsx
++++ b/src/components/studio/studio-workspace.tsx
+@@ -63,7 +63,7 @@ import { StudioComposer } from "@/components/studio/studio-composer";
+ import {
+   StudioRightPanel,
+   panelTabLabel,
+-  panelTabsFor,
++  PANEL_TABS,
+   type PanelTab,
+ } from "@/components/studio/studio-right-panel";
+ import {
+@@ -1133,7 +1133,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
+     return () => window.removeEventListener("keydown", onKey);
+   });
+ 
+-  const panelTabs = panelTabsFor(stage.code);
++  const panelTabs = PANEL_TABS;
+   const canComplete = completionGaps.length === 0 && !stageAlreadyCompleted;
+   const completeLabel = isHandover ? dict.studio.finishProject : dict.studio.completeStage;
+   const commands: PaletteCommand[] = [
+diff --git a/src/dictionaries/en.json b/src/dictionaries/en.json
+index 624b6be..46bc056 100644
+--- a/src/dictionaries/en.json
++++ b/src/dictionaries/en.json
+@@ -709,7 +709,25 @@
+       "unmapped": "Unmapped",
+       "deliverables": "Deliverables",
+       "artifacts": "Code files",
+-      "updated": "Updated"
++      "updated": "Updated",
++      "controlMap": "View control map"
++    },
++    "controls": {
++      "title": "ISO/IEC 27001:2022 control map",
++      "subtitle": "Every NIST SP 800-218 task is mapped to an Annex A control; project requirements are shown per control.",
++      "note": "This is a conceptual mapping, not a certification.",
++      "back": "Project overview",
++      "tasks": "NIST tasks",
++      "requirements": "Requirements",
++      "implemented": "Implemented",
++      "partial": "Partial",
++      "gap": "Unaddressed",
++      "issue": "Scanner findings",
++      "empty": "No requirement is mapped to this control yet.",
++      "others": "Other supporting controls",
++      "control": "Control",
++      "taskCount": "Tasks",
++      "requirementCount": "Requirements"
+     }
+   },
+   "stages": {
+@@ -985,7 +1003,6 @@
+     "closePanel": "Close panel",
+     "applied": "Applied",
+     "notApplied": "Not applied",
+-    "traceabilityUnavailable": "Traceability is available in the Testing and Handover stages.",
+     "planTitle": "Implementation plan",
+     "planMeta": "{actions} actions · {files} files",
+     "approveBuild": "Approve & Build",
+@@ -1406,10 +1423,17 @@
+     }
+   },
+   "footer": {
++    "guide": "Guide",
+     "credits": "Example templates"
+   },
+   "credits": {
+     "title": "Example templates",
+     "intro": "The 24 example templates in this gallery were made by FUSE to show the kinds of website you can build. They are Indonesian example templates: all copy is in Indonesian and the illustrations are drawn in CSS, with no photos or code from anyone else."
++  },
++  "guide": {
++    "title": "How to run the application",
++    "intro": "Step by step for a demo or a test run, from installing dependencies to completing the first stage.",
++    "note": "This guide is for local demos; the ISO mapping is conceptual, not a certification.",
++    "home": "Back to home"
+   }
+ }
+diff --git a/src/dictionaries/id.json b/src/dictionaries/id.json
+index d41a3f3..b7deb9d 100644
+--- a/src/dictionaries/id.json
++++ b/src/dictionaries/id.json
+@@ -709,7 +709,25 @@
+       "unmapped": "Belum terpetakan",
+       "deliverables": "Deliverable",
+       "artifacts": "Berkas kode",
+-      "updated": "Diperbarui"
++      "updated": "Diperbarui",
++      "controlMap": "Lihat peta kontrol"
++    },
++    "controls": {
++      "title": "Peta kontrol ISO/IEC 27001:2022",
++      "subtitle": "Setiap tugas NIST SP 800-218 dipetakan ke kontrol Annex A; kebutuhan proyek ditampilkan per kontrol.",
++      "note": "Ini pemetaan konsep, bukan sertifikasi.",
++      "back": "Ringkasan proyek",
++      "tasks": "Tugas NIST",
++      "requirements": "Kebutuhan",
++      "implemented": "Terimplementasi",
++      "partial": "Sebagian",
++      "gap": "Belum tertangani",
++      "issue": "Temuan pemindai",
++      "empty": "Belum ada kebutuhan yang dipetakan ke kontrol ini.",
++      "others": "Kontrol pendukung lainnya",
++      "control": "Kontrol",
++      "taskCount": "Tugas",
++      "requirementCount": "Kebutuhan"
+     }
+   },
+   "stages": {
+@@ -985,7 +1003,6 @@
+     "closePanel": "Tutup panel",
+     "applied": "Diterapkan",
+     "notApplied": "Belum diterapkan",
+-    "traceabilityUnavailable": "Keterlacakan tersedia di stage Pengujian dan Serah Terima.",
+     "planTitle": "Rencana implementasi",
+     "planMeta": "{actions} aksi · {files} file",
+     "approveBuild": "Setujui & Bangun",
+@@ -1406,10 +1423,17 @@
+     }
+   },
+   "footer": {
++    "guide": "Panduan",
+     "credits": "Contoh template"
+   },
+   "credits": {
+     "title": "Contoh template",
+     "intro": "Kedua puluh empat contoh template di galeri ini dibuat sendiri oleh FUSE untuk menggambarkan jenis website yang bisa Anda bangun. Semua teksnya berbahasa Indonesia, ilustrasinya digambar dengan CSS, tanpa foto atau kode dari pihak lain."
++  },
++  "guide": {
++    "title": "Panduan menjalankan aplikasi",
++    "intro": "Langkah demi langkah untuk demonstrasi dan pengujian, dari memasang dependensi sampai menyelesaikan tahap pertama.",
++    "note": "Panduan ini untuk demonstrasi lokal; pemetaan ISO bersifat konsep, bukan sertifikasi.",
++    "home": "Kembali ke beranda"
+   }
+ }

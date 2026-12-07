@@ -1,8 +1,4 @@
-/** How far the return lane's control points reach past the end stations (the drawn curve reaches 3/4 of it). */
-// 143 = margin - LANE_HALF: the control points, lane width included, stay inside the viewBox.
-const BEND = 143;
-
-export const LOOP_VIEW = { width: 1000, height: 680, margin: 165, pitch: 155, yTop: 200, yBottom: 330, yReturn: 600 } as const;
+export const LOOP_VIEW = { width: 1000, height: 520, margin: 165, pitch: 155, yTop: 200, yBottom: 310 } as const;
 /** Half a station box (88 px glass box at the lg width), in viewBox units. */
 export const STATION_HALF = 45;
 /** Half the lane surface stroke (strokeWidth 44). */
@@ -14,22 +10,19 @@ export const LOOP_TEXT = { w: 140, h: 160, gap: 12 } as const;
 
 export interface LoopLayout {
   stations: { x: number; y: number }[];
-  /** Path d through every station in order. */
+  /** Path d through every station in order, entering left and exiting right with no bottom loop. */
   forward: string;
-  /** Path d from the last station, round below, back to the first. */
-  back: string;
-  arrows: { x: number; y: number; angle: number; dir: "forward" | "back" }[];
+  arrows: { x: number; y: number; angle: number; dir: "forward" }[];
   /** Text box right of each station: above the lane on top rows, below it on bottom rows. */
   labels: { x: number; y: number; w: number; h: number }[];
-  returnLabel: { x: number; y: number };
 }
 
 const r = (v: number) => Math.round(v * 10) / 10;
 const pt = (x: number, y: number) => `${r(x)} ${r(y)}`;
 
-/** Winding left-to-right path through `n` (>= 2) gate stations with a return lane underneath. */
+/** Winding left-to-right elevated path through `n` (>= 2) gate stations with no bottom return pipe. */
 export function loopLayout(n: number, view: typeof LOOP_VIEW = LOOP_VIEW): LoopLayout {
-  const { width, margin, pitch, yTop, yBottom, yReturn } = view;
+  const { width, margin, pitch, yTop, yBottom } = view;
   const stations = Array.from({ length: n }, (_, i) => ({
     x: margin + i * pitch,
     y: i % 2 === 0 ? yTop : yBottom,
@@ -46,15 +39,8 @@ export function loopLayout(n: number, view: typeof LOOP_VIEW = LOOP_VIEW): LoopL
     const angle = (Math.atan2(1.5 * (b.y - a.y), 0.75 * (b.x - a.x)) * 180) / Math.PI;
     arrows.push({ x: r(xm), y: r((a.y + b.y) / 2), angle: r(angle), dir: "forward" });
   }
-  // Both ends run off the wall: stage 1 enters from the left edge, stage 5 exits at the right edge.
+  // Both ends run cleanly across the wall: stage 1 enters from the left edge, stage 5 exits at the right edge.
   forward += ` L${pt(width, stations[n - 1].y)}`;
-
-  const first = stations[0];
-  const last = stations[n - 1];
-  const back =
-    `M${pt(last.x, last.y)} C${pt(last.x + BEND, last.y)}, ${pt(last.x + BEND, yReturn)}, ${pt(last.x, yReturn)}` +
-    ` L${pt(first.x, yReturn)} C${pt(first.x - BEND, yReturn)}, ${pt(first.x - BEND, first.y)}, ${pt(first.x, first.y)}`;
-  arrows.push({ x: width / 2, y: yReturn, angle: 180, dir: "back" });
 
   const labels = stations.map((s, i) => ({
     x: s.x + STATION_HALF + LOOP_TEXT.gap,
@@ -63,5 +49,5 @@ export function loopLayout(n: number, view: typeof LOOP_VIEW = LOOP_VIEW): LoopL
     h: LOOP_TEXT.h,
   }));
 
-  return { stations, forward, back, arrows, labels, returnLabel: { x: width / 2, y: yReturn + LANE_HALF + LANE_DROP + 8 } };
+  return { stations, forward, arrows, labels };
 }

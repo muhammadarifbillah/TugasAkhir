@@ -9,6 +9,7 @@ import { STAGE_DEFINITIONS, completionGaps, stageIsComplete } from "@/lib/stages
 import { effectiveDesignPlan } from "@/lib/design";
 import { extractJson, planResultSchema, type PlanResult } from "@/lib/ai/result";
 import { getScoreInfo } from "@/lib/project-stats";
+import { countHandoverDeliverables } from "@/lib/deliverables";
 
 interface StudioPageProps {
   params: Promise<{ lang: string; projectId: string; stage: string }>;
@@ -41,7 +42,7 @@ export default async function StudioPage(props: StudioPageProps) {
   // A stage whose stored status says "completed" but whose checklist still has
   // gaps must not unlock the next one.
   const globalSpec = (project.globalSpec as Record<string, unknown> | null) ?? {};
-  const deliverableCount = await prisma.deliverable.count({ where: { projectId } });
+  const deliverableCount = await countHandoverDeliverables(projectId);
   const gapsByCode = new Map(
     stages.map((ps) => [
       ps.stage.code,

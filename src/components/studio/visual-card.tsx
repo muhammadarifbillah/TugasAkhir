@@ -20,13 +20,13 @@ export function VisualCard({
   return (
     <button
       onClick={onClick}
-      className="flex flex-col items-start rounded-lg border p-3 sm:p-4 text-left
-                 hover:bg-muted hover:border-primary/30 transition-all w-full
-                 active:scale-[0.98] min-h-[100px] sm:min-h-[120px]"
+      className="card-elevated flex min-h-[100px] w-full flex-col items-start rounded-xl border border-border/25 bg-card p-3 text-left transition-all hover:border-primary/40 hover:bg-muted/40 active:scale-[0.98] sm:min-h-[120px] sm:p-4"
     >
-      <Icon className={`w-7 h-7 sm:w-8 sm:h-8 ${iconColor} mb-2 shrink-0`} />
-      <h4 className="font-semibold text-xs sm:text-sm leading-tight">{title}</h4>
-      <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 line-clamp-2">
+      <span className="mb-2.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+        <Icon className={`size-5 ${iconColor}`} aria-hidden="true" />
+      </span>
+      <h4 className="text-xs font-semibold leading-tight sm:text-sm">{title}</h4>
+      <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground sm:text-xs">
         {description}
       </p>
     </button>

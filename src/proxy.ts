@@ -6,6 +6,7 @@ import {
   isLocale,
   locales,
 } from "@/lib/i18n";
+import { adminOnly, isAdminPath } from "@/lib/admin";
 
 const CSRF_COOKIE_NAME = "csrf_token";
 const CSRF_TOKEN_MAX_AGE = 60 * 60; // 1 hour in seconds
@@ -62,6 +63,33 @@ function extractLocale(pathname: string): string | null {
   return segment && isLocale(segment) ? segment : null;
 }
 
+function isApiPath(pathname: string): boolean {
+  return pathname === "/api" || pathname.startsWith("/api/");
+}
+
+/**
+ * The admin instance only serves the NextAuth endpoints the console uses.
+ * Registration and every product API live on the main app, so they stay closed
+ * here even though they sit under `/api/auth`.
+ */
+const ADMIN_AUTH_PATHS = [
+  "/api/auth/session",
+  "/api/auth/providers",
+  "/api/auth/csrf",
+  "/api/auth/signin",
+  "/api/auth/signout",
+] as const;
+
+function isAdminApiPath(pathname: string): boolean {
+  return (
+    (ADMIN_AUTH_PATHS as readonly string[]).includes(pathname) ||
+    // NextAuth posts credentials to /auth/signin/<provider> and returns from
+    // /auth/callback/<provider>.
+    pathname.startsWith("/api/auth/signin/") ||
+    pathname.startsWith("/api/auth/callback/")
+  );
+}
+
 /** Mirrors `githubConfigured` in src/auth.ts without importing the auth stack. */
 function isGithubOAuthConfigured(): boolean {
   return Boolean(process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET);
@@ -81,6 +109,19 @@ export function proxy(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
 
+  if (isApiPath(pathname)) {
+    // The admin instance only needs the NextAuth endpoints (sign-in, session,
+    // sign-out). Every other API route belongs to the main app, so it is closed
+    // here instead of being reachable from the console's host.
+    if (!adminOnly || isAdminApiPath(pathname)) {
+      return NextResponse.next();
+    }
+    return new NextResponse("Not found.\n", {
+      status: 404,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+  }
+
   const nonce = generateNonce();
   const csp = buildCsp(nonce);
   const requestHeaders = new Headers(request.headers);
@@ -97,7 +138,20 @@ export function proxy(request: NextRequest) {
 
   let response: NextResponse;
 
-  if (pathnameHasLocale) {
+  if (adminOnly && !isAdminPath(pathname)) {
+    // The dedicated admin instance serves the console and its login page only.
+    const locale =
+      extractLocale(pathname) ??
+      getLocaleFromCookie(request.headers.get("cookie")) ??
+      getLocaleFromAcceptLanguage(request.headers.get("accept-language"));
+    response = NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
+  } else if (!adminOnly && isAdminPath(pathname)) {
+    // The console lives on its own instance; this app never serves it.
+    response = new NextResponse("The admin console runs on its own instance.\n", {
+      status: 404,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+  } else if (pathnameHasLocale) {
     response = NextResponse.next({ request: { headers: requestHeaders } });
   } else {
     const locale =
@@ -128,7 +182,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip internal (_next), api, assets, and files with extensions
+  // Skip internal (_next), assets, and files with extensions.
   // opengraph-image has no file extension; without this it was redirected to /{locale}/… and 404'd.
-  matcher: ["/((?!_next|api|favicon.ico|opengraph-image|.*\\..*).*)"],
+  matcher: ["/((?!_next|favicon.ico|opengraph-image|.*\\..*).*)"],
 };

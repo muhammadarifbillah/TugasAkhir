@@ -46,7 +46,7 @@ export function ScoreBlock({
     <div className={compact ? undefined : "rounded-lg border px-3 py-2"}>
       <span className="text-[11px] text-muted-foreground">{labels.scoreLabel}</span>
       <div className={`flex items-baseline gap-2 ${score === null ? "text-muted-foreground" : "text-foreground"}`}>
-        <span className={`${compact ? "text-xl" : "text-3xl"} font-semibold tabular-nums`}>{score ?? "—"}</span>
+        <span className={`${compact ? "text-xl" : "text-3xl"} font-wide font-semibold tabular-nums`}>{score ?? "—"}</span>
         {bandText && <span className="text-sm font-medium">{bandText}</span>}
       </div>
       <p className="text-[11px] text-muted-foreground">{source}</p>

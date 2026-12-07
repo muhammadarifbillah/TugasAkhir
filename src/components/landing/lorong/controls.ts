@@ -17,7 +17,7 @@ function stepOf(key: string): Action | null {
 
 /**
  * Keyboard map. A close-up owns Esc (and keeps ↑/↓ for walking); a book being read owns
- * ←/→, and Esc closes it, then steps back from its lectern; otherwise ←/→ turn the head one notch.
+ * ←/→, and Esc closes it, then steps back from its lectern; otherwise ←/→ slide and Q/E turn the head one notch.
  */
 export function keyAction(
   key: string,
@@ -35,11 +35,12 @@ export function keyAction(
     if (key === "Escape") return state.bookOpen ? { type: "closeBook" } : { type: "leaveBook" };
     return null;
   }
-  // A/D slide sideways; they never turn the head or change the stage.
-  if (key === "a" || key === "A") return { type: "strafe", dir: -1 };
-  if (key === "d" || key === "D") return { type: "strafe", dir: 1 };
-  if (key === "ArrowLeft") return { type: "look", look: Math.max(-1, state.look - 1) as Look };
-  if (key === "ArrowRight") return { type: "look", look: Math.min(1, state.look + 1) as Look };
+  // A/D and ←/→ slide sideways; they never turn the head or change the stage.
+  if (key === "a" || key === "A" || key === "ArrowLeft") return { type: "strafe", dir: -1 };
+  if (key === "d" || key === "D" || key === "ArrowRight") return { type: "strafe", dir: 1 };
+  // Q/E turn the head, so the keyboard still reaches an exhibit without a mouse.
+  if (key === "q" || key === "Q") return { type: "look", look: Math.max(-1, state.look - 1) as Look };
+  if (key === "e" || key === "E") return { type: "look", look: Math.min(1, state.look + 1) as Look };
   if (key === "Escape" && state.look !== 0) return { type: "look", look: 0 };
   return null;
 }

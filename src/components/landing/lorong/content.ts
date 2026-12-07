@@ -10,8 +10,26 @@ import type { Lang } from "./copy";
 export const ARTIFACT_IDS = ["manual", "iso", "matrix", "source", "repo", "badge"] as const;
 export type ArtifactId = (typeof ARTIFACT_IDS)[number];
 
+export const HOTSPOT_IDS = [
+  "req-rack",
+  "pii-vault",
+  "ui-plan",
+  "stride-gate",
+  "run-manifest",
+  "param-gate",
+  "code-scanner",
+  "score-gauge",
+] as const;
+export type HotspotId = (typeof HOTSPOT_IDS)[number];
+
 export interface Artifact {
   id: ArtifactId;
+  title: string;
+  body: string;
+}
+
+export interface HotspotInfo {
+  id: HotspotId;
   title: string;
   body: string;
 }
@@ -22,8 +40,8 @@ const ID_DETAILS: { left: string; right: string }[] = [
     right: "Tiga kotak memilah setiap field: public, sensitive, dan PII. PII masuk kotak terkunci dengan retensi terbatas, sementara stack (Next.js, PostgreSQL, Prisma, Vercel) dipilih dari kebutuhan yang sudah tercatat, bukan dari selera.",
   },
   {
-    left: "Potongan layar tersebar di udara — hero, menu, keranjang — lalu merapat satu per satu menjadi halaman HTML hi-fi. Hasilnya bukan gambar mati: berkas HTML-nya bisa dibuka di browser dan diklik seperti aplikasi sungguhan.",
-    right: "Tiga kotak bertumpuk — browser, Next.js, PostgreSQL — dengan garis batas kepercayaan di server. Empat kelas STRIDE (spoofing, tampering, information disclosure, elevation) diuji satu per satu; ancaman tanpa mitigasi tidak diberi jalan lewat.",
+    left: "Potongan layar tersebar di udara, yakni hero, menu, dan keranjang, lalu merapat satu per satu menjadi halaman HTML hi-fi. Hasilnya bukan gambar mati: berkas HTML-nya bisa dibuka di browser dan diklik seperti aplikasi sungguhan.",
+    right: "Tiga simpul berurutan dari Browser, Next.js, hingga PostgreSQL dipisahkan oleh gerbang batas kepercayaan fisik di sisi server. Empat kelas STRIDE (spoofing, tampering, information disclosure, elevation) diuji satu per satu pada gerbang itu; ancaman tanpa mitigasi tidak diberi jalan lewat.",
   },
   {
     left: "Editor menulis berkas dari layar yang sudah disetujui: package.json, .env.example, README, dan security.yml. Setelah berkas wajib lengkap, run.json menyegel proyek — skema, daftar berkas, dan tahap yang sudah lulus — sehingga keadaan proyek bisa diulang persis.",
@@ -45,8 +63,8 @@ const EN_DETAILS: { left: string; right: string }[] = [
     right: "Three bins sort every field: public, sensitive and PII. PII goes into the locked bin with limited retention, while the stack (Next.js, PostgreSQL, Prisma, Vercel) is chosen from the recorded requirements rather than taste.",
   },
   {
-    left: "Screen pieces float apart — hero, menu, cart — then close in one by one into a hi-fi HTML page. It is not a flat picture: the HTML file opens in a browser and clicks like a real app.",
-    right: "Three stacked boxes — browser, Next.js, PostgreSQL — with the trust boundary drawn at the server. Four STRIDE classes (spoofing, tampering, information disclosure, elevation) are tested one by one; a threat with no mitigation gets no way through.",
+    left: "Screen pieces float apart for the hero, menu, and cart, then close in one by one into a hi-fi HTML page. It is not a flat picture: the HTML file opens in a browser and clicks like a real app.",
+    right: "Three connected nodes from Browser through Next.js to PostgreSQL are guarded by a physical trust-boundary gate at the server. Four STRIDE classes (spoofing, tampering, information disclosure, elevation) are tested one by one against that gate; a threat with no mitigation gets no way through.",
   },
   {
     left: "An editor writes files from the approved screen: package.json, .env.example, README and security.yml. Once the required files are complete, run.json seals the project — schema, file list, stages already passed — so the state can be rebuilt exactly.",
@@ -128,10 +146,97 @@ const EN_ARTIFACTS: Artifact[] = [
   },
 ];
 
+const ID_HOTSPOTS: HotspotInfo[] = [
+  {
+    id: "req-rack",
+    title: "Rak Indeks REQ-SEC · NIST & ISO",
+    body: "Empat kartu kebutuhan (REQ-SEC-001..004) meluncur masuk ke slot rel baja dan terkunci satu per satu, masing-masing memikul pasangan task NIST SP 800-218 dan kontrol ISO 27001:2022.",
+  },
+  {
+    id: "pii-vault",
+    title: "Brankas PII & Konsol Stack",
+    body: "Begitu Email dan No. HP masuk ke kontainer PII, tutup baja berengsel menutup rapat dan gembok mengunci di atasnya; tiga jalur konduktor menyuplai konteks ke empat modul stack rekomendasi.",
+  },
+  {
+    id: "ui-plan",
+    title: "Konsol Rencana UI (uiPlan)",
+    body: "Prompt dipecah menjadi pohon peran dan rute (Guest serta Admin) sebelum kepingan komponen dirakit ke monitor desktop sebagai halaman HTML hi-fi yang siap diklik.",
+  },
+  {
+    id: "stride-gate",
+    title: "Gerbang Batas Kepercayaan & Matriks STRIDE",
+    body: "Gerbang perisai di antara Browser dan zona server menghentikan uji Spoofing, Tampering, Information Disclosure, dan Elevation sambil menyalakan mitigasi terverifikasi pada papan matriks.",
+  },
+  {
+    id: "run-manifest",
+    title: "Kaset Artefak & Segel run.json",
+    body: "Enam berkas wajib tersusun di dalam rak kaset baja, lalu klem segel atas turun mengunci tumpukan saat .securesdlc/run.json selesai ditulis berdampingan dengan pratinjau aplikasi aktif.",
+  },
+  {
+    id: "param-gate",
+    title: "Stasiun Filter Query Berparameter",
+    body: "Gerbang prisma · $1 memisahkan struktur SQL dari nilai masukan: payload injeksi hancur jatuh ke baki karantina bawah, sedangkan objek { email } mengalir aman ke PostgreSQL.",
+  },
+  {
+    id: "code-scanner",
+    title: "Gantri Laser & Armada Pemindai",
+    body: "Kepala laser berjalan di atas rel gantri sambil semgrep, trivy, dan npm-audit mengorbit menyapu kota kode; pip-audit terparkir rapi di landasan sudut karena proyek memakai Node.js.",
+  },
+  {
+    id: "score-gauge",
+    title: "Instrumen Skor & Pelat Rumus",
+    body: "Dial 60-segmen bertumpu pada pedestal baja dengan pelat rumus 100 - (20·C + 10·H + 4·M + 1·L): skor turun ke 76 saat temuan masuk, lalu naik ke 91 ketika tiga temuan ditutup.",
+  },
+];
+
+const EN_HOTSPOTS: HotspotInfo[] = [
+  {
+    id: "req-rack",
+    title: "REQ-SEC Index Rack · NIST & ISO",
+    body: "Four requirement cards (REQ-SEC-001..004) slide into slotted steel rails and lock in place, each pairing a NIST SP 800-218 task with an ISO 27001:2022 control.",
+  },
+  {
+    id: "pii-vault",
+    title: "PII Vault & Stack Console",
+    body: "Once Email and Phone enter the PII container, its hinged steel lid shuts and locks on top while three conductor buses feed the four recommended stack modules.",
+  },
+  {
+    id: "ui-plan",
+    title: "UI Plan Console (uiPlan)",
+    body: "The prompt resolves into a role-and-route tree (Guest and Admin) before UI slices assemble inside the grounded desktop monitor as clickable hi-fi HTML.",
+  },
+  {
+    id: "stride-gate",
+    title: "Trust-Boundary Gate & STRIDE Matrix",
+    body: "A physical barrier between Browser and the server zone stops Spoofing, Tampering, Information Disclosure, and Elevation probes while lighting verified mitigations on the matrix board.",
+  },
+  {
+    id: "run-manifest",
+    title: "Artifact Cassette & run.json Clamp",
+    body: "Six required files stack inside a slotted steel cassette, and a top clamp locks the bundle once .securesdlc/run.json lands alongside the live sandbox preview.",
+  },
+  {
+    id: "param-gate",
+    title: "Parameterised Query Gate",
+    body: "The prisma · $1 gate separates SQL structure from input values: injection payloads shatter into the quarantine tray below while { email } flows cleanly into PostgreSQL.",
+  },
+  {
+    id: "code-scanner",
+    title: "Laser Gantry & Scanner Fleet",
+    body: "A rail-mounted laser carriage sweeps the codebase city as semgrep, trivy, and npm-audit orbit overhead; pip-audit rests on its corner docking pad because this project runs on Node.js.",
+  },
+  {
+    id: "score-gauge",
+    title: "Score Gauge & Formula Plate",
+    body: "A 60-segment dial stands on a steel pedestal above an explicit 100 - (20·C + 10·H + 4·M + 1·L) plate: the score drops to 76 on scan and climbs to 91 as three findings close.",
+  },
+];
+
 export const DETAILS: Record<Lang, { left: string; right: string }[]> = { id: ID_DETAILS, en: EN_DETAILS };
 export const ARTIFACTS: Record<Lang, Artifact[]> = { id: ID_ARTIFACTS, en: EN_ARTIFACTS };
+export const HOTSPOTS: Record<Lang, HotspotInfo[]> = { id: ID_HOTSPOTS, en: EN_HOTSPOTS };
 
-/** Detail copy for an artifact id, in the visitor's language. */
-export function artifactOf(lang: Lang, id: string) {
-  return ARTIFACTS[lang].find((a) => a.id === id) ?? null;
+/** Detail copy for an artifact or exhibit hotspot id, in the visitor's language. */
+export function artifactOf(lang: Lang, id: string): { id: string; title: string; body: string } | null {
+  return ARTIFACTS[lang].find((a) => a.id === id) ?? HOTSPOTS[lang].find((h) => h.id === id) ?? null;
 }

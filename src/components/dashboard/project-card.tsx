@@ -19,8 +19,8 @@ import { ScoreBlock } from "./score-block";
 function statusBadge(status: string, d: Dictionary["dashboard"]) {
   if (status === "completed") return { variant: "success" as const, text: d.statusCompleted };
   if (status === "in_revision") return { variant: "warning" as const, text: d.statusInRevision };
-  if (status === "draft") return { variant: "default" as const, text: d.statusDraft };
-  return { variant: "muted" as const, text: d.statusInProgress };
+  if (status === "draft") return { variant: "muted" as const, text: d.statusDraft };
+  return { variant: "default" as const, text: d.statusInProgress };
 }
 
 // The title morph wrapper lives in ProjectList (vitest's react lacks it), passed in via renderTitle.
@@ -51,11 +51,26 @@ export function ProjectCard({
     <article className="project-card flex h-full flex-col gap-3" aria-labelledby={titleId}>
       <div data-card-part="bezel" className="project-card-bezel mb-5">
         <div data-card-part="screen" data-category={category.id} className="project-card-screen relative">
-          {designReady ? (
-            <ProjectCardArt projectId={p.id} categoryId={category.id} />
+          {(p.design?.length ?? 0) > 0 || designReady ? (
+            <ProjectCardArt projectId={p.id} categoryId={category.id} design={p.design} />
           ) : (
-            // Nothing generated yet: a blank FUSE sheet, not someone else's template.
-            <span aria-hidden="true" className="relative flex aspect-[16/10] w-full flex-col items-center justify-center overflow-hidden bg-[#101820]">
+            // Nothing generated yet: a blank FUSE sheet in Obsidian Sapphire Satin, crisp in both themes.
+            <span
+              aria-hidden="true"
+              className="relative flex aspect-[16/10] w-full flex-col items-center justify-center overflow-hidden bg-[#0A1533] text-[#F5F0EA]"
+              style={
+                {
+                  "--corak-ink": "#0A1533",
+                  "--corak-deep": "#112250",
+                  "--corak-steel": "#3B507D",
+                  "--corak-steel-deep": "#1C3163",
+                  "--corak-mist": "#B9C3D8",
+                  "--corak-accent": "#E0C58E",
+                  "--corak-foil": "#F0DCAD",
+                  "--corak-bronze": "#7A5A22",
+                } as React.CSSProperties
+              }
+            >
               <Corak variant="serpih" className="absolute inset-0" />
               <FuseLockup label={dict.app.name} className="relative h-8 w-auto" />
             </span>
@@ -67,16 +82,16 @@ export function ProjectCard({
           ))}
         </div>
         {/* Straddles the bezel's top edge (half outside the frame) so it never covers the screen. */}
-        <span data-card-part="status" data-chip-edge="top" className="absolute left-4 top-0 z-10 -translate-y-1/2 rounded-md bg-card shadow-[0_1px_3px_rgb(16_24_32/0.1),0_1px_2px_-1px_rgb(16_24_32/0.1)]">
+        <span data-card-part="status" data-chip-edge="top" className="absolute left-4 top-0 z-10 -translate-y-1/2 rounded-md bg-card ring-1 ring-[#67779B]/20 shadow-[0_1px_3px_rgb(10_21_51/0.12),0_1px_2px_-1px_rgb(10_21_51/0.12)]">
           <Badge variant={status.variant}>{status.text}</Badge>
         </span>
         <span
           data-card-part="category"
           aria-hidden="true"
-          className="absolute bottom-0 right-5 z-10 flex size-[3.25rem] translate-y-[40%] items-center justify-center rounded-full bg-[#1A222C] text-[#F3F5F8] shadow-[0_10px_18px_-8px_rgb(16_24_32/0.7)] ring-4 ring-[#F3F5F8] dark:bg-[#9AA9B8] dark:text-[#101820] dark:ring-[#1A222C]"
+          className="absolute bottom-0 right-5 z-10 flex size-[3.25rem] translate-y-[40%] items-center justify-center rounded-full bg-[#112250] text-[#F5F0EA] shadow-[0_10px_18px_-8px_rgb(10_21_51/0.7)] ring-4 ring-[#FCF9F5] dark:bg-[#1C3163] dark:text-[#F0DCAD] dark:ring-[#112250]"
         >
           <CategoryIcon id={category.id} className="size-6" />
-          <span data-card-part="category-foot" className="absolute left-1/2 top-full h-2 w-5 -translate-x-1/2 rounded-b-md bg-[#1A222C] dark:bg-[#9AA9B8]" />
+          <span data-card-part="category-foot" className="absolute left-1/2 top-full h-2 w-5 -translate-x-1/2 rounded-b-md bg-[#112250] dark:bg-[#1C3163]" />
         </span>
       </div>
 
@@ -141,12 +156,12 @@ export function ProjectCard({
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           {p.status === "completed" && (
-            <Button size="sm" variant="outline" className="h-11" onClick={onRevise} disabled={revising}>
+            <Button size="sm" variant="outline" className="h-11 bg-transparent uppercase tracking-[0.12em]" onClick={onRevise} disabled={revising}>
               <RefreshCw className={`size-3 ${revising ? "animate-spin" : ""}`} />
               {dict.dashboard.revise}
             </Button>
           )}
-          <Button asChild size="sm" variant="outline" className="h-11">
+          <Button asChild size="sm" variant="default" className="h-11 uppercase tracking-[0.12em]">
             <Link href={`/${lang}/studio/${p.id}/${p.activeStage}`} transitionTypes={["nav-forward"]}>
               {dict.dashboard.openStudio} <ArrowRight className="size-3" />
             </Link>

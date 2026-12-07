@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { InlineAlert } from "@/components/ui/inline-alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -88,6 +89,7 @@ export function DeliverablesPanel({
   // Each row: full-width button, label flexes, file-type badge pinned right.
   const downloads = [
     { key: "zip", label: dict.deliverables.downloadZip, badge: ".zip", run: downloadZip },
+    { key: "sbom", label: dict.deliverables.downloadSbom, badge: "SBOM", run: downloadSbom, hint: dict.deliverables.sbomHint },
     { key: "manual-pdf", label: dict.deliverables.downloadManual, badge: dict.deliverables.asPdf, run: () => download("manual", "pdf") },
     { key: "manual-md", label: dict.deliverables.downloadManual, badge: dict.deliverables.asMarkdown, run: () => download("manual", "md") },
     { key: "iso-pdf", label: dict.deliverables.downloadIso, badge: dict.deliverables.asPdf, run: () => download("iso", "pdf") },
@@ -96,7 +98,7 @@ export function DeliverablesPanel({
   ];
 
   const badgeUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/api/badge/${projectId}`;
-  const badgeMarkdown = `[![FUSE](https://img.shields.io/badge/FUSE-NIST%20SP%20800--218-brightgreen)](${badgeUrl})`;
+  const badgeMarkdown = `[![FUSE](https://img.shields.io/badge/FUSE-NIST%20SP%20800--218-112250)](${badgeUrl})`;
 
   async function push() {
     const usingExisting = existingRepoUrl.trim().length > 0;
@@ -216,6 +218,14 @@ export function DeliverablesPanel({
     void downloadBlob(`/api/export/zip?projectId=${projectId}`, `fuse-${projectId}.zip`, "zip");
   }
 
+  function downloadSbom() {
+    void downloadBlob(
+      `/api/export/sbom?projectId=${projectId}`,
+      `sbom-${projectId}.json`,
+      "sbom",
+    );
+  }
+
   function download(kind: "manual" | "iso" | "traceability", format: "pdf" | "md") {
     const name =
       kind === "manual"
@@ -264,16 +274,16 @@ export function DeliverablesPanel({
   }
 
   return (
-    <div className="space-y-4 p-4">
+    <div className="space-y-3.5">
       {projectDone ? (
-        <div className="rounded-lg border bg-success/5 p-4 text-sm">
+        <div className="rounded-xl border border-success/30 bg-success/5 p-3.5 text-sm">
           <p className="font-medium">{dict.deliverables.congrats}</p>
           <p className="mt-1 text-xs text-muted-foreground">
             {dict.deliverables.filesReady.replace("{count}", String(fileCount)).replace("{version}", version)}
           </p>
         </div>
       ) : (
-        <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/5 p-4 text-xs text-warning">
+        <div className="flex items-start gap-2 rounded-xl border border-warning/35 bg-warning/5 p-3.5 text-xs text-warning">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <p>
             {dict.deliverables.incompleteNotice.replace("{completed}", String(completedStages)).replace("{total}", String(totalStages))}
@@ -281,14 +291,14 @@ export function DeliverablesPanel({
         </div>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
+      <Card className="card-elevated rounded-xl border-border/25">
+        <CardHeader className="p-4 pb-2">
+          <CardTitle className="flex items-center gap-2 text-sm">
             <Rocket className="size-4 text-primary" /> {dict.deliverables.pushGithub}
           </CardTitle>
-          <CardDescription>{dict.deliverables.pushGithub}</CardDescription>
+          <CardDescription className="text-xs">{dict.deliverables.pushGithub}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+        <CardContent className="flex flex-col gap-3 p-4 pt-2">
           <div className="grid gap-2 rounded-md border bg-muted/30 p-3">
             <div className="grid gap-2">
               <Label htmlFor="repo" className="text-xs">{dict.deliverables.repoName}</Label>
@@ -343,7 +353,7 @@ export function DeliverablesPanel({
               </a>
             </div>
           )}
-          {error && <p className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>}
+          {error && <InlineAlert message={error} onDismiss={() => setError(null)} />}
 
           <Button onClick={push} disabled={pushing || (!existingRepoUrl.trim() && !repoName.trim())} className="w-full">
             {pushing ? <Loader2 className="animate-spin" /> : <GitBranch className="size-4" />}
@@ -352,14 +362,14 @@ export function DeliverablesPanel({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
+      <Card className="card-elevated rounded-xl border-border/25">
+        <CardHeader className="p-4 pb-2">
+          <CardTitle className="flex items-center gap-2 text-sm">
             <Sparkles className="size-4 text-primary" /> {dict.deliverables.newRevision}
           </CardTitle>
-          <CardDescription>{dict.deliverables.revisionSummary}</CardDescription>
+          <CardDescription className="text-xs">{dict.deliverables.revisionSummary}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+        <CardContent className="flex flex-col gap-3 p-4 pt-2">
           <Textarea
             id="revSummary"
             name="revSummary"
@@ -417,13 +427,13 @@ export function DeliverablesPanel({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{dict.deliverables.downloadsTitle}</CardTitle>
-          <CardDescription>{dict.deliverables.downloadsDesc}</CardDescription>
+      <Card className="card-elevated rounded-xl border-border/25">
+        <CardHeader className="p-4 pb-2">
+          <CardTitle className="text-sm">{dict.deliverables.downloadsTitle}</CardTitle>
+          <CardDescription className="text-xs">{dict.deliverables.downloadsDesc}</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-2">
-          {downloads.map(({ key, label, badge, run }) => (
+        <CardContent className="grid gap-2 p-4 pt-2">
+          {downloads.map(({ key, label, badge, run, hint }) => (
             <Button
               key={key}
               variant="outline"
@@ -432,7 +442,14 @@ export function DeliverablesPanel({
               disabled={downloading !== null || fileCount === 0}
             >
               {downloading === key ? <Loader2 className="animate-spin" /> : <Download />}
-              <span className="min-w-0 flex-1">{label}</span>
+              <span className="min-w-0 flex-1">
+                {label}
+                {hint ? (
+                  <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
+                    {hint}
+                  </span>
+                ) : null}
+              </span>
               <Badge variant="secondary" className="shrink-0">
                 {badge}
               </Badge>
@@ -441,12 +458,12 @@ export function DeliverablesPanel({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{dict.deliverables.badge}</CardTitle>
-          <CardDescription>{dict.deliverables.badgeHint}</CardDescription>
+      <Card className="card-elevated rounded-xl border-border/25">
+        <CardHeader className="p-4 pb-2">
+          <CardTitle className="text-sm">{dict.deliverables.badge}</CardTitle>
+          <CardDescription className="text-xs">{dict.deliverables.badgeHint}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2">
+        <CardContent className="flex flex-col gap-2 p-4 pt-2">
           <div className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2">
             <label className="flex flex-1 cursor-pointer items-center gap-2 text-xs">
               <input

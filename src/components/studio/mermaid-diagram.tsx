@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTheme } from "next-themes";
 import mermaid from "mermaid";
 import { sanitizeMermaid } from "@/lib/mermaid";
-
-let initialized = false;
 
 interface MermaidDiagramProps {
   code: string;
@@ -13,23 +12,60 @@ interface MermaidDiagramProps {
   variant?: "inline" | "fullscreen";
 }
 
+function fuseMermaidVars(isDark: boolean) {
+  return isDark
+    ? {
+        darkMode: true,
+        background: "#112250",
+        primaryColor: "#1C3163",
+        primaryTextColor: "#F5F0EA",
+        primaryBorderColor: "#E0C58E",
+        lineColor: "#B9C3D8",
+        secondaryColor: "#112250",
+        secondaryTextColor: "#F5F0EA",
+        tertiaryColor: "#0A1533",
+        tertiaryTextColor: "#F5F0EA",
+        nodeBorder: "#E0C58E",
+        clusterBkg: "#0A1533",
+        clusterBorder: "#67779B",
+        edgeLabelBackground: "#112250",
+        textColor: "#F5F0EA",
+      }
+    : {
+        darkMode: false,
+        background: "#FCF9F5",
+        primaryColor: "#F5F0EA",
+        primaryTextColor: "#112250",
+        primaryBorderColor: "#112250",
+        lineColor: "#3B507D",
+        secondaryColor: "#EAE2D7",
+        secondaryTextColor: "#112250",
+        tertiaryColor: "#FCF9F5",
+        tertiaryTextColor: "#112250",
+        nodeBorder: "#3B507D",
+        clusterBkg: "#EAE2D7",
+        clusterBorder: "#67779B",
+        edgeLabelBackground: "#FCF9F5",
+        textColor: "#112250",
+      };
+}
+
 export function MermaidDiagram({ code, id, variant = "inline" }: MermaidDiagramProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const { resolvedTheme } = useTheme();
 
   useEffect(() => {
-    const theme = document.documentElement.classList.contains("dark") ? "dark" : "default";
-    if (!initialized) {
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: "strict",
-        fontFamily: "var(--font-archivo)",
-        theme,
-        // On a parse failure we want a rejected promise (handled below) instead
-        // of Mermaid injecting its own "Syntax error" graphic.
-        suppressErrorRendering: true,
-      });
-      initialized = true;
-    }
+    const isDark = resolvedTheme ? resolvedTheme === "dark" : document.documentElement.classList.contains("dark");
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "strict",
+      fontFamily: "var(--font-inter)",
+      theme: "base",
+      themeVariables: fuseMermaidVars(isDark),
+      // On a parse failure we want a rejected promise (handled below) instead
+      // of Mermaid injecting its own "Syntax error" graphic.
+      suppressErrorRendering: true,
+    });
     if (!ref.current) return;
 
     let cancelled = false;
@@ -79,14 +115,14 @@ export function MermaidDiagram({ code, id, variant = "inline" }: MermaidDiagramP
     return () => {
       cancelled = true;
     };
-  }, [code, id, variant]);
+  }, [code, id, variant, resolvedTheme]);
 
   return (
     <div
       className={
         variant === "fullscreen"
-          ? "h-full w-full overflow-auto rounded-lg border bg-card p-2 sm:p-4"
-          : "w-full overflow-auto rounded-lg border bg-card p-4"
+          ? "h-full w-full overflow-auto rounded-xl border border-border/25 bg-card p-2 sm:p-4"
+          : "w-full overflow-auto rounded-xl border border-border/25 bg-card p-4"
       }
     >
       <div

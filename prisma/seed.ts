@@ -1,4 +1,5 @@
 import "dotenv/config";
+import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 
@@ -119,6 +120,40 @@ const NIST_CONTROLS = [
 ] as const;
 
 
+/**
+ * Creates or repairs the admin account. The password comes from the
+ * environment and never from code; re-running the seed only re-asserts the
+ * role, so a password changed later is not overwritten.
+ */
+async function seedAdmin() {
+  const email = process.env.ADMIN_EMAIL ?? "admin@shieldforge.local";
+  const password = process.env.ADMIN_PASSWORD;
+  if (!password) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("ADMIN_PASSWORD is required to seed the admin account in production.");
+    }
+    console.warn(`[SKIP] admin account: set ADMIN_PASSWORD to create ${email}.`);
+    return;
+  }
+  const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+  if (existing) {
+    await prisma.user.update({ where: { id: existing.id }, data: { role: "admin" } });
+    console.log(`Admin role ensured for ${email}.`);
+    return;
+  }
+  await prisma.user.create({
+    data: {
+      email,
+      name: "Admin",
+      username: "admin",
+      role: "admin",
+      passwordHash: await bcrypt.hash(password, 12),
+      preferredLanguage: "en",
+    },
+  });
+  console.log(`Admin account created: ${email}.`);
+}
+
 async function main() {
   for (const p of PROVIDERS) {
     await prisma.modelProvider.upsert({
@@ -186,6 +221,8 @@ async function main() {
     `Seeded ${PROVIDERS.length} providers, ${STAGES.length} stages, ${NIST_CONTROLS.length} NIST SSDF controls.` +
       (pruned.count > 0 ? ` Pruned ${pruned.count} obsolete control(s).` : ""),
   );
+
+  await seedAdmin();
 }
 
 main()

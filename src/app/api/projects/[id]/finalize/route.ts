@@ -4,6 +4,9 @@ import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
+import { rateLimited } from "@/lib/rate-limit";
+import { completionGaps, stageIsComplete } from "@/lib/stages";
+import { countHandoverDeliverables } from "@/lib/deliverables";
 
 const bodySchema = z.object({
   finalized: z.boolean(),
@@ -22,6 +25,10 @@ export async function PATCH(request: Request, { params }: RouteProps) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  if (rateLimited(`finalize:${session.user.id}`, 10, 60_000)) {
+    return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
+  }
+
   const { id } = await params;
   const parsed = bodySchema.safeParse(await request.json());
   if (!parsed.success) {
@@ -31,6 +38,31 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   const project = await prisma.project.findUnique({ where: { id } });
   if (!project || project.userId !== session.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  if (parsed.data.finalized) {
+    const stages = await prisma.projectStage.findMany({
+      where: { projectId: id },
+      include: { stage: true, recommendations: { select: { id: true } } },
+      orderBy: { stage: { orderIndex: "asc" } },
+    });
+    const deliverableCount = await countHandoverDeliverables(id);
+    const unfinished = stages
+      .filter((ps) => {
+        const gaps = completionGaps(
+          ps.stage.code,
+          project.globalSpec as Record<string, unknown> | null,
+          { recommendationCount: ps.recommendations.length, deliverableCount },
+        );
+        return !stageIsComplete(ps.status, gaps);
+      })
+      .map((ps) => ps.stage.code);
+    if (unfinished.length > 0) {
+      return NextResponse.json(
+        { error: "Finish every stage before finalizing.", stages: unfinished },
+        { status: 409 },
+      );
+    }
   }
 
   const finalizedAt = parsed.data.finalized ? project.finalizedAt ?? new Date() : null;

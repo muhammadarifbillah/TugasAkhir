@@ -3,10 +3,11 @@
  * module paints inside these bounds; every frame must be a pure function of `t`.
  */
 import type { Beat, Lang, SceneText } from "../copy";
+import { PRINT_INK } from "../palette";
 import { MONO, SANS } from "../panels/kit";
 
 export type Ctx = CanvasRenderingContext2D;
-export type FilmStage = 2 | 3 | 4 | 5;
+export type FilmStage = 1 | 2 | 3 | 4 | 5;
 
 export const W = 1280;
 export const H = 720;
@@ -14,14 +15,14 @@ export const M = 64;
 export const BOARD_TOP = 232;
 export const BOARD_BOT = 584;
 
-/** The six steel colours, nothing else. */
+/** Unified Obsidian Sapphire film palette. */
 export const C = {
-  base: "#101820",
-  surface: "#1A222C",
-  slate: "#65798C",
-  mist: "#9AA9B8",
-  paper: "#F3F5F8",
-  crimson: "#A50018",
+  base: "#0A1533",
+  surface: "#112250",
+  slate: "#3B507D",
+  mist: "#B9C3D8",
+  paper: PRINT_INK,
+  crimson: "#E0C58E",
 } as const;
 
 export const clamp = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);

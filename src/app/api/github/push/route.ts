@@ -9,6 +9,7 @@ import { requestIp, writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { buildProjectFiles } from "@/lib/export-files";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
+import { rateLimited } from "@/lib/rate-limit";
 
 const bodySchema = z.object({
   projectId: z.string().min(1),
@@ -30,6 +31,11 @@ export async function POST(request: Request) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // A push can create repos and commits; keep it tight per user.
+  if (rateLimited(`push:${session.user.id}`, 5, 60_000)) {
+    return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
   }
 
   const parsed = bodySchema.safeParse(await request.json());

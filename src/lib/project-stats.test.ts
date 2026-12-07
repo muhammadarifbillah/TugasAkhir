@@ -8,6 +8,7 @@ import {
   getProjectStack,
   getScoreInfo,
   getStageProgress,
+  scanEvidence,
   scoreBadgeVariant,
   scoreBand,
   scoreColorClass,
@@ -76,6 +77,38 @@ test("getProjectStack uses the language plan, then analysis, then TBD", () => {
   );
   assert.equal(getProjectStack({ globalSpec: { analysis: { languages: ["Flask"] } }, languagePlan: null }), "Flask");
   assert.equal(getProjectStack({ globalSpec: null, languagePlan: null }), "TBD");
+});
+
+test("scanEvidence reports the last scan, its score and finding count", () => {
+  assert.deepEqual(
+    scanEvidence({
+      testing: {
+        scanScore: 77,
+        scan: { scannedAt: "2026-01-02T03:04:05.000Z", findingCount: 3 },
+      },
+    }),
+    { at: "2026-01-02T03:04:05.000Z", score: 77, findings: 3, fingerprint: null },
+  );
+  // Falls back to the score stored on the scan itself, and to zero findings.
+  assert.deepEqual(
+    scanEvidence({ testing: { scan: { scannedAt: "2026-02-02T00:00:00.000Z", score: 55 } } }),
+    { at: "2026-02-02T00:00:00.000Z", score: 55, findings: 0, fingerprint: null },
+  );
+  // Carries the code fingerprint so callers can detect a stale scan.
+  assert.deepEqual(
+    scanEvidence({
+      testing: { scan: { scannedAt: "2026-03-02T00:00:00.000Z", codeFingerprint: "2:abc" } },
+    }),
+    { at: "2026-03-02T00:00:00.000Z", score: null, findings: 0, fingerprint: "2:abc" },
+  );
+});
+
+test("scanEvidence returns null when there is no usable scan", () => {
+  assert.equal(scanEvidence(null), null);
+  assert.equal(scanEvidence({}), null);
+  assert.equal(scanEvidence({ testing: {} }), null);
+  assert.equal(scanEvidence({ testing: { scan: "not-an-object" } }), null);
+  assert.equal(scanEvidence({ testing: { scan: { scannedAt: 123 } } }), null);
 });
 
 test("scoreColorClass maps score bands", () => {

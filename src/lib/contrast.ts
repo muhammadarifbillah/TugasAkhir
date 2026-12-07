@@ -1,5 +1,5 @@
 /** Light-theme stage (temper) colours; must match --stage-1..5 in globals.css. */
-export const STAGE_HEX = ["#8a6812", "#9f622d", "#6e4a93", "#2f5e9e", "#5e6f80"] as const;
+export const STAGE_HEX = ["#3B507D", "#1C3163", "#112250", "#7A5A22", "#112250"] as const;
 
 function luminance(hex: string): number {
   const n = parseInt(hex.replace("#", ""), 16);

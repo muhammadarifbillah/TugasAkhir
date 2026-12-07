@@ -2,7 +2,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 
 import { isAuditReport, parseNpmAudit, parseSarif, parseTrivy } from "./parse";
-import { SCANNER_HARDENING, scannerDockerArgs } from "./run";
+import { SCANNER_HARDENING, SCANNER_LIMITS, scannerDockerArgs } from "./run";
 import { computeSecurityScore, enrichFindings, severityCounts } from "./score";
 import { inferCategory, normalizeSeverity } from "./mapping";
 import type { RawFinding } from "./types";
@@ -143,10 +143,33 @@ test("scannerDockerArgs hardens every scanner container", () => {
     const args = scannerDockerArgs(tool, "/tmp/x");
     assert.deepEqual(args.slice(0, 2), ["run", "--rm"]);
     assert.deepEqual(args.slice(2, 6), [...SCANNER_HARDENING]);
+    assert.deepEqual(args.slice(6, 10), [...SCANNER_LIMITS]);
     assert.ok(args.some((a) => a.startsWith("/tmp/x:")), `${tool} mounts the scan dir`);
   }
   assert.ok(scannerDockerArgs("semgrep", "/tmp/x").includes("p/owasp-top-ten"));
   assert.ok(scannerDockerArgs("trivy", "/tmp/x").includes("vuln,secret,misconfig"));
+  // Caches are named volumes: a `--rm` container must not re-download them.
+  assert.ok(scannerDockerArgs("trivy", "/tmp/x").includes("shieldforge-trivy-cache:/root/.cache/trivy"));
+  assert.ok(scannerDockerArgs("semgrep", "/tmp/x").includes("shieldforge-semgrep-cache:/root/.cache"));
+  assert.ok(scannerDockerArgs("npm-audit", "/tmp/x").includes("shieldforge-npm-cache:/root/.npm"));
+  assert.ok(scannerDockerArgs("pip-audit", "/tmp/x").includes("shieldforge-pip-cache:/root/.cache/pip"));
+});
+
+test("trivy only joins the scanner network when TRIVY_SERVER is set", () => {
+  delete process.env.TRIVY_SERVER;
+  assert.ok(!scannerDockerArgs("trivy", "/tmp/x").includes("--server"));
+
+  process.env.TRIVY_SERVER = "http://trivy:4954";
+  process.env.SCANNER_NETWORK = "shieldforge-scanner-net";
+  const args = scannerDockerArgs("trivy", "/tmp/x");
+  const image = args.indexOf("aquasec/trivy:latest");
+  // --network is a docker flag (before the image), --server is a trivy flag.
+  assert.ok(args.indexOf("--network") > 0 && args.indexOf("--network") < image);
+  assert.ok(args.indexOf("--server") > image);
+  assert.ok(args.includes("http://trivy:4954"));
+
+  delete process.env.TRIVY_SERVER;
+  delete process.env.SCANNER_NETWORK;
 });
 
 test("dependency audits build a lockfile without scripts and do not mask failures", () => {

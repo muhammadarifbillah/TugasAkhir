@@ -55,30 +55,46 @@ const RETIRED = [
 
 const FINAL_KEYS = [
   "books", "closingLede", "closingTitle", "ctaDashboard", "ctaGates", "ctaPrimary", "faq", "faqHeading", "figure",
-  "gallery", "limits", "limitsSectionTitle", "limitsTitle", "loop", "mapArtifact", "mapIso", "mapNist", "newTab",
+  "gallery", "loop", "mapArtifact", "mapIso", "mapNist", "newTab",
   "pills", "previewShots", "previewTitle", "problemList", "problemStat", "problemStatShow", "problemStatSource",
   "problemStatUrl", "problemTitle", "shelf", "statNist", "statProviders", "statStages", "statSubsteps", "steps",
   "stripItems", "stripLabel",
 ];
 
 describe("landing information architecture", () => {
-  it("section anchors follow the corridor order", () => {
+  it("section anchors follow the expanded 3D landing order", () => {
     const page = read(PAGE);
     expect(read("src/components/landing/lorong/lorong-suite.tsx")).toContain("lorong-page");
     const ids = [...page.matchAll(/\bid="([a-z-]+)"/g)].map((m) => m[1]);
-    expect(ids).toEqual(["masalah", "tahap", "hasil", "batasan", "mulai"]);
+    expect(ids).toEqual(["masalah", "tahap", "studio", "hasil", "faq", "mulai"]);
   });
 
-  it("page renders corridor, problem, workflow, take-home deliverables with a real download, limits with FAQ and CTA in order", () => {
+  it("page renders corridor, standards strip, problem + 3D scanner, workflow, 3D studio preview, 3D deliverables + books + CSV, FAQ, and CTA in order", () => {
     const page = read(PAGE);
-    const order = ["<LorongSuite", 'id="masalah"', "<GateLoop", 'id="hasil"', "DELIVERABLE_FILES.map", "<MatrixDownload", "l.limits", "<Faq", 'id="mulai"'];
+    const order = [
+      "<LorongSuite",
+      "<StandardsStrip",
+      'id="masalah"',
+      "<SecurityScanner3D",
+      'id="tahap"',
+      "<GateLoop",
+      'id="studio"',
+      "<ProductPreview",
+      'id="hasil"',
+      "<DeliverableCarousel3D",
+      "<BookShelf",
+      "<MatrixDownload",
+      'id="faq"',
+      "<Faq",
+      'id="mulai"',
+    ];
     const at = order.map((s) => page.indexOf(s));
     for (const [i, s] of order.entries()) expect(at[i], s).toBeGreaterThanOrEqual(0);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(page).toContain("defaultOpen={0}");
     expect(page).toContain("<LorongSuite lang={lang} />");
-    // The result books are gone: the section is now what the user actually takes home.
-    for (const s of ["<BookShelf", "AboutSection", "ArchitectureFlow", "AudienceTiles", "Deliverables", "GateCoupons", "GateLinkProvider", "Glossary", "HowItWorks", "ProofSection", "SubStepsDisclosure", "139,92,246"])
+    expect(page).toContain("DELIVERABLE_FILES.map");
+    for (const s of ["AboutSection", "ArchitectureFlow", "AudienceTiles", "Deliverables", "GateCoupons", "GateLinkProvider", "Glossary", "HowItWorks", "ProofSection", "SubStepsDisclosure", "139,92,246"])
       expect(page, s).not.toContain(s);
   });
 
@@ -121,7 +137,7 @@ describe("landing copy", () => {
     for (const lang of ["id", "en"] as const) {
       const l = landing(lang);
       expect(Object.keys(l).sort(), lang).toEqual(FINAL_KEYS);
-      expect(Object.keys(l.pills as Record<string, Json>).sort()).toEqual(["gates", "limits", "problem", "results", "start", "studio"]);
+      expect(Object.keys(l.pills as Record<string, Json>).sort()).toEqual(["faq", "gates", "problem", "results", "start", "studio"]);
       const faq = l.faq as { q: string; a: string }[];
       expect(faq).toHaveLength(5);
       expect(faq[0].q).toContain("ISO 27001");
@@ -135,8 +151,8 @@ describe("landing copy", () => {
       previewTitle: { id: "Ini studionya, bukan ilustrasi.", en: "This is the studio." },
       closingTitle: { id: "Mulai proyek pertama Anda", en: "Start your first project" },
       "loop.title": { id: "Satu putaran, lima tahap.", en: "One loop, five stages." },
-      "books.title": { id: "Yang Anda dapatkan dari satu proyek.", en: "What one project gives you." },
-      limitsSectionTitle: { id: "Yang tidak kami janjikan, dan pertanyaan yang sering muncul.", en: "What we don't promise, and common questions." },
+      "books.title": { id: "Alat yang bekerja di dalam studio.", en: "Tools that work inside the studio." },
+      faqHeading: { id: "Pertanyaan yang sering diajukan", en: "Frequently asked questions" },
       ctaPrimary: { id: "Mulai proyek gratis", en: "Start a free project" },
     };
     const get = (l: Record<string, Json>, path: string) =>
