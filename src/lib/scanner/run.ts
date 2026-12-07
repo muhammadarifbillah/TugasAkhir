@@ -21,6 +21,38 @@ export type ScannerTool = "semgrep" | "trivy" | "npm-audit" | "pip-audit";
 // capabilities or escalate inside the scanner container.
 export const SCANNER_HARDENING = ["--cap-drop", "ALL", "--security-opt", "no-new-privileges"] as const;
 
+// Sources are untrusted and several users may scan at once: cap every scanner
+// container so one runaway parser/server cannot take the whole host down.
+export const SCANNER_LIMITS = ["--memory", "1g", "--pids-limit", "512"] as const;
+
+// `--rm` throws the container away, so without these the Trivy advisory DB is
+// re-downloaded on every scan (~90s). Named volumes keep it across runs.
+const TRIVY_CACHE = "shieldforge-trivy-cache:/root/.cache/trivy";
+const SEMGREP_CACHE = [
+  "shieldforge-semgrep-cache:/root/.cache",
+  "shieldforge-semgrep-rules:/root/.semgrep",
+];
+
+const cacheMounts = (volumes: string[]) => volumes.flatMap((vol) => ["-v", vol]);
+
+/**
+ * Optional: scan through a long-running `trivy server` (compose service `trivy`)
+ * instead of loading the advisory DB inside every client container.
+ * Unset = local mode, which still works via TRIVY_CACHE.
+ */
+function trivyServer(): string | undefined {
+  return process.env.TRIVY_SERVER?.trim() || undefined;
+}
+
+/**
+ * Docker network shared by the trivy server and the client containers the app
+ * spawns. Kept separate from the app/db network so scanned code cannot reach
+ * PostgreSQL.
+ */
+function scannerNetwork(): string {
+  return process.env.SCANNER_NETWORK?.trim() || "shieldforge-scanner-net";
+}
+
 export function scannerDockerArgs(tool: ScannerTool, dir: string): string[] {
   switch (tool) {
     case "semgrep":
@@ -28,8 +60,10 @@ export function scannerDockerArgs(tool: ScannerTool, dir: string): string[] {
         "run",
         "--rm",
         ...SCANNER_HARDENING,
+        ...SCANNER_LIMITS,
         "-v",
         `${dir}:/src`,
+        ...cacheMounts(SEMGREP_CACHE),
         "-w",
         "/src",
         SEMGREP_IMAGE,
@@ -43,15 +77,21 @@ export function scannerDockerArgs(tool: ScannerTool, dir: string): string[] {
         "--metrics=off",
         "--quiet",
       ];
-    case "trivy":
+    case "trivy": {
+      const server = trivyServer();
       return [
         "run",
         "--rm",
         ...SCANNER_HARDENING,
+        ...SCANNER_LIMITS,
+        ...(server ? ["--network", scannerNetwork()] : []),
         "-v",
         `${dir}:/src`,
+        "-v",
+        TRIVY_CACHE,
         TRIVY_IMAGE,
         "fs",
+        ...(server ? ["--server", server] : []),
         "--scanners",
         "vuln,secret,misconfig",
         "--format",
@@ -59,13 +99,17 @@ export function scannerDockerArgs(tool: ScannerTool, dir: string): string[] {
         "--quiet",
         "/src",
       ];
+    }
     case "npm-audit":
       return [
         "run",
         "--rm",
         ...SCANNER_HARDENING,
+        ...SCANNER_LIMITS,
         "-v",
         `${dir}:/app`,
+        "-v",
+        "shieldforge-npm-cache:/root/.npm",
         "-w",
         "/app",
         NODE_IMAGE,
@@ -80,8 +124,11 @@ export function scannerDockerArgs(tool: ScannerTool, dir: string): string[] {
         "run",
         "--rm",
         ...SCANNER_HARDENING,
+        ...SCANNER_LIMITS,
         "-v",
         `${dir}:/app`,
+        "-v",
+        "shieldforge-pip-cache:/root/.cache/pip",
         "-w",
         "/app",
         PYTHON_IMAGE,

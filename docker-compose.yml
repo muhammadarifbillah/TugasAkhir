@@ -1,9 +1,44 @@
+# ShieldForge — stack untuk server lab (host nginx sudah terpasang).
+#
+#   sudo docker compose up -d --build
+#
+# Wajib ada di .env (compose menolak start kalau kosong):
+#   POSTGRES_PASSWORD, AUTH_URL, AUTH_SECRET, ENCRYPTION_MASTER_KEY,
+#   AUTH_GITHUB_ID, AUTH_GITHUB_SECRET
+#
+# POSTGRES_PASSWORD harus aman-URL (huruf/angka saja): nilainya ditempel ke
+# DATABASE_URL, jadi karakter @ : / # akan merusak koneksi.
+#
+# Prasyarat di server: Docker Engine + plugin `docker compose` v2
+# (`docker compose version` harus jalan; AlmaLinux sering cuma punya podman).
+# AUTH_URL wajib https: cookie sesi diset `secure` saat NODE_ENV=production,
+# jadi login lewat http biasa akan gagal.
+#
+# Port dipublikasikan di rentang 6000 supaya tidak bentrok dengan aplikasi lain
+# di VM ini. Semuanya hanya loopback (127.0.0.1), tidak ada yang terbuka ke LAN:
+#   6001 -> app (Next.js); nginx host yang meneruskan domain ke sini
+#   6002 -> trivy server; untuk cek manual saja, aplikasi memakai trivy:4954
+#   6003 -> TIDAK DIPAKAI: Semgrep tidak punya mode server (tidak ada listener)
+#   5432 -> db, TIDAK dipublikasikan (hanya jaringan internal compose)
+#
+# Semgrep + npm/pip audit dijalankan sebagai container sekali pakai
+# (`docker run --rm`) lewat Docker daemon host; hasilnya dibaca dari stdout.
+#
+# Kapasitas: 5 user scan bersamaan (uji: 180 s, vs 837 s kalau antre) butuh
+# minimal 4 vCPU / 8 GB RAM. Setiap container scanner dibatasi 1 GB dan 512
+# PIDs dari kode (SCANNER_LIMITS), jadi satu scan tidak bisa menghabiskan host.
+#
+# Stack dev/LAN yang lama dipindahkan ke docker-compose.dev.yml.
+
+name: shieldforge
+
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: secure_sdlc
     volumes:
       - shieldforge-db:/var/lib/postgresql/data
@@ -12,6 +47,10 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    mem_limit: 512m
 
   app:
     build: .
@@ -22,20 +61,150 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/secure_sdlc?schema=public
       NODE_ENV: production
-      # Run/Scan spawn sibling containers through the host Docker daemon.
-      # Set RUNNER_MODE=disabled to hide those features on hosts without Docker.
-      RUNNER_MODE: local-docker
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/secure_sdlc?schema=public
+      AUTH_URL: ${AUTH_URL:?set AUTH_URL in .env}
+      NEXTAUTH_URL: ${AUTH_URL}
+      # robots.txt + sitemap.xml memakai APP_URL, bukan AUTH_URL.
+      APP_URL: ${AUTH_URL}
+      AUTH_TRUST_HOST: "true"
+      TRUSTED_PROXY: "1"
+      # Wajib: login (AUTH_SECRET) dan penyimpanan API key BYOK (ENCRYPTION_MASTER_KEY).
+      # Ditulis di sini supaya `docker compose up` gagal cepat kalau .env belum lengkap,
+      # bukan gagal diam-diam saat user menyimpan API key.
+      AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env}
+      ENCRYPTION_MASTER_KEY: ${ENCRYPTION_MASTER_KEY:?set ENCRYPTION_MASTER_KEY in .env}
+      # Wajib di production: src/proxy.ts menolak SEMUA request (503) kalau
+      # GitHub OAuth belum diisi, meski login email/password tersedia.
+      # Buat OAuth App di GitHub dengan callback: ${AUTH_URL}/api/auth/callback/github
+      AUTH_GITHUB_ID: ${AUTH_GITHUB_ID:?set AUTH_GITHUB_ID in .env}
+      AUTH_GITHUB_SECRET: ${AUTH_GITHUB_SECRET:?set AUTH_GITHUB_SECRET in .env}
+      # Scan butuh Docker daemon host. Set RUNNER_MODE=disabled di .env untuk
+      # mematikan Scan + Run tanpa mengubah file ini.
+      RUNNER_MODE: ${RUNNER_MODE:-local-docker}
+      # Preview app hasil generate hanya bind ke loopback, tidak ke LAN.
+      RUNNER_BIND_HOST: "127.0.0.1"
+      # Angka tetap (bukan ${VAR:-}): .env dev berisi 2/6/60 dan compose tidak
+      # boleh mewarisi itu di server — 6 preview × 1 GB bisa menghabiskan RAM.
+      RUNNER_MAX_RUNS_PER_USER: "1"
+      RUNNER_MAX_RUNS_TOTAL: "2"
+      RUN_TTL_MINUTES: "30"
+      # Scanner jalan sebagai sibling container lewat daemon host, jadi path
+      # tempat app menulis harus ada di path absolut yang SAMA di host.
+      TMPDIR: /srv/shieldforge/scan
+      # Trivy dipakai lewat server (service `trivy`) supaya DB tidak dibaca
+      # ulang tiap scan. Client container dibuat app dan masuk ke scanner-net.
+      TRIVY_SERVER: ${TRIVY_SERVER:-http://trivy:4954}
+      SCANNER_NETWORK: shieldforge-scanner-net
     ports:
-      - "3000:3000"
+      - "127.0.0.1:6001:3000"
     volumes:
-      # Expose the host Docker socket to the app so Run/Scan can start containers.
-      # NOTE: the runner bind-mounts a path created *inside* this container; the
-      # host daemon cannot see that path. For fully working Run/Scan, run
-      # FUSE directly on the host instead of in a container.
       - /var/run/docker.sock:/var/run/docker.sock
+      # `:z` = relabel untuk SELinux (AlmaLinux default Enforcing). Tanpa ini
+      # app tidak bisa menulis ke folder scan di host.
+      - /srv/shieldforge/scan:/srv/shieldforge/scan:z
+    # PID 1 = `sh -c`, jadi tanpa init SIGTERM tidak sampai ke node saat
+    # `docker stop` (container lalu dibunuh paksa setelah 10 detik).
+    init: true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    logging: *logging
+    mem_limit: 1g
 
-# legacy name: renaming orphans the Postgres data; migrate first (see DEPLOY.md)
+  # --- trivy server ----------------------------------------------------------
+  # Server mode: DB kerentanan dimuat sekali di sini, jadi setiap scan tidak
+  # mengunduh/membaca ulang DB (uji: 94 s -> 4 s per scan).
+  # Client-nya container sekali pakai yang dibuat app; ia masuk ke jaringan
+  # `scanner-net` supaya bisa resolve `trivy` TANPA bisa menyentuh db.
+  trivy:
+    image: aquasec/trivy:latest
+    restart: unless-stopped
+    command: ["server", "--listen", "0.0.0.0:4954"]
+    volumes:
+      - shieldforge-trivy-cache:/root/.cache/trivy
+    networks:
+      - scanner-net
+    ports:
+      # Hanya loopback, untuk cek manual: curl http://127.0.0.1:6002/healthz
+      # Tidak pernah dipakai aplikasi (aplikasi memakai trivy:4954 internal).
+      - "127.0.0.1:6002:4954"
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 4954"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 180s
+    logging: *logging
+    mem_limit: 1g
+
+  # --- image scanner lain (pre-pull saja) ------------------------------------
+  # Semgrep/audit tidak punya mode server: tetap container sekali pakai
+  # (`docker run --rm`), jadi tidak ada port. Profile "scanners" hanya untuk
+  # menarik image + menyiapkan cache sekali:
+  #   sudo docker compose --profile scanners pull
+  scanner-semgrep:
+    image: semgrep/semgrep:latest
+    profiles: ["scanners"]
+    # Cache ruleset; diisi pada scan pertama. Hanya untuk pre-pull image.
+    # Image ini tidak punya ENTRYPOINT, jadi perintahnya harus "semgrep ...".
+    command: ["semgrep", "--version"]
+    volumes:
+      - shieldforge-semgrep-cache:/root/.cache
+      - shieldforge-semgrep-rules:/root/.semgrep
+    restart: "no"
+    logging: *logging
+  scanner-node:
+    image: node:20-alpine
+    profiles: ["scanners"]
+    command: ["node", "--version"]
+    volumes:
+      - shieldforge-npm-cache:/root/.npm
+    restart: "no"
+    logging: *logging
+  scanner-python:
+    image: python:3.12-alpine
+    profiles: ["scanners"]
+    command: ["python", "--version"]
+    volumes:
+      - shieldforge-pip-cache:/root/.cache/pip
+    restart: "no"
+    logging: *logging
+
 volumes:
+  # Cache scanner. Dipakai dua arah: service profile di bawah (untuk menarik
+  # image/mengisi cache) dan container sekali pakai yang dibuat app lewat
+  # `docker run --rm`. Nama volume harus sama persis dengan yang ada di
+  # src/lib/scanner/run.ts, kalau tidak cache-nya tidak terpakai.
+  shieldforge-trivy-cache:
+    name: shieldforge-trivy-cache
+  shieldforge-semgrep-cache:
+    name: shieldforge-semgrep-cache
+  shieldforge-semgrep-rules:
+    name: shieldforge-semgrep-rules
+  # Cache paket pip/npm: tiap scan audit mengunduh ulang tool-nya (pip-audit
+  # ~10 s). Dengan cache ini 5 scan bersamaan tidak berebut bandwidth.
+  shieldforge-pip-cache:
+    name: shieldforge-pip-cache
+  shieldforge-npm-cache:
+    name: shieldforge-npm-cache
+
+  # Nama tetap supaya identitas data tidak bergantung pada nama folder project.
+  # Catatan: volume lama dari stack dev bernama tugasakhir_shieldforge-db, jadi
+  # TIDAK dipakai ulang di sini (server mulai dari DB kosong).
   shieldforge-db:
+    name: shieldforge-db
+
+networks:
+  # Jaringan internal compose (app + db). App sengaja TIDAK ikut scanner-net
+  # supaya container pemindai tidak bisa menjangkau port aplikasi.
+  default:
+    name: shieldforge-default
+  # Hanya trivy server + client container sekali pakai. Terpisah dari db:
+  # kode yang dipindai berjalan di container client, jadi jangan sampai ia
+  # bisa menjangkau PostgreSQL.
+  scanner-net:
+    name: shieldforge-scanner-net
