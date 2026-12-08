@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Accessibility, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -24,17 +24,35 @@ function apply(size: FontSize, highContrast: boolean) {
   else root.removeAttribute("data-contrast");
 }
 
+/**
+ * localStorage-backed prefs read via `useSyncExternalStore`: the server snapshot
+ * is always the default, so the first client render matches the server HTML and
+ * the stored preference is applied right after hydration.
+ */
+const PREFS_EVENT = "a11y-prefs-change";
+
+function subscribePrefs(cb: () => void) {
+  window.addEventListener(PREFS_EVENT, cb);
+  return () => window.removeEventListener(PREFS_EVENT, cb);
+}
+
+function readSize(): FontSize {
+  const value = localStorage.getItem("a11y-fontsize");
+  return value === "sm" || value === "lg" ? value : "md";
+}
+
+const readContrast = () => localStorage.getItem("a11y-contrast") === "high";
+
+function writePref(key: string, value: string) {
+  localStorage.setItem(key, value);
+  window.dispatchEvent(new Event(PREFS_EVENT));
+}
+
 /** Header control for manual font-size and high-contrast preferences. */
 export function AccessibilityToggle({ labels }: AccessibilityToggleProps) {
   const [open, setOpen] = useState(false);
-  const [fontSize, setFontSize] = useState<FontSize>(() =>
-    typeof window !== "undefined"
-      ? (localStorage.getItem("a11y-fontsize") as FontSize) || "md"
-      : "md",
-  );
-  const [contrast, setContrast] = useState(() =>
-    typeof window !== "undefined" ? localStorage.getItem("a11y-contrast") === "high" : false,
-  );
+  const fontSize = useSyncExternalStore(subscribePrefs, readSize, () => "md" as FontSize);
+  const contrast = useSyncExternalStore(subscribePrefs, readContrast, () => false);
   const ref = useRef<HTMLDivElement>(null);
 
   // Reflect the stored preference on the document (no state update here).
@@ -59,15 +77,13 @@ export function AccessibilityToggle({ labels }: AccessibilityToggleProps) {
   }, [open]);
 
   function setSize(size: FontSize) {
-    setFontSize(size);
-    localStorage.setItem("a11y-fontsize", size);
+    writePref("a11y-fontsize", size);
     apply(size, contrast);
   }
 
   function toggleContrast() {
     const next = !contrast;
-    setContrast(next);
-    localStorage.setItem("a11y-contrast", next ? "high" : "normal");
+    writePref("a11y-contrast", next ? "high" : "normal");
     apply(fontSize, next);
   }
 
