@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { choicesSchema, mergeArtifacts, parseStageResult, stageResultSchema } from "./result";
+import { choicesSchema, mergeArtifacts, parsePlanResult, parseStageResult, stageResultSchema } from "./result";
 
 const option = (label: string, extra: Record<string, unknown> = {}) => ({
   label,
@@ -81,4 +81,27 @@ test("parseStageResult still rejects an unsafe path in the file list", () => {
     JSON.stringify({ codeArtifacts: [{ path: "../../.env", content: "x" }] }),
   );
   assert.equal(result, null);
+});
+
+test("parsePlanResult reads a plan wrapped in prose and a json fence", () => {
+  // Real shape: prose intro, CRLF, then a ```json fence.
+  const text = [
+    "Berikut adalah rencana analisis kebutuhan.",
+    "",
+    "```json",
+    JSON.stringify(
+      {
+        type: "plan",
+        summary: "Rencana",
+        actions: [{ step: 1, description: "Tentukan tujuan", files: [], impact: "Scope" }],
+        estimatedSubSteps: ["scope"],
+      },
+      null,
+      2,
+    ),
+    "```",
+  ].join("\r\n");
+  assert.equal(parsePlanResult(text)?.actions.length, 1);
+  assert.equal(parsePlanResult("Hanya prosa tanpa JSON."), null);
+  assert.equal(parsePlanResult('{"type":"plan","summary":"x"}'), null);
 });

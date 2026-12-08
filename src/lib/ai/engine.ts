@@ -9,6 +9,7 @@ import { countHandoverDeliverables } from "@/lib/deliverables";
 import { sanitizePrompt } from "@/lib/sanitize";
 import { writeAudit } from "@/lib/audit";
 import {
+  parsePlanResult,
   parseStageResult,
   persistStageResult,
   type DesignChoice,
@@ -535,28 +536,7 @@ Rules:
   ]);
 
   // Parse plan from response
-  let plan: PlanResult | null = null;
-  try {
-    // Try to extract JSON from the response
-    let jsonText = text;
-    const fence = text.indexOf("```json");
-    if (fence >= 0) {
-      const close = text.indexOf("```", fence + 6);
-      if (close >= 0) jsonText = text.slice(fence + 6, close).trim();
-    } else {
-      const jsonStart = text.indexOf("\n{");
-      const jsonEnd = text.lastIndexOf("}");
-      if (jsonStart >= 0 && jsonEnd > jsonStart) {
-        jsonText = text.slice(jsonStart + 1, jsonEnd + 1);
-      }
-    }
-    const parsed = JSON.parse(jsonText);
-    if (parsed.type === "plan" && Array.isArray(parsed.actions)) {
-      plan = parsed as PlanResult;
-    }
-  } catch {
-    // Plan parse failed — return raw text
-  }
+  const plan = parsePlanResult(text);
 
   return {
     reply: text,

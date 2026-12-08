@@ -129,6 +129,15 @@ export const planResultSchema = z.object({
 export type PlanAction = z.infer<typeof planActionSchema>;
 export type PlanResult = z.infer<typeof planResultSchema>;
 
+/**
+ * Parses a plan reply that models usually wrap in prose and a ```json fence.
+ * Returns null when no valid plan object is present.
+ */
+export function parsePlanResult(text: string): PlanResult | null {
+  const validated = planResultSchema.safeParse(extractJson(text));
+  return validated.success ? validated.data : null;
+}
+
 const CATEGORIES = new Set(["stack", "architecture", "secure_coding", "vulnerability", "compliance"]);
 const SEVERITIES = new Set(["low", "medium", "high", "critical"]);
 
