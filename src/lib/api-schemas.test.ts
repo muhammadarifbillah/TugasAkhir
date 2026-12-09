@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { chatPromptSchema, createKeySchema, createProjectSchema, parseJsonBody } from "./api-schemas";
+import { chatPromptSchema, createKeySchema, createProjectSchema, parseJsonBody, updateRecommendationSchema } from "./api-schemas";
 
 const req = (body: string) => new Request("http://x/api", { method: "POST", body, headers: { "content-type": "application/json" } });
 
@@ -28,4 +28,15 @@ test("createKeySchema and createProjectSchema enforce required fields", async ()
   assert.equal((await parseJsonBody(req("[]"), createProjectSchema)).ok, false);
   const p = await parseJsonBody(req(JSON.stringify({ name: "  Toko  " })), createProjectSchema);
   assert.ok(p.ok && p.data.name === "Toko");
+});
+
+test("updateRecommendationSchema accepts content edits and rejects empty payloads", () => {
+  assert.equal(updateRecommendationSchema.safeParse({}).success, false);
+  const ok = updateRecommendationSchema.safeParse({
+    title: "Judul baru",
+    content: "Isi baru",
+    suggestedCode: "const a = 1;",
+  });
+  assert.equal(ok.success, true);
+  assert.equal(updateRecommendationSchema.safeParse({ content: "x".repeat(20_001) }).success, false);
 });

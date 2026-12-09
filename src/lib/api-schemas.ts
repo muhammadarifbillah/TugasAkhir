@@ -30,6 +30,15 @@ export const createProjectSchema = z.object({
   outputLanguage: z.string().optional(),
 });
 
+export const updateRecommendationSchema = z
+  .object({
+    isApplied: z.boolean().optional(),
+    title: z.string().trim().min(1).max(200).optional(),
+    content: z.string().trim().min(1).max(20_000).optional(),
+    suggestedCode: z.string().max(200_000).optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, { message: "No fields to update" });
+
 export async function parseJsonBody<T>(
   request: Request,
   schema: z.ZodType<T, z.ZodTypeDef, unknown>,

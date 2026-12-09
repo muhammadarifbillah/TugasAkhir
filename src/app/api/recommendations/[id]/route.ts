@@ -1,14 +1,10 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
-
-const bodySchema = z.object({
-  isApplied: z.boolean(),
-});
+import { updateRecommendationSchema } from "@/lib/api-schemas";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -28,7 +24,7 @@ export async function PATCH(request: Request, ctx: RouteContext) {
   }
 
   const { id } = await ctx.params;
-  const parsed = bodySchema.safeParse(await request.json());
+  const parsed = updateRecommendationSchema.safeParse(await request.json());
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
@@ -41,16 +37,19 @@ export async function PATCH(request: Request, ctx: RouteContext) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  await prisma.aiRecommendation.update({
-    where: { id },
-    data: { isApplied: parsed.data.isApplied },
-  });
+  const data: Record<string, unknown> = {};
+  if (parsed.data.isApplied !== undefined) data.isApplied = parsed.data.isApplied;
+  if (parsed.data.title !== undefined) data.title = parsed.data.title;
+  if (parsed.data.content !== undefined) data.content = parsed.data.content;
+  if (parsed.data.suggestedCode !== undefined) data.suggestedCode = parsed.data.suggestedCode;
+
+  await prisma.aiRecommendation.update({ where: { id }, data });
 
   await writeAudit(session.user.id, "UPDATE_PROJECT", {
     projectId: rec.projectStage.projectId,
     recommendation: id,
-    isApplied: parsed.data.isApplied,
+    fields: Object.keys(data),
   }, requestIp(request));
 
-  return NextResponse.json({ ok: true, id, isApplied: parsed.data.isApplied });
+  return NextResponse.json({ ok: true, id, ...data });
 }
