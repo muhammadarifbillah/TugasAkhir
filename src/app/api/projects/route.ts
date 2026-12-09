@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { STAGE_DEFINITIONS } from "@/lib/stages";
 import { locales } from "@/lib/i18n";
 import { recommendStackForProject } from "@/lib/ai/recommend-stack";
+import { runInitialAnalysis } from "@/lib/ai/auto-analysis";
 import { createProjectSchema, parseJsonBody } from "@/lib/api-schemas";
 
 const ALLOWED_TEMPLATES = new Set(["custom", "e-commerce", "saas", "rest-api", "lms"]);
@@ -81,8 +82,9 @@ export async function POST(request: Request) {
   // Workstream A: kick off the background stack recommendation so the studio
   // has a languagePlan ready even before the first chat turn. `after()` keeps
   // the work alive past the response (unlike a detached promise).
-  after(() => {
-    void recommendStackForProject(project.id);
+  after(async () => {
+    await recommendStackForProject(project.id);
+    await runInitialAnalysis(project.id);
   });
 
   return NextResponse.json({ project }, { status: 201 });
