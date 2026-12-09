@@ -9,7 +9,7 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 import { Progress } from "@/components/ui/progress";
 import { SecurityScanPanel, type ScanFinding } from "@/components/studio/security-scan-panel";
 import { TraceabilityPanel } from "@/components/studio/traceability-panel";
-import { RecommendationList, levelLabel, type RecommendationRow } from "@/components/studio/studio-views";
+import { RecommendationList, levelLabel, type RecommendationEdit, type RecommendationRow } from "@/components/studio/studio-views";
 import { tabKeyNav } from "@/components/studio/tab-key-nav";
 import { panelTabsFor, type PanelTab } from "@/lib/panel-tabs";
 import { fmt } from "@/lib/format";
@@ -45,6 +45,7 @@ export interface StudioRightPanelProps {
   onDismissError: () => void;
   onToggleApplied: (rec: RecommendationRow) => void;
   onAutoFix: (rec: RecommendationRow) => void;
+  onEditRecommendation: (rec: RecommendationRow, patch: RecommendationEdit) => void;
   onFixAll: () => void;
   fixingAll: boolean;
   onOpenFile: (file: string, line?: number | null) => void;
@@ -261,6 +262,7 @@ function RecommendationsSection(props: StudioRightPanelProps) {
             dict={dict}
             onToggleApplied={props.onToggleApplied}
             onAutoFix={isCodeStage ? props.onAutoFix : undefined}
+            onEdit={props.onEditRecommendation}
           />
         </>
       )}

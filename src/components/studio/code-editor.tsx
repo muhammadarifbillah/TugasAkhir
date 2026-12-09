@@ -163,10 +163,12 @@ export function MonacoDiff({
   original,
   modified,
   language,
+  onChangeModified,
 }: {
   original: string;
   modified: string;
   language?: string;
+  onChangeModified?: (value: string) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [sideBySide, setSideBySide] = useState(true);
@@ -192,8 +194,16 @@ export function MonacoDiff({
         language={language}
         theme={resolvedTheme === "light" ? "fuse-alabaster" : "fuse-obsidian"}
         beforeMount={registerFuseMonacoThemes}
+        onMount={(_editor) => {
+          if (!onChangeModified) return;
+          const modifiedEditor = _editor.getModifiedEditor();
+          const sub = modifiedEditor.onDidChangeModelContent(() => {
+            onChangeModified(modifiedEditor.getValue());
+          });
+          return () => sub.dispose();
+        }}
         options={{
-          readOnly: true,
+          readOnly: !onChangeModified,
           minimap: { enabled: false },
           fontSize: 13,
           scrollBeyondLastLine: false,

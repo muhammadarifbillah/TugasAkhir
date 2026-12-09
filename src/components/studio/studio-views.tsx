@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, ChevronRight, Circle, ExternalLink, Wand2 } from "lucide-react";
+import { CheckCircle2, ChevronRight, Circle, ExternalLink, Pencil, Wand2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { Textarea } from "@/components/ui/textarea";
 import { CodeViewer } from "@/components/studio/code-editor";
 import { fmt } from "@/lib/format";
 import { levelBadgeClass, severityRank, severityVariant } from "@/lib/severity";
@@ -98,17 +100,46 @@ export function NumberedList({
   );
 }
 
+export type RecommendationEdit = {
+  title?: string;
+  content?: string;
+  suggestedCode?: string;
+};
+
 export function RecommendationCard({
   rec,
   dict,
   onToggleApplied,
   onAutoFix,
+  onEdit,
 }: {
   rec: RecommendationRow;
   dict: Dictionary;
   onToggleApplied?: (rec: RecommendationRow) => void;
   onAutoFix?: (rec: RecommendationRow) => void;
+  onEdit?: (rec: RecommendationRow, patch: RecommendationEdit) => void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(rec.title);
+  const [content, setContent] = useState(rec.content);
+  const [code, setCode] = useState(rec.suggestedCode ?? "");
+
+  function startEdit() {
+    setTitle(rec.title);
+    setContent(rec.content);
+    setCode(rec.suggestedCode ?? "");
+    setEditing(true);
+  }
+
+  function save() {
+    const patch: RecommendationEdit = {};
+    if (title.trim() && title !== rec.title) patch.title = title.trim();
+    if (content.trim() && content !== rec.content) patch.content = content.trim();
+    if (rec.suggestedCode !== null && code !== rec.suggestedCode) patch.suggestedCode = code;
+    if (Object.keys(patch).length > 0) onEdit?.(rec, patch);
+    setEditing(false);
+  }
+
   return (
     <div className="rounded-xl border border-border/25 bg-card p-3">
       <div className="mb-1 flex flex-wrap items-center gap-1.5">
@@ -119,13 +150,24 @@ export function RecommendationCard({
             {rec.nistControl.taskCode}
           </Badge>
         )}
+        {onEdit && !editing && (
+          <button
+            type="button"
+            onClick={startEdit}
+            aria-label={dict.studio.editRecommendation}
+            title={dict.studio.editRecommendation}
+            className="ms-auto inline-flex items-center rounded-md border border-border/35 p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <Pencil className="size-3.5" />
+          </button>
+        )}
         {onToggleApplied ? (
           <button
             type="button"
             onClick={() => onToggleApplied(rec)}
             aria-pressed={rec.isApplied}
             title={rec.isApplied ? dict.studio.markNotApplied : dict.studio.markApplied}
-            className={`ms-auto inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
+            className={`${onEdit && !editing ? "" : "ms-auto "}inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
               rec.isApplied
                 ? "border-success/40 bg-success/10 text-success hover:bg-success/15"
                 : "border-border/35 text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -142,13 +184,65 @@ export function RecommendationCard({
           )
         )}
       </div>
-      <p className="text-sm font-medium">{rec.title}</p>
-      <p className="mt-1 whitespace-pre-line text-xs text-muted-foreground">{rec.content}</p>
-      {rec.filePath && <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">{rec.filePath}</p>}
-      {onAutoFix && rec.suggestedCode && rec.filePath && (
-        <Button size="sm" variant="outline" className="mt-2" onClick={() => onAutoFix(rec)}>
-          <Wand2 className="size-3" /> {dict.studio.autoFix}
-        </Button>
+      {editing ? (
+        <div className="mt-1 space-y-2">
+          <div className="space-y-1">
+            <label htmlFor={`rec-title-${rec.id}`} className="text-[11px] font-medium text-muted-foreground">
+              {dict.studio.editTitle}
+            </label>
+            <Input
+              id={`rec-title-${rec.id}`}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="h-8 text-xs"
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor={`rec-content-${rec.id}`} className="text-[11px] font-medium text-muted-foreground">
+              {dict.studio.editContent}
+            </label>
+            <Textarea
+              id={`rec-content-${rec.id}`}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              rows={4}
+              className="text-xs"
+            />
+          </div>
+          {rec.suggestedCode !== null && (
+            <div className="space-y-1">
+              <label htmlFor={`rec-code-${rec.id}`} className="text-[11px] font-medium text-muted-foreground">
+                {dict.studio.editCode}
+              </label>
+              <Textarea
+                id={`rec-code-${rec.id}`}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                rows={6}
+                className="font-mono text-[11px]"
+              />
+            </div>
+          )}
+          <div className="flex gap-2">
+            <Button size="sm" onClick={save}>
+              {dict.studio.saveEdit}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setEditing(false)}>
+              {dict.studio.cancelEdit}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <p className="text-sm font-medium">{rec.title}</p>
+          <p className="mt-1 whitespace-pre-line text-xs text-muted-foreground">{rec.content}</p>
+          {rec.filePath && <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">{rec.filePath}</p>}
+          {onAutoFix && rec.suggestedCode && rec.filePath && (
+            <Button size="sm" variant="outline" className="mt-2" onClick={() => onAutoFix(rec)}>
+              <Wand2 className="size-3" /> {dict.studio.autoFix}
+            </Button>
+          )}
+        </>
       )}
     </div>
   );
@@ -159,17 +253,19 @@ export function RecommendationList({
   dict,
   onToggleApplied,
   onAutoFix,
+  onEdit,
 }: {
   recommendations: RecommendationRow[];
   dict: Dictionary;
   onToggleApplied?: (rec: RecommendationRow) => void;
   onAutoFix?: (rec: RecommendationRow) => void;
+  onEdit?: (rec: RecommendationRow, patch: RecommendationEdit) => void;
 }) {
   const sorted = [...recommendations].sort((a, b) => severityRank(a.severity) - severityRank(b.severity));
   return (
     <div className="flex flex-col gap-2">
       {sorted.map((r) => (
-        <RecommendationCard key={r.id} rec={r} dict={dict} onToggleApplied={onToggleApplied} onAutoFix={onAutoFix} />
+        <RecommendationCard key={r.id} rec={r} dict={dict} onToggleApplied={onToggleApplied} onAutoFix={onAutoFix} onEdit={onEdit} />
       ))}
     </div>
   );

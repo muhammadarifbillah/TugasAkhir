@@ -71,6 +71,7 @@ import {
   DataClassificationTable,
   NumberedList,
   ThreatModelView,
+  type RecommendationEdit,
   type RecommendationRow,
 } from "@/components/studio/studio-views";
 import { menuKeyNav, tabKeyNav } from "@/components/studio/tab-key-nav";
@@ -366,6 +367,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const [activeFile, setActiveFile] = useState<string | null>(null);
   const [reveal, setReveal] = useState<{ file: string; line: number; nonce: number } | null>(null);
   const [activeFix, setActiveFix] = useState<RecommendationRow | null>(null);
+  const [fixDraft, setFixDraft] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [savingFiles, setSavingFiles] = useState(false);
   const [showRun, setShowRun] = useState(false);
@@ -610,6 +612,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
   function startAutoFix(rec: RecommendationRow) {
     setActiveFix(rec);
+    setFixDraft(rec.suggestedCode ?? "");
     if (rec.filePath) setActiveFile(rec.filePath);
     setCenterTab("workspace");
     setMobileTab("chat");
@@ -840,10 +843,30 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     }
   }
 
+  async function saveRecommendationEdit(rec: RecommendationRow, patch: RecommendationEdit) {
+    setAreaError("findings", null);
+    try {
+      const res = await csrfFetch(`/api/recommendations/${rec.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) {
+        setAreaError("findings", dict.studio.requestFailed);
+        return;
+      }
+      setRecommendations((rs) => rs.map((r) => (r.id === rec.id ? { ...r, ...patch } : r)));
+    } catch {
+      setAreaError("findings", dict.studio.networkError);
+    }
+  }
+
   async function applyFix(rec: RecommendationRow) {
-    if (!rec.suggestedCode || !rec.filePath) return;
+    if (!rec.filePath) return;
     const file = rec.filePath;
-    const content = rec.suggestedCode;
+    // An empty draft falls back to the suggested patch: an accidental wipe is worse than a no-op.
+    const content = fixDraft || rec.suggestedCode;
+    if (!content) return;
     setAreaError("files", null);
     try {
       const res = await csrfFetch("/api/artifacts/apply", {
@@ -857,6 +880,22 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         return;
       }
       setCodeArtifacts((prev) => ({ ...(prev ?? {}), [file]: content }));
+      // Keep the recommendation in step with what was actually applied.
+      if (content !== rec.suggestedCode) {
+        void csrfFetch(`/api/recommendations/${rec.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ suggestedCode: content }),
+        })
+          .then((saved) => {
+            if (saved.ok) {
+              setRecommendations((rs) =>
+                rs.map((r) => (r.id === rec.id ? { ...r, suggestedCode: content } : r)),
+              );
+            }
+          })
+          .catch(() => {});
+      }
       setActiveFile(file);
       setActiveFix(null);
       if (!rec.isApplied) await toggleApplied({ ...rec, isApplied: false });
@@ -2015,8 +2054,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                             <div className="min-h-0 flex-1">
                               <MonacoDiff
                                 original={codeArtifacts[activeFix.filePath] ?? ""}
-                                modified={activeFix.suggestedCode}
+                                modified={fixDraft}
                                 language={inferLanguage(activeFix.filePath)}
+                                onChangeModified={setFixDraft}
                               />
                             </div>
                           </div>
@@ -2346,6 +2386,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             onDismissError={() => setAreaError("findings", null)}
             onToggleApplied={toggleApplied}
             onAutoFix={startAutoFix}
+            onEditRecommendation={saveRecommendationEdit}
             onFixAll={() => setConfirmFixAll(true)}
             fixingAll={fixingAll}
             onOpenFile={openFile}
