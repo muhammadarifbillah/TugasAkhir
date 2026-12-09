@@ -45,6 +45,7 @@ The developer is building a website described as:
 {{PROJECT_DESCRIPTION}}
 Project name: {{PROJECT_NAME}}
 Project template (may be "custom"): {{TEMPLATE}}
+Scope & requirements from the project brief (authoritative): {{SCOPE_REQUIREMENTS}}
 Desired website appearance (colors, layout, pages, references): {{UI_PREFERENCES}}
 Output language for all explanations/docs: {{OUTPUT_LANGUAGE}}
 

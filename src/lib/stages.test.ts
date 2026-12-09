@@ -199,3 +199,9 @@ test("the design schema step requires an ERD or auth flow, not just tables", () 
   const withErd = { design: { ...base.design, erdDiagram: "erDiagram" } };
   assert.ok(!completionGaps("design", withErd, {}).includes("schema"));
 });
+
+test("analysis prompt carries the project brief and UI preferences", () => {
+  const prompt = getStageDefinition("analysis").systemPromptTemplate;
+  assert.match(prompt, /\{\{SCOPE_REQUIREMENTS\}\}/);
+  assert.match(prompt, /\{\{UI_PREFERENCES\}\}/);
+});
