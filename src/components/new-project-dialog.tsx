@@ -46,6 +46,7 @@ export function NewProjectDialog({
   const [description, setDescription] = useState("");
   const [requirements, setRequirements] = useState("");
   const [uiPreferences, setUiPreferences] = useState("");
+  const [pat, setPat] = useState("");
 
   function changeTemplate(code: string) {
     setTemplate(code);
@@ -59,6 +60,25 @@ export function NewProjectDialog({
     e.preventDefault();
     setLoading(true);
     setError(null);
+
+    // Validate the optional token before creating the project so a bad token
+    // cannot leave a project behind without the repo push it was meant for.
+    if (pat.trim()) {
+      try {
+        const gh = await csrfFetch("/api/user/github", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pat: pat.trim() }),
+        });
+        if (!gh.ok) {
+          setError(dict.dashboard.githubPatInvalid);
+          return;
+        }
+      } catch {
+        setError(dict.dashboard.githubPatInvalid);
+        return;
+      }
+    }
 
     const form = new FormData(e.currentTarget);
     try {
@@ -190,6 +210,19 @@ export function NewProjectDialog({
               onChange={(e) => setRequirements(e.target.value)}
               placeholder={dict.dashboard.phRequirements}
             />
+          </div>
+
+          <div className="grid gap-2">
+            <p className="text-xs font-semibold">{dict.dashboard.githubConnectTitle}</p>
+            <Input
+              id="githubPat"
+              type="password"
+              autoComplete="off"
+              value={pat}
+              onChange={(e) => setPat(e.target.value)}
+              aria-label={dict.dashboard.githubPat}
+            />
+            <p className="text-[11px] text-muted-foreground">{dict.dashboard.githubPatHint}</p>
           </div>
 
           {error && (

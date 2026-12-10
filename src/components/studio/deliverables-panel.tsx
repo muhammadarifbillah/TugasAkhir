@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -65,11 +65,11 @@ export function DeliverablesPanel({
   const [existingRepoUrl, setExistingRepoUrl] = useState("");
   const [visibility, setVisibility] = useState<"private" | "public">("private");
   const [commitMessage, setCommitMessage] = useState("");
-  const [pat, setPat] = useState("");
   const [pushing, setPushing] = useState(false);
   const [pushed, setPushed] = useState<{ repoUrl: string } | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [github, setGithub] = useState<{ connected: boolean; username: string | null } | null>(null);
 
   const [revSummary, setRevSummary] = useState("");
   const [startingRevision, setStartingRevision] = useState(false);
@@ -82,6 +82,23 @@ export function DeliverablesPanel({
   const [badgeCopied, setBadgeCopied] = useState(false);
   const [badgeOn, setBadgeOn] = useState(badgePublic);
   const [badgeSaving, setBadgeSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/user/github");
+        if (!res.ok) return;
+        const data = (await res.json()) as { connected?: boolean; username?: string | null };
+        if (!cancelled) setGithub({ connected: Boolean(data.connected), username: data.username ?? null });
+      } catch {
+        // Status is advisory; a failed lookup just hides it.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const fileCount = codeArtifacts ? Object.keys(codeArtifacts).length : 0;
   const projectDone = projectStatus === "completed";
@@ -115,7 +132,6 @@ export function DeliverablesPanel({
           repoName: repoName.trim() || "fuse-website",
           visibility,
           commitMessage,
-          pat: pat.trim() || undefined,
           existingRepoUrl: usingExisting ? existingRepoUrl.trim() : undefined,
         }),
       });
@@ -333,16 +349,32 @@ export function DeliverablesPanel({
             </div>
           </div>
 
-          <div className="grid gap-2 rounded-md border bg-muted/30 p-3">
-            <Label htmlFor="pat" className="text-xs">{dict.deliverables.githubPat}</Label>
-            <Input
-              id="pat"
-              type="password"
-              value={pat}
-              onChange={(e) => setPat(e.target.value)}
-              placeholder={dict.deliverables.phPat}
-            />
-            <p className="text-[11px] text-muted-foreground">{dict.deliverables.githubPatHint}</p>
+          <div className="grid gap-2 rounded-[10px] border border-[#3B507D]/24 bg-[#EAE2D7]/45 p-3 dark:border-[#E0C58E]/24 dark:bg-[#0A1533]/75">
+
+            {github?.connected ? (
+
+              <p className="text-[11px] text-muted-foreground">
+
+                {dict.deliverables.githubConnectedAs.replace("{username}", github.username ?? "")}
+
+              </p>
+
+            ) : (
+
+              <p className="text-[11px] text-muted-foreground">
+
+                {dict.deliverables.githubNotConnected}{" "}
+
+                <a href={`/${lang}/settings`} className="underline underline-offset-2">
+
+                  {dict.deliverables.githubManage}
+
+                </a>
+
+              </p>
+
+            )}
+
           </div>
 
           {pushed && (

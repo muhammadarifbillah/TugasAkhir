@@ -39,6 +39,10 @@ export const updateRecommendationSchema = z
   })
   .refine((v) => Object.keys(v).length > 0, { message: "No fields to update" });
 
+export const githubPatSchema = z.object({
+  pat: z.string().trim().min(20).max(200),
+});
+
 export async function parseJsonBody<T>(
   request: Request,
   schema: z.ZodType<T, z.ZodTypeDef, unknown>,

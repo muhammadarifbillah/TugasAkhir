@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { chatPromptSchema, createKeySchema, createProjectSchema, parseJsonBody, updateRecommendationSchema } from "./api-schemas";
+import { chatPromptSchema, createKeySchema, createProjectSchema, githubPatSchema, parseJsonBody, updateRecommendationSchema } from "./api-schemas";
 
 const req = (body: string) => new Request("http://x/api", { method: "POST", body, headers: { "content-type": "application/json" } });
 
@@ -39,4 +39,9 @@ test("updateRecommendationSchema accepts content edits and rejects empty payload
   });
   assert.equal(ok.success, true);
   assert.equal(updateRecommendationSchema.safeParse({ content: "x".repeat(20_001) }).success, false);
+});
+
+test("githubPatSchema rejects short tokens and accepts long ones", () => {
+  assert.equal(githubPatSchema.safeParse({ pat: "ghp_short" }).success, false);
+  assert.equal(githubPatSchema.safeParse({ pat: `ghp_${"a".repeat(36)}` }).success, true);
 });
