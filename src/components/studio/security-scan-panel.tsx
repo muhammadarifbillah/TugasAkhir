@@ -60,7 +60,7 @@ export function SecurityScanPanel({
   hasCode,
   labels,
   onOpenFile,
-  onFixWithAi,
+  onFixFinding,
   onFixAllWithAi,
   onScanComplete,
 }: {
@@ -68,7 +68,7 @@ export function SecurityScanPanel({
   hasCode: boolean;
   labels: SecurityScanLabels;
   onOpenFile?: (file: string, line: number | null) => void;
-  onFixWithAi?: (finding: ScanFinding) => void;
+  onFixFinding?: (finding: ScanFinding) => void;
   onFixAllWithAi?: (findings: ScanFinding[]) => void;
   /** Called after a successful scan so the server-derived score can refresh. */
   onScanComplete?: () => void;
@@ -280,8 +280,8 @@ export function SecurityScanPanel({
                       <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">{location}</p>
                     )
                   )}
-                  {onFixWithAi && (
-                    <Button size="sm" variant="ghost" className="mt-1 h-7 px-2 text-[11px]" onClick={() => onFixWithAi(f)}>
+                  {onFixFinding && (
+                    <Button size="sm" variant="ghost" className="mt-1 h-7 px-2 text-[11px]" onClick={() => onFixFinding(f)}>
                       <Wand2 className="size-3" /> {labels.fixWithAi}
                     </Button>
                   )}

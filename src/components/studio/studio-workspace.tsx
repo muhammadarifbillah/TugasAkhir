@@ -75,6 +75,7 @@ import {
   type RecommendationRow,
 } from "@/components/studio/studio-views";
 import { menuKeyNav, tabKeyNav } from "@/components/studio/tab-key-nav";
+import { FixPatchDialog, type FixTarget } from "@/components/studio/fix-patch-dialog";
 import { csrfFetch } from "@/lib/csrf-client";
 import {
   normalizePlan,
@@ -381,6 +382,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const [dbBusy, setDbBusy] = useState(false);
   const [fixingAll, setFixingAll] = useState(false);
   const [confirmFixAll, setConfirmFixAll] = useState(false);
+  const [fixTarget, setFixTarget] = useState<FixTarget | null>(null);
   const [choiceCustom, setChoiceCustom] = useState<{
     messageId: string;
     index: number;
@@ -603,11 +605,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     focusComposer();
   }
 
-  function fixWithAi(f: ScanFinding) {
-    const location = f.filePath ? `${f.filePath}${f.line != null ? `:${f.line}` : ""}` : "-";
-    setInput(fmt(w.fixPrompt, { tool: f.tool, severity: f.severity, title: f.title, location }));
-    setChatMode("plan");
-    focusComposer();
+  function fixFinding(f: ScanFinding) {
+    setFixTarget({ kind: "finding", id: f.id, title: f.title });
   }
 
   function startAutoFix(rec: RecommendationRow) {
@@ -2390,13 +2389,28 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             onFixAll={() => setConfirmFixAll(true)}
             fixingAll={fixingAll}
             onOpenFile={openFile}
-            onFixWithAi={fixWithAi}
+            onFixFinding={fixFinding}
             onFixAllWithAi={fixAllWithAi}
             onScanComplete={() => router.refresh()}
             onClose={() => setPanelOpen(false)}
           />
         </aside>
       </div>
+
+      {fixTarget && (
+        <FixPatchDialog
+          projectId={project.id}
+          projectStageId={stage.projectStageId}
+          target={fixTarget}
+          dict={dict}
+          onClose={() => setFixTarget(null)}
+          onApplied={() => {
+            setFixTarget(null);
+            addToast("success", dict.studio.fixApplied);
+            router.refresh();
+          }}
+        />
+      )}
 
       <Dialog
         open={activeStepResult !== null}

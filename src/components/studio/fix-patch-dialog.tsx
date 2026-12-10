@@ -1,0 +1,175 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Loader2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import { FileEditor, inferLanguage } from "@/components/studio/code-editor";
+import { csrfFetch } from "@/lib/csrf-client";
+import type { Dictionary } from "@/lib/i18n";
+
+export interface FixTarget {
+  kind: "finding" | "requirement";
+  id: string;
+  title: string;
+}
+
+interface Patch {
+  file: string;
+  content: string;
+  explanation: string;
+}
+
+/**
+ * Generates one repair patch and lets the user edit it before applying. The
+ * generation call writes nothing; "Apply" goes through /api/artifacts/apply so
+ * the snapshot and the `implemented` link are created in the usual place.
+ */
+export function FixPatchDialog({
+  projectId,
+  projectStageId,
+  target,
+  dict,
+  onClose,
+  onApplied,
+}: {
+  projectId: string;
+  projectStageId: string;
+  target: FixTarget;
+  dict: Dictionary;
+  onClose: () => void;
+  onApplied: (file: string) => void;
+}) {
+  const [patch, setPatch] = useState<Patch | null>(null);
+  const [content, setContent] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [applying, setApplying] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await csrfFetch(`/api/projects/${projectId}/fix`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            projectStageId,
+            kind: target.kind,
+            targetId: target.id,
+          }),
+        });
+        const data = (await res.json()) as {
+          file?: string;
+          content?: string;
+          explanation?: string;
+          error?: string;
+          message?: string;
+        };
+        if (cancelled) return;
+        if (!res.ok || !data.file || typeof data.content !== "string") {
+          setError(data.message ?? data.error ?? dict.studio.fixNoPatch);
+          return;
+        }
+        setPatch({ file: data.file, content: data.content, explanation: data.explanation ?? "" });
+        setContent(data.content);
+      } catch {
+        if (!cancelled) setError(dict.studio.networkError);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, projectStageId, target.kind, target.id, dict.studio.fixNoPatch, dict.studio.networkError]);
+
+  async function apply() {
+    if (!patch || applying) return;
+    setApplying(true);
+    setError(null);
+    try {
+      const res = await csrfFetch("/api/artifacts/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectStageId, file: patch.file, content }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(data.error ?? dict.studio.requestFailed);
+        return;
+      }
+      onApplied(patch.file);
+    } catch {
+      setError(dict.studio.networkError);
+    } finally {
+      setApplying(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A1533]/55 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="fix-dialog-title"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-[14px] border border-[#3B507D]/30 bg-card shadow-xl dark:border-[#E0C58E]/35"
+      >
+        <div className="flex items-start gap-2 border-b border-[#3B507D]/24 px-4 py-3 dark:border-[#E0C58E]/25">
+          <div className="min-w-0 flex-1">
+            <h2 id="fix-dialog-title" className="text-sm font-semibold">
+              {dict.studio.fixDialogTitle}
+            </h2>
+            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{target.title}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={dict.studio.fixCancel}
+            className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+          {!patch && !error && (
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              {dict.studio.fixGenerating}
+            </p>
+          )}
+          {error && (
+            <InlineAlert message={error} onDismiss={() => setError(null)} dismissLabel={dict.studio.cancelEdit} />
+          )}
+          {patch && (
+            <>
+              <p className="truncate font-mono text-[11px] text-muted-foreground">{patch.file}</p>
+              {patch.explanation && (
+                <p className="whitespace-pre-line text-xs text-muted-foreground">{patch.explanation}</p>
+              )}
+              <div className="h-[320px] overflow-hidden rounded-lg border border-[#3B507D]/24 dark:border-[#E0C58E]/25">
+                <FileEditor
+                  value={content}
+                  onChange={setContent}
+                  language={inferLanguage(patch.file)}
+                  fontSize={12}
+                />
+              </div>
+              <p className="text-[11px] text-muted-foreground">{dict.studio.fixApplyHint}</p>
+            </>
+          )}
+        </div>
+
+        {patch && (
+          <div className="flex justify-end gap-2 border-t border-[#3B507D]/24 px-4 py-3 dark:border-[#E0C58E]/25">
+            <Button size="sm" variant="outline" onClick={onClose} disabled={applying}>
+              {dict.studio.fixCancel}
+            </Button>
+            <Button size="sm" onClick={apply} disabled={applying}>
+              {applying && <Loader2 className="size-3 animate-spin" aria-hidden="true" />}
+              {dict.studio.fixApply}
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

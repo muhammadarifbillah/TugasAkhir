@@ -49,7 +49,7 @@ export interface StudioRightPanelProps {
   onFixAll: () => void;
   fixingAll: boolean;
   onOpenFile: (file: string, line?: number | null) => void;
-  onFixWithAi: (finding: ScanFinding) => void;
+  onFixFinding: (finding: ScanFinding) => void;
   onFixAllWithAi: (findings: ScanFinding[]) => void;
   onScanComplete: () => void;
   onClose: () => void;
@@ -191,7 +191,7 @@ function FindingsSection(props: StudioRightPanelProps) {
       projectId={props.projectId}
       hasCode={props.hasCode}
       onOpenFile={(f, line) => props.onOpenFile(f, line)}
-      onFixWithAi={props.onFixWithAi}
+      onFixFinding={props.onFixFinding}
       onFixAllWithAi={props.onFixAllWithAi}
       onScanComplete={props.onScanComplete}
       labels={{
