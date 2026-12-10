@@ -71,14 +71,19 @@ export async function GET(request: Request) {
         { status: 400 },
       );
     }
-    const baseName = isTrace
-      ? "TRACEABILITY-MATRIX"
+    const filename = isTrace
+      ? "TRACEABILITY-MATRIX.md"
       : isManual
-        ? "MANUAL-BOOK"
+        ? format === "pdf"
+          ? "MANUAL-BOOK.pdf"
+          : "MANUAL-BOOK.md"
         : isDev
-          ? "DEVELOPMENT-BOOK"
-          : "ISO-27001-COMPLIANCE";
-    const filename = `${baseName}.${format}`;
+          ? format === "pdf"
+            ? "DEVELOPMENT-BOOK.pdf"
+            : "DEVELOPMENT-BOOK.md"
+          : format === "pdf"
+            ? "ISO-27001-COMPLIANCE.pdf"
+            : "ISO-27001-COMPLIANCE.md";
 
     if (format === "pdf") {
       const buffer = isManual
