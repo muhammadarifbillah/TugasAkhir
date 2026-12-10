@@ -63,6 +63,8 @@ enum DeliverableType {
   manual_book_md
   iso_compliance_pdf
   iso_compliance_md
+  development_book_pdf
+  development_book_md
 }
 
 enum AuditAction {

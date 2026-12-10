@@ -1138,6 +1138,8 @@
     "downloadManual": "Download Manual Book",
     "downloadIso": "Download ISO 27001 Report",
     "downloadTraceability": "Download Traceability Matrix",
+    "developmentBook": "Download Development Book",
+    "developmentBookDesc": "Brief, analysis, design, code, testing, and traceability in one document.",
     "asPdf": "PDF",
     "asMarkdown": "MD",
     "githubPat": "Personal Access Token (optional)",

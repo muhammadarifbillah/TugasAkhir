@@ -112,6 +112,8 @@ export function DeliverablesPanel({
     { key: "iso-pdf", label: dict.deliverables.downloadIso, badge: dict.deliverables.asPdf, run: () => download("iso", "pdf") },
     { key: "iso-md", label: dict.deliverables.downloadIso, badge: dict.deliverables.asMarkdown, run: () => download("iso", "md") },
     { key: "traceability-md", label: dict.deliverables.downloadTraceability, badge: dict.deliverables.asMarkdown, run: () => download("traceability", "md") },
+    { key: "development-md", label: dict.deliverables.developmentBook, badge: dict.deliverables.asMarkdown, hint: dict.deliverables.developmentBookDesc, run: () => download("development", "md") },
+    { key: "development-pdf", label: dict.deliverables.developmentBook, badge: dict.deliverables.asPdf, run: () => download("development", "pdf") },
   ];
 
   const badgeUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/api/badge/${projectId}`;
@@ -242,13 +244,15 @@ export function DeliverablesPanel({
     );
   }
 
-  function download(kind: "manual" | "iso" | "traceability", format: "pdf" | "md") {
+  function download(kind: "manual" | "iso" | "traceability" | "development", format: "pdf" | "md") {
     const name =
       kind === "manual"
         ? "MANUAL-BOOK"
         : kind === "iso"
           ? "ISO-27001-COMPLIANCE"
-          : "TRACEABILITY-MATRIX";
+          : kind === "development"
+            ? "DEVELOPMENT-BOOK"
+            : "TRACEABILITY-MATRIX";
     void downloadBlob(
       `/api/export/doc?projectId=${projectId}&type=${kind}&format=${format}`,
       `${name}.${format}`,

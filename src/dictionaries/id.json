@@ -1138,6 +1138,8 @@
     "downloadManual": "Unduh Buku Panduan",
     "downloadIso": "Unduh Laporan ISO 27001",
     "downloadTraceability": "Unduh Matriks Ketertelusuran",
+    "developmentBook": "Unduh Buku Pengembangan",
+    "developmentBookDesc": "Ringkasan, analisis, desain, kode, pengujian, dan ketertelusuran dalam satu dokumen.",
     "asPdf": "PDF",
     "asMarkdown": "MD",
     "githubPat": "Personal Access Token (opsional)",

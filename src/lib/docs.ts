@@ -573,6 +573,7 @@ export function buildDocsIndex(project: ProjectWithData): string {
     "| Manual Book | `MANUAL-BOOK.md` | Install, run, and maintain the project. |",
     "| ISO/IEC 27001:2022 compliance mapping | `ISO-27001-COMPLIANCE.md` | NIST SSDF task to Annex A control crosswalk and gaps. |",
     "| Requirements traceability matrix | `TRACEABILITY-MATRIX.md` | Requirement to control to source file trace. |",
+    "| Development Book | `DEVELOPMENT-BOOK.md` | Brief, analysis, design, code, testing, traceability and handover in one document. |",
     "",
     "## Note",
     "",

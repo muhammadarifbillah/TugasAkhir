@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
-import { buildManualBook, buildComplianceReport, buildTraceabilityMatrix } from "@/lib/docs";
-import { manualBookPdfBuffer, complianceReportPdfBuffer } from "@/lib/pdf";
+import { buildManualBook, buildComplianceReport, buildTraceabilityMatrix, buildDevelopmentBook } from "@/lib/docs";
+import { manualBookPdfBuffer, complianceReportPdfBuffer, developmentBookPdfBuffer } from "@/lib/pdf";
 import { rateLimited } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
@@ -22,9 +22,12 @@ export async function GET(request: Request) {
     const type = url.searchParams.get("type");
     const format = url.searchParams.get("format") ?? "md";
 
-    if (!projectId || (type !== "manual" && type !== "iso" && type !== "traceability")) {
+    if (
+      !projectId ||
+      (type !== "manual" && type !== "iso" && type !== "traceability" && type !== "development")
+    ) {
       return NextResponse.json(
-        { error: "projectId & type (manual|iso|traceability) required" },
+        { error: "projectId & type (manual|iso|traceability|development) required" },
         { status: 400 },
       );
     }
@@ -61,34 +64,41 @@ export async function GET(request: Request) {
 
     const isManual = type === "manual";
     const isTrace = type === "traceability";
+    const isDev = type === "development";
     if (isTrace && format === "pdf") {
       return NextResponse.json(
         { error: "Traceability matrix is available as Markdown only." },
         { status: 400 },
       );
     }
-    const filename = isTrace
-      ? "TRACEABILITY-MATRIX.md"
-      : format === "pdf"
-        ? isManual
-          ? "MANUAL-BOOK.pdf"
-          : "ISO-27001-COMPLIANCE.pdf"
-        : isManual
-          ? "MANUAL-BOOK.md"
-          : "ISO-27001-COMPLIANCE.md";
+    const baseName = isTrace
+      ? "TRACEABILITY-MATRIX"
+      : isManual
+        ? "MANUAL-BOOK"
+        : isDev
+          ? "DEVELOPMENT-BOOK"
+          : "ISO-27001-COMPLIANCE";
+    const filename = `${baseName}.${format}`;
 
     if (format === "pdf") {
       const buffer = isManual
         ? await manualBookPdfBuffer(project)
-        : await complianceReportPdfBuffer(project);
+        : isDev
+          ? await developmentBookPdfBuffer(project)
+          : await complianceReportPdfBuffer(project);
+      const pdfType = isManual
+        ? "manual_book_pdf"
+        : isDev
+          ? "development_book_pdf"
+          : "iso_compliance_pdf";
 
       await writeAudit(session.user.id, "GENERATE_DELIVERABLE", {
         projectId,
-        type: isManual ? "manual_book_pdf" : "iso_compliance_pdf",
+        type: pdfType,
         version: project.currentVersion,
       }, requestIp(request));
 
-      await ensureDeliverable(projectId, isManual ? "manual_book_pdf" : "iso_compliance_pdf", project.currentVersion);
+      await ensureDeliverable(projectId, pdfType, project.currentVersion);
 
       return new NextResponse(new Uint8Array(buffer), {
         headers: {
@@ -107,16 +117,29 @@ export async function GET(request: Request) {
             currentVersion: project.currentVersion,
             requirements: project.requirements,
           })
-        : buildComplianceReport(project);
+        : isDev
+          ? buildDevelopmentBook(project)
+          : buildComplianceReport(project);
+    const mdType = isTrace
+      ? "traceability_md"
+      : isManual
+        ? "manual_book_md"
+        : isDev
+          ? "development_book_md"
+          : "iso_compliance_md";
 
     await writeAudit(session.user.id, "GENERATE_DELIVERABLE", {
       projectId,
-      type: isTrace ? "traceability_md" : isManual ? "manual_book_md" : "iso_compliance_md",
+      type: mdType,
       version: project.currentVersion,
   }, requestIp(request));
 
     if (!isTrace) {
-      await ensureDeliverable(projectId, isManual ? "manual_book_md" : "iso_compliance_md", project.currentVersion);
+      await ensureDeliverable(
+        projectId,
+        isManual ? "manual_book_md" : isDev ? "development_book_md" : "iso_compliance_md",
+        project.currentVersion,
+      );
     }
 
     return new NextResponse(content, {
@@ -137,7 +160,13 @@ export async function GET(request: Request) {
 
 async function ensureDeliverable(
   projectId: string,
-  type: "manual_book_pdf" | "manual_book_md" | "iso_compliance_pdf" | "iso_compliance_md",
+  type:
+    | "manual_book_pdf"
+    | "manual_book_md"
+    | "iso_compliance_pdf"
+    | "iso_compliance_md"
+    | "development_book_pdf"
+    | "development_book_md",
   version: string,
 ) {
   const existing = await prisma.deliverable.findFirst({

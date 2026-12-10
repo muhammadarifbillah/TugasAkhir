@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { filterSafeArtifacts } from "@/lib/artifact-paths";
 import {
   buildComplianceReport,
+  buildDevelopmentBook,
   buildDocsIndex,
   buildManualBook,
   buildReadme,
@@ -57,6 +58,7 @@ export async function buildProjectFiles(projectId: string, userId: string) {
     currentVersion: project.currentVersion,
     requirements: project.requirements,
   });
+  files["docs/DEVELOPMENT-BOOK.md"] = buildDevelopmentBook(project);
   files[".github/workflows/security.yml"] = buildSecurityWorkflowYaml();
   files[".env.example"] = files[".env.example"] ?? "# Copy to .env and set your secrets\nDATABASE_URL=postgresql://user:pass@localhost:5432/db\n";
 
