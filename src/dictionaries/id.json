@@ -920,6 +920,7 @@
     "traceStale": "Kode berubah setelah pindai terakhir — pindai ulang sebelum memakai bukti ini",
     "traceFindings": "{count} temuan",
     "traceRescan": "Perbaiki kode yang dilaporkan, lalu pindai ulang agar temuan ini tertutup.",
+    "fixRequirement": "Perbaiki requirement",
     "activity": {
       "title": "Aktivitas proyek",
       "subtitle": "50 tindakan terakhir yang tercatat untuk proyek ini.",

@@ -33,6 +33,7 @@ export interface StudioRightPanelProps {
   dict: Dictionary;
   lang: string;
   projectId: string;
+  projectStageId: string;
   stage: { code: string; nistGroups: string[]; nistTasks: string[]; isoControls: string[] };
   secureParams: string[];
   scoreInfo: ScoreInfo;
@@ -123,6 +124,8 @@ export function StudioRightPanel(props: StudioRightPanelProps) {
         {tab === "traceability" && (
           <TraceabilityPanel
             projectId={props.projectId}
+            projectStageId={props.projectStageId}
+            dict={props.dict}
             lang={props.lang}
             labels={{
               title: dict.studio.traceTitle,
@@ -132,6 +135,7 @@ export function StudioRightPanel(props: StudioRightPanelProps) {
               stale: dict.studio.traceStale,
               findings: dict.studio.traceFindings,
               rescan: dict.studio.traceRescan,
+              fixRequirement: dict.studio.fixRequirement,
             }}
             onOpenFile={(f) => props.onOpenFile(f)}
           />

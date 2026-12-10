@@ -41,11 +41,12 @@ export async function GET(_request: Request, { params }: RouteProps) {
     : null;
   const rows = buildTraceabilityRows(project.requirements).map((row, i) => ({
     ...row,
-    // A requirement is verified only when the last scan cleared at least one
-    // of its links; the scan timestamp is the evidence for that claim.
-    verifiedAt: project.requirements[i]?.links.some((link) => link.status === "verified")
-      ? (scanInfo && !scanInfo.stale ? scanInfo.at : null)
-      : null,
+    requirementId: project.requirements[i]?.id ?? null,
+    // Verified only when the last scan cleared one of its links and the code
+    // has not changed since; a user-applied flag alone is not evidence.
+    verified:
+      project.requirements[i]?.links.some((link) => link.status === "verified") === true &&
+      Boolean(scanInfo && !scanInfo.stale),
   }));
   const summary = {
     total: rows.length,

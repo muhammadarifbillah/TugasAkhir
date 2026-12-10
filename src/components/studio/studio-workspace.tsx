@@ -2373,6 +2373,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             dict={dict}
             lang={lang}
             projectId={project.id}
+            projectStageId={stage.projectStageId}
             stage={stage}
             secureParams={stageSecureParams}
             scoreInfo={scoreInfo}

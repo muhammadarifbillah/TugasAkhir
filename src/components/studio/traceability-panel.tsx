@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ListChecks } from "lucide-react";
+import { ListChecks, Wand2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { FixPatchDialog } from "@/components/studio/fix-patch-dialog";
+import type { Dictionary } from "@/lib/i18n";
 
 interface TraceRowData {
   reqId: string;
@@ -11,7 +14,8 @@ interface TraceRowData {
   iso: string[];
   files: string[];
   status: string;
-  verifiedAt?: string | null;
+  requirementId: string | null;
+  verified: boolean;
 }
 
 interface ScanEvidenceData {
@@ -29,6 +33,7 @@ interface TraceabilityLabels {
   stale: string;
   findings: string;
   rescan: string;
+  fixRequirement: string;
 }
 
 function formatDate(iso: string, lang?: string): string {
@@ -44,17 +49,24 @@ const STATUS_VARIANT: Record<string, "success" | "warning" | "info" | "danger"> 
 
 export function TraceabilityPanel({
   projectId,
+  projectStageId,
   lang,
   labels,
+  dict,
   onOpenFile,
 }: {
   projectId: string;
+  projectStageId: string;
   lang?: string;
   labels: TraceabilityLabels;
+  dict: Dictionary;
   onOpenFile?: (file: string) => void;
 }) {
   const [rows, setRows] = useState<TraceRowData[]>([]);
   const [scan, setScan] = useState<ScanEvidenceData | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [justFixed, setJustFixed] = useState(false);
+  const [fixTarget, setFixTarget] = useState<{ id: string; title: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,7 +86,7 @@ export function TraceabilityPanel({
     return () => {
       cancelled = true;
     };
-  }, [projectId]);
+  }, [projectId, reloadKey]);
 
   return (
     <div className="rounded-xl border border-border/25 bg-card p-4">
@@ -109,6 +121,11 @@ export function TraceabilityPanel({
               <div className="mb-1 flex items-center gap-1.5">
                 <span className="font-mono text-[11px] font-semibold">{r.reqId}</span>
                 <Badge variant={STATUS_VARIANT[r.status] ?? "secondary"}>{r.status}</Badge>
+                {r.verified && scan ? (
+                  <Badge variant="success">
+                    {labels.verified.replace("{date}", formatDate(scan.at, lang))}
+                  </Badge>
+                ) : null}
                 <span className="ml-auto font-mono text-[11px] text-muted-foreground">{r.nist}</span>
               </div>
               <p className="text-[11px]">{r.text}</p>
@@ -129,10 +146,19 @@ export function TraceabilityPanel({
                   ))}
                 </div>
               )}
-              {r.status === "Implemented" && r.verifiedAt ? (
-                <p className="mt-1 text-[11px] text-success">
-                  {labels.verified.replace("{date}", formatDate(r.verifiedAt, lang))}
-                </p>
+              {r.requirementId && (r.status !== "Implemented" || !r.verified) ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="mt-1 h-7 px-2 text-[11px]"
+                  onClick={() => {
+                    if (!r.requirementId) return;
+                    setJustFixed(false);
+                    setFixTarget({ id: r.requirementId, title: `${r.reqId} ${r.text}` });
+                  }}
+                >
+                  <Wand2 className="size-3" /> {labels.fixRequirement}
+                </Button>
               ) : null}
               {r.status === "Issue" ? (
                 <p className="mt-1 text-[11px] text-muted-foreground">
@@ -144,6 +170,23 @@ export function TraceabilityPanel({
           ))}
         </div>
       )}
+      {justFixed ? (
+        <p className="mt-2 text-[11px] text-success">{dict.studio.fixApplied}</p>
+      ) : null}
+      {fixTarget ? (
+        <FixPatchDialog
+          projectId={projectId}
+          projectStageId={projectStageId}
+          target={{ kind: "requirement", id: fixTarget.id, title: fixTarget.title }}
+          dict={dict}
+          onClose={() => setFixTarget(null)}
+          onApplied={() => {
+            setFixTarget(null);
+            setJustFixed(true);
+            setReloadKey((k) => k + 1);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

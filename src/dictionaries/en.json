@@ -920,6 +920,7 @@
     "traceStale": "Code changed after the last scan — rescan before trusting this evidence",
     "traceFindings": "{count} findings",
     "traceRescan": "Fix the reported code, then rescan so these findings close.",
+    "fixRequirement": "Fix requirement",
     "activity": {
       "title": "Project activity",
       "subtitle": "The most recent 50 actions recorded for this project.",
