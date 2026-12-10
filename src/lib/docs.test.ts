@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { buildTraceabilityMatrix, type TraceRequirement } from "./docs";
+import { buildDevelopmentBook, buildTraceabilityMatrix, type TraceRequirement } from "./docs";
 
 function req(partial: Partial<TraceRequirement> & { reqId: string }): TraceRequirement {
   return {
@@ -143,4 +143,43 @@ test("marks a requirement Issue when the scanner flags its NIST task", () => {
   assert.match(md, /\| Issue \|/);
   assert.match(md, /REQ-SEC-004/);
   assert.match(md, /scanner reported high\/critical findings/);
+});
+
+test("development book covers every stage and avoids compliance claims", () => {
+  const projectFixture = {
+    name: "Demo",
+    description: "Toko online",
+    template: "e-commerce",
+    scopeRequirements: "Checkout",
+    uiPreferences: "",
+    outputLanguage: "id",
+    currentVersion: "v1.0",
+    status: "in_progress",
+    globalSpec: {
+      analysis: {
+        summary: "Demo",
+        recommendedStack: { framework: "Next.js" },
+        securityRequirements: ["Hash"],
+        dataClassification: ["PII"],
+        roles: ["Buyer"],
+      },
+    },
+    projectStages: [],
+    requirements: [],
+  } as unknown as Parameters<typeof buildDevelopmentBook>[0];
+
+  const book = buildDevelopmentBook(projectFixture);
+  for (const heading of [
+    "Project Brief",
+    "Analysis",
+    "Design",
+    "Development",
+    "Testing",
+    "Traceability",
+    "Deployment",
+    "Limitations",
+  ]) {
+    assert.match(book, new RegExp(`## ${heading}`));
+  }
+  assert.doesNotMatch(book, /certified|100% secure|fully compliant/i);
 });

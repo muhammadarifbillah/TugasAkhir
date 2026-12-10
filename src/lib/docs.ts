@@ -580,3 +580,200 @@ export function buildDocsIndex(project: ProjectWithData): string {
     "",
   ].join("\n");
 }
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function asStrings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+}
+
+/**
+ * Full development book assembled from stored project data: no AI call, every
+ * section degrades to a placeholder when its stage has not run yet.
+ */
+export function buildDevelopmentBook(
+  project: ProjectWithData & { requirements?: TraceRequirement[] },
+): string {
+  const spec = (project.globalSpec as Record<string, unknown> | null) ?? {};
+  const analysis = asRecord(spec.analysis);
+  const design = asRecord(spec.design);
+  const testing = asRecord(spec.testing);
+  const scan = asRecord(testing.scan);
+  const files = asRecord(spec.codeArtifacts) as Record<string, string>;
+  const uiPlan = asRecord(design.uiPlan);
+  const roles = Array.isArray(uiPlan.roles) ? uiPlan.roles.map(asRecord) : [];
+  const processes = Array.isArray(design.processes) ? design.processes.map(asRecord) : [];
+  const threatModel = Array.isArray(design.threatModel) ? design.threatModel : [];
+  const traceRows = buildTraceabilityRows(project.requirements ?? []);
+  const stack = getProjectStack(project);
+
+  const summary = typeof analysis.summary === "string" ? analysis.summary : null;
+  const bulletList = (items: string[]) =>
+    items.length > 0 ? items.map((item) => `- ${escapeMd(item)}`) : ["- (none recorded)"];
+
+  const lines: string[] = [
+    `# ${escapeMd(project.name)} — Development Book`,
+    "",
+    "How this project was analysed, designed, built, tested, and handed over. Generated from stored project data.",
+    "",
+    ...documentControl([
+      ["Document ID", docId(project, "DEVELOPMENT")],
+      ["Document type", "Development Book"],
+      ["Project", project.name],
+      ["Project version", project.currentVersion],
+      ["Date of issue", today()],
+      ["Classification", "Internal"],
+      ["Prepared by", "FUSE — NIST SP 800-218 engine"],
+      ["Status", "Generated; awaiting owner review"],
+    ]),
+    ...revisionHistory(project.currentVersion, "Initial generation from project data."),
+    ...contents([
+      "Project Brief",
+      "Analysis",
+      "Design",
+      "Development",
+      "Testing",
+      "Traceability",
+      "Deployment",
+      "Limitations",
+    ]),
+    "## Project Brief",
+    "",
+    `- **Project:** ${escapeMd(project.name)}`,
+    `- **Version:** ${project.currentVersion}`,
+    `- **Template:** ${escapeMd(project.template ?? "custom")}`,
+    `- **Output language:** ${project.outputLanguage}`,
+    `- **Recommended stack:** ${escapeMd(stack)}`,
+    "",
+    escapeMd(project.description ?? "No description provided."),
+    "",
+    "### Scope requirements",
+    "",
+    escapeMd(project.scopeRequirements ?? "(not recorded)"),
+    "",
+    "### UI preferences",
+    "",
+    escapeMd(project.uiPreferences ?? "(not recorded)"),
+    "",
+    "## Analysis",
+    "",
+    escapeMd(summary ?? "No analysis summary recorded."),
+    "",
+    "### Security requirements",
+    "",
+    ...bulletList(asStrings(analysis.securityRequirements)),
+    "",
+    "### Data classification",
+    "",
+    ...bulletList(asStrings(analysis.dataClassification)),
+    "",
+    "### Roles",
+    "",
+    ...bulletList(asStrings(analysis.roles)),
+    "",
+    "## Design",
+    "",
+    "### Pages per role",
+    "",
+  ];
+
+  if (roles.length === 0) {
+    lines.push("- (no design plan recorded)", "");
+  } else {
+    for (const role of roles) {
+      const pages = Array.isArray(role.pages) ? role.pages.map(asRecord) : [];
+      lines.push(`#### ${escapeMd(String(role.name ?? "Role"))}`, "");
+      lines.push(
+        ...(pages.length > 0
+          ? pages.map((page) => {
+              const route = typeof page.route === "string" && page.route ? ` (${escapeMd(page.route)})` : "";
+              return `- ${escapeMd(String(page.name ?? "Page"))}${route}`;
+            })
+          : ["- (no pages)"]),
+        "",
+      );
+    }
+  }
+
+  lines.push("### Business processes", "");
+  if (processes.length === 0) {
+    lines.push("- (no processes recorded)", "");
+  } else {
+    for (const process of processes) {
+      const steps = Array.isArray(process.steps) ? process.steps.map(asRecord) : [];
+      lines.push(`#### ${escapeMd(String(process.name ?? "Process"))}`, "");
+      lines.push(
+        ...(steps.length > 0
+          ? steps.map((step, i) => {
+              const actor = typeof step.actor === "string" && step.actor ? ` — ${escapeMd(step.actor)}` : "";
+              return `${i + 1}. ${escapeMd(String(step.name ?? "Step"))}${actor}`;
+            })
+          : ["1. (no steps)"]),
+        "",
+      );
+    }
+  }
+
+  lines.push("### Threat model", "", `- Threat model entries: ${threatModel.length}`, "");
+
+  lines.push("## Development", "", "Files produced by the development stage:", "");
+  const fileEntries = Object.entries(files);
+  lines.push(
+    ...(fileEntries.length > 0
+      ? fileEntries.map(
+          ([filePath, content]) =>
+            `- \`${escapeMd(filePath)}\` (${typeof content === "string" ? content.split("\n").length : 0} lines)`,
+        )
+      : ["- (no code files recorded)"]),
+    "",
+  );
+
+  const skipped = Array.isArray(scan.toolsSkipped) ? scan.toolsSkipped.map(asRecord) : [];
+  const score =
+    typeof testing.scanScore === "number"
+      ? testing.scanScore
+      : typeof scan.score === "number"
+        ? scan.score
+        : null;
+  lines.push(
+    "## Testing",
+    "",
+    `- Scan score: ${score ?? "not available"}`,
+    `- Findings: ${typeof scan.findingCount === "number" ? scan.findingCount : 0}`,
+    `- Tools run: ${asStrings(scan.toolsRun).join(", ") || "(none recorded)"}`,
+    "",
+    "### Tools skipped",
+    "",
+    ...(skipped.length > 0
+      ? skipped.map(
+          (entry) => `- ${escapeMd(String(entry.tool ?? "tool"))}: ${escapeMd(String(entry.reason ?? ""))}`,
+        )
+      : ["- (none)"]),
+    "",
+    "## Traceability",
+    "",
+    "| Requirement | NIST | Status |",
+    "|---|---|---|",
+    ...(traceRows.length > 0
+      ? traceRows.map((row) => `| ${escapeMd(row.reqId)} | ${escapeMd(row.nist || "-")} | ${row.status} |`)
+      : ["| (none recorded) | - | - |"]),
+    "",
+    "## Deployment",
+    "",
+    ...deploymentSection(project)
+      .slice(2)
+      .map((line) => line.replace(/^### 5\.(\d)/, "### $1")),
+    "## Limitations",
+    "",
+    "- This document is generated from the data recorded by the tool; it is not an audit result.",
+    "- Security controls are mapped to ISO/IEC 27001:2022. Mapping is not a certification and does not prove the system is free of vulnerabilities.",
+    "- A recorded scan reflects the code at scan time; rescan after changes before trusting the result.",
+    "",
+  );
+
+  return lines.join("\n");
+}
