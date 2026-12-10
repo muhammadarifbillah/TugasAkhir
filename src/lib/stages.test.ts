@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 
 import { completionGaps, getStageDefinition, stageIsComplete, stepsTouchedByResult } from "./stages";
 
+test("design asks for one BPMN process per business process", () => {
+  const prompt = getStageDefinition("design").systemPromptTemplate;
+  assert.match(prompt, /"processes"/);
+  assert.match(prompt, /Analysis|requirements/i);
+});
+
 test("analysis is incomplete until every sub-step is present", () => {
   assert.deepEqual(completionGaps("analysis", {}, {}), [
     "scope",

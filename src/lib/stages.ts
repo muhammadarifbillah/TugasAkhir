@@ -126,12 +126,17 @@ Complete the following sub-steps IN ORDER (each one must be fulfilled before mov
          string name
        }
    - "authFlowDiagram": A Mermaid sequenceDiagram string showing the authentication/authorization flow (e.g. OAuth, JWT, session). Include actors like User, Client, Auth Server, API, Database.
-6. recommendations — Provide AT LEAST 3 architecture security recommendations. Each "content" must explain the problem AND concrete steps to fix it (prefix the steps with a clear marker translated into the output language, e.g. "Steps to take:").
+6. processes — Business processes: derive one entry of "processes" for every end-to-end business process implied by the Analysis requirements (checkout, registration, reporting, …).
+   Shape: { "name": string, "description": string, "steps": [{ "name": string, "actor": string }] }.
+   Steps must be concrete and ordered; actor is the role that performs the step.
+   Never output BPMN XML yourself.
+7. recommendations — Provide AT LEAST 3 architecture security recommendations. Each "content" must explain the problem AND concrete steps to fix it (prefix the steps with a clear marker translated into the output language, e.g. "Steps to take:").
 
 Output a structured "stage_result" JSON with keys:
    - "summary"
    - "uiDesign": string[]
    - "uiPlan": { "roles": [ { "name", "description", "pages": [ { "name", "description", "route" } ] } ] } (pages grouped by user role)
+   - "processes": array of { "name", "description", "steps": [ { "name", "actor" } ] } (one per end-to-end business process)
    - "architecture": string[]
    - "threatModel": array of { "threat", "likelihood", "impact", "mitigation" }
    - "databaseSchema": string[] (table definitions summary)
@@ -313,7 +318,7 @@ export function stepsTouchedByResult(stageCode: string, result: unknown): string
       if (arr(r.uiDesign) || r.uiPlan != null) add("ui");
       if (arr(r.architecture)) add("architecture");
       if (arr(r.threatModel)) add("stride");
-      if (arr(r.mermaid)) add("diagram");
+      if (arr(r.mermaid) || arr(r.processes)) add("diagram");
       if (arr(r.databaseSchema) || str(r.erdDiagram) || str(r.authFlowDiagram)) add("schema");
       break;
     case "development":
