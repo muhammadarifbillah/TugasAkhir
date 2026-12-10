@@ -5,6 +5,7 @@ import {
   Bug,
   ClipboardCheck,
   Database,
+  Download,
   FileCode2,
   FileText,
   GitBranch,
@@ -19,8 +20,10 @@ import {
   Wrench,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { JsonTree } from "@/components/ui/json-tree";
 import { Markdown } from "@/components/ui/markdown";
+import { BpmnViewer } from "@/components/studio/bpmn-viewer";
 import { DesignScreen } from "@/components/studio/design-screen";
 import { MermaidDiagram } from "@/components/studio/mermaid-diagram";
 import type { VisualCardDef } from "@/components/studio/step-result-dialog";
@@ -38,6 +41,7 @@ import {
 } from "@/components/studio/studio-views";
 import { erdCardinalitySummary, generateErdFromSchema } from "@/lib/erd";
 import { fmt } from "@/lib/format";
+import { buildBpmnXml, type ProcessPlan } from "@/lib/bpmn";
 import type { DesignScreen as DesignScreenType } from "@/lib/design";
 import type { Dictionary } from "@/lib/i18n";
 
@@ -66,6 +70,8 @@ export interface StepResultContext {
   architecture: string[];
   threatModel: Record<string, unknown>[];
   diagrams: string[];
+  /** Structured business processes rendered as BPMN; empty when only Mermaid exists. */
+  processes: ProcessPlan[];
   databaseSchema: string[];
   erdDiagram: string;
   authFlowDiagram: string;
@@ -77,6 +83,18 @@ export interface StepResultContext {
   handoverComplianceReport: string;
   handoverReleaseChecklist: string[];
   onOpenFile?: (path: string) => void;
+}
+
+/** Trigger a browser download of one process as a `.bpmn` file. */
+export function downloadBpmnProcess(process: ProcessPlan): void {
+  const blob = new Blob([buildBpmnXml([process])], { type: "application/bpmn+xml" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const slug = process.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  link.href = url;
+  link.download = `${slug || "process"}.bpmn`;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 /** Generate a simple Mermaid auth-flow sequenceDiagram from architecture text. */
@@ -414,8 +432,59 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
         };
       }
       case "diagram": {
+        const processes = ctx.processes;
+        if (processes.length > 0) {
+          return {
+            title: label,
+            overview: (
+              <OverviewSummary
+                title={dict.studio.bpmnTitle}
+                text={fmt(w.bpmnCount, { count: processes.length })}
+              />
+            ),
+            visualCards: processes.map((process, i) => ({
+              id: `bpmn-${i}`,
+              icon: GitBranch,
+              iconColor: "text-info",
+              title: process.name,
+              description: process.description || dict.studio.bpmnHelp,
+              fullscreenTitle: process.name,
+              fullscreenContent: <BpmnViewer xml={buildBpmnXml([process])} height={420} />,
+            })),
+            visual: (
+              <div className="space-y-3">
+                {processes.map((process, i) => (
+                  <div key={i} className="space-y-2 rounded-lg border p-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold">{process.name}</p>
+                        {process.description ? (
+                          <p className="text-[11px] text-muted-foreground">{process.description}</p>
+                        ) : null}
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="shrink-0 gap-1.5"
+                        onClick={() => downloadBpmnProcess(process)}
+                      >
+                        <Download className="size-3.5" />
+                        {dict.studio.bpmnDownload}
+                      </Button>
+                    </div>
+                    <BpmnViewer xml={buildBpmnXml([process])} />
+                  </div>
+                ))}
+              </div>
+            ),
+            raw: raw(processes),
+          };
+        }
         const diagrams = ctx.diagrams;
-        if (diagrams.length === 0) return { ...none, raw: raw([]) };
+        if (diagrams.length === 0) {
+          return { ...none, overview: <EmptyResult text={dict.studio.bpmnEmpty} />, raw: raw([]) };
+        }
         return {
           title: label,
           overview: (

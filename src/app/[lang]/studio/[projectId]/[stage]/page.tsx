@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { STAGE_DEFINITIONS, completionGaps, stageIsComplete } from "@/lib/stages";
 import { effectiveDesignPlan } from "@/lib/design";
+import { processSchema } from "@/lib/bpmn";
 import { extractJson, planResultSchema, type PlanResult } from "@/lib/ai/result";
 import { getScoreInfo } from "@/lib/project-stats";
 import { countHandoverDeliverables } from "@/lib/deliverables";
@@ -205,6 +206,7 @@ export default async function StudioPage(props: StudioPageProps) {
           project.revisions.find((r) => r.status === "in_progress") ?? project.revisions[0] ?? null
         }
         designDiagrams={(design?.mermaid as string[] | undefined) ?? []}
+        designProcesses={processSchema.array().safeParse(design?.processes).data ?? []}
         designArchitecture={(design?.architecture as string[] | undefined) ?? []}
         designThreatModel={(design?.threatModel as Record<string, unknown>[] | undefined) ?? []}
         designUiDesign={(design?.uiDesign as string[] | undefined) ?? []}

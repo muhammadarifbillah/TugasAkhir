@@ -84,6 +84,7 @@ import {
   type DesignScreen as DesignScreenType,
 } from "@/lib/design";
 import { fmt } from "@/lib/format";
+import type { ProcessPlan } from "@/lib/bpmn";
 import { navDirection } from "@/lib/nav-direction";
 import type { DesignChoice, PlanResult } from "@/lib/ai/result";
 import type { Dictionary } from "@/lib/i18n";
@@ -177,6 +178,8 @@ export interface StudioWorkspaceProps {
   scoreInfo: ScoreInfo;
   latestRevision: LatestRevision | null;
   designDiagrams: string[];
+  /** Business processes from the design stage, rendered as BPMN when present. */
+  designProcesses: ProcessPlan[];
   designArchitecture: string[];
   designThreatModel: Record<string, unknown>[];
   designUiDesign: string[];
@@ -206,6 +209,7 @@ interface StageResultPayload {
   summary?: string;
   codeArtifacts?: Record<string, string>;
   mermaid?: string[];
+  processes?: ProcessPlan[];
   architecture?: string[];
   recommendedStack?: Record<string, unknown>;
   securityRequirements?: string[];
@@ -343,6 +347,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const [recommendations, setRecommendations] = useSyncedState(props.recommendations);
   const [codeArtifacts, setCodeArtifacts] = useSyncedState(props.codeArtifacts);
   const [diagrams, setDiagrams] = useSyncedState(props.designDiagrams);
+  const [processes, setProcesses] = useSyncedState(props.designProcesses);
   const [architecture, setArchitecture] = useSyncedState(props.designArchitecture);
   const [analysisInfo, setAnalysisInfo] = useSyncedState(props.analysisStack);
   const [finalizedAt, setFinalizedAt] = useSyncedState(props.project.finalizedAt);
@@ -632,6 +637,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     const artifacts = result.codeArtifacts;
     if (artifacts) setCodeArtifacts((prev) => ({ ...(prev ?? {}), ...artifacts }));
     if (result.mermaid?.length) setDiagrams(result.mermaid);
+    if (result.processes?.length) setProcesses(result.processes);
     if (result.architecture?.length) setArchitecture(result.architecture);
     if (result.recommendedStack || result.securityRequirements) {
       setAnalysisInfo((prev) => ({
@@ -1262,6 +1268,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         architecture,
         threatModel,
         diagrams,
+        processes,
         databaseSchema: props.designDatabaseSchema,
         erdDiagram: props.designErdDiagram,
         authFlowDiagram: props.designAuthFlowDiagram,
