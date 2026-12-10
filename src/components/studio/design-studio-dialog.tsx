@@ -29,6 +29,7 @@ import {
   mockupDevicesFor,
   normalizePlan,
   planPageKey,
+  planPageStatus,
   screenForHref,
   uniqueScreensById,
   type DesignPlan,
@@ -78,6 +79,11 @@ export interface DesignStudioLabels {
   saveDone: string;
   generateDone: string;
   planSaved: string;
+  hifiDone: string;
+  hifiMissing: string;
+  generatePage: string;
+  pageNoDescription: string;
+  planPageHelp: string;
 }
 
 interface DesignStudioDialogProps {
@@ -178,6 +184,11 @@ export function DesignStudioDialog({
         : 0,
     [all, activeRole],
   );
+
+  const activePageStatus = useMemo(() => {
+    if (!activeRole) return [];
+    return planPageStatus(plan, all).find((r) => r.id === activeRole.id)?.pages ?? [];
+  }, [activeRole, plan, all]);
 
   const requestClose = useCallback(() => {
     if (drafts.length > 0 && !window.confirm(labels.confirmDiscard)) return;
@@ -662,6 +673,51 @@ export function DesignStudioDialog({
             )}
           </div>
 
+          {activeRole && activePageStatus.length > 0 && (
+            <div className="mt-1 space-y-1 rounded-md border p-2">
+              {activePageStatus.map((page) => (
+                <div key={page.id} className="flex items-center gap-1.5 text-[11px]">
+                  <input
+                    type="checkbox"
+                    checked={page.done}
+                    disabled
+                    readOnly
+                    aria-label={page.done ? labels.hifiDone : labels.hifiMissing}
+                    title={page.done ? labels.hifiDone : labels.hifiMissing}
+                    className="size-3.5 shrink-0 accent-primary"
+                  />
+                  <span className={`min-w-0 flex-1 truncate ${page.done ? "" : "text-muted-foreground"}`}>
+                    {page.name}
+                  </span>
+                  <HelpTip
+                    text={page.description || labels.pageNoDescription}
+                    label={labels.planPageHelp}
+                  />
+                  {page.stale && <Badge variant="warning">{labels.stale}</Badge>}
+                  {!page.done && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!activeRole) return;
+                        generate({
+                          prompt: "",
+                          role: activeRole.name,
+                          planKey: planPageKey(activeRole.id, page.id),
+                          planVersion: plan.version,
+                          planPages: [{ key: planPageKey(activeRole.id, page.id), name: page.name }],
+                        });
+                      }}
+                      disabled={loading}
+                      className="shrink-0 text-primary hover:underline disabled:opacity-50"
+                    >
+                      {labels.generatePage}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
           {saved.length >= MAX_SCREENS && (
             <p className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-[11px] text-warning">
               {labels.savedCount}: {MAX_SCREENS}. {labels.discard}.
@@ -758,6 +814,17 @@ export function DesignStudioDialog({
                     >
                       <div className="flex items-center justify-between gap-2 border-b px-2 py-1.5 text-xs">
                         <span className="flex min-w-0 items-center gap-1.5">
+                          {screen.planKey && !isDraft && (
+                            <input
+                              type="checkbox"
+                              checked
+                              disabled
+                              readOnly
+                              aria-label={labels.hifiDone}
+                              title={labels.hifiDone}
+                              className="size-3.5 shrink-0 accent-primary"
+                            />
+                          )}
                           <span className="truncate font-medium">{screen.name}</span>
                           {isDraft && <Badge variant="warning">{labels.draft}</Badge>}
                           {stale && <Badge variant="outline">{labels.revise}</Badge>}

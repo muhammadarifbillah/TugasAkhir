@@ -2573,6 +2573,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             saveDone: dict.studio.designSaved,
             generateDone: dict.studio.designGenerated,
             planSaved: dict.studio.designPlanSaved,
+            hifiDone: dict.studio.designHifiDone,
+            hifiMissing: dict.studio.designHifiMissing,
+            generatePage: dict.studio.designGeneratePage,
+            pageNoDescription: dict.studio.designPageNoDescription,
+            planPageHelp: dict.studio.designPageHelp,
           }}
         />
       )}

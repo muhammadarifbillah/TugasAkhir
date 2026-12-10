@@ -60,6 +60,31 @@ export function planPageKey(roleId: string, pageId: string): string {
   return `${roleId}.${pageId}`;
 }
 
+export interface PlanPageStatus extends DesignPlanPage {
+  done: boolean;
+  stale: boolean;
+  screenId: string | null;
+}
+
+/** Marks each planned page as designed (a screen exists) and whether it is stale. */
+export function planPageStatus(
+  plan: DesignPlan,
+  screens: DesignScreen[],
+): (Omit<DesignPlanRole, "pages"> & { pages: PlanPageStatus[] })[] {
+  return plan.roles.map((role) => ({
+    ...role,
+    pages: role.pages.map((page) => {
+      const screen = screens.find((s) => s.planKey === planPageKey(role.id, page.id));
+      return {
+        ...page,
+        done: Boolean(screen),
+        stale: Boolean(screen && (screen.planVersion ?? 0) < plan.version),
+        screenId: screen?.id ?? null,
+      };
+    }),
+  }));
+}
+
 /**
  * Mockup viewports unlocked by the project's declared targets. An empty or
  * unknown list unlocks everything so projects created before targets existed

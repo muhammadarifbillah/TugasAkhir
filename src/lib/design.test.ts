@@ -17,6 +17,7 @@ import {
   planPageKey,
   screenForHref,
   uniqueScreensById,
+  planPageStatus,
   type DesignPlan,
   type DesignScreen,
 } from "./design";
@@ -272,4 +273,33 @@ test("cardScreens is empty before any design and falls back to a desktop screen"
     },
   };
   assert.deepEqual(cardScreens(mixed).map((s) => s.id), ["scr_d", "scr_m"]);
+});
+
+test("planPageStatus marks only pages with a saved screen as done", () => {
+  const plan = {
+    version: 2,
+    roles: [
+      {
+        id: "r1",
+        name: "Buyer",
+        pages: [
+          { id: "p1", name: "Home", route: "/" },
+          { id: "p2", name: "Cart", route: "/cart" },
+        ],
+      },
+    ],
+  };
+  const screens = [
+    {
+      id: "s1",
+      name: "Home",
+      device: "desktop" as const,
+      html: "<p>x</p>",
+      planKey: "r1.p1",
+      planVersion: 2,
+    },
+  ];
+  const out = planPageStatus(plan, screens);
+  assert.equal(out[0].pages[0].done, true);
+  assert.equal(out[0].pages[1].done, false);
 });
