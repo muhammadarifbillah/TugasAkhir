@@ -145,12 +145,6 @@ export function proxy(request: NextRequest) {
       getLocaleFromCookie(request.headers.get("cookie")) ??
       getLocaleFromAcceptLanguage(request.headers.get("accept-language"));
     response = NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
-  } else if (!adminOnly && isAdminPath(pathname)) {
-    // The console lives on its own instance; this app never serves it.
-    response = new NextResponse("The admin console runs on its own instance.\n", {
-      status: 404,
-      headers: { "content-type": "text/plain; charset=utf-8" },
-    });
   } else if (pathnameHasLocale) {
     response = NextResponse.next({ request: { headers: requestHeaders } });
   } else {
