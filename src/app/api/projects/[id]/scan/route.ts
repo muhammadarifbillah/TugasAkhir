@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { scanProjectArtifacts } from "@/lib/scanner/run";
 import { severityCounts } from "@/lib/scanner/score";
 import { artifactsFingerprint } from "@/lib/project-stats";
+import { scanStatusForLinks } from "@/lib/trace-status";
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -129,7 +130,12 @@ export async function POST(request: Request, { params }: RouteProps) {
   // NIST task) or flagged (issues found).
   const requirements = await prisma.securityRequirement.findMany({
     where: { projectId: id, nistControlId: { not: null } },
-    include: { nistControl: true },
+    include: {
+      nistControl: true,
+      links: {
+        select: { status: true, recommendation: { select: { isApplied: true } } },
+      },
+    },
   });
   if (requirements.length > 0) {
     const issueTasks = new Set(
@@ -141,9 +147,18 @@ export async function POST(request: Request, { params }: RouteProps) {
     for (const requirement of requirements) {
       const task = requirement.nistControl?.taskCode;
       if (!task) continue;
+      const status = scanStatusForLinks(
+        requirement.links.map((link) => ({
+          status: link.status,
+          applied: link.recommendation?.isApplied === true,
+        })),
+        issueTasks.has(task),
+      );
+      // Nothing applied yet: the scan has no evidence to verify against.
+      if (status === "recommended") continue;
       await prisma.requirementLink.updateMany({
-        where: { requirementId: requirement.id },
-        data: { status: issueTasks.has(task) ? "issue" : "verified" },
+        where: { requirementId: requirement.id, recommendation: { isApplied: true } },
+        data: { status },
       });
     }
   }
