@@ -459,7 +459,11 @@ export function buildDevelopmentBookPdf(
         <Text style={styles.paragraph}>{`Scope: ${project.scopeRequirements ?? "(not recorded)"}`}</Text>
         <Text style={styles.paragraph}>{`UI preferences: ${project.uiPreferences ?? "(not recorded)"}`}</Text>
 
+      </Page>
+
+      <Page size="A4" style={styles.page}>
         <Text style={styles.h2}>2. Analysis</Text>
+        <Text style={styles.paragraph}>{`Recommended stack: ${stack}`}</Text>
         <Text style={styles.paragraph}>
           {typeof analysis.summary === "string" ? analysis.summary : "No analysis summary recorded."}
         </Text>
@@ -472,7 +476,9 @@ export function buildDevelopmentBookPdf(
         <Text style={styles.paragraph}>
           {`Roles: ${stringList(analysis.roles).join(", ") || "(none recorded)"}`}
         </Text>
+      </Page>
 
+      <Page size="A4" style={styles.page}>
         <Text style={styles.h2}>3. Design</Text>
         {roles.length === 0 ? (
           <Text style={styles.paragraph}>(no design plan recorded)</Text>
@@ -509,6 +515,9 @@ export function buildDevelopmentBookPdf(
           ))
         )}
 
+      </Page>
+
+      <Page size="A4" style={styles.page}>
         <Text style={styles.h2}>5. Testing</Text>
         <Text style={styles.paragraph}>
           {`Scan score: ${score ?? "not available"}  ·  Findings: ${typeof scan.findingCount === "number" ? scan.findingCount : 0}`}
@@ -522,6 +531,9 @@ export function buildDevelopmentBookPdf(
           </Text>
         ))}
 
+      </Page>
+
+      <Page size="A4" style={styles.page}>
         <Text style={styles.h2}>6. Traceability</Text>
         <View style={styles.table}>
           <View style={styles.head}>
@@ -546,6 +558,9 @@ export function buildDevelopmentBookPdf(
           )}
         </View>
 
+      </Page>
+
+      <Page size="A4" style={styles.page}>
         <Text style={styles.h2}>7. Deployment</Text>
         <Text style={styles.paragraph}>
           • Build the project and run it behind a reverse proxy with HTTPS (e.g. Caddy or Nginx).
@@ -557,6 +572,9 @@ export function buildDevelopmentBookPdf(
           • Run the security pipeline (npm audit + Trivy + SARIF) on every push before release.
         </Text>
 
+      </Page>
+
+      <Page size="A4" style={styles.page}>
         <Text style={styles.h2}>8. Limitations</Text>
         <Text style={styles.note}>
           This book is generated from the data recorded by the tool; it is not an audit result.

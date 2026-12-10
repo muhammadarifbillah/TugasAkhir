@@ -8,6 +8,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileText,
   GitBranch,
   GitPullRequest,
   Loader2,
@@ -112,8 +113,6 @@ export function DeliverablesPanel({
     { key: "iso-pdf", label: dict.deliverables.downloadIso, badge: dict.deliverables.asPdf, run: () => download("iso", "pdf") },
     { key: "iso-md", label: dict.deliverables.downloadIso, badge: dict.deliverables.asMarkdown, run: () => download("iso", "md") },
     { key: "traceability-md", label: dict.deliverables.downloadTraceability, badge: dict.deliverables.asMarkdown, run: () => download("traceability", "md") },
-    { key: "development-md", label: dict.deliverables.developmentBook, badge: dict.deliverables.asMarkdown, hint: dict.deliverables.developmentBookDesc, run: () => download("development", "md") },
-    { key: "development-pdf", label: dict.deliverables.developmentBook, badge: dict.deliverables.asPdf, run: () => download("development", "pdf") },
   ];
 
   const badgeUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/api/badge/${projectId}`;
@@ -494,6 +493,40 @@ export function DeliverablesPanel({
         </CardContent>
       </Card>
 
+      <Card className="rounded-xl dark:border-[#E0C58E]/70">
+        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] p-3 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+          <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#FCF9F5]">
+            <FileText className="size-4 text-[#E0C58E]" /> {dict.deliverables.developmentBook}
+          </CardTitle>
+          <CardDescription className="text-[11px] text-[#F5F0EA]/85">{dict.deliverables.developmentBookDesc}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-2 p-3.5">
+          {(
+            [
+              { format: "md" as const, badge: dict.deliverables.asMarkdown },
+              { format: "pdf" as const, badge: dict.deliverables.asPdf },
+            ]
+          ).map(({ format, badge }) => (
+            <Button
+              key={format}
+              variant="outline"
+              className="h-auto w-full justify-start gap-2 whitespace-normal border-[#3B507D]/28 bg-[#FCF9F5] py-2 text-start hover:border-[#112250] dark:border-[#E0C58E]/32 dark:bg-[#0A1533]/80 dark:hover:border-[#E0C58E]"
+              onClick={() => download("development", format)}
+              disabled={downloading !== null || fileCount === 0}
+            >
+              {downloading === `development-${format}` ? (
+                <Loader2 className="animate-spin text-[#7A5A22] dark:text-[#E0C58E]" />
+              ) : (
+                <Download className="text-[#7A5A22] dark:text-[#E0C58E]" />
+              )}
+              <span className="min-w-0 flex-1">{dict.deliverables.developmentBook}</span>
+              <Badge variant="secondary" className="shrink-0 border border-[#3B507D]/20 dark:border-[#E0C58E]/35 dark:bg-[#1C3163] dark:text-[#F0DCAD]">
+                {badge}
+              </Badge>
+            </Button>
+          ))}
+        </CardContent>
+      </Card>
       <Card className="card-elevated rounded-xl border-border/25">
         <CardHeader className="p-4 pb-2">
           <CardTitle className="text-sm">{dict.deliverables.badge}</CardTitle>

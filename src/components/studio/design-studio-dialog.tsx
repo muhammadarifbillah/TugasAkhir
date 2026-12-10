@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Textarea } from "@/components/ui/textarea";
@@ -677,14 +678,12 @@ export function DesignStudioDialog({
             <div className="mt-1 space-y-1 rounded-md border p-2">
               {activePageStatus.map((page) => (
                 <div key={page.id} className="flex items-center gap-1.5 text-[11px]">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={page.done}
                     disabled
                     readOnly
                     aria-label={page.done ? labels.hifiDone : labels.hifiMissing}
                     title={page.done ? labels.hifiDone : labels.hifiMissing}
-                    className="size-3.5 shrink-0 accent-primary"
                   />
                   <span className={`min-w-0 flex-1 truncate ${page.done ? "" : "text-muted-foreground"}`}>
                     {page.name}
@@ -815,14 +814,12 @@ export function DesignStudioDialog({
                       <div className="flex items-center justify-between gap-2 border-b px-2 py-1.5 text-xs">
                         <span className="flex min-w-0 items-center gap-1.5">
                           {screen.planKey && !isDraft && (
-                            <input
-                              type="checkbox"
+                            <Checkbox
                               checked
                               disabled
                               readOnly
                               aria-label={labels.hifiDone}
                               title={labels.hifiDone}
-                              className="size-3.5 shrink-0 accent-primary"
                             />
                           )}
                           <span className="truncate font-medium">{screen.name}</span>

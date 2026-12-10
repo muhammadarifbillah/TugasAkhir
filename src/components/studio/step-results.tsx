@@ -449,7 +449,21 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
               title: process.name,
               description: process.description || dict.studio.bpmnHelp,
               fullscreenTitle: process.name,
-              fullscreenContent: <BpmnViewer xml={buildBpmnXml([process])} height={420} />,
+              fullscreenContent: (
+                <div className="space-y-3">
+                  <BpmnViewer xml={buildBpmnXml([process])} height={420} />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5"
+                    onClick={() => downloadBpmnProcess(process)}
+                  >
+                    <Download className="size-3.5" />
+                    {dict.studio.bpmnDownload}
+                  </Button>
+                </div>
+              ),
             })),
             visual: (
               <div className="space-y-3">

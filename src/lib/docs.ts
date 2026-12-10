@@ -662,6 +662,8 @@ export function buildDevelopmentBook(
     "",
     "## Analysis",
     "",
+    `- **Recommended stack:** ${escapeMd(stack)}`,
+    "",
     escapeMd(summary ?? "No analysis summary recorded."),
     "",
     "### Security requirements",
