@@ -43,10 +43,10 @@ export const githubPatSchema = z.object({
   pat: z.string().trim().min(20).max(200),
 });
 
-export async function parseJsonBody<T>(
+export async function parseJsonBody<S extends z.ZodType>(
   request: Request,
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-): Promise<{ ok: true; data: T } | { ok: false; response: Response }> {
+  schema: S,
+): Promise<{ ok: true; data: z.output<S> } | { ok: false; response: Response }> {
   let json: unknown;
   try {
     json = await request.json();
@@ -59,7 +59,7 @@ export async function parseJsonBody<T>(
     return {
       ok: false,
       response: Response.json(
-        { error: parsed.error.errors[0]?.message ?? "Invalid input" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid input" },
         { status: 400 },
       ),
     };

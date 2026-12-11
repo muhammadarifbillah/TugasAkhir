@@ -62,6 +62,10 @@ export function MermaidDiagram({ code, id, variant = "inline" }: MermaidDiagramP
       fontFamily: "var(--font-inter)",
       theme: "base",
       themeVariables: fuseMermaidVars(isDark),
+      // mermaid 12 switched the defaults to ELK + the "neo" look; pin the layout
+      // and look the FUSE palette was designed for.
+      layout: "dagre",
+      look: "classic",
       // On a parse failure we want a rejected promise (handled below) instead
       // of Mermaid injecting its own "Syntax error" graphic.
       suppressErrorRendering: true,

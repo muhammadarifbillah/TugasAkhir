@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
   const parsed = registerSchema.safeParse(body);
   if (!parsed.success) {
-    const message = parsed.error.errors[0]?.message ?? "Invalid input";
+    const message = parsed.error.issues[0]?.message ?? "Invalid input";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 

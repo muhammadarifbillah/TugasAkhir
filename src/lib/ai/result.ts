@@ -20,7 +20,7 @@ import {
  * must stay within size limits (see lib/artifact-paths).
  */
 const artifactRecordSchema = z
-  .record(z.string())
+  .record(z.string(), z.string())
   .refine((value) => findArtifactProblems(value).length === 0, {
     message: "code artifacts contain unsafe paths or exceed the size limits",
   });
