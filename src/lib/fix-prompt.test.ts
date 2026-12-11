@@ -16,6 +16,19 @@ test("finding prompt names the location and asks for one file", () => {
   assert.match(p, /ONE file/);
 });
 
+test("recommendation prompt carries the advice and still asks for one file", () => {
+  const p = buildFixPrompt({
+    kind: "recommendation",
+    title: "Gunakan Redis untuk mencegah double-booking",
+    detail: "Terapkan penguncian kursi dengan Redis.",
+    filePath: null,
+    artifacts: { "src/lib/booking.ts": "export const a = 1;" },
+  });
+  assert.match(p, /Fix this recommendation/);
+  assert.match(p, /double-booking/);
+  assert.match(p, /src\/lib\/booking\.ts/);
+});
+
 test("parseFixPatch rejects unknown files and traversal", () => {
   const artifacts = { "src/a.ts": "x" };
   assert.equal(parseFixPatch('{"file":"../etc/passwd","content":"x"}', artifacts), null);

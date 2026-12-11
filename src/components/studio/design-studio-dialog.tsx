@@ -809,7 +809,8 @@ export function DesignStudioDialog({
                   return (
                     <div
                       key={screen.id}
-                      className={`overflow-hidden rounded-lg border bg-card ${active ? "ring-2 ring-primary" : ""}`}
+                      onClick={() => selectScreen(screen)}
+                      className={`cursor-pointer overflow-hidden rounded-lg border bg-card ${active ? "ring-2 ring-primary" : ""}`}
                     >
                       <div className="flex items-center justify-between gap-2 border-b px-2 py-1.5 text-xs">
                         <span className="flex min-w-0 items-center gap-1.5">
@@ -829,7 +830,7 @@ export function DesignStudioDialog({
                             <Badge variant="outline">{labels.outsideTargets}</Badge>
                           )}
                         </span>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                           {isDraft ? (
                             <>
                               <Button

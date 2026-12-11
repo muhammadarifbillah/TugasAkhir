@@ -1,7 +1,7 @@
 import { validateArtifactPath } from "@/lib/artifact-paths";
 
 export function buildFixPrompt(input: {
-  kind: "finding" | "requirement";
+  kind: "finding" | "requirement" | "recommendation";
   title: string;
   detail: string;
   filePath?: string | null;

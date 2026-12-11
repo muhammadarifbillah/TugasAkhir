@@ -14,7 +14,7 @@ import { buildFixPrompt, fixTargetFile, parseFixPatch } from "@/lib/fix-prompt";
 
 const bodySchema = z.object({
   projectStageId: z.string().min(1),
-  kind: z.enum(["finding", "requirement"]),
+  kind: z.enum(["finding", "requirement", "recommendation"]),
   targetId: z.string().min(1),
 });
 
@@ -23,9 +23,9 @@ interface RouteProps {
 }
 
 /**
- * Generates a one-file repair patch for a scan finding or a traceability
- * requirement. Nothing is written here: the user reviews the patch and the
- * existing /api/artifacts/apply route stores it (snapshot + implemented link).
+ * Generates a one-file repair patch for a scan finding, a traceability
+ * requirement or a recommendation. Nothing is written here: the existing
+ * /api/artifacts/apply route stores it (snapshot + implemented link).
  */
 export async function POST(request: Request, ctx: RouteProps) {
   const csrfError = await validateCsrfRequest(request, "/api/projects/[id]/fix");
@@ -36,7 +36,8 @@ export async function POST(request: Request, ctx: RouteProps) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (rateLimited(`fix:${session.user.id}`, 20, 60_000)) {
+  // "Fix all" on one stage can ask for dozens of patches in a minute.
+  if (rateLimited(`fix:${session.user.id}`, 60, 60_000)) {
     return NextResponse.json({ error: "Too many requests. Slow down." }, { status: 429 });
   }
 
@@ -94,6 +95,16 @@ export async function POST(request: Request, ctx: RouteProps) {
       .join("\n");
     filePath = finding.filePath;
     line = finding.line;
+  } else if (kind === "recommendation") {
+    const recommendation = await prisma.aiRecommendation.findFirst({
+      where: { id: targetId, projectStage: { projectId: id } },
+    });
+    if (!recommendation) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    title = recommendation.title;
+    detail = [recommendation.content, recommendation.suggestedCode]
+      .filter(Boolean)
+      .join("\n\n");
+    filePath = recommendation.filePath;
   } else {
     const requirement = await prisma.securityRequirement.findFirst({
       where: { id: targetId, projectId: id },

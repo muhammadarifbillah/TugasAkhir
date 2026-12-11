@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, ChevronRight, Circle, ExternalLink, Pencil, Wand2 } from "lucide-react";
+import { CheckCircle2, ChevronRight, Circle, ExternalLink, Loader2, Pencil, Wand2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -110,16 +110,20 @@ export function RecommendationCard({
   rec,
   dict,
   onToggleApplied,
+  onApply,
   onAutoFix,
   onEdit,
 }: {
   rec: RecommendationRow;
   dict: Dictionary;
   onToggleApplied?: (rec: RecommendationRow) => void;
+  /** Applies the recommendation's patch now; the chip turns into the action. */
+  onApply?: (rec: RecommendationRow) => void | Promise<unknown>;
   onAutoFix?: (rec: RecommendationRow) => void;
   onEdit?: (rec: RecommendationRow, patch: RecommendationEdit) => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [applying, setApplying] = useState(false);
   const [title, setTitle] = useState(rec.title);
   const [content, setContent] = useState(rec.content);
   const [code, setCode] = useState(rec.suggestedCode ?? "");
@@ -164,7 +168,15 @@ export function RecommendationCard({
         {onToggleApplied ? (
           <button
             type="button"
-            onClick={() => onToggleApplied(rec)}
+            onClick={() => {
+              if (onApply && !rec.isApplied) {
+                setApplying(true);
+                void Promise.resolve(onApply(rec)).finally(() => setApplying(false));
+                return;
+              }
+              onToggleApplied(rec);
+            }}
+            disabled={applying}
             aria-pressed={rec.isApplied}
             title={rec.isApplied ? dict.studio.markNotApplied : dict.studio.markApplied}
             className={`${onEdit && !editing ? "" : "ms-auto "}inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
@@ -173,8 +185,20 @@ export function RecommendationCard({
                 : "border-border/35 text-muted-foreground hover:bg-accent hover:text-foreground"
             }`}
           >
-            {rec.isApplied ? <CheckCircle2 className="size-3.5" /> : <Circle className="size-3.5" />}
-            {rec.isApplied ? dict.workspace.applied : dict.workspace.notApplied}
+            {applying ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : rec.isApplied ? (
+              <CheckCircle2 className="size-3.5" />
+            ) : (
+              <Circle className="size-3.5" />
+            )}
+            {applying
+              ? dict.studio.applying
+              : rec.isApplied
+                ? dict.workspace.applied
+                : onApply
+                  ? dict.studio.applyFix
+                  : dict.workspace.notApplied}
           </button>
         ) : (
           rec.isApplied && (
@@ -252,12 +276,14 @@ export function RecommendationList({
   recommendations,
   dict,
   onToggleApplied,
+  onApply,
   onAutoFix,
   onEdit,
 }: {
   recommendations: RecommendationRow[];
   dict: Dictionary;
   onToggleApplied?: (rec: RecommendationRow) => void;
+  onApply?: (rec: RecommendationRow) => void | Promise<unknown>;
   onAutoFix?: (rec: RecommendationRow) => void;
   onEdit?: (rec: RecommendationRow, patch: RecommendationEdit) => void;
 }) {
@@ -265,7 +291,7 @@ export function RecommendationList({
   return (
     <div className="flex flex-col gap-2">
       {sorted.map((r) => (
-        <RecommendationCard key={r.id} rec={r} dict={dict} onToggleApplied={onToggleApplied} onAutoFix={onAutoFix} onEdit={onEdit} />
+        <RecommendationCard key={r.id} rec={r} dict={dict} onToggleApplied={onToggleApplied} onApply={onApply} onAutoFix={onAutoFix} onEdit={onEdit} />
       ))}
     </div>
   );

@@ -45,10 +45,13 @@ export interface StudioRightPanelProps {
   error: string | null;
   onDismissError: () => void;
   onToggleApplied: (rec: RecommendationRow) => void;
+  onApplyRecommendation: (rec: RecommendationRow) => Promise<boolean>;
   onAutoFix: (rec: RecommendationRow) => void;
   onEditRecommendation: (rec: RecommendationRow, patch: RecommendationEdit) => void;
   onFixAll: () => void;
   fixingAll: boolean;
+  /** {done,total} while "fix all" runs, null otherwise. */
+  fixProgress: { done: number; total: number } | null;
   onOpenFile: (file: string, line?: number | null) => void;
   onFixFinding: (finding: ScanFinding) => void;
   onFixAllWithAi: (findings: ScanFinding[]) => void;
@@ -227,9 +230,11 @@ function FindingsSection(props: StudioRightPanelProps) {
 function RecommendationsSection(props: StudioRightPanelProps) {
   const { dict, recommendations, isCodeStage } = props;
   const w = dict.workspace;
-  const fixable = recommendations.filter(
-    (r) => r.suggestedCode && r.filePath && !r.isApplied,
-  ).length;
+  // On a code stage every pending advice can be applied: ones with a stored
+  // patch are written as-is, the rest get an AI patch on demand.
+  const fixable = isCodeStage
+    ? recommendations.filter((r) => !r.isApplied).length
+    : recommendations.filter((r) => r.suggestedCode && r.filePath && !r.isApplied).length;
   return (
     <div className="flex flex-col gap-2">
       {props.error && (
@@ -255,8 +260,10 @@ function RecommendationsSection(props: StudioRightPanelProps) {
                   disabled={props.fixingAll}
                   onClick={props.onFixAll}
                 >
-                  {props.fixingAll && <Loader2 className="size-3 animate-spin" />}
-                  {fmt(w.fixAll, { count: fixable })}
+                  {(props.fixingAll || props.fixProgress) && <Loader2 className="size-3 animate-spin" />}
+                  {props.fixProgress
+                    ? fmt(w.fixAllProgress, props.fixProgress)
+                    : fmt(w.fixAll, { count: fixable })}
                 </Button>
               )}
             </div>
@@ -265,6 +272,7 @@ function RecommendationsSection(props: StudioRightPanelProps) {
             recommendations={recommendations}
             dict={dict}
             onToggleApplied={props.onToggleApplied}
+            onApply={isCodeStage ? props.onApplyRecommendation : undefined}
             onAutoFix={isCodeStage ? props.onAutoFix : undefined}
             onEdit={props.onEditRecommendation}
           />

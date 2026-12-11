@@ -390,6 +390,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const [confirmComplete, setConfirmComplete] = useState(false);
   const [dbBusy, setDbBusy] = useState(false);
   const [fixingAll, setFixingAll] = useState(false);
+  const [fixProgress, setFixProgress] = useState<{ done: number; total: number } | null>(null);
   const [confirmFixAll, setConfirmFixAll] = useState(false);
   const [fixTarget, setFixTarget] = useState<FixTarget | null>(null);
   const [choiceCustom, setChoiceCustom] = useState<{
@@ -938,40 +939,117 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     }
   }
 
-  /** Applies every pending recommendation that ships a suggested file patch. */
-  async function applyAllFixes() {
-    const pending = recommendations.filter(
-      (r) => r.suggestedCode && r.filePath && !r.isApplied,
-    );
-    if (pending.length === 0) return;
-    setFixingAll(true);
-    setAreaError("files", null);
-    let failed = 0;
-    for (const rec of pending) {
+  /**
+   * Applies one recommendation for real: writes its stored patch, or asks the AI
+   * for a one-file patch when the advice has no code yet. Marking it applied only
+   * happens after the file is written.
+   */
+  async function applyRecommendation(
+    rec: RecommendationRow,
+    opts?: { refresh?: boolean },
+  ): Promise<boolean> {
+    setAreaError("findings", null);
+    let file = rec.filePath;
+    let content = rec.suggestedCode;
+
+    if (!file || !content) {
       try {
-        const res = await csrfFetch("/api/artifacts/apply", {
+        const res = await csrfFetch(`/api/projects/${project.id}/fix`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             projectStageId: stage.projectStageId,
-            file: rec.filePath,
-            content: rec.suggestedCode,
+            kind: "recommendation",
+            targetId: rec.id,
           }),
         });
-        if (!res.ok) {
-          failed += 1;
-          continue;
+        const data = (await res.json()) as {
+          file?: string;
+          content?: string;
+          error?: string;
+          message?: string;
+        };
+        if (!res.ok || !data.file || typeof data.content !== "string") {
+          setAreaError(
+            "findings",
+            data.error === "NO_MODEL_CONFIGURED"
+              ? dict.settings.noModels
+              : data.message ?? data.error ?? dict.studio.fixNoPatch,
+          );
+          return false;
         }
-        setCodeArtifacts((prev) => ({ ...(prev ?? {}), [rec.filePath!]: rec.suggestedCode! }));
-        await toggleApplied({ ...rec, isApplied: false });
+        file = data.file;
+        content = data.content;
       } catch {
-        failed += 1;
+        setAreaError("findings", dict.studio.networkError);
+        return false;
       }
     }
+
+    try {
+      const res = await csrfFetch("/api/artifacts/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectStageId: stage.projectStageId, file, content }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setAreaError("findings", data.error ?? dict.studio.requestFailed);
+        return false;
+      }
+    } catch {
+      setAreaError("findings", dict.studio.networkError);
+      return false;
+    }
+
+    // One update per recommendation: the batch would otherwise trip the route limit,
+    // and a failed update must not leave the card claiming "applied".
+    try {
+      const res = await csrfFetch(`/api/recommendations/${rec.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isApplied: true, suggestedCode: content }),
+      });
+      if (!res.ok) {
+        setAreaError("findings", dict.studio.requestFailed);
+        return false;
+      }
+    } catch {
+      setAreaError("findings", dict.studio.networkError);
+      return false;
+    }
+
+    setCodeArtifacts((prev) => ({ ...(prev ?? {}), [file!]: content! }));
+    setRecommendations((rs) =>
+      rs.map((r) =>
+        r.id === rec.id ? { ...r, isApplied: true, suggestedCode: content, filePath: file } : r,
+      ),
+    );
+    if (opts?.refresh !== false) router.refresh();
+    return true;
+  }
+
+  /** Applies every pending recommendation in the stage, asking for AI patches where needed. */
+  async function applyAllFixes() {
+    const pending = isCodeStage
+      ? recommendations.filter((r) => !r.isApplied)
+      : recommendations.filter((r) => r.suggestedCode && r.filePath && !r.isApplied);
+    if (pending.length === 0) return;
+    setFixingAll(true);
+    setAreaError("findings", null);
+    setFixProgress({ done: 0, total: pending.length });
+    let failed = 0;
+    let done = 0;
+    for (const rec of pending) {
+      if (await applyRecommendation(rec, { refresh: false })) done += 1;
+      else failed += 1;
+      setFixProgress({ done: done + failed, total: pending.length });
+    }
     setFixingAll(false);
+    setFixProgress(null);
     setConfirmFixAll(false);
-    if (failed > 0) setAreaError("files", fmt(w.fixAllFailed, { count: failed }));
-    else addToast("success", fmt(w.fixAllDone, { count: pending.length }));
+    if (failed > 0) setAreaError("findings", fmt(w.fixAllFailed, { count: failed }));
+    else addToast("success", fmt(w.fixAllDone, { count: done }));
     router.refresh();
   }
 
@@ -2469,10 +2547,12 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             error={errors.findings ?? null}
             onDismissError={() => setAreaError("findings", null)}
             onToggleApplied={toggleApplied}
+            onApplyRecommendation={(rec) => applyRecommendation(rec)}
             onAutoFix={startAutoFix}
             onEditRecommendation={saveRecommendationEdit}
             onFixAll={() => setConfirmFixAll(true)}
             fixingAll={fixingAll}
+            fixProgress={fixProgress}
             onOpenFile={openFile}
             onFixFinding={fixFinding}
             onFixAllWithAi={fixAllWithAi}
@@ -2561,7 +2641,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         onOpenChange={setConfirmFixAll}
         title={w.fixAllConfirmTitle}
         description={fmt(w.fixAllConfirmDesc, {
-          count: recommendations.filter((r) => r.suggestedCode && r.filePath && !r.isApplied).length,
+          count: isCodeStage
+            ? recommendations.filter((r) => !r.isApplied).length
+            : recommendations.filter((r) => r.suggestedCode && r.filePath && !r.isApplied).length,
         })}
         confirmLabel={w.fixAllConfirm}
         cancelLabel={w.cancel}
