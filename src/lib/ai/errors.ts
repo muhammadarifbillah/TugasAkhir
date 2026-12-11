@@ -4,7 +4,7 @@
  * can both use it without importing each other.
  */
 export class NoModelConfiguredError extends Error {
-  constructor(message = "NO_MODEL_CONFIGURED") {
+  constructor(message = "No AI model is configured. Add an API key and a default model in Settings.") {
     super(message);
     this.name = "NoModelConfiguredError";
   }

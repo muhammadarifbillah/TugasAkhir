@@ -8,6 +8,13 @@ test("classifies missing model config and empty output", () => {
   assert.equal(classifyProviderError(new EmptyModelOutputError())?.code, "EMPTY_OUTPUT");
 });
 
+test("a missing model shows people a sentence, not the error code", () => {
+  const info = classifyProviderError(new NoModelConfiguredError());
+  assert.equal(info?.code, "NO_MODEL_CONFIGURED");
+  assert.notEqual(info?.message, "NO_MODEL_CONFIGURED");
+  assert.match(info?.message ?? "", /Settings/);
+});
+
 test("classifies a provider 503 overload, even wrapped in an AI_RetryError", () => {
   const inner = Object.assign(new Error("Service Unavailable"), {
     name: "AI_APICallError",

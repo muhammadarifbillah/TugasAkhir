@@ -83,7 +83,11 @@ export function FixPatchDialog({
       }
       const { ok, data } = result;
       if (!ok || !data.file || typeof data.content !== "string") {
-        setError(data.message ?? data.error ?? dict.studio.fixNoPatch);
+        setError(
+          data.error === "NO_MODEL_CONFIGURED"
+            ? dict.settings.noModels
+            : data.message ?? data.error ?? dict.studio.fixNoPatch,
+        );
         return;
       }
       setPatch({ file: data.file, content: data.content, explanation: data.explanation ?? "" });
@@ -92,7 +96,7 @@ export function FixPatchDialog({
     return () => {
       cancelled = true;
     };
-  }, [projectId, projectStageId, target.kind, target.id, dict.studio.fixNoPatch, dict.studio.networkError]);
+  }, [projectId, projectStageId, target.kind, target.id, dict.studio.fixNoPatch, dict.studio.networkError, dict.settings.noModels]);
 
   useEffect(() => {
     closeRef.current = applying ? null : onClose;
