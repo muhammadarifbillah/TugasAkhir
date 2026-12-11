@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 export async function recordAiUsage(input: {
   userId: string;
   projectId?: string | null;
-  source: "design" | "design-plan" | "stack" | "fix";
+  source: "design" | "design-plan" | "stack" | "fix" | "processes";
   providerCode?: string | null;
   modelName?: string | null;
   promptTokens?: number | null;

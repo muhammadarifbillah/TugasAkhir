@@ -16,6 +16,7 @@ import {
   Download,
   Eye,
   FileCode2,
+  GitBranch,
   GitPullRequestArrow,
   Globe,
   Languages,
@@ -350,6 +351,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const [codeArtifacts, setCodeArtifacts] = useSyncedState(props.codeArtifacts);
   const [diagrams, setDiagrams] = useSyncedState(props.designDiagrams);
   const [processes, setProcesses] = useSyncedState(props.designProcesses);
+  const [generatingProcesses, setGeneratingProcesses] = useState(false);
   const [architecture, setArchitecture] = useSyncedState(props.designArchitecture);
   const [analysisInfo, setAnalysisInfo] = useSyncedState(props.analysisStack);
   const [finalizedAt, setFinalizedAt] = useSyncedState(props.project.finalizedAt);
@@ -847,6 +849,30 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       setRecommendations((rs) => rs.map((r) => (r.id === rec.id ? { ...r, isApplied: next } : r)));
     } catch {
       setAreaError("findings", dict.studio.networkError);
+    }
+  }
+
+  /** Fills the business processes (BPMN) for a design stage that ran before they existed. */
+  async function generateProcesses() {
+    setGeneratingProcesses(true);
+    try {
+      const res = await csrfFetch(`/api/projects/${project.id}/processes`, { method: "POST" });
+      const data = (await res.json()) as { processes?: ProcessPlan[]; error?: string; message?: string };
+      if (!res.ok || !data.processes) {
+        addToast(
+          "error",
+          data.error === "NO_MODEL_CONFIGURED"
+            ? dict.settings.noModels
+            : data.message ?? data.error ?? dict.studio.requestFailed,
+        );
+        return;
+      }
+      setProcesses(data.processes);
+      addToast("success", dict.studio.bpmnGenerated);
+    } catch {
+      addToast("error", dict.studio.networkError);
+    } finally {
+      setGeneratingProcesses(false);
     }
   }
 
@@ -1944,6 +1970,30 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
                     <h3 className="mb-2 text-sm font-semibold">{dict.studio.threatModelTitle}</h3>
                     <ThreatModelView threats={threatModel} dict={dict} />
+                  </div>
+                )}
+                {processes.length === 0 && (diagrams.length > 0 || architecture.length > 0 || threatModel.length > 0) && (
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
+                    <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.bpmnTitle}</h3>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                      <p className="min-w-0 flex-1 text-xs text-muted-foreground">{dict.studio.bpmnEmpty}</p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={generateProcesses}
+                        disabled={generatingProcesses}
+                        className="shrink-0 gap-1.5"
+                      >
+                        {generatingProcesses ? (
+                          <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <GitBranch className="size-3.5" aria-hidden="true" />
+                        )}
+                        {generatingProcesses ? dict.studio.bpmnGenerating : dict.studio.bpmnGenerate}
+                      </Button>
+                    </div>
                   </div>
                 )}
                 {processes.map((process, i) => (
