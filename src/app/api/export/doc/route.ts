@@ -183,7 +183,7 @@ async function ensureDeliverable(
       data: {
         projectId,
         type,
-        title: `${type.replaceAll("_", " ")} v${version}`,
+        title: `${type.replaceAll("_", " ")} ${version}`,
         version,
       },
     });

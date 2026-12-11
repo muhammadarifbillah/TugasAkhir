@@ -54,7 +54,7 @@ export async function GET(request: Request) {
         data: {
           projectId,
           type: "source_code_zip",
-          title: `Source code bundle v${project.currentVersion}`,
+          title: `Source code bundle ${project.currentVersion}`,
           version: project.currentVersion,
         },
       });
