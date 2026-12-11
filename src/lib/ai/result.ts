@@ -336,6 +336,27 @@ export interface PersistedResult {
  * first: `globalSpec` is read-modify-written, so two concurrent turns would
  * otherwise silently drop each other's artifacts or stage knowledge.
  */
+/**
+ * Analysis fields from one stage result. Only fields the model actually sent
+ * are returned: the caller spreads them over the stored stage, so an answer
+ * without a stack (a follow-up chat reply) keeps the stack already recorded.
+ */
+export function analysisKnowledge(
+  result: Pick<StageResult, "recommendedStack" | "securityRequirements" | "dataClassification">,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (result.recommendedStack) out.recommendedStack = result.recommendedStack;
+  if (result.securityRequirements?.length) {
+    out.securityRequirements = result.securityRequirements;
+    out.requirementItems = result.securityRequirements.map((text, i) => ({
+      id: requirementIdFor(i),
+      text,
+    }));
+  }
+  if (result.dataClassification?.length) out.dataClassification = result.dataClassification;
+  return out;
+}
+
 export async function persistStageResult(input: {
   projectStageId: string;
   userId: string;
@@ -411,12 +432,7 @@ export async function persistStageResult(input: {
     const stageKnowledge: Record<string, unknown> = {};
     if (result.summary) stageKnowledge.summary = result.summary;
     if (stageCode === "analysis") {
-      stageKnowledge.recommendedStack = result.recommendedStack ?? null;
-      stageKnowledge.securityRequirements = result.securityRequirements ?? [];
-      stageKnowledge.requirementItems = (result.securityRequirements ?? []).map(
-        (text, i) => ({ id: requirementIdFor(i), text }),
-      );
-      stageKnowledge.dataClassification = result.dataClassification ?? [];
+      Object.assign(stageKnowledge, analysisKnowledge(result));
     }
     if (stageCode === "design" && result.uiDesign) {
       stageKnowledge.uiDesign = result.uiDesign;
@@ -485,8 +501,10 @@ export async function persistStageResult(input: {
     });
     for (const r of existingReqs) requirementIdByReqId.set(r.reqId, r.id);
 
-    if (stageCode === "analysis") {
-      const texts = (stageKnowledge.securityRequirements as string[] | undefined) ?? [];
+    // Only a result that actually lists requirements may resync them; a reply
+    // without the list would otherwise delete every unlinked requirement.
+    if (stageCode === "analysis" && stageKnowledge.securityRequirements) {
+      const texts = stageKnowledge.securityRequirements as string[];
       for (let i = 0; i < texts.length; i++) {
         const reqId = requirementIdFor(i);
         const row = await tx.securityRequirement.upsert({

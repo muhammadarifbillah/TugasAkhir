@@ -1,7 +1,24 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { choicesSchema, mergeArtifacts, parsePlanResult, parseStageResult, stageResultSchema } from "./result";
+import { analysisKnowledge, choicesSchema, mergeArtifacts, parsePlanResult, parseStageResult, stageResultSchema } from "./result";
+
+test("analysisKnowledge keeps stored fields the model did not send", () => {
+  // A follow-up chat answer often carries only a summary; it must not erase
+  // the stack or requirements, or every later stage gate locks.
+  assert.deepEqual(analysisKnowledge({}), {});
+  assert.deepEqual(analysisKnowledge({ securityRequirements: [], dataClassification: [] }), {});
+
+  const full = analysisKnowledge({
+    recommendedStack: { framework: "Next.js" },
+    securityRequirements: ["Hash passwords"],
+    dataClassification: ["PII"],
+  });
+  assert.deepEqual(full.recommendedStack, { framework: "Next.js" });
+  assert.deepEqual(full.securityRequirements, ["Hash passwords"]);
+  assert.equal((full.requirementItems as unknown[]).length, 1);
+  assert.deepEqual(full.dataClassification, ["PII"]);
+});
 
 const option = (label: string, extra: Record<string, unknown> = {}) => ({
   label,
