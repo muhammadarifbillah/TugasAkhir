@@ -12,6 +12,10 @@ const OLD = ["shield", "forge"].join("");
 const OLD_RE = new RegExp(OLD, "i");
 // Legacy dev account: changing the email orphans the existing dev user's projects.
 const EXCEPTIONS = ['src/auth.ts:const DEV_EMAIL = "dev@' + OLD + '.local";'];
+// Docker volume/network names shared with docker-compose.yml; renaming them drops the scanner caches.
+const INFRA_NAME = new RegExp(
+  `^src/lib/scanner/run\\.ts:.*\\b${OLD}-(trivy-cache|semgrep-cache|semgrep-rules|npm-cache|pip-cache|scanner-net)\\b`,
+);
 const FORBIDDEN = /kepatuhan|patuh|complian|bersertifikat|terjamin|diperkeras|certified|hardened|guaranteed|100% aman/i;
 
 const ROOT = process.cwd();
@@ -69,7 +73,7 @@ describe("brand name", () => {
         .filter((line) => OLD_RE.test(line))
         .map((line) => `${f}:${line.trim()}`),
     );
-    expect(hits).toEqual(EXCEPTIONS);
+    expect(hits.filter((h) => !INFRA_NAME.test(h))).toEqual(EXCEPTIONS);
   });
 
   it("app, landing, dashboard and auth copy has no compliance or forbidden phrases", () => {

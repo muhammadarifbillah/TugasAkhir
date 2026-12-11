@@ -67,7 +67,9 @@ describe("example templates page (/credits)", () => {
     const src = readFileSync(join(process.cwd(), "src/app/[lang]/credits/page.tsx"), "utf8");
     expect(src).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(findOffPalette(src)).toEqual([]);
-    for (const k of ["bg-background", "text-foreground", "border-border"]) expect(src).toContain(k);
+    for (const k of ["bg-background", "text-foreground"]) expect(src).toContain(k);
+    // Borders come from theme tokens: the semantic border colour or the fixed FUSE palette tokens.
+    expect(src).toMatch(/\bborder-(border|fuse-[a-z-]+)\b/);
     expect(src).not.toContain("backdrop");
     expect(src).not.toContain('"use client"');
   });
