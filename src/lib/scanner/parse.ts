@@ -166,7 +166,8 @@ export function parseNpmAudit(text: string): RawFinding[] {
       severity: normalizeSeverity(item.severity),
       title: `${name}: ${titles[0] ?? "dependency vulnerability"}`,
       description: titles.join("; ") || null,
-      filePath: "package-lock.json",
+      // The scanner builds a throwaway lockfile; the project's own file is package.json.
+      filePath: "package.json",
       line: null,
       cwe: null,
       owasp: null,

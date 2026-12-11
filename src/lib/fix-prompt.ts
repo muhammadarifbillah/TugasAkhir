@@ -23,6 +23,24 @@ export function buildFixPrompt(input: {
     .join("\n");
 }
 
+const NODE_LOCKFILE = /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|npm-shrinkwrap\.json)$/;
+
+/**
+ * The project file a fix should change. Dependency scanners report lockfiles the
+ * scanner builds itself; the generated project only ships package.json, which is
+ * where a version bump belongs.
+ */
+export function fixTargetFile(
+  filePath: string | null,
+  artifacts: Record<string, string>,
+): string | null {
+  if (!filePath || Object.prototype.hasOwnProperty.call(artifacts, filePath)) return filePath;
+  const match = NODE_LOCKFILE.exec(filePath);
+  if (!match) return filePath;
+  const manifest = `${filePath.slice(0, match.index + match[1].length)}package.json`;
+  return Object.prototype.hasOwnProperty.call(artifacts, manifest) ? manifest : filePath;
+}
+
 export function parseFixPatch(
   text: string,
   artifacts: Record<string, string>,

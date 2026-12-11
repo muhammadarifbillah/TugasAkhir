@@ -10,7 +10,7 @@ import { loadStageGuard } from "@/lib/stage-guard";
 import { resolveUserModel } from "@/lib/ai/resolve-model";
 import { classifyProviderError } from "@/lib/ai/errors";
 import { recordAiUsage } from "@/lib/ai/usage";
-import { buildFixPrompt, parseFixPatch } from "@/lib/fix-prompt";
+import { buildFixPrompt, fixTargetFile, parseFixPatch } from "@/lib/fix-prompt";
 
 const bodySchema = z.object({
   projectStageId: z.string().min(1),
@@ -104,6 +104,9 @@ export async function POST(request: Request, ctx: RouteProps) {
     detail = requirement.text;
     filePath = requirement.links[0]?.filePath ?? null;
   }
+
+  // Dependency findings point at a scanner-built lockfile; patch the manifest instead.
+  filePath = fixTargetFile(filePath, artifacts);
 
   // A stale location must fail loudly instead of steering the model at a file
   // that no longer exists in the generated tree.

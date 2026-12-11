@@ -79,6 +79,9 @@ test("parseNpmAudit flattens the vulnerabilities map", () => {
   assert.equal(findings.length, 2);
   assert.equal(findings[0].tool, "npm-audit");
   assert.match(findings[0].title, /Prototype Pollution/);
+  // The lockfile only exists inside the scanner run; the project ships package.json,
+  // which is the file a fix has to change.
+  assert.equal(findings[0].filePath, "package.json");
 });
 
 test("computeSecurityScore is deterministic and floored at 0", () => {

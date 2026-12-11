@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { buildFixPrompt, parseFixPatch } from "./fix-prompt";
+import { buildFixPrompt, fixTargetFile, parseFixPatch } from "./fix-prompt";
 
 test("finding prompt names the location and asks for one file", () => {
   const p = buildFixPrompt({
@@ -25,4 +25,14 @@ test("parseFixPatch rejects unknown files and traversal", () => {
     content: "y",
     explanation: "",
   });
+});
+
+test("fixTargetFile sends a lockfile finding to the package.json the project ships", () => {
+  const artifacts = { "package.json": "{}", "web/package.json": "{}", "src/a.ts": "" };
+  assert.equal(fixTargetFile("package-lock.json", artifacts), "package.json");
+  assert.equal(fixTargetFile("web/yarn.lock", artifacts), "web/package.json");
+  assert.equal(fixTargetFile("src/a.ts", artifacts), "src/a.ts");
+  assert.equal(fixTargetFile(null, artifacts), null);
+  // No manifest to fall back to: keep the original path so the route reports it.
+  assert.equal(fixTargetFile("api/pnpm-lock.yaml", artifacts), "api/pnpm-lock.yaml");
 });
