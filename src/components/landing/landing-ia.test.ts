@@ -237,7 +237,9 @@ describe("kept landing components", () => {
     );
     expect(faq.match(/<details[^>]*\sopen=""/g)).toHaveLength(1);
     expect(faq.indexOf('open=""')).toBeLessThan(faq.indexOf("Q2"));
-  });
+    // Three dynamic imports of heavy landing components; on a busy machine the
+    // default 20s expires in the parallel full-suite run.
+  }, 60_000);
 
   it("product preview bezel paints the gradient card surface as a background, not a colour", () => {
     const src = read("src/components/landing/product-preview.tsx");
