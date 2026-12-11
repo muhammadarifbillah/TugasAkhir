@@ -82,6 +82,10 @@ test("stepsTouchedByResult flags design sub-steps present in the result", () => 
 
 test("stepsTouchedByResult returns only valid step ids", () => {
   assert.deepEqual(stepsTouchedByResult("analysis", { bogus: true }), []);
+  assert.deepEqual(
+    stepsTouchedByResult("design", { processes: [{ name: "Checkout", steps: [{ name: "Pay" }] }] }),
+    ["diagram"],
+  );
   assert.deepEqual(stepsTouchedByResult("analysis", { recommendedStack: {} }), ["stack"]);
 });
 

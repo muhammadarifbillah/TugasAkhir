@@ -100,6 +100,17 @@ test("parseStageResult still rejects an unsafe path in the file list", () => {
   assert.equal(result, null);
 });
 
+test("parseStageResult keeps the design processes for BPMN", () => {
+  const result = parseStageResult(
+    JSON.stringify({
+      summary: "design",
+      processes: [{ name: "Checkout", steps: [{ name: "Pay", actor: "Buyer" }] }],
+    }),
+  );
+  assert.equal(result?.processes?.[0].name, "Checkout");
+  assert.equal(result?.processes?.[0].steps[0].actor, "Buyer");
+});
+
 test("parsePlanResult reads a plan wrapped in prose and a json fence", () => {
   // Real shape: prose intro, CRLF, then a ```json fence.
   const text = [

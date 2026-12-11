@@ -432,17 +432,30 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
         };
       }
       case "diagram": {
+        // BPMN (business processes) and Mermaid (architecture) answer different
+        // questions, so a project that has both shows both.
         const processes = ctx.processes;
-        if (processes.length > 0) {
-          return {
-            title: label,
-            overview: (
-              <OverviewSummary
-                title={dict.studio.bpmnTitle}
-                text={fmt(w.bpmnCount, { count: processes.length })}
-              />
-            ),
-            visualCards: processes.map((process, i) => ({
+        const diagrams = ctx.diagrams;
+        if (processes.length === 0 && diagrams.length === 0) {
+          return { ...none, overview: <EmptyResult text={dict.studio.bpmnEmpty} />, raw: raw([]) };
+        }
+        return {
+          title: label,
+          overview: (
+            <div className="space-y-2">
+              {processes.length > 0 && (
+                <OverviewSummary
+                  title={dict.studio.bpmnTitle}
+                  text={fmt(w.bpmnCount, { count: processes.length })}
+                />
+              )}
+              {diagrams.length > 0 && (
+                <OverviewSummary title={dict.studio.diagram} text={fmt(w.diagramsCount, { count: diagrams.length })} />
+              )}
+            </div>
+          ),
+          visualCards: [
+            ...processes.map((process, i) => ({
               id: `bpmn-${i}`,
               icon: GitBranch,
               iconColor: "text-info",
@@ -465,62 +478,47 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
                 </div>
               ),
             })),
-            visual: (
-              <div className="space-y-3">
-                {processes.map((process, i) => (
-                  <div key={i} className="space-y-2 rounded-lg border p-3">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold">{process.name}</p>
-                        {process.description ? (
-                          <p className="text-[11px] text-muted-foreground">{process.description}</p>
-                        ) : null}
-                      </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="shrink-0 gap-1.5"
-                        onClick={() => downloadBpmnProcess(process)}
-                      >
-                        <Download className="size-3.5" />
-                        {dict.studio.bpmnDownload}
-                      </Button>
-                    </div>
-                    <BpmnViewer xml={buildBpmnXml([process])} />
-                  </div>
-                ))}
-              </div>
-            ),
-            raw: raw(processes),
-          };
-        }
-        const diagrams = ctx.diagrams;
-        if (diagrams.length === 0) {
-          return { ...none, overview: <EmptyResult text={dict.studio.bpmnEmpty} />, raw: raw([]) };
-        }
-        return {
-          title: label,
-          overview: (
-            <OverviewSummary title={dict.studio.diagram} text={fmt(w.diagramsCount, { count: diagrams.length })} />
-          ),
-          visualCards: diagrams.map((d, i) => ({
-            id: `diagram-${i}`,
-            icon: GitBranch,
-            iconColor: "text-info",
-            title: `${dict.studio.diagram} ${i + 1}`,
-            description: w.diagramDesc,
-            fullscreenTitle: `${dict.studio.diagram} ${i + 1}`,
-            fullscreenContent: <MermaidDiagram code={d} id={`fullscreen-diagram-${i}`} variant="fullscreen" />,
-          })),
+            ...diagrams.map((d, i) => ({
+              id: `diagram-${i}`,
+              icon: GitBranch,
+              iconColor: "text-info",
+              title: `${dict.studio.diagram} ${i + 1}`,
+              description: w.diagramDesc,
+              fullscreenTitle: `${dict.studio.diagram} ${i + 1}`,
+              fullscreenContent: <MermaidDiagram code={d} id={`fullscreen-diagram-${i}`} variant="fullscreen" />,
+            })),
+          ],
           visual: (
             <div className="space-y-4">
+              {processes.map((process, i) => (
+                <div key={`bpmn-${i}`} className="space-y-2 rounded-lg border p-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold">{process.name}</p>
+                      {process.description ? (
+                        <p className="text-[11px] text-muted-foreground">{process.description}</p>
+                      ) : null}
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="shrink-0 gap-1.5"
+                      onClick={() => downloadBpmnProcess(process)}
+                    >
+                      <Download className="size-3.5" />
+                      {dict.studio.bpmnDownload}
+                    </Button>
+                  </div>
+                  <BpmnViewer xml={buildBpmnXml([process])} />
+                </div>
+              ))}
               {diagrams.map((d, i) => (
-                <MermaidDiagram key={i} code={d} id={`popup-diagram-${i}`} />
+                <MermaidDiagram key={`mermaid-${i}`} code={d} id={`popup-diagram-${i}`} />
               ))}
             </div>
           ),
-          raw: raw(diagrams),
+          raw: raw(processes.length > 0 ? { processes, mermaid: diagrams } : diagrams),
         };
       }
       case "schema": {

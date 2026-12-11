@@ -58,6 +58,7 @@ export function FixPatchDialog({
   // One AI call per target: StrictMode re-runs the effect, and each run would
   // otherwise send (and bill) its own generation request.
   const request = useRef<{ key: string; promise: Promise<FixResponse | null> } | null>(null);
+  const closeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const key = `${projectStageId}:${target.kind}:${target.id}`;
@@ -92,6 +93,24 @@ export function FixPatchDialog({
       cancelled = true;
     };
   }, [projectId, projectStageId, target.kind, target.id, dict.studio.fixNoPatch, dict.studio.networkError]);
+
+  useEffect(() => {
+    closeRef.current = applying ? null : onClose;
+  });
+
+  useEffect(() => {
+    // Subscribed once and captured at window level: the dialog is the top layer,
+    // so Escape closes it alone (not the panel behind it). Escape inside the
+    // editor belongs to Monaco (e.g. closing autocomplete) and must not drop the draft.
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Escape" || !closeRef.current) return;
+      if (e.target instanceof Element && e.target.closest(".monaco-editor")) return;
+      e.stopPropagation();
+      closeRef.current();
+    }
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
 
   async function apply() {
     if (!patch || applying) return;

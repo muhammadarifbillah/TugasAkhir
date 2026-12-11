@@ -1014,8 +1014,8 @@
           "detail": "Identifikasi ancaman, dampak, kemungkinan, dan strategi mitigasinya."
         },
         "diagram": {
-          "label": "Diagram Arsitektur Mermaid",
-          "detail": "Hasilkan diagram arsitektur visual dan alur data."
+          "label": "Diagram Arsitektur & Proses Bisnis",
+          "detail": "Hasilkan diagram arsitektur (Mermaid) dan diagram proses bisnis (BPMN)."
         },
         "schema": {
           "label": "Skema Database & Alur Auth",

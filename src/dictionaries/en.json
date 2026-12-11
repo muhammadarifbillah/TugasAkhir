@@ -1014,8 +1014,8 @@
           "detail": "Identify threats, impact, likelihood, and mitigation strategies."
         },
         "diagram": {
-          "label": "Mermaid Architecture Diagram",
-          "detail": "Generate visual architecture and data flow diagrams."
+          "label": "Architecture & Business Process Diagrams",
+          "detail": "Generate architecture diagrams (Mermaid) and business process diagrams (BPMN)."
         },
         "schema": {
           "label": "Database Schema & Auth Flow",

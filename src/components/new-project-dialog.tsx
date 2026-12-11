@@ -58,6 +58,8 @@ export function NewProjectDialog({
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // Read the form before any await: React clears e.currentTarget once the handler yields.
+    const form = new FormData(e.currentTarget);
     setLoading(true);
     setError(null);
 
@@ -72,15 +74,16 @@ export function NewProjectDialog({
         });
         if (!gh.ok) {
           setError(dict.dashboard.githubPatInvalid);
+          setLoading(false);
           return;
         }
       } catch {
         setError(dict.dashboard.githubPatInvalid);
+        setLoading(false);
         return;
       }
     }
 
-    const form = new FormData(e.currentTarget);
     try {
       const res = await csrfFetch("/api/projects", {
         method: "POST",
