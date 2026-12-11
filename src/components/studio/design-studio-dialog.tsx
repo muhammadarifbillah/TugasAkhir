@@ -657,65 +657,65 @@ export function DesignStudioDialog({
                   </Button>
                 ) : (
                   plan.roles.map((r) => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      onClick={() => setActiveRoleId(r.id)}
-                      className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-xs ${
-                        activeRoleId === r.id ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted"
-                      }`}
-                    >
-                      <span className="truncate">{r.name}</span>
-                      <span className="font-mono text-[11px]">{r.pages.length}</span>
-                    </button>
+                    <div key={r.id}>
+                      <button
+                        type="button"
+                        onClick={() => setActiveRoleId(r.id)}
+                        aria-expanded={activeRoleId === r.id}
+                        className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-xs ${
+                          activeRoleId === r.id ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted"
+                        }`}
+                      >
+                        <span className="truncate">{r.name}</span>
+                        <span className="font-mono text-[11px]">{r.pages.length}</span>
+                      </button>
+                      {activeRole?.id === r.id && activePageStatus.length > 0 && (
+                        <div className="mb-1 ms-2 mt-1 space-y-1 rounded-md border p-2">
+                          {activePageStatus.map((page) => (
+                            <div key={page.id} className="flex items-center gap-1.5 text-[11px]">
+                              <Checkbox
+                                checked={page.done}
+                                disabled
+                                readOnly
+                                aria-label={page.done ? labels.hifiDone : labels.hifiMissing}
+                                title={page.done ? labels.hifiDone : labels.hifiMissing}
+                              />
+                              <span className={`min-w-0 flex-1 truncate ${page.done ? "" : "text-muted-foreground"}`}>
+                                {page.name}
+                              </span>
+                              <HelpTip
+                                text={page.description || labels.pageNoDescription}
+                                label={labels.planPageHelp}
+                              />
+                              {page.stale && <Badge variant="warning">{labels.stale}</Badge>}
+                              {!page.done && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    generate({
+                                      prompt: "",
+                                      role: r.name,
+                                      planKey: planPageKey(r.id, page.id),
+                                      planVersion: plan.version,
+                                      planPages: [{ key: planPageKey(r.id, page.id), name: page.name }],
+                                    })
+                                  }
+                                  disabled={loading}
+                                  className="shrink-0 text-primary hover:underline disabled:opacity-50"
+                                >
+                                  {labels.generatePage}
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   ))
                 )}
               </div>
             )}
           </div>
-
-          {activeRole && activePageStatus.length > 0 && (
-            <div className="mt-1 space-y-1 rounded-md border p-2">
-              {activePageStatus.map((page) => (
-                <div key={page.id} className="flex items-center gap-1.5 text-[11px]">
-                  <Checkbox
-                    checked={page.done}
-                    disabled
-                    readOnly
-                    aria-label={page.done ? labels.hifiDone : labels.hifiMissing}
-                    title={page.done ? labels.hifiDone : labels.hifiMissing}
-                  />
-                  <span className={`min-w-0 flex-1 truncate ${page.done ? "" : "text-muted-foreground"}`}>
-                    {page.name}
-                  </span>
-                  <HelpTip
-                    text={page.description || labels.pageNoDescription}
-                    label={labels.planPageHelp}
-                  />
-                  {page.stale && <Badge variant="warning">{labels.stale}</Badge>}
-                  {!page.done && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!activeRole) return;
-                        generate({
-                          prompt: "",
-                          role: activeRole.name,
-                          planKey: planPageKey(activeRole.id, page.id),
-                          planVersion: plan.version,
-                          planPages: [{ key: planPageKey(activeRole.id, page.id), name: page.name }],
-                        });
-                      }}
-                      disabled={loading}
-                      className="shrink-0 text-primary hover:underline disabled:opacity-50"
-                    >
-                      {labels.generatePage}
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
 
           {saved.length >= MAX_SCREENS && (
             <p className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-[11px] text-warning">

@@ -59,7 +59,8 @@ import { PlanCard, BuildResultCard, type PlanCardLabels } from "@/components/stu
 import { RunWorkspace } from "@/components/studio/run-workspace";
 import type { ScanFinding } from "@/components/studio/security-scan-panel";
 import { StepResultDialog } from "@/components/studio/step-result-dialog";
-import { getStepResultContent } from "@/components/studio/step-results";
+import { getStepResultContent, downloadBpmnProcess } from "@/components/studio/step-results";
+import { BpmnViewer } from "@/components/studio/bpmn-viewer";
 import { StudioComposer } from "@/components/studio/studio-composer";
 import {
   StudioRightPanel,
@@ -85,6 +86,7 @@ import {
 } from "@/lib/design";
 import { fmt } from "@/lib/format";
 import type { ProcessPlan } from "@/lib/bpmn";
+import { buildBpmnXml } from "@/lib/bpmn";
 import { navDirection } from "@/lib/nav-direction";
 import type { DesignChoice, PlanResult } from "@/lib/ai/result";
 import type { Dictionary } from "@/lib/i18n";
@@ -1944,6 +1946,28 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     <ThreatModelView threats={threatModel} dict={dict} />
                   </div>
                 )}
+                {processes.map((process, i) => (
+                  <div key={`bpmn-${i}`} className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
+                    <div className="flex items-center justify-between gap-2 border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                      <h3 className="min-w-0 truncate text-xs font-semibold uppercase tracking-[0.12em]">
+                        {dict.studio.bpmnTitle} · {process.name}
+                      </h3>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 shrink-0 gap-1.5 border-[#E0C58E]/60 bg-transparent px-2 text-[11px] text-[#FCF9F5] hover:bg-[#1C3163] hover:text-[#FCF9F5]"
+                        onClick={() => downloadBpmnProcess(process)}
+                      >
+                        <Download className="size-3.5" />
+                        {dict.studio.bpmnDownload}
+                      </Button>
+                    </div>
+                    <div className="p-4">
+                      <BpmnViewer xml={buildBpmnXml([process])} />
+                    </div>
+                  </div>
+                ))}
                 {diagrams.map((d, i) => (
                   <div key={i} className="card-elevated rounded-xl border border-border/25 bg-card p-4">
                     <h3 className="mb-2 text-sm font-semibold">

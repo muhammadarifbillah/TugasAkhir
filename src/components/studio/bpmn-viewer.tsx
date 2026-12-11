@@ -16,6 +16,7 @@ export function BpmnViewer({ xml, height = 260 }: { xml: string; height?: number
       const instance = new NavigatedViewer({ container: ref.current });
       viewer = instance;
       await instance.importXML(xml);
+      if (!cancelled) instance.get("canvas").zoom("fit-viewport", "auto");
     })();
     return () => {
       cancelled = true;
@@ -23,5 +24,12 @@ export function BpmnViewer({ xml, height = 260 }: { xml: string; height?: number
     };
   }, [xml]);
 
-  return <div ref={ref} style={{ height }} className="w-full overflow-hidden rounded-lg border bg-background" />;
+  // bpmn-js draws black strokes, so the canvas keeps a light paper background in both themes.
+  return (
+    <div
+      ref={ref}
+      style={{ height }}
+      className="w-full overflow-hidden rounded-lg border border-[#3B507D]/28 bg-[#FCF9F5] text-[#112250]"
+    />
+  );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -18,6 +18,17 @@ interface Patch {
   file: string;
   content: string;
   explanation: string;
+}
+
+interface FixResponse {
+  ok: boolean;
+  data: {
+    file?: string;
+    content?: string;
+    explanation?: string;
+    error?: string;
+    message?: string;
+  };
 }
 
 /**
@@ -44,38 +55,39 @@ export function FixPatchDialog({
   const [content, setContent] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
+  // One AI call per target: StrictMode re-runs the effect, and each run would
+  // otherwise send (and bill) its own generation request.
+  const request = useRef<{ key: string; promise: Promise<FixResponse | null> } | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const res = await csrfFetch(`/api/projects/${projectId}/fix`, {
+    const key = `${projectStageId}:${target.kind}:${target.id}`;
+    if (request.current?.key !== key) {
+      request.current = {
+        key,
+        promise: csrfFetch(`/api/projects/${projectId}/fix`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            projectStageId,
-            kind: target.kind,
-            targetId: target.id,
-          }),
-        });
-        const data = (await res.json()) as {
-          file?: string;
-          content?: string;
-          explanation?: string;
-          error?: string;
-          message?: string;
-        };
-        if (cancelled) return;
-        if (!res.ok || !data.file || typeof data.content !== "string") {
-          setError(data.message ?? data.error ?? dict.studio.fixNoPatch);
-          return;
-        }
-        setPatch({ file: data.file, content: data.content, explanation: data.explanation ?? "" });
-        setContent(data.content);
-      } catch {
-        if (!cancelled) setError(dict.studio.networkError);
+          body: JSON.stringify({ projectStageId, kind: target.kind, targetId: target.id }),
+        })
+          .then(async (res) => ({ ok: res.ok, data: (await res.json()) as FixResponse["data"] }))
+          .catch(() => null),
+      };
+    }
+    let cancelled = false;
+    void request.current.promise.then((result) => {
+      if (cancelled) return;
+      if (!result) {
+        setError(dict.studio.networkError);
+        return;
       }
-    })();
+      const { ok, data } = result;
+      if (!ok || !data.file || typeof data.content !== "string") {
+        setError(data.message ?? data.error ?? dict.studio.fixNoPatch);
+        return;
+      }
+      setPatch({ file: data.file, content: data.content, explanation: data.explanation ?? "" });
+      setContent(data.content);
+    });
     return () => {
       cancelled = true;
     };
