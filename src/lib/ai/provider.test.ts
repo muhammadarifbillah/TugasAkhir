@@ -22,4 +22,23 @@ describe("buildModel", () => {
   it("advertises every provider buildModel handles", () => {
     expect(AI_PROVIDERS).toContain("OmniRoute");
   });
+
+  it("builds an Ollama model the installed ai SDK accepts, without an env key", () => {
+    const previous = process.env.OPENAI_API_KEY;
+    process.env.OPENAI_API_KEY = "sk-operator-must-not-leak";
+    try {
+      const model = buildModel("ollama", "llama3.2", undefined, "http://localhost:11434/v1") as {
+        specificationVersion: string;
+        provider: string;
+        modelId: string;
+      };
+      // ollama-ai-provider@1 returned spec "v1", which ai@7 rejects at call time.
+      expect(model.specificationVersion).not.toBe("v1");
+      expect(model.provider).toContain("ollama");
+      expect(model.modelId).toBe("llama3.2");
+    } finally {
+      if (previous === undefined) delete process.env.OPENAI_API_KEY;
+      else process.env.OPENAI_API_KEY = previous;
+    }
+  });
 });

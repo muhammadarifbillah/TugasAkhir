@@ -1,8 +1,13 @@
 import { createOpenAI } from "@ai-sdk/openai";
 import { createAnthropic } from "@ai-sdk/anthropic";
-import { createOllama } from "ollama-ai-provider";
 import type { LanguageModel } from "ai";
 import { NoModelConfiguredError } from "@/lib/ai/errors";
+
+/** Accepts both "http://host:11434" (native API base) and ".../v1" and returns the /v1 base. */
+function ollamaBaseUrl(baseUrl?: string): string {
+  const base = (baseUrl ?? "http://localhost:11434").replace(/\/+$/, "");
+  return base.endsWith("/v1") ? base : `${base}/v1`;
+}
 
 /** Providers that can run without a credential. */
 const KEYLESS_PROVIDERS = new Set(["ollama"]);
@@ -47,9 +52,14 @@ export function buildModel(
       model = createAnthropic({ apiKey })(modelName);
       break;
     case "ollama":
-      model = createOllama({ baseURL: baseUrl ?? "http://localhost:11434" })(
-        modelName,
-      );
+      // Ollama's OpenAI-compatible endpoint (/v1). ollama-ai-provider@1 returned a
+      // spec-v1 model that ai@7 rejects. The placeholder key stops the SDK from
+      // falling back to the operator's OPENAI_API_KEY; Ollama ignores it.
+      model = createOpenAI({
+        apiKey: "ollama",
+        baseURL: ollamaBaseUrl(baseUrl),
+        name: "ollama",
+      }).chat(modelName);
       break;
     case "openai":
       model = createOpenAI({
