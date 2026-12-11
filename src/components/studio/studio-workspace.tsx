@@ -1791,7 +1791,10 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             aria-labelledby="center-tab-workspace"
             className={cn(
               "min-h-0 min-w-0 flex-1",
-              (isCodeStage || isHandover) && hasCode ? "flex flex-col max-md:h-[70dvh] max-md:flex-none" : "overflow-y-auto",
+              (isCodeStage || isHandover) && hasCode
+                ? // Short laptop screens (≤820px tall) left the editor ~70px high; keep a usable minimum.
+                  "flex flex-col max-md:h-[70dvh] max-md:flex-none md:[@media(max-height:820px)]:min-h-[360px]"
+                : "overflow-y-auto",
               centerTab !== "workspace" && "hidden",
             )}
           >
