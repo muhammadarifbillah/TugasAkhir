@@ -1,3 +1,5 @@
+import { generateErdFromSchema } from "@/lib/erd";
+
 export interface StageStep {
   /** Stable machine id, also the dict key: dict.stages.<code>.steps.<id>.label/.detail */
   id: string;
@@ -454,12 +456,17 @@ export function completionGaps(
       case "diagram":
         met[step.id] = asStringArray(stage.mermaid).length > 0;
         break;
-      case "schema":
+      case "schema": {
+        // The studio draws the ERD from the schema itself, so a schema it can
+        // turn into an ERD counts; unparseable table text still does not.
+        const tables = asStringArray(stage.databaseSchema);
         met[step.id] =
-          asStringArray(stage.databaseSchema).length > 0 &&
+          tables.length > 0 &&
           (Boolean(stage.erdDiagram && String(stage.erdDiagram).trim()) ||
-            Boolean(stage.authFlowDiagram && String(stage.authFlowDiagram).trim()));
+            Boolean(stage.authFlowDiagram && String(stage.authFlowDiagram).trim()) ||
+            generateErdFromSchema(tables) !== null);
         break;
+      }
       case "frontend":
         met[step.id] = artifactCount > 0 && Object.keys(codeArtifacts).some(isFrontendFile);
         break;

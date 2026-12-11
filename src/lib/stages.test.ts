@@ -210,6 +210,20 @@ test("the design schema step requires an ERD or auth flow, not just tables", () 
   assert.ok(!completionGaps("design", withErd, {}).includes("schema"));
 });
 
+test("the design schema step accepts an ERD the studio can build from the schema", () => {
+  const design = {
+    uiDesign: ["hero"],
+    architecture: ["layers"],
+    threatModel: [{ severity: "high" }],
+    mermaid: ["graph TD"],
+    databaseSchema: [
+      "CREATE TABLE users (id UUID PRIMARY KEY, email VARCHAR(255) NOT NULL);",
+      "CREATE TABLE projects (id UUID PRIMARY KEY, user_id UUID REFERENCES users(id), name TEXT);",
+    ],
+  };
+  assert.ok(!completionGaps("design", { design }, {}).includes("schema"));
+});
+
 test("analysis prompt carries the project brief and UI preferences", () => {
   const prompt = getStageDefinition("analysis").systemPromptTemplate;
   assert.match(prompt, /\{\{SCOPE_REQUIREMENTS\}\}/);
