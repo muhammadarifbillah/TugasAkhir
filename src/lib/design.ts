@@ -359,13 +359,18 @@ export function normalizePlan(input: unknown): DesignPlan {
     : [];
   if (roleNames.length === 0) return plan;
 
-  const existing = new Set(plan.roles.map((r) => r.name.trim().toLowerCase()));
+  // "Teacher (Tenaga Pendidik)" and "Reviewer/Kurator" name the plan's "Teacher"
+  // and "Reviewer": compare the head before a description or alias.
+  const roleKey = (name: string) => name.split(/[(/]/)[0].trim().toLowerCase();
+  const existing = new Set(plan.roles.map((r) => roleKey(r.name)));
   const extra: DesignPlanRole[] = [];
   for (const name of roleNames) {
-    const key = name.trim().toLowerCase();
-    if (existing.has(key)) continue;
+    const key = roleKey(name);
+    if (!key || existing.has(key)) continue;
     existing.add(key);
-    extra.push({ id: uid("role"), name: name.trim().slice(0, 80), pages: [] });
+    // Stable id: this plan is rebuilt on every render, and a random id would drop the selection.
+    const slug = key.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+    extra.push({ id: `role_analysis_${slug || extra.length}`, name: name.trim().slice(0, 80), pages: [] });
   }
   if (extra.length === 0) return plan;
   return { ...plan, roles: [...plan.roles, ...extra].slice(0, MAX_ROLES) };

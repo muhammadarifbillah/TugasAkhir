@@ -185,6 +185,27 @@ test("effectiveDesignPlan returns the plan unchanged without analysis roles", ()
   assert.equal(plan.roles[0].name, "A");
 });
 
+test("effectiveDesignPlan treats a described analysis role as the same plan role", () => {
+  const spec = {
+    analysis: {
+      roles: ["Guest (Tamu)", "Teacher (Tenaga Pendidik/Guru)", "Reviewer/Kurator (Guru Senior)", "Compliance Auditor"],
+    },
+    design: {
+      uiPlan: {
+        roles: [
+          { name: "Guest", pages: [{ name: "Landing" }] },
+          { name: "Teacher", pages: [{ name: "Dashboard" }] },
+          { name: "Reviewer", pages: [{ name: "Queue" }] },
+        ],
+      },
+    },
+  };
+  const plan = effectiveDesignPlan(spec);
+  assert.deepEqual(plan.roles.map((r) => r.name), ["Guest", "Teacher", "Reviewer", "Compliance Auditor"]);
+  // Page-less roles keep the same id across renders, so the selected role survives a reload.
+  assert.equal(effectiveDesignPlan(spec).roles[3].id, plan.roles[3].id);
+});
+
 test("mockupDevicesFor maps declared targets to unlocked viewports", () => {
   assert.deepEqual(mockupDevicesFor(["web", "mobile"]), ["desktop", "tablet", "mobile"]);
   assert.deepEqual(mockupDevicesFor(["web"]), ["desktop", "tablet"]);
