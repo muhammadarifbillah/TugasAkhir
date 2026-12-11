@@ -770,6 +770,7 @@
     "shortcutHint": "Ctrl/⌘ + Enter",
     "requestFailed": "Request failed",
     "networkError": "Network error. Check your connection and try again.",
+    "rateLimited": "Too many requests. Try again in a moment.",
     "revisionBadge": "Revision",
     "analysisEmpty": "Describe the website you want to build. The AI will recommend a stack and define scope requirements (NIST PO.1 / PW.1 → ISO A.8.26).",
     "designEmpty": "No screens yet. Describe a screen and click Generate.",

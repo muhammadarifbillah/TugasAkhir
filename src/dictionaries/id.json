@@ -770,6 +770,7 @@
     "shortcutHint": "Ctrl/⌘ + Enter",
     "requestFailed": "Permintaan gagal",
     "networkError": "Kesalahan jaringan. Periksa koneksi Anda dan coba lagi.",
+    "rateLimited": "Terlalu banyak permintaan. Coba lagi sebentar lagi.",
     "revisionBadge": "Revisi",
     "analysisEmpty": "Jelaskan website yang ingin dibuat. AI akan merekomendasikan stack dan menetapkan kebutuhan (NIST PO.1 / PW.1 → ISO A.8.26).",
     "designEmpty": "Belum ada layar. Jelaskan layar lalu klik Generate.",

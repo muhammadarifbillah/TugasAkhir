@@ -232,6 +232,12 @@ interface ChatResponse {
   message?: string;
 }
 
+interface RecommendationPatch {
+  recommendationId: string;
+  file: string;
+  content: string;
+}
+
 type ErrorArea = "chat" | "stage" | "files" | "findings";
 type CenterTab = "workspace" | "chat";
 const CENTER_TABS: readonly CenterTab[] = ["workspace", "chat"];
@@ -939,94 +945,95 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     }
   }
 
-  /**
-   * Applies one recommendation for real: writes its stored patch, or asks the AI
-   * for a one-file patch when the advice has no code yet. Marking it applied only
-   * happens after the file is written.
-   */
+  /** Finds a recommendation's patch: the stored one, or one the AI writes now. */
+  async function resolvePatch(rec: RecommendationRow): Promise<RecommendationPatch | null> {
+    if (rec.filePath && rec.suggestedCode) {
+      return { recommendationId: rec.id, file: rec.filePath, content: rec.suggestedCode };
+    }
+    try {
+      const res = await csrfFetch(`/api/projects/${project.id}/fix`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectStageId: stage.projectStageId,
+          kind: "recommendation",
+          targetId: rec.id,
+        }),
+      });
+      const data = (await res.json()) as {
+        file?: string;
+        content?: string;
+        error?: string;
+        message?: string;
+      };
+      if (!res.ok || !data.file || typeof data.content !== "string") {
+        setAreaError(
+          "findings",
+          data.error === "NO_MODEL_CONFIGURED"
+            ? dict.settings.noModels
+            : res.status === 429
+              ? dict.studio.rateLimited
+              : data.message ?? data.error ?? dict.studio.fixNoPatch,
+        );
+        return null;
+      }
+      return { recommendationId: rec.id, file: data.file, content: data.content };
+    } catch {
+      setAreaError("findings", dict.studio.networkError);
+      return null;
+    }
+  }
+
+  /** Writes the patches and marks those recommendations applied in one request. */
+  async function applyPatches(patches: RecommendationPatch[]): Promise<boolean> {
+    if (patches.length === 0) return true;
+    try {
+      const res = await csrfFetch(`/api/projects/${project.id}/recommendations/apply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectStageId: stage.projectStageId, items: patches }),
+      });
+      const data = (await res.json()) as { error?: string; message?: string };
+      if (!res.ok) {
+        setAreaError(
+          "findings",
+          res.status === 429
+            ? dict.studio.rateLimited
+            : data.message ?? data.error ?? dict.studio.requestFailed,
+        );
+        return false;
+      }
+    } catch {
+      setAreaError("findings", dict.studio.networkError);
+      return false;
+    }
+
+    const byId = new Map(patches.map((p) => [p.recommendationId, p]));
+    setCodeArtifacts((prev) => {
+      const next = { ...(prev ?? {}) };
+      for (const p of patches) next[p.file] = p.content;
+      return next;
+    });
+    setRecommendations((rs) =>
+      rs.map((r) => {
+        const p = byId.get(r.id);
+        return p ? { ...r, isApplied: true, suggestedCode: p.content, filePath: p.file } : r;
+      }),
+    );
+    return true;
+  }
+
+  /** Applies one recommendation for real; the card only claims "applied" once stored. */
   async function applyRecommendation(
     rec: RecommendationRow,
     opts?: { refresh?: boolean },
   ): Promise<boolean> {
     setAreaError("findings", null);
-    let file = rec.filePath;
-    let content = rec.suggestedCode;
-
-    if (!file || !content) {
-      try {
-        const res = await csrfFetch(`/api/projects/${project.id}/fix`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            projectStageId: stage.projectStageId,
-            kind: "recommendation",
-            targetId: rec.id,
-          }),
-        });
-        const data = (await res.json()) as {
-          file?: string;
-          content?: string;
-          error?: string;
-          message?: string;
-        };
-        if (!res.ok || !data.file || typeof data.content !== "string") {
-          setAreaError(
-            "findings",
-            data.error === "NO_MODEL_CONFIGURED"
-              ? dict.settings.noModels
-              : data.message ?? data.error ?? dict.studio.fixNoPatch,
-          );
-          return false;
-        }
-        file = data.file;
-        content = data.content;
-      } catch {
-        setAreaError("findings", dict.studio.networkError);
-        return false;
-      }
-    }
-
-    try {
-      const res = await csrfFetch("/api/artifacts/apply", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectStageId: stage.projectStageId, file, content }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setAreaError("findings", data.error ?? dict.studio.requestFailed);
-        return false;
-      }
-    } catch {
-      setAreaError("findings", dict.studio.networkError);
-      return false;
-    }
-
-    // One update per recommendation: the batch would otherwise trip the route limit,
-    // and a failed update must not leave the card claiming "applied".
-    try {
-      const res = await csrfFetch(`/api/recommendations/${rec.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isApplied: true, suggestedCode: content }),
-      });
-      if (!res.ok) {
-        setAreaError("findings", dict.studio.requestFailed);
-        return false;
-      }
-    } catch {
-      setAreaError("findings", dict.studio.networkError);
-      return false;
-    }
-
-    setCodeArtifacts((prev) => ({ ...(prev ?? {}), [file!]: content! }));
-    setRecommendations((rs) =>
-      rs.map((r) =>
-        r.id === rec.id ? { ...r, isApplied: true, suggestedCode: content, filePath: file } : r,
-      ),
-    );
-    if (opts?.refresh !== false) router.refresh();
-    return true;
+    const patch = await resolvePatch(rec);
+    if (!patch) return false;
+    const ok = await applyPatches([patch]);
+    if (ok && opts?.refresh !== false) router.refresh();
+    return ok;
   }
 
   /** Applies every pending recommendation in the stage, asking for AI patches where needed. */
@@ -1038,18 +1045,21 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     setFixingAll(true);
     setAreaError("findings", null);
     setFixProgress({ done: 0, total: pending.length });
+    const patches: RecommendationPatch[] = [];
     let failed = 0;
-    let done = 0;
     for (const rec of pending) {
-      if (await applyRecommendation(rec, { refresh: false })) done += 1;
+      const patch = await resolvePatch(rec);
+      if (patch) patches.push(patch);
       else failed += 1;
-      setFixProgress({ done: done + failed, total: pending.length });
+      setFixProgress({ done: patches.length + failed, total: pending.length });
     }
+    const saved = await applyPatches(patches);
+    if (!saved) failed += patches.length;
     setFixingAll(false);
     setFixProgress(null);
     setConfirmFixAll(false);
-    if (failed > 0) setAreaError("findings", fmt(w.fixAllFailed, { count: failed }));
-    else addToast("success", fmt(w.fixAllDone, { count: done }));
+    if (failed === 0) addToast("success", fmt(w.fixAllDone, { count: patches.length }));
+    else if (saved) setAreaError("findings", fmt(w.fixAllFailed, { count: failed }));
     router.refresh();
   }
 
