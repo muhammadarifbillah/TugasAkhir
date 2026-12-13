@@ -65,8 +65,8 @@ function PaletteBody({
 
   return (
     <div className="flex max-h-[70vh] flex-col">
-      <div className="flex items-center gap-2 border-b px-3">
-        <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <div className="flex items-center gap-2 border-b border-[#3B507D]/24 bg-[#EAE2D7]/55 px-3 dark:border-[#E0C58E]/30 dark:bg-[#0A1533]/85">
+        <Search className="size-4 shrink-0 text-[#3B507D] dark:text-[#E0C58E]" aria-hidden="true" />
         <input
           autoFocus
           role="combobox"
@@ -115,13 +115,13 @@ function PaletteBody({
                 className={cn(
                   "flex cursor-pointer items-center justify-between gap-2 rounded-md border-l-2 px-2.5 py-1.5 text-sm transition-colors",
                   i === active
-                    ? "border-primary bg-primary/12 text-foreground"
-                    : "border-transparent text-foreground hover:bg-muted/50",
+                    ? "border-[#112250] bg-[#EAE2D7]/80 text-[#112250] dark:border-[#E0C58E] dark:bg-[#1C3163]/85 dark:text-[#F0DCAD]"
+                    : "border-transparent text-foreground hover:bg-[#EAE2D7]/45 dark:hover:bg-[#112250]/65",
                 )}
               >
                 <span className="truncate">{cmd.label}</span>
                 {cmd.hint && (
-                  <kbd className="shrink-0 rounded border border-border/35 bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                  <kbd className="shrink-0 rounded border border-[#3B507D]/30 bg-[#FCF9F5] px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground dark:border-[#E0C58E]/35 dark:bg-[#0A1533]/90 dark:text-[#F0DCAD]">
                     {cmd.hint}
                   </kbd>
                 )}
@@ -130,7 +130,9 @@ function PaletteBody({
           );
         })}
       </ul>
-      <p className="border-t px-3 py-1.5 text-[11px] text-muted-foreground">{labels.footer}</p>
+      <p className="border-t border-[#3B507D]/20 bg-[#EAE2D7]/45 px-3 py-1.5 text-[11px] text-muted-foreground dark:border-[#E0C58E]/24 dark:bg-[#0A1533]/80">
+        {labels.footer}
+      </p>
     </div>
   );
 }

@@ -340,21 +340,26 @@ export function ByokManager({
 
   return (
     <div className="flex flex-col gap-6">
-      <Card className="card-elevated rounded-2xl border-border/25">
-        <CardHeader>
+      <Card>
+        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] pb-4 text-[#FCF9F5] dark:border-[#E0C58E] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
           <CardTitle className="flex items-center justify-between text-base">
             <span className="flex items-center gap-2">
-              <KeyRound className="size-4 text-primary" aria-hidden="true" />
+              <KeyRound className="size-4 text-[#E0C58E]" aria-hidden="true" />
               {dict.settings.aiModels}
             </span>
-            <Button size="sm" variant="outline" onClick={() => setShowKeyForm((v) => !v)}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-[#E0C58E]/65 bg-[#112250] text-[#FCF9F5] hover:border-[#E0C58E] hover:bg-[#E0C58E] hover:text-[#0A1533] dark:border-[#F0DCAD]/60 dark:bg-[#E0C58E] dark:text-[#0A1533] dark:hover:bg-[#F0DCAD]"
+              onClick={() => setShowKeyForm((v) => !v)}
+            >
               <Plus /> {dict.settings.addKey}
             </Button>
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className="flex flex-col gap-4 pt-4">
           {showKeyForm && (
-            <form onSubmit={addKey} className="satin-plinth flex flex-col gap-3 rounded-xl border border-border/25 p-4">
+            <form onSubmit={addKey} className="satin-plinth flex flex-col gap-3 rounded-[10px] border border-[#3B507D]/28 p-4 dark:border-[#E0C58E]/24">
               <div className="grid gap-2">
                 <Label htmlFor="keyProvider">{dict.settings.provider}</Label>
                 <Select name="keyProvider" value={keyProvider} onValueChange={changeKeyProvider}>
@@ -420,7 +425,7 @@ export function ByokManager({
               {keys.map((k) => (
                 <div
                   key={k.id}
-                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/25 bg-card/75 px-3.5 py-2.5 text-sm transition-opacity ${
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#3B507D]/24 bg-[#EAE2D7]/40 px-3.5 py-2.5 text-sm transition-opacity dark:border-[#E0C58E]/32 dark:bg-[#1C3163]/65 ${
                     !k.isActive ? "opacity-65" : ""
                   }`}
                 >
@@ -451,21 +456,26 @@ export function ByokManager({
         </CardContent>
       </Card>
 
-      <Card className="card-elevated rounded-2xl border-border/25">
-        <CardHeader>
+      <Card>
+        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] pb-4 text-[#FCF9F5] dark:border-[#E0C58E] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
           <CardTitle className="flex items-center justify-between text-base">
             <span className="flex items-center gap-2">
-              <Cpu className="size-4 text-primary" aria-hidden="true" />
+              <Cpu className="size-4 text-[#E0C58E]" aria-hidden="true" />
               {dict.settings.aiModelsCard}
             </span>
-            <Button size="sm" variant="outline" onClick={() => setShowModelForm((v) => !v)}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-[#E0C58E]/65 bg-[#112250] text-[#FCF9F5] hover:border-[#E0C58E] hover:bg-[#E0C58E] hover:text-[#0A1533] dark:border-[#F0DCAD]/60 dark:bg-[#E0C58E] dark:text-[#0A1533] dark:hover:bg-[#F0DCAD]"
+              onClick={() => setShowModelForm((v) => !v)}
+            >
               <Plus /> {dict.settings.addModel}
             </Button>
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className="flex flex-col gap-4 pt-4">
           {showModelForm && (
-            <form onSubmit={addModel} className="satin-plinth flex flex-col gap-3 rounded-xl border border-border/25 p-4">
+            <form onSubmit={addModel} className="satin-plinth flex flex-col gap-3 rounded-[10px] border border-[#3B507D]/28 p-4 dark:border-[#E0C58E]/24">
               <div className="grid gap-2">
                 <Label htmlFor="modelProvider">{dict.settings.provider}</Label>
                 <Select
@@ -563,7 +573,7 @@ export function ByokManager({
                               {m.name}
                               {m.maxTokens && (
                                 <span className="ml-1 text-[11px] text-muted-foreground">
-                                  ({m.maxTokens.toLocaleString()} tokens)
+                                  ({m.maxTokens.toLocaleString("en-US")} tokens)
                                 </span>
                               )}
                             </SelectItem>
@@ -629,10 +639,10 @@ export function ByokManager({
               {modelRows.map((m) => (
                 <div
                   key={m.id}
-                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-sm ${
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-[10px] border px-3.5 py-2.5 text-sm ${
                     m.isDefault
-                      ? "border-primary/40 bg-primary/5"
-                      : "border-border/25 bg-card/75"
+                      ? "border-[#E0C58E] bg-[#EAE2D7]/75 dark:border-[#E0C58E] dark:bg-[#3B507D]/55"
+                      : "border-[#3B507D]/24 bg-[#EAE2D7]/40 dark:border-[#E0C58E]/32 dark:bg-[#1C3163]/65"
                   }`}
                 >
                   <div className="flex min-w-0 flex-wrap items-center gap-2">

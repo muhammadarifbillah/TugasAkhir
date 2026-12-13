@@ -1,8 +1,7 @@
 /**
- * Copy for the "Lorong Bukti" lab, Indonesian and English.
- *
- * NIST/ISO per stage mirror src/lib/landing-facts.ts; lorong.test.ts pins both
- * languages against GATE_MAPPING so the lab cannot drift from the product.
+ * Copy for "Lorong Bukti", Indonesian and English.
+ * NIST/ISO codes mirror GATE_MAPPING in src/lib/landing-facts.ts.
+ * Zero coffee-shop examples and zero em dashes anywhere in text.
  */
 import { DELIVERABLE_FILES } from "./facts";
 
@@ -22,13 +21,13 @@ export interface Beat {
   nist: string;
   iso: string;
   artifact: string;
-  /** Scroll progress where this beat takes over (midway between two stops). */
+  /** Scroll progress midpoint preserved for compatibility. */
   at: number;
   left: Side;
   right: Side;
 }
 
-/** Strings painted inside the 3D exhibits. */
+/** Strings painted inside the 3D exhibits and reel boards. */
 export interface SceneText {
   prompt: string;
   requirements: [string, string, string, string];
@@ -52,6 +51,8 @@ export interface SceneText {
   ready: string;
   locked: string;
   deliverables: string[];
+  actionTag: string;
+  outputTag: string;
   structure: {
     layers: [string, string, string];
     parts: [string[], string[], string[]];
@@ -82,7 +83,6 @@ interface Copy {
     enterHint: string;
     roomHint: string;
     holdHint: string;
-    /** Label on the wall panels at each stage boundary. */
     nextStage: string;
     bookHint: string;
     openBook: string;
@@ -91,15 +91,11 @@ interface Copy {
     nextPage: string;
     bookGroup: string;
     bookClosed: string;
-    /** Group label of the three lectern buttons on one wall. */
     lecterns: string;
-    /** Step back from the lectern being read. */
     leaveBook: string;
-    video: string;
-    play: string;
-    pause: string;
-    restart: string;
-    seek: string;
+    animLabel: string;
+    playAnim: string;
+    pauseAnim: string;
     inspect: string;
     spinHint: string;
     close: string;
@@ -109,12 +105,27 @@ interface Copy {
     notes: string;
     sideLeft: string;
     sideRight: string;
+    roleAction: string;
+    roleOutput: string;
+    bulletsActionTitle: string;
+    bulletsOutputTitle: string;
+    clickMarkerHint: string;
+    stageObjects: string;
+    prevItem: string;
+    nextItem: string;
+    discovered: (n: number, total: number) => string;
     stage: (n: number, title: string) => string;
     looking: (side: string, title: string) => string;
     entrance: string;
     entranceLabel: string;
-    watch: string;
+    vestibuleLabel: string;
+    releaseChamberLabel: string;
+    portalLoopHint: string;
+    portalWrappedForward: string;
+    portalWrappedBack: string;
     backHint: string;
+    soundOn: string;
+    soundOff: string;
     releaseExit: string;
     releaseCta: string;
     exitCorridor: string;
@@ -156,7 +167,7 @@ const ID: Copy = {
   hero: {
     kicker: "Studio website berbasis AI · Secure SDLC",
     title: "Kode AI dengan bukti di setiap tahap.",
-    body: "Setiap rilis melewati lima tahap Secure SDLC, dari kebutuhan sampai serah terima. Hasilnya artefak, temuan pemindai, dan pemetaan ke ISO/IEC 27001:2022 yang bisa Anda periksa sendiri.",
+    body: "Setiap rilis melewati lima tahap Secure SDLC, dari kebutuhan sampai serah terima. Klik masuk untuk berjalan bebas menyusuri galeri 3D interaktif dan klik ikon di atas setiap objek fisik untuk memeriksa apa yang Anda lakukan dan dapatkan.",
     primary: "Mulai proyek",
     secondary: "Masuk ke lorong",
     facts: [
@@ -171,46 +182,76 @@ const ID: Copy = {
       id: "analisis",
       kicker: "Tahap 01 / 05",
       title: "Analisis & Kebutuhan",
-      body: "Permintaan Anda diterjemahkan menjadi kebutuhan yang bisa diuji: setiap aturan keamanan diberi ID, dipetakan ke task NIST SP 800-218, lalu diuji ulang di tahap berikutnya.",
-      artifact: "Kebutuhan REQ-SEC",
-      left: { title: "Kebutuhan keamanan", note: "Empat kebutuhan ber-ID (REQ-SEC-001…004), masing-masing memikul satu task NIST dan satu kontrol ISO, dilacak sampai baris uji." },
-      right: { title: "Kelas data & stack", note: "Data dipilah public / sensitive / PII; PII dikunci dengan retensi terbatas, dan stack dipilih dari kebutuhan, bukan selera." },
+      body: "Di dinding kiri Anda melihat aksi Anda mendefinisikan tujuan dan 5 sub-langkah berurutan; di dinding kanan tampak hasilnya berupa ID kebutuhan REQ-SEC, brankas PII, dan stack terpilih.",
+      artifact: "Kebutuhan REQ-SEC + PII",
+      left: {
+        title: "Yang Anda Lakukan: Brief & 5 Sub-Langkah",
+        note: "Isi ruang lingkup dan peran pengguna, lalu selesaikan 5 sub-langkah berurutan bersama AI.",
+      },
+      right: {
+        title: "Yang Anda Dapatkan: REQ-SEC, Brankas PII & Stack",
+        note: "Kebutuhan ber-ID terpetakan ke NIST/ISO, pemilahan data PII terkunci, serta rekomendasi stack teknologi.",
+      },
     },
     {
       id: "desain",
       kicker: "Tahap 02 / 05",
       title: "Desain & Arsitektur",
-      body: "Peran, halaman, dan rute disusun lebih dulu; layar hi-fi ditulis langsung sebagai HTML yang bisa dibuka di browser. Model ancaman STRIDE selesai sebelum kode pertama.",
+      body: "Susun peta halaman per peran, setujui antarmuka HTML hi-fi di Design Studio, dan tinjau diagram sebelum kode ditulis untuk mengunci batas kepercayaan dan model STRIDE.",
       artifact: "Layar hi-fi + STRIDE",
-      left: { title: "Dari prompt ke layar hi-fi", note: "Potongan layar (hero, menu, keranjang) disebar, lalu dipasang otomatis menjadi HTML hi-fi yang bisa langsung dibuka." },
-      right: { title: "Arsitektur & STRIDE", note: "Browser → Next.js → PostgreSQL, dengan batas kepercayaan di server. Empat kelas STRIDE diuji; jalur tanpa mitigasi ditolak." },
+      left: {
+        title: "Yang Anda Lakukan: Peta Peran, Design Studio & Diagram",
+        note: "Atur rute per peran, tinjau pratinjau HTML hi-fi interaktif, serta periksa ERD dan alur autentikasi.",
+      },
+      right: {
+        title: "Yang Anda Dapatkan: Arsitektur 3-Lapis, Trust Gate & STRIDE",
+        note: "Pemisahan Browser ke Server dan DB dengan gerbang validasi serta matriks mitigasi empat ancaman STRIDE.",
+      },
     },
     {
       id: "pengembangan",
       kicker: "Tahap 03 / 05",
       title: "Pengembangan Aman",
-      body: "Kode ditulis dari layar yang sudah disetujui dengan pola aman sejak baris pertama: query berparameter, rahasia di variabel lingkungan, dan pipeline keamanan di CI.",
-      artifact: "Kode + run.json",
-      left: { title: "Kode yang ditulis", note: "Baris kode tumbuh, berkas wajib tersusun, lalu run.json menyegel proyek: skema, daftar berkas, dan tahap yang sudah lulus." },
-      right: { title: "Anti-injeksi", note: "Input seperti ' OR 1=1 -- pecah di lapisan parameter; database hanya menerima nilai, tidak pernah potongan SQL." },
+      body: "Arahkan AI membangun kode aman sesuai desain dan uji langsung di pratinjau sandbox untuk mendapatkan kaset artefak run.json beserta query berparameter anti-injeksi.",
+      artifact: "Kode aman + run.json",
+      left: {
+        title: "Yang Anda Lakukan: Editor Kode & Pratinjau Sandbox",
+        note: "Tinjau kode autentikasi dan proteksi CSRF secara langsung sambil menguji aplikasi berjalan di sandbox.",
+      },
+      right: {
+        title: "Yang Anda Dapatkan: Segel run.json & Gerbang Query $1",
+        note: "Enam berkas konfigurasi aman, query berparameter anti-injeksi SQL, dan sesi terenkripsi.",
+      },
     },
     {
       id: "pengujian",
       kicker: "Tahap 04 / 05",
       title: "Pengujian & Audit",
-      body: "Semgrep, Trivy, npm-audit, dan pip-audit memindai kode serta dependensi. Skor dihitung dari temuan (20 / 10 / 4 / 1 per level), lalu naik saat temuan ditutup.",
-      artifact: "Temuan + skor",
-      left: { title: "Pemindaian berjalan", note: "Empat pemindai berjalan berurutan di atas kota kode; pip-audit dilewati karena proyek ini Node. Tiap temuan menyala sesuai keparahan." },
-      right: { title: "Skor dari rumus", note: "100 − (20·critical + 10·high + 4·medium + 1·low). Contoh ini turun ke 76 saat dipindai dan kembali ke 91 setelah temuan ditutup." },
+      body: "Jalankan pemindai deterministik dan tinjau temuan per baris file untuk mendapatkan skor keamanan objektif 0 sampai 100 berbasis rumus bobot nyata.",
+      artifact: "Temuan SARIF + skor",
+      left: {
+        title: "Yang Anda Lakukan: Gantri Pemindai & Tinjauan Temuan",
+        note: "Jalankan Semgrep, Trivy, dan npm-audit, lalu terapkan perbaikan pada temuan high/critical.",
+      },
+      right: {
+        title: "Yang Anda Dapatkan: Dial Skor & Rumus Remediasi",
+        note: "Skor objektif terhitung (contoh 76 naik ke 91) lengkap dengan rincian penalti yang transparan.",
+      },
     },
     {
       id: "serah-terima",
       kicker: "Tahap 05 / 05",
       title: "Serah Terima",
-      body: "Setelah tahap kelima lulus, enam keluaran terbuka: Manual Book, laporan ISO 27001, matriks keterlacakan, ZIP sumber, repo GitHub, dan lencana skor untuk README.",
+      body: "Setelah kelima tahap lulus, verifikasi tiga buku dokumentasi di sisi kiri dan ambil tiga paket rilis kode serta lencana publik di sisi kanan.",
       artifact: `${DELIVERABLE_FILES.length} keluaran`,
-      left: { title: "Dokumen", note: "Tiga podium: Manual Book, Laporan ISO 27001, Matriks keterlacakan. Klik podium untuk membaca bukunya." },
-      right: { title: "Sumber & bukti", note: "Tiga podium: kode sumber ZIP, repo GitHub, lencana skor. Klik podium untuk membuka katalognya." },
+      left: {
+        title: "Yang Anda Lakukan: Periksa 3 Dokumen Audit",
+        note: "Buka podium Manual Book, Laporan ISO 27001, dan Matriks Keterlacakan. Klik ikon buku untuk membacanya.",
+      },
+      right: {
+        title: "Yang Anda Dapatkan: Paket ZIP, Repo GitHub & Lencana",
+        note: "Unduh kode sumber ZIP bebas rahasia asli, push commit per tahap ke GitHub, dan aktifkan lencana README.",
+      },
     },
   ].map((b, i) => ({ ...b, ...STAGES[i], at: AT[i] })),
   limits: [
@@ -227,10 +268,10 @@ const ID: Copy = {
     front: "Depan",
     back: "Mundur",
     forward: "Maju",
-    enterHint: "Gulir, klik, atau tekan ↓ untuk masuk",
-    roomHint: "WASD atau panah = jalan ke arah pandang · seret atau Q/E = menoleh · klik pameran = lihat dekat",
-    holdHint: "Tahan Maju/Mundur, WASD, atau panah untuk berjalan",
-    nextStage: "Selanjutnya",
+    enterHint: "Klik 'Masuk ke lorong' untuk menjelajah 3D · Gulir ke bawah untuk lihat detail produk",
+    roomHint: "WASD / Panah / Roda mouse = jalan bebas ujung ke ujung · Shift = cepat · Seret / Q / E = menoleh 360° · Klik ikon di atas objek 3D",
+    holdHint: "Tahan Maju/Mundur, WASD, atau panah untuk berjalan bebas",
+    nextStage: "Tahap",
     bookHint: "Seret atau klik halaman · ← → balik · Esc kembali",
     openBook: "Buka buku",
     closeBook: "Tutup buku",
@@ -240,26 +281,39 @@ const ID: Copy = {
     bookClosed: "Buku tertutup",
     lecterns: "Podium",
     leaveBook: "Kembali",
-    video: "Video",
-    play: "Putar",
-    pause: "Jeda",
-    restart: "Ulang dari awal",
-    seek: "Posisi video",
-    inspect: "Periksa 360°",
-    spinHint: "Seret untuk memutar 360°",
+    animLabel: "Animasi 3D",
+    playAnim: "Putar animasi",
+    pauseAnim: "Jeda animasi",
+    inspect: "Inspeksi 3D 360°",
+    spinHint: "Seret kanvas untuk memutar objek 360°",
     close: "Tutup",
-    artifact: "Isi keluaran",
+    artifact: "Detail Objek 3D",
     contents: "Daftar isi",
     chapter: "Bab",
     notes: "Catatan",
     sideLeft: "kiri",
     sideRight: "kanan",
+    roleAction: "Yang Anda Lakukan",
+    roleOutput: "Yang Anda Dapatkan",
+    bulletsActionTitle: "Langkah Anda di Studio",
+    bulletsOutputTitle: "Bukti & Hasil yang Diperoleh",
+    clickMarkerHint: "Klik untuk buka penjelasan",
+    stageObjects: "Objek 3D tahap ini",
+    prevItem: "Objek Sebelumnya",
+    nextItem: "Objek Berikutnya",
+    discovered: (n, total) => `Objek diperiksa: ${n} / ${total}`,
     stage: (n, title) => `Tahap ${n} dari 5, ${title}.`,
     looking: (side, title) => ` Melihat ${side}: ${title}.`,
-    entrance: "Pintu masuk lorong.",
-    entranceLabel: "Pintu masuk",
-    watch: "Putar video tahap ini",
+    entrance: "Foyer pintu masuk lorong.",
+    entranceLabel: "Pintu Masuk",
+    vestibuleLabel: "Foyer Pintu Masuk",
+    releaseChamberLabel: "Gerbang Rilis",
+    portalLoopHint: "Anda berada di ujung gerbang rilis. Jalan terus ke depan untuk kembali mulus ke pintu masuk tanpa batas.",
+    portalWrappedForward: "Berpindah mulus ke Foyer Awal",
+    portalWrappedBack: "Berpindah mulus ke Gerbang Rilis",
     backHint: "Klik untuk kembali",
+    soundOn: "Suara aktif",
+    soundOff: "Suara lorong",
     releaseExit: "RILIS →",
     releaseCta: "Lihat 6 keluaran ↓",
     exitCorridor: "Keluar lorong",
@@ -286,19 +340,19 @@ const ID: Copy = {
     ctaSecondary: "Lihat template",
   },
   scene: {
-    prompt: "Toko kopi daring + dasbor admin",
+    prompt: "Aplikasi web bisnis + dasbor admin",
     requirements: ["Login wajib untuk admin", "Kata sandi di-hash argon2id", "Query berparameter", "Rahasia di env"],
-    dataItems: [["Menu", "Harga"], ["Pesanan", "Stok"], ["Email", "No. HP"]],
+    dataItems: [["Katalog", "Halaman"], ["Transaksi", "Role"], ["Email", "No. HP"]],
     stack: "Stack rekomendasi",
-    aiWriting: "AI menulis HTML…",
-    hero: ["Kopi pagi,", "tanpa antre."],
-    heroSub: "Pesan dari meja, ambil di bar.",
-    cta: "Pesan sekarang",
-    products: ["Kopi Susu", "Americano", "Croissant"],
+    aiWriting: "Design Studio merender HTML…",
+    hero: ["Portal layanan,", "aman sejak awal."],
+    heroSub: "Autentikasi kuat, data terkelola.",
+    cta: "Buka dasbor",
+    products: ["Modul Auth", "Manajemen Data", "Audit Log"],
     savedHtml: "✓ hi-fi · disimpan sebagai HTML",
     boundary: "batas kepercayaan",
     stride: ["Spoofing", "Tampering", "Info. disclosure", "Elevation"],
-    mitigations: ["Rate limit + MFA", "Harga dihitung server", "Akses per peran", "Cek peran di server"],
+    mitigations: ["Rate limit + MFA", "Validasi sisi server", "Akses per peran", "Cek peran di server"],
     rejected: "✕ DITOLAK",
     used: "✓ BERPARAMETER",
     safe: "401 · aman",
@@ -308,6 +362,8 @@ const ID: Copy = {
     ready: "✓ siap diunduh",
     locked: "terkunci",
     deliverables: ["Manual Book", "Laporan ISO 27001", "Matriks keterlacakan", "Kode sumber", "Repo GitHub", "Lencana publik"],
+    actionTag: "YANG ANDA LAKUKAN",
+    outputTag: "YANG ANDA DAPATKAN",
     structure: {
       layers: ["01 · PERAMBAN", "02 · SERVER", "03 · BASIS DATA"],
       parts: [["sesi", "form"], ["halaman", "rute"], ["tabel", "indeks"]],
@@ -320,7 +376,7 @@ const EN: Copy = {
   hero: {
     kicker: "AI website studio · Secure SDLC",
     title: "AI code with evidence at every stage.",
-    body: "Every release passes five secure SDLC stages, from requirements to handover. The result is artifacts, scanner findings, and a mapping to ISO/IEC 27001:2022 you can inspect yourself.",
+    body: "Every release passes five secure SDLC stages, from requirements to handover. Enter the interactive 3D gallery to walk freely end to end and click the icons hovering above physical objects to see what you do and what you get.",
     primary: "Start a project",
     secondary: "Enter the corridor",
     facts: [
@@ -335,46 +391,76 @@ const EN: Copy = {
       id: "analisis",
       kicker: "Stage 01 / 05",
       title: "Analysis & Requirements",
-      body: "Your request becomes requirements you can test: every security rule gets an ID, maps to a NIST SP 800-218 task, and is checked again at the next stage.",
-      artifact: "REQ-SEC requirements",
-      left: { title: "Security requirements", note: "Four requirements with IDs (REQ-SEC-001…004), each carrying one NIST task and one ISO control, traced down to a test line." },
-      right: { title: "Data classes & stack", note: "Data is sorted public / sensitive / PII; PII is locked with limited retention, and the stack follows the requirements, not taste." },
+      body: "On the left wall you see your actions defining project goals and completing 5 sequential sub-steps; on the right stand your outputs: indexed REQ-SEC cards, a locked PII vault, and the recommended stack.",
+      artifact: "REQ-SEC + PII vault",
+      left: {
+        title: "What You Do: Brief & 5 Sub-Steps",
+        note: "Describe scope and user roles, then complete all 5 sequential analysis sub-steps with the AI.",
+      },
+      right: {
+        title: "What You Get: REQ-SEC, PII Vault & Stack",
+        note: "Indexed security requirements mapped to NIST/ISO, sorted PII retention bins, and a justified stack.",
+      },
     },
     {
       id: "desain",
       kicker: "Stage 02 / 05",
       title: "Design & Architecture",
-      body: "Roles, pages and routes come first; hi-fi screens are written directly as HTML you can open in a browser. The STRIDE model is finished before any code.",
+      body: "Group pages by role, approve real HTML screens in Design Studio, and inspect system diagrams so trust boundaries and the STRIDE model lock before coding.",
       artifact: "Hi-fi screens + STRIDE",
-      left: { title: "From prompt to hi-fi screen", note: "Screen pieces (hero, menu, cart) are spread out, then assembled into hi-fi HTML you can open and click right away." },
-      right: { title: "Architecture & STRIDE", note: "Browser → Next.js → PostgreSQL, with the trust boundary at the server. Four STRIDE classes are tested; unmitigated paths are rejected." },
+      left: {
+        title: "What You Do: Role Plan, Design Studio & Diagrams",
+        note: "Organise routes per role, review interactive hi-fi HTML screens, and check ERD and auth diagrams.",
+      },
+      right: {
+        title: "What You Get: 3-Tier Architecture, Trust Gate & STRIDE",
+        note: "Browser-to-Server-to-DB topology protected by a physical validation boundary and STRIDE matrix.",
+      },
     },
     {
       id: "pengembangan",
       kicker: "Stage 03 / 05",
       title: "Secure Development",
-      body: "Code is written from the approved screens with safe patterns from the first line: parameterised queries, secrets in env variables, and a security pipeline in CI.",
-      artifact: "Code + run.json",
-      left: { title: "Code being written", note: "Lines grow, required files stack up, then run.json seals the project: schema, file list, and the stages already passed." },
-      right: { title: "Anti-injection", note: "Input like ' OR 1=1 -- shatters on the parameter layer; the database only receives values, never a SQL fragment." },
+      body: "Guide the AI to build secure source files matching approved designs and boot them inside the live sandbox to collect a sealed run.json bundle and anti-injection query gate.",
+      artifact: "Secure code + run.json",
+      left: {
+        title: "What You Do: Code Editor & Live Sandbox",
+        note: "Review password hashing and CSRF handlers directly while testing live routes in the sandbox.",
+      },
+      right: {
+        title: "What You Get: run.json Cassette & Parameter Gate",
+        note: "Six clean configuration files sealed without leaked secrets, plus parameterised ORM lookup protection.",
+      },
     },
     {
       id: "pengujian",
       kicker: "Stage 04 / 05",
       title: "Testing & Audit",
-      body: "Semgrep, Trivy, npm-audit and pip-audit scan code and dependencies. The score is computed from findings (20 / 10 / 4 / 1 per level) and climbs as they close.",
-      artifact: "Findings + score",
-      left: { title: "Scan in progress", note: "Four scanners run in order over the code city; pip-audit is skipped because this project is Node. Each finding lights up by severity." },
-      right: { title: "Score by formula", note: "100 − (20·critical + 10·high + 4·medium + 1·low). This sample drops to 76 on the scan and returns to 91 once findings close." },
+      body: "Run deterministic security scanners and review per-line findings to unlock an objective 0 to 100 security score backed by a transparent formula.",
+      artifact: "SARIF findings + score",
+      left: {
+        title: "What You Do: Scanner Gantry & SARIF Review",
+        note: "Trigger Semgrep, Trivy, and npm-audit scans, then apply remediation patches to close severe hits.",
+      },
+      right: {
+        title: "What You Get: Score Dial & Penalty Formula",
+        note: "Measured score (for example 76 rising to 91) backed by explicit severity deductions.",
+      },
     },
     {
       id: "serah-terima",
       kicker: "Stage 05 / 05",
       title: "Handover",
-      body: "Once stage five passes, six outputs unlock: Manual Book, ISO 27001 report, traceability matrix, source ZIP, GitHub repo, and a score badge for your README.",
+      body: "Once stage five clears, verify three audit documentation volumes on the left and collect three release packages on the right.",
       artifact: `${DELIVERABLE_FILES.length} outputs`,
-      left: { title: "Documents", note: "Three lecterns: Manual Book, ISO 27001 report, traceability matrix. Click one to read its book." },
-      right: { title: "Source & proof", note: "Three lecterns: source ZIP, GitHub repo, score badge. Click one to open its catalogue." },
+      left: {
+        title: "What You Do: Inspect 3 Audit Volumes",
+        note: "Review the Manual Book, ISO 27001 Report, and Traceability Matrix. Click an icon to flip open the pages.",
+      },
+      right: {
+        title: "What You Get: ZIP Package, GitHub Repo & Badge",
+        note: "Download secret-free source code ZIP, push stage-by-stage commits to GitHub, and enable your score badge.",
+      },
     },
   ].map((b, i) => ({ ...b, ...STAGES[i], at: AT[i] })),
   limits: [
@@ -391,10 +477,10 @@ const EN: Copy = {
     front: "Front",
     back: "Back",
     forward: "Forward",
-    enterHint: "Scroll, click or press ↓ to enter",
-    roomHint: "WASD or arrows = walk where you look · drag or Q/E = turn · click an exhibit = close-up",
-    holdHint: "Hold Forward/Back, WASD or the arrows to walk",
-    nextStage: "Next",
+    enterHint: "Click 'Enter the corridor' to explore in 3D · Scroll down for product details",
+    roomHint: "WASD / Arrows / Mouse wheel = walk end to end · Shift = sprint · Drag / Q / E = look 360° · Click icons above 3D objects",
+    holdHint: "Hold Forward/Back, WASD or arrows to walk freely",
+    nextStage: "Stage",
     bookHint: "Drag or click a page · ← → turn · Esc back",
     openBook: "Open book",
     closeBook: "Close book",
@@ -404,26 +490,39 @@ const EN: Copy = {
     bookClosed: "Book closed",
     lecterns: "Lecterns",
     leaveBook: "Step back",
-    video: "Video",
-    play: "Play",
-    pause: "Pause",
-    restart: "Restart",
-    seek: "Video position",
-    inspect: "Inspect 360°",
-    spinHint: "Drag to spin 360°",
+    animLabel: "3D Motion",
+    playAnim: "Play animation",
+    pauseAnim: "Pause animation",
+    inspect: "360° 3D Inspection",
+    spinHint: "Drag canvas to rotate object 360°",
     close: "Close",
-    artifact: "What is inside",
+    artifact: "3D Object Details",
     contents: "Contents",
     chapter: "Chapter",
     notes: "Notes",
     sideLeft: "left",
     sideRight: "right",
+    roleAction: "What You Do",
+    roleOutput: "What You Get",
+    bulletsActionTitle: "What You Do in Studio",
+    bulletsOutputTitle: "Verified Output & Evidence",
+    clickMarkerHint: "Click to read explanation",
+    stageObjects: "Objects at this stage",
+    prevItem: "Previous Object",
+    nextItem: "Next Object",
+    discovered: (n, total) => `Objects inspected: ${n} / ${total}`,
     stage: (n, title) => `Stage ${n} of 5, ${title}.`,
     looking: (side, title) => ` Looking ${side}: ${title}.`,
-    entrance: "Corridor entrance.",
+    entrance: "Corridor entrance vestibule.",
     entranceLabel: "Entrance",
-    watch: "Play this stage's video",
+    vestibuleLabel: "Entrance Vestibule",
+    releaseChamberLabel: "Release Portal",
+    portalLoopHint: "You reached the Release Portal. Keep walking forward to loop seamlessly back to the entrance.",
+    portalWrappedForward: "Looped seamlessly to Entrance Vestibule",
+    portalWrappedBack: "Looped seamlessly to Release Portal",
     backHint: "Click to go back",
+    soundOn: "Audio on",
+    soundOff: "Hall audio",
     releaseExit: "RELEASE →",
     releaseCta: "See all 6 outputs ↓",
     exitCorridor: "Exit corridor",
@@ -450,19 +549,19 @@ const EN: Copy = {
     ctaSecondary: "See templates",
   },
   scene: {
-    prompt: "Online coffee shop + admin dashboard",
+    prompt: "Business web app + admin dashboard",
     requirements: ["Admin requires login", "Passwords hashed with argon2id", "Parameterised queries", "Secrets in env"],
-    dataItems: [["Menu", "Prices"], ["Orders", "Stock"], ["Email", "Phone"]],
+    dataItems: [["Catalog", "Pages"], ["Orders", "Roles"], ["Email", "Phone"]],
     stack: "Recommended stack",
-    aiWriting: "AI writing HTML…",
-    hero: ["Morning coffee,", "no queue."],
-    heroSub: "Order from your table, pick up at the bar.",
-    cta: "Order now",
-    products: ["Iced Latte", "Americano", "Croissant"],
+    aiWriting: "Design Studio writing HTML…",
+    hero: ["Service portal,", "secure by design."],
+    heroSub: "Strong auth, structured data.",
+    cta: "Open dashboard",
+    products: ["Auth Module", "Data Manager", "Audit Log"],
     savedHtml: "✓ hi-fi · saved as HTML",
     boundary: "trust boundary",
     stride: ["Spoofing", "Tampering", "Info. disclosure", "Elevation"],
-    mitigations: ["Rate limit + MFA", "Server-side prices", "Role-based access", "Server role check"],
+    mitigations: ["Rate limit + MFA", "Server validation", "Role-based access", "Server role check"],
     rejected: "✕ REJECTED",
     used: "✓ PARAMETERISED",
     safe: "401 · safe",
@@ -472,6 +571,8 @@ const EN: Copy = {
     ready: "✓ ready",
     locked: "locked",
     deliverables: ["Manual Book", "ISO 27001 report", "Traceability matrix", "Source code", "GitHub repo", "Public badge"],
+    actionTag: "WHAT YOU DO",
+    outputTag: "WHAT YOU GET",
     structure: {
       layers: ["01 · BROWSER", "02 · SERVER", "03 · DATABASE"],
       parts: [["session", "form"], ["page", "route"], ["tables", "index"]],

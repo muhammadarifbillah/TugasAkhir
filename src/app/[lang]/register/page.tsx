@@ -24,50 +24,48 @@ export default async function RegisterPage({ params }: RegisterPageProps) {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl items-center px-4 py-10 md:py-16">
-      <div className="grid w-full overflow-hidden rounded-[1.75rem] border border-border/25 bg-card shadow-[var(--fuse-shadow-soft)] lg:grid-cols-[1.06fr_1fr]">
+      <div className="grid w-full overflow-hidden rounded-[16px] border border-[#3B507D]/38 bg-card shadow-[var(--fuse-shadow-soft)] dark:border-[#E0C58E]/38 lg:grid-cols-[1.06fr_1fr]">
         {/* Left Deep Night Blue heritage portal */}
-        <section className="fuse-sapphire-chamber relative flex flex-col justify-between gap-8 overflow-hidden border-0 border-b border-[#E0C58E]/28 p-8 pt-0 md:p-10 md:pt-0 lg:border-b-0 lg:border-r lg:border-[#E0C58E]/32">
-          <Corak variant="serpih" base={false} className="pointer-events-none absolute inset-0 opacity-55" />
-          <div className="fuse-double-frame pointer-events-none absolute inset-3 rounded-[1.25rem]" aria-hidden="true" />
-          <div className="fuse-prism-beam absolute inset-0" aria-hidden="true" />
+        <section className="fuse-sapphire-chamber relative border-0 border-b border-[#E0C58E]/28 p-2.5 lg:border-b-0 lg:border-r lg:border-[#E0C58E]/32">
+          <div className="relative flex h-full flex-col justify-between gap-8 overflow-hidden rounded-[10px] border border-[#E0C58E]/32 bg-[#112250] px-7 pb-8 pt-0 md:px-9">
+            <Corak variant="serpih" base={false} className="pointer-events-none absolute inset-0 opacity-50" />
 
-          <div className="relative flex justify-center">
-            <div className="fuse-arch-crest">
-              <FuseLockup label={dict.app.name} markOnly className="h-7 w-auto text-[#F5F0EA]" />
-            </div>
-          </div>
-
-          <div className="relative">
-            <FuseLockup label={dict.app.name} className="h-7 w-auto text-[#FCF9F5]" />
-            <h1 className="display-type mt-6 text-3xl text-[#FCF9F5] sm:text-4xl">{dict.auth.registerTitle}</h1>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#F5F0EA]/88">{dict.auth.registerSubtitle}</p>
-          </div>
-
-          <div className="relative space-y-4">
-            <div className="space-y-1">
-              <p className="flex items-center gap-2 text-sm font-semibold text-[#FCF9F5]">
-                <KeyRound className="size-4 text-[#E0C58E]" aria-hidden="true" />
-                {dict.auth.byokTitle}
-              </p>
-              <p className="text-xs leading-relaxed text-[#F5F0EA]/82">{dict.auth.byokSubtitle}</p>
-            </div>
-            <div className="grid grid-cols-1 gap-2.5 text-center text-xs sm:grid-cols-3">
-              <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#E0C58E]/26 bg-[#0A1533]/48 p-3 text-[#FCF9F5]">
-                <ShieldCheck className="size-5 text-success" aria-hidden="true" />
-                <span>{dict.auth.featEncryption}</span>
-              </div>
-              <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#E0C58E]/26 bg-[#0A1533]/48 p-3 text-[#FCF9F5]">
-                <Workflow className="size-5 text-[#E0C58E]" aria-hidden="true" />
-                <span>{dict.auth.featEngine}</span>
-              </div>
-              <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#E0C58E]/26 bg-[#0A1533]/48 p-3 text-[#FCF9F5]">
-                <GithubIcon className="size-5 text-[#FCF9F5]" />
-                <span>{dict.auth.featPush}</span>
+            <div className="relative flex justify-center">
+              <div className="fuse-arch-crest">
+                <FuseLockup label={dict.app.name} markOnly className="h-7 w-auto text-[#F5F0EA]" />
               </div>
             </div>
-          </div>
 
-          <div className="stage-ramp absolute inset-x-0 bottom-0 h-[2px]" aria-hidden="true" />
+            <div className="relative">
+              <FuseLockup label={dict.app.name} className="h-7 w-auto text-[#FCF9F5]" />
+              <h1 className="display-type mt-6 text-3xl text-[#FCF9F5] sm:text-4xl">{dict.auth.registerTitle}</h1>
+              <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#F5F0EA]/88">{dict.auth.registerSubtitle}</p>
+            </div>
+
+            <div className="relative space-y-4">
+              <div className="space-y-1">
+                <p className="flex items-center gap-2 text-sm font-semibold text-[#FCF9F5]">
+                  <KeyRound className="size-4 text-[#E0C58E]" aria-hidden="true" />
+                  {dict.auth.byokTitle}
+                </p>
+                <p className="text-xs leading-relaxed text-[#F5F0EA]/82">{dict.auth.byokSubtitle}</p>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 text-center text-xs sm:grid-cols-3">
+                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#E0C58E]/26 bg-[#0A1533]/48 p-3 text-[#FCF9F5]">
+                  <ShieldCheck className="size-5 text-[#E0C58E]" aria-hidden="true" />
+                  <span>{dict.auth.featEncryption}</span>
+                </div>
+                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#E0C58E]/26 bg-[#0A1533]/48 p-3 text-[#FCF9F5]">
+                  <Workflow className="size-5 text-[#E0C58E]" aria-hidden="true" />
+                  <span>{dict.auth.featEngine}</span>
+                </div>
+                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#E0C58E]/26 bg-[#0A1533]/48 p-3 text-[#FCF9F5]">
+                  <GithubIcon className="size-5 text-[#E0C58E]" />
+                  <span>{dict.auth.featPush}</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
 
         {/* Right form chamber */}
@@ -102,7 +100,7 @@ export default async function RegisterPage({ params }: RegisterPageProps) {
                 await signIn("dev", { redirectTo: `/${lang}/dashboard` });
               }}
             >
-              <Button type="submit" variant="ghost" className="w-full" size="lg">
+              <Button type="submit" variant="outline" className="w-full" size="lg">
                 {dict.auth.signInWithDev}
               </Button>
             </form>

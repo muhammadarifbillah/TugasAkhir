@@ -350,10 +350,16 @@ function Shelf({
 }: { shelf: ShelfId; title: string; lede: string; copy: Copy; stageNames: Record<StageCode, string>; onOpen: (id: BookId, el: HTMLElement) => void }) {
   return (
     <section data-book-shelf={shelf} className="mt-10 first:mt-0">
-      <div data-book-case="" className="clay-card group/row relative px-4 pb-3 pt-5 md:px-7 md:pt-6">
-        <h3 className="font-wide text-xl text-foreground md:text-2xl">{title}</h3>
-        <p className="mt-1 max-w-[60ch] text-sm text-muted-foreground">{lede}</p>
-        <BookRow items={booksOnShelf(shelf)} copy={copy} stageNames={stageNames} onOpen={onOpen} />
+      <div data-book-case="" className="clay-card fuse-framed-shell group/row relative">
+        <div className="fuse-framed-inner">
+          <div className="px-4 pt-5 md:px-7 md:pt-6 dark:border-b-2 dark:border-[#E0C58E] dark:bg-[#1C3163] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)] dark:pb-4">
+            <h3 className="font-wide text-xl md:text-2xl dark:text-[#FCF9F5]">{title}</h3>
+            <p className="mt-1 max-w-[60ch] text-sm text-muted-foreground dark:text-[#F5F0EA]">{lede}</p>
+          </div>
+          <div className="px-4 pb-3 md:px-7">
+            <BookRow items={booksOnShelf(shelf)} copy={copy} stageNames={stageNames} onOpen={onOpen} />
+          </div>
+        </div>
       </div>
     </section>
   );

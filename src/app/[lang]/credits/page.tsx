@@ -22,40 +22,39 @@ export default async function CreditsPage({ params }: CreditsPageProps) {
 
   return (
     <div className="mx-auto w-full max-w-6xl bg-background px-4 py-12 text-foreground">
-      <div className="fuse-atelier-deck relative overflow-hidden rounded-[1.5rem] border border-border/25 p-6 sm:p-8">
-        <div className="fuse-prism-beam absolute inset-0 opacity-40 dark:opacity-85" aria-hidden="true" />
-        <div className="relative">
-          <h1 className="display-type text-3xl text-foreground sm:text-4xl">{dict.credits.title}</h1>
-          <p className="mt-4 max-w-prose text-muted-foreground">{dict.credits.intro}</p>
+      <div className="fuse-framed-shell">
+        <div className="fuse-framed-inner">
+          <div className="p-6 sm:p-8">
+            <h1 className="display-type text-3xl text-foreground sm:text-4xl">{dict.credits.title}</h1>
+            <p className="mt-4 max-w-prose text-muted-foreground">{dict.credits.intro}</p>
+          </div>
         </div>
-        <div className="stage-ramp absolute inset-x-0 bottom-0 h-[2px]" aria-hidden="true" />
       </div>
       <div className="mt-10 grid gap-6 md:grid-cols-2">
         {SITE_CATEGORIES.map((cat, index) => (
           <section
             key={cat.id}
             data-credit-group={cat.id}
-            className="card-elevated rounded-2xl border border-border/25 bg-card p-6"
+            className="card-elevated overflow-hidden rounded-[14px] border border-fuse-steel/36 bg-card dark:border-fuse-gold/70 dark:bg-[linear-gradient(165deg,var(--fuse-harbor)_0%,var(--fuse-deep)_58%,var(--fuse-ink)_100%)]"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 border-b-2 border-fuse-gold bg-fuse-steel px-5 py-3.5 text-fuse-porcelain dark:bg-[linear-gradient(90deg,var(--fuse-steel)_0%,var(--fuse-harbor)_100%)]">
               <span
                 aria-hidden="true"
-                className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+                className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-fuse-gold/50 bg-fuse-deep text-fuse-gold"
               >
                 <CategoryIcon id={cat.id} className="size-4" />
               </span>
-              <span className="font-mono text-xs tabular-nums text-primary" aria-hidden="true">
+              <span className="font-mono text-xs font-semibold tabular-nums text-fuse-gold-glow" aria-hidden="true">
                 {String(index + 1).padStart(2, "0")}
               </span>
               <h2 className="text-lg font-semibold">{dict.categories.items[cat.id].name}</h2>
             </div>
-            <div className="satin-foil-rule my-4 w-full" aria-hidden="true" />
-            <ul className="space-y-2">
+            <ul className="space-y-2 p-5">
               {SITE_TEMPLATES[cat.id].map((t) => (
                 <li
                   key={t.slug}
                   data-credit-item={t.slug}
-                  className="rounded-xl border border-border/20 bg-muted/25 px-3.5 py-2.5"
+                  className="rounded-[10px] border border-fuse-steel/22 bg-fuse-porcelain/85 px-3.5 py-2.5 dark:border-fuse-gold/26 dark:bg-fuse-ink/65"
                 >
                   <p className="font-medium text-foreground">{t.name}</p>
                   <p className="mt-0.5 text-sm text-muted-foreground">{descs[t.slug]?.desc}</p>

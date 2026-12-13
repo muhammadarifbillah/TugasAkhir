@@ -54,7 +54,7 @@ export function StepResultDialog({
         role="tablist"
         aria-label={title}
         onKeyDown={(e) => tabKeyNav(e, tabs.map((t) => t.id), activeTab, setActiveTab)}
-        className="flex items-center gap-1 border-b px-1 py-1"
+        className="flex items-center gap-1 rounded-t-lg border-b border-[#3B507D]/24 bg-[#EAE2D7]/60 px-2 py-1.5 dark:border-[#E0C58E]/30 dark:bg-[#0A1533]/80"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -69,8 +69,8 @@ export function StepResultDialog({
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                 activeTab === tab.id
-                  ? "bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "bg-[#112250] text-[#FCF9F5] shadow-xs dark:bg-[#E0C58E] dark:text-[#112250]"
+                  : "text-muted-foreground hover:bg-[#FCF9F5]/80 hover:text-foreground dark:hover:bg-[#1C3163]/65 dark:hover:text-[#F0DCAD]"
               }`}
             >
               <Icon className="w-3.5 h-3.5" aria-hidden="true" />

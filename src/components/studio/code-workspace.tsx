@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronUp, Eye, Files, KeyRound, Loader2, Save, TerminalSquare } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Eye, FileCode2, Files, KeyRound, Loader2, Save, TerminalSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FileEditor, inferLanguage } from "@/components/studio/code-editor";
 
@@ -161,26 +161,39 @@ export function CodeWorkspace({
     );
 
   const tabClass = (active: boolean) =>
-    `flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 font-mono text-xs transition-colors ${
-      active ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-accent"
+    `flex shrink-0 items-center gap-1.5 rounded-t-md border-x border-t-2 px-2.5 py-1.5 font-mono text-xs transition-colors ${
+      active
+        ? "border-x-[#3B507D]/22 border-t-[#E0C58E] bg-[#FCF9F5] font-semibold text-[#112250] dark:border-x-[#E0C58E]/28 dark:bg-[#0A1533] dark:text-[#F0DCAD]"
+        : "border-transparent text-muted-foreground hover:bg-[#EAE2D7]/60 hover:text-foreground dark:hover:bg-[#1C3163]/65"
     }`;
 
+  const activeLineCount =
+    activeFile && files[activeFile] !== undefined ? files[activeFile].split("\n").length : null;
+  const activeLang = activeFile ? inferLanguage(activeFile) : null;
+
   return (
-    <div ref={rootRef} className="flex h-full min-h-0 flex-col bg-background">
+    <div ref={rootRef} className="flex h-full min-h-0 flex-col bg-[#FCF9F5] dark:bg-[#0A1533]">
       {/* Tab bar */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b bg-card/85 px-2 py-1.5">
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-[#3B507D]/22 bg-[#F5F0EA] px-2 pt-1.5 pb-0 dark:border-[#E0C58E]/25 dark:bg-[#112250]">
         {hasPreview && (
           <button type="button" onClick={() => setView("preview")} className={tabClass(view === "preview")}>
             <Eye className="size-3.5" />
             {labels?.preview ?? "Preview"}
           </button>
         )}
-        {sortedFiles.map((file) => (
-          <button key={file} type="button" onClick={() => selectFile(file)} className={tabClass(view === "file" && activeFile === file)}>
-            <span className="truncate max-w-[220px]">{file}</span>
-            {dirty?.has(file) && <span className="size-2 shrink-0 rounded-full bg-warning" aria-hidden="true" />}
-          </button>
-        ))}
+        {sortedFiles.map((file) => {
+          const isActive = view === "file" && activeFile === file;
+          return (
+            <button key={file} type="button" onClick={() => selectFile(file)} className={tabClass(isActive)}>
+              <FileCode2
+                className={`size-3.5 shrink-0 ${isActive ? "text-[#7A5A22] dark:text-[#E0C58E]" : "opacity-65"}`}
+                aria-hidden="true"
+              />
+              <span className="truncate max-w-[220px]">{file}</span>
+              {dirty?.has(file) && <span className="size-2 shrink-0 rounded-full bg-warning" aria-hidden="true" />}
+            </button>
+          );
+        })}
         {sortedFiles.length === 0 && !hasPreview && (
           <span className="px-2 py-1 text-xs text-muted-foreground">{emptyLabel}</span>
         )}
@@ -269,8 +282,8 @@ export function CodeWorkspace({
       </div>
 
       {/* Status bar */}
-      <div className="flex items-center justify-between gap-2 border-t px-3 py-1 text-[11px] text-muted-foreground">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 border-t border-[#3B507D]/22 bg-[#EAE2D7]/65 px-3 py-1 text-[11px] text-muted-foreground dark:border-[#E0C58E]/24 dark:bg-[#0A1533]">
+        <div className="flex min-w-0 items-center gap-2.5">
           {dirtyCount > 0 ? (
             <span className="text-warning">
               {dirtyCount} {labels?.unsaved ?? "unsaved"}
@@ -279,6 +292,16 @@ export function CodeWorkspace({
             <span className="flex items-center gap-1">
               <Check className="size-3 text-success" />
               {labels?.saved ?? "Saved"}
+            </span>
+          )}
+          {activeLang && (
+            <span className="hidden rounded border border-[#3B507D]/22 bg-[#FCF9F5]/80 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-foreground sm:inline-block dark:border-[#E0C58E]/28 dark:bg-[#112250] dark:text-[#F0DCAD]">
+              {activeLang}
+            </span>
+          )}
+          {activeLineCount !== null && (
+            <span className="hidden font-mono text-[10.5px] tabular-nums sm:inline">
+              {activeLineCount}L
             </span>
           )}
         </div>

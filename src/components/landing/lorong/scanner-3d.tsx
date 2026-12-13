@@ -130,7 +130,7 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
       }
       const beat = copy.beats[idx] ?? copy.beats[0];
       const sideTitle = idx === 3 ? beat.left.title : beat.right.title;
-      const built = BUILDERS[idx](copy.scene, sideTitle);
+      const built = BUILDERS[idx](copy.scene, sideTitle, { showMarkers: false });
       currentExhibit = built;
       mount.add(built.group);
       built.update(built.rest);
@@ -213,82 +213,88 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
   const sideCopy = active === 3 ? beat.left : beat.right;
 
   return (
-    <div
-      data-scanner-3d=""
-      className="overflow-hidden rounded-[1.75rem] border border-[#3B507D]/28 bg-[#FCF9F5] p-2.5 shadow-[var(--fuse-shadow-soft)] dark:border-[#E0C58E]/25 dark:bg-[#112250]"
-    >
-      <div className="flex items-center justify-between gap-3 px-3 pb-2.5 pt-1">
-        <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#3B507D] dark:text-[#E0C58E]">{copy.page.dioramaLabel}</span>
-        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#3B507D] dark:text-[#B9C3D8]">
-          {beat.nist} · {beat.iso}
-        </span>
-      </div>
-
-      <div
-        ref={wrapRef}
-        className="relative aspect-[16/11] w-full overflow-hidden rounded-[1.25rem] border border-[#67779B]/24 bg-[radial-gradient(90%_80%_at_50%_42%,#1C3163_0%,#112250_46%,#0A1533_100%)]"
-      >
-        <canvas
-          ref={canvasRef}
-          aria-label={`${copy.page.dioramaLabel}: ${sideCopy.title}`}
-          role="img"
-          className="block size-full cursor-grab touch-none active:cursor-grabbing"
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            userSpunRef.current = true;
-            dragRef.current = {
-              x: e.clientX,
-              y: e.clientY,
-              yaw: targetYawRef.current,
-              pitch: targetPitchRef.current,
-            };
-          }}
-          onPointerMove={(e) => {
-            const d = dragRef.current;
-            if (!d) return;
-            targetYawRef.current = d.yaw + (e.clientX - d.x) * 0.011;
-            targetPitchRef.current = Math.max(-0.18, Math.min(0.32, d.pitch + (e.clientY - d.y) * 0.006));
-          }}
-          onPointerUp={() => {
-            dragRef.current = null;
-          }}
-          onPointerCancel={() => {
-            dragRef.current = null;
-          }}
-        />
-        <p className="pointer-events-none absolute bottom-3 left-4 right-4 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-[#B9C3D8]/90">
-          {copy.page.dioramaHint}
-        </p>
-      </div>
-
-      <div className="mt-2.5 rounded-[1.25rem] bg-[#EAE2D7]/65 px-4 py-4 dark:bg-[#1C3163]/65">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={copy.ui.stages}>
-          {[0, 1, 2, 3].map((idx) => {
-            const b = copy.beats[idx];
-            const selected = active === idx;
-            return (
-              <button
-                key={b.id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => {
-                  userSpunRef.current = false;
-                  setActive(idx);
-                }}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3B507D] dark:focus-visible:outline-[#E0C58E] ${
-                  selected
-                    ? "bg-[#112250] font-semibold text-[#FCF9F5] ring-1 ring-[#E0C58E]/65 dark:bg-[#E0C58E] dark:text-[#0A1533]"
-                    : "border border-[#3B507D]/30 bg-[#FCF9F5] text-[#112250] hover:border-[#112250] hover:bg-[#F5F0EA] dark:border-[#67779B]/35 dark:bg-[#0A1533]/80 dark:text-[#F5F0EA] dark:hover:border-[#E0C58E]/60"
-                }`}
-              >
-                <span className={`font-mono text-[10px] ${selected ? "text-[#E0C58E] dark:text-[#0A1533]" : "text-[#3B507D] dark:text-[#B9C3D8]"}`}>0{idx + 1}</span>
-                <span>{b.title}</span>
-              </button>
-            );
-          })}
+    <div data-scanner-3d="" className="fuse-sovereign-shell">
+      <div className="fuse-sovereign-inner p-3.5">
+        <div className="flex items-center justify-between gap-3 px-2 pb-2.5 pt-0.5">
+          <span className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E0C58E]">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0 fill-none stroke-current" strokeWidth="1.6">
+              <path d="M12 2V22M2 12H22M5 5L19 19M19 5L5 19" />
+            </svg>
+            {copy.page.dioramaLabel}
+          </span>
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#B9C3D8]">
+            {beat.nist} · {beat.iso}
+          </span>
         </div>
-        <p className="mt-3 text-sm font-semibold text-foreground">{sideCopy.title}</p>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{sideCopy.note}</p>
+
+        <div
+          ref={wrapRef}
+          className="relative aspect-[16/11] w-full overflow-hidden rounded-[9px] border border-[#E0C58E]/28 bg-[radial-gradient(90%_80%_at_50%_42%,#1C3163_0%,#112250_46%,#0A1533_100%)]"
+        >
+          <canvas
+            ref={canvasRef}
+            aria-label={`${copy.page.dioramaLabel}: ${sideCopy.title}`}
+            role="img"
+            className="block size-full cursor-grab touch-none active:cursor-grabbing"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              userSpunRef.current = true;
+              dragRef.current = {
+                x: e.clientX,
+                y: e.clientY,
+                yaw: targetYawRef.current,
+                pitch: targetPitchRef.current,
+              };
+            }}
+            onPointerMove={(e) => {
+              const d = dragRef.current;
+              if (!d) return;
+              targetYawRef.current = d.yaw + (e.clientX - d.x) * 0.011;
+              targetPitchRef.current = Math.max(-0.18, Math.min(0.32, d.pitch + (e.clientY - d.y) * 0.006));
+            }}
+            onPointerUp={() => {
+              dragRef.current = null;
+            }}
+            onPointerCancel={() => {
+              dragRef.current = null;
+            }}
+          />
+          <p className="pointer-events-none absolute bottom-3 left-4 right-4 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-[#B9C3D8]/90">
+            {copy.page.dioramaHint}
+          </p>
+        </div>
+
+        <div className="mt-3 rounded-[9px] border border-[#E0C58E]/38 bg-[#112250] p-3.5">
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={copy.ui.stages}>
+            {[0, 1, 2, 3].map((idx) => {
+              const b = copy.beats[idx];
+              const selected = active === idx;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    userSpunRef.current = false;
+                    setActive(idx);
+                  }}
+                  className={`flex min-h-9 items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E0C58E] ${
+                    selected
+                      ? "border-[#E0C58E] bg-[#E0C58E] font-semibold text-[#0A1533]"
+                      : "border-[#67779B]/40 bg-[#1C3163]/80 text-[#F5F0EA] hover:border-[#E0C58E]/65 hover:bg-[#1C3163]"
+                  }`}
+                >
+                  <span className={`font-mono text-[10px] font-bold ${selected ? "text-[#0A1533]" : "text-[#E0C58E]"}`}>
+                    0{idx + 1}
+                  </span>
+                  <span className="truncate">{b.title}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-sm font-semibold text-[#FCF9F5]">{sideCopy.title}</p>
+          <p className="mt-1 text-xs leading-relaxed text-[#B9C3D8]">{sideCopy.note}</p>
+        </div>
       </div>
     </div>
   );

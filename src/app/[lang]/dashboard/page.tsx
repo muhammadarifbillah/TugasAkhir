@@ -1,3 +1,4 @@
+import "@/components/dashboard/dashboard.css";
 import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
 import { auth } from "@/auth";
@@ -65,23 +66,26 @@ export default async function DashboardPage({ params }: DashboardProps) {
   return (
     <PageTransition>
       <div className="dashboard-surface mx-auto max-w-7xl px-4 py-8">
-        <div className="fuse-atelier-deck relative mb-6 overflow-hidden rounded-[1.5rem] border">
-          <Corak variant="pita" base={false} className="pointer-events-none absolute inset-0 opacity-45 dark:opacity-65" />
-          <div className="fuse-prism-beam absolute inset-0 opacity-40 dark:opacity-85" aria-hidden="true" />
-          <div className="relative flex flex-col gap-4 px-6 py-6 md:flex-row md:items-center md:justify-between md:px-8">
-            <div>
-              <h1 className="font-wide text-2xl text-foreground sm:text-3xl">{dict.dashboard.title}</h1>
-              <p className="mt-1.5 text-sm text-muted-foreground">{dict.dashboard.subtitle}</p>
-            </div>
-            <div>
-              <Button asChild size="lg">
-                <a href={`/${lang}/projects/new`}>
-                  <Plus /> {dict.dashboard.newProject}
-                </a>
-              </Button>
+        <div className="fuse-framed-shell mb-6 border-[#7A5A22]/52 bg-[#E0C58E] p-[3px] shadow-[0_2px_4px_rgb(17_34_80/0.08),0_16px_32px_-18px_rgb(17_34_80/0.28)] dark:border-[#F0DCAD]/55 dark:bg-[linear-gradient(135deg,#F0DCAD_0%,#E0C58E_48%,#7A5A22_100%)] dark:p-[2px] dark:shadow-[0_20px_42px_-20px_rgb(10_21_51/0.92)]">
+          <div
+            className="fuse-framed-inner relative rounded-[11px] border-[#7A5A22]/40 bg-[#112250] bg-[linear-gradient(135deg,#112250_0%,#1C3163_72%,#3B507D_100%)] text-[#FCF9F5] dark:rounded-[12px] dark:border-[#0A1533]/70 dark:bg-[#112250] dark:bg-[linear-gradient(135deg,#3B507D_0%,#1C3163_44%,#0A1533_100%)] dark:shadow-[inset_0_1px_0_rgb(240_220_173/0.24)]"
+            style={{ "--corak-accent": "#E0C58E", "--corak-foil": "#F0DCAD", "--corak-steel": "#3B507D" } as React.CSSProperties}
+          >
+            <Corak variant="pita" base={false} className="pointer-events-none absolute inset-0 opacity-75" />
+            <div className="relative flex flex-col gap-4 px-6 py-6 md:flex-row md:items-center md:justify-between md:px-8">
+              <div>
+                <h1 className="font-wide text-2xl text-[#FCF9F5] sm:text-3xl">{dict.dashboard.title}</h1>
+                <p className="mt-1.5 text-sm text-[#F5F0EA]">{dict.dashboard.subtitle}</p>
+              </div>
+              <div>
+                <Button asChild size="lg" className="bg-[#E0C58E] text-[#0A1533] shadow-[0_10px_24px_-12px_rgb(10_21_51/0.75)] hover:bg-[#F0DCAD]">
+                  <a href={`/${lang}/projects/new`}>
+                    <Plus /> {dict.dashboard.newProject}
+                  </a>
+                </Button>
+              </div>
             </div>
           </div>
-          <div className="stage-ramp h-[2px] w-full" aria-hidden="true" />
         </div>
 
         {cards.length > 0 ? (

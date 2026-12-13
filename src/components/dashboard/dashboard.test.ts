@@ -19,6 +19,9 @@ const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 const NAMES = ["Analysis", "Design", "Development", "Testing", "Handover"];
 const RAIL_LABELS = { gates: en.dashboard.gatesLabel, gateActive: en.dashboard.gateActive, allDone: en.dashboard.gatesAllDone };
 const NEW_KEYS = [
+  "statInProgressHint",
+  "statCompletedHint",
+  "statInRevisionHint",
   "statAvgScore",
   "statAvgScoreHint",
   "statNoScans",
@@ -253,7 +256,7 @@ describe("dashboard components", () => {
     return html.slice(at, next === -1 ? undefined : next);
   };
 
-  it("DashboardStats renders four SaaS stat cards with the dashboardStats numbers", () => {
+  it("DashboardStats renders four uniform Heritage telemetry stat cards with dashboardStats numbers", () => {
     const html = stats(STATS_FIXTURE);
     const s = dashboardStats(STATS_FIXTURE);
     expect([s.inProgress, s.completed, s.inRevision, s.avgScanScore]).toEqual([2, 1, 1, 86]);
@@ -264,25 +267,41 @@ describe("dashboard components", () => {
       ["avgScore", 86],
     ];
     for (const [key, n] of expected) expect(statCard(html, key), key).toMatch(new RegExp(`>${n}<`));
-    expect(html.match(/<span[^>]*class="[^"]*size-11 rounded-full[^"]*"[^>]*>/g)?.filter((t) => t.includes('aria-hidden="true"'))).toHaveLength(4);
+    expect(
+      html
+        .match(/<span[^>]*aria-hidden="true"[^>]*>/g)
+        ?.filter((t) => t.includes("size-8") && t.includes("rounded-lg") && t.includes("bg-[#E0C58E] text-[#112250]")),
+    ).toHaveLength(4);
     expect(html).toMatch(new RegExp(`<h2[^>]*class="sr-only"[^>]*>${en.dashboard.statsTitle}</h2>`));
     const none = statCard(stats(STATS_FIXTURE.map((c) => ({ ...c, scoreSource: null }))), "avgScore");
     expect(none).toContain("—");
     expect(none).toContain(en.dashboard.statNoScans);
   });
 
-  it("stat icons are decorative palette chips pinned to the card's top-right, number and label bottom-left", () => {
+  it("all four stat cards share two-zone plaque anatomy and unified surface polarity in dashboard.css", () => {
     const html = stats(STATS_FIXTURE);
     for (const s of ["-success", "-warning", "-info"]) expect(html, s).not.toContain(s);
+    const hints: Record<string, string> = {
+      inProgress: en.dashboard.statInProgressHint,
+      completed: en.dashboard.statCompletedHint,
+      inRevision: en.dashboard.statInRevisionHint,
+      avgScore: en.dashboard.statAvgScoreHint,
+    };
     for (const key of ["inProgress", "completed", "inRevision", "avgScore"]) {
       const card = statCard(html, key);
       const chip = card.match(/<span[^>]*aria-hidden="true"[^>]*>/)?.[0] ?? "";
-      expect(chip, key).toContain("bg-[#E0C58E]/15 text-foreground");
-      expect(chip, key).toContain("ml-auto");
-      expect(card, key).toContain('<div class="relative mt-auto">');
-      // Same rhythm: chip first in the column, value after it.
-      expect(card.indexOf("ml-auto")).toBeLessThan(card.indexOf("<p class="));
+      expect(card, key).toContain('class="dashboard-stat-inner"');
+      expect(chip, key).toContain("bg-[#E0C58E] text-[#112250]");
+      const chipIdx = card.indexOf('aria-hidden="true"');
+      const numIdx = card.indexOf("font-wide");
+      const hintIdx = card.indexOf(hints[key]);
+      expect(chipIdx, key).toBeGreaterThan(-1);
+      expect(numIdx, key).toBeGreaterThan(chipIdx);
+      expect(hintIdx, key).toBeGreaterThan(numIdx);
     }
+    const css = read("src/components/dashboard/dashboard.css");
+    expect(css).toContain(".dashboard-stat-inner");
+    expect(css).not.toContain('.dashboard-stat[data-stat="avgScore"]');
   });
 
   it("the status filter is one dropdown and its options keep the counts", () => {

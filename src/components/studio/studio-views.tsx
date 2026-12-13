@@ -79,14 +79,17 @@ export function NumberedList({
   tone?: "primary" | "success" | "info";
 }) {
   const toneClass = {
-    primary: "bg-primary/15 text-primary",
+    primary: "bg-[#112250] text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]",
     success: "bg-success/15 text-success",
     info: "bg-info/15 text-info",
   }[tone];
   return (
     <ol className="space-y-2">
       {items.map((item, i) => (
-        <li key={i} className="flex items-start gap-2 rounded-lg border bg-card p-2.5">
+        <li
+          key={i}
+          className="flex items-start gap-2.5 rounded-[10px] border border-[#3B507D]/28 bg-card p-2.5 dark:border-[#E0C58E]/34 dark:bg-[#112250]"
+        >
           <span
             className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${toneClass}`}
             aria-hidden="true"
@@ -145,7 +148,7 @@ export function RecommendationCard({
   }
 
   return (
-    <div className="rounded-xl border border-border/25 bg-card p-3">
+    <div className="card-elevated rounded-[12px] border border-[#3B507D]/34 bg-card p-3 dark:border-[#E0C58E]/45 dark:bg-[#112250]">
       <div className="mb-1 flex flex-wrap items-center gap-1.5">
         <SeverityBadge level={rec.severity} dict={dict} />
         <Badge variant="muted">{rec.category}</Badge>

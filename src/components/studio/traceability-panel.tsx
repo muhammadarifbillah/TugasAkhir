@@ -89,87 +89,89 @@ export function TraceabilityPanel({
   }, [projectId, reloadKey]);
 
   return (
-    <div className="rounded-xl border border-border/25 bg-card p-4">
-      <div className="mb-2 flex items-center gap-1.5 text-xs font-medium">
-        <ListChecks className="size-3.5 text-primary" />
+    <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/70">
+      <div className="flex items-center gap-1.5 border-b-2 border-[#E0C58E] bg-[#3B507D] px-3.5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+        <ListChecks className="size-3.5 text-[#E0C58E]" />
         {labels.title}
       </div>
 
-      {scan ? (
-        <p
-          className={
-            scan.stale
-              ? "mt-1 text-[11px] text-warning"
-              : "mt-1 text-[11px] text-muted-foreground"
-          }
-        >
-          {scan.stale
-            ? labels.stale
-            : labels.scan.replace("{date}", formatDate(scan.at, lang))}{" "}
-          · {labels.findings.replace("{count}", String(scan.findings))}
-        </p>
-      ) : null}
+      <div className="p-4">
+        {scan ? (
+          <p
+            className={
+              scan.stale
+                ? "text-[11px] text-warning"
+                : "text-[11px] text-muted-foreground"
+            }
+          >
+            {scan.stale
+              ? labels.stale
+              : labels.scan.replace("{date}", formatDate(scan.at, lang))}{" "}
+            · {labels.findings.replace("{count}", String(scan.findings))}
+          </p>
+        ) : null}
 
-      {rows.length === 0 ? (
-        <p className="mt-2 rounded-md border border-dashed p-3 text-center text-[11px] text-muted-foreground">
-          {labels.empty}
-        </p>
-      ) : (
-        <div className="mt-2 flex flex-col gap-2">
-          {rows.map((r) => (
-            <div key={r.reqId} className="rounded-lg border border-border/25 bg-muted/20 p-2.5">
-              <div className="mb-1 flex items-center gap-1.5">
-                <span className="font-mono text-[11px] font-semibold">{r.reqId}</span>
-                <Badge variant={STATUS_VARIANT[r.status] ?? "secondary"}>{r.status}</Badge>
-                {r.verified && scan ? (
-                  <Badge variant="success">
-                    {labels.verified.replace("{date}", formatDate(scan.at, lang))}
-                  </Badge>
-                ) : null}
-                <span className="ml-auto font-mono text-[11px] text-muted-foreground">{r.nist}</span>
-              </div>
-              <p className="text-[11px]">{r.text}</p>
-              {r.iso.length > 0 && (
-                <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">{r.iso.join(", ")}</p>
-              )}
-              {r.files.length > 0 && (
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {r.files.map((file) => (
-                    <button
-                      key={file}
-                      type="button"
-                      onClick={() => onOpenFile?.(file)}
-                      className="truncate rounded border border-border/35 bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                    >
-                      {file}
-                    </button>
-                  ))}
+        {rows.length === 0 ? (
+          <p className="mt-2 rounded-md border border-dashed p-3 text-center text-[11px] text-muted-foreground">
+            {labels.empty}
+          </p>
+        ) : (
+          <div className="mt-2 flex flex-col gap-2">
+            {rows.map((r) => (
+              <div key={r.reqId} className="rounded-lg border border-[#3B507D]/24 bg-background/60 p-2.5 dark:border-[#E0C58E]/25 dark:bg-[#0A1533]/65">
+                <div className="mb-1 flex items-center gap-1.5">
+                  <span className="font-mono text-[11px] font-semibold">{r.reqId}</span>
+                  <Badge variant={STATUS_VARIANT[r.status] ?? "secondary"}>{r.status}</Badge>
+                  {r.verified && scan ? (
+                    <Badge variant="success">
+                      {labels.verified.replace("{date}", formatDate(scan.at, lang))}
+                    </Badge>
+                  ) : null}
+                  <span className="ml-auto font-mono text-[11px] text-muted-foreground">{r.nist}</span>
                 </div>
-              )}
-              {r.requirementId && (r.status !== "Implemented" || !r.verified) ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="mt-1 h-7 px-2 text-[11px]"
-                  onClick={() => {
-                    if (!r.requirementId) return;
-                    setJustFixed(false);
-                    setFixTarget({ id: r.requirementId, title: `${r.reqId} ${r.text}` });
-                  }}
-                >
-                  <Wand2 className="size-3" /> {labels.fixRequirement}
-                </Button>
-              ) : null}
-              {r.status === "Issue" ? (
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  {scan ? `${labels.findings.replace("{count}", String(scan.findings))}. ` : ""}
-                  {labels.rescan}
-                </p>
-              ) : null}
-            </div>
-          ))}
-        </div>
-      )}
+                <p className="text-[11px]">{r.text}</p>
+                {r.iso.length > 0 && (
+                  <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">{r.iso.join(", ")}</p>
+                )}
+                {r.files.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {r.files.map((file) => (
+                      <button
+                        key={file}
+                        type="button"
+                        onClick={() => onOpenFile?.(file)}
+                        className="truncate rounded border border-border/35 bg-card px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                      >
+                        {file}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {r.requirementId && (r.status !== "Implemented" || !r.verified) ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="mt-1 h-7 px-2 text-[11px]"
+                    onClick={() => {
+                      if (!r.requirementId) return;
+                      setJustFixed(false);
+                      setFixTarget({ id: r.requirementId, title: `${r.reqId} ${r.text}` });
+                    }}
+                  >
+                    <Wand2 className="size-3" /> {labels.fixRequirement}
+                  </Button>
+                ) : null}
+                {r.status === "Issue" ? (
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {scan ? `${labels.findings.replace("{count}", String(scan.findings))}. ` : ""}
+                    {labels.rescan}
+                  </p>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
       {justFixed ? (
         <p className="mt-2 text-[11px] text-success">{dict.studio.fixApplied}</p>
       ) : null}

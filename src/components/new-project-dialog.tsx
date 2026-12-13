@@ -5,7 +5,6 @@ import { useState } from "react";
 import { Loader2, Rocket } from "lucide-react";
 import { CategoryIcon } from "@/components/site-art/category-icon";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -111,9 +110,8 @@ export function NewProjectDialog({
   }
 
   return (
-    <Card className="card-elevated overflow-hidden rounded-[1.5rem] border-border/25">
-      <div className="stage-ramp h-[2px] w-full" aria-hidden="true" />
-      <CardContent className="pt-6">
+    <div className="fuse-framed-shell">
+      <div className="fuse-framed-inner p-6">
         <form onSubmit={onSubmit} className="flex flex-col gap-5">
           <div className="grid gap-4 sm:grid-cols-[1.35fr_1fr]">
             <div className="grid gap-2">
@@ -158,16 +156,16 @@ export function NewProjectDialog({
                     aria-checked={active}
                     onClick={() => changeTemplate(t.code)}
                     className={cn(
-                      "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                      "flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                       active
-                        ? "border-primary bg-primary/10 text-foreground ring-1 ring-primary/30"
-                        : "border-border/25 bg-muted/35 text-muted-foreground hover:border-border/45 hover:text-foreground",
+                        ? "border-[#112250] bg-[#112250] text-[#FCF9F5] ring-1 ring-[#E0C58E]/70 dark:border-[#E0C58E] dark:bg-[#1C3163] dark:text-[#FCF9F5]"
+                        : "border-[#3B507D]/28 bg-[#EAE2D7]/55 text-[#112250] hover:border-[#112250]/60 dark:border-[#E0C58E]/22 dark:bg-[#0A1533]/60 dark:text-[#F5F0EA] dark:hover:border-[#E0C58E]/55",
                     )}
                   >
                     <span
                       className={cn(
-                        "flex size-7 shrink-0 items-center justify-center rounded-lg",
-                        active ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground",
+                        "flex size-7 shrink-0 items-center justify-center rounded-md",
+                        active ? "bg-[#E0C58E] text-[#0A1533]" : "bg-[#FCF9F5] text-[#3B507D] dark:bg-[#112250] dark:text-[#B9C3D8]",
                       )}
                     >
                       <CategoryIcon id={cat.id} className="size-3.5" />
@@ -239,7 +237,7 @@ export function NewProjectDialog({
             {dict.dashboard.newProject}
           </Button>
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

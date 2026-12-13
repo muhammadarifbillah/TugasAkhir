@@ -277,14 +277,16 @@ describe("ProjectCard", () => {
     expect(done).toContain(en.dashboard.gatesAllDone);
   });
 
-  it("card background is two-toned in the foam set, split at 55% of the bezel height", () => {
+  it("card background is two-toned, extending to the title Warm Gold divider with solid #E0C58E outer border", () => {
     const css = readFileSync(join(process.cwd(), "src/components/dashboard/dashboard.css"), "utf8");
     const block = (re: RegExp) => css.match(re)?.[0] ?? "";
     const before = block(/^\.project-card-bezel::before \{[^}]*\}/m);
-    expect(before).toContain("55%");
+    expect(before).toContain("calc(100% + 3rem)");
     expect(before).toContain("z-index: -1");
+    expect(before).toContain("border-bottom: 2px solid #E0C58E");
     // The base card is the sea set; the light theme overrides it further down the file.
     const card = block(/^\.project-card \{[^}]*\}/m);
+    expect(card).toContain("border: 2px solid #E0C58E");
     expect(css).toContain("html:not(.dark):has(.dashboard-surface) .project-card");
     expect(card).toContain("isolation: isolate");
     for (const hex of ["#1C3163", "#112250", "#0A1533"]) expect(card, hex).toContain(hex);

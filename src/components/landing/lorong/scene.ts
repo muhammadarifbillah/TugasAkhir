@@ -1,28 +1,21 @@
 /**
- * "Lorong Bukti": a five-station room. The camera walks the corridor on
- * scroll or while Maju is held; banners mark each stage. It turns left/right to
- * face that stage's 3D exhibits (see exhibits/). The last station holds six
- * lecterns, one book per hand-over deliverable; the visitor steps up to one and
- * drags its pages.
- *
- * Coordinates: x right, y up, z toward the viewer (camera walks -z).
+ * "Lorong Bukti" 3D Scene Engine:
+ * Grand Heritage Gallery with unrestricted end-to-end free walk, seamless portal loop,
+ * game-style floating interactive icons over 30 clickable physical objects,
+ * and 360-degree close-up inspection. Zero runtime video decoding.
  */
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { batchStaticExhibit, mergeBucketMeshes } from "./batch";
 import { createBook } from "./book";
 import type { Look } from "./controls";
+import { detailOf, type HotspotRole, type MarkerIcon } from "./content";
 import { COPY, type Lang } from "./copy";
 import { EXHIBITS, type Exhibit } from "./exhibits";
-import { BOOKS, chase, exposureFor, LIGHT, lateral, PLAY_RADIUS, playingStage, stationAt, VIDEO_SIDE, warmStage } from "./facts";
-import { C, TEMPER } from "./palette";
+import { attachMarkers } from "./exhibits/kit";
+import { BOOKS, chase, CORRIDOR, exposureFor, lateral, LIGHT, zoneAtZ } from "./facts";
+import { TEMPER } from "./palette";
+import { createHoverBeaconMaterial } from "./shaders";
 import {
-  EXHIBIT_X,
-  FILM,
-  GATE_OFFSET,
-  HALF_W,
-  LECTERNS,
-  ROOM_H,
-  STATION_Z,
   buildBackdrop,
   buildBanner,
   buildDressing,
@@ -30,345 +23,562 @@ import {
   buildPreview,
   buildRoom,
   buildThreshold,
+  EXHIBIT_X,
+  LECTERNS,
+  radialTexture,
+  ROOM_H,
+  STATION_Z,
+  type BackdropQuad,
 } from "./room";
 
 export { TEMPER, TEMPER_C } from "./palette";
 
-/** State of the "video" the visitor is watching. */
-export interface PlayerState {
-  /** Seconds into the loop. */
-  t: number;
-  /** Length of the loop in seconds; 0 when nothing is being watched. */
-  duration: number;
-  playing: boolean;
-}
-
-/** What the visitor is looking at up close: a whole exhibit or one artifact inside it. */
 export interface InspectInfo {
+  id: string;
   station: number;
   side: -1 | 1;
-  /** ARTIFACTS id when the click landed on one item, otherwise the whole exhibit. */
-  hotspot: string | null;
-  /** Click position in normalised device coords (-1 left … 1 right). */
+  role: HotspotRole;
   x: number;
 }
 
+export interface HoverTarget {
+  id: string;
+  kind: "hotspot" | "lectern";
+  role: HotspotRole;
+}
+
 export interface Lorong {
-  setProgress(p: number): void;
+  setEntered(entered: boolean): void;
+  /** World-space Z coordinate along corridor [-95.5 .. +25.5]. Set `instant=true` on seamless portal wraps. */
+  setZ(z: number, instant?: boolean): void;
+  getZ(): number;
   setLook(look: Look): void;
-  /** Sideways offset from the centre line in metres (A/D), clamped to ±LATERAL_MAX. */
   setStrafe(x: number): void;
-  /** The camera heading in radians: 0 faces down the corridor, +pi/2 the right-hand wall. */
   heading(): number;
-  /** True while the head is turned all the way round, facing the way the visitor came. */
   onFacing(cb: (back: boolean) => void): void;
-  /** Reduced motion: no camera easing, exhibits hold one frame. */
   setStill(still: boolean): void;
-  /** Pointer pressed (normalised device coords): "book" when it took hold of a page. */
+  setAnimPaused(paused: boolean): void;
   press(nx: number, ny: number): "book" | "room";
-  /** Travel since press: `dx` a fraction of the canvas width (+ = right), `dy` of its height (+ = down). */
   drag(dx: number, dy: number): void;
-  /** End a drag; returns the look the room settled on. */
   release(): Look;
-  /** A press that never became a drag. */
   cancel(): void;
-  /** Click in normalised device coords; true when the room handled it (book, exhibit, close-up). */
   click(nx: number, ny: number): boolean;
-  /** A lectern or its book is under this point (the cursor hint says "open", not "front"). */
-  hover(nx: number, ny: number): boolean;
-  /** Step up to lectern `index` (BOOKS order), or null to step back. The book left behind closes. */
+  hover(nx: number, ny: number): HoverTarget | null;
+  inspectById(id: string): void;
   read(index: number | null): void;
   onRead(cb: (index: number | null, side: -1 | 1 | null) => void): void;
-  /** These act on the book being read; with none, they do nothing. */
   openBook(): void;
   closeBook(): void;
   flipBook(dir: -1 | 1): number;
   onBookChange(cb: (spread: number) => void): void;
-  /** Leave the close-up and put the exhibit back the way it was. */
   closeInspect(): void;
   onInspect(cb: (info: InspectInfo | null) => void): void;
-  /** Play or pause the exhibit being watched. */
-  setPlaying(next: boolean): void;
-  /** Jump to a point in the loop, 0..1. */
-  seek(fraction: number): void;
-  /** Back to the first frame, playing. */
-  restartStory(): void;
-  onPlayer(cb: (state: PlayerState) => void): void;
   info(): { calls: number; triangles: number; fps: number; frameMs: number };
   resize(): void;
   destroy(): void;
 }
 
-const HERO_Z = 20;
-/** Progress 0 is the hero, 0.2 · (i + 1) is station i. */
-const camZAt = (p: number) => HERO_Z - 100 * p;
+function createHeritageEnvScene() {
+  const env = new THREE.Scene();
+  const shell = new THREE.Mesh(
+    new THREE.BoxGeometry(60, 32, 80),
+    new THREE.MeshBasicMaterial({ color: 0x102048, side: THREE.BackSide }),
+  );
+  const skyPanelMat = new THREE.MeshBasicMaterial({ color: 0xfff6e6 });
+  const ribMat = new THREE.MeshBasicMaterial({ color: 0x0c1a3d });
+  const goldCoveMat = new THREE.MeshBasicMaterial({ color: 0xebd29a });
+  const coolFillMat = new THREE.MeshBasicMaterial({ color: 0x7fa9eb });
+  const floorBounceMat = new THREE.MeshBasicMaterial({ color: 0x263f74 });
+  env.add(shell);
+  // Louvered overhead skylight bays for realistic glossy metal highlights
+  for (const pz of [-26, -12, 2, 16, 28]) {
+    for (const bladeZ of [-2.2, 2.2]) {
+      const sky = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.6), skyPanelMat);
+      sky.position.set(0, 15.5, pz + bladeZ);
+      sky.rotation.x = Math.PI / 2;
+      env.add(sky);
+    }
+  }
+  for (const sx of [-1, 1]) {
+    const cove = new THREE.Mesh(new THREE.PlaneGeometry(68, 2.4), goldCoveMat);
+    cove.position.set(sx * 29.2, 7.2, 0);
+    cove.rotation.y = -sx * (Math.PI / 2);
+    const corniceHairline = new THREE.Mesh(new THREE.PlaneGeometry(68, 0.85), goldCoveMat);
+    corniceHairline.position.set(sx * 29.2, 11.8, 0);
+    corniceHairline.rotation.y = -sx * (Math.PI / 2);
+    const fill = new THREE.Mesh(new THREE.PlaneGeometry(68, 4.4), coolFillMat);
+    fill.position.set(sx * 29.2, -2.4, 0);
+    fill.rotation.y = -sx * (Math.PI / 2);
+    env.add(cove, corniceHairline, fill);
+    for (const rz of [-24, -12, 0, 12, 24]) {
+      const rib = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 22), ribMat);
+      rib.position.set(sx * 29.0, 2.0, rz);
+      rib.rotation.y = -sx * (Math.PI / 2);
+      env.add(rib);
+    }
+  }
+  const bounce = new THREE.Mesh(new THREE.PlaneGeometry(58, 78), floorBounceMat);
+  bounce.position.set(0, -15.5, 0);
+  bounce.rotation.x = -Math.PI / 2;
+  env.add(bounce);
+  return env;
+}
 
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-const smoothstep = (from: number, to: number, value: number) => {
-  const t = clamp01((value - from) / (to - from || 1));
-  return t * t * (3 - 2 * t);
-};
+function createBokehTexture() {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.35, "rgba(255,255,255,0.55)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Lorong {
   const copy = COPY[lang];
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  const maxDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  let currentDpr = maxDpr;
+  renderer.setPixelRatio(currentDpr);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = LIGHT.exposure;
 
   const scene = new THREE.Scene();
-  // Page ink, not a darker void: the room's far end and the sections below the
-  // corridor are the same surface, so the hero does not end in a seam.
-  scene.background = new THREE.Color(0x0a1533);
-  scene.fog = new THREE.Fog(0x0a1533, 18, 64);
+  scene.background = new THREE.Color(0x243b6b);
+  scene.fog = new THREE.Fog(0x243b6b, 42, 130);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  const envSource = createHeritageEnvScene();
+  const envTarget = pmrem.fromScene(envSource, 0.025);
+  envSource.traverse((obj) => {
+    const m = obj as THREE.Mesh;
+    m.geometry?.dispose();
+    const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
+    for (const mat of mats) mat.dispose();
+  });
   scene.environment = envTarget.texture;
   scene.environmentIntensity = LIGHT.env;
 
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 140);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 160);
   const target = new THREE.Vector3();
 
-  buildRoom(scene, copy.ui.releaseExit);
+  const roomAnim = buildRoom(scene, copy.ui.releaseExit, copy.ui.entranceLabel);
 
-  // Fill the gaps between stations: framed gate prints, benches, plants, beams.
-  buildDressing(
+  const dressingAnim = buildDressing(
     scene,
     copy.beats.map((beat, i) => ({ tint: TEMPER[i], nist: beat.nist, iso: beat.iso })),
   );
-  // One overhead banner per stage: the stage ahead on the front, the one behind on the back.
+
   const beats = copy.beats;
-  const banners = beats.map((beat, i) => {
+  const banners = beats.map((_, i) => {
     const prev = beats[i - 1];
-    return buildBanner(scene, i, { kicker: beats[i].kicker, title: beats[i].title }, prev ? { kicker: prev.kicker, title: prev.title } : { kicker: "00 / 05", title: copy.ui.entranceLabel }, TEMPER[i]);
+    return buildBanner(
+      scene,
+      i,
+      { kicker: beats[i].kicker, title: beats[i].title },
+      prev ? { kicker: prev.kicker, title: prev.title } : { kicker: "00 / 05", title: copy.ui.entranceLabel },
+      TEMPER[i],
+    );
   });
-  // Under each banner: wall panels previewing the stage ahead, and its number on the floor.
+
+  const chromeRoot = new THREE.Group();
+  scene.add(chromeRoot);
+  const chromeTarget = chromeRoot as unknown as THREE.Scene;
+
   const previews = beats.map((beat, i) =>
     buildPreview(
-      scene,
+      chromeTarget,
       i,
       { label: copy.ui.nextStage, kicker: beat.kicker, title: beat.title, chips: [beat.artifact, beat.left.title, beat.right.title] },
       TEMPER[i],
     ),
   );
-  beats.forEach((_, i) => buildThreshold(scene, i, TEMPER[i]));
+  beats.forEach((_, i) => buildThreshold(chromeTarget, i, TEMPER[i]));
 
-  // ── Exhibits ─────────────────────────────────────────────────────────────
   interface Placed {
     exhibit: Exhibit;
     side: -1 | 1;
+    station: number;
   }
-  const exhibits: Placed[][] = EXHIBITS.map((pair, station) => {
+  const backdropRadial = radialTexture();
+  const backdropQuads: BackdropQuad[] = [];
+  const exhibits: Placed[][] = EXHIBITS.map((pair, st) => {
     const placed: Placed[] = [];
     pair.forEach((build, i) => {
       const side = i === 0 ? -1 : 1;
-      const beat = copy.beats[station];
-      buildBackdrop(scene, side, STATION_Z[station], TEMPER[station], station, side < 0 ? beat.left.title : beat.right.title);
+      const beat = copy.beats[st];
+      const roleTag = side < 0 ? copy.scene.actionTag : copy.scene.outputTag;
+      buildBackdrop(
+        chromeTarget,
+        side,
+        STATION_Z[st],
+        TEMPER[st],
+        st,
+        side < 0 ? beat.left.title : beat.right.title,
+        roleTag,
+        backdropRadial,
+        backdropQuads,
+      );
       if (!build) return;
-      const exhibit = build(copy.scene, side < 0 ? beat.left.title : beat.right.title);
-      exhibit.group.position.set(side * EXHIBIT_X, 0, STATION_Z[station]);
+      const exhibit = build(copy.scene, side < 0 ? beat.left.title : beat.right.title, { showMarkers: true });
+      exhibit.group.position.set(side * EXHIBIT_X, 0, STATION_Z[st]);
       exhibit.group.rotation.y = -side * (Math.PI / 2);
       exhibit.update(exhibit.rest);
       scene.add(exhibit.group);
-      placed.push({ exhibit, side });
+      batchStaticExhibit(exhibit);
+      placed.push({ exhibit, side, station: st });
     });
     return placed;
   });
 
-  // ── Stage films ──────────────────────────────────────────────────────────
-  // Each stage's recorded clip hangs over the walkway just before its own
-  // station, and plays on its own: walking straight is all the visitor has to do.
-  interface Screen {
-    object: THREE.Object3D;
-    video: HTMLVideoElement;
-    texture: THREE.VideoTexture;
-    station: number;
-    /** True once the film has been asked to play at its station. */
-    want: boolean;
-    /** True once the film has been told to start downloading. */
-    warm: boolean;
+  if (backdropQuads.length > 0) {
+    const backdropWashMesh = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        map: backdropRadial,
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+      backdropQuads.length,
+    );
+    backdropWashMesh.userData.noShadowCast = true;
+    backdropWashMesh.frustumCulled = false;
+    const bPos = new THREE.Vector3();
+    const bQuat = new THREE.Quaternion();
+    const bScale = new THREE.Vector3();
+    const bMat = new THREE.Matrix4();
+    const bCol = new THREE.Color();
+    backdropQuads.forEach((q, idx) => {
+      bPos.set(q.x, q.y, q.z);
+      bQuat.setFromEuler(new THREE.Euler(q.rotX, q.rotY, 0, "YXZ"));
+      bScale.set(q.sx, q.sy, 1);
+      bMat.compose(bPos, bQuat, bScale);
+      backdropWashMesh.setMatrixAt(idx, bMat);
+      bCol.setHex(q.hex).multiplyScalar(q.opacity);
+      backdropWashMesh.setColorAt(idx, bCol);
+    });
+    if (backdropWashMesh.instanceColor) backdropWashMesh.instanceColor.needsUpdate = true;
+    scene.add(backdropWashMesh);
   }
-  const screens: Screen[] = [];
-  VIDEO_SIDE.forEach((hasFilm, station) => {
-    if (hasFilm === null) return;
-    const video = document.createElement("video");
-    video.src = `/videos/lorong/stage-${station + 1}${lang === "en" ? "-en" : ""}.webm`;
-    video.muted = true;
-    video.loop = true;
-    video.playsInline = true;
-    video.preload = "none";
-    const texture = new THREE.VideoTexture(video);
-    texture.colorSpace = THREE.SRGBColorSpace;
 
-    const object = new THREE.Group();
-    const frame = new THREE.Mesh(
-      new THREE.PlaneGeometry(FILM.w, FILM.h),
-      new THREE.MeshBasicMaterial({ color: C.accent, toneMapped: false }),
-    );
-    const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(FILM.w - 0.22, FILM.h - 0.22),
-      new THREE.MeshBasicMaterial({ map: texture, color: 0xcfcfcf, toneMapped: true }),
-    );
-    face.position.z = 0.01;
-    object.add(frame, face);
-    // Hangs over the walkway: part of the journey, not a wall ornament the visitor must turn to see.
-    object.position.set(0, FILM.y, STATION_Z[station] - FILM.gap);
-    object.rotation.set(FILM.tilt, 0, 0);
-    // Two rods up to the ceiling, so the panel reads as hung rather than floating.
-    const rodTop = ROOM_H - (FILM.y + FILM.h / 2);
-    const rodMaterial = new THREE.MeshStandardMaterial({ color: 0x3b507d, metalness: 0.55, roughness: 0.38 });
-    for (const rodSide of [-1, 1]) {
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, rodTop, 6), rodMaterial);
-      rod.position.set(rodSide * (FILM.w / 2 - 0.3), FILM.h / 2 + rodTop / 2, 0);
-      object.add(rod);
+  const staticChrome: THREE.Mesh[] = [];
+  chromeRoot.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+    const mat = mesh.material;
+    if (
+      ((mat instanceof THREE.MeshStandardMaterial && !mat.bumpMap) || mat instanceof THREE.MeshBasicMaterial) &&
+      !mat.transparent &&
+      !mat.map
+    ) {
+      staticChrome.push(mesh);
     }
-    // The panel is the light in the room: it throws a soft wash across the walkway.
-    const glow = new THREE.PointLight(0xf5ead2, LIGHT.glowMax, 14, 1.8);
-    glow.position.set(0, -0.4, 1.4);
-    object.add(glow);
-    scene.add(object);
-    screens.push({ object, video, texture, station, want: false, warm: false });
   });
+  const mergedChrome = mergeBucketMeshes(chromeRoot, staticChrome, {
+    removeEmptyParents: false,
+    coalesceByProperties: true,
+    coalesceVertexColors: true,
+  });
+  for (const m of mergedChrome) m.userData.noShadowCast = true;
 
-  // Two spotlights and a fill follow the visitor from station to station.
+  // Glare-free multi-source overhead museum lighting + soft fixed bay fills (zero forward camera lights)
+  const hemi = new THREE.HemisphereLight(0xfaf3e6, 0x4b6599, LIGHT.hemi);
+  const ambient = new THREE.AmbientLight(0xdce5f5, 0.52);
+  scene.add(hemi, ambient);
 
   const spots = ([-1, 1] as const).map((side) => {
-    const spot = new THREE.SpotLight(0xfff1dc, 0, 15, LIGHT.spotAngle, LIGHT.spotPenumbra, 1.2);
-    spot.position.set(side * 1.4, ROOM_H - 0.25, 0);
-    spot.target.position.set(side * EXHIBIT_X, 1.4, 0);
+    const spot = new THREE.SpotLight(0xfff4e2, 0, 22, LIGHT.spotAngle, LIGHT.spotPenumbra, 1.6);
+    spot.position.set(side * (EXHIBIT_X - 0.15), ROOM_H - 0.2, 0);
+    spot.target.position.set(side * EXHIBIT_X, 0.2, 0);
     scene.add(spot, spot.target);
     return spot;
   });
-  const fill = new THREE.PointLight(0xebe2d0, 0, 20, 1.6);
-  scene.add(fill);
+  const topWashFront = new THREE.DirectionalLight(0xfff4e2, 0.72);
+  topWashFront.position.set(3.8, 6.95, 22);
+  topWashFront.target.position.set(0, 0.4, 12);
+  topWashFront.castShadow = true;
+  topWashFront.shadow.mapSize.set(1024, 1024);
+  topWashFront.shadow.camera.near = 0.5;
+  topWashFront.shadow.camera.far = 22;
+  topWashFront.shadow.camera.left = -9.5;
+  topWashFront.shadow.camera.right = 9.5;
+  topWashFront.shadow.camera.top = 11;
+  topWashFront.shadow.camera.bottom = -11;
+  topWashFront.shadow.bias = -0.0005;
+  topWashFront.shadow.normalBias = 0.03;
+  const topWashBack = new THREE.DirectionalLight(0xdde8fa, 0.54);
+  topWashBack.position.set(-5, 16, -98);
+  topWashBack.target.position.set(0, 0, -30);
+  scene.add(topWashFront, topWashFront.target, topWashBack, topWashBack.target);
 
-  // ── Hand-over books, one per lectern ─────────────────────────────────────
+  const BAY_ANCHORS = [16, -4, -28, -52, -76] as const;
+  const bayFills = [0, 1].map((idx) => {
+    const bayFill = new THREE.PointLight(0xfff3de, LIGHT.fillMax * 0.65, 32, 1.4);
+    bayFill.position.set(0, ROOM_H - 1.35, BAY_ANCHORS[idx]);
+    scene.add(bayFill);
+    return bayFill;
+  });
+
+  // Stage 5: 6 Hand-Over Lectern Books + Floating Game Icons above each lectern
   const lecterns = buildLecterns(scene, copy.scene.deliverables);
-  // Stand each up like a lectern book: the page faces the walkway, leaning back 17°.
   const lean = 0.3;
+  const lecternMarkersContainer = new THREE.Group();
+  scene.add(lecternMarkersContainer);
+
   const books = BOOKS.map((def, i) => {
     const spot = LECTERNS[i];
     const book = createBook(def);
     const normal = new THREE.Vector3(-spot.side * Math.cos(lean), Math.sin(lean), 0);
-    // Seen from the walkway, "right" on the page is world -z on the left wall and +z on the right.
     const right = new THREE.Vector3(0, 0, spot.side);
     const up = new THREE.Vector3().crossVectors(normal, right);
     book.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, normal));
     book.group.scale.setScalar(1.15);
     book.group.position.set(spot.x, spot.y, spot.z).addScaledVector(normal, 0.2).addScaledVector(up, 0.72);
     scene.add(book.group);
-    return { book, normal, right, up, side: spot.side, lectern: lecterns[i] };
+    return { book, normal, right, up, side: spot.side, lectern: lecterns[i], id: def.id };
   });
 
-  // Read straight on: the standing page is what the visitor is here to read.
+  const lecternHotspots = books.map((b, i) => {
+    const spot = LECTERNS[i];
+    const role: HotspotRole = i < 3 ? "action" : "output";
+    const icon: MarkerIcon = i < 3 ? "book" : (["archive", "git", "badge"] as const)[i - 3];
+    return {
+      object: b.book.group,
+      id: b.id,
+      role,
+      icon,
+      markerPos: [spot.x - spot.side * 0.12, 3.05, spot.z] as const,
+    };
+  });
+  const lecternMarkers = attachMarkers(lecternMarkersContainer, lecternHotspots, true);
+
+  // Index all 30 interactive markers cleanly for fast hover/click lookups
+  interface MarkerEntry {
+    id: string;
+    station: number;
+    side: -1 | 1;
+    role: HotspotRole;
+    kind: "hotspot" | "lectern";
+    marker: ReturnType<typeof attachMarkers>[number];
+    exhibit?: Exhibit;
+    targetObj: THREE.Object3D;
+    lecternIndex?: number;
+  }
+  const allEntries: MarkerEntry[] = [];
+  for (const row of exhibits) {
+    for (const placed of row) {
+      placed.exhibit.markers.forEach((marker, idx) => {
+        const hs = placed.exhibit.hotspots?.[idx];
+        allEntries.push({
+          id: marker.id,
+          station: placed.station,
+          side: placed.side,
+          role: marker.role,
+          kind: "hotspot",
+          marker,
+          exhibit: placed.exhibit,
+          targetObj: hs?.object ?? placed.exhibit.group,
+        });
+      });
+    }
+  }
+  lecternMarkers.forEach((marker, i) => {
+    allEntries.push({
+      id: marker.id,
+      station: 4,
+      side: books[i].side,
+      role: marker.role,
+      kind: "lectern",
+      marker,
+      targetObj: books[i].book.group,
+      lecternIndex: i,
+    });
+  });
+
   const bookPivot = new THREE.Vector3();
-  /** The book the visitor has stepped up to, if any. */
   let reading: number | null = null;
   let lastRead = 0;
   let readK = 0;
   let bookListener: ((spread: number) => void) | null = null;
   let readListener: ((index: number | null, side: -1 | 1 | null) => void) | null = null;
-  const active = () => (reading === null ? null : books[reading].book);
-  const notifyBook = () => bookListener?.(active()?.spread() ?? 0);
+  const activeBook = () => (reading === null ? null : books[reading].book);
+  const notifyBook = () => bookListener?.(activeBook()?.spread() ?? 0);
 
-  // ── Dust ─────────────────────────────────────────────────────────────────
-  const dustCount = 260;
+  // Luminous bokeh architectural dust motes
+  const dustCount = 240;
   const positions = new Float32Array(dustCount * 3);
   for (let i = 0; i < dustCount; i += 1) {
-    positions[i * 3] = (Math.random() - 0.5) * 13;
-    positions[i * 3 + 1] = 0.3 + Math.random() * 6;
-    positions[i * 3 + 2] = 24 - Math.random() * 116;
+    positions[i * 3] = (Math.random() - 0.5) * 15;
+    positions[i * 3 + 1] = 0.4 + Math.random() * 6.5;
+    positions[i * 3 + 2] = CORRIDOR.zFront - 2 - Math.random() * 122;
   }
   const dustGeometry = new THREE.BufferGeometry();
   dustGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  const dustMap = createBokehTexture();
   const dust = new THREE.Points(
     dustGeometry,
-    new THREE.PointsMaterial({ color: 0xe0c58e, size: 0.025, transparent: true, opacity: 0.4, depthWrite: false }),
+    new THREE.PointsMaterial({
+      color: 0xf0dcad,
+      map: dustMap,
+      size: 0.085,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
   );
-  scene.add(dust);
+  const dustB = new THREE.Points(
+    dustGeometry,
+    new THREE.PointsMaterial({
+      color: 0xe6f0ff,
+      map: dustMap,
+      size: 0.055,
+      transparent: true,
+      opacity: 0.28,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  dustB.rotation.y = 0.04;
+  scene.add(dust, dustB);
+  const baseSpotColor = new THREE.Color(0xfff4e2);
+  const stageTintColor = new THREE.Color();
+  const blendedSpotColor = new THREE.Color();
+  const baseBgColor = new THREE.Color(0x243b6b);
+  const wantBgColor = new THREE.Color(0x243b6b);
+  const moodStageColor = new THREE.Color();
 
-  // Speed lines: light streaks along both walls that only show while the visitor moves,
-  // so a Maju/Mundur press reads as travelling down the corridor.
-  const streakMaterial = new THREE.MeshBasicMaterial({
-    color: 0xe0c58e,
-    transparent: true,
-    opacity: 0,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    toneMapped: false,
-  });
-  for (let i = 0; i < 28; i += 1) {
-    const side = i % 2 === 0 ? 1 : -1;
-    const line = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 6 + Math.random() * 10), streakMaterial);
-    line.position.set(side * (HALF_W - 0.14), 0.8 + Math.random() * 4.4, 24 - Math.random() * 120);
-    scene.add(line);
-  }
-
-  // ── State ────────────────────────────────────────────────────────────────
-  let progress = 0;
-  let shown = 0;
+  // Corridor movement state
+  let entered = false;
+  let targetZ: number = CORRIDOR.heroZ;
+  let shownZ: number = CORRIDOR.heroZ;
   let exposure: number = LIGHT.exposure;
   let strafeX = 0;
+  let shownStrafeX = 0;
+  let prevShownStrafeX = 0;
   let look: Look = 0;
-  /** Where the head is turned, in radians about the visitor. Free: a full turn is allowed. */
   let yaw = 0;
   let yawTarget = 0;
-  /** The visitor's head is fully round, facing the way they came. */
+  let prevYawFrame = 0;
+  let roll = 0;
   let facingBack = false;
   let facingCb: ((back: boolean) => void) | null = null;
   let mode: "book" | "room" | null = null;
-  /** Total horizontal travel already turned into rotation, so a drag is not applied twice. */
   let dragFrom = 0;
-  /** Same for vertical travel: it tilts the head up or down. */
   let dragFromY = 0;
-  /** Extra tilt held by a drag, in radians; released back to level. */
   let pitchDrag = 0;
   let pitch = 0;
   let grabbedSide: "left" | "right" = "right";
   let still = false;
-  let focusKey = "";
-  let storyT = 0;
-  /** The "video" that is playing: the exhibit the visitor faces. */
-  let playing = true;
-  let focused: Exhibit | null = null;
-  let playerCb: ((state: PlayerState) => void) | null = null;
-  let lastEmit = 0;
-  /** 0..1: how hard the visitor is travelling, used for the corridor rush. */
+  let animPaused = false;
+  let animClock = 0;
   let rush = 0;
-  let lastCamZ = HERO_Z;
+  let lastCamZ: number = CORRIDOR.heroZ;
+  let hoveredId: string | null = null;
+  let hoveredSide: -1 | 0 | 1 = 0;
+  let hoveredRole: HotspotRole = "action";
+  let hoveredTargetObj: THREE.Object3D | null = null;
+  let spotSideBias = 0;
+  const visitedIds = new Set<string>();
+
+  const hoverBeaconMat = createHoverBeaconMaterial();
+  const hoverBeacon = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), hoverBeaconMat);
+  hoverBeacon.rotation.x = -Math.PI / 2;
+  hoverBeacon.position.y = 0.024;
+  hoverBeacon.visible = false;
+  hoverBeacon.userData.noShadowCast = true;
+  scene.add(hoverBeacon);
+
+  let beaconActive = false;
+  let beaconIntensity = 0;
+  let beaconScale = 2.0;
+  let beaconWantScale = 2.0;
+  const beaconWantPos = new THREE.Vector3(0, 0.024, 0);
+  const beaconBox = new THREE.Box3();
+  const beaconCenter = new THREE.Vector3();
+  const beaconSize = new THREE.Vector3();
+  const beaconTint = new THREE.Color(0xebd29a);
+
+  const setBeaconTarget = (targetObj: THREE.Object3D | null, role: HotspotRole) => {
+    if (!targetObj) {
+      beaconActive = false;
+      return;
+    }
+    targetObj.updateMatrixWorld(true);
+    beaconBox.setFromObject(targetObj);
+    if (beaconBox.isEmpty()) {
+      beaconActive = false;
+      return;
+    }
+    beaconBox.getCenter(beaconCenter);
+    beaconBox.getSize(beaconSize);
+    beaconWantPos.set(beaconCenter.x, 0.024, beaconCenter.z);
+    beaconWantScale = Math.max(1.55, Math.min(3.3, Math.max(beaconSize.x, beaconSize.z) + 0.62));
+    beaconTint.setHex(role === "action" ? 0xebd29a : 0x5fbf8f);
+    if (!beaconActive) {
+      hoverBeacon.position.copy(beaconWantPos);
+      beaconScale = beaconWantScale;
+    }
+    beaconActive = true;
+  };
 
   interface InspectTarget {
+    id: string;
     station: number;
     side: -1 | 1;
+    role: HotspotRole;
     exhibit: Exhibit;
-    hotspot: string | null;
-    /** Where the click landed (normalised device x), so the card can sit on the other side. */
+    targetObj: THREE.Object3D;
     x: number;
   }
   let inspecting: InspectTarget | null = null;
   let lastInspect: InspectTarget | null = null;
   let inspectK = 0;
-  /** Degrees the visitor has spun the inspected exhibit, in radians. */
   let spin = 0;
+  let spinTarget = 0;
   let inspectCb: ((info: InspectInfo | null) => void) | null = null;
   const posI = new THREE.Vector3();
   const tgtI = new THREE.Vector3();
+  const cachedPosI = new THREE.Vector3();
+  const cachedTgtI = new THREE.Vector3();
 
   const emitInspect = () => {
     inspectCb?.(
       inspecting
-        ? { station: inspecting.station, side: inspecting.side, hotspot: inspecting.hotspot, x: inspecting.x }
+        ? { id: inspecting.id, station: inspecting.station, side: inspecting.side, role: inspecting.role, x: inspecting.x }
         : null,
     );
   };
   const endInspect = () => {
     if (!inspecting) return;
     inspecting = null;
+    spinTarget = 0;
+    setBeaconTarget(hoveredTargetObj, hoveredRole);
     emitInspect();
   };
+
   let visible = true;
   let disposed = false;
   let frames = 0;
+  let totalFrames = 0;
+  let dprEvalFrames = 0;
+  let fastDprStreak = 0;
+  let lastDprChangeAt = 0;
   let fps = 0;
   let fpsWindow = 0;
   let frameMs = 0;
@@ -376,7 +586,6 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   const elapsed = () => (performance.now() - t0) / 1000;
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  const playerState = (): PlayerState => ({ t: storyT, duration: focused?.duration ?? 0, playing });
 
   const resize = () => {
     const width = canvas.clientWidth || 1;
@@ -388,7 +597,6 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   resize();
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(canvas);
-  // Nothing to draw while the stage is scrolled away.
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
   });
@@ -399,8 +607,6 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   const bookLook = new THREE.Vector3();
   const bookWant = new THREE.Vector3();
 
-  const station = () => stationAt(shown);
-  /** Wrap to -π…π so a target always takes the short way round. */
   const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const steer = (from: number, to: number) => {
     let t = to;
@@ -409,18 +615,28 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     return t;
   };
 
-  /** How far back each close-up stands: wide exhibits need more room than the lecterns do. */
-  const INSPECT_DIST = [5.6, 6.8, 5.8, 6.6, 5.6];
-  /** The camera's close-up: a step in from the side view, at reading height. */
   const inspectPose = (it: InspectTarget) => {
-    const p = it.exhibit.group.position;
-    // Sit the subject opposite the card, so the explanation never covers what it explains.
-    const pan = Math.max(-1, Math.min(1, it.x)) * -1.7;
-    posI.set(p.x - it.side * INSPECT_DIST[it.station] + pan, 2.45, p.z - 0.1);
-    tgtI.set(p.x + pan, 2.3, p.z);
+    const turn = turntables.get(it.exhibit);
+    const savedY = turn ? turn.rotation.y : 0;
+    if (turn) turn.rotation.y = 0;
+    it.exhibit.group.rotation.y = baseRot(it.side);
+    it.targetObj.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(it.targetObj);
+    const center = bounds.isEmpty()
+      ? it.exhibit.group.position.clone().add(new THREE.Vector3(0, 2, 0))
+      : bounds.getCenter(new THREE.Vector3());
+    const size = bounds.isEmpty() ? new THREE.Vector3(2.4, 2.4, 2.4) : bounds.getSize(new THREE.Vector3());
+    if (turn) turn.rotation.y = savedY;
+    const span = Math.max(2.1, size.x, size.y, size.z);
+    const dist = Math.min(6.4, Math.max(3.9, span * 1.15));
+    // Place subject cleanly opposite the card (if click < 0, card is right, shift camera slightly right so object renders left).
+    const cardOnRight = it.x < 0 ? 1 : -1;
+    const sideShift = cardOnRight * 0.95;
+    posI.set(center.x - it.side * dist, Math.max(1.68, Math.min(3.45, center.y + 0.32)), center.z + it.side * sideShift);
+    tgtI.set(center.x, Math.max(1.05, center.y), center.z + it.side * sideShift * 0.85);
   };
+
   const baseRot = (side: -1 | 1) => -side * (Math.PI / 2);
-  /** Everything in an exhibit except its plinth, so a spin turns the display, not the floor. */
   const turntables = new WeakMap<Exhibit, THREE.Group>();
   const turntableFor = (exhibit: Exhibit) => {
     const built = turntables.get(exhibit);
@@ -428,287 +644,70 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     const turn = new THREE.Group();
     exhibit.group.add(turn);
     for (const child of [...exhibit.group.children]) {
-      if (child !== turn && !child.userData.plinth) turn.add(child);
+      if (child !== turn && !child.userData.plinth && !child.userData.markerGroup) turn.add(child);
     }
     turntables.set(exhibit, turn);
     return turn;
   };
+
   const within = (node: THREE.Object3D, root: THREE.Object3D) => {
     for (let o: THREE.Object3D | null = node; o; o = o.parent) if (o === root) return true;
     return false;
   };
-  /** What the ray under the cursor lands on: an artifact inside an exhibit, or the exhibit itself. */
-  const pick = (nx: number, ny: number) => {
-    const s = station();
-    if (s < 0) return null;
+
+  const nearbyMarkers = () =>
+    allEntries.filter((e) => e.marker.group.visible && Math.abs(shownZ - STATION_Z[e.station]) < 32);
+
+  const pickMarker = (nx: number, ny: number): MarkerEntry | null => {
+    if (!entered || reading !== null || inspecting !== null) return null;
     ndc.set(nx, ny);
     raycaster.setFromCamera(ndc, camera);
-    const placed = exhibits[s].filter(({ exhibit }) => exhibit.group.visible);
-    const hits = raycaster.intersectObjects(placed.map(({ exhibit }) => exhibit.group), true);
+    const candidates = nearbyMarkers();
+    const hits = raycaster.intersectObjects(
+      candidates.map((e) => e.marker.hitMesh),
+      false,
+    );
+    const first = hits[0];
+    if (!first) return null;
+    const id = first.object.userData.markerId as string | undefined;
+    return candidates.find((e) => e.id === id) ?? null;
+  };
+
+  const pickProp = (nx: number, ny: number): MarkerEntry | null => {
+    if (!entered) return null;
+    const nearby = exhibits.flat().filter((p) => p.exhibit.group.visible && Math.abs(shownZ - STATION_Z[p.station]) < 26);
+    if (nearby.length === 0) return null;
+    ndc.set(nx, ny);
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(
+      nearby.map((p) => p.exhibit.group),
+      true,
+    );
     for (const hit of hits) {
-      for (const { exhibit, side } of placed) {
+      if (hit.object.userData.markerId) continue;
+      for (const { exhibit, side, station } of nearby) {
         if (!within(hit.object, exhibit.group)) continue;
-        const spot = exhibit.hotspots?.find((h) => within(hit.object, h.object));
-        return { station: s, side, exhibit, hotspot: spot?.id ?? null, x: nx };
+        const spot = exhibit.hotspots?.find((h) => within(hit.object, h.object)) ?? exhibit.hotspots?.[0];
+        if (!spot) continue;
+        const found = allEntries.find((e) => e.id === spot.id);
+        if (found) return found;
+        return {
+          id: spot.id,
+          station,
+          side,
+          role: spot.role,
+          kind: "hotspot",
+          marker: exhibit.markers[0],
+          exhibit,
+          targetObj: spot.object,
+        };
       }
     }
     return null;
   };
-  const openInspect = (hit: InspectTarget) => {
-    const same = inspecting && inspecting.station === hit.station && inspecting.side === hit.side && inspecting.hotspot === hit.hotspot;
-    inspecting = hit;
-    if (!same) spin = 0;
-    look = hit.side;
-    yawTarget = steer(yaw, hit.side * (Math.PI / 2));
-    emitInspect();
-  };
 
-  let lastNow = 0;
-  const frame = () => {
-    if (disposed || !visible) return;
-    const now = elapsed();
-    // Easing is per second, not per frame: same feel at 30, 60 or 144 Hz.
-    const dt = Math.min(0.25, now - lastNow);
-    lastNow = now;
-    const ease = (perFrameAt60: number) => 1 - (1 - perFrameAt60) ** (dt * 60);
-    frames += 1;
-    if (now - fpsWindow >= 1) {
-      fps = frames / (now - fpsWindow);
-      frames = 0;
-      fpsWindow = now;
-    }
-
-    shown = still ? progress : shown + chase(progress - shown, dt);
-
-    const camZ = camZAt(shown);
-    // Close-up: pull the exposure down, without a jump.
-    exposure += (exposureFor(inspecting !== null) - exposure) * ease(0.12);
-    renderer.toneMappingExposure = exposure;
-    // Corridor rush: how fast the visitor is travelling, in metres per second.
-    const speed = Math.abs(camZ - lastCamZ) / Math.max(dt, 1 / 240);
-    lastCamZ = camZ;
-    // Reduced motion: no speed lines and no FOV punch.
-    const wantRush = still ? 0 : Math.min(1, speed / 14);
-    rush += (wantRush - rush) * ease(0.2);
-    streakMaterial.opacity = 0.5 * rush;
-    const fov = 50 + 9 * rush;
-    if (Math.abs(camera.fov - fov) > 0.05) {
-      camera.fov = fov;
-      camera.updateProjectionMatrix();
-    }
-    const s = station();
-    // The entrance always faces down the corridor.
-    if (s < 0) yawTarget = 0;
-    // Head turn: eased toward the pose the buttons ask for, free while a cursor drags.
-    yaw = still ? yawTarget : yaw + (yawTarget - yaw) * ease(0.09);
-    // Looking up and down: only the visitor's own drag tilts the head, and the tilt stays put.
-    const pitchWant = pitchDrag;
-    pitch = still ? pitchWant : pitch + (pitchWant - pitch) * ease(0.08);
-    // Tell the HUD when the visitor is looking back, so a click there walks the other way.
-    const round = Math.abs(wrapAngle(yaw)) > 2.35;
-    if (round !== facingBack) {
-      facingBack = round;
-      facingCb?.(facingBack);
-    }
-
-    // The visitor is "watching" whichever exhibit they turned toward.
-    const faceX = Math.sin(yaw);
-    const focusSide = faceX < -0.35 ? -1 : faceX > 0.35 ? 1 : 0;
-    const focusNext = `${s}:${focusSide}`;
-    if (focusNext !== focusKey) {
-      focusKey = focusNext;
-      storyT = 0;
-      playing = true;
-      lastEmit = 0;
-    }
-
-    // Stand in the walkway and turn: nothing teleports, the room goes round. Facing an exhibit
-    // also shifts the visitor across the walkway, so the whole display fits without clipping.
-    const enter = smoothstep(0, 0.17, shown);
-    const lean = -faceX * 1.9 * Math.abs(faceX);
-    eye.set(
-      lateral(1.8 * (1 - enter) + lean + strafeX),
-      2.65 + 0.8 * (1 - enter) - 0.06 * rush,
-      camZ,
-    );
-    target.set(
-      eye.x + faceX * 14 * Math.cos(pitch) - 2.6 * (1 - enter),
-      eye.y + Math.sin(pitch) * 14 - 0.12 - 0.55 * Math.abs(faceX) - 1.08 * (1 - enter),
-      eye.z - Math.cos(yaw) * 14 * Math.cos(pitch) - 2 * rush,
-    );
-
-    // While walking, a small bob: the difference between a camera cut and a step.
-    const bob = Math.sin(now * 7.2) * 0.014 * rush;
-    eye.y += bob;
-    target.y += bob * 0.4;
-
-    // At a lectern the visitor steps in to read, and steps back out when done.
-    if (reading !== null) lastRead = reading;
-    readK += ((reading !== null ? 1 : 0) - readK) * (still ? 1 : ease(0.1));
-    if (readK > 0.001) {
-      const r = books[lastRead];
-      bookPivot.copy(r.book.group.position).addScaledVector(r.right, r.book.spread() === 0 ? 0.63 : 0);
-      // Back off until the book's width fits the screen: an open spread needs ~1.25 m either side
-      // of the pivot, a closed cover ~0.7 m. Wide screens keep the usual reading distance.
-      const halfWidth = r.book.spread() === 0 ? 0.7 : 1.25;
-      const dist = Math.max(2.7, halfWidth / (Math.tan((25 * Math.PI) / 180) * camera.aspect));
-      bookWant.copy(bookPivot).addScaledVector(r.normal, dist).addScaledVector(r.up, 0.05);
-      // Switching lecterns mid-close-up glides to the next one; only the first step in and the
-      // last step out snap the pose.
-      const glide = reading === null || readK < 0.01 || still ? 1 : ease(0.09);
-      bookEye.lerp(bookWant, glide);
-      bookLook.lerp(bookPivot, glide);
-      eye.lerp(bookEye, readK);
-      target.lerp(bookLook, readK);
-      // Aim a little low, so the page foot (and its folio) clears the button row.
-      target.addScaledVector(r.up, -0.12 * readK);
-    }
-
-    camera.position.copy(eye);
-    camera.lookAt(target);
-
-    // Close-up: step in and let the exhibit spin a full turn under the cursor.
-    if (inspecting) lastInspect = inspecting;
-    inspectK += ((inspecting ? 1 : 0) - inspectK) * (still ? 1 : ease(0.12));
-    if (lastInspect && inspectK > 0.002) {
-      inspectPose(lastInspect);
-      camera.position.lerp(posI, inspectK);
-      target.lerp(tgtI, inspectK);
-      camera.lookAt(target);
-      lastInspect.exhibit.group.rotation.y = baseRot(lastInspect.side);
-      turntableFor(lastInspect.exhibit).rotation.y = spin;
-    }
-    if (!inspecting && Math.abs(spin) > 1e-4) {
-      spin += (0 - spin) * ease(0.18);
-      if (lastInspect) turntableFor(lastInspect.exhibit).rotation.y = spin;
-    }
-
-    // Banners: hem lit once passed, brighter as you approach; a slight sway as you walk under.
-    banners.forEach((banner, i) => {
-      const ahead = camZ - (STATION_Z[i] + GATE_OFFSET);
-      const logged = 1 - smoothstep(-1, 3, ahead);
-      const near = 1 - smoothstep(2, 14, Math.abs(ahead));
-      const lit = Math.max(logged, near * 0.7);
-      banner.edge.opacity = 0.2 + 0.8 * lit;
-      previews[i].strips.forEach((m) => {
-        m.opacity = 0.2 + 0.8 * lit;
-      });
-      banner.group.rotation.x = still ? 0 : Math.sin(now * 0.8 + i) * 0.03 * near;
-    });
-
-    // Lights travel with the visitor: they glide between stations instead of jumping at the halfway mark.
-    const u = Math.min(4, Math.max(0, (shown - 0.2) / 0.2));
-    const li = Math.min(3, Math.floor(u));
-    const nz = STATION_Z[li] + (STATION_Z[li + 1] - STATION_Z[li]) * (u - li);
-    const near = 1 - smoothstep(4, 16, Math.abs(camZ - nz));
-    spots.forEach((spot) => {
-      spot.position.z = nz;
-      spot.target.position.z = nz;
-      spot.intensity = LIGHT.spotMax * near;
-    });
-    fill.position.set(0, ROOM_H - 0.6, nz);
-    fill.intensity = LIGHT.fillMax * near;
-
-    // Only nearby exhibits are drawn; the one being watched plays, the rest hold a still.
-    focused = null;
-    exhibits.forEach((placed, i) => {
-      const show = Math.abs(camZ - STATION_Z[i]) < 30;
-      for (const { exhibit, side: sd } of placed) {
-        exhibit.group.visible = show;
-        if (i !== s) continue;
-        if (sd === focusSide) focused = exhibit;
-        else exhibit.update(exhibit.rest);
-      }
-    });
-    if (focused) {
-      const watched: Exhibit = focused;
-      if (still) storyT = watched.rest;
-      else if (playing) storyT = (storyT + dt) % watched.duration;
-      watched.update(storyT);
-    }
-    // Start fetching the film while it is still far: a download on arrival freezes the camera.
-    const warm = warmStage(camZ, STATION_Z);
-    for (const screen of screens) {
-      if (screen.station !== warm || screen.warm) continue;
-      screen.warm = true;
-      screen.video.preload = "auto";
-      screen.video.load();
-    }
-    // The stage films: only the closest one plays; a paused film keeps its last frame on the wall.
-    const play = playingStage(camZ, STATION_Z, PLAY_RADIUS);
-    for (const screen of screens) {
-      const object = screen.object;
-      object.visible = Math.abs(camZ - STATION_Z[screen.station]) < 34;
-      const near = screen.station === play;
-      if (near === screen.want) continue;
-      screen.want = near;
-      if (near) void screen.video.play().catch(() => {});
-      else screen.video.pause();
-    }
-    if (playerCb && (now - lastEmit > 0.1 || !playing)) {
-      lastEmit = now;
-      playerCb(playerState());
-    }
-
-    // A book at rest costs nothing here: its leaves only reshape when their angle moves.
-    // Far from station 5 nobody can see the lecterns (fog ends at 64), so they are not drawn.
-    const nearHandover = Math.abs(camZ - STATION_Z[4]) < 30;
-    for (const b of books) {
-      b.lectern.visible = nearHandover;
-      b.book.group.visible = nearHandover;
-      if (nearHandover) b.book.update(ease(0.12));
-    }
-    dust.rotation.y = Math.sin(now * 0.05) * 0.01;
-    renderer.render(scene, camera);
-    // CPU cost of this frame (render submit included), smoothed.
-    frameMs += (performance.now() - t0 - now * 1000 - frameMs) * 0.1;
-  };
-  renderer.setAnimationLoop(frame);
-  // Compile every shader and upload every texture and buffer once, right after the first paint.
-  // The first draw of a new material blocks the GPU process for up to two seconds on integrated
-  // graphics, and those seconds otherwise land mid-walk. Measured over the same walk: 8.1 s of
-  // stalls without this, 2.4 s with it.
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      if (disposed) return;
-      const restore: [THREE.Object3D, boolean, boolean][] = [];
-      scene.traverse((object) => {
-        restore.push([object, object.visible, object.frustumCulled]);
-        object.visible = true;
-        object.frustumCulled = false;
-      });
-      renderer.compile(scene, camera);
-      renderer.render(scene, camera);
-      for (const [object, visible, frustumCulled] of restore) {
-        object.visible = visible;
-        object.frustumCulled = frustumCulled;
-      }
-      // Both passes run in one task, so only this second, restored frame is composited.
-      renderer.render(scene, camera);
-    }),
-  );
-  if (process.env.NODE_ENV !== "production")
-    Object.assign(window, {
-      __lorongDebug: {
-        scene,
-        renderer,
-        camera,
-        books,
-        THREE,
-        state: () => ({ inspecting: Boolean(inspecting), last: Boolean(lastInspect), inspectK, spin, rush, yaw, yawTarget, pitch }),
-      },
-    });
-
-  const castBook = (nx: number, ny: number) => {
-    const book = active();
-    if (!book) return null;
-    ndc.set(nx, ny);
-    raycaster.setFromCamera(ndc, camera);
-    return book.hit(raycaster);
-  };
-  /** Which lectern (or the book on it) is under the cursor at station 5, or -1. */
   const pickLectern = (nx: number, ny: number) => {
-    if (station() !== 4) return -1;
+    if (!entered || Math.abs(shownZ - STATION_Z[4]) > 22) return -1;
     ndc.set(nx, ny);
     raycaster.setFromCamera(ndc, camera);
     const [first] = raycaster.intersectObjects(
@@ -718,13 +717,20 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     if (!first) return -1;
     return books.findIndex((b) => within(first.object, b.lectern) || within(first.object, b.book.group));
   };
-  /** Step up to a lectern (it turns the head that way) or back off it; the book left behind closes. */
+
+  const markVisited = (id: string) => {
+    visitedIds.add(id);
+    const entry = allEntries.find((e) => e.id === id);
+    entry?.marker.setVisited(true);
+  };
+
   const read = (next: number | null) => {
     if (next === reading) return;
     if (reading !== null) books[reading].book.close();
     reading = next;
     if (next !== null) {
       endInspect();
+      markVisited(books[next].id);
       look = books[next].side;
       yawTarget = steer(yaw, look * (Math.PI / 2));
     }
@@ -732,11 +738,458 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     notifyBook();
   };
 
+  const openInspectEntry = (entry: MarkerEntry, clickX: number) => {
+    if (entry.kind === "lectern" && entry.lecternIndex !== undefined) {
+      read(entry.lecternIndex);
+      return;
+    }
+    if (!entry.exhibit) return;
+    markVisited(entry.id);
+    const same = inspecting && inspecting.id === entry.id;
+    inspecting = {
+      id: entry.id,
+      station: entry.station,
+      side: entry.side,
+      role: entry.role,
+      exhibit: entry.exhibit,
+      targetObj: entry.targetObj,
+      x: clickX,
+    };
+    if (!same) {
+      spin = 0;
+      spinTarget = 0;
+    }
+    look = entry.side;
+    yawTarget = steer(yaw, entry.side * (Math.PI / 2));
+    // Walk close enough along Z if clicked from slightly up/down the corridor
+    if (Math.abs(shownZ - STATION_Z[entry.station]) > 7) targetZ = STATION_Z[entry.station];
+    inspectPose(inspecting);
+    cachedPosI.copy(posI);
+    cachedTgtI.copy(tgtI);
+    setBeaconTarget(entry.targetObj, entry.role);
+    emitInspect();
+  };
+
+  const shadowScaleVec = new THREE.Vector3();
+  scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+    const opaqueStd = mats.some(
+      (m) => (m instanceof THREE.MeshStandardMaterial || m instanceof THREE.MeshPhysicalMaterial) && !m.transparent,
+    );
+    if (!opaqueStd) return;
+    if (mesh.userData.shadowReceiver) mesh.receiveShadow = true;
+    if (!mesh.userData.noShadowCast && !(mesh.geometry instanceof THREE.PlaneGeometry)) {
+      if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+      const radius = mesh.geometry.boundingSphere?.radius ?? 0;
+      mesh.getWorldScale(shadowScaleVec);
+      const maxScale = Math.max(Math.abs(shadowScaleVec.x), Math.abs(shadowScaleVec.y), Math.abs(shadowScaleVec.z));
+      if (radius * maxScale >= 0.36) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      }
+    }
+  });
+
+  let lastNow = 0;
+  let lastShadowSnapZ = Number.NaN;
+  let warmupShadowFrames = 0;
+  let shadowTick = 0;
+  let prevShadowEntered = entered;
+  let prevShadowInspectId: string | null = null;
+  let prevShadowReading: number | null = reading;
+
+  const frame = () => {
+    if (disposed || !visible) return;
+    const renderStart = performance.now();
+    const now = elapsed();
+    const dt = Math.min(0.05, Math.max(0, now - lastNow));
+    lastNow = now;
+    const ease = (perFrameAt60: number) => 1 - (1 - perFrameAt60) ** (dt * 60);
+    frames += 1;
+    if (now - fpsWindow >= 1) {
+      fps = frames / (now - fpsWindow);
+      frames = 0;
+      fpsWindow = now;
+    }
+
+    if (!still && !animPaused) animClock += dt;
+
+    shownZ = still ? targetZ : shownZ + chase(targetZ - shownZ, dt);
+    const camZ = shownZ;
+    shownStrafeX = still ? strafeX : shownStrafeX + (strafeX - shownStrafeX) * ease(0.18);
+
+    exposure += (exposureFor(inspecting !== null) - exposure) * ease(0.12);
+    renderer.toneMappingExposure = exposure;
+
+    const speed = Math.abs(camZ - lastCamZ) / Math.max(dt, 1 / 240);
+    lastCamZ = camZ;
+    const wantRush = still || !entered ? 0 : Math.min(1, speed / 15);
+    rush += (wantRush - rush) * ease(0.2);
+
+    const fov = 50 + 4.5 * rush;
+    if (Math.abs(camera.fov - fov) > 0.05) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+
+    yaw = still ? yawTarget : yaw + (yawTarget - yaw) * ease(mode === "room" ? 0.24 : 0.11);
+    pitch = still ? pitchDrag : pitch + (pitchDrag - pitch) * ease(mode === "room" ? 0.22 : 0.09);
+    const round = Math.abs(wrapAngle(yaw)) > 2.35;
+    if (round !== facingBack) {
+      facingBack = round;
+      facingCb?.(facingBack);
+    }
+
+    const strafeVel = (shownStrafeX - prevShownStrafeX) / Math.max(dt, 1 / 240);
+    const yawVel = (yaw - prevYawFrame) / Math.max(dt, 1 / 240);
+    prevShownStrafeX = shownStrafeX;
+    prevYawFrame = yaw;
+    const wantRoll =
+      still || !entered || inspecting !== null || reading !== null || animPaused
+        ? 0
+        : Math.max(-0.011, Math.min(0.011, -strafeVel * 0.0022 - yawVel * 0.0035));
+    roll = still ? 0 : roll + (wantRoll - roll) * ease(0.14);
+
+    const faceX = Math.sin(yaw);
+    if (!entered) {
+      eye.set(1.9, 3.45, camZ);
+      target.set(-0.7, 2.25, camZ - 14);
+    } else {
+      const lean = -faceX * 1.35 * Math.abs(faceX);
+      const idleBreathY = still || animPaused || inspecting || reading !== null ? 0 : Math.sin(animClock * 1.45) * 0.016;
+      const idleBreathX = still || animPaused || inspecting || reading !== null ? 0 : Math.cos(animClock * 0.72) * 0.008;
+      eye.set(lateral(lean + shownStrafeX) + idleBreathX, 2.65 - 0.05 * rush + idleBreathY, camZ);
+      const bob = still || animPaused ? 0 : Math.sin(animClock * 7.2) * 0.012 * rush;
+      eye.y += bob;
+      target.set(
+        eye.x + faceX * 14 * Math.cos(pitch),
+        eye.y + Math.sin(pitch) * 14 - 0.1 - 0.42 * Math.abs(faceX) + bob * 0.4,
+        eye.z - Math.cos(yaw) * 14 * Math.cos(pitch) - 1.5 * rush,
+      );
+    }
+
+    if (reading !== null) lastRead = reading;
+    readK += ((reading !== null ? 1 : 0) - readK) * (still ? 1 : ease(0.1));
+    if (readK > 0.001) {
+      const r = books[lastRead];
+      bookPivot.copy(r.book.group.position).addScaledVector(r.right, r.book.spread() === 0 ? 0.63 : 0);
+      const halfWidth = r.book.spread() === 0 ? 0.7 : 1.25;
+      const dist = Math.max(2.7, halfWidth / (Math.tan((25 * Math.PI) / 180) * camera.aspect));
+      bookWant.copy(bookPivot).addScaledVector(r.normal, dist).addScaledVector(r.up, 0.05);
+      const glide = reading === null || readK < 0.01 || still ? 1 : ease(0.09);
+      bookEye.lerp(bookWant, glide);
+      bookLook.lerp(bookPivot, glide);
+      eye.lerp(bookEye, readK);
+      target.lerp(bookLook, readK);
+      target.addScaledVector(r.up, -0.12 * readK);
+    }
+
+    camera.position.copy(eye);
+    camera.lookAt(target);
+
+    if (inspecting) lastInspect = inspecting;
+    inspectK += ((inspecting ? 1 : 0) - inspectK) * (still ? 1 : ease(0.12));
+    if (lastInspect && inspectK > 0.002) {
+      camera.position.lerp(cachedPosI, inspectK);
+      target.lerp(cachedTgtI, inspectK);
+      camera.lookAt(target);
+      lastInspect.exhibit.group.rotation.y = baseRot(lastInspect.side);
+      spin = still ? spinTarget : spin + (spinTarget - spin) * ease(0.22);
+      turntableFor(lastInspect.exhibit).rotation.y = spin;
+    }
+    if (!inspecting && Math.abs(spin) > 1e-4) {
+      spinTarget = 0;
+      spin += (0 - spin) * ease(0.18);
+      if (lastInspect) turntableFor(lastInspect.exhibit).rotation.y = spin;
+    }
+    if (Math.abs(roll) > 1e-5 && inspectK < 0.05 && readK < 0.05) {
+      camera.rotateZ(roll);
+    }
+
+    banners.forEach((banner, i) => {
+      const bannerVis = Math.abs(camZ - (STATION_Z[i] + 1.5)) < 44;
+      banner.group.visible = bannerVis;
+      if (!bannerVis) return;
+      const ahead = camZ - (STATION_Z[i] + 1.5);
+      const logged = 1 - smoothstep(-1, 3, ahead);
+      const near = 1 - smoothstep(2, 14, Math.abs(ahead));
+      const lit = Math.max(logged, near * 0.7);
+      banner.edge.opacity = 0.2 + 0.8 * lit;
+      previews[i].strips.forEach((m) => {
+        m.opacity = 0.2 + 0.8 * lit;
+      });
+      banner.group.rotation.x = still || animPaused ? 0 : Math.sin(animClock * 0.8 + i) * 0.025 * near;
+    });
+
+    const currentStation = zoneAtZ(camZ).station;
+    const nearestStationZ = STATION_Z[Math.max(0, currentStation)];
+    stageTintColor.setHex(TEMPER[Math.max(0, currentStation)] ?? TEMPER[0]);
+    moodStageColor.copy(stageTintColor);
+    wantBgColor.copy(baseBgColor).lerp(moodStageColor, 0.07);
+    (scene.background as THREE.Color).lerp(wantBgColor, ease(0.05));
+    if (scene.fog) scene.fog.color.copy(scene.background as THREE.Color);
+
+    const snapZ = Math.round(camZ * 4) / 4;
+    topWashFront.position.set(3.8, 6.95, snapZ + 4.5);
+    topWashFront.target.position.set(0, 0.4, snapZ - 5.5);
+    topWashFront.target.updateMatrixWorld();
+
+    // Assign the 2 pooled bay point lights to the two anchors closest to camZ (silent handoff outside 32m decay)
+    let bestA = 0;
+    let bestB = 1;
+    let distA = Number.POSITIVE_INFINITY;
+    let distB = Number.POSITIVE_INFINITY;
+    for (let bi = 0; bi < BAY_ANCHORS.length; bi += 1) {
+      const d = Math.abs(camZ - BAY_ANCHORS[bi]);
+      if (d < distA) {
+        distB = distA;
+        bestB = bestA;
+        distA = d;
+        bestA = bi;
+      } else if (d < distB) {
+        distB = d;
+        bestB = bi;
+      }
+    }
+    const loIdx = Math.min(bestA, bestB);
+    const hiIdx = Math.max(bestA, bestB);
+    bayFills[0].position.z = BAY_ANCHORS[loIdx];
+    bayFills[1].position.z = BAY_ANCHORS[hiIdx];
+
+    const focusSide = inspecting?.side ?? hoveredSide;
+    spotSideBias += (focusSide - spotSideBias) * (still ? 1 : ease(0.14));
+    const spotLevel = LIGHT.spotMax * (inspecting !== null || reading !== null ? 0.46 : 0.68);
+    blendedSpotColor.copy(baseSpotColor).lerp(stageTintColor, 0.18);
+    spots.forEach((spot, idx) => {
+      const sSide = idx === 0 ? -1 : 1;
+      const mult = 1 + spotSideBias * sSide * 0.18;
+      spot.position.z = nearestStationZ;
+      spot.target.position.z = nearestStationZ;
+      spot.intensity = spotLevel * mult;
+      spot.color.copy(blendedSpotColor);
+    });
+
+    const lookForward = Math.cos(yaw);
+    const directionalCull = Math.abs(lookForward) > 0.72 && inspecting === null && reading === null && readK <= 0.01;
+    const soloInspect = inspecting !== null && inspectK > 0.85;
+    const hideMarkers = !entered || inspecting !== null || reading !== null;
+    exhibits.forEach((placed, i) => {
+      const dz = STATION_Z[i] - camZ;
+      const dist = Math.abs(dz);
+      let inRange: boolean;
+      let inAnimRange: boolean;
+      if (directionalCull) {
+        const ahead = lookForward > 0 ? -dz : dz;
+        inRange = ahead > -2.8 && ahead < 24.5;
+        inAnimRange = ahead > -2.5 && ahead < 22;
+      } else {
+        inRange = dist < 24.5;
+        inAnimRange = dist < 22.5;
+      }
+      const show = inRange || inspecting?.station === i || (lastInspect?.station === i && inspectK > 0.01);
+      const animateNear = inAnimRange || inspecting?.station === i;
+      const dimStationMarkers = hideMarkers || dist > 16;
+      for (const { exhibit } of placed) {
+        const exShow = soloInspect ? exhibit === inspecting!.exhibit : show;
+        exhibit.group.visible = exShow;
+        if (!exShow) continue;
+        if (still || animPaused) exhibit.update(exhibit.rest);
+        else if (animateNear) exhibit.update(animClock + i * 2.1);
+        for (const marker of exhibit.markers) {
+          marker.setDimmed(dimStationMarkers);
+          if (!dimStationMarkers) marker.update(now, dt, still || animPaused);
+        }
+      }
+    });
+
+    const nearHandover = Math.abs(camZ - STATION_Z[4]) < 29;
+    const showHandover = nearHandover && !soloInspect;
+    lecternMarkersContainer.visible = showHandover && !hideMarkers;
+    for (const marker of lecternMarkers) {
+      marker.setDimmed(!showHandover || hideMarkers);
+      if (showHandover && !hideMarkers) marker.update(now, dt, still || animPaused);
+    }
+    for (const b of books) {
+      b.lectern.visible = showHandover;
+      b.book.group.visible = showHandover;
+      if (showHandover) b.book.update(ease(0.12));
+    }
+
+    const activeMotion = !still && !animPaused;
+    dressingAnim.update(animClock, camZ, activeMotion, rush);
+    if (activeMotion) {
+      roomAnim.update(animClock, camZ, rush);
+      dust.rotation.y = Math.sin(animClock * 0.05) * 0.008;
+      dust.position.x = Math.sin(animClock * 0.22) * 0.18;
+      dust.position.y = ((animClock * 0.08) % 0.6) - 0.3;
+      dustB.position.x = Math.cos(animClock * 0.17) * 0.15;
+      dustB.position.y = (((animClock * 0.055) + 0.3) % 0.6) - 0.3;
+    }
+
+    const wantBeacon = entered && reading === null && beaconActive ? 1 : 0;
+    beaconIntensity += (wantBeacon - beaconIntensity) * (still ? 1 : ease(0.18));
+    hoverBeacon.visible = beaconIntensity > 0.01;
+    if (hoverBeacon.visible) {
+      hoverBeacon.position.x += (beaconWantPos.x - hoverBeacon.position.x) * (still ? 1 : ease(0.24));
+      hoverBeacon.position.z += (beaconWantPos.z - hoverBeacon.position.z) * (still ? 1 : ease(0.24));
+      beaconScale += (beaconWantScale - beaconScale) * (still ? 1 : ease(0.22));
+      hoverBeacon.scale.set(beaconScale, beaconScale, 1);
+      hoverBeaconMat.uniforms.uTime.value = animClock;
+      hoverBeaconMat.uniforms.uIntensity.value = beaconIntensity * (inspecting ? 0.58 : 0.88);
+      hoverBeaconMat.uniforms.uColor.value.copy(beaconTint);
+    }
+
+    const inspectIdNow = inspecting?.id ?? null;
+    const stateFlipped =
+      entered !== prevShadowEntered || inspectIdNow !== prevShadowInspectId || reading !== prevShadowReading;
+    if (
+      warmupShadowFrames < 6 ||
+      snapZ !== lastShadowSnapZ ||
+      stateFlipped ||
+      (!still && !animPaused && shadowTick % 4 === 0)
+    ) {
+      renderer.shadowMap.needsUpdate = true;
+    }
+    warmupShadowFrames += 1;
+    shadowTick += 1;
+    lastShadowSnapZ = snapZ;
+    prevShadowEntered = entered;
+    prevShadowInspectId = inspectIdNow;
+    prevShadowReading = reading;
+
+    renderer.render(scene, camera);
+    const frameDuration = performance.now() - renderStart;
+    frameMs += (frameDuration - frameMs) * 0.1;
+
+    totalFrames += 1;
+    dprEvalFrames += 1;
+    if (totalFrames >= 60 && dprEvalFrames >= 45) {
+      dprEvalFrames = 0;
+      const nowSec = elapsed();
+      if (frameMs > 30 && currentDpr > 1.0) {
+        fastDprStreak = 0;
+        currentDpr = Math.max(1.0, currentDpr - 0.25);
+        lastDprChangeAt = nowSec;
+        renderer.setPixelRatio(currentDpr);
+        resize();
+      } else if (frameMs < 13 && currentDpr < maxDpr) {
+        fastDprStreak += 1;
+        if (fastDprStreak >= 2 && nowSec - lastDprChangeAt >= 3.0) {
+          fastDprStreak = 0;
+          currentDpr = Math.min(maxDpr, currentDpr + 0.25);
+          lastDprChangeAt = nowSec;
+          renderer.setPixelRatio(currentDpr);
+          resize();
+        }
+      } else {
+        fastDprStreak = 0;
+      }
+    }
+  };
+  renderer.setAnimationLoop(frame);
+
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (disposed) return;
+      const restore: [THREE.Object3D, boolean, boolean][] = [];
+      scene.traverse((object) => {
+        restore.push([object, object.visible, object.frustumCulled]);
+        object.visible = true;
+        object.frustumCulled = false;
+      });
+      renderer.shadowMap.needsUpdate = true;
+      renderer.compile(scene, camera);
+      renderer.render(scene, camera);
+      for (const [object, vis, fc] of restore) {
+        object.visible = vis;
+        object.frustumCulled = fc;
+      }
+      renderer.render(scene, camera);
+    }),
+  );
+
+  const castBook = (nx: number, ny: number) => {
+    const book = activeBook();
+    if (!book) return null;
+    ndc.set(nx, ny);
+    raycaster.setFromCamera(ndc, camera);
+    return book.hit(raycaster);
+  };
+
+  if (process.env.NODE_ENV !== "production")
+    Object.assign(window, {
+      __lorongDebug: {
+        scene,
+        renderer,
+        camera,
+        books,
+        THREE,
+        info: () => ({
+          calls: renderer.info.render.calls,
+          triangles: renderer.info.render.triangles,
+          fps: Math.round(fps),
+          frameMs: Math.round(frameMs * 10) / 10,
+        }),
+        state: () => ({
+          entered,
+          shownZ,
+          targetZ,
+          inspecting: inspecting?.id ?? null,
+          visitedCount: visitedIds.size,
+          yaw,
+          dpr: currentDpr,
+        }),
+      },
+    });
+
   return {
-    setProgress(p) {
-      progress = clamp01(p);
-      if (inspecting && stationAt(progress) !== inspecting.station) endInspect();
-      if (reading !== null && stationAt(progress) !== 4) read(null);
+    setEntered(next) {
+      entered = next;
+      if (next) {
+        targetZ = 0;
+        yawTarget = 0;
+        look = 0;
+      } else {
+        read(null);
+        endInspect();
+        targetZ = CORRIDOR.heroZ;
+        shownZ = CORRIDOR.heroZ;
+        lastCamZ = CORRIDOR.heroZ;
+        strafeX = 0;
+        shownStrafeX = 0;
+        prevShownStrafeX = 0;
+        yaw = 0;
+        yawTarget = 0;
+        prevYawFrame = 0;
+        roll = 0;
+        hoveredId = null;
+        hoveredSide = 0;
+        hoveredTargetObj = null;
+        beaconActive = false;
+        beaconIntensity = 0;
+        hoverBeacon.visible = false;
+        spotSideBias = 0;
+        pitch = 0;
+        pitchDrag = 0;
+        look = 0;
+        spin = 0;
+        spinTarget = 0;
+      }
+    },
+    setZ(z, instant = false) {
+      const clamped = Math.max(CORRIDOR.walkBack, Math.min(CORRIDOR.walkFront, z));
+      targetZ = clamped;
+      if (instant) {
+        shownZ = clamped;
+        lastCamZ = clamped;
+      }
+      if (inspecting && Math.abs(clamped - STATION_Z[inspecting.station]) > 11) endInspect();
+      if (reading !== null && Math.abs(clamped - STATION_Z[4]) > 14) read(null);
+    },
+    getZ() {
+      return targetZ;
     },
     setLook(next) {
       if (reading !== null && next !== books[reading].side) read(null);
@@ -762,11 +1215,14 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     setStill(next) {
       still = next;
     },
+    setAnimPaused(next) {
+      animPaused = next;
+    },
     press(nx, ny) {
       dragFrom = 0;
       dragFromY = 0;
       const hit = castBook(nx, ny);
-      if (hit && active()?.grab(hit)) {
+      if (hit && activeBook()?.grab(hit)) {
         mode = "book";
         grabbedSide = hit;
         return "book";
@@ -775,44 +1231,38 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       return "room";
     },
     drag(dx, dy) {
-      // `dx`/`dy` are the total travel since the press; the room needs the step since the last event.
       const step = dx - dragFrom;
       dragFrom = dx;
       const stepY = dy - dragFromY;
       dragFromY = dy;
       if (mode === "book") {
-        // Pull the right page leftward to turn forward, the left page rightward to go back.
-        active()?.pull(grabbedSide === "right" ? -dx * 2.4 : dx * 2.4);
+        activeBook()?.pull(grabbedSide === "right" ? -dx * 2.4 : dx * 2.4);
       } else if (mode === "room" && inspecting) {
-        // The close-up turns like a turntable: a full 360° is a little over one canvas width.
-        spin += step * 4.5;
-      } else if (mode === "room" && station() >= 0 && reading === null) {
-        // Turn the whole head: a full 360° is a little over one canvas width.
-        yaw = yawTarget -= step * 5;
-        // And tilt it: pulling down looks up at the ceiling, pushing up looks at the floor.
+        spinTarget += step * 4.5;
+      } else if (mode === "room" && entered && reading === null) {
+        yawTarget -= step * 4.8;
         pitchDrag = Math.max(-0.55, Math.min(0.55, pitchDrag + stepY * 2.4));
       }
     },
     release() {
       if (mode === "book") {
-        active()?.release();
+        activeBook()?.release();
         notifyBook();
-      } else if (mode === "room" && station() >= 0 && reading === null) {
-        // The head stays exactly where the visitor let go: no snap to the nearest exhibit,
-        // so they can stop halfway round and look at the room however they like.
-        yaw = wrapAngle(yaw);
-        yawTarget = yaw;
-        look = Math.abs(yaw) > (3 * Math.PI) / 4 ? 0 : yaw > Math.PI / 4 ? 1 : yaw < -Math.PI / 4 ? -1 : 0;
+      } else if (mode === "room" && entered && reading === null) {
+        const wrapped = wrapAngle(yawTarget);
+        yaw += wrapped - yawTarget;
+        yawTarget = wrapped;
+        look = Math.abs(yawTarget) > (3 * Math.PI) / 4 ? 0 : yawTarget > Math.PI / 4 ? 1 : yawTarget < -Math.PI / 4 ? -1 : 0;
       }
       mode = null;
       return look;
     },
     cancel() {
-      if (mode === "book") active()?.release();
+      if (mode === "book") activeBook()?.release();
       mode = null;
     },
     click(nx, ny) {
-      const book = active();
+      const book = activeBook();
       if (book) {
         const side = castBook(nx, ny);
         if (!side) return false;
@@ -821,14 +1271,19 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
         notifyBook();
         return true;
       }
+      const markerHit = pickMarker(nx, ny);
+      if (markerHit) {
+        openInspectEntry(markerHit, nx);
+        return true;
+      }
       const lectern = pickLectern(nx, ny);
       if (lectern >= 0) {
         read(lectern);
         return true;
       }
-      const hit = pick(nx, ny);
-      if (hit) {
-        openInspect(hit);
+      const propHit = pickProp(nx, ny);
+      if (propHit) {
+        openInspectEntry(propHit, nx);
         return true;
       }
       if (inspecting) {
@@ -838,20 +1293,60 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       return false;
     },
     hover(nx, ny) {
-      return pickLectern(nx, ny) >= 0;
+      const markerHit = pickMarker(nx, ny);
+      const lecternIdx = markerHit ? -1 : pickLectern(nx, ny);
+      const propHit = markerHit || lecternIdx >= 0 ? null : pickProp(nx, ny);
+      const nextId = markerHit?.id ?? (lecternIdx >= 0 ? books[lecternIdx].id : propHit?.id ?? null);
+
+      if (nextId !== hoveredId) {
+        hoveredId = nextId;
+        for (const e of allEntries) e.marker.setHovered(e.id === hoveredId);
+        if (markerHit) {
+          hoveredSide = markerHit.side;
+          hoveredRole = markerHit.role;
+          hoveredTargetObj = markerHit.targetObj;
+        } else if (lecternIdx >= 0) {
+          hoveredSide = books[lecternIdx].side;
+          hoveredRole = lecternIdx < 3 ? "action" : "output";
+          hoveredTargetObj = books[lecternIdx].lectern;
+        } else if (propHit) {
+          hoveredSide = propHit.side;
+          hoveredRole = propHit.role;
+          hoveredTargetObj = propHit.targetObj;
+        } else {
+          hoveredSide = 0;
+          hoveredTargetObj = null;
+        }
+        if (!inspecting) setBeaconTarget(hoveredTargetObj, hoveredRole);
+      }
+
+      if (markerHit) return { id: markerHit.id, kind: markerHit.kind, role: markerHit.role };
+      if (lecternIdx >= 0) return { id: books[lecternIdx].id, kind: "lectern", role: lecternIdx < 3 ? "action" : "output" };
+      if (propHit && detailOf(lang, propHit.id)) return { id: propHit.id, kind: "hotspot", role: propHit.role };
+      return null;
+    },
+    inspectById(id) {
+      const entry = allEntries.find((e) => e.id === id);
+      if (!entry) return;
+      targetZ = STATION_Z[entry.station];
+      if (Math.abs(shownZ - targetZ) > 24) {
+        shownZ = targetZ;
+        lastCamZ = targetZ;
+      }
+      openInspectEntry(entry, -0.35);
     },
     openBook() {
-      active()?.open();
+      activeBook()?.open();
       notifyBook();
     },
     closeBook() {
-      active()?.close();
+      activeBook()?.close();
       notifyBook();
     },
     flipBook(dir) {
-      const spread = active()?.flip(dir) ?? 0;
+      const sp = activeBook()?.flip(dir) ?? 0;
       notifyBook();
-      return spread;
+      return sp;
     },
     onBookChange(cb) {
       bookListener = cb;
@@ -863,26 +1358,6 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       inspectCb = cb;
       emitInspect();
     },
-    setPlaying(next) {
-      playing = next;
-      if (playerCb) playerCb(playerState());
-    },
-    seek(fraction) {
-      if (!focused) return;
-      storyT = Math.min(0.999, Math.max(0, fraction)) * focused.duration;
-      focused.update(storyT);
-      if (playerCb) playerCb(playerState());
-    },
-    restartStory() {
-      storyT = 0;
-      playing = true;
-      focused?.update(0);
-      if (playerCb) playerCb(playerState());
-    },
-    onPlayer(cb) {
-      playerCb = cb;
-      cb(playerState());
-    },
     info: () => ({
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
@@ -892,27 +1367,40 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     resize,
     destroy() {
       disposed = true;
-      for (const screen of screens) {
-        screen.video.pause();
-        screen.video.removeAttribute("src");
-        screen.video.load();
-        screen.texture.dispose();
-      }
       resizeObserver.disconnect();
       visibility.disconnect();
       renderer.setAnimationLoop(null);
+      const geos = new Set<THREE.BufferGeometry>();
+      const mats = new Set<THREE.Material>();
+      const texs = new Set<THREE.Texture>();
+      texs.add(backdropRadial);
+      texs.add(dustMap);
       scene.traverse((object) => {
         const mesh = object as THREE.Mesh;
-        mesh.geometry?.dispose();
-        const materials = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
-        for (const material of materials) {
-          (material as THREE.MeshBasicMaterial).map?.dispose();
-          material.dispose();
-        }
+        if (mesh.geometry) geos.add(mesh.geometry);
+        const list = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+        for (const material of list) mats.add(material);
       });
+      for (const material of mats) {
+        const std = material as THREE.MeshStandardMaterial;
+        if (std.map) texs.add(std.map);
+        if (std.bumpMap) texs.add(std.bumpMap);
+        if (std.roughnessMap) texs.add(std.roughnessMap);
+      }
+      for (const g of geos) g.dispose();
+      for (const t of texs) t.dispose();
+      for (const m of mats) m.dispose();
       envTarget.dispose();
       pmrem.dispose();
       renderer.dispose();
     },
   };
+}
+
+function clamp01(n: number) {
+  return Math.min(1, Math.max(0, n));
+}
+function smoothstep(from: number, to: number, value: number) {
+  const t = clamp01((value - from) / (to - from || 1));
+  return t * t * (3 - 2 * t);
 }

@@ -51,7 +51,7 @@ function StationButton({ gate, i, selected, label, onSelect, mobile }: {
 function StationText({ gate, i, substeps, mobile }: { gate: LoopGate; i: number; substeps: string; mobile?: boolean }) {
   return (
     <>
-      <p className="font-wide text-3xl leading-none tabular-nums text-[#3B507D]/65 xl:text-[40px] dark:text-[#B9C3D8]/65">0{i + 1}</p>
+      <p className="font-wide text-3xl leading-none tabular-nums text-[#3B507D]/65 xl:text-[40px] dark:text-[#E0C58E]/85">0{i + 1}</p>
       <p className={`mt-1 font-semibold leading-snug text-foreground ${mobile ? "" : "text-sm xl:text-base"}`}>{gate.title}</p>
       <p className={`mt-0.5 leading-snug text-muted-foreground ${mobile ? "text-sm" : "text-xs xl:text-sm"}`}>{gate.why}</p>
       <p className="mt-0.5 text-xs text-[var(--fuse-accent-text)]">{substeps}</p>
@@ -146,8 +146,8 @@ export function GateLoop({ gates, labels, matrix }: { gates: LoopGate[]; labels:
           <svg viewBox={`0 0 ${LOOP_VIEW.width} ${LOOP_VIEW.height}`} aria-hidden="true" className="absolute inset-0 size-full overflow-visible">
             <defs>
               <linearGradient id={`${pathId}-surface`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#E0C58E" stopOpacity="0.38" />
-                <stop offset="0.18" stopColor="#3B507D" />
+                <stop offset="0" stopColor="#E0C58E" stopOpacity="0.14" />
+                <stop offset="0.08" stopColor="#3B507D" />
                 <stop offset="1" stopColor="#112250" />
               </linearGradient>
             </defs>
@@ -220,13 +220,15 @@ export function GateLoop({ gates, labels, matrix }: { gates: LoopGate[]; labels:
         <div className="mx-auto mt-8 max-w-6xl px-6 md:px-10 lg:px-14">
           <div
             data-loop-return=""
-            className="mb-6 flex flex-col gap-1 rounded-2xl border border-[#3B507D]/26 bg-[#FCF9F5] px-5 py-3.5 shadow-[var(--fuse-shadow-soft)] sm:flex-row sm:items-center sm:justify-between dark:border-[#67779B]/26 dark:bg-[#1C3163]/55"
+            className="mb-6 flex flex-col gap-1 rounded-[12px] border border-[#3B507D]/48 bg-[#FCF9F5] px-5 py-3.5 shadow-[var(--fuse-shadow-soft)] ring-1 ring-inset ring-[#E0C58E]/55 sm:flex-row sm:items-center sm:justify-between dark:border-[#E0C58E]/75 dark:bg-[linear-gradient(90deg,#1C3163_0%,#112250_62%,#0A1533_100%)] dark:ring-[#F0DCAD]/22"
           >
-            <p className="flex items-center gap-2 text-sm font-medium text-foreground">
-              <Undo2 className="size-4 shrink-0 text-[var(--ring)]" aria-hidden="true" />
+            <p className="flex items-center gap-2 text-sm font-medium text-foreground dark:text-[#FCF9F5]">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#112250] text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]" aria-hidden="true">
+                <Undo2 className="size-3.5" />
+              </span>
               {labels.returnLabel}
             </p>
-            <p className="text-xs text-muted-foreground">{labels.returnNote}</p>
+            <p className="text-xs text-muted-foreground dark:text-[#B9C3D8]">{labels.returnNote}</p>
           </div>
 
           <div aria-live="polite">
@@ -237,46 +239,79 @@ export function GateLoop({ gates, labels, matrix }: { gates: LoopGate[]; labels:
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className="clay-card grid gap-8 p-7 md:grid-cols-2 md:p-9"
-                style={{ boxShadow: `var(--clay-shadow), inset 0 3px 0 var(--stage-${selected + 1})` }}
+                className="clay-card fuse-framed-shell fuse-framed-lifted overflow-hidden"
               >
-                <div>
-                  <h3 className="flex items-center gap-2 text-xl font-semibold">
-                    <Hallmark stage={(selected + 1) as Stage} />
-                    {stationLabel(selected)}
-                  </h3>
-                  <p className="mt-2 leading-relaxed text-muted-foreground">{g.why}</p>
-                  <dl className="mt-5 space-y-2 text-sm">
-                    <div className="flex gap-2">
-                      <dt className="font-medium">{labels.artifact}</dt>
-                      <dd className="text-muted-foreground">{g.artifact}</dd>
+                <div className="fuse-framed-inner">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#E0C58E] bg-[#112250] px-6 py-3.5 md:px-8 dark:border-[#E0C58E] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-[#F0DCAD]/60 bg-[#E0C58E] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0A1533]">
+                      <span className="flex size-5 items-center justify-center rounded-full bg-[#FCF9F5] dark:bg-[#0A1533]" aria-hidden="true">
+                        <Hallmark stage={(selected + 1) as Stage} className="size-3.5" />
+                      </span>
+                      0{selected + 1} / 05
+                    </span>
+                    <span className="rounded-full border border-[#E0C58E]/50 bg-[#1C3163] px-3 py-1 font-mono text-[11px] text-[#F0DCAD] dark:border-[#E0C58E]/45 dark:bg-[#0A1533]/85 dark:text-[#F0DCAD]">
+                      {g.nist.join(", ")} · {g.iso.join(", ")}
+                    </span>
+                  </div>
+                  <div className="grid gap-7 p-6 md:grid-cols-12 md:p-8">
+                    <div className="md:col-span-7">
+                      <h3 className="font-wide flex items-center gap-2.5 text-xl font-bold text-foreground sm:text-2xl">
+                        <Hallmark stage={(selected + 1) as Stage} />
+                        {stationLabel(selected)}
+                      </h3>
+                      <p className="mt-2.5 leading-relaxed text-muted-foreground">{g.why}</p>
+                      <dl className="mt-5 space-y-2 text-sm">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-[#3B507D]/24 bg-[#EAE2D7]/65 px-3.5 py-2.5 dark:border-[#E0C58E]/32 dark:bg-[#0A1533]/72">
+                          <dt className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7A5A22] dark:text-[#E0C58E]">
+                            {labels.artifact}
+                          </dt>
+                          <dd className="text-foreground">{g.artifact}</dd>
+                        </div>
+                        <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-[#3B507D]/24 bg-[#EAE2D7]/65 px-3.5 py-2.5 dark:border-[#E0C58E]/32 dark:bg-[#0A1533]/72">
+                          <dt className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7A5A22] dark:text-[#E0C58E]">
+                            {labels.nist}
+                          </dt>
+                          <dd className="font-mono text-xs leading-5 text-foreground">{g.nist.join(", ")}</dd>
+                        </div>
+                        <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-[#3B507D]/24 bg-[#EAE2D7]/65 px-3.5 py-2.5 dark:border-[#E0C58E]/32 dark:bg-[#0A1533]/72">
+                          <dt className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7A5A22] dark:text-[#E0C58E]">
+                            {labels.iso}
+                          </dt>
+                          <dd className="font-mono text-xs leading-5 text-foreground">{g.iso.join(", ")}</dd>
+                        </div>
+                      </dl>
+                      <button type="button" className="clay-btn mt-6" onClick={download}>
+                        <Download className="size-4" aria-hidden="true" />
+                        {fmt(labels.download, { count: matrix.length })}
+                      </button>
                     </div>
-                    <div className="flex gap-2">
-                      <dt className="font-medium">{labels.nist}</dt>
-                      <dd className="font-mono text-xs leading-5">{g.nist.join(", ")}</dd>
+                    <div className="rounded-[10px] border border-[#3B507D]/32 bg-[#EAE2D7]/70 p-5 md:col-span-5 dark:border-[#E0C58E]/50 dark:bg-[#0A1533]/88">
+                      <h4 className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#7A5A22] dark:text-[#F0DCAD]">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0 fill-none stroke-current" strokeWidth="1.6">
+                          <path d="M12 2V22M2 12H22M5 5L19 19M19 5L5 19" />
+                        </svg>
+                        {labels.substepsTitle}
+                      </h4>
+                      <ol className="mt-3 divide-y divide-[#3B507D]/18 text-sm dark:divide-[#E0C58E]/20">
+                        {g.steps.map((s, idx) => (
+                          <li key={s.label} className="flex items-start gap-2.5 py-2.5 first:pt-1 last:pb-1">
+                            <span
+                              aria-hidden="true"
+                              className="mt-0.5 inline-flex shrink-0 rounded border border-[#E0C58E]/65 bg-[#112250] px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[#E0C58E] dark:border-[#F0DCAD]/60 dark:bg-[#E0C58E] dark:text-[#0A1533]"
+                            >
+                              {String(idx + 1).padStart(2, "0")}
+                            </span>
+                            <div className="min-w-0">
+                              <span className="font-medium text-foreground dark:text-[#FCF9F5]">{s.label}</span>
+                              <span className="mt-0.5 block font-mono text-xs text-muted-foreground dark:text-[#B9C3D8]">
+                                {[...s.nist, ...s.iso].join(" · ")}
+                              </span>
+                            </div>
+                          </li>
+                        ))}
+                      </ol>
                     </div>
-                    <div className="flex gap-2">
-                      <dt className="font-medium">{labels.iso}</dt>
-                      <dd className="font-mono text-xs leading-5">{g.iso.join(", ")}</dd>
-                    </div>
-                  </dl>
-                  <button type="button" className="clay-btn mt-6" onClick={download}>
-                    <Download className="size-4" aria-hidden="true" />
-                    {fmt(labels.download, { count: matrix.length })}
-                  </button>
-                </div>
-                <div>
-                  <h4 className="font-narrow text-base">{labels.substepsTitle}</h4>
-                  <ol className="mt-3 divide-y divide-border/25 text-sm">
-                    {g.steps.map((s) => (
-                      <li key={s.label} className="py-2.5">
-                        {s.label}
-                        <span className="mt-0.5 block font-mono text-xs text-muted-foreground">
-                          {[...s.nist, ...s.iso].join(" · ")}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
+                  </div>
                 </div>
               </m.div>
             </AnimatePresence>

@@ -1,10 +1,31 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ComponentProps } from "react";
 import { loader } from "@monaco-editor/react";
 import { useTheme } from "next-themes";
+
+function subscribeDomTheme(onChange: () => void) {
+  if (typeof document === "undefined") return () => {};
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+
+function getDomDarkSnapshot() {
+  return typeof document !== "undefined" && document.documentElement.classList.contains("dark");
+}
+
+function getDomServerSnapshot() {
+  return false;
+}
+
+function useMonacoThemeName(): "fuse-midnight" | "fuse-pearl" {
+  const { resolvedTheme } = useTheme();
+  const domDark = useSyncExternalStore(subscribeDomTheme, getDomDarkSnapshot, getDomServerSnapshot);
+  return domDark || resolvedTheme === "dark" ? "fuse-midnight" : "fuse-pearl";
+}
 
 // Serve Monaco from our own origin (copied to public/monaco/vs by
 // scripts/copy-monaco.mjs) instead of the jsdelivr CDN. The path must be
@@ -98,25 +119,30 @@ function registerFuseMonacoThemes(monaco: MonacoInstance) {
       { token: "number", foreground: "F0DCAD" },
     ],
     colors: {
-      "editor.background": "#112250",
+      "editor.background": "#0A1533",
       "editor.foreground": "#F5F0EA",
-      "editorGutter.background": "#0A1533",
+      "editorGutter.background": "#112250",
       "editorLineNumber.foreground": "#67779B",
       "editorLineNumber.activeForeground": "#E0C58E",
       "editor.lineHighlightBackground": "#1C3163",
-      "editor.selectionBackground": "#3B507D66",
-      "editor.inactiveSelectionBackground": "#3B507D33",
-      "editorCursor.foreground": "#E0C58E",
+      "editor.selectionBackground": "#3B507D80",
+      "editor.inactiveSelectionBackground": "#3B507D40",
+      "editorCursor.foreground": "#F0DCAD",
       "editorIndentGuide.background1": "#1C3163",
-      "editorIndentGuide.activeBackground1": "#67779B88",
+      "editorIndentGuide.activeBackground1": "#E0C58E55",
     },
   });
 }
 
 export function FileEditor({ value, language, onChange, readOnly, loadingLabel, revealLine, revealKey, fontSize = 13 }: FileEditorProps) {
   const editorRef = useRef<EditorInstance | null>(null);
+  const monacoRef = useRef<MonacoInstance | null>(null);
   const [mounted, setMounted] = useState(false);
-  const { resolvedTheme } = useTheme();
+  const monacoTheme = useMonacoThemeName();
+
+  useEffect(() => {
+    monacoRef.current?.editor.setTheme(monacoTheme);
+  }, [monacoTheme]);
 
   useEffect(() => {
     const editor = editorRef.current;
@@ -147,10 +173,15 @@ export function FileEditor({ value, language, onChange, readOnly, loadingLabel, 
       automaticLayout: true,
       padding: { top: 8, bottom: 8 },
     },
-    theme: resolvedTheme === "light" ? "fuse-pearl" : "fuse-midnight",
-    beforeMount: registerFuseMonacoThemes,
-    onMount: (editor) => {
+    theme: monacoTheme,
+    beforeMount: (monaco) => {
+      monacoRef.current = monaco;
+      registerFuseMonacoThemes(monaco);
+    },
+    onMount: (editor, monaco) => {
       editorRef.current = editor;
+      monacoRef.current = monaco;
+      monaco.editor.setTheme(monacoTheme);
       setMounted(true);
     },
     loading: <div className="p-4 text-xs text-muted-foreground">{loadingLabel ?? "Loading editor..."}</div>,
@@ -171,8 +202,13 @@ export function MonacoDiff({
   onChangeModified?: (value: string) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const monacoRef = useRef<MonacoInstance | null>(null);
   const [sideBySide, setSideBySide] = useState(true);
-  const { resolvedTheme } = useTheme();
+  const monacoTheme = useMonacoThemeName();
+
+  useEffect(() => {
+    monacoRef.current?.editor.setTheme(monacoTheme);
+  }, [monacoTheme]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -192,9 +228,14 @@ export function MonacoDiff({
         original={original}
         modified={modified}
         language={language}
-        theme={resolvedTheme === "light" ? "fuse-alabaster" : "fuse-obsidian"}
-        beforeMount={registerFuseMonacoThemes}
-        onMount={(_editor) => {
+        theme={monacoTheme}
+        beforeMount={(monaco) => {
+          monacoRef.current = monaco;
+          registerFuseMonacoThemes(monaco);
+        }}
+        onMount={(_editor, monaco) => {
+          monacoRef.current = monaco;
+          monaco.editor.setTheme(monacoTheme);
           if (!onChangeModified) return;
           const modifiedEditor = _editor.getModifiedEditor();
           const sub = modifiedEditor.onDidChangeModelContent(() => {

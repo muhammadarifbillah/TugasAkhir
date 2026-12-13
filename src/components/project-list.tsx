@@ -132,7 +132,7 @@ export function ProjectList({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="sticky top-0 z-20 flex flex-col gap-3 rounded-2xl border border-[#67779B]/22 bg-[#EAE2D7] px-4 py-3 dark:bg-[#112250] md:flex-row md:flex-wrap md:items-center">
+      <div className="sticky top-0 z-20 flex flex-col gap-3 rounded-[14px] border-2 border-[#E0C58E] bg-[#FCF9F5] px-4 py-3 shadow-[0_0_0_1px_rgb(122_90_34/0.26),0_12px_24px_-16px_rgb(17_34_80/0.22)] dark:border-[#E0C58E]/80 dark:bg-[linear-gradient(180deg,#1C3163_0%,#112250_100%)] dark:shadow-[inset_0_1px_0_rgb(240_220_173/0.2),0_14px_28px_-16px_rgb(10_21_51/0.94)] md:flex-row md:flex-wrap md:items-center">
         <div ref={searchRef} className="relative w-full max-w-xs">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -143,7 +143,7 @@ export function ProjectList({
             placeholder={dict.dashboard.searchHint}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="h-11 bg-card pl-9 pr-9 md:h-10"
+            className="h-11 border-[#3B507D]/42 pl-9 pr-9 dark:border-[#E0C58E]/42 dark:bg-[#0A1533] md:h-10"
           />
           {!query && (
             <kbd
@@ -155,7 +155,7 @@ export function ProjectList({
           )}
         </div>
         <Select value={gate} onValueChange={(v) => setGate(v as "all" | GateCode)}>
-          <SelectTrigger aria-label={dict.dashboard.gateFilter} className="h-11 w-full md:h-10 md:w-56">
+          <SelectTrigger aria-label={dict.dashboard.gateFilter} className="h-11 w-full border-[#3B507D]/42 dark:border-[#E0C58E]/42 dark:bg-[#0A1533] md:h-10 md:w-56">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -168,7 +168,7 @@ export function ProjectList({
           </SelectContent>
         </Select>
         <Select value={filter} onValueChange={(v) => setFilter(v as FilterKey)}>
-          <SelectTrigger aria-label={dict.dashboard.status} className="h-11 w-full md:h-10 md:w-56">
+          <SelectTrigger aria-label={dict.dashboard.status} className="h-11 w-full border-[#3B507D]/42 dark:border-[#E0C58E]/42 dark:bg-[#0A1533] md:h-10 md:w-56">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -343,7 +343,7 @@ export function RunWorkspace({
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby={headingId} className="fixed inset-0 z-[70] flex h-dvh flex-col bg-background">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-[#E0C58E] bg-[#EAE2D7]/85 px-3 py-2 text-[#112250] dark:bg-[linear-gradient(90deg,#1C3163_0%,#112250_100%)] dark:text-[#F0DCAD]">
         <div className="flex min-w-0 items-center gap-2">
           <h2 id={headingId} className="truncate text-sm font-semibold">{projectName}</h2>
           {stackLabel && <Badge variant="secondary">{stackLabel}</Badge>}

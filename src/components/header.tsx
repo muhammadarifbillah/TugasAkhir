@@ -17,11 +17,11 @@ export async function Header({ lang }: { lang: Locale }) {
 
   return (
     <header
-      className="sticky top-0 z-40 border-b border-[#3B507D]/22 bg-[#FCF9F5]/95 shadow-[0_8px_24px_-18px_rgb(17_34_80/0.22)] backdrop-blur-md dark:border-[#E0C58E]/20 dark:bg-[#0A1533]/92"
+      className="sticky top-0 z-40 border-b border-[#3B507D]/22 bg-[#FCF9F5]/95 shadow-[0_8px_24px_-18px_rgb(17_34_80/0.22)] backdrop-blur-md dark:border-[#E0C58E]/45 dark:bg-[#112250]/95 dark:shadow-[0_10px_28px_-14px_rgb(10_21_51/0.95)]"
       style={{ viewTransitionName: "site-header" }}
     >
       <div
-        className="h-[3px] w-full bg-[linear-gradient(90deg,#112250_0%,#3B507D_35%,#E0C58E_65%,#112250_100%)]"
+        className="h-[3px] w-full bg-[linear-gradient(90deg,#112250_0%,#3B507D_35%,#E0C58E_65%,#112250_100%)] dark:bg-[linear-gradient(90deg,#3B507D_0%,#E0C58E_35%,#F0DCAD_50%,#E0C58E_65%,#3B507D_100%)]"
         aria-hidden="true"
       />
       <div className="mx-auto flex h-14 max-w-screen-2xl items-center justify-between gap-2 px-4 sm:gap-4">

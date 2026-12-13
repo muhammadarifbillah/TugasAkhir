@@ -126,7 +126,7 @@ export default async function RootLayout({ children, params }: LangLayoutProps) 
                 <Header lang={lang} />
                 {/* relative keeps sr-only text from scrolling the window; #main is the page scroller. */}
                 <main id="main" className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
-                  <div id="main-content" className="flex shrink-0 grow flex-col">
+                  <div id="main-content" className="flex min-w-0 shrink-0 grow flex-col">
                     {children}
                     <SiteFooter
                       name={dict.app.name}

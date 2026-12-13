@@ -30,7 +30,7 @@ export function GateRail({
               s.state === "active"
                 ? "border-2 bg-transparent"
                 : s.state === "pending"
-                  ? "bg-muted ring-1 ring-[#67779B]/25 dark:ring-0"
+                  ? "bg-muted ring-1 ring-[#3B507D]/30 dark:ring-[#67779B]/42"
                   : ""
             }`}
             style={

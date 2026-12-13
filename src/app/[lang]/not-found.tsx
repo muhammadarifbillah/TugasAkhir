@@ -18,9 +18,8 @@ export default function LangNotFound() {
 
   return (
     <div className="mx-auto flex max-w-xl items-center px-4 py-16 sm:py-24">
-      <div className="fuse-atelier-deck relative w-full overflow-hidden rounded-[1.75rem] border border-border/25 p-8 text-center sm:p-10">
-        <div className="fuse-prism-beam absolute inset-0 opacity-40 dark:opacity-85" aria-hidden="true" />
-        <div className="relative flex flex-col items-center gap-4">
+      <div className="fuse-framed-shell w-full">
+        <div className="fuse-framed-inner flex flex-col items-center gap-4 p-8 text-center sm:p-10">
           <FuseLockup label={dict.app.name} className="mx-auto h-6 w-auto text-foreground" />
           <p className="font-wide mt-2 text-6xl tabular-nums text-primary sm:text-7xl" aria-hidden="true">
             404
@@ -36,7 +35,6 @@ export default function LangNotFound() {
             </Button>
           </div>
         </div>
-        <div className="stage-ramp absolute inset-x-0 bottom-0 h-[2px]" aria-hidden="true" />
       </div>
     </div>
   );

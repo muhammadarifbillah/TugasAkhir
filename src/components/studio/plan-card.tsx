@@ -35,28 +35,28 @@ export function PlanCard({ plan, onApprove, onCancel, loading, labels }: PlanCar
   const totalFiles = plan.actions.reduce((acc, a) => acc + a.files.length, 0);
 
   return (
-    <div className="card-elevated-tinted overflow-hidden rounded-xl border border-primary/30 bg-primary/5">
-      <div className="flex items-center justify-between border-b border-primary/20 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <div className="flex size-7 items-center justify-center rounded-lg bg-primary/15">
-            <FileCode2 className="size-4 text-primary" />
+    <div className="card-elevated-tinted overflow-hidden rounded-[12px] border border-[#3B507D]/38 bg-card dark:border-[#E0C58E]/65">
+      <div className="flex items-center justify-between border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+        <div className="flex items-center gap-2.5">
+          <div className="flex size-7 items-center justify-center rounded-lg bg-[#E0C58E] text-[#0A1533]">
+            <FileCode2 className="size-4" />
           </div>
           <div>
-            <h4 className="text-sm font-semibold text-foreground">{labels.planTitle}</h4>
-            <p className="text-[11px] text-muted-foreground tabular-nums">
+            <h4 className="text-sm font-semibold text-[#FCF9F5]">{labels.planTitle}</h4>
+            <p className="text-[11px] text-[#F5F0EA]/85 tabular-nums">
               {fmt(labels.planMeta, { actions: plan.actions.length, files: totalFiles })}
             </p>
           </div>
         </div>
       </div>
 
-      <div className="border-b border-primary/20 px-4 py-2.5">
+      <div className="border-b border-[#3B507D]/20 px-4 py-2.5 dark:border-[#E0C58E]/25">
         <p className="text-xs leading-relaxed text-muted-foreground">{plan.summary}</p>
       </div>
 
       <ol className="max-h-60 space-y-2.5 overflow-y-auto px-4 py-3">
         {plan.actions.map((action) => (
-          <li key={action.step} className="flex gap-3 rounded-lg border border-border/25 bg-card/85 p-2.5">
+          <li key={action.step} className="flex gap-3 rounded-[9px] border border-[#3B507D]/26 bg-background/70 p-2.5 dark:border-[#E0C58E]/24 dark:bg-[#0A1533]/65">
             <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15">
               <span className="text-[11px] font-bold text-primary tabular-nums">{action.step}</span>
             </div>
@@ -146,7 +146,7 @@ export function BuildResultCard({
     ...result.filesModified.map((f) => ({ file: f, created: false })),
   ];
   return (
-    <div className="card-elevated-tinted overflow-hidden rounded-xl border border-success/30 bg-success/5">
+    <div className="card-elevated-tinted overflow-hidden rounded-[12px] border border-success/40 bg-success/5">
       <div className="flex items-center gap-2 border-b border-success/20 px-4 py-3">
         <div className="flex size-7 items-center justify-center rounded-lg bg-success/15">
           <Check className="size-4 text-success" />

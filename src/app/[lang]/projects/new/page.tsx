@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { FuseLockup } from "@/components/brand/fuse-lockup";
+import { Corak } from "@/components/landing/corak";
 import { Hallmark } from "@/components/landing/hallmark";
 import { NewProjectDialog } from "@/components/new-project-dialog";
 import { prisma } from "@/lib/prisma";
@@ -27,37 +28,37 @@ export default async function NewProjectPage({ params }: NewProjectProps) {
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-10">
       <div className="grid gap-6 lg:grid-cols-[0.84fr_1.16fr] lg:items-start">
-        <aside className="fuse-atelier-deck relative overflow-hidden rounded-[1.5rem] border p-7 lg:sticky lg:top-20">
-          <div className="fuse-prism-beam absolute inset-0 opacity-40 dark:opacity-85" aria-hidden="true" />
-          <FuseLockup label={dict.app.name} className="relative h-6 w-auto text-foreground" />
-          <h1 className="display-type relative mt-6 text-2xl text-foreground sm:text-3xl">{dict.dashboard.newProject}</h1>
-          <p className="relative mt-2 text-sm leading-relaxed text-muted-foreground">{dict.dashboard.subtitle}</p>
+        <aside className="fuse-sovereign-shell lg:sticky lg:top-20">
+          <div className="fuse-sovereign-inner p-7">
+            <Corak variant="serpih" base={false} className="pointer-events-none absolute inset-0 opacity-40" />
+            <FuseLockup label={dict.app.name} className="relative h-6 w-auto text-[#FCF9F5]" />
+            <h1 className="display-type relative mt-6 text-2xl text-[#FCF9F5] sm:text-3xl">{dict.dashboard.newProject}</h1>
+            <p className="relative mt-2 text-sm leading-relaxed text-[#B9C3D8]">{dict.dashboard.subtitle}</p>
 
-          <ol className="relative mt-6 space-y-2">
-            {GATE_ORDER.map((code, index) => (
-              <li
-                key={code}
-                className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm ${
-                  index === 0
-                    ? "border-primary/40 bg-primary/10 font-medium text-foreground dark:border-[#E0C58E]/45 dark:bg-[#1C3163]"
-                    : "border-border/25 bg-card/75 text-muted-foreground dark:bg-[#0A1533]/45"
-                }`}
-              >
-                <Hallmark stage={(index + 1) as 1 | 2 | 3 | 4 | 5} className="size-4 shrink-0" />
-                <span
-                  aria-hidden="true"
-                  className={`font-mono text-xs tabular-nums ${
-                    index === 0 ? "text-primary dark:text-[#F0DCAD]" : "text-muted-foreground"
+            <ol className="relative mt-6 space-y-2">
+              {GATE_ORDER.map((code, index) => (
+                <li
+                  key={code}
+                  className={`flex items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm ${
+                    index === 0
+                      ? "border-[#E0C58E]/70 bg-[#1C3163] font-medium text-[#FCF9F5]"
+                      : "border-[#E0C58E]/20 bg-[#0A1533]/60 text-[#B9C3D8]"
                   }`}
                 >
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <span>{dict.stages[code].name}</span>
-              </li>
-            ))}
-          </ol>
-
-          <div className="stage-ramp absolute inset-x-0 bottom-0 h-[2px]" aria-hidden="true" />
+                  <Hallmark stage={(index + 1) as 1 | 2 | 3 | 4 | 5} className="size-4 shrink-0" />
+                  <span
+                    aria-hidden="true"
+                    className={`font-mono text-xs tabular-nums ${
+                      index === 0 ? "text-[#E0C58E]" : "text-[#B9C3D8]/75"
+                    }`}
+                  >
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span>{dict.stages[code].name}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
         </aside>
 
         <NewProjectDialog dict={dict} lang={lang} preferredLanguage={user?.preferredLanguage ?? "en"} />

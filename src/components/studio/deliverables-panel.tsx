@@ -310,15 +310,14 @@ export function DeliverablesPanel({
         </div>
       )}
 
-      <Card className="card-elevated rounded-xl border-border/25">
-        <CardHeader className="p-4 pb-2">
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <Rocket className="size-4 text-primary" /> {dict.deliverables.pushGithub}
+      <Card className="rounded-xl dark:border-[#E0C58E]/70">
+        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] p-3 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+          <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#FCF9F5]">
+            <Rocket className="size-4 text-[#E0C58E]" /> {dict.deliverables.pushGithub}
           </CardTitle>
-          <CardDescription className="text-xs">{dict.deliverables.pushGithub}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3 p-4 pt-2">
-          <div className="grid gap-2 rounded-md border bg-muted/30 p-3">
+        <CardContent className="flex flex-col gap-3 p-3.5">
+          <div className="grid gap-2 rounded-[10px] border border-[#3B507D]/24 bg-[#EAE2D7]/45 p-3 dark:border-[#E0C58E]/24 dark:bg-[#0A1533]/75">
             <div className="grid gap-2">
               <Label htmlFor="repo" className="text-xs">{dict.deliverables.repoName}</Label>
               <Input id="repo" value={repoName} onChange={(e) => setRepoName(e.target.value)} placeholder={dict.deliverables.phRepoName} />
@@ -397,14 +396,14 @@ export function DeliverablesPanel({
         </CardContent>
       </Card>
 
-      <Card className="card-elevated rounded-xl border-border/25">
-        <CardHeader className="p-4 pb-2">
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <Sparkles className="size-4 text-primary" /> {dict.deliverables.newRevision}
+      <Card className="rounded-xl dark:border-[#E0C58E]/70">
+        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] p-3 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+          <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#FCF9F5]">
+            <Sparkles className="size-4 text-[#E0C58E]" /> {dict.deliverables.newRevision}
           </CardTitle>
-          <CardDescription className="text-xs">{dict.deliverables.revisionSummary}</CardDescription>
+          <CardDescription className="text-[11px] text-[#F5F0EA]/85">{dict.deliverables.revisionSummary}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3 p-4 pt-2">
+        <CardContent className="flex flex-col gap-3 p-3.5">
           <Textarea
             id="revSummary"
             name="revSummary"
@@ -462,21 +461,21 @@ export function DeliverablesPanel({
         </CardContent>
       </Card>
 
-      <Card className="card-elevated rounded-xl border-border/25">
-        <CardHeader className="p-4 pb-2">
-          <CardTitle className="text-sm">{dict.deliverables.downloadsTitle}</CardTitle>
-          <CardDescription className="text-xs">{dict.deliverables.downloadsDesc}</CardDescription>
+      <Card className="rounded-xl dark:border-[#E0C58E]/70">
+        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] p-3 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+          <CardTitle className="text-xs font-semibold uppercase tracking-[0.1em] text-[#FCF9F5]">{dict.deliverables.downloadsTitle}</CardTitle>
+          <CardDescription className="text-[11px] text-[#F5F0EA]/85">{dict.deliverables.downloadsDesc}</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-2 p-4 pt-2">
+        <CardContent className="grid gap-2 p-3.5">
           {downloads.map(({ key, label, badge, run, hint }) => (
             <Button
               key={key}
               variant="outline"
-              className="h-auto w-full justify-start gap-2 whitespace-normal py-2 text-start"
+              className="h-auto w-full justify-start gap-2 whitespace-normal border-[#3B507D]/28 bg-[#FCF9F5] py-2 text-start hover:border-[#112250] dark:border-[#E0C58E]/32 dark:bg-[#0A1533]/80 dark:hover:border-[#E0C58E]"
               onClick={run}
               disabled={downloading !== null || fileCount === 0}
             >
-              {downloading === key ? <Loader2 className="animate-spin" /> : <Download />}
+              {downloading === key ? <Loader2 className="animate-spin text-[#7A5A22] dark:text-[#E0C58E]" /> : <Download className="text-[#7A5A22] dark:text-[#E0C58E]" />}
               <span className="min-w-0 flex-1">
                 {label}
                 {hint ? (
@@ -485,7 +484,7 @@ export function DeliverablesPanel({
                   </span>
                 ) : null}
               </span>
-              <Badge variant="secondary" className="shrink-0">
+              <Badge variant="secondary" className="shrink-0 border border-[#3B507D]/20 dark:border-[#E0C58E]/35 dark:bg-[#1C3163] dark:text-[#F0DCAD]">
                 {badge}
               </Badge>
             </Button>
@@ -527,12 +526,13 @@ export function DeliverablesPanel({
           ))}
         </CardContent>
       </Card>
-      <Card className="card-elevated rounded-xl border-border/25">
-        <CardHeader className="p-4 pb-2">
-          <CardTitle className="text-sm">{dict.deliverables.badge}</CardTitle>
-          <CardDescription className="text-xs">{dict.deliverables.badgeHint}</CardDescription>
+
+      <Card className="rounded-xl dark:border-[#E0C58E]/70">
+        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] p-3 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+          <CardTitle className="text-xs font-semibold uppercase tracking-[0.1em] text-[#FCF9F5]">{dict.deliverables.badge}</CardTitle>
+          <CardDescription className="text-[11px] text-[#F5F0EA]/85">{dict.deliverables.badgeHint}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2 p-4 pt-2">
+        <CardContent className="flex flex-col gap-2 p-3.5">
           <div className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2">
             <label className="flex flex-1 cursor-pointer items-center gap-2 text-xs">
               <input

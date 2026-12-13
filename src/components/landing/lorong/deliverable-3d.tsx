@@ -352,45 +352,49 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
 
   return (
     <div className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-center">
-      <div
-        data-deliverable-3d=""
-        className="overflow-hidden rounded-[1.75rem] border border-[#3B507D]/28 bg-[#FCF9F5] p-2.5 shadow-[var(--fuse-shadow-soft)] dark:border-[#E0C58E]/25 dark:bg-[#112250]"
-      >
-        <div className="flex items-center justify-between gap-3 px-3 pb-2.5 pt-1">
-          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#3B507D] dark:text-[#E0C58E]">{copy.page.vaultKicker}</span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#3B507D] dark:text-[#B9C3D8]">
-            {items[selected]?.indexLabel} / {String(items.length).padStart(2, "0")} · {items[selected]?.file}
-          </span>
-        </div>
+      <div data-deliverable-3d="" className="fuse-sovereign-shell">
+        <div className="fuse-sovereign-inner p-3.5">
+          <div className="flex items-center justify-between gap-3 px-2 pb-2.5 pt-0.5">
+            <span className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E0C58E]">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0 fill-none stroke-current" strokeWidth="1.6">
+                <path d="M12 2V22M2 12H22M5 5L19 19M19 5L5 19" />
+              </svg>
+              {copy.page.vaultKicker}
+            </span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#B9C3D8]">
+              {items[selected]?.indexLabel} / {String(items.length).padStart(2, "0")} · {items[selected]?.file}
+            </span>
+          </div>
 
-        <div
-          ref={wrapRef}
-          className="relative aspect-[16/11] w-full overflow-hidden rounded-[1.25rem] border border-[#67779B]/24 bg-[radial-gradient(90%_82%_at_50%_45%,#1C3163_0%,#112250_48%,#0A1533_100%)]"
-        >
-          <canvas
-            ref={canvasRef}
-            role="img"
-            aria-label={`${copy.page.vaultKicker}: ${items[selected]?.title ?? ""}`}
-            className="block size-full cursor-grab touch-none active:cursor-grabbing"
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              dragRef.current = { x: e.clientX, startAngle: targetAngleRef.current };
-            }}
-            onPointerMove={(e) => {
-              const d = dragRef.current;
-              if (!d) return;
-              targetAngleRef.current = d.startAngle + (e.clientX - d.x) * 0.01;
-            }}
-            onPointerUp={() => {
-              dragRef.current = null;
-            }}
-            onPointerCancel={() => {
-              dragRef.current = null;
-            }}
-          />
-          <p className="pointer-events-none absolute bottom-3 left-4 right-4 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-[#B9C3D8]/90">
-            {copy.page.vaultHint}
-          </p>
+          <div
+            ref={wrapRef}
+            className="relative aspect-[16/11] w-full overflow-hidden rounded-[9px] border border-[#E0C58E]/28 bg-[radial-gradient(90%_82%_at_50%_45%,#1C3163_0%,#112250_48%,#0A1533_100%)]"
+          >
+            <canvas
+              ref={canvasRef}
+              role="img"
+              aria-label={`${copy.page.vaultKicker}: ${items[selected]?.title ?? ""}`}
+              className="block size-full cursor-grab touch-none active:cursor-grabbing"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                dragRef.current = { x: e.clientX, startAngle: targetAngleRef.current };
+              }}
+              onPointerMove={(e) => {
+                const d = dragRef.current;
+                if (!d) return;
+                targetAngleRef.current = d.startAngle + (e.clientX - d.x) * 0.01;
+              }}
+              onPointerUp={() => {
+                dragRef.current = null;
+              }}
+              onPointerCancel={() => {
+                dragRef.current = null;
+              }}
+            />
+            <p className="pointer-events-none absolute bottom-3 left-4 right-4 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-[#B9C3D8]/90">
+              {copy.page.vaultHint}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -403,28 +407,57 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => selectIndex(i)}
-                className={`satin-banner flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl text-left transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3B507D] dark:focus-visible:outline-[#E0C58E] ${
+                className={`h-full w-full rounded-[12px] border p-1 text-left transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3B507D] dark:focus-visible:outline-[#E0C58E] ${
                   isSelected
-                    ? "border-[#112250] ring-2 ring-[#E0C58E]/80 dark:border-[#E0C58E]/75 dark:ring-[#E0C58E]"
-                    : "hover:border-[#3B507D]/65 dark:hover:border-[#E0C58E]/50"
+                    ? "border-[#E0C58E] bg-[#112250] text-[#FCF9F5] shadow-[0_14px_28px_-14px_rgb(10_21_51/0.68)] dark:border-[#F0DCAD] dark:bg-[linear-gradient(135deg,#F0DCAD_0%,#E0C58E_50%,#7A5A22_100%)]"
+                    : "border-[#3B507D]/36 bg-[#FCF9F5] text-[#112250] shadow-[var(--fuse-shadow-soft)] hover:-translate-y-0.5 hover:border-[#112250] dark:border-[#E0C58E]/45 dark:bg-[linear-gradient(160deg,#1C3163_0%,#112250_100%)] dark:text-[#F5F0EA] dark:hover:border-[#F0DCAD]"
                 }`}
               >
-                <div className="p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] tracking-[0.2em] text-[var(--fuse-accent-text)]">
-                      {item.indexLabel} · {item.kind}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={`size-2.5 rounded-full ring-1 ring-[#67779B]/35 ${SWATCH_CLASS[i % SWATCH_CLASS.length]}`}
-                    />
+                <div
+                  className={`flex h-full w-full flex-col justify-between overflow-hidden rounded-[8px] border ${
+                    isSelected
+                      ? "border-[#E0C58E]/45 dark:border-[#0A1533]/70 dark:bg-[linear-gradient(148deg,#3B507D_0%,#1C3163_58%,#112250_100%)]"
+                      : "border-[#7A5A22]/22 dark:border-[#E0C58E]/20"
+                  }`}
+                >
+                  <div className="p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`font-mono text-[10px] font-semibold tracking-[0.2em] ${
+                          isSelected ? "text-[#E0C58E] dark:text-[#F0DCAD]" : "text-[#7A5A22] dark:text-[#E0C58E]"
+                        }`}
+                      >
+                        {item.indexLabel} · {item.kind}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`h-2 w-5 rounded-[3px] ring-1 ${
+                          isSelected ? "ring-[#E0C58E]/75" : "ring-[#67779B]/40 dark:ring-[#E0C58E]/35"
+                        } ${SWATCH_CLASS[i % SWATCH_CLASS.length]}`}
+                      />
+                    </div>
+                    <p
+                      className={`mt-2 text-[0.95rem] font-semibold leading-snug ${
+                        isSelected ? "text-[#FCF9F5]" : "text-[#112250] dark:text-[#FCF9F5]"
+                      }`}
+                    >
+                      {item.title}
+                    </p>
                   </div>
-                  <p className="mt-2 text-[0.95rem] font-semibold leading-snug text-foreground">{item.title}</p>
-                </div>
-                <div className="w-full">
-                  <div className="h-px w-full bg-[#67779B]/20" aria-hidden="true" />
-                  <div className="satin-plinth px-4 py-2">
-                    <p className="font-mono text-[11px] text-muted-foreground">{item.file}</p>
+                  <div
+                    className={`w-full border-t px-3.5 py-2 ${
+                      isSelected
+                        ? "border-[#E0C58E]/28 bg-[#0A1533]/55 dark:border-[#E0C58E]/45 dark:bg-[#0A1533]"
+                        : "border-[#3B507D]/18 bg-[#EAE2D7]/75 dark:border-[#E0C58E]/22 dark:bg-[#0A1533]/78"
+                    }`}
+                  >
+                    <p
+                      className={`font-mono text-[11px] ${
+                        isSelected ? "text-[#F0DCAD]" : "text-[#3B507D] dark:text-[#B9C3D8]"
+                      }`}
+                    >
+                      {item.file}
+                    </p>
                   </div>
                 </div>
               </button>

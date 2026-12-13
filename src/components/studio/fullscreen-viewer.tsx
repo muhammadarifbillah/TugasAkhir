@@ -104,7 +104,7 @@ export function FullscreenViewer({
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby={headingId} className="fixed inset-0 z-[60] flex flex-col bg-background">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border/25 bg-card/90 px-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4 sm:py-3 md:px-6">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b-2 border-[#E0C58E] bg-[#EAE2D7]/90 px-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-[#112250] sm:px-4 sm:py-3 md:px-6 dark:bg-[linear-gradient(90deg,#1C3163_0%,#112250_100%)] dark:text-[#F0DCAD]">
         <h2 id={headingId} className="min-w-0 flex-1 truncate text-sm font-semibold sm:text-base md:text-lg">{title}</h2>
         <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-0.5">
           <button onClick={zoomOut} disabled={zoom <= MIN_ZOOM} aria-label="Zoom out" title="Zoom out" className={iconBtn}>

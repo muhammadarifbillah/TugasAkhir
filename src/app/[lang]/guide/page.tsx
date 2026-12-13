@@ -53,7 +53,7 @@ function GuideBlockView({ block }: { block: GuideBlock }) {
       );
     case "note":
       return (
-        <p className="mt-3 rounded-xl border border-primary/25 bg-primary/6 px-3.5 py-2.5 text-xs leading-relaxed text-foreground/90">
+        <p className="mt-3 rounded-xl border border-[#3B507D]/28 bg-[#EAE2D7]/60 px-3.5 py-2.5 text-xs leading-relaxed text-foreground/90 dark:border-[#E0C58E]/34 dark:bg-[#0A1533]/75">
           {block.text}
         </p>
       );
@@ -68,19 +68,19 @@ export default async function GuidePage(props: GuidePageProps) {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-12">
-      <div className="fuse-atelier-deck relative overflow-hidden rounded-[1.5rem] border p-6 sm:p-8">
-        <div className="fuse-prism-beam absolute inset-0 opacity-40 dark:opacity-85" aria-hidden="true" />
-        <div className="relative">
-          <h1 className="display-type text-3xl text-foreground sm:text-4xl">{dict.guide.title}</h1>
-          <p className="mt-3 max-w-prose text-muted-foreground">{dict.guide.intro}</p>
-          <p className="mt-2 text-xs text-muted-foreground">{dict.guide.note}</p>
+      <div className="fuse-framed-shell">
+        <div className="fuse-framed-inner">
+          <div className="p-6 sm:p-8">
+            <h1 className="display-type text-3xl text-foreground sm:text-4xl">{dict.guide.title}</h1>
+            <p className="mt-3 max-w-prose text-muted-foreground">{dict.guide.intro}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{dict.guide.note}</p>
+          </div>
         </div>
-        <div className="stage-ramp absolute inset-x-0 bottom-0 h-[2px]" aria-hidden="true" />
       </div>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:items-start">
         <nav aria-label={dict.guide.title} className="hidden lg:sticky lg:top-20 lg:block">
-          <ol className="space-y-1.5 border-s border-border/25 ps-3.5 text-xs">
+          <ol className="space-y-1.5 border-s border-[#3B507D]/28 ps-3.5 text-xs dark:border-[#E0C58E]/28">
             {sections.map((section, index) => (
               <li key={section.id}>
                 <a
@@ -97,23 +97,24 @@ export default async function GuidePage(props: GuidePageProps) {
           </ol>
         </nav>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {sections.map((section, index) => (
             <section
               key={section.id}
               id={section.id}
-              className="card-elevated scroll-mt-20 rounded-2xl border border-border/25 p-6"
+              className="card-elevated scroll-mt-20 overflow-hidden rounded-[14px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/70 dark:bg-[linear-gradient(165deg,#1C3163_0%,#112250_58%,#0A1533_100%)]"
             >
-              <div className="flex items-baseline gap-3">
-                <span className="font-mono text-xs tabular-nums text-primary" aria-hidden="true">
+              <div className="flex items-baseline gap-3 border-b-2 border-[#E0C58E] bg-[#3B507D] px-6 py-3.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                <span className="font-mono text-xs tabular-nums text-[#F0DCAD]" aria-hidden="true">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <h2 className="text-xl font-semibold">{section.title}</h2>
               </div>
-              <div className="satin-foil-rule mt-3 w-full" aria-hidden="true" />
-              {section.blocks.map((block, blockIndex) => (
-                <GuideBlockView key={blockIndex} block={block} />
-              ))}
+              <div className="p-6 pt-3">
+                {section.blocks.map((block, blockIndex) => (
+                  <GuideBlockView key={blockIndex} block={block} />
+                ))}
+              </div>
             </section>
           ))}
         </div>
@@ -122,7 +123,7 @@ export default async function GuidePage(props: GuidePageProps) {
       <p className="mt-10">
         <Link
           href={`/${lang}`}
-          className="inline-flex min-h-11 items-center rounded-full border border-border/25 bg-card px-5 text-sm font-medium transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-11 items-center rounded-full border border-[#3B507D]/32 bg-card px-5 text-sm font-medium transition-colors hover:border-[#112250] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-[#E0C58E]/28 dark:hover:border-[#E0C58E]"
         >
           {dict.guide.home}
         </Link>

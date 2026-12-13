@@ -44,7 +44,13 @@ export function DatabaseList({ rows, labels }: DatabaseListProps) {
   }
 
   if (items.length === 0) {
-    return <EmptyState icon={Database} description={labels.empty} className="border-0 py-8" />;
+    return (
+      <EmptyState
+        icon={Database}
+        description={labels.empty}
+        className="border-0 bg-transparent bg-none py-8 shadow-none dark:bg-none"
+      />
+    );
   }
 
   return (
@@ -67,7 +73,7 @@ export function DatabaseList({ rows, labels }: DatabaseListProps) {
         return (
           <div
             key={row.projectId}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/25 bg-card/75 px-3.5 py-2.5 text-sm"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#3B507D]/28 bg-[#FCF9F5]/85 px-3.5 py-2.5 text-sm dark:border-[#E0C58E]/34 dark:bg-[#0A1533]/65"
           >
             <div className="flex min-w-0 items-center gap-2">
               <Badge variant="secondary">{row.service}</Badge>

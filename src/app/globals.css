@@ -1,6 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Thesis sources and Word temp files sit in the repo root. Scanning them makes
+   Tailwind read files Word holds open, which panics Turbopack (os error 32). */
+@source not "../../LaporanTA";
+@source not "../../**/*.tmp";
+
 @custom-variant dark (&:is(.dark *));
 
 /*
@@ -70,6 +75,10 @@
   --fuse-steel: #3B507D;
   --fuse-mist: #B9C3D8;
   --fuse-snow: #F5F0EA;
+  --fuse-harbor: #1C3163;
+  --fuse-porcelain: #FCF9F5;
+  --fuse-gold: #E0C58E;
+  --fuse-gold-glow: #F0DCAD;
 
   /* Dual-theme adaptive Code-Lens AI prism */
   --fuse-prism-nw: #E0C58E;
@@ -95,11 +104,11 @@
   --room-wall: #1C3163;
 
   --satin-card: linear-gradient(180deg, #FCF9F5 0%, #FCF9F5 100%);
-  --satin-sheen: inset 0 1px 0 rgb(252 249 245 / 0.96), inset 0 -1px 0 rgb(59 80 125 / 0.08);
-  --satin-foil-gradient: linear-gradient(90deg, transparent 0%, rgb(59 80 125 / 0.28) 18%, rgb(224 197 142 / 0.92) 50%, rgb(59 80 125 / 0.28) 82%, transparent 100%);
+  --satin-sheen: inset 0 1px 0 rgb(252 249 245 / 0.96);
+  --satin-foil-gradient: linear-gradient(90deg, transparent 0%, rgb(59 80 125 / 0.2) 20%, rgb(224 197 142 / 0.85) 50%, rgb(59 80 125 / 0.2) 80%, transparent 100%);
   --fuse-card-bg: linear-gradient(180deg, #FCF9F5 0%, #FCF9F5 100%);
   --fuse-sheen: inset 0 1px 0 rgb(252 249 245 / 0.98);
-  --fuse-shadow-soft: 0 1px 2px rgb(17 34 80 / 0.08), 0 14px 32px -18px rgb(17 34 80 / 0.22);
+  --fuse-shadow-soft: 0 1px 2px rgb(17 34 80 / 0.05), 0 8px 20px -14px rgb(17 34 80 / 0.14);
   --fuse-glow: rgb(224 197 142 / 0.34);
 }
 
@@ -162,12 +171,12 @@
   --corak-field-accent: 0.05;
   --corak-field-line: 0.16;
 
-  --satin-card: linear-gradient(180deg, rgb(28 49 99 / 0.72) 0%, #112250 38%, #112250 100%);
-  --satin-sheen: inset 0 1px 0 rgb(245 240 234 / 0.08), inset 0 -1px 0 rgb(10 21 51 / 0.55);
-  --satin-foil-gradient: linear-gradient(90deg, transparent 0%, rgb(103 119 155 / 0.22) 22%, rgb(224 197 142 / 0.44) 50%, rgb(103 119 155 / 0.22) 78%, transparent 100%);
-  --fuse-card-bg: linear-gradient(180deg, #1C3163 0%, #112250 38%, #112250 100%);
-  --fuse-sheen: inset 0 1px 0 rgb(240 220 173 / 0.1);
-  --fuse-shadow-soft: 0 16px 36px -24px rgb(10 21 51 / 0.78), 0 1px 3px rgb(10 21 51 / 0.48);
+  --satin-card: linear-gradient(180deg, #112250 0%, #112250 100%);
+  --satin-sheen: inset 0 1px 0 rgb(224 197 142 / 0.14);
+  --satin-foil-gradient: linear-gradient(90deg, transparent 0%, rgb(224 197 142 / 0.18) 22%, rgb(224 197 142 / 0.5) 50%, rgb(224 197 142 / 0.18) 78%, transparent 100%);
+  --fuse-card-bg: linear-gradient(180deg, #112250 0%, #112250 100%);
+  --fuse-sheen: inset 0 1px 0 rgb(224 197 142 / 0.14);
+  --fuse-shadow-soft: 0 1px 2px rgb(10 21 51 / 0.55), 0 14px 28px -18px rgb(10 21 51 / 0.82);
   --fuse-glow: rgb(224 197 142 / 0.34);
 }
 
@@ -206,6 +215,10 @@
   --color-fuse-steel: var(--fuse-steel);
   --color-fuse-mist: var(--fuse-mist);
   --color-fuse-snow: var(--fuse-snow);
+  --color-fuse-harbor: var(--fuse-harbor);
+  --color-fuse-porcelain: var(--fuse-porcelain);
+  --color-fuse-gold: var(--fuse-gold);
+  --color-fuse-gold-glow: var(--fuse-gold-glow);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-vollkorn-sc), Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -311,20 +324,28 @@ body {
 
 /* FUSE mark: its own Slate Crimson gradient, painted in the lockup. */
 
-/* Soft satin card used by panels/dialogs across Studio, Settings, and Auth */
+/* Crisp architectural matte card used by panels/dialogs across Studio, Settings, and Auth */
 .card-elevated {
   background-image: var(--satin-card);
   box-shadow:
-    var(--satin-sheen),
-    0 1px 2px hsl(var(--shadow-color) / 0.08),
-    0 12px 28px -20px hsl(var(--shadow-color) / 0.34);
+    0 1px 2px rgb(17 34 80 / 0.05),
+    0 14px 30px -22px rgb(17 34 80 / 0.18);
+}
+.dark .card-elevated {
+  box-shadow:
+    0 2px 4px rgb(10 21 51 / 0.65),
+    0 20px 38px -20px rgb(10 21 51 / 0.95);
 }
 /* Tinted elevation variant that preserves semantic background washes (e.g. bg-primary/5, bg-success/5). */
 .card-elevated-tinted {
   box-shadow:
-    var(--satin-sheen),
-    0 1px 2px hsl(var(--shadow-color) / 0.08),
-    0 12px 28px -20px hsl(var(--shadow-color) / 0.28);
+    0 1px 2px rgb(17 34 80 / 0.05),
+    0 10px 24px -18px rgb(17 34 80 / 0.16);
+}
+.dark .card-elevated-tinted {
+  box-shadow:
+    0 1px 2px rgb(10 21 51 / 0.48),
+    0 14px 28px -18px rgb(10 21 51 / 0.8);
 }
 
 /* Signature horizontal champagne foil divider mirroring Card 01's lower metallic rule. */
@@ -346,8 +367,10 @@ body {
   * {
     border-color: var(--border);
   }
-  .card-elevated {
+  .card-elevated,
+  .card-elevated-tinted {
     background-image: none;
+    box-shadow: none;
   }
 }
 
@@ -370,8 +393,10 @@ html[data-contrast="high"].dark {
 html[data-contrast="high"] * {
   border-color: var(--border);
 }
-html[data-contrast="high"] .card-elevated {
+html[data-contrast="high"] .card-elevated,
+html[data-contrast="high"] .card-elevated-tinted {
   background-image: none;
+  box-shadow: none;
 }
 
 /* fuse-palette:start */
@@ -417,9 +442,9 @@ html.dark:has(.dashboard-surface) {
   --fuse-btn-bg: #E0C58E;
   --fuse-btn-fg: #0A1533;
   --fuse-bg: linear-gradient(155deg, #0A1533 0%, #112250 100%);
-  --fuse-card-bg: linear-gradient(180deg, #1C3163 0%, #112250 38%, #112250 100%);
-  --fuse-sheen: inset 0 1px 0 rgb(240 220 173 / 0.12);
-  --fuse-shadow-soft: 0 16px 36px -24px rgb(10 21 51 / 0.78), 0 1px 3px rgb(10 21 51 / 0.48);
+  --fuse-card-bg: linear-gradient(180deg, #112250 0%, #112250 100%);
+  --fuse-sheen: inset 0 1px 0 rgb(224 197 142 / 0.14);
+  --fuse-shadow-soft: 0 1px 2px rgb(10 21 51 / 0.55), 0 14px 28px -18px rgb(10 21 51 / 0.82);
   --fuse-glow: rgb(224 197 142 / 0.34);
 }
 html:not(.dark):has(.landing),
@@ -461,7 +486,7 @@ html:not(.dark):has(.dashboard-surface) {
   --fuse-bg: linear-gradient(165deg, #FCF9F5 0%, #F5F0EA 60%, #EAE2D7 100%);
   --fuse-card-bg: linear-gradient(180deg, #FCF9F5 0%, #FCF9F5 100%);
   --fuse-sheen: inset 0 1px 0 rgb(252 249 245 / 0.98);
-  --fuse-shadow-soft: 0 1px 2px rgb(17 34 80 / 0.08), 0 14px 32px -18px rgb(17 34 80 / 0.22);
+  --fuse-shadow-soft: 0 1px 2px rgb(17 34 80 / 0.05), 0 8px 20px -14px rgb(17 34 80 / 0.14);
   --fuse-glow: rgb(224 197 142 / 0.34);
 }
 /*
@@ -493,8 +518,8 @@ html:not(.dark)[data-contrast="high"]:has(.dashboard-surface) {
   --clay-bg: #0A1533;
   --clay-bg-2: #112250;
   --clay-surface: #112250;
-  --clay-surface-hi: #1C3163;
-  --clay-edge: rgb(224 197 142 / 0.2);
+  --clay-surface-hi: #112250;
+  --clay-edge: rgb(224 197 142 / 0.36);
   --clay-glow: rgb(224 197 142 / 0.28);
   --clay-hl: rgb(245 240 234 / 0.06);
   --clay-tint: rgb(224 197 142 / 0.1);
@@ -503,17 +528,15 @@ html:not(.dark)[data-contrast="high"]:has(.dashboard-surface) {
   --clay-ghost-bg: rgb(17 34 80 / 0.84);
   --clay-ghost-bg-hover: rgb(28 49 99 / 0.94);
   --clay-shadow:
-    0 1px 2px rgb(10 21 51 / 0.52),
-    0 18px 36px -22px rgb(10 21 51 / 0.75),
-    inset 0 1px 0 rgb(240 220 173 / 0.1);
+    0 1px 2px rgb(10 21 51 / 0.55),
+    0 14px 28px -18px rgb(10 21 51 / 0.8),
+    inset 0 1px 0 rgb(224 197 142 / 0.14);
   --clay-shadow-hover:
-    0 4px 12px rgb(10 21 51 / 0.58),
-    0 24px 44px -22px rgb(10 21 51 / 0.84),
-    inset 0 1px 0 rgb(240 220 173 / 0.2),
-    0 0 0 1px rgb(224 197 142 / 0.42);
-  --clay-page:
-    radial-gradient(64rem 40rem at 12% 102%, rgb(224 197 142 / 0.05), transparent 68%),
-    radial-gradient(60rem 36rem at 84% -8%, rgb(59 80 125 / 0.12), transparent 64%);
+    0 4px 12px rgb(10 21 51 / 0.62),
+    0 18px 34px -18px rgb(10 21 51 / 0.85),
+    inset 0 1px 0 rgb(224 197 142 / 0.24),
+    0 0 0 1px rgb(224 197 142 / 0.5);
+  --clay-page: none;
   background: var(--clay-page);
 }
 html:not(.dark) .landing {
@@ -521,7 +544,7 @@ html:not(.dark) .landing {
   --clay-bg-2: #EAE2D7;
   --clay-surface: #FCF9F5;
   --clay-surface-hi: #FCF9F5;
-  --clay-edge: rgb(59 80 125 / 0.28);
+  --clay-edge: rgb(59 80 125 / 0.36);
   --clay-glow: rgb(17 34 80 / 0.2);
   --clay-hl: rgb(252 249 245 / 0.96);
   --clay-tint: rgb(224 197 142 / 0.16);
@@ -530,17 +553,15 @@ html:not(.dark) .landing {
   --clay-ghost-bg: rgb(252 249 245 / 0.9);
   --clay-ghost-bg-hover: #EAE2D7;
   --clay-shadow:
-    0 1px 2px rgb(17 34 80 / 0.07),
-    0 14px 32px -18px rgb(17 34 80 / 0.2),
+    0 1px 2px rgb(17 34 80 / 0.05),
+    0 8px 20px -14px rgb(17 34 80 / 0.14),
     inset 0 1px 0 rgb(252 249 245 / 0.98);
   --clay-shadow-hover:
-    0 4px 10px rgb(17 34 80 / 0.08),
-    0 20px 38px -20px rgb(17 34 80 / 0.18),
+    0 4px 10px rgb(17 34 80 / 0.07),
+    0 14px 26px -16px rgb(17 34 80 / 0.16),
     inset 0 1px 0 rgb(252 249 245 / 0.98),
     0 0 0 1px rgb(224 197 142 / 0.85);
-  --clay-page:
-    radial-gradient(64rem 40rem at 12% 102%, rgb(224 197 142 / 0.08), transparent 68%),
-    radial-gradient(60rem 36rem at 84% -8%, rgb(59 80 125 / 0.05), transparent 64%);
+  --clay-page: none;
 }
 /*
  * The workflow band is the corridor's first wall and carries no fill of its own:
@@ -552,7 +573,7 @@ html:not(.dark) .landing {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, var(--clay-hl), transparent 26%);
+  background: none;
 }
 .font-wide {
   font-family: var(--font-vollkorn-sc), Georgia, serif;
@@ -565,7 +586,7 @@ html:not(.dark) .landing {
   letter-spacing: 0.02em;
 }
 .clay-card {
-  border-radius: 1.5rem;
+  border-radius: 0.875rem;
   border: 1px solid var(--clay-edge);
   background: linear-gradient(180deg, var(--clay-surface-hi), var(--clay-surface));
   box-shadow: var(--clay-shadow);
@@ -608,9 +629,8 @@ html:not(.dark) .landing {
   color: var(--fuse-btn-fg);
   background: var(--fuse-btn-bg);
   box-shadow:
-    0 8px 22px -4px var(--clay-glow),
-    inset 0 1px 0 rgb(240 220 173 / 0.34),
-    inset 0 -1px 0 rgb(10 21 51 / 0.24);
+    0 6px 16px -6px var(--clay-glow),
+    inset 0 1px 0 rgb(240 220 173 / 0.3);
   transition:
     transform 150ms var(--ease-out),
     box-shadow 150ms var(--ease-out);
@@ -663,6 +683,9 @@ html:not(.dark) .landing {
   border-bottom: 1px dotted rgb(103 119 155 / 0.48);
   transform: translateY(-0.3em);
 }
+.dark .ledger-row::after {
+  border-bottom-color: rgb(224 197 142 / 0.42);
+}
 .ledger-row > dt {
   order: 0;
 }
@@ -695,16 +718,19 @@ html:not(.dark) .landing {
 }
 /* Architectural two-zone surfaces: Creamy Pearl card top + Champagne Linen or Lifted Midnight plinth. */
 .satin-banner {
-  border-radius: 1.5rem;
-  border: 1px solid rgb(103 119 155 / 0.24);
+  border-radius: 0.875rem;
+  border: 1px solid rgb(59 80 125 / 0.36);
   background: var(--fuse-card-bg, var(--card));
   box-shadow: var(--fuse-sheen, none), var(--fuse-shadow-soft, none);
 }
+.dark .satin-banner {
+  border-color: rgb(224 197 142 / 0.36);
+}
 .satin-plinth {
-  background: linear-gradient(180deg, rgb(28 49 99 / 0.58), rgb(17 34 80 / 0.72));
+  background: linear-gradient(180deg, rgb(10 21 51 / 0.45), rgb(10 21 51 / 0.65));
 }
 html:not(.dark) .satin-plinth {
-  background: linear-gradient(180deg, rgb(234 226 215 / 0.78), rgb(234 226 215 / 0.44));
+  background: linear-gradient(180deg, rgb(245 240 234 / 0.72), rgb(234 226 215 / 0.48));
 }
 
 /* Polarity-inverting Deep Night Blue monolith chamber (high contrast in both Light and Dark). */
@@ -722,86 +748,138 @@ html:not(.dark) .satin-plinth {
   --stage-5: #F0DCAD;
   --clay-bg: #0A1533;
   --clay-surface: #112250;
-  --clay-surface-hi: #1C3163;
-  --clay-edge: rgb(224 197 142 / 0.24);
+  --clay-surface-hi: #112250;
+  --clay-edge: rgb(224 197 142 / 0.34);
   --clay-hl: rgb(245 240 234 / 0.08);
   --fuse-accent-text: #E0C58E;
   --fuse-prism-nw: #F0DCAD;
   --fuse-prism-mid: #E0C58E;
   --fuse-prism-se: #3B507D;
-  --fuse-card-bg: linear-gradient(180deg, #1C3163 0%, #112250 38%, #112250 100%);
-  --fuse-sheen: inset 0 1px 0 rgb(240 220 173 / 0.18);
+  --fuse-card-bg: linear-gradient(180deg, #112250 0%, #112250 100%);
+  --fuse-sheen: inset 0 1px 0 rgb(224 197 142 / 0.18);
   --fuse-shadow-soft: 0 24px 52px -24px rgb(10 21 51 / 0.85), 0 1px 3px rgb(10 21 51 / 0.55);
   color: #F5F0EA;
-  border-color: rgb(224 197 142 / 0.34);
-  background:
-    radial-gradient(52rem 28rem at 86% -8%, rgb(224 197 142 / 0.14), transparent 64%),
-    radial-gradient(42rem 26rem at 8% 108%, rgb(59 80 125 / 0.24), transparent 62%),
-    linear-gradient(155deg, #0A1533 0%, #112250 58%, #1C3163 100%);
+  border-color: rgb(224 197 142 / 0.38);
+  background: linear-gradient(180deg, #112250 0%, #0A1533 100%);
 }
 .dark .fuse-monolith {
-  border-color: rgb(224 197 142 / 0.38);
-  background:
-    radial-gradient(54rem 30rem at 85% -4%, rgb(224 197 142 / 0.18), transparent 64%),
-    radial-gradient(38rem 22rem at 10% 105%, rgb(59 80 125 / 0.22), transparent 62%),
-    linear-gradient(155deg, #112250 0%, rgb(28 49 99 / 0.88) 54%, #112250 100%);
-  box-shadow: inset 0 1px 0 rgb(240 220 173 / 0.2), 0 24px 56px -28px rgb(10 21 51 / 0.88);
+  border-color: rgb(224 197 142 / 0.42);
+  background: linear-gradient(180deg, #1C3163 0%, #112250 55%, #0A1533 100%);
+  box-shadow: none;
 }
 
-/* Dual-mode Atelier deck: Luminous Pure Pearl + Warm Gold double-rule frame in Light, Deep Night Blue in Dark. */
+/* Dual-mode Atelier deck: Crisp matte Pure Pearl in Light, solid Deep Night Blue in Dark. */
 .fuse-atelier-deck {
-  border-color: rgb(59 80 125 / 0.32);
-  background:
-    radial-gradient(38rem 18rem at 92% 0%, rgb(224 197 142 / 0.24), transparent 64%),
-    radial-gradient(28rem 16rem at 8% 100%, rgb(59 80 125 / 0.08), transparent 62%),
-    linear-gradient(180deg, #FCF9F5 0%, #FCF9F5 100%);
+  border-radius: 0.875rem;
+  border-color: rgb(59 80 125 / 0.36);
+  background: #FCF9F5;
   box-shadow:
-    inset 0 1px 0 rgb(252 249 245 / 0.98),
-    inset 0 0 0 5px rgb(252 249 245 / 0.92),
-    inset 0 0 0 6px rgb(224 197 142 / 0.48),
-    0 1px 2px rgb(17 34 80 / 0.07),
-    0 18px 38px -22px rgb(17 34 80 / 0.22);
+    0 1px 2px rgb(17 34 80 / 0.05),
+    0 14px 30px -18px rgb(17 34 80 / 0.18);
 }
 .dark .fuse-atelier-deck {
-  border-color: rgb(224 197 142 / 0.46);
-  background:
-    radial-gradient(44rem 24rem at 90% -8%, rgb(224 197 142 / 0.2), transparent 64%),
-    linear-gradient(145deg, #1C3163 0%, #112250 64%, #112250 100%);
+  border-color: rgb(224 197 142 / 0.36);
+  background: #112250;
   box-shadow:
-    inset 0 1px 0 rgb(240 220 173 / 0.2),
-    0 18px 40px -24px rgb(10 21 51 / 0.78),
-    0 1px 3px rgb(10 21 51 / 0.48);
+    0 16px 34px -20px rgb(10 21 51 / 0.85),
+    0 1px 2px rgb(10 21 51 / 0.55);
 }
 .dark .fuse-atelier-deck .satin-plinth {
-  background: linear-gradient(180deg, rgb(10 21 51 / 0.38), rgb(10 21 51 / 0.56));
+  background: rgb(10 21 51 / 0.5);
 }
 
-/* Corner index ticks reserved strictly for telemetry and instrument plates. */
+/* Tier 1: Signature Double-Mat Heritage Card (14px outer shell + 5px passe-partout mat + 9px inner body). */
+@layer components {
+  .fuse-framed-shell {
+    position: relative;
+    border-radius: 0.875rem;
+    padding: 5px;
+    border: 1px solid rgb(59 80 125 / 0.52);
+    background-color: #EAE2D7;
+    box-shadow:
+      0 1px 2px rgb(17 34 80 / 0.08),
+      0 14px 30px -18px rgb(17 34 80 / 0.24);
+  }
+  .dark .fuse-framed-shell {
+    padding: 2px;
+    border-color: rgb(240 220 173 / 0.56);
+    background: linear-gradient(135deg, #F0DCAD 0%, #E0C58E 48%, #7A5A22 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(252 249 245 / 0.35),
+      0 20px 44px -22px rgb(10 21 51 / 0.94);
+  }
+  .fuse-framed-inner {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 0.5625rem;
+    border: 1px solid rgb(122 90 34 / 0.34);
+    background-color: #FCF9F5;
+  }
+  .dark .fuse-framed-inner {
+    border-radius: calc(0.875rem - 2px);
+    border-color: rgb(10 21 51 / 0.72);
+    background-color: #112250;
+    background-image: linear-gradient(165deg, #1C3163 0%, #112250 52%, #0A1533 100%);
+    box-shadow: inset 0 1px 0 rgb(240 220 173 / 0.16);
+  }
+  .dark .fuse-framed-lifted {
+    background: linear-gradient(135deg, #F0DCAD 0%, #E0C58E 50%, #7A5A22 100%);
+    border-color: rgb(240 220 173 / 0.62);
+  }
+  .dark .fuse-framed-lifted > .fuse-framed-inner {
+    background-color: #112250;
+    background-image: linear-gradient(160deg, #1C3163 0%, #112250 68%, #0A1533 100%);
+    border-color: rgb(10 21 51 / 0.72);
+    box-shadow: inset 0 1px 0 rgb(240 220 173 / 0.22);
+  }
+}
+
+/* Tier 2: Sovereign Deep Night Blue + Warm Gold Double-Rule Chamber (vitrines, plaques, portals in both modes). */
+.fuse-sovereign-shell {
+  --foreground: #FCF9F5;
+  --muted-foreground: #B9C3D8;
+  --fuse-accent-text: #E0C58E;
+  position: relative;
+  border-radius: 0.875rem;
+  padding: 6px;
+  border: 1px solid rgb(224 197 142 / 0.62);
+  background: #112250;
+  color: #F5F0EA;
+  box-shadow:
+    0 2px 4px rgb(10 21 51 / 0.26),
+    0 20px 42px -22px rgb(10 21 51 / 0.72);
+}
+.dark .fuse-sovereign-shell {
+  padding: 2px;
+  border-color: rgb(240 220 173 / 0.56);
+  background: linear-gradient(135deg, #F0DCAD 0%, #E0C58E 48%, #7A5A22 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(252 249 245 / 0.35),
+    0 24px 48px -22px rgb(10 21 51 / 0.95);
+}
+.fuse-sovereign-inner {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(224 197 142 / 0.36);
+  background: linear-gradient(180deg, #112250 0%, #0A1533 100%);
+}
+.dark .fuse-sovereign-inner {
+  border-radius: calc(0.875rem - 2px);
+  border-color: rgb(10 21 51 / 0.72);
+  box-shadow: inset 0 1px 0 rgb(240 220 173 / 0.16);
+}
+
+/* Corner index ticks retired from global panels to keep surfaces clean. */
 .fuse-instrument {
   position: relative;
 }
 .fuse-instrument::before,
 .fuse-instrument::after {
-  content: "";
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  border-radius: 1px;
-  background: rgb(59 80 125 / 0.58);
-  pointer-events: none;
-  z-index: 2;
-}
-.fuse-instrument::before {
-  top: 8px;
-  left: 8px;
-}
-.fuse-instrument::after {
-  right: 8px;
-  bottom: 8px;
-}
-.dark .fuse-instrument::before,
-.dark .fuse-instrument::after {
-  background: rgb(224 197 142 / 0.72);
+  display: none;
+  content: none;
 }
 
 /* Heritage Deep Night Blue chamber for the closing showcase and Auth portal. */
@@ -827,42 +905,31 @@ html:not(.dark) .satin-plinth {
   --corak-foil: #E0C58E;
   --corak-bronze: #7A5A22;
   color: #FCF9F5;
-  border: 1px solid rgb(224 197 142 / 0.36);
-  background:
-    radial-gradient(48rem 26rem at 82% 8%, rgb(224 197 142 / 0.16), transparent 62%),
-    linear-gradient(135deg, #0A1533 0%, #112250 56%, #1C3163 100%);
-  box-shadow: inset 0 1px 0 rgb(240 220 173 / 0.24), 0 28px 60px -26px rgb(10 21 51 / 0.58);
+  border: 1px solid rgb(224 197 142 / 0.45);
+  background: linear-gradient(180deg, #112250 0%, #0A1533 100%);
+  box-shadow: inset 0 1px 0 rgb(224 197 142 / 0.2), 0 22px 48px -26px rgb(10 21 51 / 0.55);
 }
 .dark .fuse-sapphire-chamber {
-  border-color: rgb(224 197 142 / 0.42);
-  background:
-    radial-gradient(48rem 26rem at 82% 8%, rgb(224 197 142 / 0.18), transparent 62%),
-    linear-gradient(135deg, #112250 0%, #1C3163 56%, #0A1533 100%);
+  padding: 3px;
+  border-color: rgb(240 220 173 / 0.56);
+  background: linear-gradient(135deg, #F0DCAD 0%, #E0C58E 48%, #7A5A22 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(252 249 245 / 0.35),
+    0 26px 56px -24px rgb(10 21 51 / 0.95);
 }
 
 /* Elevated gallery field for the five-stage gate corridor wall. */
 .fuse-stage-wall {
-  background:
-    radial-gradient(56rem 24rem at 50% 0%, rgb(224 197 142 / 0.08), transparent 70%),
-    linear-gradient(180deg, #112250 0%, #0A1533 100%);
+  background: #112250;
 }
 html:not(.dark) .fuse-stage-wall {
-  background:
-    radial-gradient(56rem 24rem at 50% 0%, rgb(59 80 125 / 0.08), transparent 68%),
-    linear-gradient(180deg, #EAE2D7 0%, #F5F0EA 100%);
+  background: #EAE2D7;
 }
 
-/* Diagonal Warm Gold specular sheen inside heritage chambers. */
+/* Disabled diagonal flashlight smear to keep surfaces architectural and crisp. */
 .fuse-prism-beam {
   pointer-events: none;
-  background: linear-gradient(
-    118deg,
-    transparent 28%,
-    rgb(224 197 142 / 0.08) 48%,
-    rgb(240 220 173 / 0.14) 50%,
-    rgb(224 197 142 / 0.05) 52%,
-    transparent 66%
-  );
+  background: none;
 }
 
 /* Heritage descending arch crest medallion from the reference crest identity. */
@@ -872,12 +939,12 @@ html:not(.dark) .fuse-stage-wall {
   align-items: center;
   gap: 0.375rem;
   border-radius: 0 0 999px 999px;
-  border: 1px solid rgb(224 197 142 / 0.55);
+  border: 1px solid rgb(224 197 142 / 0.48);
   border-top: none;
-  background: #112250;
-  padding: 0.75rem 1.75rem 1rem;
+  background: #0A1533;
+  padding: 0.625rem 1.75rem 0.875rem;
   color: #F5F0EA;
-  box-shadow: 0 10px 24px -10px rgb(10 21 51 / 0.58);
+  box-shadow: 0 8px 18px -10px rgb(10 21 51 / 0.6);
 }
 
 /* Double-rule inset architectural hairline frame (derived from reference slides & letterhead). */
@@ -898,16 +965,24 @@ html:not(.dark) .fuse-stage-wall {
 @media (prefers-contrast: more) {
   .landing .clay-card,
   .satin-banner,
-  .fuse-atelier-deck {
+  .fuse-atelier-deck,
+  .fuse-framed-shell,
+  .fuse-framed-lifted {
     background-image: none;
     box-shadow: none;
     border: 2px solid var(--border);
+  }
+  .fuse-framed-inner,
+  .fuse-sovereign-inner {
+    background-image: none;
+    border: 1px solid var(--border);
   }
   .satin-plinth {
     background-image: none;
   }
   .fuse-monolith,
-  .fuse-sapphire-chamber {
+  .fuse-sapphire-chamber,
+  .fuse-sovereign-shell {
     --foreground: #F5F0EA;
     --muted-foreground: #F5F0EA;
     color: #F5F0EA;
@@ -930,16 +1005,24 @@ html:not(.dark) .fuse-stage-wall {
 }
 html[data-contrast="high"] .landing .clay-card,
 html[data-contrast="high"] .satin-banner,
-html[data-contrast="high"] .fuse-atelier-deck {
+html[data-contrast="high"] .fuse-atelier-deck,
+html[data-contrast="high"] .fuse-framed-shell,
+html[data-contrast="high"] .fuse-framed-lifted {
   background-image: none;
   box-shadow: none;
   border: 2px solid var(--border);
+}
+html[data-contrast="high"] .fuse-framed-inner,
+html[data-contrast="high"] .fuse-sovereign-inner {
+  background-image: none;
+  border: 1px solid var(--border);
 }
 html[data-contrast="high"] .satin-plinth {
   background-image: none;
 }
 html[data-contrast="high"] .fuse-monolith,
-html[data-contrast="high"] .fuse-sapphire-chamber {
+html[data-contrast="high"] .fuse-sapphire-chamber,
+html[data-contrast="high"] .fuse-sovereign-shell {
   --foreground: #F5F0EA;
   --muted-foreground: #F5F0EA;
   color: #F5F0EA;

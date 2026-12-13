@@ -29,13 +29,13 @@ export function SiteFooter({ name, label }: { name: string; label: string }) {
         <nav aria-label={name} className="flex flex-wrap items-center justify-center gap-2">
           <Link
             href={`/${lang}/guide`}
-            className="inline-flex min-h-11 items-center rounded-full border border-[#E0C58E]/38 bg-[#1C3163] px-4 font-medium text-[#F5F0EA] transition-colors hover:border-[#E0C58E] hover:bg-[#3B507D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0C58E]"
+            className="inline-flex min-h-11 items-center rounded-full border border-[#E0C58E]/60 bg-[#1C3163] px-4 font-medium text-[#F5F0EA] transition-colors hover:border-[#F0DCAD] hover:bg-[#E0C58E] hover:text-[#0A1533] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0C58E]"
           >
             {FOOTER[lang].guide}
           </Link>
           <Link
             href={`/${lang}/credits`}
-            className="inline-flex min-h-11 items-center rounded-full border border-[#E0C58E]/38 bg-[#1C3163] px-4 font-medium text-[#F5F0EA] transition-colors hover:border-[#E0C58E] hover:bg-[#3B507D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0C58E]"
+            className="inline-flex min-h-11 items-center rounded-full border border-[#E0C58E]/60 bg-[#1C3163] px-4 font-medium text-[#F5F0EA] transition-colors hover:border-[#F0DCAD] hover:bg-[#E0C58E] hover:text-[#0A1533] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E0C58E]"
           >
             {FOOTER[lang].credits}
           </Link>
@@ -50,7 +50,7 @@ export function SiteFooter({ name, label }: { name: string; label: string }) {
           d="M0 14L65 9L138 16L215 7L292 15L378 8L462 16L548 6L635 15L722 8L805 16L892 7L975 15L1058 9L1136 16L1200 11"
           fill="none"
           stroke="#E0C58E"
-          strokeOpacity="0.48"
+          strokeOpacity="0.72"
           strokeWidth="1"
         />
       </svg>

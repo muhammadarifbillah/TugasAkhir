@@ -65,7 +65,10 @@ export function MobileMenu({
   const panelRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const itemClass = (href: string) =>
-    cn("flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-accent", pathname === href && "bg-primary text-primary-foreground");
+    cn(
+      "flex min-h-11 items-center rounded-md px-3 text-sm transition-colors hover:bg-accent",
+      pathname === href && "bg-[#112250] font-medium text-[#FCF9F5] dark:bg-[#E0C58E] dark:text-[#0A1533]",
+    );
 
   // Close on Escape and lock background scroll while the panel is open.
   useEffect(() => {
@@ -127,7 +130,7 @@ export function MobileMenu({
             role="dialog"
             aria-modal="true"
             aria-label={labels.openMenu}
-            className="card-elevated fixed end-0 top-14 z-50 w-72 rounded-bl-2xl border-b border-l border-border/25 bg-card p-4 focus:outline-none"
+            className="card-elevated fixed end-0 top-14 z-50 w-72 rounded-bl-2xl border-b-2 border-l-2 border-[#E0C58E]/65 bg-card p-4 focus:outline-none dark:border-[#E0C58E]/70 dark:bg-[linear-gradient(165deg,#1C3163_0%,#112250_58%,#0A1533_100%)]"
           >
             <nav className="flex flex-col gap-1">
               <Link
@@ -193,7 +196,7 @@ export function MobileMenu({
                 </>
               )}
 
-              <div className="my-2 border-t" />
+              <div className="my-2 border-t border-[#3B507D]/20 dark:border-[#E0C58E]/25" />
 
               <div className="flex items-center justify-between gap-2 px-3 py-1">
                 <span className="text-xs text-muted-foreground">{labels.language}</span>
@@ -222,7 +225,7 @@ export function MobileMenu({
                         referrerPolicy="no-referrer"
                       />
                     ) : (
-                      <span className="flex size-6 items-center justify-center rounded-full bg-primary/15 text-[11px] font-bold text-primary">
+                      <span className="flex size-6 items-center justify-center rounded-full bg-[#112250] text-[11px] font-bold text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]">
                         {(userName ?? userEmail ?? "U").slice(0, 1).toUpperCase()}
                       </span>
                     )}

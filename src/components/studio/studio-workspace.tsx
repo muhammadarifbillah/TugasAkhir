@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, m } from "motion/react";
 import { ViewTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
+  ArrowLeft,
   ArrowRight,
   Bot,
   CheckCheck,
@@ -39,8 +40,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { EmptyState } from "@/components/ui/empty-state";
 import { HelpTip } from "@/components/ui/help-tip";
+import { Corak } from "@/components/landing/corak";
+import { Hallmark } from "@/components/landing/hallmark";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { Input } from "@/components/ui/input";
 import { Markdown } from "@/components/ui/markdown";
@@ -1414,25 +1416,30 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     <div className="flex h-auto min-h-0 flex-col md:h-[calc(100dvh-3.5rem)]">
       {/* Top bar + stepper + next action */}
       <div
-        className="sticky top-0 z-30 border-b border-[#3B507D]/24 bg-[#FCF9F5]/95 shadow-[0_6px_18px_-14px_rgb(17_34_80/0.2)] backdrop-blur-md dark:border-[#E0C58E]/20 dark:bg-[#0A1533]/92"
+        className="sticky top-0 z-30 border-b border-[#3B507D]/28 bg-[#FCF9F5]/96 shadow-[0_6px_18px_-14px_rgb(17_34_80/0.22)] backdrop-blur-md dark:border-[#E0C58E]/36 dark:bg-[#112250]/96 dark:shadow-[0_10px_24px_-16px_rgb(10_21_51/0.92)]"
         style={{ viewTransitionName: "studio-topbar" }}
       >
         <div
-          className="h-[2px] w-full bg-[linear-gradient(90deg,#112250_0%,#E0C58E_50%,#3B507D_100%)]"
+          className="h-[2px] w-full bg-[linear-gradient(90deg,#3B507D_0%,#E0C58E_50%,#3B507D_100%)]"
           aria-hidden="true"
         />
-        <div className="flex flex-col gap-2 px-4 py-2 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
+        <div className="flex flex-col gap-2 px-3.5 py-1.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
           <div className="flex min-w-0 items-center gap-2 text-sm">
-            <Link href={`/${lang}/dashboard`} transitionTypes={["nav-back"]} className="shrink-0 text-muted-foreground hover:text-foreground">
+            <Link
+              href={`/${lang}/dashboard`}
+              transitionTypes={["nav-back"]}
+              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#3B507D]/24 bg-[#F5F0EA]/85 px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-[#112250]/45 hover:text-foreground dark:border-[#E0C58E]/30 dark:bg-[#0A1533]/85 dark:hover:border-[#E0C58E]"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
               {dict.studio.back}
             </Link>
             <ArrowRight className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
             <ViewTransition name={`project-title-${project.id}`} share="morph" default="none">
-              <Link href={`/${lang}/studio/${project.id}`} transitionTypes={["nav-back"]} className="truncate font-medium hover:text-foreground">{project.name}</Link>
+              <Link href={`/${lang}/studio/${project.id}`} transitionTypes={["nav-back"]} className="truncate font-semibold text-foreground hover:text-primary">{project.name}</Link>
             </ViewTransition>
-            <Badge variant="secondary">{project.version}</Badge>
-            <ArrowRight className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="truncate text-muted-foreground" title={stageDesc}>
+            <Badge variant="secondary" className="border border-[#3B507D]/24 dark:border-[#E0C58E]/40 dark:bg-[#0A1533] dark:text-[#F0DCAD]">{project.version}</Badge>
+            <ArrowRight className="size-3 shrink-0 text-muted-foreground lg:hidden" aria-hidden="true" />
+            <span className="truncate font-medium text-[#3B507D] dark:text-[#E0C58E] lg:hidden" title={stageDesc}>
               {stageName(stage.code)}
             </span>
             {project.outputLanguage !== "en" && <Badge variant="outline">{project.outputLanguage.toUpperCase()}</Badge>}
@@ -1440,17 +1447,17 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
           <div className="flex min-w-0 items-center gap-2">
             <nav aria-label={w.stepperLabel} className="min-w-0 overflow-x-auto scrollbar-none">
-              <ol className="flex items-center gap-1 rounded-lg border border-border/20 bg-muted/60 p-0.5">
+              <ol className="flex items-center gap-1 rounded-lg border border-[#3B507D]/28 bg-[#EAE2D7]/70 p-0.5 dark:border-[#E0C58E]/38 dark:bg-[#0A1533]/92">
                 {stageLinks.map((s) => {
                   const linkClass = cn(
-                    "flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                    "flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors",
                     s.active
-                      ? "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(252_249_245/0.28)]"
+                      ? "bg-[#112250] font-semibold text-[#FCF9F5] ring-1 ring-inset ring-[#E0C58E]/55 shadow-[0_4px_12px_-6px_rgb(17_34_80/0.6)] dark:bg-[linear-gradient(135deg,#F0DCAD_0%,#E0C58E_100%)] dark:text-[#0A1533] dark:ring-0"
                       : s.completed
-                        ? "text-success hover:bg-accent"
+                        ? "text-success hover:bg-[#FCF9F5]/80 dark:hover:bg-[#1C3163]"
                         : s.locked
                           ? "cursor-not-allowed text-muted-foreground/50"
-                          : "text-muted-foreground hover:bg-accent",
+                          : "text-muted-foreground hover:bg-[#FCF9F5]/80 hover:text-foreground dark:hover:bg-[#1C3163]",
                   );
                   return (
                     <li key={s.code}>
@@ -1480,7 +1487,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             <Button
               size="sm"
               variant="ghost"
-              className="shrink-0 px-2"
+              className="shrink-0 border border-[#3B507D]/28 bg-[#F5F0EA]/85 px-2 hover:border-[#112250]/50 dark:border-[#E0C58E]/35 dark:bg-[#0A1533]/85 dark:hover:border-[#E0C58E]"
               onClick={() => setPaletteOpen(true)}
               title={`${w.paletteTitle} (${w.paletteHint})`}
               aria-keyshortcuts="Control+K Meta+K"
@@ -1573,103 +1580,123 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         <aside
           id="studio-steps"
           className={cn(
-            "flex min-h-0 min-w-0 flex-col border-b border-[#3B507D]/20 bg-[#F5F0EA] dark:border-border/25 dark:bg-[#0A1533] md:overflow-hidden md:border-b-0 md:border-e",
+            "flex min-h-0 min-w-0 flex-col border-b border-[#3B507D]/26 bg-[#F5F0EA] dark:border-[#E0C58E]/24 dark:bg-[#0A1533] md:overflow-hidden md:border-b-0 md:border-e",
             mobileTab !== "navigate" && "max-md:hidden",
           )}
         >
-          <div className="flex items-center justify-between border-b px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            <span className="flex items-center gap-2">
-              <ListChecks className="size-4" aria-hidden="true" /> {dict.studio.subSteps}
+          <div className="flex items-center justify-between gap-2 border-b border-[#3B507D]/24 bg-[#EAE2D7]/75 px-3 py-2.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#112250] dark:border-[#E0C58E]/30 dark:bg-[linear-gradient(90deg,#1C3163_0%,#112250_100%)] dark:text-[#F0DCAD]">
+            <span className="flex min-w-0 items-center gap-2">
+              <Hallmark stage={((stage.orderIndex % 5) + 1) as 1 | 2 | 3 | 4 | 5} className="size-4 shrink-0" />
+              <span className="truncate">{dict.studio.subSteps}</span>
             </span>
-            <Badge variant="secondary" className="text-[11px] tabular-nums">
+            <Badge variant="secondary" className="shrink-0 bg-[#112250] text-[11px] font-semibold text-[#E0C58E] tabular-nums dark:bg-[#E0C58E] dark:text-[#0A1533]">
               {stepRows.filter((s) => s.met).length}/{stepRows.length}
             </Badge>
           </div>
-          <p className="border-b px-4 py-1 text-[11px] text-muted-foreground">{dict.studio.subStepsHint}</p>
+          <div className="h-[3px] w-full shrink-0 bg-[#EAE2D7] dark:bg-[#0A1533]" aria-hidden="true">
+            <div
+              className="h-full bg-[linear-gradient(90deg,#3B507D_0%,#145C43_100%)] transition-[width] duration-300 dark:bg-[linear-gradient(90deg,#E0C58E_0%,#5BD19F_100%)]"
+              style={{
+                width: `${Math.round((stepRows.filter((s) => s.met).length / Math.max(1, stepRows.length)) * 100)}%`,
+              }}
+            />
+          </div>
+          <p className="border-b border-[#3B507D]/16 bg-[#FCF9F5]/60 px-3.5 py-1.5 text-[11px] text-muted-foreground dark:border-[#E0C58E]/16 dark:bg-[#0A1533]/90">{dict.studio.subStepsHint}</p>
           <div className="min-h-0 flex-1 overflow-y-auto p-3 max-md:flex-none max-md:overflow-visible">
-            <ol className="space-y-1.5">
-              {stepRows.map((s) => {
+            <ol className="space-y-2">
+              {stepRows.map((s, idx) => {
                 const meta = stepMeta(s.id);
                 const changed = pendingSteps.has(s.id);
                 return (
                   <li
                     key={s.id}
                     className={cn(
-                      "flex items-start gap-2 rounded-lg border border-transparent p-1.5 transition-colors",
-                      s.current && "border-[#E0C58E] bg-[#E0C58E]/22 dark:border-[#E0C58E]/45 dark:bg-[#1C3163]/80",
+                      "rounded-[10px] border p-2.5 transition-colors",
+                      s.current
+                        ? "border-[#E0C58E] border-l-[3px] border-l-[#112250] bg-[#FCF9F5] shadow-[var(--fuse-shadow-soft)] dark:border-[#E0C58E]/75 dark:border-l-[#E0C58E] dark:bg-[linear-gradient(155deg,#1C3163_0%,#112250_75%,#0A1533_100%)] dark:shadow-[inset_0_1px_0_rgb(240_220_173/0.18)]"
+                        : s.met
+                          ? "border-success/30 bg-[#FCF9F5]/85 hover:border-success/50 dark:border-success/28 dark:bg-[#112250]/65 dark:hover:border-success/45"
+                          : s.locked
+                            ? "border-[#3B507D]/16 bg-[#EAE2D7]/35 opacity-80 dark:border-[#67779B]/22 dark:bg-[#0A1533]/55"
+                            : "border-[#3B507D]/22 bg-[#FCF9F5]/70 hover:border-[#3B507D]/45 dark:border-[#E0C58E]/22 dark:bg-[#112250]/45 dark:hover:border-[#E0C58E]/45",
                     )}
                     aria-current={s.current ? "step" : undefined}
                   >
-                    {/* Pops only when the status changes; the loaded checklist stays still. */}
-                    <AnimatePresence initial={false}>
-                      <m.span
-                        key={s.met ? "met" : s.locked ? "locked" : "open"}
-                        initial={{ scale: 0.6, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ type: "spring", stiffness: 500, damping: 25 }}
-                        className="mt-0.5 shrink-0"
-                      >
-                        {s.met ? (
-                          <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
-                        ) : s.locked ? (
-                          <Lock className="size-4 text-muted-foreground/45" aria-hidden="true" />
-                        ) : (
-                          <CircleDot className="size-4 text-primary" aria-hidden="true" />
-                        )}
-                      </m.span>
-                    </AnimatePresence>
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={cn(
-                          "text-xs font-medium",
-                          s.locked ? "text-muted-foreground/60" : "text-foreground",
-                        )}
-                      >
-                        {meta.label}
-                        {s.current && (
-                          <span className="ms-1 text-[11px] font-semibold text-primary">
-                            ({dict.studio.advanceCriteria})
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => openStepResult(s.id)}
-                          className="relative ms-1 inline-flex rounded p-0.5 align-middle text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                          title={
-                            changed
-                              ? `${dict.studio.stepChanged}: ${meta.label}`
-                              : fmt(w.viewStepResult, { step: meta.label })
-                          }
-                          aria-label={
-                            changed
-                              ? `${dict.studio.stepChanged}: ${meta.label}`
-                              : fmt(w.viewStepResult, { step: meta.label })
-                          }
-                        >
-                          <Eye className="size-3" aria-hidden="true" />
-                          {changed && (
-                            <span
-                              className="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-primary ring-2 ring-background"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </button>
-                      </p>
-                      {meta.detail && (
-                        <p className="hidden text-[11px] text-muted-foreground md:block">{meta.detail}</p>
-                      )}
-                      <div className="mt-0.5 flex flex-wrap gap-1">
-                        {s.nistTasks.map((t) => (
-                          <Badge key={t} variant="secondary" className="font-mono text-[11px]">
-                            {t}
-                          </Badge>
-                        ))}
-                        {s.isoControls.map((iso) => (
-                          <Badge key={iso} variant="outline" className="font-mono text-[11px]">
-                            {iso}
-                          </Badge>
-                        ))}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        {/* Pops only when the status changes; the loaded checklist stays still. */}
+                        <AnimatePresence initial={false}>
+                          <m.span
+                            key={s.met ? "met" : s.locked ? "locked" : "open"}
+                            initial={{ scale: 0.6, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                            className="flex size-5 shrink-0 items-center justify-center rounded-full border border-[#3B507D]/20 bg-[#EAE2D7]/70 dark:border-[#E0C58E]/25 dark:bg-[#0A1533]"
+                          >
+                            {s.met ? (
+                              <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
+                            ) : s.locked ? (
+                              <Lock className="size-3 text-muted-foreground/60" aria-hidden="true" />
+                            ) : (
+                              <CircleDot className="size-3.5 text-primary" aria-hidden="true" />
+                            )}
+                          </m.span>
+                        </AnimatePresence>
+                        <span className="font-mono text-[10.5px] font-semibold tabular-nums text-muted-foreground">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => openStepResult(s.id)}
+                        className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-[#3B507D]/24 bg-[#F5F0EA]/90 text-muted-foreground transition-colors hover:border-[#112250]/45 hover:text-foreground dark:border-[#E0C58E]/28 dark:bg-[#0A1533]/80 dark:hover:border-[#E0C58E] dark:hover:text-[#F0DCAD]"
+                        title={
+                          changed
+                            ? `${dict.studio.stepChanged}: ${meta.label}`
+                            : fmt(w.viewStepResult, { step: meta.label })
+                        }
+                        aria-label={
+                          changed
+                            ? `${dict.studio.stepChanged}: ${meta.label}`
+                            : fmt(w.viewStepResult, { step: meta.label })
+                        }
+                      >
+                        <Eye className="size-3.5" aria-hidden="true" />
+                        {changed && (
+                          <span
+                            className="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-primary ring-2 ring-background"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    </div>
+                    <p
+                      className={cn(
+                        "mt-1.5 text-xs font-semibold leading-snug",
+                        s.locked ? "text-muted-foreground/75" : "text-foreground",
+                      )}
+                    >
+                      {meta.label}
+                    </p>
+                    {s.current && (
+                      <span className="mt-1 inline-flex items-center rounded-full border border-[#7A5A22]/35 bg-[#E0C58E]/28 px-2 py-0.5 text-[10px] font-semibold text-[#112250] dark:border-[#E0C58E]/55 dark:bg-[#E0C58E]/18 dark:text-[#F0DCAD]">
+                        {dict.studio.advanceCriteria}
+                      </span>
+                    )}
+                    {meta.detail && (
+                      <p className="mt-1 hidden text-[11px] leading-relaxed text-muted-foreground md:block">{meta.detail}</p>
+                    )}
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {s.nistTasks.map((t) => (
+                        <Badge key={t} variant="secondary" className="border border-[#3B507D]/25 bg-[#EAE2D7]/85 font-mono text-[10.5px] text-[#112250] dark:border-[#E0C58E]/35 dark:bg-[#112250] dark:text-[#F0DCAD]">
+                          {t}
+                        </Badge>
+                      ))}
+                      {s.isoControls.map((iso) => (
+                        <Badge key={iso} variant="outline" className="border-[#3B507D]/32 font-mono text-[10.5px] text-[#3B507D] dark:border-[#67779B]/55 dark:text-[#B9C3D8]">
+                          {iso}
+                        </Badge>
+                      ))}
                     </div>
                   </li>
                 );
@@ -1698,15 +1725,15 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         <section
           id="studio-center"
           className={cn(
-            "relative flex min-h-0 min-w-0 flex-col bg-[#FCF9F5] dark:bg-[#112250]",
+            "relative flex min-h-0 min-w-0 flex-col bg-[#F5F0EA]/65 dark:bg-[#0A1533]",
             mobileTab !== "chat" && "max-md:hidden",
           )}
         >
-          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b bg-card/85 px-3 py-1.5">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#3B507D]/24 bg-[#EAE2D7]/60 px-3 py-1.5 dark:border-[#E0C58E]/28 dark:bg-[#0A1533]/90">
             <div
               role="tablist"
               aria-label={w.centerTabs}
-              className="flex rounded-lg border border-border/25 bg-muted/75 p-0.5"
+              className="flex rounded-lg border border-[#3B507D]/28 bg-[#F5F0EA] p-0.5 dark:border-[#E0C58E]/34 dark:bg-[#112250]"
               onKeyDown={(e) => tabKeyNav(e, CENTER_TABS, centerTab, setCenterTab)}
             >
               {CENTER_TABS.map((t) => {
@@ -1724,13 +1751,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     onClick={() => setCenterTab(t)}
                     className={cn(
                       "relative isolate flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                      selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                      selected ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     {selected && (
                       <m.span
                         layoutId="center-tab-indicator"
-                        className="absolute inset-0 -z-10 rounded-md bg-card ring-1 ring-primary/30 shadow-[var(--fuse-shadow-soft)]"
+                        className="absolute inset-0 -z-10 rounded-md bg-primary shadow-[inset_0_1px_0_rgb(240_220_173/0.25)]"
                         transition={{ type: "spring", stiffness: 500, damping: 40 }}
                         aria-hidden="true"
                       />
@@ -1888,9 +1915,12 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           >
             {isAnalysis && (
               <div className="space-y-4 p-4">
-                <div className="card-elevated flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/25 bg-card p-3.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold">
-                    <Languages className="size-4 text-primary" aria-hidden="true" /> {dict.studio.outputLanguage}
+                <div className="card-elevated flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#3B507D]/36 bg-card px-4 py-3 dark:border-[#E0C58E]/65 dark:bg-[linear-gradient(168deg,#1C3163_0%,#112250_100%)]">
+                  <div className="flex items-center gap-2.5 text-xs font-semibold">
+                    <span className="flex size-8 items-center justify-center rounded-lg bg-[#112250] text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]">
+                      <Languages className="size-4" aria-hidden="true" />
+                    </span>
+                    {dict.studio.outputLanguage}
                   </div>
                   <div className="flex items-center gap-2">
                     <Select
@@ -1902,7 +1932,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                       <SelectTrigger
                         id="studioOutputLanguage"
                         aria-label={dict.studio.outputLanguage}
-                        className="h-8 w-full max-w-[160px] text-xs"
+                        className="h-8 w-full max-w-[160px] border-[#3B507D]/35 bg-[#FCF9F5] text-xs dark:border-[#E0C58E]/40 dark:bg-[#0A1533]"
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -1917,87 +1947,120 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     {savingLanguage && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
                   </div>
                 </div>
-                <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
-                  <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
+                  <div className="flex items-center justify-between gap-2 border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
                     <span className="flex items-center gap-1.5">
-                      <h3 className="text-sm font-semibold">{dict.studio.targetsTitle}</h3>
-                      <HelpTip text={dict.studio.targetsHint} label={dict.a11y.help} />
+                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.targetsTitle}</h3>
+                      <HelpTip
+                        text={dict.studio.targetsHint}
+                        label={dict.a11y.help}
+                        className="[&_button]:text-[#F0DCAD] [&_button:hover]:text-[#FCF9F5]"
+                      />
                     </span>
-                    {savingTargets && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
+                    {savingTargets && <Loader2 className="size-3.5 animate-spin text-[#F0DCAD]" />}
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {(
-                      [
-                        { value: "web", icon: Globe, label: dict.studio.targetWeb, detail: dict.studio.targetWebDetail },
-                        { value: "mobile", icon: Smartphone, label: dict.studio.targetMobile, detail: dict.studio.targetMobileDetail },
-                      ] as const
-                    ).map(({ value, icon: Icon, label, detail }) => {
-                      const active = targets.includes(value);
-                      return (
-                        <button
-                          key={value}
-                          type="button"
-                          aria-pressed={active}
-                          disabled={savingTargets}
-                          onClick={() => toggleTarget(value)}
-                          className={`flex items-start gap-2 rounded-lg border p-3 text-left transition-colors ${
-                            active ? "border-primary bg-primary/5" : "hover:bg-muted"
-                          }`}
-                        >
-                          <Icon className={`mt-0.5 size-4 ${active ? "text-primary" : "text-muted-foreground"}`} aria-hidden="true" />
-                          <span className="min-w-0">
-                            <span className="block text-sm font-medium">{label}</span>
-                            <span className="block text-xs text-muted-foreground">{detail}</span>
-                          </span>
-                          <span className="ms-auto text-xs font-medium text-primary">
-                            {active ? dict.studio.targetActive : ""}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <p className="mt-2 text-xs text-muted-foreground">{dict.studio.targetsHint}</p>
-                </div>
-                <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
-                  <h3 className="mb-2 text-sm font-semibold">{dict.studio.stackTitle}</h3>
-                  {analysisInfo?.recommendedStack ? (
-                    <dl className="space-y-1 font-mono text-xs">
-                      {Object.entries(analysisInfo.recommendedStack).map(([k, v]) => (
-                        <div key={k}>
-                          <dt className="inline text-muted-foreground">{k}:</dt>{" "}
-                          <dd className="inline">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  ) : (
-                    <div className="flex flex-col gap-2">
-                      <p className="text-xs text-muted-foreground">{dict.studio.askAnalyze}</p>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="self-start"
-                        onClick={() =>
-                          sendPrompt(
-                            "Run the stage analysis for this project and output the full structured JSON result (recommendedStack, securityRequirements, recommendations).",
-                          )
-                        }
-                        disabled={loading}
-                      >
-                        <Wand2 className="size-3" /> {dict.studio.startStage}
-                      </Button>
+                  <div className="p-4">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {(
+                        [
+                          { value: "web", icon: Globe, label: dict.studio.targetWeb, detail: dict.studio.targetWebDetail },
+                          { value: "mobile", icon: Smartphone, label: dict.studio.targetMobile, detail: dict.studio.targetMobileDetail },
+                        ] as const
+                      ).map(({ value, icon: Icon, label, detail }) => {
+                        const active = targets.includes(value);
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            aria-pressed={active}
+                            disabled={savingTargets}
+                            onClick={() => toggleTarget(value)}
+                            className={`flex items-start gap-3 rounded-[10px] border p-3.5 text-left transition-all ${
+                              active
+                                ? "border-[#E0C58E] bg-[#E0C58E]/16 ring-1 ring-inset ring-[#E0C58E]/40 dark:border-[#E0C58E] dark:bg-[#1C3163]"
+                                : "border-[#3B507D]/24 hover:border-[#3B507D]/45 hover:bg-muted/50 dark:border-[#E0C58E]/22 dark:bg-[#0A1533]/55 dark:hover:border-[#E0C58E]/45"
+                            }`}
+                          >
+                            <span
+                              className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ${
+                                active
+                                  ? "bg-[#112250] text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]"
+                                  : "bg-muted text-muted-foreground"
+                              }`}
+                            >
+                              <Icon className="size-4" aria-hidden="true" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center justify-between gap-2">
+                                <span className="text-sm font-semibold text-foreground">{label}</span>
+                                {active && (
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-[#7A5A22]/35 bg-[#E0C58E]/35 px-2 py-0.5 text-[10px] font-semibold text-[#112250] dark:border-[#E0C58E]/55 dark:bg-[#E0C58E]/20 dark:text-[#F0DCAD]">
+                                    <CheckCircle2 className="size-3" aria-hidden="true" />
+                                    {dict.studio.targetActive}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="mt-0.5 block text-xs text-muted-foreground">{detail}</span>
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
-                  )}
+                    <p className="mt-2.5 text-xs text-muted-foreground">{dict.studio.targetsHint}</p>
+                  </div>
+                </div>
+                <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
+                  <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                    <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.stackTitle}</h3>
+                  </div>
+                  <div className="p-4">
+                    {analysisInfo?.recommendedStack ? (
+                      <dl className="grid gap-2 font-mono text-xs sm:grid-cols-2">
+                        {Object.entries(analysisInfo.recommendedStack).map(([k, v]) => (
+                          <div key={k} className="rounded-lg border border-[#3B507D]/20 bg-[#F5F0EA]/70 px-3 py-2 dark:border-[#E0C58E]/25 dark:bg-[#0A1533]/75">
+                            <dt className="text-[10.5px] uppercase tracking-wider text-muted-foreground">{k}</dt>
+                            <dd className="mt-0.5 font-semibold text-foreground">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : (
+                      <div className="flex flex-col gap-2.5">
+                        <p className="text-xs text-muted-foreground">{dict.studio.askAnalyze}</p>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="self-start border-[#3B507D]/36 dark:border-[#E0C58E]/45 dark:hover:border-[#E0C58E]"
+                          onClick={() =>
+                            sendPrompt(
+                              "Run the stage analysis for this project and output the full structured JSON result (recommendedStack, securityRequirements, recommendations).",
+                            )
+                          }
+                          disabled={loading}
+                        >
+                          <Wand2 className="size-3.5" /> {dict.studio.startStage}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 {analysisInfo?.securityRequirements && analysisInfo.securityRequirements.length > 0 && (
-                  <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
-                    <h3 className="mb-2 text-sm font-semibold">{dict.studio.securityRequirementsTitle}</h3>
-                    <NumberedList items={analysisInfo.securityRequirements} tone="success" />
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
+                    <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.securityRequirementsTitle}</h3>
+                    </div>
+                    <div className="p-4">
+                      <NumberedList items={analysisInfo.securityRequirements} tone="success" />
+                    </div>
                   </div>
                 )}
                 {props.analysisDataClassification.length > 0 && (
-                  <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
-                    <h3 className="mb-2 text-sm font-semibold">{w.dataTitle}</h3>
-                    <DataClassificationTable items={props.analysisDataClassification} dict={dict} />
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
+                    <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{w.dataTitle}</h3>
+                    </div>
+                    <div className="p-4">
+                      <DataClassificationTable items={props.analysisDataClassification} dict={dict} />
+                    </div>
                   </div>
                 )}
               </div>
@@ -2006,16 +2069,21 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             {isDesign && (
               <div className="space-y-4 p-4">
                 {designScreens.length > 0 && (
-                  <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold">{dict.studio.designStudioTitle}</h3>
-                      <Button size="sm" variant="outline" onClick={() => setShowDesignCanvas(true)}>
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
+                    <div className="flex items-center justify-between gap-2 border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.designStudioTitle}</h3>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 border-[#E0C58E]/65 bg-[#0A1533]/80 text-[#F0DCAD] hover:bg-[#0A1533] hover:text-[#FCF9F5]"
+                        onClick={() => setShowDesignCanvas(true)}
+                      >
                         <Layout className="size-3.5" /> {dict.studio.designStudioOpen}
                       </Button>
                     </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
                       {designScreens.map((s) => (
-                        <div key={s.id} className="overflow-hidden rounded-lg border bg-card">
+                        <div key={s.id} className="overflow-hidden rounded-lg border border-[#3B507D]/28 bg-card dark:border-[#E0C58E]/35">
                           <div className="flex items-center justify-between gap-2 border-b px-2 py-1 text-[11px]">
                             <span className="truncate font-medium">{s.name}</span>
                             <button
@@ -2038,9 +2106,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 )}
                 {uiDesign.length > 0 && (
-                  <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
-                    <h3 className="mb-2 text-sm font-semibold">{dict.studio.uiDesignTitle}</h3>
-                    <ul className="list-inside list-disc space-y-1 text-xs text-muted-foreground">
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
+                    <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.uiDesignTitle}</h3>
+                    </div>
+                    <ul className="list-inside list-disc space-y-1 p-4 text-xs text-muted-foreground">
                       {uiDesign.map((u, i) => (
                         <li key={i}>{u}</li>
                       ))}
@@ -2048,9 +2118,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 )}
                 {architecture.length > 0 && (
-                  <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
-                    <h3 className="mb-2 text-sm font-semibold">{dict.studio.architectureTitle}</h3>
-                    <ul className="list-inside list-disc space-y-1 text-xs text-muted-foreground">
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
+                    <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.architectureTitle}</h3>
+                    </div>
+                    <ul className="list-inside list-disc space-y-1 p-4 text-xs text-muted-foreground">
                       {architecture.map((a, i) => (
                         <li key={i}>{a}</li>
                       ))}
@@ -2058,9 +2130,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 )}
                 {threatModel.length > 0 && (
-                  <div className="card-elevated rounded-xl border border-border/25 bg-card p-4">
-                    <h3 className="mb-2 text-sm font-semibold">{dict.studio.threatModelTitle}</h3>
-                    <ThreatModelView threats={threatModel} dict={dict} />
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
+                    <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.threatModelTitle}</h3>
+                    </div>
+                    <div className="p-4">
+                      <ThreatModelView threats={threatModel} dict={dict} />
+                    </div>
                   </div>
                 )}
                 {processes.length === 0 && (diagrams.length > 0 || architecture.length > 0 || threatModel.length > 0) && (
@@ -2110,22 +2186,28 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 ))}
                 {diagrams.map((d, i) => (
-                  <div key={i} className="card-elevated rounded-xl border border-border/25 bg-card p-4">
-                    <h3 className="mb-2 text-sm font-semibold">
-                      {dict.studio.diagram} {i + 1}
-                    </h3>
-                    <MermaidDiagram code={d} id={`${stage.code}-${i}`} />
+                  <div key={i} className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
+                    <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">
+                        {dict.studio.diagram} {i + 1}
+                      </h3>
+                    </div>
+                    <div className="p-4">
+                      <MermaidDiagram code={d} id={`${stage.code}-${i}`} />
+                    </div>
                   </div>
                 ))}
                 {diagrams.length === 0 && threatModel.length === 0 && (
-                  <EmptyState
+                  <StudioEmptyChamber
                     icon={Wand2}
+                    title={stageName(stage.code)}
                     description={dict.studio.askThreatModel}
-                    className="py-8"
+                    compact={designScreens.length > 0 || uiDesign.length > 0 || architecture.length > 0}
                     action={
                       <Button
                         size="sm"
                         variant="outline"
+                        className="border-[#3B507D]/36 dark:border-[#E0C58E]/45 dark:hover:border-[#E0C58E]"
                         onClick={() =>
                           sendPrompt(
                             "Produce the STRIDE threat model and architecture design with Mermaid diagrams, and output the full structured JSON result (architecture, threatModel, mermaid, recommendations).",
@@ -2133,7 +2215,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                         }
                         disabled={loading}
                       >
-                        <Wand2 className="size-3" /> {dict.studio.startStage}
+                        <Wand2 className="size-3.5" /> {dict.studio.startStage}
                       </Button>
                     }
                   />
@@ -2246,17 +2328,16 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 </>
               ) : (
-                <div className="p-4">
-                  <EmptyState
-                    icon={FileCode2}
-                    description={isHandover ? dict.studio.handoverEmpty : dict.studio.codeEmpty}
-                    action={
-                      <Button size="sm" variant="outline" onClick={focusComposer}>
-                        <Wand2 className="size-3" /> {dict.studio.startStage}
-                      </Button>
-                    }
-                  />
-                </div>
+                <StudioEmptyChamber
+                  icon={FileCode2}
+                  title={stageName(stage.code)}
+                  description={isHandover ? dict.studio.handoverEmpty : dict.studio.codeEmpty}
+                  action={
+                    <Button size="sm" variant="outline" className="border-[#3B507D]/36 dark:border-[#E0C58E]/45" onClick={focusComposer}>
+                      <Wand2 className="size-3.5" /> {dict.studio.startStage}
+                    </Button>
+                  }
+                />
               ))}
           </div>
 
@@ -2267,10 +2348,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             aria-labelledby="center-tab-chat"
             className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto", centerTab !== "chat" && "hidden")}
           >
-            <div className="min-w-0 space-y-3 p-4">
+            <div className={cn("min-w-0 p-4", messages.length === 0 ? "flex min-h-full flex-col justify-center" : "space-y-3")}>
               {messages.length === 0 && (
-                <EmptyState
+                <StudioEmptyChamber
                   icon={Wand2}
+                  title={stageName(stage.code)}
                   description={
                     isAnalysis
                       ? dict.studio.analysisEmpty
@@ -2280,7 +2362,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                           ? dict.studio.codeEmpty
                           : dict.studio.handoverEmpty
                   }
-                  className="py-8"
+                  compact
                 />
               )}
               {/* Index keys: router.refresh() swaps client ids for server ids, which must not re-run the
@@ -2302,15 +2384,15 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                       className={cn("flex min-w-0 gap-2", msg.role === "user" && "justify-end")}
                     >
                       {msg.role === "assistant" && (
-                        <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
+                        <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-md bg-[#112250] text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]">
                           <Bot className="size-3.5" aria-hidden="true" />
                         </span>
                       )}
                       {msg.role === "assistant" ? (
-                        <div className="min-w-0 rounded-lg border bg-card px-3 py-2 text-sm [overflow-wrap:anywhere]">
+                        <div className="min-w-0 rounded-xl border border-[#3B507D]/28 bg-[#FCF9F5] px-3.5 py-2.5 text-sm [overflow-wrap:anywhere] dark:border-[#E0C58E]/30 dark:bg-[#112250]">
                           {!(showChoices && proseIsJson) && <Markdown source={prose} />}
                           {showChoices && choices && (
-                            <div className="mt-2 border-t pt-2">
+                            <div className="mt-2.5 border-t border-[#3B507D]/20 pt-2.5 dark:border-[#E0C58E]/25">
                               <p className="mb-1.5 text-xs font-semibold">{choices.question}</p>
                               <div className="flex flex-col gap-1.5">
                                 {choices.options.map((opt, oi) => {
@@ -2320,19 +2402,24 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                                     <div
                                       key={`${msg.id}-${oi}`}
                                       className={cn(
-                                        "rounded-md border p-2",
-                                        opt.recommended && "border-primary/50 bg-primary/5",
+                                        "rounded-lg border p-2.5 transition-colors",
+                                        opt.recommended
+                                          ? "border-[#E0C58E] bg-[#EAE2D7]/60 dark:border-[#E0C58E]/75 dark:bg-[#1C3163]/85"
+                                          : "border-[#3B507D]/24 bg-[#FCF9F5]/80 dark:border-[#E0C58E]/26 dark:bg-[#0A1533]/65",
                                       )}
                                     >
                                       <div className="flex flex-wrap items-start gap-2">
                                         <div className="min-w-0 flex-1">
                                           <p className="text-xs font-medium">
                                             {opt.recommended && (
-                                              <span className="me-1 text-primary" aria-hidden="true">★</span>
+                                              <span className="me-1 text-[#7A5A22] dark:text-[#E0C58E]" aria-hidden="true">★</span>
                                             )}
                                             {opt.label}
                                             {opt.recommended && (
-                                              <Badge variant="secondary" className="ms-1.5">
+                                              <Badge
+                                                variant="secondary"
+                                                className="ms-1.5 border border-[#7A5A22]/30 bg-[#112250] text-[#E0C58E] dark:border-[#F0DCAD]/45 dark:bg-[#E0C58E] dark:text-[#0A1533]"
+                                              >
                                                 {dict.studio.choiceRecommended}
                                               </Badge>
                                             )}
@@ -2392,7 +2479,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                                             }}
                                             placeholder={dict.studio.choiceCustomPlaceholder}
                                             aria-label={dict.studio.choiceCustomPlaceholder}
-                                            className="h-7 text-xs"
+                                            className="h-7 border-[#3B507D]/32 bg-[#FCF9F5] text-xs dark:border-[#E0C58E]/36 dark:bg-[#0A1533]"
                                           />
                                           <Button
                                             size="sm"
@@ -2414,7 +2501,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                               </div>
                               <button
                                 type="button"
-                                className="mt-1.5 text-[11px] text-primary hover:underline"
+                                className="mt-2 text-[11px] font-medium text-[#3B507D] hover:text-[#112250] hover:underline dark:text-[#E0C58E] dark:hover:text-[#F0DCAD]"
                                 onClick={focusComposerInput}
                               >
                                 {dict.studio.choiceOwn}
@@ -2423,12 +2510,12 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                           )}
                         </div>
                       ) : (
-                        <div className="min-w-0 whitespace-pre-wrap break-words rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-sm text-foreground [overflow-wrap:anywhere] dark:border-[#E0C58E]/35 dark:bg-[#1C3163] dark:text-[#F5F0EA]">
+                        <div className="min-w-0 whitespace-pre-wrap break-words rounded-xl border border-[#3B507D]/35 bg-[#EAE2D7]/85 px-3.5 py-2 text-sm text-foreground [overflow-wrap:anywhere] dark:border-[#E0C58E]/45 dark:bg-[#1C3163] dark:text-[#F5F0EA]">
                           {msg.content}
                         </div>
                       )}
                       {msg.role === "user" && (
-                        <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-md bg-muted">
+                        <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-md border border-[#3B507D]/30 bg-[#EAE2D7] text-[#112250] dark:border-[#E0C58E]/40 dark:bg-[#1C3163] dark:text-[#F0DCAD]">
                           <User className="size-3.5" aria-hidden="true" />
                         </span>
                       )}
@@ -2535,7 +2622,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           data-open={panelOpen}
           aria-label={dict.studio.securityPanel}
           className={cn(
-            "flex min-h-0 min-w-0 flex-col border-[#3B507D]/20 bg-[#F5F0EA] dark:border-border/25 dark:bg-[#0A1533] xl:border-s",
+            "flex min-h-0 min-w-0 flex-col border-[#3B507D]/26 bg-[#F5F0EA] dark:border-[#E0C58E]/24 dark:bg-[#0A1533] xl:border-s",
             mobileTab !== "security" && "max-md:hidden",
             "md:max-xl:fixed md:max-xl:inset-y-0 md:max-xl:end-0 md:max-xl:z-50 md:max-xl:w-[min(380px,90vw)] md:max-xl:border-s md:max-xl:bg-card md:max-xl:shadow-[var(--fuse-shadow-soft)] md:max-xl:data-[open=true]:animate-in md:max-xl:data-[open=true]:slide-in-from-right md:max-xl:data-[open=true]:duration-200",
             !panelOpen && "md:max-xl:hidden",
@@ -2846,6 +2933,37 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           }}
         />
       )}
+    </div>
+  );
+}
+
+function StudioEmptyChamber({
+  icon: Icon,
+  title,
+  description,
+  action,
+  compact = false,
+}: {
+  icon: typeof Wand2;
+  title?: string;
+  description: string;
+  action?: React.ReactNode;
+  compact?: boolean;
+}) {
+  return (
+    <div className={cn("flex w-full items-center justify-center p-4", !compact && "h-full min-h-[260px]")}>
+      <div
+        className="relative flex w-full max-w-lg flex-col items-center gap-3 overflow-hidden rounded-[14px] border border-[#3B507D]/34 bg-[#FCF9F5] p-7 text-center shadow-[var(--fuse-shadow-soft)] dark:border-[#E0C58E]/55 dark:bg-[linear-gradient(160deg,#1C3163_0%,#112250_58%,#0A1533_100%)]"
+        style={{ "--corak-foil": "#E0C58E", "--corak-mist": "#3B507D" } as React.CSSProperties}
+      >
+        <Corak variant="lipat" base={false} className="pointer-events-none absolute inset-0 opacity-45 dark:opacity-55" />
+        <span className="relative flex size-11 items-center justify-center rounded-xl border border-[#7A5A22]/35 bg-[#112250] text-[#E0C58E] shadow-[0_8px_18px_-10px_rgb(10_21_51/0.6)] dark:border-[#F0DCAD]/60 dark:bg-[linear-gradient(135deg,#F0DCAD_0%,#E0C58E_100%)] dark:text-[#0A1533]">
+          <Icon className="size-5" aria-hidden="true" />
+        </span>
+        {title && <h3 className="relative font-wide text-base text-foreground">{title}</h3>}
+        <p className="relative max-w-md text-xs leading-relaxed text-muted-foreground">{description}</p>
+        {action && <div className="relative mt-1">{action}</div>}
+      </div>
     </div>
   );
 }

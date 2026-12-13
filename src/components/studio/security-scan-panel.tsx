@@ -155,19 +155,26 @@ export function SecurityScanPanel({
     "h-7 min-w-0 flex-1 rounded-md border border-input/55 bg-background/85 px-1.5 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35";
 
   return (
-    <div className="rounded-xl border border-border/25 bg-card p-4">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-xs font-medium">
-          <ShieldAlert className="size-3.5 text-primary" />
+    <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/70">
+      <div className="flex items-center justify-between gap-2 border-b-2 border-[#E0C58E] bg-[#3B507D] px-3.5 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+        <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em]">
+          <ShieldAlert className="size-3.5 text-[#E0C58E]" />
           {labels.title}
-          <HelpTip text={labels.help} label={labels.helpLabel} />
+          <HelpTip
+            text={labels.help}
+            label={labels.helpLabel}
+            className="[&_button]:text-[#F0DCAD] [&_button:hover]:text-[#FCF9F5]"
+          />
         </span>
         {score != null && (
-          <Badge variant={scoreBadgeVariant(score)} className="tabular-nums">
-            {score} / 100
-          </Badge>
+          <span className="rounded-md bg-[#FCF9F5] p-0.5 dark:bg-[#0A1533]">
+            <Badge variant={scoreBadgeVariant(score)} className="tabular-nums">
+              {score} / 100
+            </Badge>
+          </span>
         )}
       </div>
+      <div className="p-4">
 
       <Button size="sm" variant="outline" className="w-full" disabled={loading || !hasCode} onClick={run}>
         {loading ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}
@@ -260,7 +267,7 @@ export function SecurityScanPanel({
             {shown.map((f) => {
               const location = f.filePath ? `${f.filePath}${f.line != null ? `:${f.line}` : ""}` : null;
               return (
-                <li key={f.id} className="rounded-lg border border-border/25 bg-muted/20 p-2.5">
+                <li key={f.id} className="rounded-lg border border-[#3B507D]/24 bg-background/60 p-2.5 dark:border-[#E0C58E]/25 dark:bg-[#0A1533]/65">
                   <div className="mb-1 flex items-center gap-1.5">
                     <Badge variant={severityVariant(f.severity)}>{labels.severityLabel(f.severity)}</Badge>
                     <Badge variant="muted">{f.tool}</Badge>
@@ -301,6 +308,7 @@ export function SecurityScanPanel({
           )}
         </>
       )}
+      </div>
     </div>
   );
 }

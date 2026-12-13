@@ -491,7 +491,7 @@ export function DesignStudioDialog({
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby={headingId} className="fixed inset-0 z-[70] flex h-dvh flex-col bg-background">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-[#E0C58E] bg-[#EAE2D7]/85 px-3 py-2 text-[#112250] dark:bg-[linear-gradient(90deg,#1C3163_0%,#112250_100%)] dark:text-[#F0DCAD]">
         <div className="flex min-w-0 items-center gap-2">
           <h2 id={headingId} className="truncate text-sm font-semibold">{labels.title}</h2>
           <HelpTip text={labels.help} label={labels.helpLabel} />
@@ -513,8 +513,8 @@ export function DesignStudioDialog({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-        <aside className="flex w-full min-w-0 shrink-0 flex-col gap-3 border-b bg-muted/40 p-3 dark:bg-[#0A1533] lg:w-80 lg:overflow-y-auto lg:border-b-0 lg:border-r">
-          <div className="flex rounded-lg border bg-muted p-0.5">
+        <aside className="flex w-full min-w-0 shrink-0 flex-col gap-3 border-b border-[#3B507D]/24 bg-[#F5F0EA] p-3 dark:border-[#E0C58E]/28 dark:bg-[#0A1533] lg:w-80 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+          <div className="flex rounded-lg border border-[#3B507D]/28 bg-[#EAE2D7]/75 p-0.5 dark:border-[#E0C58E]/34 dark:bg-[#112250]">
             {deviceBtn("desktop", Monitor)}
             {deviceBtn("tablet", Tablet)}
             {deviceBtn("mobile", Smartphone)}
@@ -810,9 +810,9 @@ export function DesignStudioDialog({
                     <div
                       key={screen.id}
                       onClick={() => selectScreen(screen)}
-                      className={`cursor-pointer overflow-hidden rounded-lg border bg-card ${active ? "ring-2 ring-primary" : ""}`}
+                      className={`cursor-pointer overflow-hidden rounded-[12px] border border-[#3B507D]/32 bg-card dark:border-[#E0C58E]/45 dark:bg-[#112250] ${active ? "ring-2 ring-[#E0C58E]" : ""}`}
                     >
-                      <div className="flex items-center justify-between gap-2 border-b px-2 py-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2 border-b border-[#3B507D]/20 bg-[#EAE2D7]/60 px-2.5 py-1.5 text-xs dark:border-[#E0C58E]/24 dark:bg-[#0A1533]/75">
                         <span className="flex min-w-0 items-center gap-1.5">
                           {screen.planKey && !isDraft && (
                             <Checkbox

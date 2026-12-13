@@ -50,7 +50,7 @@ export default async function ActivityPage(props: ActivityPageProps) {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <nav className="inline-flex items-center gap-2 rounded-full border border-border/25 bg-card px-3.5 py-1 text-xs text-muted-foreground">
+      <nav className="inline-flex items-center gap-2 rounded-full border border-[#3B507D]/32 bg-card px-3.5 py-1 text-xs text-muted-foreground dark:border-[#E0C58E]/28">
         <Link href={`/${lang}/studio/${projectId}`} className="hover:text-foreground">
           {activity.back}
         </Link>
@@ -58,17 +58,18 @@ export default async function ActivityPage(props: ActivityPageProps) {
         <span className="truncate font-medium text-foreground">{activity.title}</span>
       </nav>
 
-      <div className="mt-5">
-        <h1 className="display-type text-2xl sm:text-3xl">{activity.title}</h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">{activity.subtitle}</p>
-        <p className="mt-2 text-xs text-muted-foreground">{activity.note}</p>
-        <div className="satin-foil-rule mt-5 w-full" aria-hidden="true" />
+      <div className="fuse-framed-shell mt-4 border-[#7A5A22]/52 bg-[#E0C58E] p-[3px] shadow-[0_2px_4px_rgb(17_34_80/0.08),0_16px_32px_-18px_rgb(17_34_80/0.28)] dark:border-[#F0DCAD]/55 dark:bg-[linear-gradient(135deg,#F0DCAD_0%,#E0C58E_48%,#7A5A22_100%)] dark:p-[2px]">
+        <div className="fuse-framed-inner rounded-[11px] border-[#7A5A22]/40 bg-[#112250] bg-[linear-gradient(135deg,#112250_0%,#1C3163_75%,#3B507D_100%)] p-6 text-[#FCF9F5] dark:rounded-[12px] dark:border-[#0A1533]/70 dark:bg-[#112250] dark:bg-[linear-gradient(135deg,#3B507D_0%,#1C3163_46%,#0A1533_100%)]">
+          <h1 className="display-type text-2xl text-[#FCF9F5] sm:text-3xl">{activity.title}</h1>
+          <p className="mt-1.5 text-sm text-[#F5F0EA]">{activity.subtitle}</p>
+          <p className="mt-2 text-xs text-[#B9C3D8]">{activity.note}</p>
+        </div>
       </div>
 
       {logs.length === 0 ? (
         <EmptyState icon={Activity} description={activity.empty} className="mt-6" />
       ) : (
-        <ul className="card-elevated mt-6 divide-y divide-border/25 rounded-2xl border border-border/25">
+        <ul className="card-elevated mt-6 divide-y divide-[#3B507D]/18 overflow-hidden rounded-[14px] border border-[#3B507D]/36 bg-card dark:divide-[#E0C58E]/20 dark:border-[#E0C58E]/75">
           {logs.map((log) => {
             const details = summarizeDetails(log.details);
             return (

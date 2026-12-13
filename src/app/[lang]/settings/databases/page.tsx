@@ -39,13 +39,13 @@ export default async function DatabasesPage({ params }: DatabasesPageProps) {
     <div className="mx-auto max-w-4xl px-4 py-8">
       <Link
         href={`/${lang}/settings`}
-        className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-border/25 bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+        className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-[#3B507D]/32 bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-[#112250] hover:text-foreground dark:border-[#E0C58E]/28"
       >
         <ArrowLeft className="size-3.5" aria-hidden="true" /> {dict.databases.back}
       </Link>
 
       <div className="mb-5 flex items-start gap-3.5">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#0A1533] text-[#F0DCAD] dark:bg-[#1C3163]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#E0C58E]/50 bg-[#112250] text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]">
           <Database className="size-5" aria-hidden="true" />
         </span>
         <div>
@@ -55,11 +55,11 @@ export default async function DatabasesPage({ params }: DatabasesPageProps) {
       </div>
       <div className="satin-foil-rule mb-6 w-full" aria-hidden="true" />
 
-      <Card className="card-elevated rounded-2xl border-border/25">
-        <CardHeader>
+      <Card>
+        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] pb-4 text-[#FCF9F5] dark:border-[#E0C58E] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
           <CardTitle className="text-base">{dict.databases.provisioned}</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-4">
           <DatabaseList
             rows={rows}
             labels={{
