@@ -1,6 +1,6 @@
 /* Minimal service worker: network-first with a cache fallback so the app shell
  * is available offline and the PWA is installable. */
-const CACHE = "sdlc-v1";
+const CACHE = "sdlc-v2";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -23,6 +23,9 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request)
       .then((response) => {
+        // Only successful responses are cacheable: a transient 404/500 during a
+        // deploy must not be stored and served later as the app shell.
+        if (!response.ok) return response;
         const copy = response.clone();
         caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
         return response;
