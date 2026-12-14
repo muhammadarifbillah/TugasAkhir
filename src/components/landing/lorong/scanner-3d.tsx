@@ -154,6 +154,15 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
     let raf = 0;
     let clock = 0;
     let last = performance.now();
+    // The turntable costs ~35 ms a frame on integrated GPUs; rendering it while
+    // the page is scrolling turns a 60 fps glide into 24 fps. Freeze it mid-scroll.
+    let resumeAt = 0;
+    const onScroll = () => {
+      resumeAt = performance.now() + 150;
+      last = performance.now();
+    };
+    const scroller = wrap.closest<HTMLElement>("#main") ?? document.getElementById("main");
+    scroller?.addEventListener("scroll", onScroll, { passive: true });
     let yaw = targetYawRef.current;
     let pitch = targetPitchRef.current;
 
@@ -164,6 +173,10 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
     };
 
     const tick = (now: number) => {
+      if (now < resumeAt) {
+        raf = inView ? requestAnimationFrame(tick) : 0;
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       clock += dt;
@@ -195,6 +208,7 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
 
     return () => {
       cancelAnimationFrame(raf);
+      scroller?.removeEventListener("scroll", onScroll);
       io.disconnect();
       ro.disconnect();
       switchRef.current = () => {};
