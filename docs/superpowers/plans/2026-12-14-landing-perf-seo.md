@@ -515,24 +515,36 @@ git push origin feat/lorong-enam-podium
 
 ## Hasil Audit
 
-Build produksi (`next build --webpack`, worktree `lh-prod` @ `1b54550`), `next start -p 3100`, Lighthouse 13.8 + Chrome 158, 1 run per preset (desktop run ke-2 setelah satu `NO_NAVSTART`).
+Build produksi (`next build --webpack`, worktree `lh-prod`), `next start -p 3100`, Lighthouse 13.8 + Chrome 158. Angka final = commit `3a403ba` (setelah revisi pasca-review); satu run per preset, `NO_NAVSTART` diulang maksimal 3×.
 
-| Metrik | Sebelum (desktop) | Sesudah (desktop) | Sebelum (mobile) | Sesudah (mobile) |
-|---|---|---|---|---|
-| Performance | 59–60 | 60 | 60 | 60 |
-| Accessibility | 100 | 100 | 100 | 100 |
-| Best Practices | 100 | 100 | 100 | 100 |
-| SEO | 85 | **100** | 85 | **100** |
-| TBT | 11 100–18 000 ms | 9 800 ms | 31 650 ms | 27 030 ms |
-| TTI | 13 000–35 800 ms | 16 400 ms | 41 000 ms | 34 000 ms |
-| FCP / LCP | 300–800 ms | 300 ms | 1 300 ms | 1 300 ms |
-| CLS | 0,014 | 0,014 | 0 | 0 |
-| Transfer | 761 KiB | 765 KiB | 758 KiB | 765 KiB |
+| Metrik | Sebelum (desktop) | Sebelum revisi (desktop) | Final (desktop) | Sebelum (mobile) | Final (mobile) |
+|---|---|---|---|---|---|
+| Performance | 59–60 | 60 | 60 | 60 | 60 |
+| Accessibility | 100 | 100 | 100 | 100 | 100 |
+| Best Practices | 100 | 100 | 100 | 100 | 100 |
+| SEO | 85 | 100 | **100** | 85 | **100** |
+| TBT | 11 100–18 000 ms | 9 800 ms | 6 980 ms | 31 650 ms | 28 670 ms |
+| TTI | 13 000–35 800 ms | 16 400 ms | 8 300 ms | 41 000 ms | 37 500 ms |
+| Speed Index | 8 400–17 500 ms | 10 500 ms | 6 400 ms | 17 300 ms | 14 700 ms |
+| FCP / LCP | 300–800 ms | 300 ms | 200 ms | 1 300 ms | 800 ms |
+| CLS | 0,014 | 0,014 | 0,014 | 0 | 0,038 |
+| Transfer | 761 KiB | 765 KiB | 765 KiB | 758 KiB | 758 KiB |
 
 Scroll (build produksi, `#masalah` dan `#tahap`, 14 wheel × 140 px): p50 16,7 ms, p95 16,8–16,9 ms, maksimum 67 ms (di luar satu 1 117 ms saat meja putar `#masalah` pertama kali di-arm — biaya inisialisasi WebGL sekali, bukan scroll).
 
-**Keputusan gate: TIDAK lolos.** SEO/a11y/BP 100 dan scroll p95 ≤ 21 ms tercapai, tetapi TBT desktop 9 800 ms (target ≤ 4 000 ms) dan TBT mobile 27 030 ms (target ≤ 10 000 ms).
+**Keputusan gate: TIDAK lolos.** SEO/a11y/BP 100 dan scroll p95 ≤ 21 ms tercapai, tetapi TBT desktop 6 980 ms (target ≤ 4 000 ms) dan TBT mobile 28 670 ms (target ≤ 10 000 ms).
 
-**Sisa penyebab (dari trace Lighthouse):** bukan render per frame. Long task terbesar ada di chunk scene lorong — desktop: 4 231 ms + 3 570 ms + 1 666 ms; mobile (4× CPU): dua task 10 000 ms + satu 5 000 ms. Semuanya berjalan di `createLorong()`: membangun 30 exhibit + 6 buku (termasuk tekstur kanvas), lalu `renderer.compile(scene, camera)` di `scene.ts:1140`. Pekerjaan itu satu blok sinkron, jadi gate fps tidak menyentuhnya. Meja putar di bawah fold sudah tidak lagi ikut (kanvasnya 300×150 sampai mendekat viewport).
+**Sisa penyebab (dari trace Lighthouse):** bukan render per frame. Long task terbesar ada di chunk scene lorong — desktop: 3 321 + 2 301 + 1 302 ms; mobile (4× CPU): dua task 10 000 ms + satu 4 586 ms. Semuanya berjalan di `createLorong()`: membangun 30 exhibit + 6 buku (termasuk tekstur kanvas), lalu `renderer.compile(scene, camera)` di `scene.ts:1140`. Pekerjaan itu satu blok sinkron, jadi gate fps tidak menyentuhnya. Meja putar di bawah fold sudah tidak lagi ikut: kanvasnya 300×150 sampai panel mendekat.
 
 **Lever berikutnya (butuh keputusan pemilik, di luar plan ini):** membangun scene lorong bertahap lintas frame (mis. N exhibit per `requestIdleCallback`), atau menunda pembuatan scene sampai interaksi pertama — opsi kedua memangkas TBT drastis tetapi hero tampil kosong bagi pengunjung yang belum berinteraksi.
+
+## Revisi Pasca-Review
+
+Review independen menemukan empat masalah; semuanya ditangani di `3a403ba` (plus revert `7a33286`):
+
+1. **Pre-arm 400 px tidak pernah menyala.** `rootMargin` hanya memperluas root; karena halaman digulir oleh `#main` (yang juga memotong panel), margin terhadap viewport tidak berpengaruh. Sekarang observer memakai `root: wrap.closest("#main")`. Diverifikasi di browser: pada `scrollTop` 500 panel belum aktif (kanvas 300×150), pada 700 sudah aktif (1305×897) — jadi WebGL dibangun 400 px sebelum panel terlihat, bukan tepat saat masuk.
+2. **Gate 30 fps hero dicabut (revert `7a33286`).** `still` tidak pernah diset siapa pun, sehingga gate hanya mengenai fase `!entered` — yaitu justru saat wheel menggerakkan lorong. Itu memperlambat interaksi pra-masuk, bukan idle.
+3. **`APP_URL` salah tulis tidak lagi mematikan situs.** `new URL(...)` yang melempar di `generateMetadata` berarti 500 di semua halaman `/[lang]`. Diganti `siteUrl()` (`src/lib/site-url.ts`): skema `https://` ditambahkan bila hilang, nilai tak terpakai jatuh ke default.
+4. **Drag kini penuh 60 fps.** Gate 15 fps tetap untuk gerak pasif, tetapi dilewati saat `dragRef.current !== null`.
+
+Catatan tradeoff: pre-arm membuat inisialisasi WebGL scanner terjadi lebih awal, dan pada preset mobile itu masuk ke jendela ukur Lighthouse sehingga TBT mobile sedikit lebih buruk (27,0 s → 28,7 s) sementara pengalaman gulir membaik (tidak ada freeze saat panel muncul). Desktop justru membaik (9,8 s → 7,0 s) karena run sebelumnya lebih berisik.
