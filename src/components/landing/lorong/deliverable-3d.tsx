@@ -290,7 +290,6 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
 
-    const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     let inView = false;
     let raf = 0;
     let clock = 0;
@@ -298,14 +297,13 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
     let currentAngle = targetAngleRef.current;
 
     const renderScene = (dt: number) => {
-      const reduced = reducedQuery.matches;
-      if (!reduced) clock += dt;
-      const ease = reduced ? 1 : 1 - Math.exp(-dt * 8.5);
+      clock += dt;
+      const ease = 1 - Math.exp(-dt * 8.5);
       currentAngle += (targetAngleRef.current - currentAngle) * ease;
       wheel.rotation.y = currentAngle;
 
       coreCrystal.rotation.y = clock * 0.65;
-      coreCrystal.position.y = 0.92 + (reduced ? 0 : Math.sin(clock * 1.8) * 0.05);
+      coreCrystal.position.y = 0.92 + Math.sin(clock * 1.8) * 0.05;
       gyroRing.rotation.x = Math.PI / 3 + clock * 0.45;
       gyroRing.rotation.y = clock * 0.35;
 

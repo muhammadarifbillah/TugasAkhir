@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { m, useReducedMotion } from "motion/react";
+import { m } from "motion/react";
 import { EASE } from "@/components/landing/motion";
 
 export interface PreviewShot {
@@ -26,18 +26,15 @@ function Label({ caption, figure }: { caption: string; figure: string }) {
 /**
  * Inside the studio: the workspace screenshot in a raised 3D-tilted bezel that zooms in once,
  * with the two panel screenshots floating forward in 3D Z-space over its lower corners (below it on phones).
- * Reduced motion disables tilt and keeps only the fade.
  */
 export function ProductPreview({ shots, figureLabels }: { shots: PreviewShot[]; figureLabels: string[] }) {
   const [main, ...side] = shots;
-  const reduced = useReducedMotion();
   const [tilt, setTilt] = useState<{ rx: number; ry: number }>({ rx: 0, ry: 0 });
 
   return (
     <figure
       className="relative mx-auto max-w-5xl md:pb-24 [perspective:1400px]"
       onPointerMove={(e) => {
-        if (reduced) return;
         const rect = e.currentTarget.getBoundingClientRect();
         const nx = (e.clientX - rect.left) / rect.width - 0.5;
         const ny = (e.clientY - rect.top) / rect.height - 0.5;
@@ -48,7 +45,7 @@ export function ProductPreview({ shots, figureLabels }: { shots: PreviewShot[]; 
       <div
         className="transition-transform duration-300 ease-out [transform-style:preserve-3d]"
         style={
-          reduced || (tilt.rx === 0 && tilt.ry === 0)
+          tilt.rx === 0 && tilt.ry === 0
             ? undefined
             : { transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)` }
         }

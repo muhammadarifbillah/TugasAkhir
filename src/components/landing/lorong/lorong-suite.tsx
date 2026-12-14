@@ -105,7 +105,6 @@ export function LorongSuite({ lang }: { lang: string }) {
   const [back, setBack] = useState(false);
   const [spread, setSpread] = useState(0);
   const [reading, setReading] = useState<number | null>(null);
-  const [still, setStill] = useState(false);
   const [animPaused, setAnimPaused] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
   const [tourOn, setTourOn] = useState(false);
@@ -352,7 +351,6 @@ export function LorongSuite({ lang }: { lang: string }) {
 
     let kill: (() => void) | undefined;
     let cancelled = false;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const audio = createLorongAudio();
     audioRef.current = audio;
     let wasMoving = false;
@@ -485,11 +483,6 @@ export function LorongSuite({ lang }: { lang: string }) {
       });
       if (process.env.NODE_ENV !== "production") Object.assign(window, { __lorong: created });
 
-      if (reduced) {
-        created.setStill(true);
-        setStill(true);
-      }
-
       const { default: LenisCtor } = await import("lenis");
       const { default: gsap } = await import("gsap");
       if (cancelled) {
@@ -501,7 +494,7 @@ export function LorongSuite({ lang }: { lang: string }) {
         wrapper: main,
         content: (main.querySelector("#main-content") as HTMLElement | null) ?? undefined,
         duration: 1.4,
-        smoothWheel: !reduced,
+        smoothWheel: true,
         wheelMultiplier: 0.75,
         prevent: (node) => node instanceof HTMLElement && Boolean(node.closest("[data-lorong-inspect]")),
       });
@@ -511,18 +504,16 @@ export function LorongSuite({ lang }: { lang: string }) {
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);
       scrollToElRef.current = (el) => {
-        activeLenis.scrollTo(el, { immediate: reduced, duration: reduced ? 0 : 0.9 });
+        activeLenis.scrollTo(el, { immediate: false, duration: 0.9 });
       };
 
-      const intro = reduced
-        ? null
-        : gsap.timeline({ delay: 0.15 }).from("[data-hero-line]", {
-            yPercent: 55,
-            opacity: 0,
-            duration: 0.85,
-            stagger: 0.08,
-            ease: "power3.out",
-          });
+      const intro = gsap.timeline({ delay: 0.15 }).from("[data-hero-line]", {
+        yPercent: 55,
+        opacity: 0,
+        duration: 0.85,
+        stagger: 0.08,
+        ease: "power3.out",
+      });
 
       if (enteredRef.current) {
         created.setEntered(true);
@@ -530,13 +521,13 @@ export function LorongSuite({ lang }: { lang: string }) {
       }
 
       kill = () => {
-        intro?.kill();
+        intro.kill();
         gsap.ticker.remove(tick);
         activeLenis.destroy();
         lenisRef.current = null;
         created.destroy();
       };
-    });
+    }).catch(() => {});
 
     return () => {
       cancelled = true;
@@ -1029,7 +1020,7 @@ export function LorongSuite({ lang }: { lang: string }) {
             <span className="rounded-full border border-[#B9C3D8]/20 bg-[#0A1533]/92 px-3 py-1.5 text-[#F5F0EA]">
               {headerLocation}
             </span>
-            {entered && !still && (
+            {entered && (
               <button
                 type="button"
                 data-lorong-tour=""
@@ -1069,7 +1060,7 @@ export function LorongSuite({ lang }: { lang: string }) {
                 <span className="hidden md:inline">{soundOn ? ui.soundOn : ui.soundOff}</span>
               </button>
             )}
-            {entered && !still && (
+            {entered && (
               <button
                 type="button"
                 aria-pressed={animPaused}

@@ -1330,16 +1330,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
       }
       lastBranchColorUpload = -1;
     },
-    update(time: number, camZ = 0, rush = 0) {
-      const fdt = lastRoomTime === 0 ? 0.016 : Math.max(0, Math.min(0.1, time - lastRoomTime));
-      lastRoomTime = time;
-      surgeBoost = Math.max(0, surgeBoost - fdt * 0.85);
-      fiberPhase += fdt * (0.42 + rush * 2.1 + surgeBoost * 1.6);
-      fiberRiverMat.uniforms.uTime.value = time;
-      fiberRiverMat.uniforms.uFlowPhase.value = fiberPhase;
-      fiberRiverMat.uniforms.uRush.value = rush;
-      fiberRiverMat.uniforms.uSurge.value = surgeBoost;
-
+    update(time: number, camZ = 0, rush = 0, animate = true) {
       frontPortal.group.visible = camZ > -18;
       backPortal.group.visible = camZ < -35;
       const showRotunda = camZ > -18;
@@ -1348,6 +1339,24 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
       rotundaRingOuter.visible = showRotundaRings;
       rotundaRingInner.visible = showRotundaRings;
       rotundaWash.visible = showRotundaRings;
+      for (const gw of gateWaves) {
+        gw.mesh.visible = Math.abs(camZ - gw.z) < 26;
+      }
+      for (const sr of stationRipples) {
+        const vis = Math.abs(camZ - sr.z) < 28;
+        nodeRingMeshes[sr.idx].visible = vis;
+        sr.mesh.visible = vis;
+      }
+      if (!animate) return;
+
+      const fdt = lastRoomTime === 0 ? 0.016 : Math.max(0, Math.min(0.1, time - lastRoomTime));
+      lastRoomTime = time;
+      surgeBoost = Math.max(0, surgeBoost - fdt * 0.85);
+      fiberPhase += fdt * (0.42 + rush * 2.1 + surgeBoost * 1.6);
+      fiberRiverMat.uniforms.uTime.value = time;
+      fiberRiverMat.uniforms.uFlowPhase.value = fiberPhase;
+      fiberRiverMat.uniforms.uRush.value = rush;
+      fiberRiverMat.uniforms.uSurge.value = surgeBoost;
 
       if (!Number.isNaN(prevGateCamZ)) {
         for (const gw of gateWaves) {
@@ -1358,10 +1367,8 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
       }
       prevGateCamZ = camZ;
       for (const gw of gateWaves) {
-        const vis = Math.abs(camZ - gw.z) < 26;
-        gw.mesh.visible = vis;
         if (gw.trigger > 0) gw.trigger = Math.max(0, gw.trigger - fdt * 0.72);
-        if (vis) {
+        if (gw.mesh.visible) {
           gw.mat.uniforms.uTime.value = time;
           gw.mat.uniforms.uTrigger.value = gw.trigger;
         }
@@ -1408,10 +1415,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
       expressPulseMesh.instanceMatrix.needsUpdate = true;
 
       for (const sr of stationRipples) {
-        const vis = Math.abs(camZ - sr.z) < 28;
-        nodeRingMeshes[sr.idx].visible = vis;
-        sr.mesh.visible = vis;
-        if (!vis) continue;
+        if (!sr.mesh.visible) continue;
         nodeRingMats[sr.idx].opacity = 0.28 + 0.16 * (0.5 + 0.5 * Math.sin(time * 2.2 - sr.idx * 0.9));
         const prox = Math.max(0, 1 - Math.abs(camZ - sr.z) / 14);
         const wave = ((time * 0.65 + sr.idx * 0.25) % 1 + 1) % 1;

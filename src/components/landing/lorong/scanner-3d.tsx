@@ -19,9 +19,10 @@ function disposeGroup(root: THREE.Object3D) {
     const list = Array.isArray(m) ? m : m ? [m] : [];
     for (const mat of list) {
       const std = mat as THREE.MeshStandardMaterial;
-      std.map?.dispose?.();
-      std.emissiveMap?.dispose?.();
-      mat.dispose?.();
+      if (std.map && !std.map.userData?.shared) std.map.dispose();
+      if (std.bumpMap && !std.bumpMap.userData?.shared) std.bumpMap.dispose();
+      if (std.emissiveMap && !std.emissiveMap.userData?.shared) std.emissiveMap.dispose();
+      if (!mat.userData?.shared) mat.dispose?.();
     }
   });
 }
@@ -29,7 +30,7 @@ function disposeGroup(root: THREE.Object3D) {
 /**
  * Interactive Three.js 3D turntable showcasing FUSE's four live stage machines
  * (Data & Stack, STRIDE Boundary, Anti-Injection Gate, Semgrep/Trivy Laser Scanner)
- * on a sculpted Midnight Champagne pedestal. Pauses offscreen and respects reduced motion.
+ * on a sculpted Midnight Champagne pedestal. Pauses offscreen via IntersectionObserver.
  */
 export function SecurityScanner3D({ lang }: { lang: string }) {
   const copy = COPY[langOf(lang)];
@@ -149,7 +150,6 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
 
-    const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     let inView = false;
     let raf = 0;
     let clock = 0;
@@ -166,16 +166,11 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const reduced = reducedQuery.matches;
-      if (!reduced) {
-        clock += dt;
-        if (!dragRef.current && !userSpunRef.current) {
-          targetYawRef.current = -0.36 + Math.sin(clock * 0.42) * 0.34;
-        }
-        currentExhibit?.update(clock % (currentExhibit.duration || 8));
-      } else if (currentExhibit) {
-        currentExhibit.update(currentExhibit.rest);
+      clock += dt;
+      if (!dragRef.current && !userSpunRef.current) {
+        targetYawRef.current = -0.36 + Math.sin(clock * 0.42) * 0.34;
       }
+      currentExhibit?.update(clock % (currentExhibit.duration || 8));
       const ease = 1 - Math.exp(-dt * 9);
       yaw += (targetYawRef.current - yaw) * ease;
       pitch += (targetPitchRef.current - pitch) * ease;

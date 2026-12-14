@@ -821,7 +821,33 @@ describe("Lorong Bukti: 3D exhibits, floating markers, and structural guards", (
       roomCtrl.update(0.2, 16, 0.2);
       roomCtrl.triggerStageSurge(2, -1);
       roomCtrl.setSealedStages([true, true, false, false, false]);
-      roomCtrl.update(1.5, -16, 0.8);
+      roomCtrl.update(1.5, -60, 0.8, true);
+
+      let fiberPhaseAtPause = 0;
+      let gateVisibleFar = true;
+      testScene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        const mat = mesh.material as THREE.ShaderMaterial | undefined;
+        if (mat?.uniforms?.uFlowPhase) fiberPhaseAtPause = Number(mat.uniforms.uFlowPhase.value);
+        if (Math.abs(o.position.z - (STATION_Z[0] + 7.2)) < 0.05 && mat?.uniforms?.uTrigger) gateVisibleFar = o.visible;
+      });
+      expect(gateVisibleFar).toBe(false);
+
+      roomCtrl.update(3.2, 7.2, 0.8, false);
+      let fiberPhaseAfterPausedStep = 0;
+      let gateVisibleNearPaused = false;
+      testScene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        const mat = mesh.material as THREE.ShaderMaterial | undefined;
+        if (mat?.uniforms?.uFlowPhase) fiberPhaseAfterPausedStep = Number(mat.uniforms.uFlowPhase.value);
+        if (Math.abs(o.position.z - (STATION_Z[0] + 7.2)) < 0.05 && mat?.uniforms?.uTrigger) gateVisibleNearPaused = o.visible;
+      });
+      expect(gateVisibleNearPaused).toBe(true);
+      expect(fiberPhaseAfterPausedStep).toBe(fiberPhaseAtPause);
     });
+
+    const suiteSrc = readFileSync(join(process.cwd(), "src/components/landing/lorong/lorong-suite.tsx"), "utf8");
+    expect(suiteSrc).not.toContain("created.setStill(true)");
+    expect(suiteSrc).not.toContain("{entered && !still &&");
   });
 });

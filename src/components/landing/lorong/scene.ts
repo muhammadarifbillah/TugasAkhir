@@ -1062,8 +1062,8 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       activeMotion,
       still,
     });
+    roomAnim.update(animClock, camZ, rush, activeMotion);
     if (activeMotion) {
-      roomAnim.update(animClock, camZ, rush);
       dust.rotation.y = Math.sin(animClock * 0.05) * 0.008;
       dust.position.x = Math.sin(animClock * 0.22) * 0.18;
       dust.position.y = ((animClock * 0.08) % 0.6) - 0.3;
