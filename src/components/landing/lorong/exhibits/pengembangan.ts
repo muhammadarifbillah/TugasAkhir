@@ -60,7 +60,7 @@ export const pengembanganLeft: BuildExhibit = (_T, title, options) => {
   group.add(plinth(5.8, 2.45, TINT));
   group.add(plaque(title, _T.actionTag, TINT));
 
-  const guideBoard = displayBoard(1.15, 0.95, TINT, (ctx, w, h) => {
+  const guideBoard = displayBoard(0.96, 0.95, TINT, (ctx, w, h) => {
     ctx.fillStyle = "#f7f3ea";
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = "#101820";
@@ -84,6 +84,8 @@ export const pengembanganLeft: BuildExhibit = (_T, title, options) => {
       ctx.fillText(v, w * 0.08, y + h * 0.05, w * 0.84);
     });
   });
+  guideBoard.position.set(4.88, 0, 0.25);
+  guideBoard.rotation.y = -0.22;
   group.add(guideBoard);
 
   const steel = mat(0x466196, { metalness: 0.52, roughness: 0.32 });
@@ -463,6 +465,82 @@ export const pengembanganLeft: BuildExhibit = (_T, title, options) => {
   secretsVault.add(csrfCrown, csrfScreen);
   group.add(secretsVault, umbilicalConduit(-2.96, -2.85, 0.08, TINT));
 
+  // 4. Argon2id Cryptographic Hashing & HttpOnly Session Forge (Symmetric right wing annex)
+  const authForge = new THREE.Group();
+  authForge.userData.authForge = true;
+  authForge.position.set(3.58, 0, 0.08);
+  authForge.add(annexPedestal(1.02, 1.1, TINT));
+
+  const authManifold = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.16, 12), darkSteel);
+  authManifold.position.y = 0.44;
+  const authCondenser = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.36, 0.12, 12), brassMat);
+  authCondenser.position.y = 1.88;
+  const authFan = coolingFan(0.12, darkSteel, brassMat);
+  authFan.position.y = 1.98;
+  authForge.add(authManifold, authCondenser, authFan);
+
+  for (const sx of [-0.34, 0.34]) {
+    for (const sz of [-0.26, 0.26]) {
+      const tie = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.36, 8), brassMat);
+      tie.position.set(sx, 1.16, sz);
+      authForge.add(tie);
+    }
+  }
+  const authGlass = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.3, 0.3, 1.24, 24, 1, true),
+    new THREE.MeshPhysicalMaterial({
+      color: 0x8ad4c8,
+      transparent: true,
+      opacity: 0.14,
+      roughness: 0.24,
+      clearcoat: 0.26,
+      depthWrite: false,
+    }),
+  );
+  authGlass.position.y = 1.16;
+  authGlass.userData.noShadowCast = true;
+  const authCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), glow("#5fbf8f", 0.94));
+  authCore.position.y = 1.16;
+  const authRings = [0.92, 1.16, 1.4].map((ry) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.015, 8, 28), brassMat);
+    ring.position.y = ry;
+    authForge.add(ring);
+    return ring;
+  });
+  const authSealMats = [-0.24, 0.24].map((cx) => {
+    const mod = box(0.18, 0.16, 0.12, darkSteel);
+    mod.position.set(cx, 0.62, 0.32);
+    const ledMat = glow("#5fbf8f", 0.9);
+    const strip = box(0.14, 0.036, 0.02, ledMat);
+    strip.position.set(cx, 0.65, 0.385);
+    authForge.add(mod, strip);
+    return ledMat;
+  });
+  const authPlate = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.74, 0.26),
+    new THREE.MeshBasicMaterial({
+      map: face(0.74, 0.26, (ctx, w, h) => {
+        ctx.fillStyle = "#102046";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#ebd29a";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+        ctx.fillStyle = "#ebd29a";
+        ctx.font = `800 ${h * 0.24}px ${MONO}`;
+        ctx.textAlign = "center";
+        ctx.fillText("ARGON2ID · HTTPONLY", w * 0.5, h * 0.44, w * 0.86);
+        ctx.fillStyle = "#5fbf8f";
+        ctx.font = `700 ${h * 0.21}px ${MONO}`;
+        ctx.fillText("PS.1.1 · A.8.28 SEALED", w * 0.5, h * 0.78, w * 0.86);
+      }),
+      toneMapped: false,
+    }),
+  );
+  authPlate.position.set(0, 0.48, 0.42);
+  authPlate.rotation.x = -0.26;
+  authForge.add(authGlass, authCore, authPlate);
+  group.add(authForge, umbilicalConduit(2.85, 3.06, 0.08, TINT));
+
   const hotspots = [
     {
       object: editorUnit,
@@ -484,6 +562,13 @@ export const pengembanganLeft: BuildExhibit = (_T, title, options) => {
       role: "action" as const,
       icon: "vault" as const,
       markerPos: [-3.55, 2.66, 0.08] as const,
+    },
+    {
+      object: authForge,
+      id: "s3-auth-forge",
+      role: "action" as const,
+      icon: "shield" as const,
+      markerPos: [3.58, 2.86, 0.08] as const,
     },
   ];
   const markers = attachMarkers(group, hotspots, options?.showMarkers ?? true);
@@ -537,6 +622,15 @@ export const pengembanganLeft: BuildExhibit = (_T, title, options) => {
       envWheel.rotation.z = Math.sin(time * 0.85) * 0.45 + time * 0.25;
       keyBlades.forEach((kbMat, ki) => {
         kbMat.opacity = 0.48 + 0.52 * (0.5 + 0.5 * Math.sin(time * 3.8 - ki * 1.1));
+      });
+      authCore.rotation.y = time * 1.3;
+      authCore.rotation.x = time * 0.7;
+      authRings.forEach((rg, ri) => {
+        rg.rotation.z = time * (ri % 2 === 0 ? 1.1 : -1.1) + ri;
+        rg.rotation.x = Math.PI / 2 + Math.sin(time * 1.6 + ri * 1.1) * 0.45;
+      });
+      authSealMats.forEach((sm, si) => {
+        sm.opacity = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * 3.6 - si * 1.3));
       });
     },
   };

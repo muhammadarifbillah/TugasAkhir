@@ -224,19 +224,38 @@ export function vaultWheel(radius: number, brassMat: THREE.Material) {
 }
 
 /**
- * Recessed diagnostic LED status strip with crisp miniature indicator pips.
+ * Recessed diagnostic LED status strip with crisp instanced indicator pips (1 draw call).
  */
 export function statusBar(count: number, spacing: number, colors: readonly (string | number)[]) {
   const g = new THREE.Group();
   const w = Math.max(0.14, count * spacing + 0.08);
   g.add(box(w, 0.048, 0.026, mat(0x192d57, { metalness: 0.45, roughness: 0.44 })));
-  for (let i = 0; i < count; i += 1) {
-    const x = -((count - 1) * spacing) / 2 + i * spacing;
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), glow(colors[i % colors.length], 0.95));
-    led.userData.statusLed = i;
-    led.position.set(x, 0, 0.016);
-    g.add(led);
+  const safeCount = Math.max(1, count);
+  const inst = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.015, 8, 8),
+    glow(0xffffff, 0.95),
+    safeCount,
+  );
+  inst.userData.noShadowCast = true;
+  inst.frustumCulled = false;
+  const barColors: number[] = [];
+  const barCoords: [number, number, number][] = [];
+  const c = new THREE.Color();
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < safeCount; i += 1) {
+    const x = -((safeCount - 1) * spacing) / 2 + i * spacing;
+    const hex = c.set(colors[i % colors.length]).getHex();
+    barColors.push(hex);
+    barCoords.push([x, 0, 0.016]);
+    m.makeTranslation(x, 0, 0.016);
+    inst.setMatrixAt(i, m);
+    inst.setColorAt(i, c);
   }
+  inst.instanceMatrix.needsUpdate = true;
+  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  inst.userData.statusBarColors = barColors;
+  inst.userData.statusBarCoords = barCoords;
+  g.add(inst);
   return g;
 }
 
@@ -247,6 +266,7 @@ export function createKineticAnimator(root: THREE.Object3D): (time: number) => v
   const fanRotors: THREE.Object3D[] = [];
   const gaugeNeedles: THREE.Object3D[] = [];
   const statusLeds: THREE.Mesh[] = [];
+  const statusBars: { mesh: THREE.InstancedMesh; colors: number[]; coords: [number, number, number][] }[] = [];
   const spinZList: { obj: THREE.Object3D; speed: number }[] = [];
   const spinYList: { obj: THREE.Object3D; speed: number }[] = [];
   const pulseGlows: THREE.Mesh[] = [];
@@ -254,10 +274,26 @@ export function createKineticAnimator(root: THREE.Object3D): (time: number) => v
     if (obj.userData.fanRotor) fanRotors.push(obj);
     if (obj.userData.gaugeNeedle) gaugeNeedles.push(obj);
     if (obj.userData.statusLed !== undefined && obj instanceof THREE.Mesh) statusLeds.push(obj);
+    if (
+      obj instanceof THREE.InstancedMesh &&
+      Array.isArray(obj.userData.statusBarColors) &&
+      Array.isArray(obj.userData.statusBarCoords)
+    ) {
+      statusBars.push({
+        mesh: obj,
+        colors: obj.userData.statusBarColors as number[],
+        coords: obj.userData.statusBarCoords as [number, number, number][],
+      });
+    }
     if (typeof obj.userData.spinZ === "number") spinZList.push({ obj, speed: obj.userData.spinZ as number });
     if (typeof obj.userData.spinY === "number") spinYList.push({ obj, speed: obj.userData.spinY as number });
     if (obj.userData.pulseGlow && obj instanceof THREE.Mesh) pulseGlows.push(obj);
   });
+  const sMat = new THREE.Matrix4();
+  const sPos = new THREE.Vector3();
+  const sQuat = new THREE.Quaternion();
+  const sScale = new THREE.Vector3();
+  const sCol = new THREE.Color();
   return (time: number) => {
     for (let i = 0; i < fanRotors.length; i += 1) {
       fanRotors[i].rotation.y = time * 5.2 + i * 0.8;
@@ -272,6 +308,21 @@ export function createKineticAnimator(root: THREE.Object3D): (time: number) => v
       led.scale.setScalar(0.86 + 0.24 * w);
       const m = led.material as THREE.MeshBasicMaterial;
       m.opacity = 0.48 + 0.5 * w;
+    }
+    for (let b = 0; b < statusBars.length; b += 1) {
+      const bar = statusBars[b];
+      for (let i = 0; i < bar.coords.length; i += 1) {
+        const w = 0.5 + 0.5 * Math.sin(time * 4.2 - i * 0.85);
+        const [x, y, z] = bar.coords[i];
+        sPos.set(x, y, z);
+        sScale.setScalar(0.86 + 0.24 * w);
+        sMat.compose(sPos, sQuat, sScale);
+        bar.mesh.setMatrixAt(i, sMat);
+        sCol.setHex(bar.colors[i]).multiplyScalar(0.5 + 0.5 * w);
+        bar.mesh.setColorAt(i, sCol);
+      }
+      bar.mesh.instanceMatrix.needsUpdate = true;
+      if (bar.mesh.instanceColor) bar.mesh.instanceColor.needsUpdate = true;
     }
     for (let i = 0; i < spinZList.length; i += 1) {
       spinZList[i].obj.rotation.z = time * spinZList[i].speed + i * 0.6;
@@ -388,6 +439,7 @@ export function plinth(width: number, depth: number, tint: number) {
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.003;
+  shadow.userData.noShadowCast = true;
   const skirt = box(width + 0.18, 0.05, depth + 0.18, mat(0x1f3463, { metalness: 0.4, roughness: 0.48 }));
   skirt.position.y = 0.025;
   const brassMat = mat(0xebd29a, { metalness: 0.64, roughness: 0.32 });
@@ -408,6 +460,7 @@ export function plinth(width: number, depth: number, tint: number) {
   const floorHalo = new THREE.Mesh(new THREE.PlaneGeometry(width + 0.6, depth + 0.5), glow(tint, 0.14));
   floorHalo.rotation.x = -Math.PI / 2;
   floorHalo.position.y = 0.006;
+  floorHalo.userData.noShadowCast = true;
   const coveBar = box(width - 0.18, 0.022, 0.025, glow(tint, 0.72));
   coveBar.position.set(0, 0.028, depth / 2 + 0.095);
   coveBar.userData.noShadowCast = true;
@@ -452,11 +505,13 @@ export function plinth(width: number, depth: number, tint: number) {
       grommet.position.set(sx * (width * 0.36), 0.252, sz * (depth * 0.32));
       const cornerPip = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), glow(tint, 0.88));
       cornerPip.position.set(sx * (width * 0.36), 0.258, sz * (depth * 0.32));
+      cornerPip.userData.noShadowCast = true;
       g.add(cap, bolt, grommet, cornerPip);
     }
   }
   const lip = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.1, 0.035), glow(tint, 0.95));
   lip.position.set(0, 0.195, depth / 2 + 0.004);
+  lip.userData.noShadowCast = true;
   g.add(lip);
   return g;
 }
@@ -474,9 +529,11 @@ export function annexPedestal(width: number, depth: number, tint: number) {
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.003;
+  shadow.userData.noShadowCast = true;
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(width + 0.24, depth + 0.24), glow(tint, 0.18));
   halo.rotation.x = -Math.PI / 2;
   halo.position.y = 0.006;
+  halo.userData.noShadowCast = true;
 
   const navyDark = mat(0x1b2e5b, { metalness: 0.42, roughness: 0.46 });
   const navyBody = mat(0x284073, { metalness: 0.38, roughness: 0.44 });
@@ -500,6 +557,7 @@ export function annexPedestal(width: number, depth: number, tint: number) {
   frontCove.userData.noShadowCast = true;
   const lip = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.14, 0.032), glow(tint, 0.9));
   lip.position.set(0, 0.285, depth / 2 + 0.006);
+  lip.userData.noShadowCast = true;
 
   g.add(shadow, halo, skirt, reveal, body, topDeck, frontCove, lip);
   for (const sx of [-1, 1]) {
@@ -644,10 +702,10 @@ export function glassVitrine(w: number, h: number, d: number, tint: THREE.ColorR
     new THREE.MeshPhysicalMaterial({
       color: tint,
       transparent: true,
-      opacity: 0.09,
-      roughness: 0.36,
+      opacity: 0.1,
+      roughness: 0.24,
       metalness: 0,
-      clearcoat: 0.12,
+      clearcoat: 0.26,
       depthWrite: false,
     }),
   );

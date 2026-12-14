@@ -311,3 +311,166 @@ export function createGateWaveMaterial(options?: { color?: number }): GateWaveMa
   });
   return mat as GateWaveMaterial;
 }
+
+export interface FloorCausticUniforms {
+  [uniform: string]: THREE.IUniform<unknown>;
+  uTime: THREE.IUniform<number>;
+  uCamZ: THREE.IUniform<number>;
+  uCamX: THREE.IUniform<number>;
+  uRush: THREE.IUniform<number>;
+  uSurge: THREE.IUniform<number>;
+  uGold: THREE.IUniform<THREE.Color>;
+  uEmerald: THREE.IUniform<THREE.Color>;
+}
+
+export interface FloorCausticMaterial extends THREE.ShaderMaterial {
+  uniforms: FloorCausticUniforms;
+}
+
+export function createFloorCausticMaterial(): FloorCausticMaterial {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uCamZ: { value: 16 },
+      uCamX: { value: 0 },
+      uRush: { value: 0 },
+      uSurge: { value: 0 },
+      uGold: { value: new THREE.Color(0xebd29a) },
+      uEmerald: { value: new THREE.Color(0x5fbf8f) },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+
+      void main() {
+        vUv = uv;
+        vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uCamZ;
+      uniform float uCamX;
+      uniform float uRush;
+      uniform float uSurge;
+      uniform vec3 uGold;
+      uniform vec3 uEmerald;
+
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+
+      void main() {
+        float dz = vWorldPos.z - uCamZ;
+        float dx = vWorldPos.x - uCamX;
+        float dist = length(vec2(dx, dz));
+
+        // Mask center trench carefully so glass & fiber river stay crisp while polished terrazzo gleans outside +/-0.95m
+        float laneMask = smoothstep(0.88, 1.32, abs(vWorldPos.x));
+        float edgeMask = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x)
+          * smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.92, vUv.y);
+        float fogFade = 1.0 - smoothstep(14.0, 44.0, dist);
+
+        // Parallax skylight & chandelier specular pools gliding with visitor camera position
+        float aisleStreak = exp(-pow((abs(vWorldPos.x) - 2.7) * 0.85, 2.0));
+        float centerSpec = exp(-pow(vWorldPos.x * 1.15, 2.0)) * 0.25;
+        float specularWave = pow(0.5 + 0.5 * sin(vWorldPos.z * 0.628 - dz * 0.14), 3.0);
+        float skySheen = (aisleStreak + centerSpec) * specularWave * 0.58;
+
+        // Subtle interfering architectural light caustics across terrazzo tiles
+        float w1 = sin(vWorldPos.x * 1.45 + vWorldPos.z * 0.42 + uTime * 0.55);
+        float w2 = sin(vWorldPos.x * -1.1 + vWorldPos.z * 0.68 - uTime * 0.38);
+        float caustic = pow(clamp(0.5 + 0.25 * (w1 + w2), 0.0, 1.0), 4.0) * (0.45 + 0.55 * laneMask);
+
+        // Soft warm ambient halo trailing visitor footsteps
+        float footPool = exp(-dist * dist * 0.022) * (0.34 + uRush * 0.26 + uSurge * 0.32);
+
+        float rightWeight = smoothstep(-2.4, 2.4, vWorldPos.x);
+        float tintMix = clamp(rightWeight * 0.42 + (0.5 + 0.5 * w2) * 0.18 + uSurge * 0.2, 0.0, 0.72);
+        vec3 col = mix(uGold, uEmerald, tintMix);
+        col = mix(col, vec3(0.99, 0.95, 0.88), clamp(specularWave * 0.35 + footPool * 0.25, 0.0, 0.5));
+
+        float energy = (skySheen * (0.35 + 0.65 * laneMask) + caustic * 0.22 + footPool * laneMask) * edgeMask * fogFade;
+        float alpha = clamp(energy * 0.42, 0.0, 0.24);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+  });
+  return mat as FloorCausticMaterial;
+}
+
+export interface LivingDustUniforms {
+  [uniform: string]: THREE.IUniform<unknown>;
+  uTime: THREE.IUniform<number>;
+  uCamZ: THREE.IUniform<number>;
+  uPixelRatio: THREE.IUniform<number>;
+}
+
+export interface LivingDustMaterial extends THREE.ShaderMaterial {
+  uniforms: LivingDustUniforms;
+}
+
+export function createLivingDustMaterial(pixelRatio = 1): LivingDustMaterial {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uCamZ: { value: 16 },
+      uPixelRatio: { value: pixelRatio },
+    },
+    vertexShader: /* glsl */ `
+      attribute float aPhase;
+      attribute float aSize;
+      attribute vec3 aColor;
+
+      uniform float uTime;
+      uniform float uCamZ;
+      uniform float uPixelRatio;
+
+      varying vec3 vColor;
+      varying float vTwinkle;
+      varying float vFade;
+
+      void main() {
+        vec3 pos = position;
+        pos.x += sin(uTime * 0.34 + aPhase * 6.28318) * 0.38;
+        float yNorm = fract((pos.y - 0.45 + uTime * 0.09 + aPhase * 3.1) / 6.2);
+        pos.y = 0.45 + yNorm * 6.2;
+        pos.z += cos(uTime * 0.22 + aPhase * 4.7) * 0.45;
+
+        vColor = aColor;
+        vTwinkle = 0.45 + 0.55 * sin(uTime * (1.2 + fract(aPhase * 7.3) * 1.4) + aPhase * 19.0);
+        float zDist = abs(pos.z - uCamZ);
+        vFade = (1.0 - smoothstep(22.0, 52.0, zDist)) * smoothstep(0.7, 2.2, zDist);
+
+        vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+        gl_PointSize = clamp(aSize * uPixelRatio * (240.0 / max(-mvPos.z, 1.0)), 1.5, 16.0);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 vColor;
+      varying float vTwinkle;
+      varying float vFade;
+
+      void main() {
+        float dist = length(gl_PointCoord - 0.5);
+        if (dist > 0.5) discard;
+        float core = exp(-dist * dist * 16.0);
+        float halo = smoothstep(0.5, 0.05, dist) * 0.42;
+        float alpha = (core * 0.8 + halo) * vTwinkle * vFade * 0.52;
+        gl_FragColor = vec4(vColor, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  });
+  return mat as LivingDustMaterial;
+}

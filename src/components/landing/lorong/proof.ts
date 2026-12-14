@@ -1,6 +1,6 @@
 /**
  * Authentic FUSE Studio artifact snippets and interactive 3D simulation triggers
- * paired with all 34 interactive corridor objects across Stages 01-05.
+ * paired with all 38 interactive corridor objects across Stages 01-05.
  * Zero coffee examples and zero em dashes anywhere in copy.
  */
 import type { Lang } from "./copy";
@@ -70,6 +70,20 @@ const ID_PROOFS: Record<string, ProofArtifact> = {
       buttonLabel: "SINKRONKAN PRISMA NIST/ISO",
       resultBanner: "Pemetaan NIST SSDF dan ISO/IEC 27001:2022 Annex A aktif terkalibrasi.",
       tint: EMERALD,
+    },
+  },
+  "s1-risk-console": {
+    sourceLabel: ".securesdlc/stage1-recommendations.json",
+    lines: [
+      { text: '[HIGH]   Enforce argon2id + rate limit login', tone: "warn" },
+      { text: '[MEDIUM] Lock PII fields out of server logs', tone: "accent" },
+      { text: '[LOW]    Set strict CSP + referrer policy', tone: "ok" },
+      { text: 'ActionSteps >= 3 verified (NIST PO.4.1 OK)', tone: "ok" },
+    ],
+    simAction: {
+      buttonLabel: "Kalibrasi Matriks Risiko Awal",
+      resultBanner: "3+ rekomendasi keamanan terverifikasi siap mengawal tahap desain.",
+      tint: GOLD,
     },
   },
   "s1-req-rack": {
@@ -282,6 +296,20 @@ const ID_PROOFS: Record<string, ProofArtifact> = {
       tint: EMERALD,
     },
   },
+  "s3-auth-forge": {
+    sourceLabel: "src/lib/auth.ts & session.ts",
+    lines: [
+      { text: 'hash = await argon2.hash(pw, { type: argon2id });', tone: "code" },
+      { text: 'cookie.set("sid", token, { httpOnly: true,', tone: "accent" },
+      { text: '  sameSite: "lax", secure: isProd });', tone: "ok" },
+      { text: 'Session forge verified (PS.1.1 / A.8.28)', tone: "ok" },
+    ],
+    simAction: {
+      buttonLabel: "Uji Hash Argon2id & Cookie",
+      resultBanner: "Hash argon2id unik dan sesi cookie HttpOnly terverifikasi tanpa paparan XSS.",
+      tint: EMERALD,
+    },
+  },
   "s3-run-cassette": {
     sourceLabel: ".securesdlc/run.json",
     lines: [
@@ -380,6 +408,20 @@ const ID_PROOFS: Record<string, ProofArtifact> = {
       tint: SKY,
     },
   },
+  "s4-owasp-inspector": {
+    sourceLabel: ".securesdlc/owasp-top10.json",
+    lines: [
+      { text: 'A01 Broken Access Control .... MITIGATED', tone: "ok" },
+      { text: 'A03 Injection & XSS .......... $1 BOUND', tone: "ok" },
+      { text: 'A05 Security Misconfig ....... 2 MEDIUM OPEN', tone: "warn" },
+      { text: 'A07 Identification & Auth .... ARGON2ID OK', tone: "accent" },
+    ],
+    simAction: {
+      buttonLabel: "Sapuan Audit OWASP Top 10",
+      resultBanner: "Inspeksi OWASP Top 10 selesai memetakan kontrol & baris patch tiap endpoint.",
+      tint: GOLD,
+    },
+  },
   "s4-score-dial": {
     sourceLabel: "src/lib/scanner/score.ts",
     lines: [
@@ -419,6 +461,20 @@ const ID_PROOFS: Record<string, ProofArtifact> = {
     simAction: {
       buttonLabel: "Jalankan Verifikasi Re-Scan Patch",
       resultBanner: "Re-scan memastikan perbaikan permanen: nol temuan Critical maupun High.",
+      tint: EMERALD,
+    },
+  },
+  "s4-gate-seal": {
+    sourceLabel: ".securesdlc/gate4-seal.json",
+    lines: [
+      { text: '{ "gate": 4, "securityScore": 91,', tone: "accent" },
+      { text: '  "openCritical": 0, "openHigh": 0,', tone: "ok" },
+      { text: '  "stage5Unlocked": true,', tone: "ok" },
+      { text: '  "readyFor": ["Manual", "ISO", "ZIP"] }', tone: "code" },
+    ],
+    simAction: {
+      buttonLabel: "Kunci Segel Gerbang 04 -> Rilis",
+      resultBanner: "Segel Gerbang 04 terkunci pada skor 91; Tahap Serah Terima siap dibuka.",
       tint: EMERALD,
     },
   },
@@ -520,6 +576,20 @@ const EN_PROOFS: Record<string, ProofArtifact> = {
       buttonLabel: "Calibrate NIST/ISO Prism",
       resultBanner: "NIST SSDF and ISO/IEC 27001:2022 Annex A mappings locked cleanly.",
       tint: EMERALD,
+    },
+  },
+  "s1-risk-console": {
+    sourceLabel: ".securesdlc/stage1-recommendations.json",
+    lines: [
+      { text: '[HIGH]   Enforce argon2id + rate limit login', tone: "warn" },
+      { text: '[MEDIUM] Lock PII fields out of server logs', tone: "accent" },
+      { text: '[LOW]    Set strict CSP + referrer policy', tone: "ok" },
+      { text: 'ActionSteps >= 3 verified (NIST PO.4.1 OK)', tone: "ok" },
+    ],
+    simAction: {
+      buttonLabel: "Calibrate Risk Priority Matrix",
+      resultBanner: "3+ verified early recommendations anchored to NIST PO.4.1 and ISO A.6.3.",
+      tint: GOLD,
     },
   },
   "s1-req-rack": {
@@ -732,6 +802,20 @@ const EN_PROOFS: Record<string, ProofArtifact> = {
       tint: EMERALD,
     },
   },
+  "s3-auth-forge": {
+    sourceLabel: "src/lib/auth.ts & session.ts",
+    lines: [
+      { text: 'hash = await argon2.hash(pw, { type: argon2id });', tone: "code" },
+      { text: 'cookie.set("sid", token, { httpOnly: true,', tone: "accent" },
+      { text: '  sameSite: "lax", secure: isProd });', tone: "ok" },
+      { text: 'Session forge verified (PS.1.1 / A.8.28)', tone: "ok" },
+    ],
+    simAction: {
+      buttonLabel: "Verify Argon2id & Cookie Forge",
+      resultBanner: "Salted argon2id hashes and HttpOnly SameSite cookies active on auth routes.",
+      tint: EMERALD,
+    },
+  },
   "s3-run-cassette": {
     sourceLabel: ".securesdlc/run.json",
     lines: [
@@ -830,6 +914,20 @@ const EN_PROOFS: Record<string, ProofArtifact> = {
       tint: SKY,
     },
   },
+  "s4-owasp-inspector": {
+    sourceLabel: ".securesdlc/owasp-top10.json",
+    lines: [
+      { text: 'A01 Broken Access Control .... MITIGATED', tone: "ok" },
+      { text: 'A03 Injection & XSS .......... $1 BOUND', tone: "ok" },
+      { text: 'A05 Security Misconfig ....... 2 MEDIUM OPEN', tone: "warn" },
+      { text: 'A07 Identification & Auth .... ARGON2ID OK', tone: "accent" },
+    ],
+    simAction: {
+      buttonLabel: "Sweep OWASP Top 10 Checks",
+      resultBanner: "OWASP Top 10 audit traced route defenses and exact patch targets.",
+      tint: GOLD,
+    },
+  },
   "s4-score-dial": {
     sourceLabel: "src/lib/scanner/score.ts",
     lines: [
@@ -869,6 +967,20 @@ const EN_PROOFS: Record<string, ProofArtifact> = {
     simAction: {
       buttonLabel: "Run Patch Re-Scan Verification",
       resultBanner: "Deterministic re-scan proved zero remaining Critical or High issues.",
+      tint: EMERALD,
+    },
+  },
+  "s4-gate-seal": {
+    sourceLabel: ".securesdlc/gate4-seal.json",
+    lines: [
+      { text: '{ "gate": 4, "securityScore": 91,', tone: "accent" },
+      { text: '  "openCritical": 0, "openHigh": 0,', tone: "ok" },
+      { text: '  "stage5Unlocked": true,', tone: "ok" },
+      { text: '  "readyFor": ["Manual", "ISO", "ZIP"] }', tone: "code" },
+    ],
+    simAction: {
+      buttonLabel: "Lock Stage 04 Release Seal",
+      resultBanner: "Gate 04 sealed at verified score 91; Stage 5 Handover unlocked.",
       tint: EMERALD,
     },
   },

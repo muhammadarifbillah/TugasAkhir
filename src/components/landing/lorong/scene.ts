@@ -14,7 +14,7 @@ import { EXHIBITS, type Exhibit } from "./exhibits";
 import { attachMarkers } from "./exhibits/kit";
 import { BOOKS, chase, CORRIDOR, exposureFor, lateral, LIGHT, zoneAtZ } from "./facts";
 import { TEMPER } from "./palette";
-import { createHoverBeaconMaterial } from "./shaders";
+import { createHoverBeaconMaterial, createLivingDustMaterial } from "./shaders";
 import { createMarkerEffectBatch } from "./markers";
 import { createSentinelDrone } from "./sentinel";
 import {
@@ -96,13 +96,19 @@ function createHeritageEnvScene() {
   const coolFillMat = new THREE.MeshBasicMaterial({ color: 0x7fa9eb });
   const floorBounceMat = new THREE.MeshBasicMaterial({ color: 0x263f74 });
   env.add(shell);
-  // Louvered overhead skylight bays for realistic glossy metal highlights
+  // Louvered overhead skylight bays + warm gold edge trim reflectors for realistic metallic specular highlights
   for (const pz of [-26, -12, 2, 16, 28]) {
     for (const bladeZ of [-2.2, 2.2]) {
       const sky = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.6), skyPanelMat);
       sky.position.set(0, 15.5, pz + bladeZ);
       sky.rotation.x = Math.PI / 2;
       env.add(sky);
+    }
+    for (const gx of [-4.6, 4.6]) {
+      const brassStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 5.2), goldCoveMat);
+      brassStrip.position.set(gx, 14.8, pz);
+      brassStrip.rotation.x = Math.PI / 2;
+      env.add(brassStrip);
     }
   }
   for (const sx of [-1, 1]) {
@@ -128,24 +134,6 @@ function createHeritageEnvScene() {
   bounce.rotation.x = -Math.PI / 2;
   env.add(bounce);
   return env;
-}
-
-function createBokehTexture() {
-  const c = document.createElement("canvas");
-  c.width = 64;
-  c.height = 64;
-  const ctx = c.getContext("2d");
-  if (ctx) {
-    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-    g.addColorStop(0, "rgba(255,255,255,1)");
-    g.addColorStop(0.35, "rgba(255,255,255,0.55)");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 64, 64);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
 }
 
 export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Lorong {
@@ -435,43 +423,35 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   const activeBook = () => (reading === null ? null : books[reading].book);
   const notifyBook = () => bookListener?.(activeBook()?.spread() ?? 0);
 
-  // Luminous bokeh architectural dust motes
-  const dustCount = 240;
+  // GPU-animated twinkling luminous bokeh atmospheric motes
+  const dustCount = 360;
   const positions = new Float32Array(dustCount * 3);
+  const phases = new Float32Array(dustCount);
+  const sizes = new Float32Array(dustCount);
+  const colors = new Float32Array(dustCount * 3);
+  const goldMote = new THREE.Color(0xf3dfa8);
+  const ivoryMote = new THREE.Color(0xd9e8ff);
+  const emeraldMote = new THREE.Color(0x7fdcb0);
   for (let i = 0; i < dustCount; i += 1) {
     positions[i * 3] = (Math.random() - 0.5) * 15;
-    positions[i * 3 + 1] = 0.4 + Math.random() * 6.5;
+    positions[i * 3 + 1] = 0.45 + Math.random() * 6.2;
     positions[i * 3 + 2] = CORRIDOR.zFront - 2 - Math.random() * 122;
+    phases[i] = Math.random();
+    sizes[i] = 0.065 + Math.random() * 0.09;
+    const rollTone = i % 10;
+    const tone = rollTone === 9 ? emeraldMote : rollTone >= 7 ? ivoryMote : goldMote;
+    tone.toArray(colors, i * 3);
   }
   const dustGeometry = new THREE.BufferGeometry();
   dustGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  const dustMap = createBokehTexture();
-  const dust = new THREE.Points(
-    dustGeometry,
-    new THREE.PointsMaterial({
-      color: 0xf0dcad,
-      map: dustMap,
-      size: 0.085,
-      transparent: true,
-      opacity: 0.42,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
-  );
-  const dustB = new THREE.Points(
-    dustGeometry,
-    new THREE.PointsMaterial({
-      color: 0xe6f0ff,
-      map: dustMap,
-      size: 0.055,
-      transparent: true,
-      opacity: 0.28,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
-  );
-  dustB.rotation.y = 0.04;
-  scene.add(dust, dustB);
+  dustGeometry.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
+  dustGeometry.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+  dustGeometry.setAttribute("aColor", new THREE.BufferAttribute(colors, 3));
+  const livingDustMat = createLivingDustMaterial(currentDpr);
+  const livingDust = new THREE.Points(dustGeometry, livingDustMat);
+  livingDust.frustumCulled = false;
+  livingDust.userData.noShadowCast = true;
+  scene.add(livingDust);
   const baseSpotColor = new THREE.Color(0xfff4e2);
   const stageTintColor = new THREE.Color();
   const blendedSpotColor = new THREE.Color();
@@ -930,10 +910,16 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       camera.rotateZ(roll);
     }
 
+    const lookForward = Math.cos(yaw);
+    const directionalCull = Math.abs(lookForward) > 0.72 && inspecting === null && reading === null && readK <= 0.01;
     banners.forEach((banner, i) => {
-      const bannerVis = Math.abs(camZ - (STATION_Z[i] + 1.5)) < 44;
+      const bDz = STATION_Z[i] + 1.5 - camZ;
+      const bAhead = lookForward > 0 ? -bDz : bDz;
+      const bannerVis = directionalCull ? bAhead > -5 && bAhead < 32 : Math.abs(bDz) < 42;
       banner.group.visible = bannerVis;
-      const chromeVis = Math.abs(camZ - STATION_Z[i]) < 34;
+      const cDz = STATION_Z[i] - camZ;
+      const cAhead = lookForward > 0 ? -cDz : cDz;
+      const chromeVis = directionalCull ? cAhead > -11 && cAhead < 26 : Math.abs(cDz) < 32;
       for (const obj of stationChrome[i]) obj.visible = chromeVis;
       if (!bannerVis) return;
       const ahead = camZ - (STATION_Z[i] + 1.5);
@@ -955,7 +941,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     (scene.background as THREE.Color).lerp(wantBgColor, ease(0.05));
     if (scene.fog) scene.fog.color.copy(scene.background as THREE.Color);
 
-    const snapZ = Math.round(camZ * 2) / 2;
+    const snapZ = Math.round(camZ);
     topWashFront.position.set(3.8, 6.95, snapZ + 4.5);
     topWashFront.target.position.set(0, 0.4, snapZ - 5.5);
     topWashFront.target.updateMatrixWorld();
@@ -1003,8 +989,6 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       }
     }
 
-    const lookForward = Math.cos(yaw);
-    const directionalCull = Math.abs(lookForward) > 0.72 && inspecting === null && reading === null && readK <= 0.01;
     const soloInspect = inspecting !== null && inspectK > 0.85;
     const hideMarkers = !entered || inspecting !== null || reading !== null;
     exhibits.forEach((placed, i) => {
@@ -1051,7 +1035,8 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
 
     markerEffects.update(now, still || animPaused);
 
-    dressingAnim.update(animClock, camZ, activeMotion, rush);
+    const dirCullPass = directionalCull ? lookForward : 0;
+    dressingAnim.update(animClock, camZ, activeMotion, rush, dirCullPass);
     sentinel.update(animClock, dt, {
       entered,
       camPos: eye,
@@ -1061,14 +1046,12 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       inspecting: Boolean(inspecting),
       activeMotion,
       still,
+      rush,
     });
-    roomAnim.update(animClock, camZ, rush, activeMotion);
+    roomAnim.update(animClock, camZ, rush, activeMotion, dirCullPass, eye.x);
+    livingDustMat.uniforms.uCamZ.value = camZ;
     if (activeMotion) {
-      dust.rotation.y = Math.sin(animClock * 0.05) * 0.008;
-      dust.position.x = Math.sin(animClock * 0.22) * 0.18;
-      dust.position.y = ((animClock * 0.08) % 0.6) - 0.3;
-      dustB.position.x = Math.cos(animClock * 0.17) * 0.15;
-      dustB.position.y = (((animClock * 0.055) + 0.3) % 0.6) - 0.3;
+      livingDustMat.uniforms.uTime.value = animClock;
     }
 
     const wantBeacon = entered && reading === null && beaconActive ? 1 : 0;
@@ -1092,7 +1075,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       warmupShadowFrames < 6 ||
       snapZ !== lastShadowSnapZ ||
       stateFlipped ||
-      (nearAnyExhibit && !still && !animPaused && shadowTick % 12 === 0)
+      (entered && nearAnyExhibit && !still && !animPaused && shadowTick % 24 === 0)
     ) {
       renderer.shadowMap.needsUpdate = true;
     }
@@ -1109,20 +1092,22 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
 
     totalFrames += 1;
     dprEvalFrames += 1;
-    if (totalFrames >= 60 && dprEvalFrames >= 45) {
+    if (totalFrames >= 30 && dprEvalFrames >= 30) {
       dprEvalFrames = 0;
       const nowSec = elapsed();
-      if (frameMs > 30 && currentDpr > 1.0) {
+      if (frameMs > 24 && currentDpr > 1.0) {
         fastDprStreak = 0;
         currentDpr = Math.max(1.0, currentDpr - 0.25);
+        livingDustMat.uniforms.uPixelRatio.value = currentDpr;
         lastDprChangeAt = nowSec;
         renderer.setPixelRatio(currentDpr);
         resize();
-      } else if (frameMs < 13 && currentDpr < maxDpr) {
+      } else if (frameMs < 12 && currentDpr < maxDpr) {
         fastDprStreak += 1;
         if (fastDprStreak >= 2 && nowSec - lastDprChangeAt >= 3.0) {
           fastDprStreak = 0;
           currentDpr = Math.min(maxDpr, currentDpr + 0.25);
+          livingDustMat.uniforms.uPixelRatio.value = currentDpr;
           lastDprChangeAt = nowSec;
           renderer.setPixelRatio(currentDpr);
           resize();
@@ -1437,7 +1422,6 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       const mats = new Set<THREE.Material>();
       const texs = new Set<THREE.Texture>();
       texs.add(backdropRadial);
-      texs.add(dustMap);
       scene.traverse((object) => {
         const mesh = object as THREE.Mesh;
         if (mesh.geometry) geos.add(mesh.geometry);

@@ -46,7 +46,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
   const group = new THREE.Group();
   group.add(plinth(5.8, 2.45, TINT));
 
-  const actionBoard = displayBoard(1.15, 0.95, TINT, (ctx, w, h) => {
+  const actionBoard = displayBoard(0.96, 0.95, TINT, (ctx, w, h) => {
     ctx.fillStyle = "#f7f3ea";
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = "#101820";
@@ -67,6 +67,8 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
       ctx.fillRect(w * 0.07, y + h * 0.055, w * 0.86, h * 0.008);
     });
   });
+  actionBoard.position.set(4.88, 0, 0.25);
+  actionBoard.rotation.y = -0.22;
   group.add(actionBoard);
   group.add(plaque(title, T.actionTag, TINT));
 
@@ -412,6 +414,87 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
   compliancePrism.add(prismSlate);
   group.add(compliancePrism, umbilicalConduit(-3.45, -2.85, 0.08, TINT));
 
+  // 4. Risk Priority & Early Recommendations Console (Symmetric right wing annex)
+  const riskConsole = new THREE.Group();
+  riskConsole.userData.riskConsole = true;
+  riskConsole.position.set(3.58, 0, 0.08);
+  riskConsole.add(annexPedestal(1.02, 1.1, TINT));
+
+  const riskDeck = beveledSlab(0.88, 0.72, 0.14, 0.05, darkSteel);
+  riskDeck.rotation.x = Math.PI / 2;
+  riskDeck.position.set(0, 0.44, 0);
+  const riskTrim = box(0.92, 0.03, 0.76, brassMat);
+  riskTrim.position.set(0, 0.52, 0);
+  riskConsole.add(riskDeck, riskTrim);
+
+  for (const sx of [-0.4, 0.4]) {
+    const col = box(0.055, 1.48, 0.065, steel);
+    col.position.set(sx, 1.24, -0.04);
+    const cap = box(0.09, 0.05, 0.09, brassMat);
+    cap.position.set(sx, 2.0, -0.04);
+    riskConsole.add(col, cap);
+  }
+  const riskBridge = beveledSlab(0.92, 0.44, 0.1, 0.04, darkSteel);
+  riskBridge.rotation.x = Math.PI / 2;
+  riskBridge.position.set(0, 2.02, -0.02);
+  const riskLeds = statusBar(4, 0.06, ["#e5484d", "#ebd29a", "#5fbf8f", TINT]);
+  riskLeds.position.set(0, 2.02, 0.21);
+  const riskGlassMat = new THREE.MeshPhysicalMaterial({
+    color: 0xaed0f2,
+    transparent: true,
+    opacity: 0.14,
+    roughness: 0.24,
+    clearcoat: 0.26,
+    depthWrite: false,
+  });
+  const riskTubeGeo = new THREE.CylinderGeometry(0.072, 0.072, 1.08, 16, 1, true);
+  const riskBarGeo = new THREE.CylinderGeometry(0.046, 0.046, 0.96, 12);
+  const riskColors = ["#e5484d", "#ebd29a", "#5fbf8f"] as const;
+  const riskBars = riskColors.map((colHex, ri) => {
+    const rx = -0.22 + ri * 0.22;
+    const sleeve = new THREE.Mesh(riskTubeGeo, riskGlassMat);
+    sleeve.position.set(rx, 1.22, -0.02);
+    sleeve.userData.noShadowCast = true;
+    const capBot = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.086, 0.05, 14), brassMat);
+    capBot.position.set(rx, 0.68, -0.02);
+    const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.05, 14), brassMat);
+    capTop.position.set(rx, 1.76, -0.02);
+    const bar = new THREE.Mesh(riskBarGeo, glow(colHex, 0.9));
+    bar.position.set(rx, 1.2, -0.02);
+    bar.userData.noShadowCast = true;
+    riskConsole.add(sleeve, capBot, capTop, bar);
+    return bar;
+  });
+
+  const riskCrownRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.016, 8, 28), brassMat);
+  riskCrownRing.position.set(0, 2.34, -0.02);
+  const riskCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.1, 0), glow("#ebd29a", 0.94));
+  riskCore.position.set(0, 2.34, -0.02);
+  const riskPlate = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.74, 0.26),
+    new THREE.MeshBasicMaterial({
+      map: face(0.74, 0.26, (ctx, w, h) => {
+        ctx.fillStyle = "#102046";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#ebd29a";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+        ctx.fillStyle = "#ebd29a";
+        ctx.font = `800 ${h * 0.24}px ${MONO}`;
+        ctx.textAlign = "center";
+        ctx.fillText("RISK MATRIX · >=3 REC", w * 0.5, h * 0.44, w * 0.86);
+        ctx.fillStyle = "#5fbf8f";
+        ctx.font = `700 ${h * 0.21}px ${MONO}`;
+        ctx.fillText("PO.4.1 · A.6.3 READY", w * 0.5, h * 0.78, w * 0.86);
+      }),
+      toneMapped: false,
+    }),
+  );
+  riskPlate.position.set(0, 0.56, 0.41);
+  riskPlate.rotation.x = -0.28;
+  riskConsole.add(riskBridge, riskLeds, riskCrownRing, riskCore, riskPlate);
+  group.add(riskConsole, umbilicalConduit(2.85, 3.06, 0.08, TINT));
+
   const hotspots = [
     {
       object: briefConsole,
@@ -433,6 +516,13 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
       role: "action" as const,
       icon: "shield" as const,
       markerPos: [-3.96, 2.86, 0.08] as const,
+    },
+    {
+      object: riskConsole,
+      id: "s1-risk-console",
+      role: "action" as const,
+      icon: "threat" as const,
+      markerPos: [3.58, 2.88, 0.08] as const,
     },
   ];
   const markers = attachMarkers(group, hotspots, options?.showMarkers ?? true);
@@ -500,6 +590,15 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
         p.position.set(Math.cos(angle) * 0.42, 0.96 + Math.sin(time * 2.1 + pi) * 0.035, Math.sin(angle) * 0.36);
         p.rotation.y = -angle + Math.PI / 2;
       });
+      riskBars.forEach((bar, ri) => {
+        const s = 0.44 + 0.48 * (0.5 + 0.5 * Math.sin(time * 2.2 - ri * 0.95));
+        bar.scale.y = s;
+        bar.position.y = 0.72 + s * 0.48;
+      });
+      riskCrownRing.rotation.y = time * 0.85;
+      riskCrownRing.rotation.x = Math.sin(time * 1.4) * 0.24;
+      riskCore.rotation.y = -time * 1.4;
+      riskCore.rotation.x = time * 0.55;
     },
   };
 };

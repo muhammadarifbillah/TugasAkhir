@@ -17,6 +17,7 @@ export interface SentinelState {
   inspecting: boolean;
   activeMotion: boolean;
   still: boolean;
+  rush?: number;
 }
 
 export interface SentinelDrone {
@@ -94,6 +95,33 @@ export function createSentinelDrone(scene: THREE.Scene): SentinelDrone {
   });
   for (const m of mergedChassis) m.userData.noShadowCast = true;
   group.scale.setScalar(0.68);
+
+  const plumeGeo = new THREE.ConeGeometry(0.044, 0.22, 10, 1, true);
+  plumeGeo.rotateX(Math.PI);
+  const plumeMat = new THREE.MeshBasicMaterial({
+    color: 0x5fbf8f,
+    transparent: true,
+    opacity: 0.42,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const plumeMesh = new THREE.InstancedMesh(plumeGeo, plumeMat, 2);
+  plumeMesh.userData.noShadowCast = true;
+  plumeMesh.frustumCulled = false;
+  const plumeMat4 = new THREE.Matrix4();
+  plumeMat4.makeTranslation(-0.28, -0.17, -0.02);
+  plumeMesh.setMatrixAt(0, plumeMat4);
+  plumeMat4.makeTranslation(0.28, -0.17, -0.02);
+  plumeMesh.setMatrixAt(1, plumeMat4);
+  plumeMesh.instanceMatrix.needsUpdate = true;
+  body.add(plumeMesh);
+
+  const droneLight = new THREE.PointLight(0xebd29a, 3.4, 7.5, 2);
+  droneLight.position.set(0, -0.08, 0.22);
+  droneLight.userData.sentinelLight = true;
+  group.add(droneLight);
 
   const hoverHaloMat = new THREE.MeshBasicMaterial({
     color: 0xe0c58e,
@@ -204,8 +232,16 @@ export function createSentinelDrone(scene: THREE.Scene): SentinelDrone {
     update(time, dt, state) {
       const bob = state.still ? 0 : Math.sin(time * 2.15) * 0.095;
       const roleHex = state.targetRole === "action" ? 0xebd29a : 0x5fbf8f;
+      const speedFactor = Math.min(1, state.rush ?? 0);
       eyeMat.color.setHex(state.targetPos ? roleHex : 0xf0dcad);
       hoverHaloMat.color.setHex(state.targetPos ? roleHex : 0xe0c58e);
+      droneLight.color.setHex(state.targetPos ? roleHex : 0xebd29a);
+      const baseLight = state.entered ? (state.targetPos ? 4.1 : 3.2) : 2.6;
+      const pulseBoost = pulseRemaining > 0 ? (pulseRemaining / 1.35) * 2.0 : 0;
+      const waveLight = state.activeMotion ? 0.25 * Math.sin(time * 3.1) : 0;
+      droneLight.intensity = baseLight + pulseBoost + waveLight;
+      plumeMat.color.setHex(state.targetPos ? roleHex : 0x5fbf8f);
+      plumeMat.opacity = (0.34 + speedFactor * 0.28) * (state.activeMotion ? 0.85 + 0.15 * Math.sin(time * 9.5) : 1);
 
       if (!state.entered) {
         wantPos.set(2.35, 3.65 + bob, 16.5);
@@ -240,6 +276,7 @@ export function createSentinelDrone(scene: THREE.Scene): SentinelDrone {
         ringOuter.rotation.y = time * 1.35;
         ringOuter.rotation.x = Math.sin(time * 0.9) * 0.38;
         ringInner.rotation.z = -time * 1.75;
+        body.rotation.x = state.still ? 0 : -speedFactor * 0.22;
         hoverHaloMat.opacity = 0.32 + 0.22 * (0.5 + 0.5 * Math.sin(time * 3.8));
         if (spinRoll > 0.01) {
           spinRoll = Math.max(0, spinRoll - dt * 10.5);

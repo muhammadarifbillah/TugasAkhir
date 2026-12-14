@@ -47,6 +47,7 @@ import { proofOf } from "./proof";
 import { drawFilm } from "./reel/film";
 import { buildRoom, LECTERNS, buildLecterns } from "./room";
 import { createSentinelDrone } from "./sentinel";
+import { createFloorCausticMaterial, createLivingDustMaterial } from "./shaders";
 import * as THREE from "three";
 
 const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
@@ -329,11 +330,11 @@ describe("Lorong Bukti: lighting & HUD readability", () => {
   });
 });
 
-describe("Lorong Bukti: 34 game-style interactive hotspots & Action/Output split", () => {
-  it.each(LANGS)("defines all 34 clickable objects with Action on Left and Output on Right (%s)", (lang) => {
+describe("Lorong Bukti: 38 game-style interactive hotspots & Action/Output split", () => {
+  it.each(LANGS)("defines all 38 clickable objects with Action on Left and Output on Right (%s)", (lang) => {
     const allIds = [...HOTSPOT_IDS, ...ARTIFACT_IDS];
-    expect(allIds).toHaveLength(34);
-    expect(HOTSPOT_DETAILS[lang]).toHaveLength(34);
+    expect(allIds).toHaveLength(38);
+    expect(HOTSPOT_DETAILS[lang]).toHaveLength(38);
 
     for (const id of allIds) {
       const item = detailOf(lang, id);
@@ -350,8 +351,8 @@ describe("Lorong Bukti: 34 game-style interactive hotspots & Action/Output split
 
     for (let st = 0; st < 5; st += 1) {
       const row = hotspotsForStation(lang, st);
-      expect(row.some((r) => r.role === "action"), `station ${st} action`).toBe(true);
-      expect(row.some((r) => r.role === "output"), `station ${st} output`).toBe(true);
+      expect(row.filter((r) => r.role === "action"), `station ${st} action`).toHaveLength(st < 4 ? 4 : 3);
+      expect(row.filter((r) => r.role === "output"), `station ${st} output`).toHaveLength(st < 4 ? 4 : 3);
     }
 
     expect(ARTIFACTS[lang]).toHaveLength(6);
@@ -664,6 +665,62 @@ describe("Lorong Bukti: 3D exhibits, floating markers, and structural guards", (
       expect(sbomBox.min.y).toBeLessThanOrEqual(0.05);
       expect(sbomBox.max.x).toBeLessThan(gantryBox.min.x - 0.1);
 
+      let riskConsoleObj: THREE.Object3D | null = null;
+      let s1BoardObj: THREE.Object3D | null = null;
+      s1Left.group.traverse((o) => {
+        if (o.userData.riskConsole) riskConsoleObj = o;
+        if (o.userData.displayBoard) s1BoardObj = o;
+      });
+      expect(riskConsoleObj).not.toBeNull();
+      expect(s1BoardObj).not.toBeNull();
+      const riskBox = new THREE.Box3().setFromObject(riskConsoleObj!);
+      const s1BoardBox = new THREE.Box3().setFromObject(s1BoardObj!);
+      expect(riskBox.min.y).toBeLessThanOrEqual(0.05);
+      expect(riskBox.min.x).toBeGreaterThan(2.85);
+      expect(riskBox.max.x).toBeLessThan(s1BoardBox.min.x - 0.05);
+
+      let authForgeObj: THREE.Object3D | null = null;
+      let s3BoardObj: THREE.Object3D | null = null;
+      s3Left.group.traverse((o) => {
+        if (o.userData.authForge) authForgeObj = o;
+        if (o.userData.displayBoard) s3BoardObj = o;
+      });
+      expect(authForgeObj).not.toBeNull();
+      expect(s3BoardObj).not.toBeNull();
+      const authForgeBox = new THREE.Box3().setFromObject(authForgeObj!);
+      const s3BoardBox = new THREE.Box3().setFromObject(s3BoardObj!);
+      expect(authForgeBox.min.y).toBeLessThanOrEqual(0.05);
+      expect(authForgeBox.min.x).toBeGreaterThan(2.85);
+      expect(authForgeBox.max.x).toBeLessThan(s3BoardBox.min.x - 0.05);
+
+      let owaspInspectorObj: THREE.Object3D | null = null;
+      let s4LeftBoardObj: THREE.Object3D | null = null;
+      s4Left.group.traverse((o) => {
+        if (o.userData.owaspInspector) owaspInspectorObj = o;
+        if (o.userData.displayBoard) s4LeftBoardObj = o;
+      });
+      expect(owaspInspectorObj).not.toBeNull();
+      expect(s4LeftBoardObj).not.toBeNull();
+      const owaspBox = new THREE.Box3().setFromObject(owaspInspectorObj!);
+      const s4LeftBoardBox = new THREE.Box3().setFromObject(s4LeftBoardObj!);
+      expect(owaspBox.min.y).toBeLessThanOrEqual(0.05);
+      expect(owaspBox.min.x).toBeGreaterThan(2.85);
+      expect(owaspBox.max.x).toBeLessThan(s4LeftBoardBox.min.x - 0.05);
+
+      let gateSealObj: THREE.Object3D | null = null;
+      let s4RightBoardObj: THREE.Object3D | null = null;
+      s4Right.group.traverse((o) => {
+        if (o.userData.gateSeal) gateSealObj = o;
+        if (o.userData.displayBoard) s4RightBoardObj = o;
+      });
+      expect(gateSealObj).not.toBeNull();
+      expect(s4RightBoardObj).not.toBeNull();
+      const gateSealBox = new THREE.Box3().setFromObject(gateSealObj!);
+      const s4RightBoardBox = new THREE.Box3().setFromObject(s4RightBoardObj!);
+      expect(gateSealBox.min.y).toBeLessThanOrEqual(0.05);
+      expect(gateSealBox.min.x).toBeGreaterThan(2.85);
+      expect(gateSealBox.max.x).toBeLessThan(s4RightBoardBox.min.x - 0.05);
+
       // Reel compatibility check preserved
       for (const lang of LANGS) {
         drawn.length = 0;
@@ -781,6 +838,18 @@ describe("Lorong Bukti: 3D exhibits, floating markers, and structural guards", (
     withCanvasStub(() => {
       const testScene = new THREE.Scene();
       const drone = createSentinelDrone(testScene);
+      let droneLight: THREE.PointLight | null = null;
+      drone.group.traverse((o) => {
+        if (o instanceof THREE.PointLight && o.userData.sentinelLight) droneLight = o;
+      });
+      expect(droneLight).not.toBeNull();
+
+      const dustShader = createLivingDustMaterial(1.5);
+      expect(dustShader.uniforms.uPixelRatio.value).toBe(1.5);
+      expect(dustShader.uniforms.uTime).toBeDefined();
+      expect(dustShader.uniforms.uCamZ).toBeDefined();
+      expect(createFloorCausticMaterial().uniforms.uCamX).toBeDefined();
+
       const camPos = new THREE.Vector3(0, 2.65, 16);
       const targetPos = new THREE.Vector3(-4.2, 1.8, 0);
 
@@ -793,6 +862,7 @@ describe("Lorong Bukti: 3D exhibits, floating markers, and structural guards", (
         inspecting: false,
         activeMotion: true,
         still: false,
+        rush: 0.2,
       });
       drone.update(1.0, 1 / 60, {
         entered: true,
@@ -803,6 +873,7 @@ describe("Lorong Bukti: 3D exhibits, floating markers, and structural guards", (
         inspecting: true,
         activeMotion: true,
         still: false,
+        rush: 0.75,
       });
       drone.triggerPulse(targetPos, 0x5fbf8f);
       drone.update(1.4, 1 / 60, {
@@ -821,33 +892,42 @@ describe("Lorong Bukti: 3D exhibits, floating markers, and structural guards", (
       roomCtrl.update(0.2, 16, 0.2);
       roomCtrl.triggerStageSurge(2, -1);
       roomCtrl.setSealedStages([true, true, false, false, false]);
-      roomCtrl.update(1.5, -60, 0.8, true);
+      roomCtrl.update(1.5, -60, 0.8, true, 0, 1.25);
 
       let fiberPhaseAtPause = 0;
+      let floorCamXAtPause = Number.NaN;
       let gateVisibleFar = true;
       testScene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         const mat = mesh.material as THREE.ShaderMaterial | undefined;
         if (mat?.uniforms?.uFlowPhase) fiberPhaseAtPause = Number(mat.uniforms.uFlowPhase.value);
+        if (mat?.uniforms?.uCamX) floorCamXAtPause = Number(mat.uniforms.uCamX.value);
         if (Math.abs(o.position.z - (STATION_Z[0] + 7.2)) < 0.05 && mat?.uniforms?.uTrigger) gateVisibleFar = o.visible;
       });
       expect(gateVisibleFar).toBe(false);
+      expect(floorCamXAtPause).toBe(1.25);
 
-      roomCtrl.update(3.2, 7.2, 0.8, false);
+      roomCtrl.update(3.2, 7.2, 0.8, false, 0, 2.5);
       let fiberPhaseAfterPausedStep = 0;
+      let floorCamXAfterPause = Number.NaN;
       let gateVisibleNearPaused = false;
       testScene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         const mat = mesh.material as THREE.ShaderMaterial | undefined;
         if (mat?.uniforms?.uFlowPhase) fiberPhaseAfterPausedStep = Number(mat.uniforms.uFlowPhase.value);
+        if (mat?.uniforms?.uCamX) floorCamXAfterPause = Number(mat.uniforms.uCamX.value);
         if (Math.abs(o.position.z - (STATION_Z[0] + 7.2)) < 0.05 && mat?.uniforms?.uTrigger) gateVisibleNearPaused = o.visible;
       });
       expect(gateVisibleNearPaused).toBe(true);
       expect(fiberPhaseAfterPausedStep).toBe(fiberPhaseAtPause);
+      expect(floorCamXAfterPause).toBe(1.25);
     });
 
     const suiteSrc = readFileSync(join(process.cwd(), "src/components/landing/lorong/lorong-suite.tsx"), "utf8");
     expect(suiteSrc).not.toContain("created.setStill(true)");
     expect(suiteSrc).not.toContain("{entered && !still &&");
+    expect(suiteSrc).not.toContain("<nav");
+    const minimapSrc = readFileSync(join(process.cwd(), "src/components/landing/lorong/minimap.tsx"), "utf8");
+    expect(minimapSrc).toContain("<nav aria-label={ariaLabel ?? mapLabel}");
   });
 });

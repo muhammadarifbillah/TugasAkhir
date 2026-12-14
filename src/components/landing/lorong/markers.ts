@@ -694,11 +694,14 @@ export function createMarkerEffectBatch(
         tetherMesh.setColorAt(i, cTmp);
       }
 
+      innerHaloMesh.visible = anyVisible;
+      outerHaloMesh.visible = anyVisible;
+      tetherMesh.visible = anyVisible;
       if (anyVisible || hadVisible) {
-        innerHaloMesh.instanceMatrix.needsUpdate = true;
-        outerHaloMesh.instanceMatrix.needsUpdate = true;
-        tetherMesh.instanceMatrix.needsUpdate = true;
         if (anyVisible) {
+          innerHaloMesh.instanceMatrix.needsUpdate = true;
+          outerHaloMesh.instanceMatrix.needsUpdate = true;
+          tetherMesh.instanceMatrix.needsUpdate = true;
           if (innerHaloMesh.instanceColor) innerHaloMesh.instanceColor.needsUpdate = true;
           if (outerHaloMesh.instanceColor) outerHaloMesh.instanceColor.needsUpdate = true;
           if (tetherMesh.instanceColor) tetherMesh.instanceColor.needsUpdate = true;

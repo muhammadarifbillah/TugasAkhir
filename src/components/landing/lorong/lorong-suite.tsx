@@ -1138,37 +1138,9 @@ export function LorongSuite({ lang }: { lang: string }) {
           </p>
         </div>
 
-        {/* Right-Hand Stage Jump Rail */}
-        <nav
-          aria-label={ui.stages}
-          inert={!entered || look !== 0 || back}
-          className={`absolute right-6 top-[64%] z-20 hidden -translate-y-1/2 flex-col items-end gap-2 rounded-2xl border border-[#E0C58E]/22 bg-[#0A1533]/90 px-4 py-3 shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-opacity duration-500 lg:flex ${
-            entered && look === 0 && !back ? "opacity-100" : "opacity-0"
-          }`}
-        >
-          {copy.beats.map((b, i) => (
-            <button
-              key={b.id}
-              type="button"
-              onClick={() => teleportToZ(STATION_Z[i] + STAGE_VIEW_OFFSET)}
-              aria-current={activeStage === i ? "step" : undefined}
-              className="group flex min-h-8 items-center gap-3 rounded-sm py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E0C58E]"
-            >
-              <span
-                className={`font-mono text-[10px] uppercase tracking-[0.18em] transition-colors ${
-                  activeStage === i ? "text-[#F5F0EA]" : "text-[#B9C3D8]/85 group-hover:text-[#F5F0EA]"
-                }`}
-              >
-                {String(i + 1).padStart(2, "0")} {b.title}
-              </span>
-              <span className={`h-px transition-all duration-500 ${activeStage === i ? "w-10 bg-[#E0C58E]" : "w-5 bg-[#B9C3D8]/25"}`} />
-            </button>
-          ))}
-        </nav>
-
-        {/* Collapsible Blueprint Mini-Map & 5 Stage Seal Progress */}
+        {/* Collapsible Blueprint Mini-Map & 5 Stage Seal Progress (Sole Right-Hand Stage Navigator) */}
         {entered && !inspect && !atBook && (
-          <div className="pointer-events-none absolute bottom-32 right-4 z-20 lg:bottom-auto lg:right-6 lg:top-24">
+          <div className="pointer-events-none absolute top-[6.75rem] right-3 z-20 sm:top-24 sm:right-4 lg:right-6 lg:top-24">
             <LorongMiniMap
               open={mapOpen}
               onToggle={() => setMapOpen((prev) => !prev)}
@@ -1180,6 +1152,7 @@ export function LorongSuite({ lang }: { lang: string }) {
               visitedIds={visitedIds}
               mapLabel={ui.mapToggle}
               sealsText={ui.sealsLabel(sealedCount, 5)}
+              ariaLabel={ui.stages}
             />
           </div>
         )}

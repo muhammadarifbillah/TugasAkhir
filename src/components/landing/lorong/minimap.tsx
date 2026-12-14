@@ -15,6 +15,7 @@ interface MiniMapProps {
   visitedIds: readonly string[];
   mapLabel: string;
   sealsText: string;
+  ariaLabel?: string;
 }
 
 const Z_SPAN = CORRIDOR.zFront - CORRIDOR.zBack;
@@ -38,6 +39,7 @@ export function LorongMiniMap({
   visitedIds,
   mapLabel,
   sealsText,
+  ariaLabel,
 }: MiniMapProps) {
   const arrowRef = useRef<SVGGElement>(null);
 
@@ -68,9 +70,9 @@ export function LorongMiniMap({
   const totalCount = HOTSPOT_IDS.length + ARTIFACT_IDS.length;
 
   return (
-    <div className="pointer-events-auto flex flex-col items-end gap-2">
+    <div className="pointer-events-auto flex flex-col-reverse items-end gap-2">
       {open && (
-        <div className="w-52 rounded-2xl border border-[#E0C58E]/32 bg-[#0A1533]/94 p-3 shadow-[0_18px_42px_rgba(0,0,0,0.48)]">
+        <div className="w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-[#E0C58E]/32 bg-[#0A1533]/94 p-3 shadow-[0_18px_42px_rgba(0,0,0,0.48)]">
           <div className="flex items-center justify-between gap-2 border-b border-[#E0C58E]/18 pb-2">
             <span className="whitespace-nowrap font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#E0C58E]">
               {mapLabel}
@@ -80,11 +82,11 @@ export function LorongMiniMap({
             </span>
           </div>
 
-          <div className="mt-2 flex items-start gap-2">
+          <div className="mt-2.5 flex items-start gap-2.5">
             <svg
               aria-hidden="true"
               viewBox="0 0 88 220"
-              className="h-44 w-[72px] shrink-0 rounded-xl border border-[#B9C3D8]/18 bg-[#112250]/90"
+              className="h-44 w-[70px] shrink-0 rounded-xl border border-[#B9C3D8]/18 bg-[#112250]/90"
             >
               {/* Corridor walls */}
               <rect x="10" y="10" width="68" height="200" rx="4" fill="none" stroke="#B9C3D8" strokeOpacity="0.22" strokeWidth="1" />
@@ -146,35 +148,43 @@ export function LorongMiniMap({
               </g>
             </svg>
 
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <nav aria-label={ariaLabel ?? mapLabel} className="flex min-w-0 flex-1 flex-col gap-1">
               {beats.map((b, i) => {
                 const sealed = Boolean(sealedStages[i]);
                 const active = activeStage === i;
+                const num = String(i + 1).padStart(2, "0");
                 return (
                   <button
                     key={b.id}
                     type="button"
                     onClick={() => onJumpStage(i)}
-                    className={`flex min-h-8 items-center justify-between rounded-lg border px-2 py-1 text-left font-mono text-[10px] transition-colors ${
+                    aria-current={active ? "step" : undefined}
+                    title={`${num} ${b.title}`}
+                    className={`flex min-h-8 items-center justify-between gap-1.5 rounded-lg border px-2 py-1 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E0C58E] ${
                       active
-                        ? "border-[#E0C58E]/70 bg-[#112250] text-[#F5F0EA]"
-                        : "border-[#B9C3D8]/15 bg-[#0A1533]/92 text-[#B9C3D8] hover:border-[#E0C58E]/50"
+                        ? "border-[#E0C58E]/75 bg-[#112250] text-[#F5F0EA]"
+                        : "border-[#B9C3D8]/15 bg-[#0A1533]/92 text-[#B9C3D8] hover:border-[#E0C58E]/50 hover:text-[#F5F0EA]"
                     }`}
                   >
-                    <span className="truncate">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className={`shrink-0 font-mono text-[10px] font-semibold ${active ? "text-[#E0C58E]" : "text-[#B9C3D8]/85"}`}>
+                        {num}
+                      </span>
+                      <span className="truncate font-sans text-[11px] font-medium leading-tight">{b.title}</span>
+                    </span>
                     <span
                       aria-hidden="true"
-                      className={`ml-1 inline-block size-2 rounded-full ${
+                      className={`inline-block size-2 shrink-0 rounded-full ${
                         sealed ? "bg-[#5FBF8F]" : active ? "bg-[#E0C58E]" : "bg-[#B9C3D8]/30"
                       }`}
                     />
                   </button>
                 );
               })}
-              <p className="mt-1 text-right font-mono text-[9px] text-[#B9C3D8]/80">
+              <p className="mt-1 text-right font-mono text-[9px] text-[#B9C3D8]/85">
                 {visitedCount}/{totalCount}
               </p>
-            </div>
+            </nav>
           </div>
         </div>
       )}

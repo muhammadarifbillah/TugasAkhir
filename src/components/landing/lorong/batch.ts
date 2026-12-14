@@ -50,6 +50,7 @@ function materialVisualKey(m: THREE.Material, ignoreColor: boolean, ignoreOpacit
   const quantPbr = ignoreColor && m.type === "MeshStandardMaterial";
   const roughKey = quantPbr ? Math.round((s.roughness ?? 0) * 3) : Math.round((s.roughness ?? 0) * 1e3);
   const metalKey = quantPbr ? Math.round((s.metalness ?? 0) * 3) : Math.round((s.metalness ?? 0) * 1e3);
+  const bumpScaleKey = quantPbr ? Math.round((s.bumpScale ?? 0) * 2e2) : Math.round((s.bumpScale ?? 0) * 1e4);
   return [
     m.type,
     ignoreColor ? -2 : (s.color?.getHex?.() ?? -1),
@@ -75,7 +76,7 @@ function materialVisualKey(m: THREE.Material, ignoreColor: boolean, ignoreOpacit
     m.polygonOffsetFactor,
     s.map?.id ?? 0,
     s.bumpMap?.id ?? 0,
-    Math.round((s.bumpScale ?? 0) * 1e4),
+    bumpScaleKey,
     s.roughnessMap?.id ?? 0,
     s.emissiveMap?.id ?? 0,
     s.alphaMap?.id ?? 0,

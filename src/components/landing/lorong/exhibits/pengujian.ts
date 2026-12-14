@@ -49,7 +49,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
   pl.position.z = 1.05;
   group.add(pl);
 
-  const findingsBoard = displayBoard(1.15, 0.95, TINT, (ctx, w, h) => {
+  const findingsBoard = displayBoard(0.96, 0.95, TINT, (ctx, w, h) => {
     ctx.fillStyle = "#f7f3ea";
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = "#101820";
@@ -68,6 +68,8 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
       ctx.fillText(f.title, w * 0.08, y + h * 0.05, w * 0.84);
     });
   });
+  findingsBoard.position.set(4.88, 0, 0.25);
+  findingsBoard.rotation.y = -0.22;
   group.add(findingsBoard);
 
   const steel = mat(0x466196, { metalness: 0.52, roughness: 0.32 });
@@ -499,6 +501,89 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
   sbomScanner.add(sbomPlate);
   group.add(sbomScanner, umbilicalConduit(-3.05, -2.85, 0.08, TINT));
 
+  // 4. OWASP Top 10 Audit Inspector Tower (Symmetric right wing annex)
+  const owaspInspector = new THREE.Group();
+  owaspInspector.userData.owaspInspector = true;
+  owaspInspector.position.set(3.58, 0, 0.08);
+  owaspInspector.add(annexPedestal(1.02, 1.1, TINT));
+
+  for (const sx of [-0.41, 0.41]) {
+    const upright = box(0.06, 1.56, 0.075, steel);
+    upright.position.set(sx, 1.24, 0);
+    const rail = box(0.025, 1.48, 0.09, brassMat);
+    rail.position.set(sx, 1.24, 0);
+    owaspInspector.add(upright, rail);
+  }
+  const owaspBack = box(0.78, 1.28, 0.08, darkSteel);
+  owaspBack.position.set(0, 1.28, -0.02);
+  const owaspScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.7, 1.16),
+    new THREE.MeshBasicMaterial({
+      map: face(0.7, 1.16, (ctx, w, h) => {
+        ctx.fillStyle = "#0b1a3d";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#ebd29a";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+        ctx.fillStyle = "#ebd29a";
+        ctx.font = `800 ${h * 0.058}px ${MONO}`;
+        ctx.textAlign = "left";
+        ctx.fillText("OWASP TOP 10 CHECKS", w * 0.08, h * 0.11, w * 0.84);
+        [
+          ["A01", "Broken Access Ctrl", "#5fbf8f"],
+          ["A03", "Injection + XSS", "#e5484d"],
+          ["A05", "Sec Misconfig", "#ebd29a"],
+          ["A07", "Auth & Session", "#5fbf8f"],
+          ["A10", "SSRF Guard", "#5fbf8f"],
+        ].forEach(([code, desc, col], oi) => {
+          const ry = h * (0.22 + oi * 0.155);
+          fillRR(ctx, w * 0.07, ry - h * 0.05, w * 0.86, h * 0.115, 6, "rgba(255,255,255,0.06)");
+          ctx.fillStyle = col;
+          ctx.font = `800 ${h * 0.048}px ${MONO}`;
+          ctx.fillText(code, w * 0.11, ry + h * 0.02);
+          ctx.fillStyle = PRINT_INK;
+          ctx.font = `600 ${h * 0.044}px ${SANS}`;
+          ctx.fillText(desc, w * 0.28, ry + h * 0.02, w * 0.6);
+        });
+      }),
+      toneMapped: false,
+    }),
+  );
+  owaspScreen.position.set(0, 1.28, 0.032);
+  const owaspScanBar = box(0.74, 0.022, 0.03, glow(TINT, 0.94));
+  owaspScanBar.position.set(0, 1.28, 0.055);
+  const owaspHood = beveledSlab(0.92, 0.42, 0.1, 0.04, darkSteel);
+  owaspHood.rotation.x = Math.PI / 2;
+  owaspHood.position.set(0, 2.02, 0);
+  const owaspBar = statusBar(5, 0.055, ["#5fbf8f", "#e5484d", "#ebd29a", "#5fbf8f", "#5fbf8f"]);
+  owaspBar.position.set(0, 2.02, 0.22);
+  const owaspCrown = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.015, 8, 22), brassMat);
+  owaspCrown.position.set(0, 2.24, 0);
+  const owaspPlate = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.72, 0.24),
+    new THREE.MeshBasicMaterial({
+      map: face(0.72, 0.24, (ctx, w, h) => {
+        ctx.fillStyle = "#102046";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#ebd29a";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+        ctx.fillStyle = "#ebd29a";
+        ctx.font = `800 ${h * 0.24}px ${MONO}`;
+        ctx.textAlign = "center";
+        ctx.fillText("OWASP TOP 10 AUDIT", w * 0.5, h * 0.44, w * 0.86);
+        ctx.fillStyle = "#5fbf8f";
+        ctx.font = `700 ${h * 0.21}px ${MONO}`;
+        ctx.fillText("RV.1.1 · A.8.8 LIVE", w * 0.5, h * 0.78, w * 0.86);
+      }),
+      toneMapped: false,
+    }),
+  );
+  owaspPlate.position.set(0, 0.48, 0.42);
+  owaspPlate.rotation.x = -0.26;
+  owaspInspector.add(owaspBack, owaspScreen, owaspScanBar, owaspHood, owaspBar, owaspCrown, owaspPlate);
+  group.add(owaspInspector, umbilicalConduit(2.85, 3.06, 0.08, TINT));
+
   const hotspots = [
     {
       object: scannerRig,
@@ -520,6 +605,13 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
       role: "action" as const,
       icon: "radar" as const,
       markerPos: [-3.62, 2.88, 0.08] as const,
+    },
+    {
+      object: owaspInspector,
+      id: "s4-owasp-inspector",
+      role: "action" as const,
+      icon: "findings" as const,
+      markerPos: [3.58, 2.9, 0.08] as const,
     },
   ];
   const markers = attachMarkers(group, hotspots, options?.showMarkers ?? true);
@@ -565,6 +657,8 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
       cveNodes.forEach(({ nodeMat, isHitPkg }) => {
         if (isHitPkg) nodeMat.color.setHex(sbomWave > 0.65 ? 0x5fbf8f : 0xd9b45e);
       });
+      owaspScanBar.position.y = lerp(0.8, 1.84, 0.5 + 0.5 * Math.sin(time * 2.1));
+      owaspCrown.rotation.y = time * 1.35;
 
       beacons.forEach(({ f, block, beam, pulseRing, pulseMat, tag }, i) => {
         const found = laser.visible || sweep >= 1 ? ramp(lx, block.x, block.x + 0.4) : 0;
@@ -629,7 +723,7 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
   group.add(plinth(5.8, 2.45, TINT));
   group.add(plaque(title, T.outputTag, TINT, -1));
 
-  const report = displayBoard(1.15, 0.95, TINT, (ctx, w, h) => {
+  const report = displayBoard(0.96, 0.95, TINT, (ctx, w, h) => {
     ctx.fillStyle = "#f7f3ea";
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = "#101820";
@@ -659,6 +753,8 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
       ctx.textAlign = "left";
     });
   });
+  report.position.set(4.88, 0, 0.25);
+  report.rotation.y = -0.22;
   group.add(report);
 
   const steel = mat(0x466196, { metalness: 0.52, roughness: 0.3 });
@@ -1000,6 +1096,67 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
   patchForge.add(forgePlate);
   group.add(patchForge, umbilicalConduit(-3.07, -2.85, 0.08, TINT));
 
+  // 4. Gate 04 Handover Release Seal Vault (Symmetric right wing annex)
+  const gateSeal = new THREE.Group();
+  gateSeal.userData.gateSeal = true;
+  gateSeal.position.set(3.58, 0, 0.08);
+  gateSeal.add(annexPedestal(1.02, 1.1, TINT));
+
+  const sealAnvil = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.4, 0.14, 8), darkSteel);
+  sealAnvil.position.y = 0.43;
+  gateSeal.add(sealAnvil);
+  for (const sx of [-0.41, 0.41]) {
+    const col = box(0.065, 1.48, 0.075, steel);
+    col.position.set(sx, 1.22, 0);
+    const collar = box(0.1, 0.055, 0.1, brassMat);
+    collar.position.set(sx, 1.98, 0);
+    gateSeal.add(col, collar);
+  }
+  const sealYoke = beveledSlab(0.94, 0.44, 0.1, 0.04, darkSteel);
+  sealYoke.rotation.x = Math.PI / 2;
+  sealYoke.position.set(0, 2.02, 0);
+  const sealGauge = pressureGauge(0.09, "#5fbf8f");
+  sealGauge.position.set(0, 2.02, 0.23);
+  gateSeal.add(sealYoke, sealGauge);
+
+  const sealOuter = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.024, 8, 32), brassMat);
+  sealOuter.position.y = 1.24;
+  const sealInner = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.016, 8, 28), glow("#5fbf8f", 0.92));
+  sealInner.position.y = 1.24;
+  const sealCrest = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), glow("#ebd29a", 0.94));
+  sealCrest.position.y = 1.24;
+  sealCrest.add(edges(new THREE.OctahedronGeometry(0.145, 0), 0x5fbf8f, 0.9));
+  const sealDeckMat = glow("#5fbf8f", 0.55);
+  const sealDeckRing = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 24), sealDeckMat);
+  sealDeckRing.rotation.x = -Math.PI / 2;
+  sealDeckRing.position.y = 0.52;
+  gateSeal.add(sealOuter, sealInner, sealCrest, sealDeckRing);
+
+  const sealPlate = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.74, 0.26),
+    new THREE.MeshBasicMaterial({
+      map: face(0.74, 0.26, (ctx, w, h) => {
+        ctx.fillStyle = "#102046";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#5fbf8f";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+        ctx.fillStyle = "#ebd29a";
+        ctx.font = `800 ${h * 0.24}px ${MONO}`;
+        ctx.textAlign = "center";
+        ctx.fillText("GATE 04 SEAL · PASS", w * 0.5, h * 0.44, w * 0.86);
+        ctx.fillStyle = "#5fbf8f";
+        ctx.font = `700 ${h * 0.21}px ${MONO}`;
+        ctx.fillText(`SCORE ${SCORE_AFTER} -> HANDOVER`, w * 0.5, h * 0.78, w * 0.86);
+      }),
+      toneMapped: false,
+    }),
+  );
+  sealPlate.position.set(0, 0.48, 0.42);
+  sealPlate.rotation.x = -0.26;
+  gateSeal.add(sealPlate);
+  group.add(gateSeal, umbilicalConduit(2.85, 3.06, 0.08, TINT));
+
   const hotspots = [
     {
       object: dialAssembly,
@@ -1021,6 +1178,13 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
       role: "output" as const,
       icon: "seal" as const,
       markerPos: [-3.65, 2.86, 0.08] as const,
+    },
+    {
+      object: gateSeal,
+      id: "s4-gate-seal",
+      role: "output" as const,
+      icon: "badge" as const,
+      markerPos: [3.58, 2.86, 0.08] as const,
     },
   ];
   const markers = attachMarkers(group, hotspots, options?.showMarkers ?? true);
@@ -1081,6 +1245,15 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
       const rw = ((time * 0.7) % 1 + 1) % 1;
       verifyRipple.scale.setScalar(0.85 + rw * 0.9);
       verifyRippleMat.opacity = 0.62 * (1 - rw);
+      sealOuter.rotation.z = time * 0.65;
+      sealOuter.rotation.y = Math.sin(time * 0.9) * 0.28;
+      sealInner.rotation.z = -time * 1.15;
+      sealInner.rotation.x = Math.cos(time * 1.1) * 0.35;
+      sealCrest.rotation.y = time * 1.4;
+      sealCrest.position.y = 1.24 + Math.sin(time * 2.2) * 0.035;
+      const gsw = ((time * 0.6) % 1 + 1) % 1;
+      sealDeckRing.scale.setScalar(0.85 + gsw * 0.65);
+      sealDeckMat.opacity = 0.56 * (1 - gsw);
     },
   };
 };
