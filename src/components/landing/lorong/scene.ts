@@ -5,6 +5,7 @@
  * and 360-degree close-up inspection. Zero runtime video decoding.
  */
 import * as THREE from "three";
+import { createFrameGate } from "@/lib/frame-gate";
 import { batchStaticExhibit, mergeBucketMeshes } from "./batch";
 import { createBook } from "./book";
 import type { Look } from "./controls";
@@ -802,8 +803,15 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   let prevShadowInspectId: string | null = null;
   let prevShadowReading: number | null = reading;
 
+  const idleGate = createFrameGate(30);
+
   const frame = () => {
     if (disposed || !visible) return;
+    // Standing still in the hero: 30 fps looks identical and leaves the frame
+    // budget to the page; walking or inspecting keeps the full frame rate.
+    if (still || !entered) {
+      if (!idleGate(performance.now())) return;
+    }
     const renderStart = performance.now();
     const now = elapsed();
     const dt = Math.min(0.05, Math.max(0, now - lastNow));
