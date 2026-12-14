@@ -130,6 +130,26 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragRef = useRef<{ x: number; startAngle: number } | null>(null);
   const targetAngleRef = useRef(0);
+  const [armed, setArmed] = useState(false);
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap || armed) return;
+    if (typeof IntersectionObserver === "undefined") {
+      const timer = setTimeout(() => setArmed(true), 0);
+      return () => clearTimeout(timer);
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setArmed(true);
+        io.disconnect();
+      },
+      { rootMargin: "400px" },
+    );
+    io.observe(wrap);
+    return () => io.disconnect();
+  }, [armed]);
 
   const selectIndex = (idx: number) => {
     setSelected(idx);
@@ -139,6 +159,7 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
   };
 
   useEffect(() => {
+    if (!armed) return;
     const wrap = wrapRef.current;
     const canvas = canvasRef.current;
     if (!wrap || !canvas || items.length === 0) return;
@@ -352,7 +373,7 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
       disposeAll(root);
       renderer.dispose();
     };
-  }, [items]);
+  }, [items, armed]);
 
   return (
     <div className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-center">

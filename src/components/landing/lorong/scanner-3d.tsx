@@ -44,6 +44,8 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
   const targetYawRef = useRef(-0.36);
   const targetPitchRef = useRef(0.08);
   const userSpunRef = useRef(false);
+  // Below the fold: no renderer, no scene build, no shader compile until near.
+  const [armed, setArmed] = useState(false);
 
   useEffect(() => {
     activeRef.current = active;
@@ -51,6 +53,26 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
   }, [active]);
 
   useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap || armed) return;
+    if (typeof IntersectionObserver === "undefined") {
+      const timer = setTimeout(() => setArmed(true), 0);
+      return () => clearTimeout(timer);
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setArmed(true);
+        io.disconnect();
+      },
+      { rootMargin: "400px" },
+    );
+    io.observe(wrap);
+    return () => io.disconnect();
+  }, [armed]);
+
+  useEffect(() => {
+    if (!armed) return;
     const wrap = wrapRef.current;
     const canvas = canvasRef.current;
     if (!wrap || !canvas) return;
@@ -219,7 +241,7 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
       disposeGroup(rig);
       renderer.dispose();
     };
-  }, [copy]);
+  }, [copy, armed]);
 
   const beat = copy.beats[active] ?? copy.beats[3];
   const sideCopy = active === 3 ? beat.left : beat.right;
