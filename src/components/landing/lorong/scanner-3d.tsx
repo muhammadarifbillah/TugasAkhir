@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { createFrameGate } from "@/lib/frame-gate";
 import { COPY, langOf } from "./copy";
 import { analisisRight } from "./exhibits/analisis";
 import { desainRight } from "./exhibits/desain";
@@ -163,6 +164,8 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
     };
     const scroller = wrap.closest<HTMLElement>("#main") ?? document.getElementById("main");
     scroller?.addEventListener("scroll", onScroll, { passive: true });
+    // A slow turntable at 15 fps looks the same as at 60 and frees the frame budget.
+    const gate = createFrameGate(15);
     let yaw = targetYawRef.current;
     let pitch = targetPitchRef.current;
 
@@ -173,11 +176,11 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
     };
 
     const tick = (now: number) => {
-      if (now < resumeAt) {
+      if (now < resumeAt || !gate(now)) {
         raf = inView ? requestAnimationFrame(tick) : 0;
         return;
       }
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       clock += dt;
       if (!dragRef.current && !userSpunRef.current) {
@@ -225,13 +228,10 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
     <div data-scanner-3d="" className="fuse-sovereign-shell">
       <div className="fuse-sovereign-inner p-3.5">
         <div className="flex items-center justify-between gap-3 px-2 pb-2.5 pt-0.5">
-          <span className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E0C58E]">
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0 fill-none stroke-current" strokeWidth="1.6">
-              <path d="M12 2V22M2 12H22M5 5L19 19M19 5L5 19" />
-            </svg>
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#E0C58E]">
             {copy.page.dioramaLabel}
           </span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#B9C3D8]">
+          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#B9C3D8]">
             {beat.nist} · {beat.iso}
           </span>
         </div>
@@ -287,7 +287,7 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
                     userSpunRef.current = false;
                     setActive(idx);
                   }}
-                  className={`flex min-h-9 items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E0C58E] ${
+                  className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E0C58E] ${
                     selected
                       ? "border-[#E0C58E] bg-[#E0C58E] font-semibold text-[#0A1533]"
                       : "border-[#67779B]/40 bg-[#1C3163]/80 text-[#F5F0EA] hover:border-[#E0C58E]/65 hover:bg-[#1C3163]"

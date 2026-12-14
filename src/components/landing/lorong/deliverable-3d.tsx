@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { createFrameGate } from "@/lib/frame-gate";
 import { COPY, langOf } from "./copy";
 
 export interface DeliverableVaultItem {
@@ -294,6 +295,7 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
     let raf = 0;
     let clock = 0;
     let last = performance.now();
+    const gate = createFrameGate(15);
     let currentAngle = targetAngleRef.current;
 
     const renderScene = (dt: number) => {
@@ -319,7 +321,11 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
     };
 
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      if (!gate(now)) {
+        raf = inView ? requestAnimationFrame(tick) : 0;
+        return;
+      }
+      const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       renderScene(dt);
       if (inView) raf = requestAnimationFrame(tick);
@@ -353,13 +359,10 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
       <div data-deliverable-3d="" className="fuse-sovereign-shell">
         <div className="fuse-sovereign-inner p-3.5">
           <div className="flex items-center justify-between gap-3 px-2 pb-2.5 pt-0.5">
-            <span className="inline-flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E0C58E]">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0 fill-none stroke-current" strokeWidth="1.6">
-                <path d="M12 2V22M2 12H22M5 5L19 19M19 5L5 19" />
-              </svg>
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#E0C58E]">
               {copy.page.vaultKicker}
             </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#B9C3D8]">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#B9C3D8]">
               {items[selected]?.indexLabel} / {String(items.length).padStart(2, "0")} · {items[selected]?.file}
             </span>
           </div>
