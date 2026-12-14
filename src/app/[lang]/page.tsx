@@ -23,9 +23,9 @@ interface HomePageProps {
 }
 
 const PREVIEW_FILES = [
-  { src: "/landing/studio-workspace-chat.jpg", darkSrc: "/landing/studio-workspace-chat-dark.jpg", width: 2880, height: 1684 },
-  { src: "/landing/security-scan-panel.jpg", darkSrc: "/landing/security-scan-panel-dark.jpg", width: 640, height: 920 },
-  { src: "/landing/compliance-mapping-panel.jpg", darkSrc: "/landing/compliance-mapping-panel-dark.jpg", width: 640, height: 920 },
+  { src: "/landing/studio-workspace-chat.jpg", darkSrc: "/landing/studio-workspace-chat-dark.jpg", width: 2048, height: 1198 },
+  { src: "/landing/security-scan-panel.jpg", darkSrc: "/landing/security-scan-panel-dark.jpg", width: 640, height: 1400 },
+  { src: "/landing/compliance-mapping-panel.jpg", darkSrc: "/landing/compliance-mapping-panel-dark.jpg", width: 640, height: 1400 },
 ] as const;
 
 export default async function HomePage({ params }: HomePageProps) {
