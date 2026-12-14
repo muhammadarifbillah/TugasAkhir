@@ -139,13 +139,16 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
       const timer = setTimeout(() => setArmed(true), 0);
       return () => clearTimeout(timer);
     }
+    // #main scrolls and clips this panel, so the pre-arm margin only works
+    // when it is the observer root.
+    const scroller = wrap.closest<HTMLElement>("#main");
     const io = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
         setArmed(true);
         io.disconnect();
       },
-      { rootMargin: "400px" },
+      { root: scroller, rootMargin: "400px" },
     );
     io.observe(wrap);
     return () => io.disconnect();
@@ -342,7 +345,7 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
     };
 
     const tick = (now: number) => {
-      if (!gate(now)) {
+      if (dragRef.current === null && !gate(now)) {
         raf = inView ? requestAnimationFrame(tick) : 0;
         return;
       }

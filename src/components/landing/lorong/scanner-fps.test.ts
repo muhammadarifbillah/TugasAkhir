@@ -15,5 +15,11 @@ describe("3D turntables", () => {
       expect(source).toContain("createFrameGate(15)");
       expect(source).toContain("Math.min(0.1,");
     });
+
+    // Pointer tracking needs every frame; the cap is for passive motion only.
+    it(`${file} keeps full frame rate while dragging`, () => {
+      const source = read(file);
+      expect(source).toMatch(/dragRef\.current === null && !gate\(/);
+    });
   }
 });

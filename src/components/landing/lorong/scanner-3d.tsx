@@ -59,13 +59,16 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
       const timer = setTimeout(() => setArmed(true), 0);
       return () => clearTimeout(timer);
     }
+    // #main scrolls and clips this panel, so the pre-arm margin only works
+    // when it is the observer root.
+    const scroller = wrap.closest<HTMLElement>("#main");
     const io = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
         setArmed(true);
         io.disconnect();
       },
-      { rootMargin: "400px" },
+      { root: scroller, rootMargin: "400px" },
     );
     io.observe(wrap);
     return () => io.disconnect();
@@ -186,7 +189,7 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
     };
     const scroller = wrap.closest<HTMLElement>("#main") ?? document.getElementById("main");
     scroller?.addEventListener("scroll", onScroll, { passive: true });
-    // A slow turntable at 15 fps looks the same as at 60 and frees the frame budget.
+    // A slow turntable at 15 fps looks the same as at 60, except while dragging.
     const gate = createFrameGate(15);
     let yaw = targetYawRef.current;
     let pitch = targetPitchRef.current;
@@ -198,7 +201,7 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
     };
 
     const tick = (now: number) => {
-      if (now < resumeAt || !gate(now)) {
+      if (now < resumeAt || (dragRef.current === null && !gate(now))) {
         raf = inView ? requestAnimationFrame(tick) : 0;
         return;
       }

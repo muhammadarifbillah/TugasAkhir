@@ -6,8 +6,8 @@ const source = readFileSync(join(process.cwd(), "src/app/[lang]/layout.tsx"), "u
 
 describe("locale metadata", () => {
   it("anchors relative canonical/hreflang to an absolute base", () => {
-    expect(source).toContain("metadataBase");
-    expect(source).toContain("process.env.APP_URL");
+    expect(source).toContain("metadataBase: siteUrl()");
+    expect(source).toContain('from "@/lib/site-url"');
   });
 
   it("keeps both locales in the alternates map", () => {

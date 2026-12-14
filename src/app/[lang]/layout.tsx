@@ -10,6 +10,7 @@ import { OfflineBanner } from "@/components/offline-banner";
 import { PwaRegister } from "@/components/pwa-register";
 import { ThemeProvider } from "@/components/theme-provider";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
+import { siteUrl } from "@/lib/site-url";
 import { adminOnly } from "@/lib/admin";
 import "../globals.css";
 
@@ -77,7 +78,7 @@ export async function generateMetadata({
     ...meta,
     // Without a base, Next emits relative canonical/hreflang links, which
     // search engines (and Lighthouse) reject.
-    metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
+    metadataBase: siteUrl(),
     alternates: {
       canonical: `/${lang}`,
       languages: Object.fromEntries(locales.map((l) => [l, `/${l}`])),

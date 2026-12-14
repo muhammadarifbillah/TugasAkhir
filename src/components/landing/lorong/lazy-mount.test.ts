@@ -15,5 +15,13 @@ describe("below-fold turntables", () => {
       expect(source).toContain('rootMargin: "400px"');
       expect(source).toMatch(/if \(!armed\) return;/);
     });
+
+    // #main is the page scroller, so it is also the clipping ancestor; a
+    // viewport-rooted rootMargin can never un-clip a target inside it.
+    it(`${file} observes against the scrolling element`, () => {
+      const source = read(file);
+      expect(source).toContain('closest<HTMLElement>("#main")');
+      expect(source).toMatch(/root:\s*scroller/);
+    });
   }
 });
