@@ -30,6 +30,7 @@ import {
   pressureGauge,
   ramp,
   statusBar,
+  umbilicalConduit,
 } from "./kit";
 
 const TINT = TEMPER[3];
@@ -99,9 +100,12 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
       }
     }
   });
+  const cityStaticMat = mat(0x285185, { map: facadeMap, roughness: 0.34, metalness: 0.3 });
+  const hitSet = new Set<number>(HIT);
   const blocks = Array.from({ length: COLS * ROWS }, (_, i) => {
     const h = 0.25 + (((i * 37) % 11) / 11) * 1.1;
-    const m = mat(0x285185, { map: facadeMap, roughness: 0.34, metalness: 0.3, emissive: 0x000000 });
+    const isHit = hitSet.has(i);
+    const m = isHit ? mat(0x285185, { map: facadeMap, roughness: 0.34, metalness: 0.3, emissive: 0x000000 }) : cityStaticMat;
     const b = box(0.44, h, 0.34, m);
     b.userData.cityBlock = true;
     const x = -2.18 + (i % COLS) * 0.54;
@@ -133,7 +137,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
       line.position.set(x - 0.04, 0.36 + r * 0.17, z + 0.172);
       scannerRig.add(line);
     }
-    return { b, m, x, h, z };
+    return { b, m, x, h, z, isHit };
   });
 
   const gantryRails = new THREE.Group();
@@ -212,8 +216,11 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
   const sheet = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 2.0), glow(TINT, 0.22));
   sheet.rotation.y = Math.PI / 2;
   sheet.position.set(0, 1.24, -0.03);
-  const volSheet = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 1.98), glow(TINT, 0.12));
+  const volSheet = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 1.98), glow(TINT, 0.14));
   volSheet.position.set(0, 1.24, 0.88);
+  const coreBeam = new THREE.Mesh(new THREE.PlaneGeometry(1.82, 0.12), glow("#5fbf8f", 0.48));
+  coreBeam.rotation.y = Math.PI / 2;
+  coreBeam.position.set(0.04, 1.24, -0.03);
   const floorBar = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 1.86), glow("#e6f0f8", 0.58));
   floorBar.rotation.x = -Math.PI / 2;
   floorBar.position.set(0, 0.258, -0.03);
@@ -226,7 +233,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
     truck.position.set(0, 2.28, gz);
     laser.add(truck);
   }
-  laser.add(sheet, volSheet, floorBar, edge, emitter);
+  laser.add(sheet, volSheet, coreBeam, floorBar, edge, emitter);
   scannerRig.add(laser);
 
   const beacons = SAMPLE_FINDINGS.map((f, i) => {
@@ -421,6 +428,77 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
     return tag;
   });
 
+  // 3. SBOM & Dependency Centrifuge X-Ray Station (Annex Pedestal on left wing)
+  const sbomScanner = new THREE.Group();
+  sbomScanner.userData.sbomScanner = true;
+  sbomScanner.position.set(-3.62, 0, 0.08);
+  sbomScanner.add(annexPedestal(1.14, 1.18, TINT));
+
+  const sbomManifold = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 0.16, 12), darkSteel);
+  sbomManifold.position.y = 0.44;
+  const sbomChamber = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.36, 0.36, 1.24, 24, 1, true),
+    new THREE.MeshPhysicalMaterial({ color: 0x8ea4cc, transparent: true, opacity: 0.13, roughness: 0.26, clearcoat: 0.16, depthWrite: false }),
+  );
+  sbomChamber.position.y = 1.14;
+  sbomChamber.userData.noShadowCast = true;
+  const sbomCap = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.38, 0.1, 12), brassMat);
+  sbomCap.position.y = 1.8;
+  sbomScanner.add(sbomManifold, sbomChamber, sbomCap);
+  for (const ax of [-0.18, 0.18]) {
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.28, 6), brassMat);
+    ant.position.set(ax, 1.98, 0);
+    sbomScanner.add(ant);
+  }
+
+  const sbomGraph = new THREE.Group();
+  sbomGraph.position.y = 1.14;
+  const sbomCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), glow("#ebd29a", 0.92));
+  sbomGraph.add(sbomCore);
+  const cveNodes = Array.from({ length: 6 }, (_, ni) => {
+    const a = (ni / 6) * Math.PI * 2;
+    const ny = (ni % 3 - 1) * 0.24;
+    const strut = box(0.24, 0.016, 0.016, brassMat);
+    strut.position.set(Math.cos(a) * 0.12, ny * 0.5, Math.sin(a) * 0.12);
+    strut.rotation.y = -a;
+    const isHitPkg = ni === 1 || ni === 4;
+    const nodeMat = glow(isHitPkg ? "#d9b45e" : "#5fbf8f", 0.92);
+    const nodeMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.048, 0), nodeMat);
+    nodeMesh.position.set(Math.cos(a) * 0.24, ny, Math.sin(a) * 0.24);
+    sbomGraph.add(strut, nodeMesh);
+    return { nodeMat, isHitPkg };
+  });
+  const sbomLaserMat = glow(TINT, 0.88);
+  const sbomLaserRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.016, 8, 28), sbomLaserMat);
+  sbomLaserRing.rotation.x = Math.PI / 2;
+  sbomLaserRing.position.y = 1.14;
+  sbomScanner.add(sbomGraph, sbomLaserRing);
+
+  const sbomPlate = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.72, 0.26),
+    new THREE.MeshBasicMaterial({
+      map: face(0.72, 0.26, (ctx, w, h) => {
+        ctx.fillStyle = "#102046";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#ebd29a";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+        ctx.fillStyle = "#ebd29a";
+        ctx.font = `800 ${h * 0.23}px ${MONO}`;
+        ctx.textAlign = "center";
+        ctx.fillText("SBOM + TRIVY AUDIT", w * 0.5, h * 0.44, w * 0.86);
+        ctx.fillStyle = "#5fbf8f";
+        ctx.font = `700 ${h * 0.21}px ${MONO}`;
+        ctx.fillText("LOCKFILE · 0 CRIT CVE", w * 0.5, h * 0.78, w * 0.86);
+      }),
+      toneMapped: false,
+    }),
+  );
+  sbomPlate.position.set(0, 0.48, 0.43);
+  sbomPlate.rotation.x = -0.26;
+  sbomScanner.add(sbomPlate);
+  group.add(sbomScanner, umbilicalConduit(-3.05, -2.85, 0.08, TINT));
+
   const hotspots = [
     {
       object: scannerRig,
@@ -435,6 +513,13 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
       role: "action" as const,
       icon: "findings" as const,
       markerPos: [2.02, 2.75, -0.35] as const,
+    },
+    {
+      object: sbomScanner,
+      id: "s4-sbom-scanner",
+      role: "action" as const,
+      icon: "radar" as const,
+      markerPos: [-3.62, 2.88, 0.08] as const,
     },
   ];
   const markers = attachMarkers(group, hotspots, options?.showMarkers ?? true);
@@ -467,10 +552,18 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
         dm.rotation.z = time * (laser.visible ? 7.5 : 1.2) + di;
       });
 
-      blocks.forEach(({ m, x }) => {
+      blocks.forEach(({ m, x, isHit }) => {
+        if (!isHit) return;
         const near = Math.max(0, 1 - Math.abs(lx - x) / 0.35) * (laser.visible ? 1 : 0);
         m.emissive.set(TINT);
         m.emissiveIntensity = near * 0.9;
+      });
+      sbomGraph.rotation.y = time * 0.95;
+      sbomCore.rotation.y = -time * 1.4;
+      const sbomWave = 0.5 + 0.5 * Math.sin(time * 2.2);
+      sbomLaserRing.position.y = lerp(0.68, 1.58, sbomWave);
+      cveNodes.forEach(({ nodeMat, isHitPkg }) => {
+        if (isHitPkg) nodeMat.color.setHex(sbomWave > 0.65 ? 0x5fbf8f : 0xd9b45e);
       });
 
       beacons.forEach(({ f, block, beam, pulseRing, pulseMat, tag }, i) => {
@@ -605,6 +698,9 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
   drumBand.position.set(center.x, center.y, -0.22);
   const topCrest = box(0.32, 0.08, 0.18, brassMat);
   topCrest.position.set(center.x, center.y + 1.4, -0.08);
+  const laurelArc = new THREE.Mesh(new THREE.TorusGeometry(1.41, 0.022, 8, 28, Math.PI * 0.52), brassMat);
+  laurelArc.rotation.z = Math.PI * 0.24;
+  laurelArc.position.set(center.x, center.y, -0.03);
   const crossTie = box(1.22, 0.045, 0.06, brassMat);
   crossTie.position.set(center.x, 0.56, -0.06);
   for (let tk = 0; tk < 12; tk += 1) {
@@ -614,7 +710,7 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
     tick.rotation.z = a + Math.PI / 2;
     gaugePedestal.add(tick);
   }
-  gaugePedestal.add(bezel, brassChronoRing, rearDrum, drumBand, topCrest, crossTie);
+  gaugePedestal.add(bezel, brassChronoRing, laurelArc, rearDrum, drumBand, topCrest, crossTie);
   dialAssembly.add(gaugePedestal);
 
   const SEGMENTS = 60;
@@ -902,7 +998,7 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
   forgePlate.position.set(0, 0.48, 0.41);
   forgePlate.rotation.x = -0.26;
   patchForge.add(forgePlate);
-  group.add(patchForge);
+  group.add(patchForge, umbilicalConduit(-3.07, -2.85, 0.08, TINT));
 
   const hotspots = [
     {

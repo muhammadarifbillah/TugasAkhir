@@ -43,8 +43,10 @@ import {
 import { PRINT_INK, TEMPER, TEMPER_C } from "./palette";
 import { EXHIBITS } from "./exhibits";
 import { batchStaticExhibit } from "./batch";
+import { proofOf } from "./proof";
 import { drawFilm } from "./reel/film";
-import { LECTERNS, buildLecterns } from "./room";
+import { buildRoom, LECTERNS, buildLecterns } from "./room";
+import { createSentinelDrone } from "./sentinel";
 import * as THREE from "three";
 
 const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
@@ -316,20 +318,22 @@ describe("Lorong Bukti: lighting & HUD readability", () => {
   });
 
   it("uses solid dark navy surfaces on HUD overlays instead of backdrop-blur", () => {
-    const suite = source("src/components/landing/lorong/lorong-suite.tsx");
-    expect(suite).not.toContain("backdrop-blur");
-    expect(suite).not.toContain("backdrop-filter");
-    const opacities = [...suite.matchAll(/bg-\[#0A1533\]\/(\d+)/gi)].map((m) => Number(m[1]));
-    expect(opacities.length).toBeGreaterThan(5);
-    for (const o of opacities) expect(o).toBeGreaterThanOrEqual(85);
+    for (const file of ["src/components/landing/lorong/lorong-suite.tsx", "src/components/landing/lorong/minimap.tsx"]) {
+      const uiSource = source(file);
+      expect(uiSource, file).not.toContain("backdrop-blur");
+      expect(uiSource, file).not.toContain("backdrop-filter");
+      const opacities = [...uiSource.matchAll(/bg-\[#0A1533\]\/(\d+)/gi)].map((m) => Number(m[1]));
+      if (file.endsWith("lorong-suite.tsx")) expect(opacities.length).toBeGreaterThan(5);
+      for (const o of opacities) expect(o, file).toBeGreaterThanOrEqual(85);
+    }
   });
 });
 
-describe("Lorong Bukti: 30 game-style interactive hotspots & Action/Output split", () => {
-  it.each(LANGS)("defines all 30 clickable objects with Action on Left and Output on Right (%s)", (lang) => {
+describe("Lorong Bukti: 34 game-style interactive hotspots & Action/Output split", () => {
+  it.each(LANGS)("defines all 34 clickable objects with Action on Left and Output on Right (%s)", (lang) => {
     const allIds = [...HOTSPOT_IDS, ...ARTIFACT_IDS];
-    expect(allIds).toHaveLength(30);
-    expect(HOTSPOT_DETAILS[lang]).toHaveLength(30);
+    expect(allIds).toHaveLength(34);
+    expect(HOTSPOT_DETAILS[lang]).toHaveLength(34);
 
     for (const id of allIds) {
       const item = detailOf(lang, id);
@@ -605,6 +609,61 @@ describe("Lorong Bukti: 3D exhibits, floating markers, and structural guards", (
       expect(forgeBox.min.y).toBeLessThanOrEqual(0.05);
       expect(forgeBox.max.x).toBeLessThan(dialBox.min.x - 0.3);
 
+      // Symmetric Stage 01-04 Annex Machines: grounded & clear of neighbor components
+      let specLedgerObj: THREE.Object3D | null = null;
+      let reqRackObj: THREE.Object3D | null = null;
+      s1Right.group.traverse((o) => {
+        if (o.userData.specLedger) specLedgerObj = o;
+        if (o.userData.reqRack) reqRackObj = o;
+      });
+      expect(specLedgerObj).not.toBeNull();
+      expect(reqRackObj).not.toBeNull();
+      const specLedgerBox = new THREE.Box3().setFromObject(specLedgerObj!);
+      const reqRackBox = new THREE.Box3().setFromObject(reqRackObj!);
+      expect(specLedgerBox.min.y).toBeLessThanOrEqual(0.05);
+      expect(specLedgerBox.max.x).toBeLessThan(reqRackBox.min.x - 0.1);
+
+      let tokenFoundryObj: THREE.Object3D | null = null;
+      let uiConsoleObj: THREE.Object3D | null = null;
+      s2Left.group.updateMatrixWorld(true);
+      s2Left.group.traverse((o) => {
+        if (o.userData.tokenFoundry) tokenFoundryObj = o;
+        if (o.userData.uiConsole) uiConsoleObj = o;
+      });
+      expect(tokenFoundryObj).not.toBeNull();
+      expect(uiConsoleObj).not.toBeNull();
+      const foundryBox = new THREE.Box3().setFromObject(tokenFoundryObj!);
+      const uiConsoleBox = new THREE.Box3().setFromObject(uiConsoleObj!);
+      expect(foundryBox.min.y).toBeLessThanOrEqual(0.05);
+      expect(foundryBox.max.x).toBeLessThan(uiConsoleBox.min.x - 0.1);
+
+      let headersShieldObj: THREE.Object3D | null = null;
+      let cassetteObj: THREE.Object3D | null = null;
+      s3Right.group.updateMatrixWorld(true);
+      s3Right.group.traverse((o) => {
+        if (o.userData.headersShield) headersShieldObj = o;
+        if (o.userData.runCassette) cassetteObj = o;
+      });
+      expect(headersShieldObj).not.toBeNull();
+      expect(cassetteObj).not.toBeNull();
+      const headersBox = new THREE.Box3().setFromObject(headersShieldObj!);
+      const cassetteBox = new THREE.Box3().setFromObject(cassetteObj!);
+      expect(headersBox.min.y).toBeLessThanOrEqual(0.05);
+      expect(headersBox.max.x).toBeLessThan(cassetteBox.min.x - 0.1);
+
+      let sbomScannerObj: THREE.Object3D | null = null;
+      let gantryRailsObj: THREE.Object3D | null = null;
+      s4Left.group.traverse((o) => {
+        if (o.userData.sbomScanner) sbomScannerObj = o;
+        if (o.userData.gantryRails) gantryRailsObj = o;
+      });
+      expect(sbomScannerObj).not.toBeNull();
+      expect(gantryRailsObj).not.toBeNull();
+      const sbomBox = new THREE.Box3().setFromObject(sbomScannerObj!);
+      const gantryBox = new THREE.Box3().setFromObject(gantryRailsObj!);
+      expect(sbomBox.min.y).toBeLessThanOrEqual(0.05);
+      expect(sbomBox.max.x).toBeLessThan(gantryBox.min.x - 0.1);
+
       // Reel compatibility check preserved
       for (const lang of LANGS) {
         drawn.length = 0;
@@ -694,6 +753,75 @@ describe("Lorong Bukti: 3D exhibits, floating markers, and structural guards", (
         }
       }
       expect(totalAfter).toBeLessThan(totalBefore * 0.55);
+    });
+  });
+
+  it("provides authentic FUSE proof artifacts, interactive 3D Sentinel Drone, and Cathedral room systems", () => {
+    for (const lang of LANGS) {
+      for (const id of HOTSPOT_IDS) {
+        const p = proofOf(lang, id);
+        expect(p, `${lang}:${id}`).not.toBeNull();
+        expect(p!.sourceLabel.length).toBeGreaterThan(3);
+        expect(p!.lines.length).toBeGreaterThanOrEqual(4);
+        expect(p!.simAction?.buttonLabel.length).toBeGreaterThan(6);
+        expect(p!.simAction?.resultBanner.length).toBeGreaterThan(12);
+        const joined = `${p!.sourceLabel} ${p!.lines.map((l) => l.text).join(" ")} ${p!.simAction!.buttonLabel} ${p!.simAction!.resultBanner}`;
+        expect(joined).not.toContain("\u2014");
+        expect(joined.toLowerCase()).not.toMatch(/kopi|coffee|latte|espresso/);
+        expect(joined).not.toMatch(/[ÃÂâÏ]/);
+      }
+      for (const id of ARTIFACT_IDS) {
+        const p = proofOf(lang, id);
+        expect(p, `${lang}:${id}`).not.toBeNull();
+        expect(p!.lines.length).toBeGreaterThanOrEqual(3);
+        expect(p!.simAction).toBeUndefined();
+      }
+    }
+
+    withCanvasStub(() => {
+      const testScene = new THREE.Scene();
+      const drone = createSentinelDrone(testScene);
+      const camPos = new THREE.Vector3(0, 2.65, 16);
+      const targetPos = new THREE.Vector3(-4.2, 1.8, 0);
+
+      drone.update(0.1, 1 / 60, {
+        entered: false,
+        camPos,
+        camYaw: 0,
+        targetPos: null,
+        targetRole: "action",
+        inspecting: false,
+        activeMotion: true,
+        still: false,
+      });
+      drone.update(1.0, 1 / 60, {
+        entered: true,
+        camPos: new THREE.Vector3(0, 2.65, -2),
+        camYaw: 0.1,
+        targetPos,
+        targetRole: "output",
+        inspecting: true,
+        activeMotion: true,
+        still: false,
+      });
+      drone.triggerPulse(targetPos, 0x5fbf8f);
+      drone.update(1.4, 1 / 60, {
+        entered: true,
+        camPos,
+        camYaw: 0,
+        targetPos,
+        targetRole: "output",
+        inspecting: true,
+        activeMotion: false,
+        still: false,
+      });
+      expect(drone.group.userData.sentinelDrone).toBe(true);
+
+      const roomCtrl = buildRoom(testScene);
+      roomCtrl.update(0.2, 16, 0.2);
+      roomCtrl.triggerStageSurge(2, -1);
+      roomCtrl.setSealedStages([true, true, false, false, false]);
+      roomCtrl.update(1.5, -16, 0.8);
     });
   });
 });

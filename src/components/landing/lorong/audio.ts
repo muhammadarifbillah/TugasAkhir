@@ -8,6 +8,8 @@ export interface LorongAudio {
   playHover(role: CueRole): void;
   playInspect(role: CueRole, opening: boolean): void;
   playStageCross(stage: number): void;
+  playSimulate(role: CueRole): void;
+  playSealUnlock(sealedCount: number): void;
   destroy(): void;
 }
 
@@ -164,6 +166,24 @@ export function createLorongAudio(): LorongAudio {
       const freq = STAGE_FREQS[clamped] ?? 261.63;
       pingTone(freq, 0.34, 0.075, "triangle", 0);
       pingTone(freq * 2, 0.24, 0.03, "sine", 0.035);
+    },
+    playSimulate(role: CueRole) {
+      if (!enabled || destroyed) return;
+      const notes = role === "action" ? [440, 587.33, 784] : [392, 523.25, 659.25];
+      notes.forEach((freq, i) => {
+        pingTone(freq, 0.24, 0.07, i === 2 ? "triangle" : "sine", i * 0.045);
+      });
+    },
+    playSealUnlock(sealedCount: number) {
+      if (!enabled || destroyed) return;
+      const idx = Math.max(0, Math.min(STAGE_FREQS.length - 1, sealedCount - 1));
+      const root = STAGE_FREQS[idx] ?? 261.63;
+      pingTone(root, 0.42, 0.085, "triangle", 0);
+      pingTone(root * 1.25, 0.38, 0.06, "sine", 0.05);
+      pingTone(root * 1.5, 0.44, 0.055, "sine", 0.1);
+      if (sealedCount >= 5) {
+        pingTone(root * 2, 0.56, 0.075, "triangle", 0.16);
+      }
     },
     destroy() {
       destroyed = true;

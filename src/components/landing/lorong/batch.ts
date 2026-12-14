@@ -29,6 +29,9 @@ function normalizeGeometry(raw: THREE.BufferGeometry, keepUv: boolean, relMatrix
     g.deleteAttribute(attrName);
   }
   if (!g.attributes.normal) g.computeVertexNormals();
+  if (keepUv && !g.attributes.uv) {
+    g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+  }
   g.applyMatrix4(relMatrix);
   return g;
 }
@@ -36,7 +39,7 @@ function normalizeGeometry(raw: THREE.BufferGeometry, keepUv: boolean, relMatrix
 function canCoalesceColor(m: THREE.Material): boolean {
   if (m.vertexColors) return false;
   const s = m as THREE.MeshPhysicalMaterial;
-  if (s.map || s.bumpMap || s.roughnessMap || s.emissiveMap || s.alphaMap || s.envMap) return false;
+  if (s.map || s.emissiveMap || s.alphaMap || s.envMap) return false;
   if (m.type === "MeshBasicMaterial") return true;
   if (m.type === "MeshStandardMaterial") return (s.emissive?.getHex?.() ?? 0) === 0;
   return false;
@@ -45,8 +48,8 @@ function canCoalesceColor(m: THREE.Material): boolean {
 function materialVisualKey(m: THREE.Material, ignoreColor: boolean, ignoreOpacity = false): string {
   const s = m as THREE.MeshPhysicalMaterial;
   const quantPbr = ignoreColor && m.type === "MeshStandardMaterial";
-  const roughKey = quantPbr ? Math.round((s.roughness ?? 0) * 6) : Math.round((s.roughness ?? 0) * 1e3);
-  const metalKey = quantPbr ? Math.round((s.metalness ?? 0) * 6) : Math.round((s.metalness ?? 0) * 1e3);
+  const roughKey = quantPbr ? Math.round((s.roughness ?? 0) * 3) : Math.round((s.roughness ?? 0) * 1e3);
+  const metalKey = quantPbr ? Math.round((s.metalness ?? 0) * 3) : Math.round((s.metalness ?? 0) * 1e3);
   return [
     m.type,
     ignoreColor ? -2 : (s.color?.getHex?.() ?? -1),
@@ -113,7 +116,7 @@ export function mergeBucketMeshes(
       mat: THREE.Material;
       useVertexColors: boolean;
       isAdditiveBasic: boolean;
-      hasUV: boolean;
+      needsUv: boolean;
       castShadow: boolean;
       receiveShadow: boolean;
       noShadowCast: boolean;
@@ -143,10 +146,16 @@ export function mergeBucketMeshes(
       }
       matKey = String(id);
     }
-    const hasUV = Boolean(mesh.geometry.attributes.uv);
+    const stdMat = mat as THREE.MeshStandardMaterial;
+    const needsUv = Boolean(stdMat.map || stdMat.bumpMap || stdMat.roughnessMap || stdMat.emissiveMap || stdMat.alphaMap);
+    const isOpaquePbr =
+      (mat.type === "MeshStandardMaterial" || mat.type === "MeshPhysicalMaterial") && !mat.transparent;
     const noShadowCast = Boolean(mesh.userData.noShadowCast);
     const shadowReceiver = Boolean(mesh.userData.shadowReceiver);
-    const key = `${matKey}#${vColEligible ? 1 : 0}|${hasUV ? 1 : 0}|${noShadowCast ? 1 : 0}|${shadowReceiver ? 1 : 0}|${mesh.castShadow ? 1 : 0}|${mesh.receiveShadow ? 1 : 0}`;
+    const shadowKey = isOpaquePbr
+      ? `${noShadowCast ? 1 : 0}|${mesh.castShadow ? 1 : 0}|${mesh.receiveShadow ? 1 : 0}`
+      : "0";
+    const key = `${matKey}#${vColEligible ? 1 : 0}|${shadowKey}`;
 
     let entry = buckets.get(key);
     if (!entry) {
@@ -155,14 +164,15 @@ export function mergeBucketMeshes(
         mat,
         useVertexColors: vColEligible,
         isAdditiveBasic,
-        hasUV,
-        castShadow: mesh.castShadow,
-        receiveShadow: mesh.receiveShadow,
-        noShadowCast,
-        shadowReceiver,
+        needsUv,
+        castShadow: isOpaquePbr ? mesh.castShadow : false,
+        receiveShadow: isOpaquePbr ? mesh.receiveShadow : false,
+        noShadowCast: isOpaquePbr ? noShadowCast : true,
+        shadowReceiver: isOpaquePbr ? shadowReceiver : false,
       };
       buckets.set(key, entry);
     }
+    if (isOpaquePbr && shadowReceiver) entry.shadowReceiver = true;
     entry.items.push(mesh);
   }
 
@@ -194,7 +204,7 @@ export function mergeBucketMeshes(
     for (const src of bucket.items) {
       src.updateWorldMatrix(true, false);
       _mat4.multiplyMatrices(invParent, src.matrixWorld);
-      const norm = normalizeGeometry(src.geometry, bucket.hasUV, _mat4);
+      const norm = normalizeGeometry(src.geometry, bucket.needsUv, _mat4);
       if (!norm) continue;
       if (needVertexColors) {
         const srcMat = src.material as THREE.MeshStandardMaterial;
@@ -371,6 +381,8 @@ export function batchStaticExhibit(exhibit: Exhibit): { before: number; after: n
   exhibit.update(exhibit.rest);
   exhibit.group.updateMatrixWorld(true);
 
+  const basePlinthContainer = exhibit.group.children.find((c) => Boolean(c.userData.plinth)) ?? exhibit.group;
+
   const byContainer = new Map<THREE.Object3D, THREE.Mesh[]>();
   for (const mesh of candidates) {
     if (hotspotSet.has(mesh)) continue;
@@ -381,9 +393,17 @@ export function batchStaticExhibit(exhibit: Exhibit): { before: number; after: n
       mesh.userData.noShadowCast = true;
     }
 
-    let container: THREE.Object3D = exhibit.group;
+    let container: THREE.Object3D = basePlinthContainer;
     for (let cur = mesh.parent; cur; cur = cur.parent) {
-      if (cur === exhibit.group || localDynamic.has(cur) || cur.userData.plinth || hotspotSet.has(cur)) {
+      if (cur.userData.plinth && cur.parent === exhibit.group) {
+        container = basePlinthContainer;
+        break;
+      }
+      if (cur === exhibit.group) {
+        container = basePlinthContainer;
+        break;
+      }
+      if (localDynamic.has(cur) || hotspotSet.has(cur)) {
         container = cur;
         break;
       }

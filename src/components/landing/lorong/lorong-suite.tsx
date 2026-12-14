@@ -8,6 +8,8 @@ import { createLorongAudio, type LorongAudio } from "./audio";
 import { ARTIFACT_IDS, detailOf, HOTSPOT_IDS, hotspotsForStation } from "./content";
 import { COPY, langOf } from "./copy";
 import { type Look, keyAction } from "./controls";
+import { LorongMiniMap } from "./minimap";
+import { proofOf, type ProofTone } from "./proof";
 import {
   BOOKS,
   CORRIDOR,
@@ -31,6 +33,26 @@ const CLICK_SLOP = 6;
 const TAP_MS = 200;
 const STAGE_VIEW_OFFSET = 8.5;
 const TOTAL_DISCOVERABLES = HOTSPOT_IDS.length + ARTIFACT_IDS.length;
+const STAGE_HOTSPOTS = [0, 1, 2, 3].map((st) => hotspotsForStation("id", st));
+
+function computeSealedStages(visitedSet: Set<string>, simulatedSet: Set<string>): boolean[] {
+  return [0, 1, 2, 3, 4].map((st) => {
+    if (st === 4) return ARTIFACT_IDS.some((id) => visitedSet.has(id));
+    const items = STAGE_HOTSPOTS[st] ?? [];
+    const hasAction = items.some((it) => it.role === "action" && visitedSet.has(it.id));
+    const hasOutput = items.some((it) => it.role === "output" && visitedSet.has(it.id));
+    const hasSim = items.some((it) => simulatedSet.has(it.id));
+    return (hasAction && hasOutput) || hasSim;
+  });
+}
+
+const PROOF_TONE_CLASS: Record<ProofTone, string> = {
+  muted: "text-[#B9C3D8]/85",
+  ok: "text-[#8DE0B4]",
+  warn: "text-[#F0883E]",
+  accent: "text-[#F0DCAD]",
+  code: "text-[#DCE6FA]",
+};
 
 type ZoneCursor = "enter" | "back" | "left" | "right" | "front" | "open" | "page" | "hotspot" | null;
 
@@ -68,6 +90,12 @@ export function LorongSuite({ lang }: { lang: string }) {
   const isMovingRef = useRef(false);
   const animPausedRef = useRef(false);
   const prevInspectRef = useRef<InspectInfo | null>(null);
+  const inspectActiveRef = useRef(false);
+  const readingActiveRef = useRef(false);
+  const tourRef = useRef(false);
+  const visitedIdsRef = useRef<string[]>([]);
+  const simulatedIdsRef = useRef<string[]>([]);
+  const prevSealCountRef = useRef(0);
 
   const [entered, setEntered] = useState(false);
   const [zoneKind, setZoneKind] = useState<"vestibule" | "station" | "release">("vestibule");
@@ -80,16 +108,62 @@ export function LorongSuite({ lang }: { lang: string }) {
   const [still, setStill] = useState(false);
   const [animPaused, setAnimPaused] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
+  const [tourOn, setTourOn] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [zone, setZone] = useState<ZoneCursor>(null);
   const [hoverTarget, setHoverTarget] = useState<HoverTarget | null>(null);
   const [inspect, setInspect] = useState<InspectInfo | null>(null);
   const [visitedIds, setVisitedIds] = useState<string[]>([]);
+  const [simulatedIds, setSimulatedIds] = useState<string[]>([]);
+  const [lastSimId, setLastSimId] = useState<string | null>(null);
   const [portalNotice, setPortalNotice] = useState<string | null>(null);
 
   const leaveRef = useRef<HTMLButtonElement>(null);
 
-  const markVisited = useCallback((id: string) => {
-    setVisitedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  const syncSeals = useCallback(
+    (nextVisited: readonly string[], nextSimulated: readonly string[]) => {
+      const nextSeals = computeSealedStages(new Set(nextVisited), new Set(nextSimulated));
+      sceneRef.current?.setSealedStages(nextSeals);
+      const nextCount = nextSeals.filter(Boolean).length;
+      if (nextCount > prevSealCountRef.current) {
+        audioRef.current?.playSealUnlock(nextCount);
+        if (nextCount === 5) setPortalNotice(ui.allSealsUnlocked);
+      }
+      prevSealCountRef.current = nextCount;
+    },
+    [ui.allSealsUnlocked],
+  );
+
+  const markVisited = useCallback(
+    (id: string) => {
+      if (visitedIdsRef.current.includes(id)) return;
+      const next = [...visitedIdsRef.current, id];
+      visitedIdsRef.current = next;
+      setVisitedIds(next);
+      syncSeals(next, simulatedIdsRef.current);
+    },
+    [syncSeals],
+  );
+
+  const runSimulation = useCallback(
+    (id: string, role: "action" | "output", tint: number) => {
+      sceneRef.current?.triggerSimulation(id, tint);
+      audioRef.current?.playSimulate(role);
+      setLastSimId(id);
+      if (!simulatedIdsRef.current.includes(id)) {
+        const next = [...simulatedIdsRef.current, id];
+        simulatedIdsRef.current = next;
+        setSimulatedIds(next);
+        syncSeals(visitedIdsRef.current, next);
+      }
+    },
+    [syncSeals],
+  );
+
+  const cancelTour = useCallback(() => {
+    if (!tourRef.current) return;
+    tourRef.current = false;
+    setTourOn(false);
   }, []);
 
   const syncZoneFromZ = useCallback((z: number) => {
@@ -120,13 +194,14 @@ export function LorongSuite({ lang }: { lang: string }) {
   const teleportToZ = useCallback(
     (z: number) => {
       if (!enteredRef.current) return;
+      cancelTour();
       wheelImpulseRef.current = 0;
       setLook(0);
       walkerRef.current = { z, vz: 0 };
       sceneRef.current?.setZ(z, false);
       syncZoneFromZ(z);
     },
-    [setLook, syncZoneFromZ],
+    [cancelTour, setLook, syncZoneFromZ],
   );
 
   const lockMainScroll = useCallback((lock: boolean) => {
@@ -175,6 +250,7 @@ export function LorongSuite({ lang }: { lang: string }) {
 
   const exitCorridor = useCallback(() => {
     if (!enteredRef.current) return;
+    cancelTour();
     stopAll();
     enteredRef.current = false;
     zoneKindRef.current = "vestibule";
@@ -200,10 +276,11 @@ export function LorongSuite({ lang }: { lang: string }) {
       const after = document.getElementById("masalah");
       if (after) scrollToElRef.current(after);
     });
-  }, [lockMainScroll, stopAll]);
+  }, [cancelTour, lockMainScroll, stopAll]);
 
   const startWalk = useCallback(
     (dir: -1 | 1) => {
+      cancelTour();
       if (!enteredRef.current) {
         enter();
         return;
@@ -211,11 +288,12 @@ export function LorongSuite({ lang }: { lang: string }) {
       wheelImpulseRef.current = 0;
       heldRef.current = dir;
     },
-    [enter],
+    [cancelTour, enter],
   );
 
   const tap = useCallback(
     (dir: -1 | 1) => {
+      cancelTour();
       wheelImpulseRef.current = 0;
       const { along, across } = relative(dir, 0, sceneRef.current?.heading() ?? 0);
       let nextZ = walkerRef.current.z - along * TAP_METRES;
@@ -238,7 +316,7 @@ export function LorongSuite({ lang }: { lang: string }) {
         sceneRef.current?.setStrafe(x);
       }
     },
-    [syncZoneFromZ, ui.portalWrappedBack, ui.portalWrappedForward],
+    [cancelTour, syncZoneFromZ, ui.portalWrappedBack, ui.portalWrappedForward],
   );
 
   const holdDown = (event: React.PointerEvent<HTMLButtonElement>, dir: -1 | 1) => {
@@ -285,6 +363,27 @@ export function LorongSuite({ lang }: { lang: string }) {
       const dt = Math.min(0.1, (now - prev) / 1000);
       prev = now;
       if (enteredRef.current) {
+        if (tourRef.current && !animPausedRef.current && !inspectActiveRef.current && !readingActiveRef.current) {
+          const tourSpeed = 3.6;
+          let nextZ = walkerRef.current.z - tourSpeed * dt;
+          if (nextZ <= -85) {
+            nextZ = -85;
+            tourRef.current = false;
+            setTourOn(false);
+          }
+          walkerRef.current = { z: nextZ, vz: -tourSpeed };
+          sceneRef.current?.setZ(nextZ, false);
+          sceneRef.current?.setYaw(Math.sin((nextZ / 16) * Math.PI) * 0.24);
+          syncZoneFromZ(nextZ);
+          isMovingRef.current = true;
+          audioRef.current?.setMotion(Math.min(1, tourSpeed / 14), false);
+          if (!wasMoving) {
+            wasMoving = true;
+            setMoving(true);
+          }
+          raf = requestAnimationFrame(frame);
+          return;
+        }
         const heading = sceneRef.current?.heading() ?? 0;
         const { along, across } = relative(heldRef.current, heldStrafeRef.current, heading);
         if (along !== 0) wheelImpulseRef.current = 0;
@@ -345,8 +444,12 @@ export function LorongSuite({ lang }: { lang: string }) {
         return;
       }
       sceneRef.current = created;
+      if (window.innerWidth >= 1024) setMapOpen(true);
+      created.setSealedStages(computeSealedStages(new Set(visitedIdsRef.current), new Set(simulatedIdsRef.current)));
       created.onBookChange(setSpread);
       created.onRead((index, side) => {
+        readingActiveRef.current = index !== null;
+        if (index !== null) cancelTour();
         setReading(index);
         if (index !== null) markVisited(BOOKS[index].id);
         if (side) setLookState(side);
@@ -355,8 +458,15 @@ export function LorongSuite({ lang }: { lang: string }) {
       created.onInspect((info) => {
         const prevInspect = prevInspectRef.current;
         prevInspectRef.current = info;
-        if (info && info.id !== prevInspect?.id) audio.playInspect(info.role, true);
-        else if (!info && prevInspect) audio.playInspect(prevInspect.role, false);
+        inspectActiveRef.current = Boolean(info);
+        if (info && info.id !== prevInspect?.id) {
+          audio.playInspect(info.role, true);
+          setLastSimId(null);
+          cancelTour();
+        } else if (!info && prevInspect) {
+          audio.playInspect(prevInspect.role, false);
+          setLastSimId(null);
+        }
         setInspect(info);
         if (info) {
           wheelImpulseRef.current = 0;
@@ -439,7 +549,7 @@ export function LorongSuite({ lang }: { lang: string }) {
       audioRef.current = null;
       kill?.();
     };
-  }, [langKey, markVisited, stopAll, syncZoneFromZ, ui.portalWrappedBack, ui.portalWrappedForward]);
+  }, [cancelTour, langKey, markVisited, stopAll, syncZoneFromZ, ui.portalWrappedBack, ui.portalWrappedForward]);
 
   useEffect(() => {
     if (reading !== null) leaveRef.current?.focus();
@@ -522,6 +632,7 @@ export function LorongSuite({ lang }: { lang: string }) {
     const onWheel = (event: WheelEvent) => {
       if (event.target instanceof Element && event.target.closest("[data-lorong-inspect]")) return;
       if (!enteredRef.current || inspect || atBook) return;
+      cancelTour();
       event.preventDefault();
       event.stopPropagation();
       const impulse = Math.max(-140, Math.min(140, event.deltaY)) * 0.042;
@@ -529,7 +640,7 @@ export function LorongSuite({ lang }: { lang: string }) {
     };
     viewport.addEventListener("wheel", onWheel, { passive: false });
     return () => viewport.removeEventListener("wheel", onWheel);
-  }, [atBook, inspect]);
+  }, [atBook, cancelTour, inspect]);
 
   const toggleAnimPause = () => {
     const next = !animPaused;
@@ -544,6 +655,28 @@ export function LorongSuite({ lang }: { lang: string }) {
     const next = await audio.setEnabled(!soundOn);
     setSoundOn(next);
     if (next) audio.playStageCross(stationRef.current);
+  };
+
+  const toggleTour = () => {
+    const next = !tourOn;
+    if (next) {
+      sceneRef.current?.closeInspect();
+      sceneRef.current?.read(null);
+      setLook(0);
+      if (walkerRef.current.z <= -82) {
+        const startZ = STATION_Z[0] + STAGE_VIEW_OFFSET;
+        walkerRef.current = { z: startZ, vz: 0 };
+        sceneRef.current?.setZ(startZ, true);
+        syncZoneFromZ(startZ);
+      }
+      if (animPausedRef.current) {
+        animPausedRef.current = false;
+        setAnimPaused(false);
+        sceneRef.current?.setAnimPaused(false);
+      }
+    }
+    tourRef.current = next;
+    setTourOn(next);
   };
 
   const zoneAt = (fx: number): ZoneCursor => {
@@ -576,6 +709,9 @@ export function LorongSuite({ lang }: { lang: string }) {
   const beat = activeStage >= 0 ? copy.beats[activeStage] : null;
   const sideInfo = beat && look !== 0 ? (look < 0 ? beat.left : beat.right) : null;
   const detailView = inspect ? detailOf(langKey, inspect.id) : null;
+  const proofView = detailView ? proofOf(langKey, detailView.id) : null;
+  const sealedStages = computeSealedStages(new Set(visitedIds), new Set(simulatedIds));
+  const sealedCount = sealedStages.filter(Boolean).length;
   const oppositeSide = inspect && inspect.x < 0 ? "right-10 max-sm:right-4" : "left-10 max-sm:left-4";
   const readingInfo = reading !== null ? detailOf(langKey, BOOKS[reading].id) : null;
 
@@ -663,7 +799,10 @@ export function LorongSuite({ lang }: { lang: string }) {
             if (press) {
               const dx = event.clientX - press.x;
               const dy = event.clientY - press.y;
-              if (!press.dragging && (Math.abs(dx) > CLICK_SLOP || Math.abs(dy) > CLICK_SLOP)) press.dragging = true;
+              if (!press.dragging && (Math.abs(dx) > CLICK_SLOP || Math.abs(dy) > CLICK_SLOP)) {
+                press.dragging = true;
+                cancelTour();
+              }
               if (press.dragging) sceneRef.current?.drag(dx / width, dy / height);
               return;
             }
@@ -779,6 +918,43 @@ export function LorongSuite({ lang }: { lang: string }) {
             <h3 className="mt-2.5 text-lg font-semibold leading-snug text-[#F5F0EA]">{detailView.title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-[#B9C3D8]">{detailView.summary}</p>
 
+            {proofView && (
+              <div className="mt-3.5 rounded-xl border border-[#E0C58E]/25 bg-[#112250] p-3">
+                <div className="flex items-center justify-between gap-2 border-b border-[#E0C58E]/18 pb-1.5 font-mono text-[10px]">
+                  <span className="uppercase tracking-[0.14em] text-[#E0C58E]">{ui.proofLabel}</span>
+                  <span className="truncate text-[#B9C3D8]/90">{proofView.sourceLabel}</span>
+                </div>
+                <pre className="mt-2 overflow-x-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed">
+                  {proofView.lines.map((line) => (
+                    <span key={line.text} className={`block ${PROOF_TONE_CLASS[line.tone ?? "code"]}`}>
+                      {line.text}
+                    </span>
+                  ))}
+                </pre>
+                {proofView.simAction && (
+                  <div className="mt-2.5 border-t border-[#E0C58E]/15 pt-2.5">
+                    <button
+                      type="button"
+                      data-lorong-simulate=""
+                      onClick={() => runSimulation(detailView.id, detailView.role, proofView.simAction!.tint)}
+                      className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#E0C58E]/55 bg-[#0A1533]/92 px-3 py-1.5 font-mono text-[11px] font-semibold text-[#F0DCAD] transition-colors hover:border-[#F0DCAD] hover:bg-[#112250] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E0C58E]"
+                    >
+                      <span aria-hidden="true">▶</span>
+                      <span>{proofView.simAction.buttonLabel}</span>
+                    </button>
+                    {lastSimId === detailView.id && (
+                      <p
+                        data-lorong-sim-result=""
+                        className="mt-2 rounded-lg border border-[#5FBF8F]/45 bg-[#0A1533]/92 px-2.5 py-1.5 text-[11px] leading-snug text-[#8DE0B4]"
+                      >
+                        ✓ {proofView.simAction.resultBanner}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="mt-3.5 border-t border-[#E0C58E]/20 pt-3">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#E0C58E]">
                 {detailView.role === "action" ? ui.bulletsActionTitle : ui.bulletsOutputTitle}
@@ -853,6 +1029,23 @@ export function LorongSuite({ lang }: { lang: string }) {
             <span className="rounded-full border border-[#B9C3D8]/20 bg-[#0A1533]/92 px-3 py-1.5 text-[#F5F0EA]">
               {headerLocation}
             </span>
+            {entered && !still && (
+              <button
+                type="button"
+                data-lorong-tour=""
+                aria-pressed={tourOn}
+                aria-label={tourOn ? ui.tourStop : ui.tourStart}
+                onClick={toggleTour}
+                className={`pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 font-sans text-xs font-medium normal-case tracking-normal transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E] ${
+                  tourOn
+                    ? "border-[#E0C58E] bg-[#112250] text-[#F0DCAD]"
+                    : "border-[#B9C3D8]/30 bg-[#0A1533]/95 text-[#F5F0EA] hover:border-[#E0C58E]"
+                }`}
+              >
+                <span aria-hidden="true" className="text-[#E0C58E]">{tourOn ? "■" : "✦"}</span>
+                <span className="hidden md:inline">{tourOn ? ui.tourStop : ui.tourStart}</span>
+              </button>
+            )}
             {entered && (
               <button
                 type="button"
@@ -958,7 +1151,7 @@ export function LorongSuite({ lang }: { lang: string }) {
         <nav
           aria-label={ui.stages}
           inert={!entered || look !== 0 || back}
-          className={`absolute right-6 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-end gap-2.5 rounded-2xl border border-[#E0C58E]/22 bg-[#0A1533]/86 px-4 py-3 shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-opacity duration-500 lg:flex ${
+          className={`absolute right-6 top-[64%] z-20 hidden -translate-y-1/2 flex-col items-end gap-2 rounded-2xl border border-[#E0C58E]/22 bg-[#0A1533]/90 px-4 py-3 shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-opacity duration-500 lg:flex ${
             entered && look === 0 && !back ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -981,6 +1174,24 @@ export function LorongSuite({ lang }: { lang: string }) {
             </button>
           ))}
         </nav>
+
+        {/* Collapsible Blueprint Mini-Map & 5 Stage Seal Progress */}
+        {entered && !inspect && !atBook && (
+          <div className="pointer-events-none absolute bottom-32 right-4 z-20 lg:bottom-auto lg:right-6 lg:top-24">
+            <LorongMiniMap
+              open={mapOpen}
+              onToggle={() => setMapOpen((prev) => !prev)}
+              onJumpStage={(stIdx) => teleportToZ(STATION_Z[stIdx] + STAGE_VIEW_OFFSET)}
+              getPose={() => sceneRef.current?.getPose()}
+              beats={copy.beats}
+              activeStage={activeStage}
+              sealedStages={sealedStages}
+              visitedIds={visitedIds}
+              mapLabel={ui.mapToggle}
+              sealsText={ui.sealsLabel(sealedCount, 5)}
+            />
+          </div>
+        )}
 
         {/* Hero Entry View (shown before visitor enters the gallery) */}
         <div

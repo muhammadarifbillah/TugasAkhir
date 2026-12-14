@@ -31,6 +31,7 @@ import {
   rackHandle,
   ramp,
   statusBar,
+  umbilicalConduit,
   vaultWheel,
 } from "./kit";
 
@@ -166,6 +167,14 @@ export const pengembanganLeft: BuildExhibit = (_T, title, options) => {
   const towerFan2 = coolingFan(0.11, darkSteel, brassMat);
   towerFan2.rotation.x = Math.PI / 2;
   towerFan2.position.set(0, -0.14, 0.375);
+  for (let fi = 0; fi < 5; fi += 1) {
+    const fin = box(0.32, 0.025, 0.06, brassMat);
+    fin.position.set(0, 0.295, -0.22 + fi * 0.11);
+    towerCase.add(fin);
+  }
+  const deskUnderglow = box(4.65, 0.016, 0.028, glow("#ebd29a", 0.52));
+  deskUnderglow.position.set(0, 0.59, 0.62);
+  studioDesk.add(deskUnderglow);
   towerCase.add(gpuBar, coolingLoop, towerFan1, towerFan2);
 
   studioDesk.add(deskTop, deskMat, deskBrassEdge, kb, mouseBody, macroPad, buildDial, lampPost, lampNeck, lampShade, lampBulb, deskLampCone, towerCase);
@@ -452,7 +461,7 @@ export const pengembanganLeft: BuildExhibit = (_T, title, options) => {
   );
   csrfScreen.position.set(0, 1.78, 0.2);
   secretsVault.add(csrfCrown, csrfScreen);
-  group.add(secretsVault);
+  group.add(secretsVault, umbilicalConduit(-2.96, -2.85, 0.08, TINT));
 
   const hotspots = [
     {
@@ -706,7 +715,11 @@ export const pengembanganRight: BuildExhibit = (T, title, options) => {
     ringPivot.add(fin);
   }
   const coilInner = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.016, 8, 36), brassMat);
-  ringPivot.add(coilInner);
+  const coilFore = new THREE.Mesh(new THREE.TorusGeometry(0.49, 0.012, 8, 32), brassMat);
+  coilFore.position.z = 0.12;
+  const coilAft = new THREE.Mesh(new THREE.TorusGeometry(0.49, 0.012, 8, 32), brassMat);
+  coilAft.position.z = -0.12;
+  ringPivot.add(coilInner, coilFore, coilAft);
   const fieldCopper = mat(0xd8a66c, { metalness: 0.72, roughness: 0.26 });
   for (let mc = 0; mc < 4; mc += 1) {
     const a = (mc / 4) * Math.PI * 2;
@@ -839,6 +852,70 @@ export const pengembanganRight: BuildExhibit = (T, title, options) => {
   const at = new THREE.Vector3(-0.04, 1.35, 0.04);
   const to = new THREE.Vector3(1.86, 0.92, -0.02);
 
+  // 4. HTTP Security Headers & Cookie Guard Tower (Annex Pedestal on left wing)
+  const headersShield = new THREE.Group();
+  headersShield.userData.headersShield = true;
+  headersShield.position.set(-3.62, 0, 0.08);
+  headersShield.add(annexPedestal(1.12, 1.18, TINT));
+
+  for (const sx of [-0.42, 0.42]) {
+    const pylon = box(0.065, 1.62, 0.085, steel);
+    pylon.position.set(sx, 1.18, 0);
+    const foot = box(0.14, 0.04, 0.16, brassMat);
+    foot.position.set(sx, 0.37, 0);
+    const cap = box(0.11, 0.05, 0.12, brassMat);
+    cap.position.set(sx, 2.0, 0);
+    headersShield.add(pylon, foot, cap);
+  }
+  const shieldCrown = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.02, 8, 24), brassMat);
+  shieldCrown.position.y = 2.02;
+  const shieldCoreRod = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 1.38, 12), darkSteel);
+  shieldCoreRod.position.y = 1.12;
+  const headerPulseMat = glow("#5fbf8f", 0.9);
+  const headerPulseRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.018, 8, 28), headerPulseMat);
+  headerPulseRing.rotation.x = Math.PI / 2;
+  headerPulseRing.position.y = 0.72;
+  headersShield.add(shieldCrown, shieldCoreRod, headerPulseRing);
+
+  const tierNames = ["CSP NONCE", "HSTS PRELOAD", "HTTPONLY", "ARGON2ID"] as const;
+  const tierGlassMat = new THREE.MeshPhysicalMaterial({ color: 0x5fbf8f, transparent: true, opacity: 0.18, roughness: 0.26, clearcoat: 0.16, depthWrite: false });
+  const tierMats = tierNames.map((tName, ti) => {
+    const ty = 0.72 + ti * 0.3;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.032, 0.44), tierGlassMat);
+    plate.position.y = ty;
+    const rim = box(0.72, 0.02, 0.48, glow(ti % 2 === 0 ? TINT : "#5fbf8f", 0.72));
+    rim.position.y = ty;
+    const tag = label(tName, 0.62, 0.11, { size: 0.56, mono: true, color: "#F0DCAD", weight: 700 });
+    tag.position.set(0, ty + 0.06, 0.25);
+    headersShield.add(plate, rim, tag);
+    return rim.material as THREE.MeshBasicMaterial;
+  });
+
+  const headersPlate = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.72, 0.26),
+    new THREE.MeshBasicMaterial({
+      map: face(0.72, 0.26, (ctx, w, h) => {
+        ctx.fillStyle = "#102046";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#5fbf8f";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+        ctx.fillStyle = "#ebd29a";
+        ctx.font = `800 ${h * 0.24}px ${MONO}`;
+        ctx.textAlign = "center";
+        ctx.fillText("HTTP HEADER GUARD", w * 0.5, h * 0.44, w * 0.86);
+        ctx.fillStyle = "#5fbf8f";
+        ctx.font = `700 ${h * 0.21}px ${MONO}`;
+        ctx.fillText("CSP · HSTS · HTTPONLY", w * 0.5, h * 0.78, w * 0.86);
+      }),
+      toneMapped: false,
+    }),
+  );
+  headersPlate.position.set(0, 0.48, 0.43);
+  headersPlate.rotation.x = -0.26;
+  headersShield.add(headersPlate);
+  group.add(headersShield, umbilicalConduit(-3.06, -2.85, 0.08, TINT));
+
   const hotspots = [
     {
       object: cassetteGroup,
@@ -860,6 +937,13 @@ export const pengembanganRight: BuildExhibit = (T, title, options) => {
       role: "output" as const,
       icon: "database" as const,
       markerPos: [1.88, 2.24, -0.02] as const,
+    },
+    {
+      object: headersShield,
+      id: "s3-headers-shield",
+      role: "output" as const,
+      icon: "shield" as const,
+      markerPos: [-3.62, 2.84, 0.08] as const,
     },
   ];
   const markers = attachMarkers(group, hotspots, options?.showMarkers ?? true);
@@ -900,6 +984,15 @@ export const pengembanganRight: BuildExhibit = (T, title, options) => {
 
       ringPivot.rotation.z = time * 0.35;
       coilInner.rotation.z = -time * 1.1;
+      coilFore.rotation.z = time * 0.65;
+      coilAft.rotation.z = -time * 0.65;
+      shieldCrown.rotation.y = time * 1.25;
+      const hdrSweep = ((time * 0.45) % 1 + 1) % 1;
+      headerPulseRing.position.y = lerp(0.62, 1.72, hdrSweep);
+      headerPulseMat.opacity = 0.9 * Math.sin(hdrSweep * Math.PI);
+      tierMats.forEach((tm, ti) => {
+        tm.opacity = 0.45 + 0.48 * (0.5 + 0.5 * Math.sin(time * 3.5 - ti * 1.1));
+      });
       const go = ramp(t, 0.8, 2.2);
       const burst = ramp(t, 2.2, 3.3);
       bad.visible = go > 0 && go < 1;

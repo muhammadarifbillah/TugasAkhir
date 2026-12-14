@@ -4,10 +4,17 @@
  * Monumental Entrance Vestibule (+28 m) and Golden Release Archway (-98 m).
  */
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { mergeBucketMeshes } from "./batch";
 import { CORRIDOR, LIGHT, STATION_Z } from "./facts";
 import { C, PRINT_INK, TEMPER, TEMPER_C } from "./palette";
-import { createFiberRiverMaterial, createVolumetricBeamMaterial, type VolumetricBeamMaterial } from "./shaders";
+import {
+  createFiberRiverMaterial,
+  createGateWaveMaterial,
+  createVolumetricBeamMaterial,
+  type GateWaveMaterial,
+  type VolumetricBeamMaterial,
+} from "./shaders";
 
 export { STATION_Z };
 export const GATE_OFFSET = 9;
@@ -48,51 +55,60 @@ export function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingC
 
 function floorTexture() {
   return canvasTexture(512, 512, (ctx) => {
-    ctx.fillStyle = "#364d7c";
+    ctx.fillStyle = "#2b4270";
     ctx.fillRect(0, 0, 512, 512);
-    // Framed museum sapphire-slate terrazzo tiles with warm limestone flecks & corner diamond inlays.
+    // Honed sapphire-slate museum terrazzo tiles with subtle double brass hairline bevels & compass inlays.
     for (let tx = 0; tx < 2; tx += 1) {
       for (let ty = 0; ty < 2; ty += 1) {
         const ox = tx * 256;
         const oy = ty * 256;
-        ctx.fillStyle = "#3b5486";
-        ctx.fillRect(ox + 8, oy + 8, 240, 240);
-        ctx.strokeStyle = "rgba(232,206,150,0.22)";
+        ctx.fillStyle = "#364f82";
+        ctx.fillRect(ox + 6, oy + 6, 244, 244);
+        ctx.fillStyle = "#3e588e";
+        ctx.fillRect(ox + 16, oy + 16, 224, 224);
+        ctx.strokeStyle = "rgba(224,197,142,0.3)";
         ctx.lineWidth = 1.5;
-        ctx.strokeRect(ox + 16, oy + 16, 224, 224);
+        ctx.strokeRect(ox + 14, oy + 14, 228, 228);
+        ctx.strokeStyle = "rgba(18,32,68,0.45)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(ox + 20, oy + 20, 216, 216);
       }
     }
     for (let i = 0; i < 1800; i += 1) {
-      const v = 64 + ((i * 37) % 52);
+      const v = 58 + ((i * 37) % 52);
       ctx.fillStyle =
         i % 9 === 0
-          ? `rgba(226,216,196,${0.18 + (i % 5) * 0.03})`
-          : `rgba(${v + 12},${v + 24},${v + 54},${0.22 + (i % 7) * 0.03})`;
+          ? `rgba(226,216,196,${0.19 + (i % 5) * 0.03})`
+          : `rgba(${v + 12},${v + 24},${v + 56},${0.22 + (i % 7) * 0.03})`;
       ctx.fillRect((i * 73) % 512, (i * 139) % 512, 2, 2);
     }
-    ctx.fillStyle = "rgba(22,36,72,0.68)";
+    ctx.fillStyle = "rgba(16,28,60,0.74)";
     for (const pos of [0, 254]) {
       ctx.fillRect(0, pos, 512, 4);
       ctx.fillRect(pos, 0, 4, 512);
     }
-    ctx.fillStyle = "rgba(232,206,150,0.34)";
+    ctx.fillStyle = "rgba(232,206,150,0.44)";
     for (const pos of [4, 258]) {
       ctx.fillRect(0, pos, 512, 2);
       ctx.fillRect(pos, 0, 2, 512);
     }
-    ctx.fillStyle = "#E0C58E";
     for (const [cx, cy] of [
       [0, 0],
       [256, 256],
       [256, 0],
       [0, 256],
     ]) {
+      ctx.fillStyle = "#E0C58E";
       ctx.beginPath();
-      ctx.moveTo(cx, cy - 10);
-      ctx.lineTo(cx + 10, cy);
-      ctx.lineTo(cx, cy + 10);
-      ctx.lineTo(cx - 10, cy);
+      ctx.moveTo(cx, cy - 11);
+      ctx.lineTo(cx + 11, cy);
+      ctx.lineTo(cx, cy + 11);
+      ctx.lineTo(cx - 11, cy);
       ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#112250";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 2.8, 0, Math.PI * 2);
       ctx.fill();
     }
   });
@@ -329,6 +345,49 @@ function brushedBumpTexture() {
   return tex;
 }
 
+function clerestoryTexture() {
+  return canvasTexture(512, 256, (ctx) => {
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, "#102148");
+    g.addColorStop(0.55, "#1f4180");
+    g.addColorStop(1, "#3860a8");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 256);
+
+    const glowWash = ctx.createRadialGradient(256, 128, 12, 256, 128, 220);
+    glowWash.addColorStop(0, "rgba(240,220,173,0.45)");
+    glowWash.addColorStop(0.6, "rgba(224,197,142,0.16)");
+    glowWash.addColorStop(1, "rgba(16,33,72,0)");
+    ctx.fillStyle = glowWash;
+    ctx.fillRect(0, 0, 512, 256);
+
+    ctx.strokeStyle = "#E0C58E";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, 492, 236);
+    ctx.lineWidth = 3;
+    ctx.strokeRect(22, 22, 468, 212);
+
+    // Architectural lancet dividers + brass arched tracery
+    for (const x of [128, 256, 384]) {
+      ctx.beginPath();
+      ctx.moveTo(x, 22);
+      ctx.lineTo(x, 234);
+      ctx.stroke();
+    }
+    for (const cx of [75, 192, 320, 437]) {
+      ctx.beginPath();
+      ctx.arc(cx, 88, 34, Math.PI, 0);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(240,220,173,0.38)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(22, 128);
+    ctx.lineTo(490, 128);
+    ctx.stroke();
+  });
+}
+
 function contactShadowTexture() {
   return canvasTexture(96, 96, (ctx) => {
     const g = ctx.createRadialGradient(48, 48, 8, 48, 48, 46);
@@ -345,6 +404,53 @@ interface PortalMoteSpec {
   z: number;
   phase: number;
   hex: number;
+}
+
+function createStaticCollector() {
+  const buckets = new Map<THREE.Material, { mat: THREE.Material; geos: THREE.BufferGeometry[] }>();
+  const toDispose = new Set<THREE.BufferGeometry>();
+
+  return {
+    own(geo: THREE.BufferGeometry) {
+      toDispose.add(geo);
+      return geo;
+    },
+    stamp(geo: THREE.BufferGeometry, mat: THREE.Material, matrix: THREE.Matrix4) {
+      if (!geo.attributes.position || geo.attributes.position.count === 0) return;
+      const g = geo.index ? geo.toNonIndexed() : geo.clone();
+      for (const name of Object.keys(g.attributes)) {
+        if (name !== "position" && name !== "normal" && name !== "uv") g.deleteAttribute(name);
+      }
+      if (!g.attributes.normal) g.computeVertexNormals();
+      if (!g.attributes.uv) {
+        const count = g.attributes.position.count;
+        g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+      }
+      g.applyMatrix4(matrix);
+      let entry = buckets.get(mat);
+      if (!entry) {
+        entry = { mat, geos: [] };
+        buckets.set(mat, entry);
+      }
+      entry.geos.push(g);
+    },
+    flush(scene: THREE.Scene) {
+      for (const bucket of buckets.values()) {
+        if (bucket.geos.length === 0) continue;
+        const merged = mergeGeometries(bucket.geos, false);
+        for (const g of bucket.geos) g.dispose();
+        if (!merged) continue;
+        merged.computeBoundingSphere();
+        merged.computeBoundingBox();
+        const mesh = new THREE.Mesh(merged, bucket.mat);
+        mesh.userData.noShadowCast = true;
+        scene.add(mesh);
+      }
+      buckets.clear();
+      for (const g of toDispose) g.dispose();
+      toDispose.clear();
+    },
+  };
 }
 
 function buildPortalWall(
@@ -486,7 +592,7 @@ function buildPortalWall(
   wash.rotation.x = -Math.PI / 2;
   wash.position.set(0, 0.02, z + facingSign * 3.4);
   portalGroup.add(wash);
-  return { haloMat, revealMats };
+  return { group: portalGroup, haloMat, revealMats };
 }
 
 export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entranceLabel = "MASUK →") {
@@ -550,14 +656,38 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   trenchGlass.position.set(0, 0.021, Z_MID);
   scene.add(trenchBed, trenchGlass);
 
+  const collector = createStaticCollector();
+  const cMat = new THREE.Matrix4();
+  const cPos = new THREE.Vector3();
+  const cQuat = new THREE.Quaternion();
+  const cEuler = new THREE.Euler();
+  const cScale = new THREE.Vector3(1, 1, 1);
+  const stampXform = (
+    geo: THREE.BufferGeometry,
+    mat: THREE.Material,
+    x: number,
+    y: number,
+    z: number,
+    rx = 0,
+    ry = 0,
+    rz = 0,
+    sx = 1,
+    sy = 1,
+    sz = 1,
+  ) => {
+    cPos.set(x, y, z);
+    cEuler.set(rx, ry, rz);
+    cQuat.setFromEuler(cEuler);
+    cScale.set(sx, sy, sz);
+    cMat.compose(cPos, cQuat, cScale);
+    collector.stamp(geo, mat, cMat);
+  };
+
+  const curbGeo = collector.own(new THREE.BoxGeometry(0.08, 0.018, LENGTH - 16));
+  const innerEdgeGeo = collector.own(new THREE.BoxGeometry(0.05, 0.014, LENGTH - 16));
   for (const bx of [-0.9, 0.9]) {
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.018, LENGTH - 16), brass);
-    curb.userData.noShadowCast = true;
-    curb.position.set(bx, 0.011, Z_MID);
-    const innerEdge = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.014, LENGTH - 16), darkSteel);
-    innerEdge.userData.noShadowCast = true;
-    innerEdge.position.set(bx < 0 ? -0.84 : 0.84, 0.011, Z_MID);
-    scene.add(curb, innerEdge);
+    stampXform(curbGeo, brass, bx, 0.011, Z_MID);
+    stampXform(innerEdgeGeo, darkSteel, bx < 0 ? -0.84 : 0.84, 0.011, Z_MID);
   }
   const fiberRiverMat = createFiberRiverMaterial({ leftColor: 0xebd29a, rightColor: 0x5fbf8f });
   const fiberRiverMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.11, LENGTH - 16), fiberRiverMat, 2);
@@ -574,6 +704,37 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   });
   fiberRiverMesh.instanceMatrix.needsUpdate = true;
   scene.add(fiberRiverMesh);
+
+  // Lateral branching floor conduits connecting center runway out into each Station 01-05 bay
+  const branchCurbGeo = collector.own(new THREE.BoxGeometry(3.38, 0.012, 0.14));
+  const branchGlowMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.72,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const branchGlowMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.32, 0.056), branchGlowMat, STATION_Z.length * 2);
+  branchGlowMesh.userData.noShadowCast = true;
+  branchGlowMesh.frustumCulled = false;
+  const branchColor = new THREE.Color();
+  const branchSurges = new Float32Array(STATION_Z.length * 2);
+  const sealedFlags = [false, false, false, false, false];
+  STATION_Z.forEach((sz, stIdx) => {
+    ([-1, 1] as const).forEach((side, j) => {
+      const idx = stIdx * 2 + j;
+      stampXform(branchCurbGeo, brass, side * 2.61, 0.008, sz);
+      frPos.set(side * 2.61, 0.015, sz);
+      frMat.compose(frPos, frQuat, frScale);
+      branchGlowMesh.setMatrixAt(idx, frMat);
+      branchColor.setHex(side < 0 ? 0xebd29a : 0x5fbf8f).multiplyScalar(0.55);
+      branchGlowMesh.setColorAt(idx, branchColor);
+    });
+  });
+  branchGlowMesh.instanceMatrix.needsUpdate = true;
+  if (branchGlowMesh.instanceColor) branchGlowMesh.instanceColor.needsUpdate = true;
+  scene.add(branchGlowMesh);
 
   const pulseColor = new THREE.Color();
   const primaryPulses: { x: number; offset: number; dir: -1 | 1 }[] = [];
@@ -623,33 +784,20 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
 
   // Sub-floor 3D metallic copper conduit pipes, saddle clamps & structural grates under glass trench
   const copperPipeMat = new THREE.MeshStandardMaterial({ color: 0xd8a66c, metalness: 0.76, roughness: 0.24 });
+  const pipeGeo = collector.own(new THREE.CylinderGeometry(0.02, 0.02, LENGTH - 16, 8));
   for (const px of [-0.64, 0.64]) {
-    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, LENGTH - 16, 8), copperPipeMat);
-    pipe.userData.noShadowCast = true;
-    pipe.rotation.x = Math.PI / 2;
-    pipe.position.set(px, 0.011, Z_MID);
-    scene.add(pipe);
+    stampXform(pipeGeo, copperPipeMat, px, 0.011, Z_MID, Math.PI / 2);
   }
-  const tieZs: number[] = [];
-  for (let z = 18; z >= -88; z -= 2.5) tieZs.push(z);
-  const grateMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.74, 0.008, 0.055), brass, tieZs.length);
-  grateMesh.userData.noShadowCast = true;
-  grateMesh.frustumCulled = false;
-  const clampMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.075, 0.036, 0.065), brass, tieZs.length * 2);
-  clampMesh.userData.noShadowCast = true;
-  clampMesh.frustumCulled = false;
-  const tm = new THREE.Matrix4();
-  tieZs.forEach((z, idx) => {
-    tm.makeTranslation(0, 0.014, z);
-    grateMesh.setMatrixAt(idx, tm);
-    tm.makeTranslation(-0.64, 0.014, z);
-    clampMesh.setMatrixAt(idx * 2, tm);
-    tm.makeTranslation(0.64, 0.014, z);
-    clampMesh.setMatrixAt(idx * 2 + 1, tm);
-  });
-  scene.add(grateMesh, clampMesh);
+  const grateGeo = collector.own(new THREE.BoxGeometry(1.74, 0.008, 0.055));
+  const clampGeo = collector.own(new THREE.BoxGeometry(0.075, 0.036, 0.065));
+  for (let z = 18; z >= -88; z -= 2.5) {
+    stampXform(grateGeo, brass, 0, 0.014, z);
+    stampXform(clampGeo, brass, -0.64, 0.014, z);
+    stampXform(clampGeo, brass, 0.64, 0.014, z);
+  }
 
   const nodeRingMats: THREE.MeshBasicMaterial[] = [];
+  const nodeRingMeshes: THREE.Mesh[] = [];
   const stationRipples: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; z: number; idx: number }[] = [];
   STATION_Z.forEach((sz, idx) => {
     const mat = new THREE.MeshBasicMaterial({ color: 0xe0c58e, transparent: true, opacity: 0.34, toneMapped: false });
@@ -657,6 +805,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
     const nodeRing = new THREE.Mesh(new THREE.RingGeometry(0.54, 0.66, 32), mat);
     nodeRing.rotation.x = -Math.PI / 2;
     nodeRing.position.set(0, 0.018, sz);
+    nodeRingMeshes.push(nodeRing);
     const rippleMat = new THREE.MeshBasicMaterial({
       color: TEMPER[idx] ?? 0xe0c58e,
       transparent: true,
@@ -717,19 +866,10 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   const rotundaRingInner = new THREE.Mesh(new THREE.RingGeometry(1.32, 1.38, 64), rotundaInnerMat);
   rotundaRingInner.rotation.x = -Math.PI / 2;
   rotundaRingInner.position.set(0, 0.022, 16.5);
-  const rotundaSpokes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.024, 0.008, 0.72), brass, 8);
-  rotundaSpokes.userData.noShadowCast = true;
-  rotundaSpokes.frustumCulled = false;
-  const spMat = new THREE.Matrix4();
-  const spQuat = new THREE.Quaternion();
-  const spPos = new THREE.Vector3();
-  const spScale = new THREE.Vector3(1, 1, 1);
+  const spokeGeo = collector.own(new THREE.BoxGeometry(0.024, 0.008, 0.72));
   for (let s = 0; s < 8; s += 1) {
     const ang = (s / 8) * Math.PI * 2;
-    spPos.set(Math.sin(ang) * 1.72, 0.021, 16.5 + Math.cos(ang) * 1.72);
-    spQuat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ang);
-    spMat.compose(spPos, spQuat, spScale);
-    rotundaSpokes.setMatrixAt(s, spMat);
+    stampXform(spokeGeo, brass, Math.sin(ang) * 1.72, 0.021, 16.5 + Math.cos(ang) * 1.72, 0, ang, 0);
   }
   const rotundaWash = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), additive(0xe0c58e, radial, 0.16));
   rotundaWash.rotation.x = -Math.PI / 2;
@@ -767,7 +907,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
     return { pivot, orb, speed: (0.48 + gi * 0.15) * (gi % 2 === 0 ? 1 : -1) };
   });
   astrolabe.add(astrolabeStem, astrolabeOuter, astrolabeMeridian, astrolabeInner, astrolabeCore);
-  scene.add(rotundaRingOuter, rotundaRingInner, rotundaSpokes, rotundaWash, astrolabe);
+  scene.add(rotundaRingOuter, rotundaRingInner, rotundaWash, astrolabe);
 
   // Side walls + architectural boiserie roughness/bump map + chamfered vault haunches
   const wallMap = wallTexture();
@@ -783,6 +923,12 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
     roughness: 0.85,
   });
   const vaultMat = new THREE.MeshStandardMaterial({ color: 0x435c8f, roughness: 0.74, metalness: 0.12 });
+  const dadoLedgeGeo = collector.own(new THREE.BoxGeometry(0.24, 1.02, LENGTH));
+  const dadoStoneGeo = collector.own(new THREE.BoxGeometry(0.26, 0.52, LENGTH - 2));
+  const dadoBrassGeo = collector.own(new THREE.BoxGeometry(0.27, 0.045, LENGTH));
+  const haunchGeo = collector.own(new THREE.BoxGeometry(0.14, 3.06, LENGTH));
+  const haunchTrimGeo = collector.own(new THREE.BoxGeometry(0.12, 0.06, LENGTH));
+  const pictureRailGeo = collector.own(new THREE.BoxGeometry(0.08, 0.04, LENGTH));
   for (const side of [-1, 1]) {
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(LENGTH, ROOM_H), wallMat);
     wall.userData.shadowReceiver = true;
@@ -791,36 +937,19 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
     wall.position.set(side * HALF_W, ROOM_H / 2, Z_MID);
     scene.add(wall);
 
-    const dadoLedge = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.02, LENGTH), darkSteel);
-    dadoLedge.position.set(side * (HALF_W - 0.12), 0.51, Z_MID);
-    dadoLedge.userData.shadowReceiver = true;
-    dadoLedge.userData.noShadowCast = true;
-    const dadoStone = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.52, LENGTH - 2), limestone);
-    dadoStone.position.set(side * (HALF_W - 0.13), 0.54, Z_MID);
-    dadoStone.userData.shadowReceiver = true;
-    dadoStone.userData.noShadowCast = true;
-    const dadoBrass = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.045, LENGTH), brass);
-    dadoBrass.position.set(side * (HALF_W - 0.135), 1.04, Z_MID);
-    dadoBrass.userData.noShadowCast = true;
-
-    // 45-degree chamfered upper vault panel breaking the rectangular tunnel shape (never block overhead shadow camera)
-    const haunch = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.06, LENGTH), vaultMat);
-    haunch.rotation.z = side * (Math.PI / 4);
-    haunch.position.set(side * 7.32, 6.52, Z_MID);
-    haunch.userData.noShadowCast = true;
-    const haunchTrim = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, LENGTH), brass);
-    haunchTrim.position.set(side * (HALF_W - 0.06), 5.45, Z_MID);
-    haunchTrim.userData.noShadowCast = true;
+    stampXform(dadoLedgeGeo, darkSteel, side * (HALF_W - 0.12), 0.51, Z_MID);
+    stampXform(dadoStoneGeo, limestone, side * (HALF_W - 0.13), 0.54, Z_MID);
+    stampXform(dadoBrassGeo, brass, side * (HALF_W - 0.135), 1.04, Z_MID);
+    stampXform(haunchGeo, vaultMat, side * 7.32, 6.52, Z_MID, 0, 0, side * (Math.PI / 4));
+    stampXform(haunchTrimGeo, brass, side * (HALF_W - 0.06), 5.45, Z_MID);
     const haunchGlow = new THREE.Mesh(
       new THREE.PlaneGeometry(LENGTH, 0.045),
       new THREE.MeshBasicMaterial({ color: 0xebd29a, transparent: true, opacity: 0.52, toneMapped: false }),
     );
     haunchGlow.rotation.y = -side * (Math.PI / 2);
     haunchGlow.position.set(side * (HALF_W - 0.125), 5.42, Z_MID);
-    const pictureRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, LENGTH), brass);
-    pictureRail.position.set(side * (HALF_W - 0.04), 4.92, Z_MID);
-    pictureRail.userData.noShadowCast = true;
-    scene.add(dadoLedge, dadoStone, dadoBrass, haunch, haunchTrim, haunchGlow, pictureRail);
+    stampXform(pictureRailGeo, brass, side * (HALF_W - 0.04), 4.92, Z_MID);
+    scene.add(haunchGlow);
   }
 
   // Stepped Coffered Central Ceiling Spine + Arch Keystones, Diffuser Blades & Stage Rosettes
@@ -831,13 +960,11 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   ceiling.rotation.x = Math.PI / 2;
   ceiling.position.set(0, ROOM_H, Z_MID);
   ceiling.userData.noShadowCast = true;
-  const spineBeam = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.2, LENGTH), darkSteel);
-  spineBeam.position.set(0, ROOM_H - 0.1, Z_MID);
-  spineBeam.userData.noShadowCast = true;
-  const spineInlay = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, LENGTH), brass);
-  spineInlay.position.set(0, ROOM_H - 0.21, Z_MID);
-  spineInlay.userData.noShadowCast = true;
-  scene.add(ceiling, spineBeam, spineInlay);
+  scene.add(ceiling);
+  const spineBeamGeo = collector.own(new THREE.BoxGeometry(2.55, 0.2, LENGTH));
+  const spineInlayGeo = collector.own(new THREE.BoxGeometry(0.16, 0.03, LENGTH));
+  stampXform(spineBeamGeo, darkSteel, 0, ROOM_H - 0.1, Z_MID);
+  stampXform(spineInlayGeo, brass, 0, ROOM_H - 0.21, Z_MID);
 
   // Monumental portals at BOTH ends so user sees a finished space everywhere in 360°
   const portalMoteSpecs: PortalMoteSpec[] = [];
@@ -867,24 +994,28 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   portalMoteMesh.instanceColor!.needsUpdate = true;
   scene.add(portalMoteMesh);
 
-  // Sculpted Vaulted Arch Ribs + Capitals, Collars, Keystones & Flush Floor Uplights (InstancedMesh)
+  // Sculpted Vaulted Arch Ribs, Curved Cathedral Soffits, Capitals, Keystones & Uplights
   const bayZs = [24, 15, 5, -5, -15, -25, -35, -45, -55, -65, -75, -85, -94];
-  const pierMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.38, 5.55, 0.44), darkSteel, bayZs.length * 2);
-  pierMesh.frustumCulled = false;
-  const pierFootMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.56, 0.36, 0.62), steel, bayZs.length * 2);
-  pierFootMesh.frustumCulled = false;
-  const pierCapitalMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.54, 0.24, 0.58), darkSteel, bayZs.length * 2);
-  pierCapitalMesh.userData.noShadowCast = true;
-  pierCapitalMesh.frustumCulled = false;
-  const pierCapitalTrimMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.58, 0.045, 0.62), brass, bayZs.length * 2);
-  pierCapitalTrimMesh.userData.noShadowCast = true;
-  pierCapitalTrimMesh.frustumCulled = false;
-  const pierCollarMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.48, 0.14, 0.54), limestone, bayZs.length * 2);
-  pierCollarMesh.userData.noShadowCast = true;
-  pierCollarMesh.frustumCulled = false;
-  const uplightWellMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.18, 0.016, 16), brass, bayZs.length * 2);
-  uplightWellMesh.userData.noShadowCast = true;
-  uplightWellMesh.frustumCulled = false;
+  const pierGeo = collector.own(new THREE.BoxGeometry(0.38, 5.55, 0.44));
+  const pierFootGeo = collector.own(new THREE.BoxGeometry(0.56, 0.36, 0.62));
+  const pierCapGeo = collector.own(new THREE.BoxGeometry(0.54, 0.24, 0.58));
+  const pierCapTrimGeo = collector.own(new THREE.BoxGeometry(0.58, 0.045, 0.62));
+  const pierCollarGeo = collector.own(new THREE.BoxGeometry(0.48, 0.14, 0.54));
+  const uplightWellGeo = collector.own(new THREE.CylinderGeometry(0.16, 0.18, 0.016, 16));
+  const trimGeo = collector.own(new THREE.BoxGeometry(0.055, 5.35, 0.06));
+  const diagRibGeo = collector.own(new THREE.BoxGeometry(0.24, 3.16, 0.38));
+  const diagRibBrassGeo = collector.own(new THREE.BoxGeometry(0.045, 3.1, 0.4));
+  const ribGeo = collector.own(new THREE.BoxGeometry(HALF_W * 2 - 4.1, 0.28, 0.36));
+  const ribBrassTrimGeo = collector.own(new THREE.BoxGeometry(HALF_W * 2 - 4.12, 0.04, 0.4));
+  const keystoneGeo = collector.own(new THREE.BoxGeometry(0.92, 0.32, 0.56));
+  const keystoneBrassGeo = collector.own(new THREE.BoxGeometry(0.98, 0.04, 0.62));
+  const curvedRibGeo = collector.own(new THREE.TorusGeometry(6.95, 0.11, 8, 28, Math.PI));
+  const curvedSoffitGeo = collector.own(new THREE.TorusGeometry(6.82, 0.036, 6, 28, Math.PI));
+  const crownBossGeo = collector.own(new THREE.CylinderGeometry(0.24, 0.18, 0.14, 8));
+  const rosetteGeo = collector.own(new THREE.CylinderGeometry(0.62, 0.72, 0.05, 8));
+  const sconceBodyGeo = collector.own(new THREE.BoxGeometry(0.14, 0.36, 0.16));
+  const sconceCapGeo = collector.own(new THREE.BoxGeometry(0.17, 0.04, 0.19));
+
   const uplightLensMesh = new THREE.InstancedMesh(
     new THREE.CircleGeometry(0.125, 16),
     new THREE.MeshBasicMaterial({ color: 0xf0dcad, transparent: true, opacity: 0.72, toneMapped: false }),
@@ -892,36 +1023,12 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   );
   uplightLensMesh.rotation.x = -Math.PI / 2;
   uplightLensMesh.frustumCulled = false;
-  const trimMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.055, 5.35, 0.06), brass, bayZs.length * 2);
-  trimMesh.userData.noShadowCast = true;
-  trimMesh.frustumCulled = false;
-  const diagRibMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.24, 3.16, 0.38), darkSteel, bayZs.length * 2);
-  diagRibMesh.userData.noShadowCast = true;
-  diagRibMesh.frustumCulled = false;
-  const ribMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(HALF_W * 2 - 4.1, 0.28, 0.36), darkSteel, bayZs.length);
-  ribMesh.userData.noShadowCast = true;
-  ribMesh.frustumCulled = false;
-  const keystoneMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.92, 0.32, 0.56), darkSteel, bayZs.length);
-  keystoneMesh.userData.noShadowCast = true;
-  keystoneMesh.frustumCulled = false;
-  const keystoneBrassMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.98, 0.04, 0.62), brass, bayZs.length);
-  keystoneBrassMesh.userData.noShadowCast = true;
-  keystoneBrassMesh.frustumCulled = false;
   const bladeGlowMesh = new THREE.InstancedMesh(
     new THREE.BoxGeometry(0.68, 0.024, 0.18),
     new THREE.MeshBasicMaterial({ color: 0xf0dcad, transparent: true, opacity: 0.42, toneMapped: false }),
     bayZs.length,
   );
   bladeGlowMesh.frustumCulled = false;
-  const rosetteMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.62, 0.72, 0.05, 8), brass, STATION_Z.length);
-  rosetteMesh.userData.noShadowCast = true;
-  rosetteMesh.frustumCulled = false;
-  const sconceBodyMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.36, 0.16), darkSteel, bayZs.length * 2);
-  sconceBodyMesh.userData.noShadowCast = true;
-  sconceBodyMesh.frustumCulled = false;
-  const sconceCapMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.04, 0.19), brass, bayZs.length * 4);
-  sconceCapMesh.userData.noShadowCast = true;
-  sconceCapMesh.frustumCulled = false;
   const sconceWashMesh = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1.35, 2.8),
     additive(0xf5dfad, glow, 0.18),
@@ -935,71 +1042,151 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   bayZs.forEach((z, idx) => {
     [-1, 1].forEach((side, j) => {
       const i = idx * 2 + j;
-      pm.makeTranslation(side * (HALF_W - 0.19), 2.775, z);
-      pierMesh.setMatrixAt(i, pm);
-      pm.makeTranslation(side * (HALF_W - 0.28), 0.18, z);
-      pierFootMesh.setMatrixAt(i, pm);
-      pm.makeTranslation(side * (HALF_W - 0.24), 5.42, z);
-      pierCapitalMesh.setMatrixAt(i, pm);
-      pm.makeTranslation(side * (HALF_W - 0.24), 5.29, z);
-      pierCapitalTrimMesh.setMatrixAt(i, pm);
-      pm.makeTranslation(side * (HALF_W - 0.24), 0.42, z);
-      pierCollarMesh.setMatrixAt(i, pm);
-      pm.makeTranslation(side * (HALF_W - 0.72), 0.008, z);
-      uplightWellMesh.setMatrixAt(i, pm);
+      stampXform(pierGeo, darkSteel, side * (HALF_W - 0.19), 2.775, z);
+      stampXform(pierFootGeo, steel, side * (HALF_W - 0.28), 0.18, z);
+      stampXform(pierCapGeo, darkSteel, side * (HALF_W - 0.24), 5.42, z);
+      stampXform(pierCapTrimGeo, brass, side * (HALF_W - 0.24), 5.29, z);
+      stampXform(pierCollarGeo, limestone, side * (HALF_W - 0.24), 0.42, z);
+      stampXform(uplightWellGeo, brass, side * (HALF_W - 0.72), 0.008, z);
       pm.makeTranslation(side * (HALF_W - 0.72), -z, 0.017);
       uplightLensMesh.setMatrixAt(i, pm);
-      pm.makeTranslation(side * (HALF_W - 0.39), 2.75, z);
-      trimMesh.setMatrixAt(i, pm);
+      stampXform(trimGeo, brass, side * (HALF_W - 0.39), 2.75, z);
 
-      pm.makeTranslation(side * (HALF_W - 0.38), 3.25, z);
-      sconceBodyMesh.setMatrixAt(i, pm);
-      pm.makeTranslation(side * (HALF_W - 0.38), 3.44, z);
-      sconceCapMesh.setMatrixAt(i * 2, pm);
-      pm.makeTranslation(side * (HALF_W - 0.38), 3.06, z);
-      sconceCapMesh.setMatrixAt(i * 2 + 1, pm);
+      stampXform(sconceBodyGeo, darkSteel, side * (HALF_W - 0.38), 3.25, z);
+      stampXform(sconceCapGeo, brass, side * (HALF_W - 0.38), 3.44, z);
+      stampXform(sconceCapGeo, brass, side * (HALF_W - 0.38), 3.06, z);
 
       pv.set(side * (HALF_W - 0.08), 3.25, z);
       pq.setFromEuler(new THREE.Euler(0, -side * (Math.PI / 2), 0));
       pm.compose(pv, pq, ps);
       sconceWashMesh.setMatrixAt(i, pm);
 
-      pv.set(side * 7.26, 6.48, z);
-      pq.setFromEuler(new THREE.Euler(0, 0, side * (Math.PI / 4)));
-      pm.compose(pv, pq, ps);
-      diagRibMesh.setMatrixAt(i, pm);
+      stampXform(diagRibGeo, darkSteel, side * 7.26, 6.48, z, 0, 0, side * (Math.PI / 4));
+      stampXform(diagRibBrassGeo, brass, side * 7.16, 6.38, z, 0, 0, side * (Math.PI / 4));
     });
-    pm.makeTranslation(0, ROOM_H - 0.14, z);
-    ribMesh.setMatrixAt(idx, pm);
-    pm.makeTranslation(0, ROOM_H - 0.16, z);
-    keystoneMesh.setMatrixAt(idx, pm);
-    pm.makeTranslation(0, ROOM_H - 0.33, z);
-    keystoneBrassMesh.setMatrixAt(idx, pm);
+    stampXform(ribGeo, darkSteel, 0, ROOM_H - 0.14, z);
+    stampXform(ribBrassTrimGeo, brass, 0, ROOM_H - 0.29, z);
+    stampXform(keystoneGeo, darkSteel, 0, ROOM_H - 0.16, z);
+    stampXform(keystoneBrassGeo, brass, 0, ROOM_H - 0.33, z);
+    stampXform(curvedRibGeo, darkSteel, 0, 5.22, z, 0, 0, 0, 1.02, 0.31, 1);
+    stampXform(curvedSoffitGeo, brass, 0, 5.19, z, 0, 0, 0, 1.02, 0.31, 1);
+    stampXform(crownBossGeo, brass, 0, 7.35, z);
     pm.makeTranslation(0, ROOM_H - 0.36, z);
     bladeGlowMesh.setMatrixAt(idx, pm);
   });
-  STATION_Z.forEach((sz, sIdx) => {
-    pm.makeTranslation(0, ROOM_H - 0.22, sz);
-    rosetteMesh.setMatrixAt(sIdx, pm);
+  STATION_Z.forEach((sz) => {
+    stampXform(rosetteGeo, brass, 0, ROOM_H - 0.22, sz);
   });
+
+  // Suspended Cathedral Brass-Alabaster Chandeliers along 11 central bay crowns (zero banner occlusion)
+  const chandelierZs = [15, 5, -5, -15, -25, -35, -45, -55, -65, -75, -85];
+  const chanStemGeo = collector.own(new THREE.CylinderGeometry(0.018, 0.024, 0.66, 8));
+  const chanUpperHoopGeo = collector.own(new THREE.TorusGeometry(0.44, 0.022, 6, 8));
+  const chanLowerRingGeo = collector.own(new THREE.TorusGeometry(0.26, 0.016, 6, 8));
+  const chanFinialGeo = collector.own(new THREE.CylinderGeometry(0.08, 0.02, 0.14, 8));
+  const chanStrutGeo = collector.own(new THREE.BoxGeometry(0.018, 0.34, 0.018));
+  const chandelierCoreMesh = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.16, 0.11, 0.34, 12),
+    new THREE.MeshBasicMaterial({ color: 0xf7e8c8, toneMapped: false }),
+    chandelierZs.length,
+  );
+  chandelierCoreMesh.userData.noShadowCast = true;
+  chandelierCoreMesh.frustumCulled = false;
+  const chandelierHaloMesh = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(1.4, 1.4),
+    new THREE.MeshBasicMaterial({
+      color: 0xf5dfad,
+      map: radial,
+      transparent: true,
+      opacity: 0.12,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+    chandelierZs.length * 2,
+  );
+  chandelierHaloMesh.userData.noShadowCast = true;
+  chandelierHaloMesh.frustumCulled = false;
+  chandelierZs.forEach((cz, idx) => {
+    stampXform(chanStemGeo, brass, 0, 6.95, cz);
+    stampXform(chanUpperHoopGeo, brass, 0, 6.58, cz, Math.PI / 2, 0, 0);
+    stampXform(chanLowerRingGeo, brass, 0, 6.36, cz, Math.PI / 2, 0, 0);
+    stampXform(chanFinialGeo, brass, 0, 6.26, cz);
+    for (let si = 0; si < 4; si += 1) {
+      const a = (si / 4) * Math.PI * 2 + Math.PI / 4;
+      stampXform(chanStrutGeo, brass, Math.cos(a) * 0.22, 6.72, cz + Math.sin(a) * 0.22, Math.sin(a) * 0.58, 0, -Math.cos(a) * 0.58);
+    }
+    pm.makeTranslation(0, 6.52, cz);
+    chandelierCoreMesh.setMatrixAt(idx, pm);
+    chandelierHaloMesh.setMatrixAt(idx * 2, pm);
+    pv.set(0, 6.52, cz);
+    pq.setFromEuler(new THREE.Euler(0, Math.PI / 2, 0));
+    pm.compose(pv, pq, ps);
+    chandelierHaloMesh.setMatrixAt(idx * 2 + 1, pm);
+  });
+
+  // Framed Limestone Alcove Half-Columns & Inlaid Brass Bay Floor Borders across Stages 01-04
+  const pilasterGeo = collector.own(new THREE.BoxGeometry(0.16, 4.38, 0.18));
+  const pilasterCollarGeo = collector.own(new THREE.BoxGeometry(0.2, 0.08, 0.22));
+  const carpetFrontGeo = collector.own(new THREE.BoxGeometry(4.0, 0.008, 0.045));
+  const carpetSideGeo = collector.own(new THREE.BoxGeometry(0.045, 0.008, 9.3));
+  const carpetDiamondGeo = collector.own(new THREE.BoxGeometry(0.14, 0.01, 0.14));
+  for (let st = 0; st < 4; st += 1) {
+    const sz = STATION_Z[st];
+    for (const side of [-1, 1]) {
+      for (const dz of [-2.56, 2.56]) {
+        stampXform(pilasterGeo, limestone, side * (HALF_W - 0.16), 3.23, sz + dz);
+        stampXform(pilasterCollarGeo, brass, side * (HALF_W - 0.16), 1.08, sz + dz);
+        stampXform(pilasterCollarGeo, brass, side * (HALF_W - 0.16), 5.38, sz + dz);
+      }
+      for (const dz of [-4.65, 4.65]) {
+        stampXform(carpetFrontGeo, brass, side * 5.85, 0.011, sz + dz);
+        stampXform(carpetDiamondGeo, brass, side * 3.85, 0.012, sz + dz, 0, Math.PI / 4, 0);
+        stampXform(carpetDiamondGeo, brass, side * 7.85, 0.012, sz + dz, 0, Math.PI / 4, 0);
+      }
+      stampXform(carpetSideGeo, brass, side * 3.85, 0.011, sz);
+    }
+  }
+
+  // Cathedral brass clerestory tracery & illuminated lancet windows set along 45-deg vault haunches
+  const clerestoryZs = [19.5, 10, 0, -10, -20, -30, -40, -50, -60, -70, -80, -89.5];
+  const clerestoryTex = clerestoryTexture();
+  const clerestoryFrameGeo = collector.own(new THREE.BoxGeometry(0.055, 1.56, 2.95));
+  const clerestoryPaneMesh = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(2.72, 1.38),
+    new THREE.MeshBasicMaterial({ map: clerestoryTex, transparent: true, opacity: 0.88, toneMapped: false }),
+    clerestoryZs.length * 2,
+  );
+  clerestoryPaneMesh.userData.noShadowCast = true;
+  clerestoryPaneMesh.frustumCulled = false;
+  const clTilt = new THREE.Quaternion();
+  const clYaw = new THREE.Quaternion();
+  const clQuat = new THREE.Quaternion();
+  const zAxis = new THREE.Vector3(0, 0, 1);
+  const yAxis = new THREE.Vector3(0, 1, 0);
+  clerestoryZs.forEach((cz, idx) => {
+    ([-1, 1] as const).forEach((side, j) => {
+      const i = idx * 2 + j;
+      stampXform(clerestoryFrameGeo, darkSteel, side * 7.21, 6.41, cz, 0, 0, side * (Math.PI / 4));
+
+      clTilt.setFromAxisAngle(zAxis, side * (Math.PI / 4));
+      clYaw.setFromAxisAngle(yAxis, -side * (Math.PI / 2));
+      clQuat.copy(clTilt).multiply(clYaw);
+      pv.set(side * 7.18, 6.38, cz);
+      pm.compose(pv, clQuat, ps);
+      clerestoryPaneMesh.setMatrixAt(i, pm);
+    });
+  });
+  clerestoryPaneMesh.instanceMatrix.needsUpdate = true;
+
   scene.add(
-    pierMesh,
-    pierFootMesh,
-    pierCapitalMesh,
-    pierCapitalTrimMesh,
-    pierCollarMesh,
-    uplightWellMesh,
     uplightLensMesh,
-    trimMesh,
-    diagRibMesh,
-    ribMesh,
-    keystoneMesh,
-    keystoneBrassMesh,
     bladeGlowMesh,
-    rosetteMesh,
-    sconceBodyMesh,
-    sconceCapMesh,
     sconceWashMesh,
+    clerestoryPaneMesh,
+    chandelierCoreMesh,
+    chandelierHaloMesh,
   );
 
   // Coffered brass troffer frames + mullioned frosted-glass skylights + floor sheen + track-spot housings
@@ -1048,29 +1235,14 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   });
 
   // Overhead brass lighting tracks & aimed museum track-spot cans above every bay
+  const trackGeo = collector.own(new THREE.BoxGeometry(0.08, 0.05, LENGTH - 4));
+  const trackBrassGeo = collector.own(new THREE.BoxGeometry(0.025, 0.02, LENGTH - 4));
   for (const side of [-1, 1]) {
-    const track = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, LENGTH - 4), darkSteel);
-    track.userData.noShadowCast = true;
-    track.position.set(side * 3.9, ROOM_H - 0.04, Z_MID);
-    const trackBrass = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.02, LENGTH - 4), brass);
-    trackBrass.userData.noShadowCast = true;
-    trackBrass.position.set(side * 3.9, ROOM_H - 0.072, Z_MID);
-    scene.add(track, trackBrass);
+    stampXform(trackGeo, darkSteel, side * 3.9, ROOM_H - 0.04, Z_MID);
+    stampXform(trackBrassGeo, brass, side * 3.9, ROOM_H - 0.072, Z_MID);
   }
-  const canBodyMesh = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.085, 0.11, 0.28, 12),
-    darkSteel,
-    bayZs.length * 2,
-  );
-  canBodyMesh.userData.noShadowCast = true;
-  canBodyMesh.frustumCulled = false;
-  const canCollarMesh = new THREE.InstancedMesh(
-    new THREE.TorusGeometry(0.105, 0.014, 6, 16),
-    brass,
-    bayZs.length * 2,
-  );
-  canCollarMesh.userData.noShadowCast = true;
-  canCollarMesh.frustumCulled = false;
+  const canBodyGeo = collector.own(new THREE.CylinderGeometry(0.085, 0.11, 0.28, 12));
+  const canCollarGeo = collector.own(new THREE.TorusGeometry(0.105, 0.014, 6, 16));
   const canLensMesh = new THREE.InstancedMesh(
     new THREE.CircleGeometry(0.085, 12),
     new THREE.MeshBasicMaterial({ color: 0xc9b486, toneMapped: false }),
@@ -1083,41 +1255,29 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   bayZs.forEach((z, idx) => {
     [-1, 1].forEach((side, j) => {
       const i = idx * 2 + j;
-      posV.set(side * 3.9, ROOM_H - 0.22, z);
-      qRot.setFromEuler(new THREE.Euler(0.18, 0, -side * 0.42));
-      m.compose(posV, qRot, sOne);
-      canBodyMesh.setMatrixAt(i, m);
+      stampXform(canBodyGeo, darkSteel, side * 3.9, ROOM_H - 0.22, z, 0.18, 0, -side * 0.42);
+      stampXform(canCollarGeo, brass, side * 3.96, ROOM_H - 0.34, z + 0.03, Math.PI / 2 + 0.18, 0, -side * 0.42);
       posV.set(side * 3.96, ROOM_H - 0.34, z + 0.03);
       qRot.setFromEuler(new THREE.Euler(Math.PI / 2 + 0.18, 0, -side * 0.42));
       m.compose(posV, qRot, sOne);
-      canCollarMesh.setMatrixAt(i, m);
       canLensMesh.setMatrixAt(i, m);
     });
   });
 
-  scene.add(trofferBezelMesh, trofferMesh, reflectMesh, canBodyMesh, canCollarMesh, canLensMesh);
+  scene.add(trofferBezelMesh, trofferMesh, reflectMesh, canLensMesh);
 
   // 3D recessed coffer trim frames bounding each overhead skylight bay
-  const cofferRailZ = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.11, 3.04), darkSteel, troffers.length * 4);
-  cofferRailZ.userData.noShadowCast = true;
-  cofferRailZ.frustumCulled = false;
-  const cofferRailX = new THREE.InstancedMesh(new THREE.BoxGeometry(1.84, 0.11, 0.1), darkSteel, troffers.length * 4);
-  cofferRailX.userData.noShadowCast = true;
-  cofferRailX.frustumCulled = false;
-  troffers.forEach((z, i) => {
-    [-2.7, 2.7].forEach((x, j) => {
-      const baseIdx = (i * 2 + j) * 2;
-      m.makeTranslation(x - 0.87, ROOM_H - 0.055, z);
-      cofferRailZ.setMatrixAt(baseIdx, m);
-      m.makeTranslation(x + 0.87, ROOM_H - 0.055, z);
-      cofferRailZ.setMatrixAt(baseIdx + 1, m);
-      m.makeTranslation(x, ROOM_H - 0.055, z - 1.47);
-      cofferRailX.setMatrixAt(baseIdx, m);
-      m.makeTranslation(x, ROOM_H - 0.055, z + 1.47);
-      cofferRailX.setMatrixAt(baseIdx + 1, m);
+  const cofferRailZGeo = collector.own(new THREE.BoxGeometry(0.1, 0.11, 3.04));
+  const cofferRailXGeo = collector.own(new THREE.BoxGeometry(1.84, 0.11, 0.1));
+  troffers.forEach((z) => {
+    [-2.7, 2.7].forEach((x) => {
+      stampXform(cofferRailZGeo, darkSteel, x - 0.87, ROOM_H - 0.055, z);
+      stampXform(cofferRailZGeo, darkSteel, x + 0.87, ROOM_H - 0.055, z);
+      stampXform(cofferRailXGeo, darkSteel, x, ROOM_H - 0.055, z - 1.47);
+      stampXform(cofferRailXGeo, darkSteel, x, ROOM_H - 0.055, z + 1.47);
     });
   });
-  scene.add(cofferRailZ, cofferRailX);
+  collector.flush(scene);
 
   // Volumetric Tyndall skylight god-ray curtains powered by custom GLSL shader (1 InstancedMesh draw call)
   const godRayZs = [16, 4, -8, -20, -32, -44, -56, -68, -80];
@@ -1137,17 +1297,95 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   godRayMesh.instanceMatrix.needsUpdate = true;
   scene.add(godRayMesh);
 
+  // Reactive GLSL threshold energy curtains spanning nave entrance of each Stage 01-05 bay
+  const gateWaves: { mesh: THREE.Mesh; mat: GateWaveMaterial; z: number; trigger: number }[] = STATION_Z.map((sz, stIdx) => {
+    const gwMat = createGateWaveMaterial({ color: TEMPER[stIdx] ?? 0xe0c58e });
+    const gwMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 5.4), gwMat);
+    gwMesh.position.set(0, 2.72, sz + 7.2);
+    gwMesh.userData.noShadowCast = true;
+    scene.add(gwMesh);
+    return { mesh: gwMesh, mat: gwMat, z: sz + 7.2, trigger: 0 };
+  });
+
   let fiberPhase = 0;
   let lastRoomTime = 0;
+  let lastBranchColorUpload = -1;
+  let surgeBoost = 0;
+  let prevGateCamZ = Number.NaN;
   const pulseMatrix = new THREE.Matrix4();
   return {
+    triggerStageSurge(station: number, side: -1 | 0 | 1 = 0) {
+      surgeBoost = 1.0;
+      if (station >= 0 && station < STATION_Z.length) {
+        gateWaves[station].trigger = 1.0;
+        if (side <= 0) branchSurges[station * 2] = 1.0;
+        if (side >= 0) branchSurges[station * 2 + 1] = 1.0;
+        lastBranchColorUpload = -1;
+      }
+    },
+    setSealedStages(sealed: readonly boolean[]) {
+      for (let st = 0; st < STATION_Z.length; st += 1) {
+        sealedFlags[st] = Boolean(sealed[st]);
+        gateWaves[st].mat.uniforms.uSealed.value = sealedFlags[st] ? 1 : 0;
+      }
+      lastBranchColorUpload = -1;
+    },
     update(time: number, camZ = 0, rush = 0) {
       const fdt = lastRoomTime === 0 ? 0.016 : Math.max(0, Math.min(0.1, time - lastRoomTime));
       lastRoomTime = time;
-      fiberPhase += fdt * (0.42 + rush * 2.1);
+      surgeBoost = Math.max(0, surgeBoost - fdt * 0.85);
+      fiberPhase += fdt * (0.42 + rush * 2.1 + surgeBoost * 1.6);
       fiberRiverMat.uniforms.uTime.value = time;
       fiberRiverMat.uniforms.uFlowPhase.value = fiberPhase;
       fiberRiverMat.uniforms.uRush.value = rush;
+      fiberRiverMat.uniforms.uSurge.value = surgeBoost;
+
+      frontPortal.group.visible = camZ > -18;
+      backPortal.group.visible = camZ < -35;
+      const showRotunda = camZ > -18;
+      astrolabe.visible = showRotunda;
+      const showRotundaRings = camZ > -22;
+      rotundaRingOuter.visible = showRotundaRings;
+      rotundaRingInner.visible = showRotundaRings;
+      rotundaWash.visible = showRotundaRings;
+
+      if (!Number.isNaN(prevGateCamZ)) {
+        for (const gw of gateWaves) {
+          if ((prevGateCamZ > gw.z && camZ <= gw.z) || (prevGateCamZ < gw.z && camZ >= gw.z)) {
+            gw.trigger = 1.0;
+          }
+        }
+      }
+      prevGateCamZ = camZ;
+      for (const gw of gateWaves) {
+        const vis = Math.abs(camZ - gw.z) < 26;
+        gw.mesh.visible = vis;
+        if (gw.trigger > 0) gw.trigger = Math.max(0, gw.trigger - fdt * 0.72);
+        if (vis) {
+          gw.mat.uniforms.uTime.value = time;
+          gw.mat.uniforms.uTrigger.value = gw.trigger;
+        }
+      }
+
+      const needBranchUpload = lastBranchColorUpload < 0 || surgeBoost > 0.01 || time - lastBranchColorUpload >= 0.033;
+      for (let st = 0; st < STATION_Z.length; st += 1) {
+        const sealedBoost = sealedFlags[st] ? 0.42 : 0;
+        for (let j = 0; j < 2; j += 1) {
+          const bi = st * 2 + j;
+          branchSurges[bi] = Math.max(0, branchSurges[bi] - fdt * 0.82);
+          if (needBranchUpload) {
+            const wave = 0.75 + 0.25 * Math.sin(time * 2.8 - st * 0.8 - j * 0.9);
+            const baseHex = sealedFlags[st] ? 0x5fbf8f : j === 0 ? 0xebd29a : 0x5fbf8f;
+            const intensity = 0.38 * wave + sealedBoost + branchSurges[bi] * 0.9;
+            branchColor.setHex(baseHex).multiplyScalar(intensity);
+            branchGlowMesh.setColorAt(bi, branchColor);
+          }
+        }
+      }
+      if (needBranchUpload) {
+        lastBranchColorUpload = time;
+        if (branchGlowMesh.instanceColor) branchGlowMesh.instanceColor.needsUpdate = true;
+      }
 
       godRayMat.uniforms.uTime.value = time;
       godRayMat.uniforms.uCamZ.value = camZ;
@@ -1169,32 +1407,43 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
       });
       expressPulseMesh.instanceMatrix.needsUpdate = true;
 
-      nodeRingMats.forEach((mat, idx) => {
-        mat.opacity = 0.28 + 0.16 * (0.5 + 0.5 * Math.sin(time * 2.2 - idx * 0.9));
-      });
       for (const sr of stationRipples) {
+        const vis = Math.abs(camZ - sr.z) < 28;
+        nodeRingMeshes[sr.idx].visible = vis;
+        sr.mesh.visible = vis;
+        if (!vis) continue;
+        nodeRingMats[sr.idx].opacity = 0.28 + 0.16 * (0.5 + 0.5 * Math.sin(time * 2.2 - sr.idx * 0.9));
         const prox = Math.max(0, 1 - Math.abs(camZ - sr.z) / 14);
         const wave = ((time * 0.65 + sr.idx * 0.25) % 1 + 1) % 1;
         sr.mesh.scale.setScalar(1 + wave * (0.55 + prox * 0.45));
         sr.mat.opacity = (0.14 + prox * 0.28) * (1 - wave);
       }
-      rotundaOuterMat.opacity = 0.36 + 0.16 * (0.5 + 0.5 * Math.sin(time * 1.8));
-      rotundaInnerMat.opacity = 0.22 + 0.14 * (0.5 + 0.5 * Math.cos(time * 1.8));
-      astrolabeOuter.rotation.y = time * 0.34;
-      astrolabeOuter.rotation.x = Math.sin(time * 0.5) * 0.24;
-      astrolabeMeridian.rotation.y = -time * 0.42;
-      astrolabeMeridian.rotation.x = Math.cos(time * 0.38) * 0.28;
-      astrolabeInner.rotation.x = -time * 0.48;
-      astrolabeInner.rotation.z = time * 0.22;
-      astrolabeCore.rotation.y = -time * 0.9;
-      orreryPlanets.forEach((planet, gi) => {
-        planet.pivot.rotation.y = time * planet.speed + gi * 1.1;
-        planet.orb.rotation.y = time * 1.4;
-      });
-      for (const portal of [backPortal, frontPortal]) {
-        const pulse = 0.38 + 0.22 * (0.5 + 0.5 * Math.sin(time * 2.4));
-        portal.haloMat.opacity = pulse;
-        for (const r of portal.revealMats) r.opacity = pulse * 0.9;
+      if (showRotundaRings) {
+        rotundaOuterMat.opacity = 0.36 + 0.16 * (0.5 + 0.5 * Math.sin(time * 1.8));
+        rotundaInnerMat.opacity = 0.22 + 0.14 * (0.5 + 0.5 * Math.cos(time * 1.8));
+      }
+      if (showRotunda) {
+        astrolabeOuter.rotation.y = time * 0.34;
+        astrolabeOuter.rotation.x = Math.sin(time * 0.5) * 0.24;
+        astrolabeMeridian.rotation.y = -time * 0.42;
+        astrolabeMeridian.rotation.x = Math.cos(time * 0.38) * 0.28;
+        astrolabeInner.rotation.x = -time * 0.48;
+        astrolabeInner.rotation.z = time * 0.22;
+        astrolabeCore.rotation.y = -time * 0.9;
+        orreryPlanets.forEach((planet, gi) => {
+          planet.pivot.rotation.y = time * planet.speed + gi * 1.1;
+          planet.orb.rotation.y = time * 1.4;
+        });
+      }
+      if (frontPortal.group.visible) {
+        const pulseF = 0.38 + 0.22 * (0.5 + 0.5 * Math.sin(time * 2.4));
+        frontPortal.haloMat.opacity = pulseF;
+        for (const r of frontPortal.revealMats) r.opacity = pulseF * 0.9;
+      }
+      if (backPortal.group.visible) {
+        const pulseB = 0.38 + 0.22 * (0.5 + 0.5 * Math.sin(time * 2.4));
+        backPortal.haloMat.opacity = pulseB;
+        for (const r of backPortal.revealMats) r.opacity = pulseB * 0.9;
       }
       portalMoteSpecs.forEach((ms, idx) => {
         const cycle = ((time * 0.28 + ms.phase * 0.17) % 1 + 1) % 1;
@@ -1443,7 +1692,7 @@ export function buildBackdrop(
       coalesceByProperties: true,
       coalesceVertexColors: true,
     });
-    return;
+    return plate;
   }
 
   const haloTex = sharedRadial ?? radialTexture();
@@ -1460,6 +1709,7 @@ export function buildBackdrop(
   spill.rotation.x = -Math.PI / 2;
   spill.position.set(side * EXHIBIT_X, 0.02, z);
   scene.add(spill);
+  return plate;
 }
 
 /** Overhead stage banner above eye height so sightlines remain open. */
@@ -1527,7 +1777,12 @@ export const PREVIEW = { w: 3.0, h: 1.55, y: 2.35 } as const;
 
 type PreviewText = { label: string; kicker: string; title: string; chips: readonly string[] };
 
-export function buildPreview(scene: THREE.Scene, index: number, next: PreviewText, tint: number): { strips: THREE.MeshBasicMaterial[] } {
+export function buildPreview(
+  scene: THREE.Scene,
+  index: number,
+  next: PreviewText,
+  tint: number,
+): { strips: THREE.MeshBasicMaterial[]; cullables: THREE.Object3D[] } {
   const hex = `#${tint.toString(16).padStart(6, "0")}`;
   const map = canvasTexture(880, 470, (ctx) => {
     ctx.fillStyle = C.navy;
@@ -1551,6 +1806,7 @@ export function buildPreview(scene: THREE.Scene, index: number, next: PreviewTex
   const face = new THREE.MeshBasicMaterial({ map, toneMapped: false });
   const plateMaterial = new THREE.MeshStandardMaterial({ color: 0x0a1533, metalness: 0.45, roughness: 0.48 });
   const strips: THREE.MeshBasicMaterial[] = [];
+  const cullables: THREE.Object3D[] = [];
   for (const side of [-1, 1] as const) {
     const group = new THREE.Group();
     group.position.set(side * (HALF_W - 0.01), PREVIEW.y, STATION_Z[index] + GATE_OFFSET);
@@ -1571,11 +1827,12 @@ export function buildPreview(scene: THREE.Scene, index: number, next: PreviewTex
     group.add(plate, screen, top);
     scene.add(group);
     strips.push(strip);
+    cullables.push(screen, top);
   }
-  return { strips };
+  return { strips, cullables };
 }
 
-export function buildThreshold(scene: THREE.Scene, index: number, tint: number) {
+export function buildThreshold(scene: THREE.Scene, index: number, tint: number): THREE.Object3D[] {
   const z = STATION_Z[index] + GATE_OFFSET;
   const hex = `#${tint.toString(16).padStart(6, "0")}`;
   const map = canvasTexture(2048, 102, (ctx) => {
@@ -1594,13 +1851,16 @@ export function buildThreshold(scene: THREE.Scene, index: number, tint: number) 
   band.rotation.x = -Math.PI / 2;
   band.position.set(0, 0.02, z);
   scene.add(band);
+  const cullables: THREE.Object3D[] = [band];
   const lineMaterial = new THREE.MeshBasicMaterial({ color: tint, toneMapped: false });
   for (const edge of [-1, 1]) {
     const line = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2, 0.06), lineMaterial);
     line.rotation.x = -Math.PI / 2;
     line.position.set(0, 0.022, z + edge * (0.36 - 0.03));
     scene.add(line);
+    cullables.push(line);
   }
+  return cullables;
 }
 
 /**
@@ -2186,43 +2446,36 @@ export function buildDressing(
     poolInstances,
   );
 
-  // Museum brass flanking wing stanchion rails widened to dz = +/-4.75m for Stage 01-04 annex machines
-  const stanchionCount = 4 * 2 * 2 * 2;
-  const railCount = 4 * 2 * 2;
-  const stPost = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.024, 0.03, 0.62, 10), brass, stanchionCount);
-  stPost.userData.noShadowCast = true;
-  stPost.frustumCulled = false;
-  const stBase = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.12, 0.04, 14), dark, stanchionCount);
-  stBase.userData.noShadowCast = true;
-  stBase.frustumCulled = false;
-  const stCap = new THREE.InstancedMesh(new THREE.SphereGeometry(0.036, 10, 8), brass, stanchionCount);
-  stCap.userData.noShadowCast = true;
-  stCap.frustumCulled = false;
-  const stRail = new THREE.InstancedMesh(new THREE.BoxGeometry(1.12, 0.024, 0.024), brass, railCount);
-  stRail.userData.noShadowCast = true;
-  stRail.frustumCulled = false;
-  const sm = new THREE.Matrix4();
-  let sIdx = 0;
-  let rIdx = 0;
+  // Museum brass flanking wing stanchion rails widened to dz = +/-4.75m for Stage 01-04 annex machines (batched into dressingStaticRoot)
+  const stPostGeo = new THREE.CylinderGeometry(0.024, 0.03, 0.62, 10);
+  const stBaseGeo = new THREE.CylinderGeometry(0.1, 0.12, 0.04, 14);
+  const stCapGeo = new THREE.SphereGeometry(0.036, 10, 8);
+  const stRailGeo = new THREE.BoxGeometry(1.12, 0.024, 0.024);
   for (let st = 0; st < 4; st += 1) {
     const sz = STATION_Z[st];
     for (const side of [-1, 1]) {
       for (const dz of [-4.75, 4.75]) {
-        sm.makeTranslation(side * 4.67, 0.56, sz + dz);
-        stRail.setMatrixAt(rIdx++, sm);
+        const rail = new THREE.Mesh(stRailGeo, brass);
+        rail.position.set(side * 4.67, 0.56, sz + dz);
+        rail.userData.noShadowCast = true;
+        dressingStaticRoot.add(rail);
+        dressingMeshes.push(rail);
         for (const px of [side * 4.12, side * 5.22]) {
-          sm.makeTranslation(px, 0.31, sz + dz);
-          stPost.setMatrixAt(sIdx, sm);
-          sm.makeTranslation(px, 0.02, sz + dz);
-          stBase.setMatrixAt(sIdx, sm);
-          sm.makeTranslation(px, 0.64, sz + dz);
-          stCap.setMatrixAt(sIdx, sm);
-          sIdx += 1;
+          const post = new THREE.Mesh(stPostGeo, brass);
+          post.position.set(px, 0.31, sz + dz);
+          post.userData.noShadowCast = true;
+          const b = new THREE.Mesh(stBaseGeo, dark);
+          b.position.set(px, 0.02, sz + dz);
+          b.userData.noShadowCast = true;
+          const cap = new THREE.Mesh(stCapGeo, brass);
+          cap.position.set(px, 0.64, sz + dz);
+          cap.userData.noShadowCast = true;
+          dressingStaticRoot.add(post, b, cap);
+          dressingMeshes.push(post, b, cap);
         }
       }
     }
   }
-  scene.add(stPost, stBase, stCap, stRail);
 
   const handoffs = [
     "01 -> 02  REQ-SEC ke Desain",
@@ -2503,12 +2756,14 @@ export function buildDressing(
 
   let capsulePhase = 0;
   let lastDressingTime = 0;
+  let lastLouverUpload = -1;
 
-  mergeBucketMeshes(dressingStaticRoot, dressingMeshes, {
+  const mergedDressing = mergeBucketMeshes(dressingStaticRoot, dressingMeshes, {
     removeEmptyParents: false,
     coalesceByProperties: true,
     coalesceVertexColors: true,
   });
+  for (const m of mergedDressing) m.userData.noShadowCast = true;
 
   return {
     update(time: number, camZ = 0, animate = true, rush = 0) {
@@ -2527,7 +2782,7 @@ export function buildDressing(
       const showRelease = camZ < -42;
       for (const rg of releaseGroups) rg.visible = showRelease;
       archways.forEach((arch, idx) => {
-        const vis = Math.abs(camZ - arch.z) < 42;
+        const vis = Math.abs(camZ - arch.z) < 34;
         arch.group.visible = vis;
         if (!animate || !vis) return;
         const prox = Math.max(0, 1 - Math.abs(camZ - arch.z) / 16);
@@ -2552,12 +2807,15 @@ export function buildDressing(
       capsuleShellMesh.instanceMatrix.needsUpdate = true;
       capsuleCoreMesh.instanceMatrix.needsUpdate = true;
 
-      for (const lv of louvers) {
-        const wave = 0.5 + 0.5 * Math.sin(time * 3.2 - lv.b * 0.7 - lv.columnIdx);
-        louverColor.setHex(lv.baseHex).multiplyScalar(0.38 + 0.62 * wave);
-        louverMesh.setColorAt(lv.idx, louverColor);
+      if (lastLouverUpload < 0 || time - lastLouverUpload >= 0.033) {
+        lastLouverUpload = time;
+        for (const lv of louvers) {
+          const wave = 0.5 + 0.5 * Math.sin(time * 3.2 - lv.b * 0.7 - lv.columnIdx);
+          louverColor.setHex(lv.baseHex).multiplyScalar(0.38 + 0.62 * wave);
+          louverMesh.setColorAt(lv.idx, louverColor);
+        }
+        louverMesh.instanceColor!.needsUpdate = true;
       }
-      louverMesh.instanceColor!.needsUpdate = true;
       if (showRelease) {
         sealHaloMid.rotation.z = time * 0.14;
         totemCrowns.forEach((crownHalo, ci) => {

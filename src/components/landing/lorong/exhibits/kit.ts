@@ -57,8 +57,30 @@ export const bounce = (t: number) => {
   return n * (t -= 2.625 / d) * t + 0.984375;
 };
 
+let sharedBrushedBump: THREE.CanvasTexture | null = null;
+function getBrushedMetalBump(): THREE.CanvasTexture {
+  if (!sharedBrushedBump) {
+    const tex = canvasTexture(128, 128, (ctx) => {
+      ctx.fillStyle = "#808080";
+      ctx.fillRect(0, 0, 128, 128);
+      for (let y = 0; y < 128; y += 2) {
+        const v = 104 + ((y * 37) % 48);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(0, y, 128, 1);
+      }
+    });
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2);
+    tex.userData = { ...tex.userData, shared: true };
+    sharedBrushedBump = tex;
+  }
+  return sharedBrushedBump;
+}
+
 export function mat(color: THREE.ColorRepresentation, o: Partial<THREE.MeshStandardMaterialParameters> = {}) {
-  return new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.15, ...o });
+  const metalness = o.metalness ?? 0.15;
+  const brushed = metalness >= 0.3 && !o.map && !o.bumpMap ? { bumpMap: getBrushedMetalBump(), bumpScale: 0.0045 } : {};
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness, ...brushed, ...o });
 }
 
 export function glow(color: THREE.ColorRepresentation, opacity = 1) {
@@ -340,15 +362,21 @@ export function face(w: number, h: number, draw: (ctx: CanvasRenderingContext2D,
   return canvasTexture(Math.round(w * PX), Math.round(h * PX), (ctx) => draw(ctx, w * PX, h * PX));
 }
 
-function plinthShadowTexture() {
-  return canvasTexture(96, 96, (ctx) => {
-    const g = ctx.createRadialGradient(48, 48, 8, 48, 48, 46);
-    g.addColorStop(0, "rgba(6,13,30,0.56)");
-    g.addColorStop(0.6, "rgba(6,13,30,0.25)");
-    g.addColorStop(1, "rgba(6,13,30,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 96, 96);
-  });
+let sharedPlinthShadow: THREE.CanvasTexture | null = null;
+function getPlinthShadowTexture() {
+  if (!sharedPlinthShadow) {
+    const tex = canvasTexture(96, 96, (ctx) => {
+      const g = ctx.createRadialGradient(48, 48, 8, 48, 48, 46);
+      g.addColorStop(0, "rgba(6,13,30,0.56)");
+      g.addColorStop(0.6, "rgba(6,13,30,0.25)");
+      g.addColorStop(1, "rgba(6,13,30,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 96, 96);
+    });
+    tex.userData = { ...tex.userData, shared: true };
+    sharedPlinthShadow = tex;
+  }
+  return sharedPlinthShadow;
 }
 
 export function plinth(width: number, depth: number, tint: number) {
@@ -356,7 +384,7 @@ export function plinth(width: number, depth: number, tint: number) {
   g.userData.plinth = true;
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(width + 1.05, depth + 0.95),
-    new THREE.MeshBasicMaterial({ map: plinthShadowTexture(), transparent: true, opacity: 0.55, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ map: getPlinthShadowTexture(), transparent: true, opacity: 0.55, depthWrite: false }),
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.003;
@@ -389,10 +417,8 @@ export function plinth(width: number, depth: number, tint: number) {
     for (const sz of [-1, 1]) {
       const bracketX = box(0.16, 0.13, 0.024, brassMat);
       bracketX.position.set(sx * (width / 2 - 0.08), 0.14, sz * (depth / 2 + 0.008));
-      bracketX.userData.noShadowCast = true;
       const bracketZ = box(0.024, 0.13, 0.16, brassMat);
       bracketZ.position.set(sx * (width / 2 + 0.008), 0.14, sz * (depth / 2 - 0.08));
-      bracketZ.userData.noShadowCast = true;
       g.add(bracketX, bracketZ);
     }
   }
@@ -415,7 +441,6 @@ export function plinth(width: number, depth: number, tint: number) {
 
   const boltGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.018, 12);
   const grommetGeo = new THREE.TorusGeometry(0.045, 0.01, 6, 16);
-  let pipIdx = 0;
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       const cap = box(0.12, 0.034, 0.12, brassMat);
@@ -426,7 +451,6 @@ export function plinth(width: number, depth: number, tint: number) {
       grommet.rotation.x = Math.PI / 2;
       grommet.position.set(sx * (width * 0.36), 0.252, sz * (depth * 0.32));
       const cornerPip = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), glow(tint, 0.88));
-      cornerPip.userData.statusLed = pipIdx++;
       cornerPip.position.set(sx * (width * 0.36), 0.258, sz * (depth * 0.32));
       g.add(cap, bolt, grommet, cornerPip);
     }
@@ -446,7 +470,7 @@ export function annexPedestal(width: number, depth: number, tint: number) {
   g.userData.plinth = true;
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(width + 0.34, depth + 0.34),
-    new THREE.MeshBasicMaterial({ map: plinthShadowTexture(), transparent: true, opacity: 0.52, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ map: getPlinthShadowTexture(), transparent: true, opacity: 0.52, depthWrite: false }),
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.003;
@@ -486,6 +510,35 @@ export function annexPedestal(width: number, depth: number, tint: number) {
       rib.position.set(sx * (width / 2 - 0.03), 0.195, sz * (depth / 2 - 0.03));
       g.add(cap, rib);
     }
+  }
+  return g;
+}
+
+/**
+ * Grounded armored brass-and-steel umbilical power/data raceway linking an annex pedestal into the main plinth.
+ */
+export function umbilicalConduit(fromX: number, toX: number, z: number, tint: number): THREE.Group {
+  const g = new THREE.Group();
+  g.userData.plinth = true;
+  const minX = Math.min(fromX, toX);
+  const maxX = Math.max(fromX, toX);
+  const midX = (minX + maxX) / 2;
+  const span = Math.abs(maxX - minX) + 0.14;
+
+  const housing = box(span, 0.036, 0.18, mat(0x1f3463, { metalness: 0.45, roughness: 0.44 }));
+  housing.position.set(midX, 0.022, z);
+  housing.userData.shadowReceiver = true;
+
+  const coreStrip = box(Math.max(0.1, span - 0.08), 0.012, 0.048, glow(tint, 0.78));
+  coreStrip.position.set(midX, 0.044, z);
+  coreStrip.userData.noShadowCast = true;
+  g.add(housing, coreStrip);
+
+  const clampMat = mat(0xebd29a, { metalness: 0.68, roughness: 0.3 });
+  for (const frac of [0.18, 0.5, 0.82]) {
+    const clamp = box(0.065, 0.044, 0.21, clampMat);
+    clamp.position.set(lerp(minX, maxX, frac), 0.024, z);
+    g.add(clamp);
   }
   return g;
 }
@@ -719,15 +772,14 @@ export function displayBoard(
 
   const frame = box(w + 0.09, h + 0.09, 0.045, dark);
   frame.position.set(0, 0.86 + h / 2, -0.012);
-  const board = box(w, h, 0.036, [
-    paper,
-    paper,
-    paper,
-    paper,
+  const boardBacking = box(w, h, 0.036, paper);
+  boardBacking.position.y = 0.86 + h / 2;
+  const boardFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
     new THREE.MeshStandardMaterial({ map: face(w, h, draw), roughness: 0.94, metalness: 0 }),
-    paper,
-  ]);
-  board.position.y = 0.86 + h / 2;
+  );
+  boardFace.position.set(0, 0.86 + h / 2, 0.019);
+  boardFace.userData.noShadowCast = true;
   const clampBar = box(w + 0.11, 0.055, 0.065, brass);
   clampBar.position.set(0, 0.86 + h + 0.04, 0);
   const trim = box(w + 0.07, 0.026, 0.055, glow(tint, 0.85));
@@ -735,7 +787,7 @@ export function displayBoard(
   const rearStrut = box(0.045, 0.92, 0.045, steel);
   rearStrut.rotation.x = 0.28;
   rearStrut.position.set(0, 0.45, -0.18);
-  g.add(frame, board, clampBar, trim, rearStrut);
+  g.add(frame, boardBacking, boardFace, clampBar, trim, rearStrut);
 
   const spanX = Math.max(0.22, w * 0.32);
   for (const lx of [-spanX, spanX]) {

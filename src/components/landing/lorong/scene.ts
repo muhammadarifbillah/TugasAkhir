@@ -15,6 +15,8 @@ import { attachMarkers } from "./exhibits/kit";
 import { BOOKS, chase, CORRIDOR, exposureFor, lateral, LIGHT, zoneAtZ } from "./facts";
 import { TEMPER } from "./palette";
 import { createHoverBeaconMaterial } from "./shaders";
+import { createMarkerEffectBatch } from "./markers";
+import { createSentinelDrone } from "./sentinel";
 import {
   buildBackdrop,
   buildBanner,
@@ -73,6 +75,10 @@ export interface Lorong {
   onBookChange(cb: (spread: number) => void): void;
   closeInspect(): void;
   onInspect(cb: (info: InspectInfo | null) => void): void;
+  triggerSimulation(id: string, tint?: number): boolean;
+  setSealedStages(sealed: readonly boolean[]): void;
+  getPose(): { z: number; x: number; yaw: number };
+  setYaw(yawRadians: number): void;
   info(): { calls: number; triangles: number; fps: number; frameMs: number };
   resize(): void;
   destroy(): void;
@@ -179,6 +185,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     scene,
     copy.beats.map((beat, i) => ({ tint: TEMPER[i], nist: beat.nist, iso: beat.iso })),
   );
+  const sentinel = createSentinelDrone(scene);
 
   const beats = copy.beats;
   const banners = beats.map((_, i) => {
@@ -196,15 +203,18 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   scene.add(chromeRoot);
   const chromeTarget = chromeRoot as unknown as THREE.Scene;
 
-  const previews = beats.map((beat, i) =>
-    buildPreview(
+  const stationChrome: THREE.Object3D[][] = beats.map(() => []);
+  const previews = beats.map((beat, i) => {
+    const built = buildPreview(
       chromeTarget,
       i,
       { label: copy.ui.nextStage, kicker: beat.kicker, title: beat.title, chips: [beat.artifact, beat.left.title, beat.right.title] },
       TEMPER[i],
-    ),
-  );
-  beats.forEach((_, i) => buildThreshold(chromeTarget, i, TEMPER[i]));
+    );
+    stationChrome[i].push(...built.cullables);
+    return built;
+  });
+  beats.forEach((_, i) => stationChrome[i].push(...buildThreshold(chromeTarget, i, TEMPER[i])));
 
   interface Placed {
     exhibit: Exhibit;
@@ -219,7 +229,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       const side = i === 0 ? -1 : 1;
       const beat = copy.beats[st];
       const roleTag = side < 0 ? copy.scene.actionTag : copy.scene.outputTag;
-      buildBackdrop(
+      const plateMesh = buildBackdrop(
         chromeTarget,
         side,
         STATION_Z[st],
@@ -230,6 +240,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
         backdropRadial,
         backdropQuads,
       );
+      if (plateMesh) stationChrome[st].push(plateMesh);
       if (!build) return;
       const exhibit = build(copy.scene, side < 0 ? beat.left.title : beat.right.title, { showMarkers: true });
       exhibit.group.position.set(side * EXHIBIT_X, 0, STATION_Z[st]);
@@ -410,6 +421,11 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     });
   });
 
+  const markerEffects = createMarkerEffectBatch(
+    scene,
+    allEntries.map((e) => e.marker),
+  );
+
   const bookPivot = new THREE.Vector3();
   let reading: number | null = null;
   let lastRead = 0;
@@ -509,10 +525,15 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   let beaconScale = 2.0;
   let beaconWantScale = 2.0;
   const beaconWantPos = new THREE.Vector3(0, 0.024, 0);
+  const beaconWorldCenter = new THREE.Vector3(0, 1.4, 0);
   const beaconBox = new THREE.Box3();
   const beaconCenter = new THREE.Vector3();
   const beaconSize = new THREE.Vector3();
   const beaconTint = new THREE.Color(0xebd29a);
+  const stationSimBoost = new Float32Array(5);
+  const stationSimClock = new Float32Array(5);
+  const simBox = new THREE.Box3();
+  const simCenter = new THREE.Vector3();
 
   const setBeaconTarget = (targetObj: THREE.Object3D | null, role: HotspotRole) => {
     if (!targetObj) {
@@ -528,6 +549,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     beaconBox.getCenter(beaconCenter);
     beaconBox.getSize(beaconSize);
     beaconWantPos.set(beaconCenter.x, 0.024, beaconCenter.z);
+    beaconWorldCenter.set(beaconCenter.x, Math.max(0.9, beaconCenter.y), beaconCenter.z);
     beaconWantScale = Math.max(1.55, Math.min(3.3, Math.max(beaconSize.x, beaconSize.z) + 0.62));
     beaconTint.setHex(role === "action" ? 0xebd29a : 0x5fbf8f);
     if (!beaconActive) {
@@ -911,6 +933,8 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     banners.forEach((banner, i) => {
       const bannerVis = Math.abs(camZ - (STATION_Z[i] + 1.5)) < 44;
       banner.group.visible = bannerVis;
+      const chromeVis = Math.abs(camZ - STATION_Z[i]) < 34;
+      for (const obj of stationChrome[i]) obj.visible = chromeVis;
       if (!bannerVis) return;
       const ahead = camZ - (STATION_Z[i] + 1.5);
       const logged = 1 - smoothstep(-1, 3, ahead);
@@ -931,7 +955,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     (scene.background as THREE.Color).lerp(wantBgColor, ease(0.05));
     if (scene.fog) scene.fog.color.copy(scene.background as THREE.Color);
 
-    const snapZ = Math.round(camZ * 4) / 4;
+    const snapZ = Math.round(camZ * 2) / 2;
     topWashFront.position.set(3.8, 6.95, snapZ + 4.5);
     topWashFront.target.position.set(0, 0.4, snapZ - 5.5);
     topWashFront.target.updateMatrixWorld();
@@ -971,6 +995,14 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       spot.color.copy(blendedSpotColor);
     });
 
+    const activeMotion = !still && !animPaused;
+    for (let st = 0; st < 5; st += 1) {
+      if (activeMotion && stationSimBoost[st] > 0) {
+        stationSimClock[st] += dt * stationSimBoost[st] * 2.2;
+        stationSimBoost[st] = Math.max(0, stationSimBoost[st] - dt * 0.42);
+      }
+    }
+
     const lookForward = Math.cos(yaw);
     const directionalCull = Math.abs(lookForward) > 0.72 && inspecting === null && reading === null && readK <= 0.01;
     const soloInspect = inspecting !== null && inspectK > 0.85;
@@ -982,8 +1014,8 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       let inAnimRange: boolean;
       if (directionalCull) {
         const ahead = lookForward > 0 ? -dz : dz;
-        inRange = ahead > -2.8 && ahead < 24.5;
-        inAnimRange = ahead > -2.5 && ahead < 22;
+        inRange = ahead > -2.5 && ahead < 22.0;
+        inAnimRange = ahead > -2.2 && ahead < 20.5;
       } else {
         inRange = dist < 24.5;
         inAnimRange = dist < 22.5;
@@ -996,7 +1028,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
         exhibit.group.visible = exShow;
         if (!exShow) continue;
         if (still || animPaused) exhibit.update(exhibit.rest);
-        else if (animateNear) exhibit.update(animClock + i * 2.1);
+        else if (animateNear) exhibit.update(animClock + stationSimClock[i] + i * 2.1);
         for (const marker of exhibit.markers) {
           marker.setDimmed(dimStationMarkers);
           if (!dimStationMarkers) marker.update(now, dt, still || animPaused);
@@ -1017,8 +1049,19 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       if (showHandover) b.book.update(ease(0.12));
     }
 
-    const activeMotion = !still && !animPaused;
+    markerEffects.update(now, still || animPaused);
+
     dressingAnim.update(animClock, camZ, activeMotion, rush);
+    sentinel.update(animClock, dt, {
+      entered,
+      camPos: eye,
+      camYaw: yaw,
+      targetPos: entered && reading === null && beaconActive ? beaconWorldCenter : null,
+      targetRole: inspecting?.role ?? hoveredRole,
+      inspecting: Boolean(inspecting),
+      activeMotion,
+      still,
+    });
     if (activeMotion) {
       roomAnim.update(animClock, camZ, rush);
       dust.rotation.y = Math.sin(animClock * 0.05) * 0.008;
@@ -1044,11 +1087,12 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     const inspectIdNow = inspecting?.id ?? null;
     const stateFlipped =
       entered !== prevShadowEntered || inspectIdNow !== prevShadowInspectId || reading !== prevShadowReading;
+    const nearAnyExhibit = Math.abs(camZ - nearestStationZ) < 18;
     if (
       warmupShadowFrames < 6 ||
       snapZ !== lastShadowSnapZ ||
       stateFlipped ||
-      (!still && !animPaused && shadowTick % 4 === 0)
+      (nearAnyExhibit && !still && !animPaused && shadowTick % 12 === 0)
     ) {
       renderer.shadowMap.needsUpdate = true;
     }
@@ -1358,6 +1402,25 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       inspectCb = cb;
       emitInspect();
     },
+    triggerSimulation(id, tint) {
+      const entry = allEntries.find((e) => e.id === id);
+      if (!entry) return false;
+      entry.targetObj.updateMatrixWorld(true);
+      simBox.setFromObject(entry.targetObj);
+      if (simBox.isEmpty()) simCenter.set(entry.side * EXHIBIT_X, 1.4, STATION_Z[entry.station]);
+      else simBox.getCenter(simCenter);
+      stationSimBoost[entry.station] = 1.0;
+      sentinel.triggerPulse(simCenter, tint ?? (entry.role === "action" ? 0xebd29a : 0x5fbf8f));
+      roomAnim.triggerStageSurge(entry.station, entry.side);
+      return true;
+    },
+    setSealedStages(sealed) {
+      roomAnim.setSealedStages(sealed);
+    },
+    getPose: () => ({ z: shownZ, x: shownStrafeX, yaw }),
+    setYaw(yawRadians) {
+      yawTarget = steer(yaw, yawRadians);
+    },
     info: () => ({
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
@@ -1387,9 +1450,9 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
         if (std.bumpMap) texs.add(std.bumpMap);
         if (std.roughnessMap) texs.add(std.roughnessMap);
       }
-      for (const g of geos) g.dispose();
-      for (const t of texs) t.dispose();
-      for (const m of mats) m.dispose();
+      for (const g of geos) if (!g.userData?.shared) g.dispose();
+      for (const t of texs) if (!t.userData?.shared) t.dispose();
+      for (const m of mats) if (!m.userData?.shared) m.dispose();
       envTarget.dispose();
       pmrem.dispose();
       renderer.dispose();

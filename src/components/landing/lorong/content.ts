@@ -15,9 +15,11 @@ export const HOTSPOT_IDS = [
   "s1-req-rack",
   "s1-pii-vault",
   "s1-stack-console",
+  "s1-spec-ledger",
   "s2-ui-plan",
   "s2-design-monitor",
   "s2-diagram-table",
+  "s2-token-foundry",
   "s2-arch-nodes",
   "s2-trust-gate",
   "s2-stride-board",
@@ -28,8 +30,10 @@ export const HOTSPOT_IDS = [
   "s3-run-cassette",
   "s3-param-gate",
   "s3-protected-db",
+  "s3-headers-shield",
   "s4-scanner-gantry",
   "s4-findings-board",
+  "s4-sbom-scanner",
   "s4-score-dial",
   "s4-formula-tray",
   "s4-patch-forge",
@@ -181,6 +185,22 @@ const ID_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     nist: "PW.1.1",
     iso: "A.8.26",
   },
+  {
+    id: "s1-spec-ledger",
+    station: 0,
+    side: 1,
+    role: "output",
+    icon: "spec",
+    title: "Mesin Ledger Spesifikasi & Retensi Data",
+    summary: "Seluruh keputusan Analisis disegel ke berkas analysis.json bertanda tangan lengkap dengan kebijakan retensi data, masa simpan log, dan batas audit.",
+    bullets: [
+      "Membekukan cakupan sistem, klasifikasi PII, dan peta peran ke dalam ledger permanen.",
+      "Menetapkan durasi retensi serta penutupan log untuk data pribadi pengguna.",
+      "Menjadi bukti otoritatif agar tahap desain dan implementasi tidak melenceng.",
+    ],
+    nist: "PO.1.2 · PO.5.1",
+    iso: "A.5.8 · A.5.31",
+  },
 
   // Stage 02: Design & Architecture
   {
@@ -230,6 +250,22 @@ const ID_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     ],
     nist: "PW.1.2 · PW.2.1",
     iso: "A.5.15 · A.8.5",
+  },
+  {
+    id: "s2-token-foundry",
+    station: 1,
+    side: -1,
+    role: "action",
+    icon: "screen",
+    title: "Meja Kalibrasi Token Desain & Aksesibilitas",
+    summary: "Anda menyelaraskan palet warna merek, skala tipografi, rasio kontras WCAG AA, dan tata letak responsif Desktop, Tablet, dan Mobile sebelum generasi UI.",
+    bullets: [
+      "Menguji rasio kontras teks terhadap latar gelap maupun terang agar terbaca jelas.",
+      "Menetapkan token desain konsisten agar seluruh halaman tampil menyatu.",
+      "Mengunci breakpoint responsif sebelum AI memproduksi komponen antarmuka.",
+    ],
+    nist: "PW.1.1",
+    iso: "A.8.26",
   },
   {
     id: "s2-arch-nodes",
@@ -393,6 +429,22 @@ const ID_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     nist: "PS.1.1",
     iso: "A.8.22 · A.8.28",
   },
+  {
+    id: "s3-headers-shield",
+    station: 2,
+    side: 1,
+    role: "output",
+    icon: "shield",
+    title: "Menara Guard Header HTTP & Cookie",
+    summary: "Setiap respons server secara otomatis menyisipkan header keamanan wajib (CSP, HSTS, X-Frame-Options) serta cookie HttpOnly/SameSite/Secure.",
+    bullets: [
+      "Mencegah klikjacking, sniffing tipe MIME, serta eksekusi skrip liar di browser.",
+      "Menjamin cookie sesi terenkripsi tidak dapat dibaca oleh JavaScript sisi klien.",
+      "Diverifikasi langsung melalui konfigurasi middleware dan next.config.ts.",
+    ],
+    nist: "PW.5.1 · PS.1.1",
+    iso: "A.8.20 · A.8.28",
+  },
 
   // Stage 04: Security Testing & Audit
   {
@@ -426,6 +478,22 @@ const ID_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     ],
     nist: "PW.8.1 · PW.8.2",
     iso: "A.8.29",
+  },
+  {
+    id: "s4-sbom-scanner",
+    station: 3,
+    side: -1,
+    role: "action",
+    icon: "radar",
+    title: "Mesin Audit SBOM & Dependensi Paket",
+    summary: "Anda memindai seluruh graf dependensi package-lock.json dan lapisan image container melalui Trivy serta npm-audit untuk menutup paket rentan CVE.",
+    bullets: [
+      "Menginventarisasi setiap pustaka pihak ketiga beserta pohon ketergantungan transitifnya.",
+      "Mendeteksi CVE terbuka pada dependensi dan mengarahkan upgrade versi aman.",
+      "Menghasilkan bukti kepatuhan rantai pasok perangkat lunak deterministik.",
+    ],
+    nist: "PS.3.1 · RV.1.2",
+    iso: "A.8.8 · A.8.21",
   },
   {
     id: "s4-score-dial",
@@ -673,6 +741,22 @@ const EN_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     nist: "PW.1.1",
     iso: "A.8.26",
   },
+  {
+    id: "s1-spec-ledger",
+    station: 0,
+    side: 1,
+    role: "output",
+    icon: "spec",
+    title: "Specification & Data Retention Ledger",
+    summary: "Every Stage 1 decision seals into a signed analysis.json ledger locking scope rules, log-masking targets, and PII retention lifetimes.",
+    bullets: [
+      "Freezes functional scope, PII policies, and role matrices inside one ledger.",
+      "Attaches retention and audit masking policies directly to personal fields.",
+      "Prevents drift between Stage 1 security guarantees and downstream designs.",
+    ],
+    nist: "PO.1.2 · PO.5.1",
+    iso: "A.5.8 · A.5.31",
+  },
 
   // Stage 02: Design & Architecture
   {
@@ -722,6 +806,22 @@ const EN_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     ],
     nist: "PW.1.2 · PW.2.1",
     iso: "A.5.15 · A.8.5",
+  },
+  {
+    id: "s2-token-foundry",
+    station: 1,
+    side: -1,
+    role: "action",
+    icon: "screen",
+    title: "Design Token & WCAG Calibration Rig",
+    summary: "You tune brand palettes, typography hierarchy, WCAG AA contrast ratios, and responsive breakpoints across Desktop, Tablet, and Mobile views.",
+    bullets: [
+      "Verifies readable contrast across both light surfaces and dark workspaces.",
+      "Locks semantic palette tokens so all generated pages stay visually cohesive.",
+      "Previews viewport balance before locking hi-fi HTML prototypes for Stage 3.",
+    ],
+    nist: "PW.1.1",
+    iso: "A.8.26",
   },
   {
     id: "s2-arch-nodes",
@@ -885,6 +985,22 @@ const EN_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     nist: "PS.1.1",
     iso: "A.8.22 · A.8.28",
   },
+  {
+    id: "s3-headers-shield",
+    station: 2,
+    side: 1,
+    role: "output",
+    icon: "shield",
+    title: "HTTP Security Headers & Cookie Guard Tower",
+    summary: "Generated routes enforce defense-in-depth HTTP headers (CSP, HSTS, X-Frame-Options) paired with strict HttpOnly and SameSite cookie attributes.",
+    bullets: [
+      "Blocks clickjacking, MIME-type confusion, and unauthorized inline scripts.",
+      "Prevents client-side JavaScript from accessing signed authentication tokens.",
+      "Audited deterministically across Next.js config and middleware headers.",
+    ],
+    nist: "PW.5.1 · PS.1.1",
+    iso: "A.8.20 · A.8.28",
+  },
 
   // Stage 04: Security Testing & Audit
   {
@@ -918,6 +1034,22 @@ const EN_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     ],
     nist: "PW.8.1 · PW.8.2",
     iso: "A.8.29",
+  },
+  {
+    id: "s4-sbom-scanner",
+    station: 3,
+    side: -1,
+    role: "action",
+    icon: "radar",
+    title: "SBOM & Package Dependency Centrifuge",
+    summary: "You inspect transitive dependency trees in package-lock.json and container layers through Trivy and npm-audit to catch known CVEs.",
+    bullets: [
+      "Enumerates every third-party dependency and container base package layer.",
+      "Flags vulnerable transitive versions with deterministic upgrade targets.",
+      "Generates verifiable supply-chain safety proof alongside SAST findings.",
+    ],
+    nist: "PS.3.1 · RV.1.2",
+    iso: "A.8.8 · A.8.21",
   },
   {
     id: "s4-score-dial",

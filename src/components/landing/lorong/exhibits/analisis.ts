@@ -32,6 +32,7 @@ import {
   rackHandle,
   ramp,
   statusBar,
+  umbilicalConduit,
   vaultWheel,
 } from "./kit";
 
@@ -409,7 +410,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
   prismSlate.position.set(0, 0.74, 0.42);
   prismSlate.rotation.x = -0.22;
   compliancePrism.add(prismSlate);
-  group.add(compliancePrism);
+  group.add(compliancePrism, umbilicalConduit(-3.45, -2.85, 0.08, TINT));
 
   const hotspots = [
     {
@@ -560,6 +561,11 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
     const tray = beveledSlab(1.36, 1.02, 0.075, 0.06, darkSteel);
     tray.rotation.x = Math.PI / 2;
     tray.position.set(x, 0.31, 0.32);
+    for (const cx of [-0.62, 0.62]) {
+      const collar = box(0.08, 0.055, 0.14, brassMat);
+      collar.position.set(x + cx, 0.33, 0.32);
+      vaultCluster.add(collar);
+    }
     const padGlow = box(1.14, 0.014, 0.82, glow(tones[i], 0.24));
     padGlow.position.set(x, 0.352, 0.32);
     const vitrine = glassVitrine(1.24, 1.06, 0.92, tones[i]);
@@ -786,13 +792,15 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
   // Rear perforated cabinet flanges, overhead brass gantry bridge, cooling fans & PDU LEDs on stackConsole
   const bridgeBeam = box(1.2, 0.06, 0.14, brassMat);
   bridgeBeam.position.set(-1.28, 3.41, 0);
+  const bridgeCore = box(1.16, 0.024, 0.05, glow(TINT, 0.68));
+  bridgeCore.position.set(-1.28, 3.38, 0.05);
   const fanHousing = box(0.38, 0.09, 0.24, darkSteel);
   fanHousing.position.set(0, 3.42, 0);
   const topFan = coolingFan(0.16, darkSteel, brassMat);
   topFan.position.set(0, 3.48, 0);
   const pduStrip = statusBar(6, 0.12, ["#5fbf8f", "#5fbf8f", TINT, "#5fbf8f", "#ebd29a", "#5fbf8f"]);
   pduStrip.position.set(0, 2.02, 0.12);
-  stackConsole.add(bridgeBeam, fanHousing, topFan, pduStrip);
+  stackConsole.add(bridgeBeam, bridgeCore, fanHousing, topFan, pduStrip);
 
   const copperFinMat = mat(0xd8a66c, { metalness: 0.72, roughness: 0.28 });
   const chips = STACK.map((name, i) => {
@@ -826,6 +834,85 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
   }
   group.add(stackConsole);
 
+  // 4. Specification & Data Retention Ledger Machine (Annex Pedestal on left wing)
+  const specLedger = new THREE.Group();
+  specLedger.userData.specLedger = true;
+  specLedger.position.set(-3.62, 0, 0.08);
+  specLedger.add(annexPedestal(1.12, 1.18, TINT));
+
+  const ledgerCradle = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.12, 8), darkSteel);
+  ledgerCradle.position.y = 0.42;
+  const ledgerBrassRim = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.02, 8, 28), brassMat);
+  ledgerBrassRim.rotation.x = Math.PI / 2;
+  ledgerBrassRim.position.y = 0.49;
+  const ledgerSpindle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.08, 12), brassMat);
+  ledgerSpindle.position.y = 1.08;
+  const ledgerGlass = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.32, 1.18, 24, 1, true),
+    new THREE.MeshPhysicalMaterial({ color: 0x8ea4cc, transparent: true, opacity: 0.14, roughness: 0.28, clearcoat: 0.18, depthWrite: false }),
+  );
+  ledgerGlass.position.y = 1.08;
+  ledgerGlass.userData.noShadowCast = true;
+  specLedger.add(ledgerCradle, ledgerBrassRim, ledgerSpindle, ledgerGlass);
+
+  for (let mi = 0; mi < 4; mi += 1) {
+    const ma = (mi / 4) * Math.PI * 2 + Math.PI / 4;
+    const mullion = box(0.032, 1.24, 0.032, brassMat);
+    mullion.position.set(Math.cos(ma) * 0.34, 1.08, Math.sin(ma) * 0.34);
+    specLedger.add(mullion);
+  }
+  const ledgerCanopy = beveledSlab(0.84, 0.84, 0.12, 0.08, darkSteel);
+  ledgerCanopy.rotation.x = Math.PI / 2;
+  ledgerCanopy.position.y = 1.76;
+  const ledgerCapRing = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.02, 8, 28), brassMat);
+  ledgerCapRing.rotation.x = Math.PI / 2;
+  ledgerCapRing.position.y = 1.69;
+  const ledgerPiston = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.11, 0.18, 12), brassMat);
+  ledgerPiston.position.y = 1.6;
+  const verifyRingMat = glow("#5fbf8f", 0.72);
+  const verifyRing = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.26, 24), verifyRingMat);
+  verifyRing.rotation.x = -Math.PI / 2;
+  verifyRing.position.y = 0.51;
+  specLedger.add(ledgerCanopy, ledgerCapRing, ledgerPiston, verifyRing);
+
+  const ledgerRingTints = [TINT, "#ebd29a", "#86ace0", "#5fbf8f"] as const;
+  const ledgerRings = ledgerRingTints.map((hex, ri) => {
+    const rGroup = new THREE.Group();
+    rGroup.position.y = 0.68 + ri * 0.24;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.015, 8, 24), glow(hex, 0.88));
+    ring.rotation.x = Math.PI / 2;
+    const node = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), brassMat);
+    node.position.x = 0.22;
+    rGroup.add(ring, node);
+    specLedger.add(rGroup);
+    return rGroup;
+  });
+
+  const ledgerPlate = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.72, 0.26),
+    new THREE.MeshBasicMaterial({
+      map: face(0.72, 0.26, (ctx, w, h) => {
+        ctx.fillStyle = "#102046";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#ebd29a";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+        ctx.fillStyle = "#ebd29a";
+        ctx.font = `800 ${h * 0.24}px ${MONO}`;
+        ctx.textAlign = "center";
+        ctx.fillText("SPEC LEDGER · SEALED", w * 0.5, h * 0.44, w * 0.86);
+        ctx.fillStyle = "#5fbf8f";
+        ctx.font = `700 ${h * 0.21}px ${MONO}`;
+        ctx.fillText("ANALYSIS.JSON OK", w * 0.5, h * 0.78, w * 0.86);
+      }),
+      toneMapped: false,
+    }),
+  );
+  ledgerPlate.position.set(0, 0.5, 0.43);
+  ledgerPlate.rotation.x = -0.26;
+  specLedger.add(ledgerPlate);
+  group.add(specLedger, umbilicalConduit(-3.06, -2.85, 0.08, TINT));
+
   const hotspots = [
     {
       object: reqRack,
@@ -847,6 +934,13 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
       role: "output" as const,
       icon: "stack" as const,
       markerPos: [1.28, 3.85, -0.56] as const,
+    },
+    {
+      object: specLedger,
+      id: "s1-spec-ledger",
+      role: "output" as const,
+      icon: "spec" as const,
+      markerPos: [-3.62, 2.78, 0.08] as const,
     },
   ];
   const markers = attachMarkers(group, hotspots, options?.showMarkers ?? true);
@@ -917,6 +1011,13 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
         chip.visible = k > 0;
         chip.position.z = lerp(0.45, 0.05, easeBack(k));
       });
+      ledgerRings.forEach((rg, ri) => {
+        rg.rotation.y = time * (ri % 2 === 0 ? 1.1 : -1.1) + ri * 0.8;
+      });
+      const stampBeat = 0.5 + 0.5 * Math.sin(time * 2.6);
+      ledgerPiston.position.y = lerp(1.62, 1.5, stampBeat);
+      verifyRing.scale.setScalar(0.85 + stampBeat * 0.42);
+      verifyRingMat.opacity = 0.82 * (1 - stampBeat * 0.65);
     },
   };
 };

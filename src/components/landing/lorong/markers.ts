@@ -14,6 +14,10 @@ export interface FloatingMarker {
   group: THREE.Group;
   hitMesh: THREE.Mesh;
   baseY: number;
+  readonly phase: number;
+  isHovered(): boolean;
+  isDimmed(): boolean;
+  detachLocalEffects(): void;
   setHovered(hovered: boolean): void;
   setVisited(visited: boolean): void;
   setDimmed(dimmed: boolean): void;
@@ -297,7 +301,12 @@ function drawGlyph(ctx: CanvasRenderingContext2D, icon: MarkerIcon, cx: number, 
   ctx.restore();
 }
 
+const markerTextureCache = new Map<string, THREE.CanvasTexture>();
+
 function paintMarkerTexture(icon: MarkerIcon, role: HotspotRole, state: MarkerState): THREE.CanvasTexture {
+  const cacheKey = `${icon}|${role}|${state}`;
+  const cached = markerTextureCache.get(cacheKey);
+  if (cached) return cached;
   const canvas = document.createElement("canvas");
   canvas.width = 192;
   canvas.height = 192;
@@ -378,6 +387,8 @@ function paintMarkerTexture(icon: MarkerIcon, role: HotspotRole, state: MarkerSt
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData = { ...tex.userData, shared: true };
+  markerTextureCache.set(cacheKey, tex);
   return tex;
 }
 
@@ -418,15 +429,29 @@ export interface MarkerSharedAssets {
   hitMat: THREE.MeshBasicMaterial;
 }
 
+let cachedMarkerAssets: MarkerSharedAssets | null = null;
+
+function getSharedMarkerAssets(): MarkerSharedAssets {
+  if (!cachedMarkerAssets) {
+    const ringGeo = new THREE.RingGeometry(0.16, 0.23, 24);
+    const outerRingGeo = new THREE.RingGeometry(0.27, 0.315, 8);
+    const tetherGeo = new THREE.CylinderGeometry(0.008, 0.015, 0.52, 6, 1, true);
+    const hitGeo = new THREE.SphereGeometry(0.44, 8, 8);
+    const tetherTex = tetherTexture();
+    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+    ringGeo.userData = { ...ringGeo.userData, shared: true };
+    outerRingGeo.userData = { ...outerRingGeo.userData, shared: true };
+    tetherGeo.userData = { ...tetherGeo.userData, shared: true };
+    hitGeo.userData = { ...hitGeo.userData, shared: true };
+    tetherTex.userData = { ...tetherTex.userData, shared: true };
+    hitMat.userData = { ...hitMat.userData, shared: true };
+    cachedMarkerAssets = { ringGeo, outerRingGeo, tetherGeo, hitGeo, tetherTex, hitMat };
+  }
+  return cachedMarkerAssets;
+}
+
 export function createMarkerAssets(): MarkerSharedAssets {
-  return {
-    ringGeo: new THREE.RingGeometry(0.16, 0.23, 24),
-    outerRingGeo: new THREE.RingGeometry(0.27, 0.315, 8),
-    tetherGeo: new THREE.CylinderGeometry(0.008, 0.015, 0.52, 6, 1, true),
-    hitGeo: new THREE.SphereGeometry(0.44, 8, 8),
-    tetherTex: tetherTexture(),
-    hitMat: new THREE.MeshBasicMaterial({ visible: false }),
-  };
+  return getSharedMarkerAssets();
 }
 
 export function createFloatingMarker(opts: {
@@ -436,24 +461,14 @@ export function createFloatingMarker(opts: {
   position: THREE.Vector3;
   assets?: MarkerSharedAssets;
 }): FloatingMarker {
-  const shared = opts.assets ?? createMarkerAssets();
+  const shared = opts.assets ?? getSharedMarkerAssets();
   const phase = (seedCounter++ * 1.17) % (Math.PI * 2);
   const group = new THREE.Group();
   group.position.copy(opts.position);
   group.userData.markerGroup = opts.id;
 
-  const textures = new Map<MarkerState, THREE.CanvasTexture>();
-  const textureFor = (state: MarkerState) => {
-    let tex = textures.get(state);
-    if (!tex) {
-      tex = paintMarkerTexture(opts.icon, opts.role, state);
-      textures.set(state, tex);
-    }
-    return tex;
-  };
-
   const spriteMat = new THREE.SpriteMaterial({
-    map: textureFor("idle"),
+    map: paintMarkerTexture(opts.icon, opts.role, "idle"),
     transparent: true,
     opacity: 1,
     depthWrite: false,
@@ -508,11 +523,12 @@ export function createFloatingMarker(opts: {
   let hovered = false;
   let visited = false;
   let dimmed = false;
+  let effectsDetached = false;
   let scaleNow = 1;
 
   const syncMap = () => {
     const state: MarkerState = visited ? (hovered ? "visited-hover" : "visited") : hovered ? "hover" : "idle";
-    spriteMat.map = textureFor(state);
+    spriteMat.map = paintMarkerTexture(opts.icon, opts.role, state);
     spriteMat.needsUpdate = true;
   };
 
@@ -523,6 +539,17 @@ export function createFloatingMarker(opts: {
     group,
     hitMesh,
     baseY: opts.position.y,
+    phase,
+    isHovered: () => hovered,
+    isDimmed: () => dimmed,
+    detachLocalEffects() {
+      if (effectsDetached) return;
+      effectsDetached = true;
+      group.remove(halo, outerHalo, tether);
+      ringMat.dispose();
+      outerRingMat.dispose();
+      tetherMat.dispose();
+    },
     setHovered(next) {
       if (hovered === next) return;
       hovered = next;
@@ -547,6 +574,7 @@ export function createFloatingMarker(opts: {
       const bob = still ? 0 : Math.sin(time * 2.4 + phase) * 0.055;
       sprite.position.y = bob;
 
+      if (effectsDetached) return;
       const pulse = still ? 0.45 : hovered ? 0.9 : 0.35 + 0.25 * Math.sin(time * 3 + phase);
       ringMat.opacity = pulse;
       outerRingMat.opacity = still ? 0.28 : hovered ? 0.85 : 0.22 + 0.18 * Math.cos(time * 3 + phase);
@@ -557,6 +585,126 @@ export function createFloatingMarker(opts: {
       if (!still) {
         outerHalo.rotation.z = -time * (hovered ? 1.9 : 0.7) + phase;
       }
+    },
+  };
+}
+
+function isEffectivelyVisible(obj: THREE.Object3D): boolean {
+  for (let cur: THREE.Object3D | null = obj; cur; cur = cur.parent) {
+    if (!cur.visible) return false;
+  }
+  return true;
+}
+
+/**
+ * Instanced batch renderer collapsing per-marker halos and light tethers into 3 shared draw calls.
+ */
+export function createMarkerEffectBatch(
+  scene: THREE.Scene,
+  markers: readonly FloatingMarker[],
+): { update(time: number, still: boolean): void } {
+  if (markers.length === 0) return { update() {} };
+  for (const m of markers) m.detachLocalEffects();
+
+  const shared = getSharedMarkerAssets();
+  const baseAdditiveMat = (map?: THREE.Texture) =>
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      ...(map ? { map } : {}),
+      transparent: true,
+      opacity: 1,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+
+  const innerHaloMesh = new THREE.InstancedMesh(shared.ringGeo, baseAdditiveMat(), markers.length);
+  innerHaloMesh.frustumCulled = false;
+  innerHaloMesh.userData.noShadowCast = true;
+
+  const outerHaloMesh = new THREE.InstancedMesh(shared.outerRingGeo, baseAdditiveMat(), markers.length);
+  outerHaloMesh.frustumCulled = false;
+  outerHaloMesh.userData.noShadowCast = true;
+
+  const tetherMesh = new THREE.InstancedMesh(shared.tetherGeo, baseAdditiveMat(shared.tetherTex), markers.length);
+  tetherMesh.frustumCulled = false;
+  tetherMesh.userData.noShadowCast = true;
+
+  scene.add(innerHaloMesh, outerHaloMesh, tetherMesh);
+
+  const zeroMat = new THREE.Matrix4().makeScale(0, 0, 0);
+  const mTmp = new THREE.Matrix4();
+  const qFlat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+  const qOuter = new THREE.Quaternion();
+  const qId = new THREE.Quaternion();
+  const eOuter = new THREE.Euler();
+  const pWorld = new THREE.Vector3();
+  const pTmp = new THREE.Vector3();
+  const sTmp = new THREE.Vector3();
+  const cTmp = new THREE.Color();
+  let hadVisible = true;
+
+  return {
+    update(time, still) {
+      let anyVisible = false;
+      for (let i = 0; i < markers.length; i += 1) {
+        const m = markers[i];
+        if (!isEffectivelyVisible(m.group)) {
+          if (hadVisible) {
+            innerHaloMesh.setMatrixAt(i, zeroMat);
+            outerHaloMesh.setMatrixAt(i, zeroMat);
+            tetherMesh.setMatrixAt(i, zeroMat);
+          }
+          continue;
+        }
+        anyVisible = true;
+        m.group.updateWorldMatrix(true, false);
+        m.group.getWorldPosition(pWorld);
+        const hovered = m.isHovered();
+        const phase = m.phase;
+        const baseHex = m.role === "action" ? 0xe0c58e : 0x5fbf8f;
+
+        const rScale = hovered ? 1.28 : still ? 1 : 1 + 0.14 * Math.sin(time * 3 + phase);
+        const innerAlpha = still ? 0.45 : hovered ? 0.9 : 0.35 + 0.25 * Math.sin(time * 3 + phase);
+        pTmp.set(pWorld.x, pWorld.y - 0.34, pWorld.z);
+        sTmp.setScalar(rScale);
+        mTmp.compose(pTmp, qFlat, sTmp);
+        innerHaloMesh.setMatrixAt(i, mTmp);
+        cTmp.setHex(baseHex).multiplyScalar(innerAlpha);
+        innerHaloMesh.setColorAt(i, cTmp);
+
+        const oScale = hovered ? 1.32 : still ? 1 : 1 + 0.1 * Math.cos(time * 2.4 + phase);
+        const oRotZ = still ? phase : -time * (hovered ? 1.9 : 0.7) + phase;
+        const outerAlpha = still ? 0.28 : hovered ? 0.85 : 0.22 + 0.18 * Math.cos(time * 3 + phase);
+        eOuter.set(-Math.PI / 2, 0, oRotZ);
+        qOuter.setFromEuler(eOuter);
+        sTmp.setScalar(oScale);
+        mTmp.compose(pTmp, qOuter, sTmp);
+        outerHaloMesh.setMatrixAt(i, mTmp);
+        cTmp.setHex(baseHex).multiplyScalar(outerAlpha);
+        outerHaloMesh.setColorAt(i, cTmp);
+
+        const tetherAlpha = hovered ? 0.65 : 0.36;
+        pTmp.set(pWorld.x, pWorld.y - 0.58, pWorld.z);
+        sTmp.set(1, 1, 1);
+        mTmp.compose(pTmp, qId, sTmp);
+        tetherMesh.setMatrixAt(i, mTmp);
+        cTmp.setHex(baseHex).multiplyScalar(tetherAlpha);
+        tetherMesh.setColorAt(i, cTmp);
+      }
+
+      if (anyVisible || hadVisible) {
+        innerHaloMesh.instanceMatrix.needsUpdate = true;
+        outerHaloMesh.instanceMatrix.needsUpdate = true;
+        tetherMesh.instanceMatrix.needsUpdate = true;
+        if (anyVisible) {
+          if (innerHaloMesh.instanceColor) innerHaloMesh.instanceColor.needsUpdate = true;
+          if (outerHaloMesh.instanceColor) outerHaloMesh.instanceColor.needsUpdate = true;
+          if (tetherMesh.instanceColor) tetherMesh.instanceColor.needsUpdate = true;
+        }
+      }
+      hadVisible = anyVisible;
     },
   };
 }

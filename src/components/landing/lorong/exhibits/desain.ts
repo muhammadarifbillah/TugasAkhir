@@ -31,6 +31,7 @@ import {
   rackHandle,
   ramp,
   statusBar,
+  umbilicalConduit,
 } from "./kit";
 
 const TINT = TEMPER[1];
@@ -109,6 +110,7 @@ export const desainLeft: BuildExhibit = (T, title, options) => {
 
   // 1. uiPlan Role & Route Console
   const uiConsole = new THREE.Group();
+  uiConsole.userData.uiConsole = true;
   uiConsole.position.set(-1.76, 0.24, -0.35);
   for (const sx of [-0.46, 0.46]) {
     const leg = box(0.06, 1.54, 0.08, steel);
@@ -180,12 +182,12 @@ export const desainLeft: BuildExhibit = (T, title, options) => {
 
   // Secondary vertical route-tree screen articulated via curved tubular arm left of planHead
   const routeSide = new THREE.Group();
-  routeSide.position.set(-1.12, 0.05, 0.14);
+  routeSide.position.set(-1.02, 0.05, 0.14);
   routeSide.rotation.y = 0.35;
   routeSide.add(monitorHousing(0.62, 0.92, 0.055, "#86ace0"));
   const routeArm = new THREE.Mesh(
     new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3([new THREE.Vector3(-0.68, 0, -0.08), new THREE.Vector3(-0.92, 0.03, 0.04), new THREE.Vector3(-1.1, 0.05, 0.1)]),
+      new THREE.CatmullRomCurve3([new THREE.Vector3(-0.68, 0, -0.08), new THREE.Vector3(-0.88, 0.03, 0.04), new THREE.Vector3(-1.0, 0.05, 0.1)]),
       16,
       0.022,
       8,
@@ -439,7 +441,11 @@ export const desainLeft: BuildExhibit = (T, title, options) => {
   camPod.position.set(0, SH / 2 + 0.19, 0.02);
   const camLens = new THREE.Mesh(new THREE.CircleGeometry(0.018, 12), lit("#5fbf8f", 1.2));
   camLens.position.set(0, SH / 2 + 0.19, 0.068);
-  screen.add(camPod, camLens);
+  const studioBar = box(SW * 0.72, 0.032, 0.14, brassMat);
+  studioBar.position.set(0, SH / 2 + 0.25, 0.06);
+  const studioStrip = box(SW * 0.66, 0.014, 0.028, glow("#F0DCAD", 0.78));
+  studioStrip.position.set(0, SH / 2 + 0.23, 0.11);
+  screen.add(camPod, camLens, studioBar, studioStrip);
   const bgMap = face(SW, SH, (ctx, w, h) => {
     ctx.fillStyle = "#0f2238";
     ctx.fillRect(0, 0, w, h);
@@ -569,14 +575,15 @@ export const desainLeft: BuildExhibit = (T, title, options) => {
   const sideShell = mat(0x1b2b3c, { roughness: 0.45, metalness: 0.25 });
   const pieces = parts.map((p, i) => {
     const geometry = new THREE.BoxGeometry(p.w, p.h, 0.05);
-    const skin = new THREE.Mesh(geometry, [
-      sideShell,
-      sideShell,
-      sideShell,
-      sideShell,
+    const skin = new THREE.Group();
+    const blockBody = new THREE.Mesh(geometry, sideShell);
+    const frontFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(p.w, p.h),
       new THREE.MeshStandardMaterial({ map: face(p.w, p.h, p.draw), roughness: 0.5 }),
-      sideShell,
-    ]);
+    );
+    frontFace.position.z = 0.026;
+    frontFace.userData.noShadowCast = true;
+    skin.add(blockBody, frontFace);
     const wire = edges(geometry, "#E0C58E", 1);
     const piece = new THREE.Group();
     piece.add(skin, wire);
@@ -653,6 +660,82 @@ export const desainLeft: BuildExhibit = (T, title, options) => {
   const bgFrom = new THREE.Color(0xb8c6da);
   const bgTo = new THREE.Color(BRAND.bg);
 
+  // 4. Design Token & WCAG Contrast Calibration Rig (Annex Pedestal on left wing)
+  const tokenFoundry = new THREE.Group();
+  tokenFoundry.userData.tokenFoundry = true;
+  tokenFoundry.position.set(-4.02, 0, 0.08);
+  tokenFoundry.add(annexPedestal(0.98, 1.14, TINT));
+
+  const foundryHub = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.14, 16), darkSteel);
+  foundryHub.position.y = 0.43;
+  const foundryMast = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 1.48, 12), steel);
+  foundryMast.position.y = 1.18;
+  const foundryGauge = pressureGauge(0.12, "#5fbf8f");
+  foundryGauge.position.set(0, 1.08, 0.11);
+  const calRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.018, 8, 28), brassMat);
+  calRing.rotation.x = Math.PI / 2;
+  calRing.position.y = 1.38;
+  tokenFoundry.add(foundryHub, foundryMast, foundryGauge, calRing);
+
+  const tokenVials = [BRAND.ink, BRAND.gold, BRAND.bg, "#5FBF8F"] as const;
+  tokenVials.forEach((vHex, vi) => {
+    const a = (vi / 4) * Math.PI * 2 + Math.PI / 4;
+    const vial = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.22, 10), lit(vHex, vi === 0 ? 0.25 : 0.72));
+    vial.position.set(Math.cos(a) * 0.25, 0.62, Math.sin(a) * 0.25);
+    const vialCap = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.03, 10), brassMat);
+    vialCap.position.set(Math.cos(a) * 0.25, 0.74, Math.sin(a) * 0.25);
+    tokenFoundry.add(vial, vialCap);
+  });
+
+  const viewportOrbit = new THREE.Group();
+  viewportOrbit.position.y = 1.72;
+  const viewFrames = (
+    [
+      ["DESKTOP", 0.38, 0.24],
+      ["TABLET", 0.26, 0.3],
+      ["MOBILE", 0.18, 0.32],
+    ] as const
+  ).map(([tag, fw, fh], fi) => {
+    const fg = new THREE.Group();
+    const a = (fi / 3) * Math.PI * 2;
+    fg.position.set(Math.cos(a) * 0.3, (fi - 1) * 0.08, Math.sin(a) * 0.3);
+    fg.rotation.y = -a + Math.PI / 2;
+    const rim = box(fw + 0.03, fh + 0.03, 0.02, brassMat);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), glow(fi === 2 ? "#5fbf8f" : TINT, 0.34));
+    pane.position.z = 0.014;
+    const tagMesh = label(tag, fw * 0.92, 0.085, { size: 0.56, mono: true, color: "#F0DCAD", weight: 700 });
+    tagMesh.position.z = 0.02;
+    fg.add(rim, pane, tagMesh);
+    viewportOrbit.add(fg);
+    return fg;
+  });
+  tokenFoundry.add(viewportOrbit);
+
+  const foundryPlate = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.68, 0.24),
+    new THREE.MeshBasicMaterial({
+      map: face(0.68, 0.24, (ctx, w, h) => {
+        ctx.fillStyle = "#102046";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#ebd29a";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+        ctx.fillStyle = "#ebd29a";
+        ctx.font = `800 ${h * 0.24}px ${MONO}`;
+        ctx.textAlign = "center";
+        ctx.fillText("TOKEN + WCAG RIG", w * 0.5, h * 0.44, w * 0.86);
+        ctx.fillStyle = "#5fbf8f";
+        ctx.font = `700 ${h * 0.21}px ${MONO}`;
+        ctx.fillText("CONTRAST AA+ 7.4:1", w * 0.5, h * 0.78, w * 0.86);
+      }),
+      toneMapped: false,
+    }),
+  );
+  foundryPlate.position.set(0, 0.48, 0.42);
+  foundryPlate.rotation.x = -0.26;
+  tokenFoundry.add(foundryPlate);
+  group.add(tokenFoundry, umbilicalConduit(-3.53, -2.85, 0.08, TINT));
+
   const hotspots = [
     {
       object: uiConsole,
@@ -674,6 +757,13 @@ export const desainLeft: BuildExhibit = (T, title, options) => {
       role: "action" as const,
       icon: "diagram" as const,
       markerPos: [-1.68, 1.4, 0.6] as const,
+    },
+    {
+      object: tokenFoundry,
+      id: "s2-token-foundry",
+      role: "action" as const,
+      icon: "screen" as const,
+      markerPos: [-4.02, 2.74, 0.08] as const,
     },
   ];
   const markers = attachMarkers(group, hotspots, options?.showMarkers ?? true);
@@ -762,6 +852,11 @@ export const desainLeft: BuildExhibit = (T, title, options) => {
       card.scale.setScalar(Math.max(0.001, open));
       card.visible = open > 0.01;
       fade(card, 1 - ramp(t, 14.8, 15.8));
+      viewportOrbit.rotation.y = time * 0.72;
+      calRing.rotation.z = time * 0.4;
+      viewFrames.forEach((vf, vi) => {
+        vf.position.y = (vi - 1) * 0.06 + Math.sin(time * 2.4 + vi * 1.4) * 0.04;
+      });
     },
   };
 };
@@ -980,6 +1075,11 @@ export const desainRight: BuildExhibit = (T, title, options) => {
     archNodes.add(p);
     return p;
   });
+  const tlsRings = [0, 1].map(() => {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 8, 18), glow("#5fbf8f", 0.92));
+    archNodes.add(r);
+    return r;
+  });
 
   // 2. Physical Trust-Boundary Security Gate with Chamfered Bastions & Articulated Optical Turrets
   const trustGate = new THREE.Group();
@@ -1179,7 +1279,7 @@ export const desainRight: BuildExhibit = (T, title, options) => {
   authSign.position.set(0, 0.48, 0.42);
   authSign.rotation.x = -0.26;
   authRelay.add(authSign);
-  group.add(authRelay);
+  group.add(authRelay, umbilicalConduit(-2.99, -2.85, 0.08, TINT));
 
   const hotspots = [
     {
@@ -1232,6 +1332,11 @@ export const desainRight: BuildExhibit = (T, title, options) => {
       const t = loop(time, 12);
       packets.forEach((p, i) => {
         p.position.copy(path.getPointAt(((time * 0.35 + i / 3) % 1 + 1) % 1));
+      });
+      tlsRings.forEach((r, ri) => {
+        const u = ((time * 0.35 + ri * 0.5) % 1 + 1) % 1;
+        r.position.copy(path.getPointAt(u));
+        r.rotation.y = time * 2.5 + ri;
       });
       leds.forEach((led, i) => {
         led.emissiveIntensity = 0.8 + Math.max(0, Math.sin(time * 6 + i * 2)) * 1.4;

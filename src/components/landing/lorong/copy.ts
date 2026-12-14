@@ -126,6 +126,13 @@ interface Copy {
     backHint: string;
     soundOn: string;
     soundOff: string;
+    tourStart: string;
+    tourStop: string;
+    mapToggle: string;
+    sealsLabel: (n: number, total: number) => string;
+    allSealsUnlocked: string;
+    proofLabel: string;
+    simRunning: string;
     releaseExit: string;
     releaseCta: string;
     exitCorridor: string;
@@ -314,6 +321,13 @@ const ID: Copy = {
     backHint: "Klik untuk kembali",
     soundOn: "Suara aktif",
     soundOff: "Suara lorong",
+    tourStart: "Tur otomatis",
+    tourStop: "Hentikan tur",
+    mapToggle: "Peta lorong",
+    sealsLabel: (n, total) => `Segel ${n}/${total}`,
+    allSealsUnlocked: "Semua 5 segel tahap terverifikasi! Gerbang Rilis menyala penuh.",
+    proofLabel: "Bukti Artefak Nyata FUSE",
+    simRunning: "Simulasi 3D aktif...",
     releaseExit: "RILIS →",
     releaseCta: "Lihat 6 keluaran ↓",
     exitCorridor: "Keluar lorong",
@@ -523,6 +537,13 @@ const EN: Copy = {
     backHint: "Click to go back",
     soundOn: "Audio on",
     soundOff: "Hall audio",
+    tourStart: "Auto-tour",
+    tourStop: "Stop tour",
+    mapToggle: "Floorplan",
+    sealsLabel: (n, total) => `Seals ${n}/${total}`,
+    allSealsUnlocked: "All 5 stage seals verified! Release Chamber illuminated.",
+    proofLabel: "Real FUSE Evidence Artifact",
+    simRunning: "3D simulation active...",
     releaseExit: "RELEASE →",
     releaseCta: "See all 6 outputs ↓",
     exitCorridor: "Exit corridor",

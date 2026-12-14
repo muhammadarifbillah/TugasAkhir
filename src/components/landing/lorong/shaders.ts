@@ -93,6 +93,7 @@ export interface FiberRiverUniforms {
   uTime: THREE.IUniform<number>;
   uFlowPhase: THREE.IUniform<number>;
   uRush: THREE.IUniform<number>;
+  uSurge: THREE.IUniform<number>;
   uLeftColor: THREE.IUniform<THREE.Color>;
   uRightColor: THREE.IUniform<THREE.Color>;
 }
@@ -110,6 +111,7 @@ export function createFiberRiverMaterial(options?: {
       uTime: { value: 0 },
       uFlowPhase: { value: 0 },
       uRush: { value: 0 },
+      uSurge: { value: 0 },
       uLeftColor: { value: new THREE.Color(options?.leftColor ?? 0xebd29a) },
       uRightColor: { value: new THREE.Color(options?.rightColor ?? 0x5fbf8f) },
     },
@@ -136,6 +138,7 @@ export function createFiberRiverMaterial(options?: {
       uniform float uTime;
       uniform float uFlowPhase;
       uniform float uRush;
+      uniform float uSurge;
       uniform vec3 uLeftColor;
       uniform vec3 uRightColor;
 
@@ -157,11 +160,11 @@ export function createFiberRiverMaterial(options?: {
         float packetB = smoothstep(0.68, 0.99, waveB);
 
         float ripple = 0.76 + 0.24 * sin(vWorldPos.z * 0.25 + uTime * 1.1 + vSide * 1.57);
-        float energy = core * (0.58 + 0.48 * packetA + 0.55 * packetB * (0.45 + uRush)) + halo * (0.36 + 0.28 * uRush);
-        float alpha = clamp(energy * endFade * ripple * (0.52 + 0.34 * uRush), 0.0, 0.92);
+        float energy = (core * (0.58 + 0.48 * packetA + 0.55 * packetB * (0.45 + uRush)) + halo * (0.36 + 0.28 * uRush)) * (1.0 + uSurge * 1.15);
+        float alpha = clamp(energy * endFade * ripple * (0.52 + 0.34 * uRush + 0.22 * uSurge), 0.0, 0.96);
 
         vec3 baseColor = mix(uLeftColor, uRightColor, vSide);
-        vec3 hotCore = mix(baseColor, vec3(0.99, 0.96, 0.88), core * (0.35 + 0.45 * packetB));
+        vec3 hotCore = mix(baseColor, vec3(0.99, 0.96, 0.88), clamp(core * (0.35 + 0.45 * packetB) + uSurge * 0.25, 0.0, 0.9));
 
         gl_FragColor = vec4(hotCore, alpha);
       }
@@ -238,4 +241,73 @@ export function createHoverBeaconMaterial(): HoverBeaconMaterial {
     toneMapped: false,
   });
   return mat as HoverBeaconMaterial;
+}
+
+export interface GateWaveUniforms {
+  [uniform: string]: THREE.IUniform<unknown>;
+  uTime: THREE.IUniform<number>;
+  uTrigger: THREE.IUniform<number>;
+  uSealed: THREE.IUniform<number>;
+  uColor: THREE.IUniform<THREE.Color>;
+}
+
+export interface GateWaveMaterial extends THREE.ShaderMaterial {
+  uniforms: GateWaveUniforms;
+}
+
+export function createGateWaveMaterial(options?: { color?: number }): GateWaveMaterial {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uTrigger: { value: 0 },
+      uSealed: { value: 0 },
+      uColor: { value: new THREE.Color(options?.color ?? 0xe0c58e) },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uTrigger;
+      uniform float uSealed;
+      uniform vec3 uColor;
+
+      varying vec2 vUv;
+
+      void main() {
+        float xNorm = abs(vUv.x - 0.5) * 2.0;
+        float jambFocus = smoothstep(0.35, 0.92, xNorm) * (1.0 - smoothstep(0.92, 1.0, xNorm));
+        float archFocus = smoothstep(0.72, 0.96, vUv.y) * (1.0 - smoothstep(0.96, 1.0, vUv.y));
+        float archMask = clamp(jambFocus + archFocus * (1.0 - smoothstep(0.88, 1.0, xNorm)), 0.0, 1.0);
+
+        float vertMask = smoothstep(0.0, 0.14, vUv.y) * (1.0 - smoothstep(0.92, 1.0, vUv.y));
+        float chevron = pow(0.5 + 0.5 * sin((vUv.y - uTime * 0.45) * 26.0 - xNorm * 4.5), 3.0);
+
+        float sweepPos = 1.0 - clamp(uTrigger, 0.0, 1.0);
+        float sweepBand = exp(-pow((vUv.y - sweepPos) * 5.2, 2.0)) * uTrigger;
+        float centerShimmer = (1.0 - smoothstep(0.0, 0.95, xNorm)) * sweepBand * 0.65;
+
+        vec3 sealedEmerald = vec3(0.37, 0.75, 0.56);
+        vec3 baseTint = mix(uColor, sealedEmerald, uSealed * 0.72);
+        vec3 col = mix(baseTint, vec3(0.99, 0.95, 0.85), clamp(sweepBand * 0.65 + uSealed * 0.18, 0.0, 0.8));
+
+        float idleGlow = (0.045 + 0.11 * uSealed) * archMask * (0.45 + 0.55 * chevron);
+        float surgeGlow = (0.34 * uTrigger * archMask + centerShimmer) * vertMask;
+        float alpha = clamp((idleGlow * vertMask) + surgeGlow, 0.0, 0.68);
+
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  });
+  return mat as GateWaveMaterial;
 }
