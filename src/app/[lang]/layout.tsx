@@ -55,12 +55,12 @@ export function generateStaticParams() {
 
 const META: Record<string, { title: string; description: string }> = {
   en: {
-    title: "FUSE — AI code ships only with a witness",
+    title: "FUSE: AI code ships only with a witness",
     description:
       "An AI website studio with five server-enforced gates. Every gate is mapped to ISO/IEC 27001:2022, with NIST SP 800-218 as a supplement.",
   },
   id: {
-    title: "FUSE — Kode AI lolos hanya bila ada saksinya",
+    title: "FUSE: Kode AI lolos hanya bila ada saksinya",
     description:
       "Studio website berbasis AI dengan lima tahap yang dijaga server. Setiap tahap dipetakan ke ISO/IEC 27001:2022, dengan NIST SP 800-218 sebagai pelengkap.",
   },
@@ -75,6 +75,9 @@ export async function generateMetadata({
   const meta = META[lang] ?? META.en;
   return {
     ...meta,
+    // Without a base, Next emits relative canonical/hreflang links, which
+    // search engines (and Lighthouse) reject.
+    metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
     alternates: {
       canonical: `/${lang}`,
       languages: Object.fromEntries(locales.map((l) => [l, `/${l}`])),
@@ -130,7 +133,7 @@ export default async function RootLayout({ children, params }: LangLayoutProps) 
                     {children}
                     <SiteFooter
                       name={dict.app.name}
-                      label={`${dict.app.name} — ${dict.app.tagline} ${dict.app.frameworkNote}`}
+                      label={`${dict.app.name}: ${dict.app.tagline} ${dict.app.frameworkNote}`}
                     />
                   </div>
                 </main>

@@ -65,6 +65,7 @@ Isi nilai produksi:
 | `DOMAIN` | domain publik, mis. `fuse.example.com` |
 | `AUTH_URL` / `NEXTAUTH_URL` | `https://fuse.example.com` |
 | `POSTGRES_PASSWORD` | kata sandi kuat (untuk container `db`) |
+| `APP_URL` | URL publik aplikasi, mis. `https://contoh.ac.id` (dipakai canonical, hreflang, sitemap, robots) |
 | `AUTH_SECRET` | `openssl rand -base64 32` |
 | `ENCRYPTION_MASTER_KEY` | `openssl rand -hex 32` |
 | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | kredensial GitHub OAuth |
