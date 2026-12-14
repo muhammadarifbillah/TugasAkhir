@@ -493,9 +493,11 @@ export function LorongSuite({ lang }: { lang: string }) {
       const activeLenis = new LenisCtor({
         wrapper: main,
         content: (main.querySelector("#main-content") as HTMLElement | null) ?? undefined,
-        duration: 1.4,
+        // Smoothing the wheel every frame reads as a glide; a 1.4 s tween that
+        // restarts on each tick read as lag.
+        lerp: 0.09,
         smoothWheel: true,
-        wheelMultiplier: 0.75,
+        wheelMultiplier: 1,
         prevent: (node) => node instanceof HTMLElement && Boolean(node.closest("[data-lorong-inspect]")),
       });
       lenisRef.current = activeLenis;
