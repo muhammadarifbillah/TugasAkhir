@@ -2230,5 +2230,24 @@
     "themeTitle": "Pilih tampilan situs Anda",
     "paletteLabel": "Palet warna",
     "previewLabel": "Pratinjau: {theme}, palet {palette}"
+  },
+  "game": {
+    "level": "Level {n}",
+    "levelMap": "Peta level",
+    "quests": "Quest",
+    "monsters": "{n} monster",
+    "boss": "{n} bos",
+    "notScanned": "Belum dipindai",
+    "nowPlaying": "Sedang dimainkan",
+    "badgesTitle": "Lencana",
+    "badgesHint": "Didapat dari progres nyata Anda. Tanpa poin, tanpa XP.",
+    "earned": "Didapat",
+    "locked": "Belum didapat",
+    "badges": {
+      "firstStage": { "name": "Langkah Pertama", "hint": "Anda menyelesaikan tahap pertama." },
+      "noBoss": { "name": "Tanpa Bos", "hint": "Pemindaian terakhir tidak menemukan masalah kritis atau tinggi." },
+      "shipped": { "name": "Rilis", "hint": "Kelima tahap selesai dan proyek sudah final." },
+      "repoLinked": { "name": "Repo Terhubung", "hint": "Kode Anda tersimpan di repositori GitHub." }
+    }
   }
 }

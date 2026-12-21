@@ -24,7 +24,6 @@ import {
   Layout,
   ListChecks,
   Loader2,
-  Lock,
   Maximize2,
   Minimize2,
   MoreHorizontal,
@@ -96,6 +95,8 @@ import {
   type DesignScreen as DesignScreenType,
 } from "@/lib/design";
 import { fmt } from "@/lib/format";
+import { deriveBadges, levelOf } from "@/lib/gamification";
+import { PixelIcon } from "@/components/pixel/pixel-icon";
 import type { ProcessPlan } from "@/lib/bpmn";
 import { buildBpmnXml } from "@/lib/bpmn";
 import { navDirection } from "@/lib/nav-direction";
@@ -200,6 +201,8 @@ export interface StudioWorkspaceProps {
   codeArtifacts: Record<string, string> | null;
   scoreInfo: ScoreInfo;
   initialFindingsCount?: number;
+  /** Open scan findings as monsters; null before the first scan. */
+  monsters?: { open: number; boss: number } | null;
   designDiagrams: string[];
   /** Business processes from the design stage, rendered as BPMN when present. */
   designProcesses: ProcessPlan[];
@@ -464,6 +467,15 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     completionGaps,
   );
   const projectCompleted = project.status === "completed";
+  const { level, completed: completedStageCount } = levelOf(stages);
+  const monsters = props.monsters ?? null;
+  const badges = deriveBadges({
+    completedStages: completedStageCount,
+    scanned: monsters !== null,
+    boss: monsters?.boss ?? 0,
+    projectCompleted,
+    repoLinked: Boolean(project.githubRepo),
+  });
 
   // Server-derived data that the client also updates optimistically. Each one
   // resets to the fresh prop after `router.refresh()`.
@@ -1854,11 +1866,12 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           </div>
 
           <div className="col-span-2 row-start-2 flex min-w-0 justify-center min-[1200px]:mx-auto min-[1200px]:flex-1 min-[1360px]:col-span-1 min-[1360px]:col-start-2 min-[1360px]:row-start-1">
-            <nav ref={stepperNavRef} aria-label={w.stepperLabel} className="max-w-full overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-0.5 scrollbar-none">
+            <nav ref={stepperNavRef} aria-label={w.stepperLabel} className="px-steps max-w-full overflow-x-auto bg-[var(--surface-inset)] p-0.5 scrollbar-none">
               <ol className="flex w-max items-center gap-0.5">
                 {stageLinks.map((s) => {
+                  const levelLabel = `${fmt(dict.game.level, { n: s.orderIndex + 1 })} · ${stageName(s.code)}`;
                   const linkClass = cn(
-                    "flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors 2xl:px-2",
+                    "flex shrink-0 items-center gap-1 whitespace-nowrap px-1.5 py-1 text-[11px] font-medium transition-colors 2xl:px-2",
                     s.active
                       ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-ink)] ring-1 ring-inset ring-[var(--accent-ring)]"
                       : s.completed
@@ -1871,9 +1884,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     <li key={s.code}>
                       {s.locked ? (
                         <span className={linkClass} title={dict.studio.lockHint} aria-disabled="true">
-                          <Lock className="size-3 shrink-0" aria-hidden="true" />
+                          <PixelIcon name="lock" className="size-3 shrink-0" />
                           <span className="sr-only">{dict.studio.lockHint}: </span>
-                          {s.orderIndex + 1}. {stageName(s.code)}
+                          {levelLabel}
                         </span>
                       ) : (
                         <Link
@@ -1883,8 +1896,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                           aria-current={s.active ? "step" : undefined}
                           aria-keyshortcuts={`Alt+${s.orderIndex + 1}`}
                         >
-                          {s.completed && !s.active && <CheckCircle2 className="size-3 shrink-0" aria-hidden="true" />}
-                          {s.orderIndex + 1}. {stageName(s.code)}
+                          {s.completed && !s.active && <PixelIcon name="star" className="size-3 shrink-0" />}
+                          {levelLabel}
                         </Link>
                       )}
                     </li>
@@ -2035,7 +2048,10 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           <div className="flex items-center justify-between gap-2 border-b px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] border-[var(--border-subtle)] bg-card text-muted-foreground">
             <span className="flex min-w-0 items-center gap-2">
               <Hallmark stage={((stage.orderIndex % 5) + 1) as 1 | 2 | 3 | 4 | 5} className="size-4 shrink-0" />
-              <span className="truncate">{dict.studio.subSteps}</span>
+              <span className="truncate font-mono">
+                {fmt(dict.game.level, { n: stage.orderIndex + 1 })} · {dict.game.quests}
+              </span>
+              <span className="sr-only">{dict.studio.subSteps}</span>
             </span>
             <Badge variant="secondary" className="shrink-0 text-[11px] font-semibold tabular-nums bg-secondary text-foreground border border-[var(--border-subtle)]">
               {stepRows.filter((s) => s.met).length}/{stepRows.length}
@@ -2079,12 +2095,12 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                             initial={{ scale: 0.6, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             transition={{ type: "spring", stiffness: 500, damping: 25 }}
-                            className="flex size-5 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-background"
+                            className="flex size-5 shrink-0 items-center justify-center border-2 border-[var(--border-strong)] bg-background"
                           >
                             {s.met ? (
-                              <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
+                              <PixelIcon name="star" className="size-3 text-success" />
                             ) : s.locked ? (
-                              <Lock className="size-3 text-muted-foreground/60" aria-hidden="true" />
+                              <PixelIcon name="lock" className="size-3 text-muted-foreground" />
                             ) : (
                               <CircleDot className="size-3.5 text-primary" aria-hidden="true" />
                             )}
@@ -3144,6 +3160,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             onFindingsCountChange={setFindingsCount}
             readOnlyNote={stageAlreadyCompleted ? (projectCompleted ? w.projectLocked : w.stageReadOnly) : null}
             onStageLocked={handleStageLocked}
+            game={{ level, monsters, badges }}
             onClose={() => {
               setPanelOpen(false);
               if (typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches) {

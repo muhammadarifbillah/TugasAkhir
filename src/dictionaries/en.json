@@ -2230,5 +2230,24 @@
     "themeTitle": "Choose the look of your site",
     "paletteLabel": "Colour palette",
     "previewLabel": "Preview: {theme}, {palette} palette"
+  },
+  "game": {
+    "level": "Level {n}",
+    "levelMap": "Level map",
+    "quests": "Quests",
+    "monsters": "{n} monsters",
+    "boss": "{n} boss",
+    "notScanned": "Not scanned yet",
+    "nowPlaying": "Now playing",
+    "badgesTitle": "Badges",
+    "badgesHint": "Earned from your real progress. No points, no XP.",
+    "earned": "Earned",
+    "locked": "Not earned yet",
+    "badges": {
+      "firstStage": { "name": "First Step", "hint": "You finished your first stage." },
+      "noBoss": { "name": "No Boss", "hint": "The latest scan found no critical or high problems." },
+      "shipped": { "name": "Shipped", "hint": "All five stages are done and the project is finished." },
+      "repoLinked": { "name": "Repo Linked", "hint": "Your code is saved to a GitHub repository." }
+    }
   }
 }

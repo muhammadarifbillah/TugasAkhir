@@ -1957,3 +1957,74 @@ html[data-contrast="high"] .fuse-instrument::after {
 #main {
   scroll-behavior: auto;
 }
+
+/*
+ * Pixel game chrome (level map, quests, badges). Same values as the "retro-pixel" site theme
+ * (src/lib/gamification.ts RETRO_PIXEL_TOKENS): radius 0, 2px stepped border, mono caps, 160ms steps(4).
+ * Built only from workspace variables so the light and dark surfaces both work.
+ */
+.px-frame {
+  border: 2px solid var(--border-strong);
+  border-radius: 0;
+  background-color: var(--card);
+  color: var(--foreground);
+  box-shadow: 2px 2px 0 0 var(--border-strong), 4px 4px 0 0 var(--accent-ring);
+}
+.px-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 2px solid var(--border-strong);
+  background-color: var(--surface-inset);
+  color: var(--foreground);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.px-button {
+  border: 2px solid var(--border-strong);
+  border-radius: 0;
+  background-color: var(--surface-inset);
+  color: var(--foreground);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  text-transform: uppercase;
+  box-shadow: 2px 2px 0 0 var(--border-strong);
+  transition: transform 160ms steps(4), box-shadow 160ms steps(4), border-color 160ms steps(4);
+}
+.px-button:hover {
+  border-color: var(--accent-mid);
+}
+.px-button:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+.px-steps {
+  border: 2px solid var(--border-strong);
+  border-radius: 0;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  text-transform: uppercase;
+}
+.px-steps li > * {
+  border-radius: 0;
+}
+.px-steps [aria-current="step"] {
+  animation: px-step-in 160ms steps(4) both;
+}
+@keyframes px-step-in {
+  from { transform: translateY(-2px); }
+}
+html[data-contrast="high"] .px-frame,
+html[data-contrast="high"] .px-button {
+  box-shadow: 2px 2px 0 0 var(--border);
+}
+@media (prefers-reduced-motion: reduce) {
+  .px-button,
+  .px-steps [aria-current="step"] {
+    transition: none;
+    animation: none;
+  }
+}

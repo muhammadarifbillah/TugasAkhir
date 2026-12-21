@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
@@ -69,7 +69,7 @@ describe("PixelIcon / PixelFrame", () => {
   });
 
   it("frame has a retro title bar whose window buttons are decorative", () => {
-    const html = renderToStaticMarkup(createElement(PixelFrame, { title: "Badges" }, "x"));
+    const html = renderToStaticMarkup(createElement(PixelFrame, { title: "Badges" } as ComponentProps<typeof PixelFrame>, "x"));
     expect(html).toContain("px-frame");
     expect(html).toContain("px-titlebar");
     expect(html).toContain("Badges");

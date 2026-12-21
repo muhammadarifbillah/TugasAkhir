@@ -11,6 +11,7 @@ import { processSchema } from "@/lib/bpmn";
 import { extractJson, planResultSchema, type PlanResult } from "@/lib/ai/result";
 import { getScoreInfo } from "@/lib/project-stats";
 import { countHandoverDeliverables } from "@/lib/deliverables";
+import { monstersOf } from "@/lib/gamification";
 
 interface StudioPageProps {
   params: Promise<{ lang: string; projectId: string; stage: string }>;
@@ -102,17 +103,18 @@ export default async function StudioPage(props: StudioPageProps) {
     ? (languagePlan.securityRequirements as string[])
     : (analysis?.securityRequirements as string[] | undefined) ?? [];
 
-  const [snapshots, findingsCount] = await Promise.all([
+  const [snapshots, findingRows] = await Promise.all([
     prisma.websiteSnapshot.findMany({
       where: { projectStage: { projectId } },
       orderBy: { createdAt: "desc" },
       take: 20,
       select: { id: true, version: true, diffSummary: true, createdAt: true, codeArtifacts: true },
     }),
-    prisma.securityFinding.count({ where: { projectId } }),
+    prisma.securityFinding.findMany({ where: { projectId }, select: { severity: true } }),
   ]);
 
   const scoreInfo = getScoreInfo(project.globalSpec);
+  const monsters = monstersOf(scoreInfo.scannedAt ? findingRows : null);
 
   const stageGaps = gapsByCode.get(stageDef.code) ?? [];
 
@@ -203,7 +205,8 @@ export default async function StudioPage(props: StudioPageProps) {
         }))}
         codeArtifacts={codeArtifacts}
         scoreInfo={scoreInfo}
-        initialFindingsCount={findingsCount}
+        initialFindingsCount={findingRows.length}
+        monsters={monsters}
         designDiagrams={(design?.mermaid as string[] | undefined) ?? []}
         designProcesses={processSchema.array().safeParse(design?.processes).data ?? []}
         designArchitecture={(design?.architecture as string[] | undefined) ?? []}

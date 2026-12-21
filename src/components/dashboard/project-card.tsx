@@ -6,6 +6,7 @@ import { Hallmark } from "@/components/landing/hallmark";
 import { Corak } from "@/components/landing/corak";
 import { FuseLockup } from "@/components/brand/fuse-lockup";
 import { CategoryIcon } from "@/components/site-art/category-icon";
+import { PixelIcon } from "@/components/pixel/pixel-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Dictionary } from "@/lib/i18n";
@@ -133,6 +134,16 @@ export function ProjectCard({
                 {fmt(dict.dashboard.gateActive, { n: activeIndex + 1 })} · <strong>{stageNames[activeIndex]}</strong>
               </>
             )}
+          </span>
+        </div>
+        <div
+          data-card-part="game"
+          className="px-frame flex items-center gap-3 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.06em]"
+        >
+          <span className="text-[var(--accent-ink)]">{fmt(dict.game.level, { n: activeIndex === null ? 5 : activeIndex + 1 })}</span>
+          <span className="ms-auto flex items-center gap-1.5 tabular-nums">
+            <PixelIcon name="bug" className="text-muted-foreground" />
+            {p.monsters ? fmt(dict.game.monsters, { n: p.monsters.open }) : dict.game.notScanned}
           </span>
         </div>
         <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">{p.description}</p>

@@ -55,6 +55,8 @@ export interface ProjectCardData {
   template: string | null;
   /** The project's Stage 2 mockups; the first one is the default. Empty before any design. */
   design: ProjectCardDesign[] | null;
+  /** Open scan findings; null before the first scan. */
+  monsters?: { open: number; boss: number } | null;
 }
 
 type FilterKey = DashboardFilterKey;

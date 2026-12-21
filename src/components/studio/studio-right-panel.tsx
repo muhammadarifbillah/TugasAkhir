@@ -1,5 +1,6 @@
 "use client";
 
+import type { ComponentProps } from "react";
 import { m } from "motion/react";
 import { ArrowRight, CheckCircle2, Clock, Loader2, ShieldCheck, ShieldQuestion, X } from "lucide-react";
 import { Corak } from "@/components/landing/corak";
@@ -8,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { Progress } from "@/components/ui/progress";
+import { BadgePanel } from "@/components/studio/badge-panel";
 import { SecurityScanPanel, type ScanFinding } from "@/components/studio/security-scan-panel";
 import { TraceabilityPanel } from "@/components/studio/traceability-panel";
 import { RecommendationList, levelLabel, type RecommendationEdit, type RecommendationRow } from "@/components/studio/studio-views";
@@ -64,6 +66,8 @@ export interface StudioRightPanelProps {
   readOnlyNote: string | null;
   /** Opens the reopen dialog when a nested call still gets STAGE_LOCKED. */
   onStageLocked: () => void;
+  /** Level, open monsters and earned badges, all read from the project's real data. */
+  game?: Omit<ComponentProps<typeof BadgePanel>, "dict">;
 }
 
 export function StudioRightPanel(props: StudioRightPanelProps) {
@@ -383,6 +387,8 @@ function ScoreSection(props: StudioRightPanelProps) {
           )}
         </div>
       </div>
+
+      {props.game && <BadgePanel dict={dict} {...props.game} />}
     </div>
   );
 }
