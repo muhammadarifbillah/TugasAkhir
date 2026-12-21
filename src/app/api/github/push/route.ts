@@ -4,6 +4,7 @@ import { Octokit } from "octokit";
 import { auth } from "@/auth";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { openPullRequest, openWorkBranch, pushFiles, resolveTarget } from "@/lib/github-push";
+import { stageCommits } from "@/lib/stage-commits";
 import { githubPushError } from "@/lib/github-push-error";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
@@ -100,8 +101,30 @@ export async function POST(request: Request) {
 
     // An existing repo is never overwritten: push to a work branch on top of its tree and open a PR.
     let prUrl: string | undefined;
+    // Only a fresh repo or fresh work branch gets the per-stage history replayed.
+    const replay = async (branch: string, baseSha: string | null) => {
+      const snapshots = await prisma.websiteSnapshot.findMany({
+        where: { projectStage: { projectId } },
+        select: { codeArtifacts: true, createdAt: true, projectStage: { select: { stage: { select: { code: true, orderIndex: true } } } } },
+      });
+      let parent = baseSha;
+      for (const commit of stageCommits(
+        snapshots.map((s) => ({
+          stageCode: s.projectStage.stage.code,
+          orderIndex: s.projectStage.stage.orderIndex,
+          createdAt: s.createdAt,
+          codeArtifacts: (s.codeArtifacts ?? {}) as Record<string, string>,
+        })),
+      )) {
+        parent = await pushFiles(octokit, target.owner, target.repo, branch, parent, commit.files, commit.message, {
+          keepExisting: true,
+        });
+      }
+      return parent;
+    };
     if (target.created || !target.baseSha) {
-      await pushFiles(octokit, target.owner, target.repo, target.branch, target.baseSha, files, message);
+      const parent = await replay(target.branch, target.baseSha);
+      await pushFiles(octokit, target.owner, target.repo, target.branch, parent, files, message);
     } else {
       const workBranch = await openWorkBranch(
         octokit,
@@ -110,7 +133,8 @@ export async function POST(request: Request) {
         { branch: target.branch, sha: target.baseSha },
         `fuse/${project.currentVersion}`,
       );
-      await pushFiles(octokit, target.owner, target.repo, workBranch, target.baseSha, files, message, {
+      const parent = await replay(workBranch, target.baseSha);
+      await pushFiles(octokit, target.owner, target.repo, workBranch, parent, files, message, {
         keepExisting: true,
       });
       prUrl = await openPullRequest(
