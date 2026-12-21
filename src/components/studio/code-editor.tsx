@@ -1,31 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import { loader } from "@monaco-editor/react";
-import { useTheme } from "next-themes";
-
-function subscribeDomTheme(onChange: () => void) {
-  if (typeof document === "undefined") return () => {};
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-  return () => observer.disconnect();
-}
-
-function getDomDarkSnapshot() {
-  return typeof document !== "undefined" && document.documentElement.classList.contains("dark");
-}
-
-function getDomServerSnapshot() {
-  return false;
-}
-
-function useMonacoThemeName(): "fuse-midnight" | "fuse-pearl" {
-  const { resolvedTheme } = useTheme();
-  const domDark = useSyncExternalStore(subscribeDomTheme, getDomDarkSnapshot, getDomServerSnapshot);
-  return domDark || resolvedTheme === "dark" ? "fuse-midnight" : "fuse-pearl";
-}
+import { useResolvedWorkspaceSurface } from "@/components/workspace-surface-provider";
 
 // Serve Monaco from our own origin (copied to public/monaco/vs by
 // scripts/copy-monaco.mjs) instead of the jsdelivr CDN. The path must be
@@ -79,57 +58,84 @@ export function inferLanguage(path: string): string {
 type EditorInstance = Parameters<NonNullable<ComponentProps<typeof MonacoEditor>["onMount"]>>[0];
 type MonacoInstance = Parameters<NonNullable<ComponentProps<typeof MonacoEditor>["beforeMount"]>>[0];
 
-let themesRegistered = false;
+/** Dark and light editor themes mapped to the Hybrid Forest-Alabaster tokens. */
+const MONACO_DARK = "fuse-studio-dark";
+const MONACO_LIGHT = "fuse-studio-light";
+let themeRegistered = false;
 
-function registerFuseMonacoThemes(monaco: MonacoInstance) {
-  if (themesRegistered) return;
-  themesRegistered = true;
-  monaco.editor.defineTheme("fuse-pearl", {
-    base: "vs",
-    inherit: true,
-    rules: [
-      { token: "comment", foreground: "3B507D", fontStyle: "italic" },
-      { token: "keyword", foreground: "112250", fontStyle: "bold" },
-      { token: "type", foreground: "7A5A22" },
-      { token: "string", foreground: "145C43" },
-      { token: "number", foreground: "3B507D" },
-    ],
-    colors: {
-      "editor.background": "#FCF9F5",
-      "editor.foreground": "#112250",
-      "editorGutter.background": "#F5F0EA",
-      "editorLineNumber.foreground": "#67779B",
-      "editorLineNumber.activeForeground": "#3B507D",
-      "editor.lineHighlightBackground": "#EAE2D7",
-      "editor.selectionBackground": "#E0C58E66",
-      "editor.inactiveSelectionBackground": "#E0C58E33",
-      "editorCursor.foreground": "#112250",
-      "editorIndentGuide.background1": "#EAE2D7",
-      "editorIndentGuide.activeBackground1": "#67779B55",
-    },
-  });
-  monaco.editor.defineTheme("fuse-midnight", {
+function registerFuseMonacoTheme(monaco: MonacoInstance) {
+  if (themeRegistered) return;
+  themeRegistered = true;
+  monaco.editor.defineTheme(MONACO_DARK, {
     base: "vs-dark",
     inherit: true,
     rules: [
-      { token: "comment", foreground: "B9C3D8", fontStyle: "italic" },
-      { token: "keyword", foreground: "E0C58E", fontStyle: "bold" },
-      { token: "type", foreground: "F0DCAD" },
-      { token: "string", foreground: "5BD19F" },
-      { token: "number", foreground: "F0DCAD" },
+      { token: "comment", foreground: "A3B0A8", fontStyle: "italic" },
+      { token: "keyword", foreground: "02D564", fontStyle: "bold" },
+      { token: "keyword.operator", foreground: "8DE0B4" },
+      { token: "type", foreground: "8DE0B4" },
+      { token: "type.identifier", foreground: "8DE0B4" },
+      { token: "function", foreground: "5BD19F" },
+      { token: "string", foreground: "F2DCAA" },
+      { token: "number", foreground: "F2DCAA" },
+      { token: "tag", foreground: "2AC66A" },
+      { token: "attribute.name", foreground: "8DE0B4" },
+      { token: "attribute.value", foreground: "F2DCAA" },
+      { token: "delimiter", foreground: "A3B0A8" },
+      { token: "regexp", foreground: "FF9BA8" },
     ],
     colors: {
-      "editor.background": "#0A1533",
-      "editor.foreground": "#F5F0EA",
-      "editorGutter.background": "#112250",
-      "editorLineNumber.foreground": "#67779B",
-      "editorLineNumber.activeForeground": "#E0C58E",
-      "editor.lineHighlightBackground": "#1C3163",
-      "editor.selectionBackground": "#3B507D80",
-      "editor.inactiveSelectionBackground": "#3B507D40",
-      "editorCursor.foreground": "#F0DCAD",
-      "editorIndentGuide.background1": "#1C3163",
-      "editorIndentGuide.activeBackground1": "#E0C58E55",
+      "editor.background": "#040406",
+      "editor.foreground": "#F4F7F5",
+      "editorGutter.background": "#040406",
+      "editorLineNumber.foreground": "#5E6B64",
+      "editorLineNumber.activeForeground": "#2AC66A",
+      "editor.lineHighlightBackground": "#16151A",
+      "editor.selectionBackground": "#04532B99",
+      "editor.inactiveSelectionBackground": "#04532B55",
+      "editorCursor.foreground": "#02D564",
+      "editorIndentGuide.background1": "#1F2326",
+      "editorIndentGuide.activeBackground1": "#5E6B6455",
+      "diffEditor.insertedTextBackground": "#02D56426",
+      "diffEditor.insertedLineBackground": "#04532B30",
+      "diffEditor.removedTextBackground": "#FF9BA826",
+      "diffEditor.removedLineBackground": "#B4231826",
+    },
+  });
+  monaco.editor.defineTheme(MONACO_LIGHT, {
+    base: "vs",
+    inherit: true,
+    rules: [
+      { token: "comment", foreground: "5E6B64", fontStyle: "italic" },
+      { token: "keyword", foreground: "047842", fontStyle: "bold" },
+      { token: "keyword.operator", foreground: "0C502D" },
+      { token: "type", foreground: "0C502D" },
+      { token: "type.identifier", foreground: "0C502D" },
+      { token: "function", foreground: "04532B" },
+      { token: "string", foreground: "85540C" },
+      { token: "number", foreground: "85540C" },
+      { token: "tag", foreground: "047842" },
+      { token: "attribute.name", foreground: "04532B" },
+      { token: "attribute.value", foreground: "85540C" },
+      { token: "delimiter", foreground: "45554C" },
+      { token: "regexp", foreground: "B42318" },
+    ],
+    colors: {
+      "editor.background": "#FCFEFD",
+      "editor.foreground": "#0B140F",
+      "editorGutter.background": "#FCFEFD",
+      "editorLineNumber.foreground": "#65776E",
+      "editorLineNumber.activeForeground": "#047842",
+      "editor.lineHighlightBackground": "#EBF3EE",
+      "editor.selectionBackground": "#0478422E",
+      "editor.inactiveSelectionBackground": "#04784218",
+      "editorCursor.foreground": "#047842",
+      "editorIndentGuide.background1": "#EBF3EE",
+      "editorIndentGuide.activeBackground1": "#65776E55",
+      "diffEditor.insertedTextBackground": "#04784222",
+      "diffEditor.insertedLineBackground": "#E7F7EE",
+      "diffEditor.removedTextBackground": "#B4231820",
+      "diffEditor.removedLineBackground": "#FDECEB",
     },
   });
 }
@@ -138,12 +144,12 @@ export function FileEditor({ value, language, onChange, readOnly, loadingLabel, 
   const editorRef = useRef<EditorInstance | null>(null);
   const monacoRef = useRef<MonacoInstance | null>(null);
   const [mounted, setMounted] = useState(false);
-  const monacoTheme = useMonacoThemeName();
+  const surface = useResolvedWorkspaceSurface();
+  const monacoTheme = surface === "light" ? MONACO_LIGHT : MONACO_DARK;
 
   useEffect(() => {
     monacoRef.current?.editor.setTheme(monacoTheme);
   }, [monacoTheme]);
-
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor || !revealLine || revealLine < 1) return;
@@ -176,7 +182,7 @@ export function FileEditor({ value, language, onChange, readOnly, loadingLabel, 
     theme: monacoTheme,
     beforeMount: (monaco) => {
       monacoRef.current = monaco;
-      registerFuseMonacoThemes(monaco);
+      registerFuseMonacoTheme(monaco);
     },
     onMount: (editor, monaco) => {
       editorRef.current = editor;
@@ -204,12 +210,12 @@ export function MonacoDiff({
   const containerRef = useRef<HTMLDivElement>(null);
   const monacoRef = useRef<MonacoInstance | null>(null);
   const [sideBySide, setSideBySide] = useState(true);
-  const monacoTheme = useMonacoThemeName();
+  const surface = useResolvedWorkspaceSurface();
+  const monacoTheme = surface === "light" ? MONACO_LIGHT : MONACO_DARK;
 
   useEffect(() => {
     monacoRef.current?.editor.setTheme(monacoTheme);
   }, [monacoTheme]);
-
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -231,7 +237,7 @@ export function MonacoDiff({
         theme={monacoTheme}
         beforeMount={(monaco) => {
           monacoRef.current = monaco;
-          registerFuseMonacoThemes(monaco);
+          registerFuseMonacoTheme(monaco);
         }}
         onMount={(_editor, monaco) => {
           monacoRef.current = monaco;

@@ -61,7 +61,7 @@ export function LocaleSwitcher({
             className={cn(
               "rounded px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               active
-                ? "bg-card text-foreground shadow-[0_1px_2px_rgb(10_21_51/0.1)] ring-1 ring-border/20"
+                ? "bg-card text-foreground shadow-[0_1px_2px_rgb(7_7_9/0.1)] ring-1 ring-border/20"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

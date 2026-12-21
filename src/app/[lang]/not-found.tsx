@@ -20,7 +20,7 @@ export default function LangNotFound() {
     <div className="mx-auto flex max-w-xl items-center px-4 py-16 sm:py-24">
       <div className="fuse-framed-shell w-full">
         <div className="fuse-framed-inner flex flex-col items-center gap-4 p-8 text-center sm:p-10">
-          <FuseLockup label={dict.app.name} className="mx-auto h-6 w-auto text-foreground" />
+          <FuseLockup label={dict.app.name} variant="stacked" className="mx-auto h-16 w-auto text-foreground" />
           <p className="font-wide mt-2 text-6xl tabular-nums text-primary sm:text-7xl" aria-hidden="true">
             404
           </p>

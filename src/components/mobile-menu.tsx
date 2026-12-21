@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isLandingPath } from "@/lib/landing-route";
 import { AnimatePresence, m } from "motion/react";
 import { LogOut, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AccessibilityToggle } from "@/components/accessibility-toggle";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { primaryCta } from "@/components/landing/primary-cta";
+import { WorkspaceSurfaceToggle, type WorkspaceSurfaceLabels } from "@/components/workspace-surface-toggle";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/i18n";
 
@@ -22,10 +24,13 @@ interface MobileMenuProps {
     anchorStages: string;
     anchorResults: string;
     anchorLimits: string;
+    anchorProblem: string;
+    anchorStudio: string;
+    startProject: string;
+    guide: string;
     signOut: string;
     signIn: string;
     user: string;
-    toggleTheme: string;
     language: string;
     openMenu: string;
     closeMenu: string;
@@ -37,6 +42,7 @@ interface MobileMenuProps {
     contrastHigh: string;
     contrastNormal: string;
   };
+  themeLabels?: WorkspaceSurfaceLabels;
   isLoggedIn: boolean;
   userName: string | null;
   userEmail: string | null;
@@ -54,6 +60,7 @@ export function MobileMenu({
   lang,
   labels,
   a11yLabels,
+  themeLabels,
   isLoggedIn,
   userName,
   userEmail,
@@ -63,11 +70,17 @@ export function MobileMenu({
 }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
   const pathname = usePathname();
+  const onLanding = isLandingPath(pathname);
+  const isRouteActive = (href: string) =>
+    pathname === href ||
+    (href.endsWith("/settings") && pathname.startsWith(`${href}/`));
   const itemClass = (href: string) =>
     cn(
       "flex min-h-11 items-center rounded-md px-3 text-sm transition-colors hover:bg-accent",
-      pathname === href && "bg-[#112250] font-medium text-[#FCF9F5] dark:bg-[#E0C58E] dark:text-[#0A1533]",
+      isRouteActive(href) && "bg-primary font-medium text-primary-foreground",
     );
 
   // Close on Escape and lock background scroll while the panel is open.
@@ -77,30 +90,38 @@ export function MobileMenu({
       if (event.key === "Escape") setOpen(false);
     }
     document.addEventListener("keydown", onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const scroller = document.getElementById("main") ?? document.body;
+    const previousOverflow = scroller.style.overflow;
+    scroller.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
+      scroller.style.overflow = previousOverflow;
     };
   }, [open]);
 
   useEffect(() => {
-    if (open) panelRef.current?.focus();
+    if (open) {
+      wasOpenRef.current = true;
+      panelRef.current?.focus();
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      triggerRef.current?.focus();
+    }
   }, [open]);
 
   return (
     <div className="md:hidden">
       <Button
+        ref={triggerRef}
         variant="ghost"
-        size="icon"
-        className="size-11"
+        className="min-h-11 gap-1.5 rounded-lg border border-border/35 px-3 text-xs font-medium"
         onClick={() => setOpen(!open)}
         aria-label={open ? labels.closeMenu : labels.openMenu}
         aria-expanded={open}
         aria-controls="mobile-nav-panel"
       >
-        {open ? <X className="size-5" /> : <Menu className="size-5" />}
+        {open ? <X className="size-4" aria-hidden="true" /> : <Menu className="size-4" aria-hidden="true" />}
+        <span>{open ? (lang === "id" ? "Tutup" : "Close") : "Menu"}</span>
       </Button>
 
       <AnimatePresence>
@@ -111,7 +132,7 @@ export function MobileMenu({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-40 bg-[#0A1533]/65 backdrop-blur-xs"
+            className="fixed inset-0 z-40 bg-black/55 backdrop-blur-xs"
             onClick={() => setOpen(false)}
             aria-hidden="true"
           />
@@ -130,9 +151,9 @@ export function MobileMenu({
             role="dialog"
             aria-modal="true"
             aria-label={labels.openMenu}
-            className="card-elevated fixed end-0 top-14 z-50 w-72 rounded-bl-2xl border-b-2 border-l-2 border-[#E0C58E]/65 bg-card p-4 focus:outline-none dark:border-[#E0C58E]/70 dark:bg-[linear-gradient(165deg,#1C3163_0%,#112250_58%,#0A1533_100%)]"
+            className="card-elevated fixed end-0 top-14 z-50 w-72 rounded-bl-2xl border-b border-l border-[var(--border-strong)] bg-popover p-4 text-popover-foreground focus:outline-none"
           >
-            <nav className="flex flex-col gap-1">
+            <nav aria-label={labels.openMenu} className="flex flex-col gap-1">
               <Link
                 href={`/${lang}`}
                 className={itemClass(`/${lang}`)}
@@ -162,7 +183,7 @@ export function MobileMenu({
                   <Link
                     href={`/${lang}/settings`}
                     className={itemClass(`/${lang}/settings`)}
-                    aria-current={pathname === `/${lang}/settings` ? "page" : undefined}
+                    aria-current={isRouteActive(`/${lang}/settings`) ? "page" : undefined}
                     onClick={() => setOpen(false)}
                   >
                     {labels.settings}
@@ -170,46 +191,43 @@ export function MobileMenu({
                 </>
               )}
 
-              {!isLoggedIn && (
-                <>
-                  <Link
-                    href={`/${lang}#tahap`}
-                    className={itemClass(`/${lang}#tahap`)}
-                    onClick={() => setOpen(false)}
-                  >
-                    {labels.anchorStages}
+              {isLoggedIn && onLanding && <div className="my-2 border-t border-border/40" aria-hidden="true" />}
+              {(!isLoggedIn || onLanding) &&
+                (
+                  [
+                    ["#masalah", labels.anchorProblem],
+                    ["#tahap", labels.anchorStages],
+                    ["#studio", labels.anchorStudio],
+                    ["#hasil", labels.anchorResults],
+                    ["#faq", labels.anchorLimits],
+                    ["/guide", labels.guide],
+                  ] as const
+                ).map(([to, label]) => (
+                  <Link key={to} href={`/${lang}${to}`} className={itemClass(`/${lang}${to}`)} onClick={() => setOpen(false)}>
+                    {label}
                   </Link>
-                  <Link
-                    href={`/${lang}#hasil`}
-                    className={itemClass(`/${lang}#hasil`)}
-                    onClick={() => setOpen(false)}
-                  >
-                    {labels.anchorResults}
-                  </Link>
-                  <Link
-                    href={`/${lang}#faq`}
-                    className={itemClass(`/${lang}#faq`)}
-                    onClick={() => setOpen(false)}
-                  >
-                    {labels.anchorLimits}
-                  </Link>
-                </>
-              )}
+                ))}
 
-              <div className="my-2 border-t border-[#3B507D]/20 dark:border-[#E0C58E]/25" />
+              <div className="my-2 border-t border-[var(--border-subtle)]" />
 
               <div className="flex items-center justify-between gap-2 px-3 py-1">
                 <span className="text-xs text-muted-foreground">{labels.language}</span>
                 <LocaleSwitcher currentLocale={lang} label={labels.language} />
               </div>
 
-              <div className="flex items-center justify-between px-3 py-1">
-                <span className="text-xs text-muted-foreground">{labels.toggleTheme}</span>
-                <div className="flex items-center gap-1">
-                  {a11yLabels && <AccessibilityToggle labels={a11yLabels} />}
-                  <ThemeToggle label={labels.toggleTheme} />
+              {!onLanding && themeLabels && (
+                <div className="flex items-center justify-between gap-2 px-3 py-1">
+                  <span className="text-xs text-muted-foreground">{themeLabels.title}</span>
+                  <WorkspaceSurfaceToggle variant="inline" labels={themeLabels} />
                 </div>
-              </div>
+              )}
+
+              {a11yLabels && (
+                <div className="flex items-center justify-between px-3 py-1">
+                  <span className="text-xs text-muted-foreground">{a11yLabels.title}</span>
+                  <AccessibilityToggle labels={a11yLabels} />
+                </div>
+              )}
 
               <div className="satin-foil-rule my-2 w-full" aria-hidden="true" />
 
@@ -225,7 +243,7 @@ export function MobileMenu({
                         referrerPolicy="no-referrer"
                       />
                     ) : (
-                      <span className="flex size-6 items-center justify-center rounded-full bg-[#112250] text-[11px] font-bold text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]">
+                      <span className="flex size-6 items-center justify-center rounded-full text-[11px] font-bold bg-primary text-primary-foreground">
                         {(userName ?? userEmail ?? "U").slice(0, 1).toUpperCase()}
                       </span>
                     )}
@@ -248,11 +266,18 @@ export function MobileMenu({
                   </form>
                 </>
               ) : (
-                <Button asChild size="sm" className="mx-3">
-                  <Link href={`/${lang}/login`} onClick={() => setOpen(false)}>
-                    {labels.signIn}
-                  </Link>
-                </Button>
+                <div className="mx-3 flex flex-col gap-2">
+                  <Button asChild size="sm">
+                    <Link href={primaryCta(lang, false).href} onClick={() => setOpen(false)}>
+                      {labels.startProject}
+                    </Link>
+                  </Button>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={`/${lang}/login`} onClick={() => setOpen(false)}>
+                      {labels.signIn}
+                    </Link>
+                  </Button>
+                </div>
               )}
             </nav>
           </m.div>

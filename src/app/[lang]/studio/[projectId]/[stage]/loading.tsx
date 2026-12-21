@@ -17,18 +17,18 @@ export default function StudioLoading() {
         </div>
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(18rem,20rem)_minmax(0,1fr)] xl:grid-cols-[minmax(19rem,20rem)_minmax(0,1fr)_minmax(18rem,20rem)]">
-        <div className="hidden flex-col gap-3 border-e bg-[#EAE2D7]/55 p-4 dark:bg-[#0A1533] md:flex">
+        <div className="hidden flex-col gap-3 border-e p-4 bg-background md:flex">
           <Skeleton className="h-4 w-28" />
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-14 w-full rounded-lg" />
           ))}
         </div>
-        <div className="flex flex-col gap-4 bg-[#FCF9F5] p-4 dark:bg-[#112250]">
+        <div className="flex flex-col gap-4 p-4 bg-card">
           <Skeleton className="h-8 w-48 rounded-lg" />
           <Skeleton className="h-64 w-full rounded-xl" />
           <Skeleton className="mt-auto h-24 w-full rounded-xl" />
         </div>
-        <div className="hidden flex-col gap-3 border-s bg-[#EAE2D7]/55 p-4 dark:bg-[#0A1533] xl:flex">
+        <div className="hidden flex-col gap-3 border-s p-4 bg-background xl:flex">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-28 w-full rounded-xl" />
           {Array.from({ length: 3 }).map((_, i) => (

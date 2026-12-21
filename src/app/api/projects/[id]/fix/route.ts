@@ -4,6 +4,7 @@ import { generateText } from "ai";
 import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
+import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { loadStageGuard } from "@/lib/stage-guard";
@@ -41,7 +42,9 @@ export async function POST(request: Request, ctx: RouteProps) {
     return NextResponse.json({ error: "Too many requests. Slow down." }, { status: 429 });
   }
 
-  const parsed = bodySchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) return raw.response;
+  const parsed = bodySchema.safeParse(raw.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }

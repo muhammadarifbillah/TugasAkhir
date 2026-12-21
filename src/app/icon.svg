@@ -1,25 +1,17 @@
-<svg width="800" height="800" viewBox="0 0 800 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="bgSquircle" x1="80" y1="40" x2="720" y2="760" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1C3163" />
-      <stop offset="0.45" stop-color="#112250" />
-      <stop offset="1" stop-color="#0A1533" />
-    </linearGradient>
-    <linearGradient id="railMetal" x1="20" y1="50" x2="80" y2="50" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#3B507D" />
-      <stop offset="0.5" stop-color="#E0C58E" />
-      <stop offset="1" stop-color="#3B507D" />
+    <linearGradient id="bgSquircle" x1="48" y1="24" x2="464" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1F2326" />
+      <stop offset="0.5" stop-color="#16151A" />
+      <stop offset="1" stop-color="#070709" />
     </linearGradient>
   </defs>
-  <rect x="24" y="24" width="752" height="752" rx="176" fill="url(#bgSquircle)" stroke="#E0C58E" stroke-opacity="0.72" stroke-width="14" />
-  <g transform="translate(130 130) scale(5.4)">
-    <polygon points="26,9 74,9 80,15 74,21 26,21 20,15" fill="url(#railMetal)" />
-    <polygon points="26,79 74,79 80,85 74,91 26,91 20,85" fill="url(#railMetal)" />
-    <path d="M 28.5,24 L 6,46.5 L 6,53.5 L 28.5,76 L 36.8,67.7 L 19.1,50 L 36.8,32.3 Z" fill="#F5F0EA" />
-    <path d="M 71.5,24 L 94,46.5 L 94,53.5 L 71.5,76 L 63.2,67.7 L 80.9,50 L 63.2,32.3 Z" fill="#F5F0EA" />
-    <path d="M 50,50 L 30.8,50 Q 44.62,44.62 50,30.8 Z" fill="#F0DCAD" />
-    <path d="M 50,50 L 50,30.8 Q 55.38,44.62 69.2,50 Z" fill="#E0C58E" />
-    <path d="M 50,50 L 50,69.2 Q 44.62,55.38 30.8,50 Z" fill="#E0C58E" />
-    <path d="M 50,50 L 69.2,50 Q 55.38,55.38 50,69.2 Z" fill="#3B507D" />
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bgSquircle)" stroke="#2AC66A" stroke-opacity="0.55" stroke-width="10" />
+  <g transform="translate(76 76) scale(3.6)">
+    <path d="M 29 10 H 71 V 13 L 61 23 H 39 L 29 13 Z" fill="#F4F7F5" />
+    <path d="M 39 77 H 61 L 71 87 V 90 H 29 V 87 Z" fill="#F4F7F5" />
+    <path d="M 28 24 L 38 34 L 22 50 L 38 66 L 28 76 L 6 54 V 46 Z" fill="#F4F7F5" />
+    <path d="M 72 24 L 62 34 L 78 50 L 62 66 L 72 76 L 94 54 V 46 Z" fill="#F4F7F5" />
+    <path d="M 50 34 L 66 50 L 50 66 L 34 50 Z" fill="#02D564" />
   </g>
 </svg>

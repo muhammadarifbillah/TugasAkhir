@@ -22,6 +22,7 @@ export function ScoreBlock({
   scoreStale,
   labels,
   compact = false,
+  hideLabel = false,
 }: {
   score: number | null;
   scoreSource: "scanner" | "ai" | null;
@@ -29,9 +30,16 @@ export function ScoreBlock({
   scoreStale: boolean;
   labels: Labels;
   compact?: boolean;
+  hideLabel?: boolean;
 }) {
   const band = scoreBand(score);
   const bandText = { good: labels.scoreGood, fair: labels.scoreFair, poor: labels.scorePoor, none: null }[band];
+  const bandClass = {
+    good: "border-success/40 bg-success/15 text-success",
+    fair: "border-warning/40 bg-warning/15 text-warning",
+    poor: "border-danger/40 bg-danger/15 text-danger",
+    none: "border-[var(--border-subtle)] bg-secondary/80 text-muted-foreground",
+  }[band];
   const source = scoreSourceText(
     { scoreSource, scannedAt, scoreStale },
     {
@@ -44,11 +52,13 @@ export function ScoreBlock({
   );
   return (
     <div className={compact ? undefined : "rounded-lg border px-3 py-2"}>
-      <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{labels.scoreLabel}</span>
+      {!hideLabel && (
+        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{labels.scoreLabel}</span>
+      )}
       <div className={`flex items-baseline gap-2 ${score === null ? "text-muted-foreground" : "text-foreground"}`}>
         <span className={`${compact ? "text-xl" : "text-3xl"} font-wide font-semibold tabular-nums`}>{score ?? "—"}</span>
         {bandText && (
-          <span className="rounded border border-[#7A5A22]/32 bg-[#E0C58E]/34 px-1.5 py-0.5 text-[11px] font-semibold text-[#112250] dark:border-[#E0C58E]/40 dark:bg-[#E0C58E]/20 dark:text-[#F0DCAD]">
+          <span className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold ${bandClass}`}>
             {bandText}
           </span>
         )}

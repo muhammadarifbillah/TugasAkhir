@@ -6,17 +6,18 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, m } from "motion/react";
 import { ViewTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
+  Activity,
   ArrowLeft,
-  ArrowRight,
   Bot,
   CheckCheck,
   CheckCircle2,
+  ChevronDown,
   CircleDot,
-  Command,
   Database,
   Download,
   Eye,
   FileCode2,
+  FolderOpen,
   GitBranch,
   GitPullRequestArrow,
   Globe,
@@ -26,9 +27,13 @@ import {
   Loader2,
   Lock,
   Maximize2,
+  Minimize2,
   MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRightOpen,
   Play,
+  Rocket,
   RotateCcw,
   ShieldCheck,
   Smartphone,
@@ -65,6 +70,8 @@ import { StepResultDialog } from "@/components/studio/step-result-dialog";
 import { getStepResultContent, downloadBpmnProcess } from "@/components/studio/step-results";
 import { BpmnViewer } from "@/components/studio/bpmn-viewer";
 import { StudioComposer } from "@/components/studio/studio-composer";
+import { useResolvedWorkspaceSurface } from "@/components/workspace-surface-provider";
+import { setWorkspaceSurfacePref } from "@/lib/workspace-surface";
 import {
   StudioRightPanel,
   panelTabLabel,
@@ -95,6 +102,23 @@ import type { DesignChoice, PlanResult } from "@/lib/ai/result";
 import type { Dictionary } from "@/lib/i18n";
 import type { ScoreInfo } from "@/lib/project-stats";
 import { stageIsComplete } from "@/lib/stages";
+import {
+  DEFAULT_LEFT_PANE_WIDTH,
+  DEFAULT_RIGHT_PANE_WIDTH,
+  DEFAULT_STUDIO_PANE_WIDTHS,
+  MAX_LEFT_PANE_WIDTH,
+  MAX_RIGHT_PANE_WIDTH,
+  MIN_LEFT_PANE_WIDTH,
+  MIN_RIGHT_PANE_WIDTH,
+  buildStudioStageLinks,
+  clampPaneWidth,
+  defaultStudioCenterTab,
+  parseStudioPaneWidths,
+  studioCenterTabsFor,
+  studioPaneStore,
+  type StudioCenterTab,
+  type StudioPaneWidths,
+} from "@/lib/studio-layout";
 import { useSyncedState } from "@/lib/use-synced-state";
 import { cn } from "@/lib/utils";
 
@@ -181,6 +205,7 @@ export interface StudioWorkspaceProps {
   recommendations: RecommendationRow[];
   codeArtifacts: Record<string, string> | null;
   scoreInfo: ScoreInfo;
+  initialFindingsCount?: number;
   latestRevision: LatestRevision | null;
   designDiagrams: string[];
   /** Business processes from the design stage, rendered as BPMN when present. */
@@ -241,8 +266,6 @@ interface RecommendationPatch {
 }
 
 type ErrorArea = "chat" | "stage" | "files" | "findings";
-type CenterTab = "workspace" | "chat";
-const CENTER_TABS: readonly CenterTab[] = ["workspace", "chat"];
 type MobileTab = "navigate" | "chat" | "security";
 
 /** Hides the structured JSON block produced by the stage engine from the chat view. */
@@ -326,6 +349,101 @@ function focusComposerInput() {
   requestAnimationFrame(() => document.getElementById("chat-input")?.focus());
 }
 
+/** Accessible pointer/keyboard resize divider for Studio side panes. */
+function PaneResizeHandle({
+  side,
+  width,
+  min,
+  max,
+  defaultWidth,
+  label,
+  className,
+  onDragStart,
+  onDragWidth,
+  onCommit,
+}: {
+  side: "left" | "right";
+  width: number;
+  min: number;
+  max: number;
+  defaultWidth: number;
+  label: string;
+  className?: string;
+  onDragStart: () => void;
+  onDragWidth: (next: number) => void;
+  onCommit: (next: number) => void;
+}) {
+  const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
+  const direction = side === "left" ? 1 : -1;
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuenow={width}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      tabIndex={0}
+      title={label}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        dragRef.current = { startX: e.clientX, startWidth: width };
+        onDragStart();
+      }}
+      onPointerMove={(e) => {
+        const drag = dragRef.current;
+        if (!drag) return;
+        const delta = (e.clientX - drag.startX) * direction;
+        onDragWidth(clampPaneWidth(drag.startWidth + delta, min, max));
+      }}
+      onPointerUp={(e) => {
+        const drag = dragRef.current;
+        if (!drag) return;
+        dragRef.current = null;
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+        const delta = (e.clientX - drag.startX) * direction;
+        onCommit(clampPaneWidth(drag.startWidth + delta, min, max));
+      }}
+      onPointerCancel={() => {
+        if (!dragRef.current) return;
+        dragRef.current = null;
+        onCommit(width);
+      }}
+      onDoubleClick={() => onCommit(defaultWidth)}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          onCommit(clampPaneWidth(width + 16 * direction, min, max));
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          onCommit(clampPaneWidth(width - 16 * direction, min, max));
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          onCommit(defaultWidth);
+        }
+      }}
+      className={cn(
+        "group absolute inset-y-0 z-20 w-2 touch-none select-none cursor-col-resize focus-visible:outline-none",
+        side === "left" ? "end-0" : "start-0",
+        className,
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "block h-full w-0.5 bg-transparent transition-colors group-hover:bg-[var(--accent-mid)]/65 group-focus-visible:bg-[var(--ring)]",
+          side === "left" ? "ms-auto" : "me-auto",
+        )}
+      />
+    </div>
+  );
+}
+
 export function StudioWorkspace(props: StudioWorkspaceProps) {
   return (
     <ToastProvider dismissLabel={props.dict.workspace.dismiss}>
@@ -339,6 +457,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const w = dict.workspace;
   const router = useRouter();
   const { addToast } = useToast();
+  const surface = useResolvedWorkspaceSurface();
 
   const isDesign = stage.code === "design";
   const isAnalysis = stage.code === "analysis";
@@ -426,10 +545,33 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       ? props.designDiagrams.length > 0 || props.designThreatModel.length > 0 || designScreens.length > 0
       : !!props.codeArtifacts && Object.keys(props.codeArtifacts).length > 0;
 
-  const [centerTab, setCenterTab] = useState<CenterTab>(stageHasResults ? "workspace" : "chat");
+  const [centerTab, setCenterTab] = useState<StudioCenterTab>(() =>
+    defaultStudioCenterTab(stage.code, stageHasResults),
+  );
+  const centerTabs = useMemo(() => studioCenterTabsFor(stage.code, hasCode), [stage.code, hasCode]);
+  const activeCenterTab: StudioCenterTab =
+    centerTab === "editor" && !(isHandover && hasCode) ? "workspace" : centerTab;
   const [mobileTab, setMobileTab] = useState<MobileTab>("chat");
   const [panelTab, setPanelTab] = useState<PanelTab>("score");
   const [panelOpen, setPanelOpen] = useState(false);
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightDesktopOpen, setRightDesktopOpen] = useState(true);
+  const paneWidthsRaw = useSyncExternalStore(
+    studioPaneStore.subscribe,
+    studioPaneStore.getSnapshot,
+    studioPaneStore.getServerSnapshot,
+  );
+  const savedPaneWidths = useMemo(() => parseStudioPaneWidths(paneWidthsRaw), [paneWidthsRaw]);
+  const [dragWidths, setDragWidths] = useState<StudioPaneWidths | null>(null);
+  const effectiveLeftWidth = dragWidths?.left ?? savedPaneWidths.left;
+  const effectiveRightWidth = dragWidths?.right ?? savedPaneWidths.right;
+  const resetPaneWidths = useCallback(() => {
+    setDragWidths(null);
+    studioPaneStore.set(DEFAULT_STUDIO_PANE_WIDTHS);
+  }, []);
+  const [composerExpanded, setComposerExpanded] = useState(false);
+  const [projectMenuOpen, setProjectMenuOpen] = useState(false);
+  const projectMenuRef = useRef<HTMLDivElement>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [activeStepResult, setActiveStepResult] = useState<string | null>(null);
 
@@ -505,6 +647,22 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   }, [moreOpen]);
 
   useEffect(() => {
+    if (!projectMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!projectMenuRef.current?.contains(e.target as Node)) setProjectMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setProjectMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [projectMenuOpen]);
+
+  useEffect(() => {
     if (moreOpen && morePos) moreMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus();
   }, [moreOpen, morePos]);
 
@@ -518,9 +676,17 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   }, []);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const stepperNavRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (centerTab === "chat") messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading, centerTab]);
+    if (activeCenterTab === "chat") messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading, activeCenterTab]);
+  useEffect(() => {
+    stepperNavRef.current?.querySelector<HTMLElement>('[aria-current="step"]')?.scrollIntoView({
+      inline: "center",
+      block: "nearest",
+      behavior: "auto",
+    });
+  }, [stage.code]);
 
   const stageDict = dict.stages[stage.code as keyof Dictionary["stages"]];
   const stepMeta = (id: string) => {
@@ -533,7 +699,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const stageName = (code: string) => dict.stages[code as keyof Dictionary["stages"]]?.name ?? code;
   const stageSecureParams: string[] =
     stageDict && "secureParams" in stageDict ? (stageDict.secureParams as string[]) : [];
-  const stageDesc = stageDict && "desc" in stageDict ? (stageDict.desc as string) : stage.description;
 
   // Sub-step checklist: met steps are done, the first unmet one is current and
   // every later unmet step stays locked until it is reached.
@@ -546,24 +711,23 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     return { ...s, met: false, locked: !current, current };
   });
   const currentStep = firstUnmetIndex >= 0 ? stage.steps[firstUnmetIndex] : null;
+  const [findingsCount, setFindingsCount] = useSyncedState(props.initialFindingsCount ?? 0);
+  const flaggedFiles = useMemo(() => {
+    const set = new Set<string>();
+    for (const r of recommendations) {
+      if (!r.isApplied && r.filePath) set.add(r.filePath);
+    }
+    return set;
+  }, [recommendations]);
+  const composerCompact =
+    activeCenterTab !== "chat" && !composerExpanded && !loading && input.trim().length === 0;
+  const isFocusCanvas = !leftOpen && !rightDesktopOpen;
+  const quickStartSteps = useMemo(() => {
+    const pending = stepRows.filter((s) => !s.met && !s.locked);
+    return (pending.length > 0 ? pending : stepRows).slice(0, 3);
+  }, [stepRows]);
 
-  const stageLinks = stages.map((s) => {
-    const active = s.code === stage.code;
-    // Stored-completed stages are history and stay browsable; a stage that is
-    // not finished is reachable only when every earlier stage is complete by
-    // rule (status + no gaps), so locked steps can never unlock a new stage.
-    const completed = s.status === "completed";
-    const reachable =
-      completed ||
-      stages.filter((x) => x.orderIndex < s.orderIndex).every((x) => x.complete);
-    return {
-      ...s,
-      active,
-      completed,
-      locked: !completed && !active && !reachable,
-      href: `/${lang}/studio/${project.id}/${s.code}`,
-    };
-  });
+  const stageLinks = buildStudioStageLinks(stages, stage.code, lang, project.id);
 
   const fileKeys = codeArtifacts ? Object.keys(codeArtifacts) : [];
   const currentFile =
@@ -602,7 +766,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   function openFile(file: string, line?: number | null) {
     setActiveFile(file);
     setActiveFix(null);
-    setCenterTab("workspace");
+    setCenterTab(isHandover ? "editor" : "workspace");
     setMobileTab("chat");
     setPanelOpen(false);
     setActiveStepResult(null);
@@ -610,6 +774,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   }
 
   function focusComposer() {
+    setComposerExpanded(true);
     setCenterTab("chat");
     setMobileTab("chat");
     setPanelOpen(false);
@@ -631,13 +796,14 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     setActiveFix(rec);
     setFixDraft(rec.suggestedCode ?? "");
     if (rec.filePath) setActiveFile(rec.filePath);
-    setCenterTab("workspace");
+    setCenterTab(isHandover ? "editor" : "workspace");
     setMobileTab("chat");
     setPanelOpen(false);
   }
 
   function showPanelTab(tab: PanelTab) {
     setPanelTab(tab);
+    setRightDesktopOpen(true);
     setMobileTab("security");
     setPanelOpen(true);
   }
@@ -1071,7 +1237,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     const lines = capped
       .map(
         (f, i) =>
-          `${i + 1}. [${f.severity}] ${f.title} (${f.tool}) — ${f.filePath ?? "-"}${f.line != null ? `:${f.line}` : ""}`,
+          `${i + 1}. [${f.severity}] ${f.title} (${f.tool}) - ${f.filePath ?? "-"}${f.line != null ? `:${f.line}` : ""}`,
       )
       .join("\n");
     setInput(fmt(w.fixAllPrompt, { count: capped.length, findings: lines }));
@@ -1084,6 +1250,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     () => new Set(Object.keys(drafts).filter((f) => drafts[f] !== codeArtifacts?.[f])),
     [drafts, codeArtifacts],
   );
+  const mergedCodeArtifacts = useMemo(
+    () => (codeArtifacts ? { ...codeArtifacts, ...drafts } : null),
+    [codeArtifacts, drafts],
+  );
+  const allStagesComplete = stages.every((s) => s.complete);
 
   function handleFileChange(file: string, value: string) {
     setDrafts((prev) => ({ ...prev, [file]: value }));
@@ -1326,6 +1497,44 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     })),
     { id: "focus-chat", group: w.groupActions, label: w.cmdFocusChat, run: focusComposer },
     {
+      id: "toggle-surface",
+      group: w.groupActions,
+      label: dict.settings.themeSwitchCommand,
+      run: () => setWorkspaceSurfacePref(surface === "light" ? "dark" : "light"),
+    },
+    {
+      id: "toggle-steps",
+      group: w.groupNavigation,
+      label: w.cmdToggleSteps,
+      run: () => setLeftOpen((o) => !o),
+    },
+    {
+      id: "toggle-security",
+      group: w.groupNavigation,
+      label: w.cmdToggleSecurity,
+      run: () => setRightDesktopOpen((o) => !o),
+    },
+    {
+      id: "reset-panes",
+      group: w.groupNavigation,
+      label: w.cmdResetPanes,
+      run: resetPaneWidths,
+    },
+    {
+      id: "focus-canvas",
+      group: w.groupActions,
+      label: isFocusCanvas ? w.restorePanels : w.cmdFocusCanvas,
+      run: () => {
+        if (!leftOpen && !rightDesktopOpen) {
+          setLeftOpen(true);
+          setRightDesktopOpen(true);
+        } else {
+          setLeftOpen(false);
+          setRightDesktopOpen(false);
+        }
+      },
+    },
+    {
       id: "show-workspace",
       group: w.groupActions,
       label: w.cmdShowWorkspace,
@@ -1412,58 +1621,209 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     : null;
   const showMoreMenu = (stage.code === "development" && designScreens.length > 0) || (isCodeStage && hasCode);
 
+  const codeEditorContent = codeArtifacts ? (
+    <>
+      {errors.files && (
+        <InlineAlert
+          className="m-2"
+          message={errors.files}
+          onDismiss={() => setAreaError("files", null)}
+          dismissLabel={w.dismiss}
+        />
+      )}
+      {snapshots.length > 0 && (
+        <details className="shrink-0 border-b px-4 py-2">
+          <summary className="cursor-pointer select-none text-xs font-medium text-muted-foreground">
+            {dict.studio.snapshots} ({snapshots.length})
+          </summary>
+          <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto pe-2">
+            {snapshots.map((s) => (
+              <li
+                key={s.id}
+                className="flex items-center justify-between gap-3 border-b py-1 text-[11px] last:border-0"
+              >
+                <span className="font-mono text-muted-foreground">{s.version}</span>
+                <span className="line-clamp-1 flex-1 text-muted-foreground">{s.diffSummary}</span>
+                <span className="text-muted-foreground tabular-nums">
+                  {s.fileCount} {dict.studio.files}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 shrink-0 px-2 text-[11px]"
+                  onClick={() => setConfirmRestore(s)}
+                  disabled={restoringId === s.id}
+                >
+                  {restoringId === s.id ? (
+                    <Loader2 className="size-3 animate-spin" />
+                  ) : (
+                    <RotateCcw className="size-3" />
+                  )}
+                  {dict.studio.restore}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <div className="min-h-0 flex-1">
+        <CodeWorkspace
+          files={mergedCodeArtifacts ?? codeArtifacts}
+          activeFile={currentFile}
+          onSelectFile={(f) => {
+            setActiveFile(f);
+            setActiveFix(null);
+          }}
+          dirty={dirtyFiles}
+          flaggedFiles={flaggedFiles}
+          onChange={handleFileChange}
+          onSave={(f) => saveFiles([f])}
+          onSaveAll={() => saveFiles([...dirtyFiles])}
+          saving={savingFiles}
+          variant="studio"
+          emptyLabel={dict.studio.emptyFiller}
+          loadingLabel={dict.studio.loadingEditor}
+          revealLine={reveal && reveal.file === currentFile ? reveal.line : null}
+          revealKey={reveal?.nonce}
+          editorOverride={
+            activeFix?.suggestedCode && activeFix.filePath ? (
+              <div className="flex h-full flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-success/5 px-4 py-2">
+                  <span className="text-xs font-semibold text-success">
+                    {dict.studio.suggestedFixTitle}
+                    {activeFix.nistControl?.taskCode ?? "NIST"} · {activeFix.filePath}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <Button size="sm" variant="outline" onClick={() => setActiveFix(null)}>
+                      <X className="size-3" /> {dict.studio.rejectFix}
+                    </Button>
+                    <Button size="sm" onClick={() => applyFix(activeFix)}>
+                      <CheckCheck className="size-3" /> {dict.studio.applyFix}
+                    </Button>
+                  </div>
+                </div>
+                <div className="min-h-0 flex-1">
+                  <MonacoDiff
+                    original={codeArtifacts[activeFix.filePath] ?? ""}
+                    modified={fixDraft}
+                    language={inferLanguage(activeFix.filePath)}
+                    onChangeModified={setFixDraft}
+                  />
+                </div>
+              </div>
+            ) : undefined
+          }
+          labels={{
+            unsaved: dict.studio.unsavedFiles,
+            save: dict.studio.save,
+            saveAll: dict.studio.saveAll,
+            terminal: dict.studio.terminal,
+            explorer: dict.studio.explorer,
+            preview: dict.studio.preview,
+            saved: dict.studio.allSaved,
+            filterFiles: w.filterFiles,
+            filesCount: w.filesCount,
+          }}
+        />
+      </div>
+    </>
+  ) : null;
+
   return (
     <div className="flex h-auto min-h-0 flex-col md:h-[calc(100dvh-3.5rem)]">
+      <h1 className="sr-only">
+        {project.name} - {stage.name}
+      </h1>
       {/* Top bar + stepper + next action */}
       <div
-        className="sticky top-0 z-30 border-b border-[#3B507D]/28 bg-[#FCF9F5]/96 shadow-[0_6px_18px_-14px_rgb(17_34_80/0.22)] backdrop-blur-md dark:border-[#E0C58E]/36 dark:bg-[#112250]/96 dark:shadow-[0_10px_24px_-16px_rgb(10_21_51/0.92)]"
+        className="sticky top-0 z-30 border-b backdrop-blur-md border-[var(--border-subtle)] bg-[var(--header-bg)] shadow-[var(--fuse-topbar-shadow)]"
         style={{ viewTransitionName: "studio-topbar" }}
       >
-        <div
-          className="h-[2px] w-full bg-[linear-gradient(90deg,#3B507D_0%,#E0C58E_50%,#3B507D_100%)]"
-          aria-hidden="true"
-        />
-        <div className="flex flex-col gap-2 px-3.5 py-1.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
-          <div className="flex min-w-0 items-center gap-2 text-sm">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 px-3 py-1.5 short:py-1 min-[1200px]:flex min-[1200px]:items-center min-[1200px]:justify-between min-[1200px]:gap-2 min-[1360px]:grid min-[1360px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] min-[1360px]:gap-3">
+          <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 text-sm min-[1200px]:shrink-0 min-[1360px]:justify-self-start">
             <Link
               href={`/${lang}/dashboard`}
               transitionTypes={["nav-back"]}
-              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#3B507D]/24 bg-[#F5F0EA]/85 px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-[#112250]/45 hover:text-foreground dark:border-[#E0C58E]/30 dark:bg-[#0A1533]/85 dark:hover:border-[#E0C58E]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground border-[var(--border-strong)] bg-[var(--surface-inset)] hover:border-[var(--accent-mid)]"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               {dict.studio.back}
             </Link>
-            <ArrowRight className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span aria-hidden="true" className="select-none text-muted-foreground/50">/</span>
             <ViewTransition name={`project-title-${project.id}`} share="morph" default="none">
-              <Link href={`/${lang}/studio/${project.id}`} transitionTypes={["nav-back"]} className="truncate font-semibold text-foreground hover:text-primary">{project.name}</Link>
+              <Link href={`/${lang}/studio/${project.id}`} transitionTypes={["nav-back"]} className="max-w-[10rem] min-[1360px]:max-w-[11rem] 2xl:max-w-[14rem] truncate font-semibold text-foreground hover:text-primary">{project.name}</Link>
             </ViewTransition>
-            <Badge variant="secondary" className="border border-[#3B507D]/24 dark:border-[#E0C58E]/40 dark:bg-[#0A1533] dark:text-[#F0DCAD]">{project.version}</Badge>
-            <ArrowRight className="size-3 shrink-0 text-muted-foreground lg:hidden" aria-hidden="true" />
-            <span className="truncate font-medium text-[#3B507D] dark:text-[#E0C58E] lg:hidden" title={stageDesc}>
-              {stageName(stage.code)}
-            </span>
+            <div className="relative shrink-0" ref={projectMenuRef}>
+              <button
+                type="button"
+                aria-label={w.projectMenu}
+                aria-haspopup="menu"
+                aria-expanded={projectMenuOpen}
+                title={w.projectMenu}
+                onClick={() => setProjectMenuOpen((o) => !o)}
+                className="inline-flex size-6 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] text-muted-foreground transition-colors hover:border-[var(--accent-mid)] hover:text-foreground"
+              >
+                <ChevronDown className="size-3.5" aria-hidden="true" />
+              </button>
+              {projectMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label={w.projectMenu}
+                  className="card-elevated absolute start-0 top-[calc(100%+4px)] z-50 w-52 rounded-xl border border-[var(--border-strong)] bg-popover p-1 text-xs text-popover-foreground shadow-lg"
+                >
+                  <Link
+                    href={`/${lang}/studio/${project.id}`}
+                    role="menuitem"
+                    onClick={() => setProjectMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-medium transition-colors hover:bg-muted"
+                  >
+                    <FolderOpen className="size-3.5 text-[var(--accent-mid)]" aria-hidden="true" />
+                    <span>{w.projectOverview}</span>
+                  </Link>
+                  <Link
+                    href={`/${lang}/studio/${project.id}/controls`}
+                    role="menuitem"
+                    onClick={() => setProjectMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-medium transition-colors hover:bg-muted"
+                  >
+                    <ShieldCheck className="size-3.5 text-[var(--accent-mid)]" aria-hidden="true" />
+                    <span>{w.projectControls}</span>
+                  </Link>
+                  <Link
+                    href={`/${lang}/studio/${project.id}/activity`}
+                    role="menuitem"
+                    onClick={() => setProjectMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-medium transition-colors hover:bg-muted"
+                  >
+                    <Activity className="size-3.5 text-[var(--accent-mid)]" aria-hidden="true" />
+                    <span>{w.projectActivity}</span>
+                  </Link>
+                </div>
+              )}
+            </div>
+            <Badge variant="secondary" className="border border-[var(--border-strong)] bg-background text-[var(--accent-ink)]">{project.version}</Badge>
             {project.outputLanguage !== "en" && <Badge variant="outline">{project.outputLanguage.toUpperCase()}</Badge>}
           </div>
 
-          <div className="flex min-w-0 items-center gap-2">
-            <nav aria-label={w.stepperLabel} className="min-w-0 overflow-x-auto scrollbar-none">
-              <ol className="flex items-center gap-1 rounded-lg border border-[#3B507D]/28 bg-[#EAE2D7]/70 p-0.5 dark:border-[#E0C58E]/38 dark:bg-[#0A1533]/92">
+          <div className="col-span-2 row-start-2 flex min-w-0 justify-center min-[1200px]:mx-auto min-[1200px]:flex-1 min-[1360px]:col-span-1 min-[1360px]:col-start-2 min-[1360px]:row-start-1">
+            <nav ref={stepperNavRef} aria-label={w.stepperLabel} className="max-w-full overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-0.5 scrollbar-none">
+              <ol className="flex w-max items-center gap-0.5">
                 {stageLinks.map((s) => {
                   const linkClass = cn(
-                    "flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors",
+                    "flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-medium transition-colors 2xl:px-2",
                     s.active
-                      ? "bg-[#112250] font-semibold text-[#FCF9F5] ring-1 ring-inset ring-[#E0C58E]/55 shadow-[0_4px_12px_-6px_rgb(17_34_80/0.6)] dark:bg-[linear-gradient(135deg,#F0DCAD_0%,#E0C58E_100%)] dark:text-[#0A1533] dark:ring-0"
+                      ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-ink)] ring-1 ring-inset ring-[var(--accent-ring)]"
                       : s.completed
-                        ? "text-success hover:bg-[#FCF9F5]/80 dark:hover:bg-[#1C3163]"
+                        ? "text-success hover:bg-secondary"
                         : s.locked
-                          ? "cursor-not-allowed text-muted-foreground/50"
-                          : "text-muted-foreground hover:bg-[#FCF9F5]/80 hover:text-foreground dark:hover:bg-[#1C3163]",
+                          ? "cursor-not-allowed text-muted-foreground"
+                          : "text-foreground/90 hover:text-foreground hover:bg-secondary",
                   );
                   return (
                     <li key={s.code}>
                       {s.locked ? (
                         <span className={linkClass} title={dict.studio.lockHint} aria-disabled="true">
-                          <Lock className="size-3.5" aria-hidden="true" />
+                          <Lock className="size-3 shrink-0" aria-hidden="true" />
                           <span className="sr-only">{dict.studio.lockHint}: </span>
                           {s.orderIndex + 1}. {stageName(s.code)}
                         </span>
@@ -1475,7 +1835,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                           aria-current={s.active ? "step" : undefined}
                           aria-keyshortcuts={`Alt+${s.orderIndex + 1}`}
                         >
-                          {s.completed && !s.active && <CheckCircle2 className="size-3.5" aria-hidden="true" />}
+                          {s.completed && !s.active && <CheckCircle2 className="size-3 shrink-0" aria-hidden="true" />}
                           {s.orderIndex + 1}. {stageName(s.code)}
                         </Link>
                       )}
@@ -1484,30 +1844,36 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                 })}
               </ol>
             </nav>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="shrink-0 border border-[#3B507D]/28 bg-[#F5F0EA]/85 px-2 hover:border-[#112250]/50 dark:border-[#E0C58E]/35 dark:bg-[#0A1533]/85 dark:hover:border-[#E0C58E]"
-              onClick={() => setPaletteOpen(true)}
-              title={`${w.paletteTitle} (${w.paletteHint})`}
-              aria-keyshortcuts="Control+K Meta+K"
-            >
-              <Command className="size-4" aria-hidden="true" />
-              <span className="sr-only">{w.paletteTitle}</span>
-              <kbd className="hidden font-sans text-[11px] text-muted-foreground xl:inline">{w.paletteHint}</kbd>
-            </Button>
-            <Button
-              size="sm"
-              variant={panelOpen ? "secondary" : "outline"}
-              className="hidden shrink-0 md:inline-flex xl:hidden"
-              onClick={() => setPanelOpen((o) => !o)}
-              aria-controls="studio-security-panel"
-              aria-expanded={panelOpen}
-            >
-              <PanelRightOpen className="size-4" aria-hidden="true" />
-              {w.openSecurityPanel}
-            </Button>
           </div>
+
+          <Button
+            size="sm"
+            variant="ghost"
+            className={cn(
+              "col-start-2 row-start-1 hidden h-8 shrink-0 gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:ring-1 focus-visible:ring-offset-0 md:inline-flex min-[1360px]:col-start-3 min-[1360px]:justify-self-end",
+              panelOpen || rightDesktopOpen
+                ? "border-[var(--accent-mid)]/55 bg-[var(--accent-soft)] text-[var(--accent-ink)] hover:border-[var(--accent-mid)] hover:bg-[var(--accent-soft)]"
+                : "border-[var(--border-strong)] bg-[var(--surface-inset)] text-foreground hover:border-[var(--accent-mid)] hover:bg-secondary/80",
+            )}
+            onClick={() => {
+              if (typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches) {
+                setRightDesktopOpen((o) => !o);
+              } else {
+                setPanelOpen((o) => !o);
+              }
+            }}
+            aria-controls="studio-security-panel"
+            aria-expanded={panelOpen || rightDesktopOpen}
+            aria-label={w.toggleSecurityPanel}
+            title={w.toggleSecurityPanel}
+          >
+            {rightDesktopOpen ? (
+              <PanelRightOpen className="size-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <ShieldCheck className="size-3.5 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />
+            )}
+            <span>{w.toggleSecurityPanel}</span>
+          </Button>
         </div>
 
         <NextActionBar
@@ -1550,7 +1916,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                 tabIndex={mobileTab === tab ? 0 : -1}
                 onClick={() => setMobileTab(tab)}
                 className={cn(
-                  "relative flex min-h-11 flex-1 items-center justify-center gap-1.5 px-3 py-3 text-xs font-medium transition-colors",
+                  "relative flex min-h-10 flex-1 items-center justify-center gap-1.5 px-2 py-2 text-xs font-medium transition-colors",
                   mobileTab === tab ? "text-primary" : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -1574,34 +1940,66 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         </div>
       </div>
 
-      {/* Body: 3 panes from xl up, 2 panes (security as a drawer) from md, stacked on phones */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(18rem,20rem)_minmax(0,1fr)] xl:grid-cols-[minmax(19rem,20rem)_minmax(0,1fr)_minmax(18rem,20rem)]">
+      {/* Body: collapsible & resizable panes on md/xl, drawer for security on md..xl, stacked tabs on phones */}
+      <div
+        style={
+          {
+            "--studio-left-w": `${effectiveLeftWidth}px`,
+            "--studio-right-w": `${effectiveRightWidth}px`,
+          } as React.CSSProperties
+        }
+        className={cn(
+          "grid min-h-0 flex-1 grid-cols-1",
+          dragWidths !== null && "select-none",
+          leftOpen && "md:grid-cols-[var(--studio-left-w)_minmax(0,1fr)]",
+          leftOpen && rightDesktopOpen && "xl:grid-cols-[var(--studio-left-w)_minmax(0,1fr)_var(--studio-right-w)]",
+          !leftOpen && rightDesktopOpen && "xl:grid-cols-[minmax(0,1fr)_var(--studio-right-w)]",
+        )}
+      >
         {/* Left: sub-steps & deliverables */}
         <aside
           id="studio-steps"
           className={cn(
-            "flex min-h-0 min-w-0 flex-col border-b border-[#3B507D]/26 bg-[#F5F0EA] dark:border-[#E0C58E]/24 dark:bg-[#0A1533] md:overflow-hidden md:border-b-0 md:border-e",
+            "relative flex min-h-0 min-w-0 flex-col border-b border-[var(--border-subtle)] bg-background md:overflow-hidden md:border-b-0 md:border-e",
             mobileTab !== "navigate" && "max-md:hidden",
+            !leftOpen && "md:hidden",
           )}
         >
-          <div className="flex items-center justify-between gap-2 border-b border-[#3B507D]/24 bg-[#EAE2D7]/75 px-3 py-2.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#112250] dark:border-[#E0C58E]/30 dark:bg-[linear-gradient(90deg,#1C3163_0%,#112250_100%)] dark:text-[#F0DCAD]">
+          <PaneResizeHandle
+            side="left"
+            width={effectiveLeftWidth}
+            min={MIN_LEFT_PANE_WIDTH}
+            max={MAX_LEFT_PANE_WIDTH}
+            defaultWidth={DEFAULT_LEFT_PANE_WIDTH}
+            label={w.resizeStepsPanel}
+            className="hidden md:block"
+            onDragStart={() => setDragWidths({ left: effectiveLeftWidth, right: effectiveRightWidth })}
+            onDragWidth={(next) =>
+              setDragWidths((prev) => ({ left: next, right: prev?.right ?? effectiveRightWidth }))
+            }
+            onCommit={(next) => {
+              setDragWidths(null);
+              studioPaneStore.set({ left: next, right: savedPaneWidths.right });
+            }}
+          />
+          <div className="flex items-center justify-between gap-2 border-b px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] border-[var(--border-subtle)] bg-card text-muted-foreground">
             <span className="flex min-w-0 items-center gap-2">
               <Hallmark stage={((stage.orderIndex % 5) + 1) as 1 | 2 | 3 | 4 | 5} className="size-4 shrink-0" />
               <span className="truncate">{dict.studio.subSteps}</span>
             </span>
-            <Badge variant="secondary" className="shrink-0 bg-[#112250] text-[11px] font-semibold text-[#E0C58E] tabular-nums dark:bg-[#E0C58E] dark:text-[#0A1533]">
+            <Badge variant="secondary" className="shrink-0 text-[11px] font-semibold tabular-nums bg-secondary text-foreground border border-[var(--border-subtle)]">
               {stepRows.filter((s) => s.met).length}/{stepRows.length}
             </Badge>
           </div>
-          <div className="h-[3px] w-full shrink-0 bg-[#EAE2D7] dark:bg-[#0A1533]" aria-hidden="true">
+          <div className="h-[3px] w-full shrink-0 bg-background" aria-hidden="true">
             <div
-              className="h-full bg-[linear-gradient(90deg,#3B507D_0%,#145C43_100%)] transition-[width] duration-300 dark:bg-[linear-gradient(90deg,#E0C58E_0%,#5BD19F_100%)]"
+              className="h-full transition-[width] duration-300 bg-[linear-gradient(90deg,var(--primary)_0%,var(--accent-mid)_100%)]"
               style={{
                 width: `${Math.round((stepRows.filter((s) => s.met).length / Math.max(1, stepRows.length)) * 100)}%`,
               }}
             />
           </div>
-          <p className="border-b border-[#3B507D]/16 bg-[#FCF9F5]/60 px-3.5 py-1.5 text-[11px] text-muted-foreground dark:border-[#E0C58E]/16 dark:bg-[#0A1533]/90">{dict.studio.subStepsHint}</p>
+          <p className="border-b px-3.5 py-1.5 text-[11px] text-muted-foreground border-[var(--border-subtle)] bg-[var(--surface-inset)]">{dict.studio.subStepsHint}</p>
           <div className="min-h-0 flex-1 overflow-y-auto p-3 max-md:flex-none max-md:overflow-visible">
             <ol className="space-y-2">
               {stepRows.map((s, idx) => {
@@ -1613,12 +2011,12 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     className={cn(
                       "rounded-[10px] border p-2.5 transition-colors",
                       s.current
-                        ? "border-[#E0C58E] border-l-[3px] border-l-[#112250] bg-[#FCF9F5] shadow-[var(--fuse-shadow-soft)] dark:border-[#E0C58E]/75 dark:border-l-[#E0C58E] dark:bg-[linear-gradient(155deg,#1C3163_0%,#112250_75%,#0A1533_100%)] dark:shadow-[inset_0_1px_0_rgb(240_220_173/0.18)]"
+                        ? "border-l-[3px] bg-card shadow-[var(--fuse-shadow-soft)] border-[var(--accent-ring)] border-l-[var(--accent-mid)] bg-[image:var(--surface-active-gradient)]"
                         : s.met
-                          ? "border-success/30 bg-[#FCF9F5]/85 hover:border-success/50 dark:border-success/28 dark:bg-[#112250]/65 dark:hover:border-success/45"
+                          ? "border-success/28 bg-card/65 hover:border-success/45"
                           : s.locked
-                            ? "border-[#3B507D]/16 bg-[#EAE2D7]/35 opacity-80 dark:border-[#67779B]/22 dark:bg-[#0A1533]/55"
-                            : "border-[#3B507D]/22 bg-[#FCF9F5]/70 hover:border-[#3B507D]/45 dark:border-[#E0C58E]/22 dark:bg-[#112250]/45 dark:hover:border-[#E0C58E]/45",
+                            ? "opacity-80 border-[var(--border-subtle)] bg-[var(--surface-sub)]"
+                            : "border-[var(--border-subtle)] bg-card/45 hover:border-[var(--border-strong)]",
                     )}
                     aria-current={s.current ? "step" : undefined}
                   >
@@ -1631,7 +2029,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                             initial={{ scale: 0.6, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             transition={{ type: "spring", stiffness: 500, damping: 25 }}
-                            className="flex size-5 shrink-0 items-center justify-center rounded-full border border-[#3B507D]/20 bg-[#EAE2D7]/70 dark:border-[#E0C58E]/25 dark:bg-[#0A1533]"
+                            className="flex size-5 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-background"
                           >
                             {s.met ? (
                               <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
@@ -1642,14 +2040,23 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                             )}
                           </m.span>
                         </AnimatePresence>
-                        <span className="font-mono text-[10.5px] font-semibold tabular-nums text-muted-foreground">
+                        <span className="font-mono text-[11px] font-semibold tabular-nums text-muted-foreground">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => openStepResult(s.id)}
-                        className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-[#3B507D]/24 bg-[#F5F0EA]/90 text-muted-foreground transition-colors hover:border-[#112250]/45 hover:text-foreground dark:border-[#E0C58E]/28 dark:bg-[#0A1533]/80 dark:hover:border-[#E0C58E] dark:hover:text-[#F0DCAD]"
+                        className={cn(
+                          "relative inline-flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors",
+                          s.met
+                            ? "border-success/40 bg-success/10 text-success hover:border-success/70"
+                            : s.current
+                              ? "border-[var(--accent-ring)] bg-[var(--accent-soft)] text-[var(--accent-ink)] hover:border-[var(--accent-mid)]"
+                              : s.locked
+                                ? "border-[var(--border-subtle)] bg-[var(--surface-sub)] text-muted-foreground/55 hover:text-muted-foreground"
+                                : "border-[var(--border-subtle)] bg-[var(--surface-inset)] text-muted-foreground hover:border-[var(--accent-mid)] hover:text-[var(--accent-ink)]",
+                        )}
                         title={
                           changed
                             ? `${dict.studio.stepChanged}: ${meta.label}`
@@ -1679,7 +2086,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                       {meta.label}
                     </p>
                     {s.current && (
-                      <span className="mt-1 inline-flex items-center rounded-full border border-[#7A5A22]/35 bg-[#E0C58E]/28 px-2 py-0.5 text-[10px] font-semibold text-[#112250] dark:border-[#E0C58E]/55 dark:bg-[#E0C58E]/18 dark:text-[#F0DCAD]">
+                      <span className="mt-1 inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold border-[var(--accent-ring)] bg-[var(--accent-soft)] text-[var(--accent-ink)]">
                         {dict.studio.advanceCriteria}
                       </span>
                     )}
@@ -1688,12 +2095,12 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     )}
                     <div className="mt-2 flex flex-wrap gap-1">
                       {s.nistTasks.map((t) => (
-                        <Badge key={t} variant="secondary" className="border border-[#3B507D]/25 bg-[#EAE2D7]/85 font-mono text-[10.5px] text-[#112250] dark:border-[#E0C58E]/35 dark:bg-[#112250] dark:text-[#F0DCAD]">
+                        <Badge key={t} variant="secondary" className="border font-mono text-[11px] border-[var(--border-subtle)] bg-card text-foreground">
                           {t}
                         </Badge>
                       ))}
                       {s.isoControls.map((iso) => (
-                        <Badge key={iso} variant="outline" className="border-[#3B507D]/32 font-mono text-[10.5px] text-[#3B507D] dark:border-[#67779B]/55 dark:text-[#B9C3D8]">
+                        <Badge key={iso} variant="outline" className="font-mono text-[11px] border-border/55 text-muted-foreground">
                           {iso}
                         </Badge>
                       ))}
@@ -1702,22 +2109,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                 );
               })}
             </ol>
-            {isHandover && (
-              <div className="mt-4 border-t pt-4">
-                <DeliverablesPanel
-                  projectId={project.id}
-                  version={project.version}
-                  codeArtifacts={codeArtifacts}
-                  latestRevision={latestRevision}
-                  badgePublic={project.badgePublic}
-                  projectStatus={project.status}
-                  completedStages={stages.filter((s) => s.complete).length}
-                  totalStages={stages.length}
-                  dict={dict}
-                  lang={lang}
-                />
-              </div>
-            )}
           </div>
         </aside>
 
@@ -1725,20 +2116,72 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         <section
           id="studio-center"
           className={cn(
-            "relative flex min-h-0 min-w-0 flex-col bg-[#F5F0EA]/65 dark:bg-[#0A1533]",
+            "relative flex min-h-0 min-w-0 flex-col bg-background",
             mobileTab !== "chat" && "max-md:hidden",
           )}
         >
-          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#3B507D]/24 bg-[#EAE2D7]/60 px-3 py-1.5 dark:border-[#E0C58E]/28 dark:bg-[#0A1533]/90">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-1.5 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+            <div className="hidden items-center gap-1 md:inline-flex">
+              <Button
+                size="icon"
+                variant="ghost"
+                className="size-7 border border-[var(--border-subtle)] bg-card"
+                onClick={() => setLeftOpen((o) => !o)}
+                aria-expanded={leftOpen}
+                aria-label={w.toggleStepsPanel}
+                title={w.toggleStepsPanel}
+              >
+                {leftOpen ? <PanelLeftClose className="size-3.5" /> : <PanelLeftOpen className="size-3.5" />}
+              </Button>
+              <Button
+                size={isFocusCanvas ? "sm" : "icon"}
+                variant={isFocusCanvas ? "secondary" : "ghost"}
+                className={cn(
+                  "hidden border border-[var(--border-subtle)] bg-card xl:inline-flex",
+                  isFocusCanvas ? "h-7 gap-1.5 px-2.5 text-xs" : "size-7",
+                )}
+                onClick={() => {
+                  if (isFocusCanvas) {
+                    setLeftOpen(true);
+                    setRightDesktopOpen(true);
+                  } else {
+                    setLeftOpen(false);
+                    setRightDesktopOpen(false);
+                  }
+                }}
+                aria-pressed={isFocusCanvas}
+                aria-label={isFocusCanvas ? w.restorePanels : w.focusCanvas}
+                title={isFocusCanvas ? w.restorePanels : w.focusCanvas}
+              >
+                {isFocusCanvas ? (
+                  <>
+                    <Minimize2 className="size-3.5" aria-hidden="true" />
+                    <span>{w.exitFocusCanvas}</span>
+                  </>
+                ) : (
+                  <Maximize2 className="size-3.5" aria-hidden="true" />
+                )}
+              </Button>
+            </div>
             <div
               role="tablist"
               aria-label={w.centerTabs}
-              className="flex rounded-lg border border-[#3B507D]/28 bg-[#F5F0EA] p-0.5 dark:border-[#E0C58E]/34 dark:bg-[#112250]"
-              onKeyDown={(e) => tabKeyNav(e, CENTER_TABS, centerTab, setCenterTab)}
+              className="flex rounded-lg border p-0.5 border-[var(--border-strong)] bg-card"
+              onKeyDown={(e) => tabKeyNav(e, centerTabs, activeCenterTab, setCenterTab)}
             >
-              {CENTER_TABS.map((t) => {
-                const selected = centerTab === t;
-                const Icon = t === "workspace" ? FileCode2 : Bot;
+              {centerTabs.map((t) => {
+                const selected = activeCenterTab === t;
+                const Icon = t === "workspace" ? (isHandover ? Rocket : FileCode2) : t === "editor" ? FileCode2 : Bot;
+                const tabLabel =
+                  t === "workspace"
+                    ? isHandover
+                      ? w.tabDeliverables
+                      : isCodeStage
+                        ? w.tabWorkspace
+                        : w.tabResultsOnly
+                    : t === "editor"
+                      ? w.tabCode
+                      : w.tabChat;
                 return (
                   <button
                     key={t}
@@ -1751,19 +2194,19 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     onClick={() => setCenterTab(t)}
                     className={cn(
                       "relative isolate flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                      selected ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                      selected ? "text-[var(--accent-ink)]" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     {selected && (
                       <m.span
                         layoutId="center-tab-indicator"
-                        className="absolute inset-0 -z-10 rounded-md bg-primary shadow-[inset_0_1px_0_rgb(240_220_173/0.25)]"
+                        className="absolute inset-0 -z-10 rounded-md bg-secondary ring-1 ring-inset ring-[var(--accent-ring)]"
                         transition={{ type: "spring", stiffness: 500, damping: 40 }}
                         aria-hidden="true"
                       />
                     )}
                     <Icon className="size-3.5" aria-hidden="true" />
-                    {t === "workspace" ? w.tabWorkspace : w.tabChat}
+                    {tabLabel}
                     {t === "chat" && messages.length > 0 && (
                       <span className="text-[11px] tabular-nums opacity-70">{messages.length}</span>
                     )}
@@ -1778,14 +2221,23 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   <Play className="size-3.5" /> {dict.studio.runApp}
                 </Button>
               )}
-              {stage.code === "development" && (
+              {(stage.code === "development" || isHandover) && (
                 <>
                   <Button
                     size="sm"
                     variant={finalizedAt ? "secondary" : "outline"}
                     onClick={toggleFinalize}
-                    disabled={dbBusy}
-                    title={finalizedAt ? dict.studio.unfinalizeProject : dict.studio.finalizeProject}
+                    disabled={dbBusy || (!finalizedAt && !allStagesComplete)}
+                    title={
+                      finalizedAt
+                        ? dict.studio.unfinalizeProject
+                        : !allStagesComplete
+                          ? fmt(dict.deliverables.incompleteNotice, {
+                              completed: stages.filter((s) => s.complete).length,
+                              total: stages.length,
+                            })
+                          : dict.studio.finalizeProject
+                    }
                     aria-pressed={!!finalizedAt}
                   >
                     <CheckCircle2 className="size-3.5" />
@@ -1899,25 +2351,25 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             </div>
           </div>
 
-          {/* Results & editor panel (kept mounted so the editor keeps its state) */}
+          {/* Results & deliverables panel */}
           <div
             role="tabpanel"
             id="center-panel-workspace"
             aria-labelledby="center-tab-workspace"
             className={cn(
               "min-h-0 min-w-0 flex-1",
-              (isCodeStage || isHandover) && hasCode
+              isCodeStage && hasCode
                 ? // Short laptop screens (≤820px tall) left the editor ~70px high; keep a usable minimum.
                   "flex flex-col max-md:h-[70dvh] max-md:flex-none md:[@media(max-height:820px)]:min-h-[360px]"
                 : "overflow-y-auto",
-              centerTab !== "workspace" && "hidden",
+              activeCenterTab !== "workspace" && "hidden",
             )}
           >
             {isAnalysis && (
               <div className="space-y-4 p-4">
-                <div className="card-elevated flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#3B507D]/36 bg-card px-4 py-3 dark:border-[#E0C58E]/65 dark:bg-[linear-gradient(168deg,#1C3163_0%,#112250_100%)]">
+                <div className="card-elevated flex flex-wrap items-center justify-between gap-3 rounded-[12px] border bg-card px-4 py-3 border-[var(--border-subtle)]">
                   <div className="flex items-center gap-2.5 text-xs font-semibold">
-                    <span className="flex size-8 items-center justify-center rounded-lg bg-[#112250] text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]">
+                    <span className="flex size-8 items-center justify-center rounded-lg bg-secondary text-foreground border border-[var(--border-subtle)]">
                       <Languages className="size-4" aria-hidden="true" />
                     </span>
                     {dict.studio.outputLanguage}
@@ -1932,7 +2384,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                       <SelectTrigger
                         id="studioOutputLanguage"
                         aria-label={dict.studio.outputLanguage}
-                        className="h-8 w-full max-w-[160px] border-[#3B507D]/35 bg-[#FCF9F5] text-xs dark:border-[#E0C58E]/40 dark:bg-[#0A1533]"
+                        className="h-8 w-full max-w-[160px] text-xs border-[var(--border-strong)] bg-background"
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -1947,17 +2399,17 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     {savingLanguage && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
                   </div>
                 </div>
-                <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
-                  <div className="flex items-center justify-between gap-2 border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+                  <div className="fuse-card-header flex items-center justify-between gap-2 px-4 py-2.5">
                     <span className="flex items-center gap-1.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.targetsTitle}</h3>
                       <HelpTip
                         text={dict.studio.targetsHint}
                         label={dict.a11y.help}
-                        className="[&_button]:text-[#F0DCAD] [&_button:hover]:text-[#FCF9F5]"
+                        className="[&_button]:text-[var(--accent-ink)] [&_button:hover]:text-foreground"
                       />
                     </span>
-                    {savingTargets && <Loader2 className="size-3.5 animate-spin text-[#F0DCAD]" />}
+                    {savingTargets && <Loader2 className="size-3.5 animate-spin text-[var(--accent-ink)]" />}
                   </div>
                   <div className="p-4">
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -1977,14 +2429,14 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                             onClick={() => toggleTarget(value)}
                             className={`flex items-start gap-3 rounded-[10px] border p-3.5 text-left transition-all ${
                               active
-                                ? "border-[#E0C58E] bg-[#E0C58E]/16 ring-1 ring-inset ring-[#E0C58E]/40 dark:border-[#E0C58E] dark:bg-[#1C3163]"
-                                : "border-[#3B507D]/24 hover:border-[#3B507D]/45 hover:bg-muted/50 dark:border-[#E0C58E]/22 dark:bg-[#0A1533]/55 dark:hover:border-[#E0C58E]/45"
+                                ? "ring-1 ring-inset ring-[var(--accent-ring)] border-[var(--accent-mid)] bg-secondary"
+                                : "hover:bg-muted/50 border-[var(--border-subtle)] bg-[var(--surface-sub)] hover:border-[var(--border-strong)]"
                             }`}
                           >
                             <span
                               className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ${
                                 active
-                                  ? "bg-[#112250] text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]"
+                                  ? "bg-[var(--accent-soft)] text-[var(--accent-mid)] ring-1 ring-inset ring-[var(--accent-ring)]"
                                   : "bg-muted text-muted-foreground"
                               }`}
                             >
@@ -1994,7 +2446,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                               <span className="flex items-center justify-between gap-2">
                                 <span className="text-sm font-semibold text-foreground">{label}</span>
                                 {active && (
-                                  <span className="inline-flex items-center gap-1 rounded-full border border-[#7A5A22]/35 bg-[#E0C58E]/35 px-2 py-0.5 text-[10px] font-semibold text-[#112250] dark:border-[#E0C58E]/55 dark:bg-[#E0C58E]/20 dark:text-[#F0DCAD]">
+                                  <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold border-[var(--accent-ring)] bg-[var(--accent-soft)] text-[var(--accent-ink)]">
                                     <CheckCircle2 className="size-3" aria-hidden="true" />
                                     {dict.studio.targetActive}
                                   </span>
@@ -2009,16 +2461,16 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     <p className="mt-2.5 text-xs text-muted-foreground">{dict.studio.targetsHint}</p>
                   </div>
                 </div>
-                <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
-                  <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+                  <div className="fuse-card-header px-4 py-2.5">
                     <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.stackTitle}</h3>
                   </div>
                   <div className="p-4">
                     {analysisInfo?.recommendedStack ? (
                       <dl className="grid gap-2 font-mono text-xs sm:grid-cols-2">
                         {Object.entries(analysisInfo.recommendedStack).map(([k, v]) => (
-                          <div key={k} className="rounded-lg border border-[#3B507D]/20 bg-[#F5F0EA]/70 px-3 py-2 dark:border-[#E0C58E]/25 dark:bg-[#0A1533]/75">
-                            <dt className="text-[10.5px] uppercase tracking-wider text-muted-foreground">{k}</dt>
+                          <div key={k} className="rounded-lg border px-3 py-2 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+                            <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</dt>
                             <dd className="mt-0.5 font-semibold text-foreground">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
                           </div>
                         ))}
@@ -2029,7 +2481,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="self-start border-[#3B507D]/36 dark:border-[#E0C58E]/45 dark:hover:border-[#E0C58E]"
+                          className="self-start border-[var(--border-strong)] hover:border-[var(--accent-mid)]"
                           onClick={() =>
                             sendPrompt(
                               "Run the stage analysis for this project and output the full structured JSON result (recommendedStack, securityRequirements, recommendations).",
@@ -2044,8 +2496,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 </div>
                 {analysisInfo?.securityRequirements && analysisInfo.securityRequirements.length > 0 && (
-                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
-                    <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+                    <div className="fuse-card-header px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.securityRequirementsTitle}</h3>
                     </div>
                     <div className="p-4">
@@ -2054,8 +2506,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 )}
                 {props.analysisDataClassification.length > 0 && (
-                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
-                    <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+                    <div className="fuse-card-header px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{w.dataTitle}</h3>
                     </div>
                     <div className="p-4">
@@ -2069,13 +2521,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             {isDesign && (
               <div className="space-y-4 p-4">
                 {designScreens.length > 0 && (
-                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
-                    <div className="flex items-center justify-between gap-2 border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+                    <div className="fuse-card-header flex items-center justify-between gap-2 px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.designStudioTitle}</h3>
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-7 border-[#E0C58E]/65 bg-[#0A1533]/80 text-[#F0DCAD] hover:bg-[#0A1533] hover:text-[#FCF9F5]"
+                        className="h-7 border-[var(--accent-ring)] bg-[var(--surface-inset)] text-[var(--accent-ink)] hover:bg-secondary hover:text-foreground"
                         onClick={() => setShowDesignCanvas(true)}
                       >
                         <Layout className="size-3.5" /> {dict.studio.designStudioOpen}
@@ -2083,7 +2535,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     </div>
                     <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
                       {designScreens.map((s) => (
-                        <div key={s.id} className="overflow-hidden rounded-lg border border-[#3B507D]/28 bg-card dark:border-[#E0C58E]/35">
+                        <div key={s.id} className="overflow-hidden rounded-lg border bg-card border-[var(--border-strong)]">
                           <div className="flex items-center justify-between gap-2 border-b px-2 py-1 text-[11px]">
                             <span className="truncate font-medium">{s.name}</span>
                             <button
@@ -2106,8 +2558,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 )}
                 {uiDesign.length > 0 && (
-                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
-                    <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+                    <div className="fuse-card-header px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.uiDesignTitle}</h3>
                     </div>
                     <ul className="list-inside list-disc space-y-1 p-4 text-xs text-muted-foreground">
@@ -2118,8 +2570,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 )}
                 {architecture.length > 0 && (
-                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
-                    <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+                    <div className="fuse-card-header px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.architectureTitle}</h3>
                     </div>
                     <ul className="list-inside list-disc space-y-1 p-4 text-xs text-muted-foreground">
@@ -2130,8 +2582,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 )}
                 {threatModel.length > 0 && (
-                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
-                    <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+                    <div className="fuse-card-header px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.threatModelTitle}</h3>
                     </div>
                     <div className="p-4">
@@ -2140,8 +2592,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 )}
                 {processes.length === 0 && (diagrams.length > 0 || architecture.length > 0 || threatModel.length > 0) && (
-                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
-                    <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+                    <div className="fuse-card-header px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.bpmnTitle}</h3>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -2164,8 +2616,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 )}
                 {processes.map((process, i) => (
-                  <div key={`bpmn-${i}`} className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
-                    <div className="flex items-center justify-between gap-2 border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                  <div key={`bpmn-${i}`} className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+                    <div className="fuse-card-header flex items-center justify-between gap-2 px-4 py-2">
                       <h3 className="min-w-0 truncate text-xs font-semibold uppercase tracking-[0.12em]">
                         {dict.studio.bpmnTitle} · {process.name}
                       </h3>
@@ -2173,7 +2625,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="h-7 shrink-0 gap-1.5 border-[#E0C58E]/60 bg-transparent px-2 text-[11px] text-[#FCF9F5] hover:bg-[#1C3163] hover:text-[#FCF9F5]"
+                        className="h-7 shrink-0 gap-1.5 border-[var(--accent-ring)] bg-transparent px-2 text-[11px] text-foreground hover:bg-secondary hover:text-foreground"
                         onClick={() => downloadBpmnProcess(process)}
                       >
                         <Download className="size-3.5" />
@@ -2186,8 +2638,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 ))}
                 {diagrams.map((d, i) => (
-                  <div key={i} className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/65">
-                    <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-4 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                  <div key={i} className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+                    <div className="fuse-card-header px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">
                         {dict.studio.diagram} {i + 1}
                       </h3>
@@ -2207,7 +2659,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="border-[#3B507D]/36 dark:border-[#E0C58E]/45 dark:hover:border-[#E0C58E]"
+                        className="border-[var(--border-strong)] hover:border-[var(--accent-mid)]"
                         onClick={() =>
                           sendPrompt(
                             "Produce the STRIDE threat model and architecture design with Mermaid diagrams, and output the full structured JSON result (architecture, threatModel, mermaid, recommendations).",
@@ -2223,117 +2675,33 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
               </div>
             )}
 
-            {(isCodeStage || isHandover) &&
+            {isHandover && (
+              <div className="p-4">
+                <DeliverablesPanel
+                  projectId={project.id}
+                  version={project.version}
+                  codeArtifacts={codeArtifacts}
+                  latestRevision={latestRevision}
+                  badgePublic={project.badgePublic}
+                  projectStatus={project.status}
+                  completedStages={stages.filter((s) => s.complete).length}
+                  totalStages={stages.length}
+                  dict={dict}
+                  lang={lang}
+                />
+              </div>
+            )}
+
+            {isCodeStage &&
               (codeArtifacts && hasCode ? (
-                <>
-                  {errors.files && (
-                    <InlineAlert
-                      className="m-2"
-                      message={errors.files}
-                      onDismiss={() => setAreaError("files", null)}
-                      dismissLabel={w.dismiss}
-                    />
-                  )}
-                  {snapshots.length > 0 && (
-                    <details className="shrink-0 border-b px-4 py-2">
-                      <summary className="cursor-pointer select-none text-xs font-medium text-muted-foreground">
-                        {dict.studio.snapshots} ({snapshots.length})
-                      </summary>
-                      <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto pe-2">
-                        {snapshots.map((s) => (
-                          <li
-                            key={s.id}
-                            className="flex items-center justify-between gap-3 border-b py-1 text-[11px] last:border-0"
-                          >
-                            <span className="font-mono text-muted-foreground">{s.version}</span>
-                            <span className="line-clamp-1 flex-1 text-muted-foreground">{s.diffSummary}</span>
-                            <span className="text-muted-foreground tabular-nums">
-                              {s.fileCount} {dict.studio.files}
-                            </span>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-6 shrink-0 px-2 text-[11px]"
-                              onClick={() => setConfirmRestore(s)}
-                              disabled={restoringId === s.id}
-                            >
-                              {restoringId === s.id ? (
-                                <Loader2 className="size-3 animate-spin" />
-                              ) : (
-                                <RotateCcw className="size-3" />
-                              )}
-                              {dict.studio.restore}
-                            </Button>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                  <div className="min-h-0 flex-1">
-                    <CodeWorkspace
-                      files={codeArtifacts}
-                      activeFile={currentFile}
-                      onSelectFile={(f) => {
-                        setActiveFile(f);
-                        setActiveFix(null);
-                      }}
-                      dirty={dirtyFiles}
-                      onChange={handleFileChange}
-                      onSave={(f) => saveFiles([f])}
-                      onSaveAll={() => saveFiles([...dirtyFiles])}
-                      saving={savingFiles}
-                      variant="studio"
-                      emptyLabel={dict.studio.emptyFiller}
-                      loadingLabel={dict.studio.loadingEditor}
-                      revealLine={reveal && reveal.file === currentFile ? reveal.line : null}
-                      revealKey={reveal?.nonce}
-                      editorOverride={
-                        activeFix?.suggestedCode && activeFix.filePath ? (
-                          <div className="flex h-full flex-col">
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-success/5 px-4 py-2">
-                              <span className="text-xs font-semibold text-success">
-                                {dict.studio.suggestedFixTitle}
-                                {activeFix.nistControl?.taskCode ?? "NIST"} · {activeFix.filePath}
-                              </span>
-                              <div className="flex items-center gap-1.5">
-                                <Button size="sm" variant="outline" onClick={() => setActiveFix(null)}>
-                                  <X className="size-3" /> {dict.studio.rejectFix}
-                                </Button>
-                                <Button size="sm" onClick={() => applyFix(activeFix)}>
-                                  <CheckCheck className="size-3" /> {dict.studio.applyFix}
-                                </Button>
-                              </div>
-                            </div>
-                            <div className="min-h-0 flex-1">
-                              <MonacoDiff
-                                original={codeArtifacts[activeFix.filePath] ?? ""}
-                                modified={fixDraft}
-                                language={inferLanguage(activeFix.filePath)}
-                                onChangeModified={setFixDraft}
-                              />
-                            </div>
-                          </div>
-                        ) : undefined
-                      }
-                      labels={{
-                        unsaved: dict.studio.unsavedFiles,
-                        save: dict.studio.save,
-                        saveAll: dict.studio.saveAll,
-                        terminal: dict.studio.terminal,
-                        explorer: dict.studio.explorer,
-                        preview: dict.studio.preview,
-                        saved: dict.studio.allSaved,
-                      }}
-                    />
-                  </div>
-                </>
+                codeEditorContent
               ) : (
                 <StudioEmptyChamber
                   icon={FileCode2}
                   title={stageName(stage.code)}
-                  description={isHandover ? dict.studio.handoverEmpty : dict.studio.codeEmpty}
+                  description={stage.code === "testing" ? dict.studio.testingEmpty : dict.studio.codeEmpty}
                   action={
-                    <Button size="sm" variant="outline" className="border-[#3B507D]/36 dark:border-[#E0C58E]/45" onClick={focusComposer}>
+                    <Button size="sm" variant="outline" className="border-[var(--border-strong)]" onClick={focusComposer}>
                       <Wand2 className="size-3.5" /> {dict.studio.startStage}
                     </Button>
                   }
@@ -2341,29 +2709,70 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
               ))}
           </div>
 
+          {isHandover && hasCode && (
+            <div
+              role="tabpanel"
+              id="center-panel-editor"
+              aria-labelledby="center-tab-editor"
+              className={cn(
+                "flex min-h-0 min-w-0 flex-1 flex-col max-md:h-[70dvh] max-md:flex-none md:[@media(max-height:820px)]:min-h-[360px]",
+                activeCenterTab !== "editor" && "hidden",
+              )}
+            >
+              {codeEditorContent}
+            </div>
+          )}
+
           {/* Chat panel */}
           <div
             role="tabpanel"
             id="center-panel-chat"
             aria-labelledby="center-tab-chat"
-            className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto", centerTab !== "chat" && "hidden")}
+            className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto", activeCenterTab !== "chat" && "hidden")}
           >
             <div className={cn("min-w-0 p-4", messages.length === 0 ? "flex min-h-full flex-col justify-center" : "space-y-3")}>
               {messages.length === 0 && (
-                <StudioEmptyChamber
-                  icon={Wand2}
-                  title={stageName(stage.code)}
-                  description={
-                    isAnalysis
-                      ? dict.studio.analysisEmpty
-                      : isDesign
-                        ? dict.studio.designEmpty
-                        : isCodeStage
-                          ? dict.studio.codeEmpty
-                          : dict.studio.handoverEmpty
-                  }
-                  compact
-                />
+                <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-4">
+                  <StudioEmptyChamber
+                    icon={Wand2}
+                    title={stageName(stage.code)}
+                    description={
+                      isAnalysis
+                        ? dict.studio.analysisEmpty
+                        : isDesign
+                          ? dict.studio.designChatEmpty
+                          : stage.code === "testing"
+                            ? dict.studio.testingEmpty
+                            : isCodeStage
+                              ? dict.studio.codeEmpty
+                              : dict.studio.handoverEmpty
+                    }
+                    compact
+                  />
+                  {quickStartSteps.length > 0 && (
+                    <div className="w-full space-y-2 text-center">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                        {w.quickStartTitle}
+                      </p>
+                      <div className="flex flex-wrap justify-center gap-2">
+                        {quickStartSteps.map((s) => {
+                          const meta = stepMeta(s.id);
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => askAiForStep(s.id)}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-[var(--accent-mid)] hover:bg-secondary hover:text-[var(--accent-ink)]"
+                            >
+                              <Wand2 className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                              <span>{meta.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
               )}
               {/* Index keys: router.refresh() swaps client ids for server ids, which must not re-run the
                   enter animation. initial={false} keeps the loaded history static. */}
@@ -2384,15 +2793,15 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                       className={cn("flex min-w-0 gap-2", msg.role === "user" && "justify-end")}
                     >
                       {msg.role === "assistant" && (
-                        <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-md bg-[#112250] text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]">
+                        <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary text-foreground border border-[var(--border-subtle)]">
                           <Bot className="size-3.5" aria-hidden="true" />
                         </span>
                       )}
                       {msg.role === "assistant" ? (
-                        <div className="min-w-0 rounded-xl border border-[#3B507D]/28 bg-[#FCF9F5] px-3.5 py-2.5 text-sm [overflow-wrap:anywhere] dark:border-[#E0C58E]/30 dark:bg-[#112250]">
+                        <div className="min-w-0 rounded-xl border px-3.5 py-2.5 text-sm [overflow-wrap:anywhere] border-[var(--border-strong)] bg-card">
                           {!(showChoices && proseIsJson) && <Markdown source={prose} />}
                           {showChoices && choices && (
-                            <div className="mt-2.5 border-t border-[#3B507D]/20 pt-2.5 dark:border-[#E0C58E]/25">
+                            <div className="mt-2.5 border-t pt-2.5 border-[var(--border-subtle)]">
                               <p className="mb-1.5 text-xs font-semibold">{choices.question}</p>
                               <div className="flex flex-col gap-1.5">
                                 {choices.options.map((opt, oi) => {
@@ -2404,21 +2813,18 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                                       className={cn(
                                         "rounded-lg border p-2.5 transition-colors",
                                         opt.recommended
-                                          ? "border-[#E0C58E] bg-[#EAE2D7]/60 dark:border-[#E0C58E]/75 dark:bg-[#1C3163]/85"
-                                          : "border-[#3B507D]/24 bg-[#FCF9F5]/80 dark:border-[#E0C58E]/26 dark:bg-[#0A1533]/65",
+                                          ? "border-[var(--accent-ring)] bg-secondary/85"
+                                          : "border-[var(--border-subtle)] bg-[var(--surface-sub)]",
                                       )}
                                     >
                                       <div className="flex flex-wrap items-start gap-2">
                                         <div className="min-w-0 flex-1">
                                           <p className="text-xs font-medium">
-                                            {opt.recommended && (
-                                              <span className="me-1 text-[#7A5A22] dark:text-[#E0C58E]" aria-hidden="true">★</span>
-                                            )}
                                             {opt.label}
                                             {opt.recommended && (
                                               <Badge
                                                 variant="secondary"
-                                                className="ms-1.5 border border-[#7A5A22]/30 bg-[#112250] text-[#E0C58E] dark:border-[#F0DCAD]/45 dark:bg-[#E0C58E] dark:text-[#0A1533]"
+                                                className="ms-1.5 border-0 bg-[var(--accent-soft)] text-[var(--accent-mid)] ring-1 ring-inset ring-[var(--accent-ring)]"
                                               >
                                                 {dict.studio.choiceRecommended}
                                               </Badge>
@@ -2473,20 +2879,20 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                                             onKeyDown={(e) => {
                                               if (e.key !== "Enter" || !choiceCustom.text.trim()) return;
                                               e.preventDefault();
-                                              const value = `${opt.label} — ${choiceCustom.text.trim()}`;
+                                              const value = `${opt.label} - ${choiceCustom.text.trim()}`;
                                               setChoiceCustom(null);
                                               void sendPrompt(value);
                                             }}
                                             placeholder={dict.studio.choiceCustomPlaceholder}
                                             aria-label={dict.studio.choiceCustomPlaceholder}
-                                            className="h-7 border-[#3B507D]/32 bg-[#FCF9F5] text-xs dark:border-[#E0C58E]/36 dark:bg-[#0A1533]"
+                                            className="h-7 text-xs border-[var(--border-strong)] bg-background"
                                           />
                                           <Button
                                             size="sm"
                                             className="h-7 shrink-0 text-[11px]"
                                             disabled={!choiceCustom.text.trim()}
                                             onClick={() => {
-                                              const value = `${opt.label} — ${choiceCustom.text.trim()}`;
+                                              const value = `${opt.label} - ${choiceCustom.text.trim()}`;
                                               setChoiceCustom(null);
                                               void sendPrompt(value);
                                             }}
@@ -2501,7 +2907,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                               </div>
                               <button
                                 type="button"
-                                className="mt-2 text-[11px] font-medium text-[#3B507D] hover:text-[#112250] hover:underline dark:text-[#E0C58E] dark:hover:text-[#F0DCAD]"
+                                className="mt-2 text-[11px] font-medium hover:underline text-[var(--accent-mid)] hover:text-[var(--accent-ink)]"
                                 onClick={focusComposerInput}
                               >
                                 {dict.studio.choiceOwn}
@@ -2510,12 +2916,12 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                           )}
                         </div>
                       ) : (
-                        <div className="min-w-0 whitespace-pre-wrap break-words rounded-xl border border-[#3B507D]/35 bg-[#EAE2D7]/85 px-3.5 py-2 text-sm text-foreground [overflow-wrap:anywhere] dark:border-[#E0C58E]/45 dark:bg-[#1C3163] dark:text-[#F5F0EA]">
+                        <div className="min-w-0 whitespace-pre-wrap break-words rounded-xl border px-3.5 py-2 text-sm [overflow-wrap:anywhere] border-[var(--border-strong)] bg-secondary text-foreground">
                           {msg.content}
                         </div>
                       )}
                       {msg.role === "user" && (
-                        <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-md border border-[#3B507D]/30 bg-[#EAE2D7] text-[#112250] dark:border-[#E0C58E]/40 dark:bg-[#1C3163] dark:text-[#F0DCAD]">
+                        <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-strong)] bg-secondary text-[var(--accent-ink)]">
                           <User className="size-3.5" aria-hidden="true" />
                         </span>
                       )}
@@ -2600,19 +3006,28 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           <StudioComposer
             dict={dict}
             value={input}
-            onChange={setInput}
+            onChange={(next) => {
+              if (next.length > 0 && !composerExpanded) setComposerExpanded(true);
+              setInput(next);
+            }}
             onSend={() => void sendPrompt()}
             loading={loading}
             mode={chatMode === "build" ? "build" : "plan"}
             onModeChange={setChatMode}
             planActions={activePlan ? activePlan.actions.length : null}
+            compact={composerCompact}
+            onExpand={() => {
+              setComposerExpanded(true);
+              focusComposerInput();
+            }}
+            onCollapse={activeCenterTab !== "chat" ? () => setComposerExpanded(false) : undefined}
           />
         </section>
 
         {/* Right: security & compliance (column on lg, drawer on md, tab on mobile) */}
         {panelOpen && (
           <div
-            className="fixed inset-0 z-40 hidden bg-[#0A1533]/60 backdrop-blur-xs animate-in fade-in-0 md:block xl:hidden"
+            className="fixed inset-0 z-40 hidden bg-black/55 backdrop-blur-xs animate-in fade-in-0 md:block xl:hidden"
             onClick={() => setPanelOpen(false)}
             aria-hidden="true"
           />
@@ -2622,12 +3037,30 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           data-open={panelOpen}
           aria-label={dict.studio.securityPanel}
           className={cn(
-            "flex min-h-0 min-w-0 flex-col border-[#3B507D]/26 bg-[#F5F0EA] dark:border-[#E0C58E]/24 dark:bg-[#0A1533] xl:border-s",
+            "max-md:relative xl:relative flex min-h-0 min-w-0 flex-col border-[var(--border-subtle)] bg-background xl:border-s",
             mobileTab !== "security" && "max-md:hidden",
             "md:max-xl:fixed md:max-xl:inset-y-0 md:max-xl:end-0 md:max-xl:z-50 md:max-xl:w-[min(380px,90vw)] md:max-xl:border-s md:max-xl:bg-card md:max-xl:shadow-[var(--fuse-shadow-soft)] md:max-xl:data-[open=true]:animate-in md:max-xl:data-[open=true]:slide-in-from-right md:max-xl:data-[open=true]:duration-200",
             !panelOpen && "md:max-xl:hidden",
+            !rightDesktopOpen && "xl:hidden",
           )}
         >
+          <PaneResizeHandle
+            side="right"
+            width={effectiveRightWidth}
+            min={MIN_RIGHT_PANE_WIDTH}
+            max={MAX_RIGHT_PANE_WIDTH}
+            defaultWidth={DEFAULT_RIGHT_PANE_WIDTH}
+            label={w.resizeSecurityPanel}
+            className="hidden xl:block"
+            onDragStart={() => setDragWidths({ left: effectiveLeftWidth, right: effectiveRightWidth })}
+            onDragWidth={(next) =>
+              setDragWidths((prev) => ({ left: prev?.left ?? effectiveLeftWidth, right: next }))
+            }
+            onCommit={(next) => {
+              setDragWidths(null);
+              studioPaneStore.set({ left: savedPaneWidths.left, right: next });
+            }}
+          />
           <StudioRightPanel
             dict={dict}
             lang={lang}
@@ -2637,6 +3070,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             secureParams={stageSecureParams}
             scoreInfo={scoreInfo}
             recommendations={recommendations}
+            findingsCount={findingsCount}
             hasCode={hasCode}
             isCodeStage={isCodeStage}
             tab={activePanelTab}
@@ -2654,7 +3088,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             onFixFinding={fixFinding}
             onFixAllWithAi={fixAllWithAi}
             onScanComplete={() => router.refresh()}
-            onClose={() => setPanelOpen(false)}
+            onFindingsCountChange={setFindingsCount}
+            onClose={() => {
+              setPanelOpen(false);
+              if (typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches) {
+                setRightDesktopOpen(false);
+              }
+            }}
           />
         </aside>
       </div>
@@ -2698,7 +3138,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             <DialogHeader>
               <DialogTitle>{stepResult?.title ?? ""}</DialogTitle>
               <DialogDescription>
-                {stageName(stage.code)} — {dict.studio.subSteps}
+                {stageName(stage.code)} / {dict.studio.subSteps}
               </DialogDescription>
             </DialogHeader>
           )}
@@ -2873,11 +3313,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         </FullscreenViewer>
       )}
 
-      {showRun && codeArtifacts && (
+      {showRun && mergedCodeArtifacts && (
         <RunWorkspace
           projectId={project.id}
           projectName={project.name}
-          files={codeArtifacts}
+          files={mergedCodeArtifacts}
           activeFile={currentFile}
           onSelectFile={(f) => {
             setActiveFile(f);
@@ -2953,11 +3393,11 @@ function StudioEmptyChamber({
   return (
     <div className={cn("flex w-full items-center justify-center p-4", !compact && "h-full min-h-[260px]")}>
       <div
-        className="relative flex w-full max-w-lg flex-col items-center gap-3 overflow-hidden rounded-[14px] border border-[#3B507D]/34 bg-[#FCF9F5] p-7 text-center shadow-[var(--fuse-shadow-soft)] dark:border-[#E0C58E]/55 dark:bg-[linear-gradient(160deg,#1C3163_0%,#112250_58%,#0A1533_100%)]"
-        style={{ "--corak-foil": "#E0C58E", "--corak-mist": "#3B507D" } as React.CSSProperties}
+        className="relative flex w-full max-w-lg flex-col items-center gap-3 overflow-hidden rounded-[14px] border bg-card p-7 text-center shadow-[var(--fuse-shadow-soft)] border-[var(--border-subtle)]"
+        style={{ "--corak-foil": "var(--accent-mid)", "--corak-mist": "var(--border)" } as React.CSSProperties}
       >
-        <Corak variant="lipat" base={false} className="pointer-events-none absolute inset-0 opacity-45 dark:opacity-55" />
-        <span className="relative flex size-11 items-center justify-center rounded-xl border border-[#7A5A22]/35 bg-[#112250] text-[#E0C58E] shadow-[0_8px_18px_-10px_rgb(10_21_51/0.6)] dark:border-[#F0DCAD]/60 dark:bg-[linear-gradient(135deg,#F0DCAD_0%,#E0C58E_100%)] dark:text-[#0A1533]">
+        <Corak variant="lipat" base={false} className="pointer-events-none absolute inset-0 opacity-55" />
+        <span className="relative flex size-11 items-center justify-center rounded-xl border bg-primary shadow-[var(--fuse-shadow-soft)] border-[var(--accent-ring)] bg-[linear-gradient(135deg,var(--primary)_0%,var(--primary-hover)_100%)] text-primary-foreground">
           <Icon className="size-5" aria-hidden="true" />
         </span>
         {title && <h3 className="relative font-wide text-base text-foreground">{title}</h3>}

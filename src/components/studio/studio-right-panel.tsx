@@ -24,7 +24,7 @@ export function panelTabLabel(tab: PanelTab, dict: Dictionary): string {
   return {
     score: w.tabScore,
     findings: w.tabFindings,
-    recommendations: dict.studio.recommendations,
+    recommendations: w.tabRecsShort,
     compliance: w.tabCompliance,
     traceability: w.tabTraceability,
   }[tab];
@@ -39,6 +39,7 @@ export interface StudioRightPanelProps {
   secureParams: string[];
   scoreInfo: ScoreInfo;
   recommendations: RecommendationRow[];
+  findingsCount?: number;
   hasCode: boolean;
   isCodeStage: boolean;
   tab: PanelTab;
@@ -57,6 +58,7 @@ export interface StudioRightPanelProps {
   onFixFinding: (finding: ScanFinding) => void;
   onFixAllWithAi: (findings: ScanFinding[]) => void;
   onScanComplete: () => void;
+  onFindingsCountChange?: (count: number) => void;
   onClose: () => void;
 }
 
@@ -64,16 +66,17 @@ export function StudioRightPanel(props: StudioRightPanelProps) {
   const { dict, tab, onTabChange } = props;
   const w = dict.workspace;
   const tabs = panelTabsFor(props.stage.code);
+  const unappliedRecs = props.recommendations.filter((r) => !r.isApplied).length;
 
   return (
     <>
-      <div className="flex items-center gap-2 border-b border-[#3B507D]/24 bg-[#EAE2D7]/75 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#112250] dark:border-[#E0C58E]/30 dark:bg-[linear-gradient(90deg,#1C3163_0%,#112250_100%)] dark:text-[#F0DCAD]">
-        <ShieldCheck className="size-4 text-[#7A5A22] dark:text-[#E0C58E]" aria-hidden="true" />
+      <div className="flex items-center gap-2 border-b px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] border-[var(--border-subtle)] bg-card text-foreground">
+        <ShieldCheck className="size-4 text-[var(--accent-mid)]" aria-hidden="true" />
         <span className="flex-1">{dict.studio.securityPanel}</span>
         <Button
           size="icon"
           variant="ghost"
-          className="hidden size-7 md:inline-flex xl:hidden"
+          className="hidden size-7 md:inline-flex"
           onClick={props.onClose}
           aria-label={w.closePanel}
           title={w.closePanel}
@@ -81,7 +84,7 @@ export function StudioRightPanel(props: StudioRightPanelProps) {
           <X className="size-4" />
         </Button>
       </div>
-      <div className="relative shrink-0 border-b border-[#3B507D]/20 bg-[#FCF9F5]/75 dark:border-[#E0C58E]/22 dark:bg-[#0A1533]/85">
+      <div className="relative shrink-0 border-b border-[var(--border-subtle)] bg-[var(--surface-inset)]">
         <div
           role="tablist"
           aria-label={w.panelTabs}
@@ -98,8 +101,9 @@ export function StudioRightPanel(props: StudioRightPanelProps) {
               aria-controls={`panel-section-${t}`}
               tabIndex={tab === t ? 0 : -1}
               onClick={() => onTabChange(t)}
+              title={t === "recommendations" ? dict.studio.recommendations : panelTabLabel(t, dict)}
               className={cn(
-                "relative shrink-0 px-1.5 py-2 text-[10.5px] font-medium transition-colors",
+                "relative inline-flex shrink-0 items-center gap-1 px-1.5 py-2 text-[11px] font-medium transition-colors",
                 tab === t ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -111,13 +115,23 @@ export function StudioRightPanel(props: StudioRightPanelProps) {
                   aria-hidden="true"
                 />
               )}
-              {panelTabLabel(t, dict)}
+              <span>{panelTabLabel(t, dict)}</span>
+              {t === "findings" && (props.findingsCount ?? 0) > 0 && (
+                <span className="rounded-full bg-[var(--danger-surface)] px-1.5 py-0.2 text-[11px] font-semibold tabular-nums text-danger">
+                  {props.findingsCount}
+                </span>
+              )}
+              {t === "recommendations" && unappliedRecs > 0 && (
+                <span className="rounded-full bg-secondary px-1.5 py-0.2 text-[11px] font-semibold tabular-nums text-foreground">
+                  {unappliedRecs}
+                </span>
+              )}
             </button>
           ))}
         </div>
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#FCF9F5] to-transparent dark:from-[#0A1533]"
+          className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l to-transparent from-[var(--surface-inset)]"
         />
       </div>
       <div
@@ -159,7 +173,12 @@ function ScoreSection(props: StudioRightPanelProps) {
   const { dict, lang, scoreInfo, stage, recommendations, onTabChange } = props;
   const w = dict.workspace;
   const { score } = scoreInfo;
+  const stageLabel =
+    (dict.stages as Record<string, { name?: string }>)[stage.code]?.name ?? stage.code;
+  const showProjectScoreNote =
+    score != null && stage.code !== "testing" && stage.code !== "development";
   const appliedCount = recommendations.filter((r) => r.isApplied).length;
+  const unappliedRecs = recommendations.length - appliedCount;
   const quickTabs = panelTabsFor(stage.code).filter((t) => t !== "score");
   const trust =
     score == null
@@ -185,10 +204,10 @@ function ScoreSection(props: StudioRightPanelProps) {
 
   return (
     <div className="space-y-4">
-      <div className="fuse-instrument card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/70 dark:bg-[linear-gradient(165deg,#1C3163_0%,#112250_58%,#0A1533_100%)]">
-        <div className="flex items-center justify-between gap-2 border-b-2 border-[#E0C58E] bg-[#3B507D] px-3.5 py-2 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+      <div className="fuse-instrument card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+        <div className="fuse-card-header flex items-center justify-between gap-2 px-3.5 py-2">
           <span className="text-[11px] font-semibold uppercase tracking-[0.12em]">{dict.studio.score}</span>
-          <span className="rounded-md bg-[#FCF9F5] p-0.5 dark:bg-[#0A1533]">
+          <span className="rounded-md p-0.5 bg-background">
             {score == null ? (
               <Badge variant="secondary">{dict.studio.notScored}</Badge>
             ) : trust ? (
@@ -203,7 +222,7 @@ function ScoreSection(props: StudioRightPanelProps) {
           </span>
         </div>
         <div className="relative overflow-hidden p-4">
-          <Corak variant="busa" base={false} className="pointer-events-none absolute inset-0 size-full opacity-35 dark:opacity-25" />
+          <Corak variant="busa" base={false} className="pointer-events-none absolute inset-0 size-full opacity-25" />
           <div className="relative z-10 flex items-center gap-4">
             <div className="relative flex size-24 shrink-0 items-center justify-center">
               <svg viewBox="0 0 96 96" className="size-full -rotate-90" aria-hidden="true">
@@ -214,7 +233,7 @@ function ScoreSection(props: StudioRightPanelProps) {
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="1"
-                  className="text-[#3B507D]/12 dark:text-[#E0C58E]/14"
+                  className="text-border/35"
                 />
                 <circle
                   cx="48"
@@ -223,7 +242,7 @@ function ScoreSection(props: StudioRightPanelProps) {
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="7"
-                  className="text-[#3B507D]/15 dark:text-[#E0C58E]/15"
+                  className="text-border/35"
                 />
                 <circle
                   cx="48"
@@ -239,31 +258,36 @@ function ScoreSection(props: StudioRightPanelProps) {
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-wide text-2xl leading-none tabular-nums text-[#112250] dark:text-[#F0DCAD]">
+                <span className="font-wide text-2xl leading-none tabular-nums text-foreground">
                   {score == null ? "-" : <AnimatedNumber value={score} />}
                 </span>
                 {score != null && (
-                  <span className="mt-0.5 font-mono text-[10px] text-muted-foreground">/ 100</span>
+                  <span className="mt-0.5 font-mono text-[11px] text-muted-foreground">/ 100</span>
                 )}
               </div>
             </div>
-            <div className="min-w-0 flex-1 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                  {stage.code}
-                </span>
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium leading-snug text-foreground">
+                  {stageLabel}
+                </p>
                 {score != null && (
-                  <Badge variant={scoreBadgeVariant(score)} className="tabular-nums">
+                  <Badge variant={scoreBadgeVariant(score)} className="w-fit tabular-nums">
                     {score} / 100
                   </Badge>
                 )}
               </div>
               <Progress value={clamped} indicatorClassName={score == null ? "bg-muted" : scoreBgClass(score)} />
+              {showProjectScoreNote && (
+                <p className="text-[11px] leading-tight text-muted-foreground">
+                  {w.projectScoreHint}
+                </p>
+              )}
             </div>
           </div>
         </div>
         {trust && (
-          <div className="space-y-1 border-t border-[#3B507D]/18 bg-[#EAE2D7]/55 px-3.5 py-2.5 dark:border-[#E0C58E]/22 dark:bg-[#0A1533]/75">
+          <div className="space-y-1 border-t px-3.5 py-2.5 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
             <p className="text-[11px] text-muted-foreground">{trust.hint}</p>
             {scoreInfo.scannedAt && (
               <p className="text-[11px] text-muted-foreground tabular-nums" suppressHydrationWarning>
@@ -274,9 +298,9 @@ function ScoreSection(props: StudioRightPanelProps) {
         )}
       </div>
 
-      <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/30 bg-card dark:border-[#E0C58E]/55 dark:bg-[linear-gradient(165deg,#1C3163_0%,#112250_75%,#0A1533_100%)]">
-        <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-[#3B507D]/20 bg-[#EAE2D7]/70 px-3.5 py-2 dark:border-[#E0C58E]/28 dark:bg-[#0A1533]/80">
-          <span className="text-[10px] font-semibold uppercase leading-tight tracking-[0.06em] text-[#112250] dark:text-[#F0DCAD]">
+      <div className="card-elevated overflow-hidden rounded-[12px] border bg-card border-[var(--border-subtle)]">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 border-b px-3.5 py-2 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+          <span className="text-[11px] font-semibold uppercase leading-tight tracking-[0.06em] text-foreground">
             {dict.studio.stageSecurityParams}
           </span>
           <div className="flex shrink-0 flex-nowrap gap-1">
@@ -284,7 +308,7 @@ function ScoreSection(props: StudioRightPanelProps) {
               <Badge
                 key={g}
                 variant="outline"
-                className="h-5 border-[#3B507D]/38 bg-[#FCF9F5] px-1.5 font-mono text-[10px] text-[#112250] dark:border-[#E0C58E]/45 dark:bg-[#112250] dark:text-[#F0DCAD]"
+                className="h-5 px-1.5 font-mono text-[11px] border-[var(--border-subtle)] bg-card text-foreground"
               >
                 {g}
               </Badge>
@@ -292,41 +316,63 @@ function ScoreSection(props: StudioRightPanelProps) {
           </div>
         </div>
         <div className="space-y-3 p-3.5">
-          <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-lg border border-[#3B507D]/20 bg-[#FCF9F5]/85 px-1.5 py-2 text-center dark:border-[#E0C58E]/24 dark:bg-[#0A1533]/65">
-              <div className="truncate text-[9px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">NIST</div>
-              <div className="mt-0.5 font-wide text-base tabular-nums text-[#112250] dark:text-[#F0DCAD]">
+          <div className="grid grid-cols-3 gap-1.5">
+            <div className="rounded-lg border px-1 py-2 text-center border-[var(--border-subtle)] bg-[var(--surface-sub)]">
+              <div className="truncate text-[10px] font-semibold uppercase tracking-[0.02em] text-muted-foreground">NIST</div>
+              <div className="mt-0.5 font-wide text-base tabular-nums text-foreground">
                 {stage.nistTasks.length}
               </div>
             </div>
-            <div className="rounded-lg border border-[#3B507D]/20 bg-[#FCF9F5]/85 px-1.5 py-2 text-center dark:border-[#E0C58E]/24 dark:bg-[#0A1533]/65">
-              <div className="truncate text-[9px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">ISO</div>
-              <div className="mt-0.5 font-wide text-base tabular-nums text-[#112250] dark:text-[#F0DCAD]">
+            <div className="rounded-lg border px-1 py-2 text-center border-[var(--border-subtle)] bg-[var(--surface-sub)]">
+              <div className="truncate text-[10px] font-semibold uppercase tracking-[0.02em] text-muted-foreground">ISO</div>
+              <div className="mt-0.5 font-wide text-base tabular-nums text-foreground">
                 {stage.isoControls.length}
               </div>
             </div>
-            <div className="rounded-lg border border-[#3B507D]/20 bg-[#FCF9F5]/85 px-1.5 py-2 text-center dark:border-[#E0C58E]/24 dark:bg-[#0A1533]/65">
-              <div className="truncate text-[9px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">
+            <div className="rounded-lg border px-1 py-2 text-center border-[var(--border-subtle)] bg-[var(--surface-sub)]">
+              <div className="truncate text-[10px] font-semibold uppercase tracking-[0.02em] text-muted-foreground">
                 {w.applied}
               </div>
-              <div className="mt-0.5 font-wide text-base tabular-nums text-[#112250] dark:text-[#F0DCAD]">
+              <div className="mt-0.5 font-wide text-base tabular-nums text-foreground">
                 {appliedCount}/{recommendations.length}
               </div>
             </div>
           </div>
           {quickTabs.length > 0 && (
             <div className="space-y-1.5">
-              {quickTabs.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => onTabChange(t)}
-                  className="flex w-full items-center justify-between rounded-lg border border-[#3B507D]/20 bg-[#FCF9F5]/80 px-3 py-2 text-xs font-medium text-[#112250] transition-colors hover:border-[#3B507D]/45 hover:bg-[#EAE2D7]/60 dark:border-[#E0C58E]/24 dark:bg-[#0A1533]/60 dark:text-[#F0DCAD] dark:hover:border-[#E0C58E]/60 dark:hover:bg-[#1C3163]/75"
-                >
-                  <span>{panelTabLabel(t, dict)}</span>
-                  <ArrowRight className="size-3.5 text-[#3B507D] dark:text-[#E0C58E]" aria-hidden="true" />
-                </button>
-              ))}
+              {quickTabs.map((t) => {
+                const count =
+                  t === "findings"
+                    ? (props.findingsCount ?? 0)
+                    : t === "recommendations"
+                      ? unappliedRecs
+                      : 0;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => onTabChange(t)}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors border-[var(--border-subtle)] bg-[var(--surface-sub)] text-foreground hover:border-[var(--accent-ring)] hover:bg-secondary/75"
+                  >
+                    <span className="truncate">{panelTabLabel(t, dict)}</span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      {count > 0 && (
+                        <span
+                          className={cn(
+                            "rounded-full px-1.5 py-0.2 text-[11px] font-semibold tabular-nums",
+                            t === "findings"
+                              ? "bg-[var(--danger-surface)] text-danger"
+                              : "bg-secondary text-foreground",
+                          )}
+                        >
+                          {count}
+                        </span>
+                      )}
+                      <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
@@ -346,6 +392,7 @@ function FindingsSection(props: StudioRightPanelProps) {
       onFixFinding={props.onFixFinding}
       onFixAllWithAi={props.onFixAllWithAi}
       onScanComplete={props.onScanComplete}
+      onFindingsCountChange={props.onFindingsCountChange}
       labels={{
         title: dict.studio.scanTitle,
         run: dict.studio.scanRun,
@@ -447,12 +494,12 @@ function ComplianceSection({ dict, stage, secureParams, recommendations }: Studi
 
   return (
     <>
-      <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/70">
-        <div className="flex items-center justify-between border-b-2 border-[#E0C58E] bg-[#3B507D] px-3.5 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+      <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+        <div className="fuse-card-header flex items-center justify-between px-3.5 py-2.5">
           <span className="text-[11px] font-semibold uppercase tracking-[0.12em]">{dict.studio.stageSecurityParams}</span>
           <div className="flex gap-1">
             {stage.nistGroups.map((g) => (
-              <Badge key={g} variant="outline" className="border-[#E0C58E]/65 bg-[#0A1533]/65 text-[#F0DCAD]">
+              <Badge key={g} variant="outline" className="border-[var(--border-subtle)] bg-[var(--surface-sub)] text-foreground">
                 {g}
               </Badge>
             ))}
@@ -467,7 +514,7 @@ function ComplianceSection({ dict, stage, secureParams, recommendations }: Studi
               <Badge
                 key={t}
                 variant="secondary"
-                className="border border-[#3B507D]/28 bg-[#EAE2D7]/70 font-mono text-[11px] text-[#112250] dark:border-[#E0C58E]/34 dark:bg-[#0A1533]/80 dark:text-[#F0DCAD]"
+                className="border font-mono text-[11px] border-[var(--border-strong)] bg-[var(--surface-inset)] text-[var(--accent-ink)]"
               >
                 {t}
               </Badge>
@@ -478,13 +525,13 @@ function ComplianceSection({ dict, stage, secureParams, recommendations }: Studi
               <Badge
                 key={iso}
                 variant="outline"
-                className="border-[#3B507D]/36 font-mono text-[11px] text-[#3B507D] dark:border-[#E0C58E]/45 dark:text-[#E0C58E]"
+                className="font-mono text-[11px] border-[var(--border-strong)] text-primary"
               >
                 {iso}
               </Badge>
             ))}
           </div>
-          <div className="mt-3.5 border-t border-[#3B507D]/18 pt-3 dark:border-[#E0C58E]/20">
+          <div className="mt-3.5 border-t pt-3 border-[var(--border-subtle)]">
             <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               {dict.studio.secureParams}
             </div>
@@ -510,7 +557,7 @@ function ComplianceSection({ dict, stage, secureParams, recommendations }: Studi
                 .filter((task) => recommendations.some((r) => r.nistControl?.taskCode === task));
               if (groupTasks.length === 0) return null;
               return (
-                <div key={group} className="min-w-0 rounded-[10px] border border-[#3B507D]/26 bg-card/85 p-2.5 dark:border-[#E0C58E]/34 dark:bg-[#112250]">
+                <div key={group} className="min-w-0 rounded-[10px] border p-2.5 border-[var(--border-strong)] bg-card">
                   <div className="mb-1 flex items-center justify-between">
                     <span className="text-[11px] font-bold">{group}</span>
                     <AppliedMark applied={groupTasks.every(taskApplied)} dict={dict} />

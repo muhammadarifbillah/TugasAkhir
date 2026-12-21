@@ -69,7 +69,7 @@ Fitur pembeda: traceability requirement keamanan dari tahap analisis hingga kode
 | Local AI | ollama-ai-provider | 1.2.0 | Model lokal (offline) |
 | OpenRouter | OpenRouter API | - | Katalog model OpenRouter (OpenAI, Anthropic, Google, dan lainnya) lewat API OpenAI-compatible |
 | DeepSeek | DeepSeek API | - | OpenAI-compatible; model default deepseek-flash, daftar lain diambil dari API DeepSeek |
-| OmniRoute | OmniRoute router | - | Gateway OpenAI-compatible (`router.boilingac.id/v1`); satu kunci untuk banyak model di balik router |
+| OmniRoute | OmniRoute router | - | Gateway OpenAI-compatible (`router.bullsh.id/v1`); satu kunci untuk banyak model di balik router |
 | BYOK | Bring Your Own Key | - | Tujuh provider dengan kunci terenkripsi |
 
 ### 2.5 Keamanan & Pemindaian

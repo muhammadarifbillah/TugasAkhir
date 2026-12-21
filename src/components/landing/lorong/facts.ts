@@ -98,7 +98,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "manual",
     file: DELIVERABLE_FILES[0].file,
     kind: DELIVERABLE_FILES[0].kind,
-    tint: "#0A1533",
+    tint: "#070709",
     title: ["Manual", "Book"],
     chapters: MANUAL_CHAPTERS,
     notes: ["Built automatically from", "the project data.", "", "Not a formal certification;", "see the ISO report (concept)."],
@@ -107,7 +107,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "iso",
     file: DELIVERABLE_FILES[1].file,
     kind: DELIVERABLE_FILES[1].kind,
-    tint: "#112250",
+    tint: "#16151a",
     title: ["ISO 27001", "Report"],
     chapters: [
       { title: "Executive Summary", lines: ["5-stage secure SDLC", `Security score ${SCORE_AFTER}/100`, "NIST SSDF → ISO Annex A"] },
@@ -125,7 +125,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "matrix",
     file: DELIVERABLE_FILES[2].file,
     kind: DELIVERABLE_FILES[2].kind,
-    tint: "#8F6D32",
+    tint: "#047842",
     title: ["Traceability", "Matrix"],
     chapters: [
       { title: "Summary", lines: [`${REQUIREMENT_IDS.length} requirements`, `${REQUIREMENT_IDS.length} implemented`, "0 gaps · 0 issues"] },
@@ -140,7 +140,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "source",
     file: DELIVERABLE_FILES[3].file,
     kind: DELIVERABLE_FILES[3].kind,
-    tint: "#3B507D",
+    tint: "#45554C",
     title: ["Source", "Code"],
     chapters: [
       { title: "What's Inside", lines: [DELIVERABLE_FILES[3].file, "app/ · prisma/", `${CODE_FILES.length} required files`] },
@@ -155,7 +155,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "repo",
     file: DELIVERABLE_FILES[4].file,
     kind: DELIVERABLE_FILES[4].kind,
-    tint: "#1C3163",
+    tint: "#1F2326",
     title: ["GitHub", "Repo"],
     chapters: [
       { title: "Commits per Stage", lines: ["1 Analysis", "2 Design", "3 Development", "4 Testing", "5 Handover"] },
@@ -170,7 +170,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "badge",
     file: DELIVERABLE_FILES[5].file,
     kind: DELIVERABLE_FILES[5].kind,
-    tint: "#67779B",
+    tint: "#65776E",
     title: ["Public", "Badge"],
     chapters: [
       { title: "The Score", lines: [`${SCORE_AFTER} / 100`, "FUSE · SSDF", "from the latest scan"] },
@@ -306,17 +306,18 @@ export function strafe(state: Strafer, dir: number, dt: number): Strafer {
 export const LIGHT = {
   spotAngle: 0.46,
   spotPenumbra: 0.92,
-  spotMax: 145,
-  fillMax: 18,
-  glowMax: 18,
-  env: 0.42,
-  hemi: 0.58,
-  troffer: 0xf2e8d5,
+  spotMax: 150,
+  fillMax: 15,
+  glowMax: 14,
+  env: 0.44,
+  hemi: 0.42,
+  troffer: 0xf4f2ec,
   trofferGlow: 0.14,
-  wallWash: 0.56,
-  guideLine: 0.34,
-  exposure: 1.24,
-  exposureClose: 1.08,
+  wallWash: 0.58,
+  guideLine: 0.28,
+  // Balanced museum exposure with authentic shadow relief against graphite basalt surfaces.
+  exposure: 0.92,
+  exposureClose: 0.78,
 } as const;
 
 export function exposureFor(close: boolean): number {

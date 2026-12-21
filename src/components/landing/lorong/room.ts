@@ -56,16 +56,16 @@ export function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingC
 
 function floorTexture() {
   return canvasTexture(1024, 1024, (ctx) => {
-    ctx.fillStyle = "#29406e";
+    ctx.fillStyle = "#181a1c";
     ctx.fillRect(0, 0, 1024, 1024);
-    // Honed sapphire-slate museum terrazzo tiles with subtle marble veining, double brass bevels & compass inlays.
+    // Honed obsidian basalt museum terrazzo tiles with subtle stone veining, brushed bevels & brass compass inlays.
     for (let tx = 0; tx < 2; tx += 1) {
       for (let ty = 0; ty < 2; ty += 1) {
         const ox = tx * 512;
         const oy = ty * 512;
-        ctx.fillStyle = "#344d80";
+        ctx.fillStyle = "#181a1c";
         ctx.fillRect(ox + 12, oy + 12, 488, 488);
-        ctx.fillStyle = "#3c568c";
+        ctx.fillStyle = "#242629";
         ctx.fillRect(ox + 32, oy + 32, 448, 448);
 
         ctx.save();
@@ -75,7 +75,7 @@ function floorTexture() {
         for (let v = 0; v < 5; v += 1) {
           const sx = ox + ((tx * 97 + ty * 131 + v * 103) % 420);
           const sy = oy + 32;
-          ctx.strokeStyle = v % 3 === 0 ? "rgba(224,197,142,0.08)" : "rgba(195,212,238,0.065)";
+          ctx.strokeStyle = v % 3 === 0 ? "rgba(216,207,192,0.07)" : "rgba(244,242,236,0.055)";
           ctx.lineWidth = v % 2 === 0 ? 2.4 : 1.4;
           ctx.beginPath();
           ctx.moveTo(sx, sy);
@@ -91,30 +91,30 @@ function floorTexture() {
         }
         ctx.restore();
 
-        ctx.strokeStyle = "rgba(224,197,142,0.34)";
+        ctx.strokeStyle = "rgba(178,181,184,0.26)";
         ctx.lineWidth = 2.5;
         ctx.strokeRect(ox + 28, oy + 28, 456, 456);
-        ctx.strokeStyle = "rgba(16,28,62,0.48)";
+        ctx.strokeStyle = "rgba(24,26,28,0.52)";
         ctx.lineWidth = 1.5;
         ctx.strokeRect(ox + 40, oy + 40, 432, 432);
       }
     }
     for (let i = 0; i < 3600; i += 1) {
-      const v = 56 + ((i * 37) % 54);
+      const v = 42 + ((i * 37) % 42);
       ctx.fillStyle =
         i % 8 === 0
-          ? `rgba(226,216,196,${0.18 + (i % 5) * 0.03})`
+          ? `rgba(178,181,184,${0.14 + (i % 5) * 0.025})`
           : i % 17 === 0
-            ? `rgba(224,197,142,${0.14 + (i % 4) * 0.03})`
-            : `rgba(${v + 12},${v + 24},${v + 56},${0.2 + (i % 7) * 0.03})`;
+            ? `rgba(228,215,185,${0.12 + (i % 4) * 0.025})`
+            : `rgba(${v},${v + 2},${v + 4},${0.18 + (i % 7) * 0.025})`;
       ctx.fillRect((i * 137) % 1024, (i * 277) % 1024, 3, 3);
     }
-    ctx.fillStyle = "rgba(14,26,56,0.78)";
+    ctx.fillStyle = "rgba(7,7,9,0.82)";
     for (const pos of [0, 508]) {
       ctx.fillRect(0, pos, 1024, 8);
       ctx.fillRect(pos, 0, 8, 1024);
     }
-    ctx.fillStyle = "rgba(232,206,150,0.48)";
+    ctx.fillStyle = "rgba(178,181,184,0.34)";
     for (const pos of [8, 516]) {
       ctx.fillRect(0, pos, 1024, 3);
       ctx.fillRect(pos, 0, 3, 1024);
@@ -125,7 +125,7 @@ function floorTexture() {
       [512, 0],
       [0, 512],
     ]) {
-      ctx.fillStyle = "#E0C58E";
+      ctx.fillStyle = "#D8A66C";
       ctx.beginPath();
       ctx.moveTo(cx, cy - 22);
       ctx.lineTo(cx + 22, cy);
@@ -133,11 +133,11 @@ function floorTexture() {
       ctx.lineTo(cx - 22, cy);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = "#112250";
+      ctx.fillStyle = "#16151a";
       ctx.beginPath();
       ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#F0DCAD";
+      ctx.fillStyle = "#E4D7B9";
       ctx.beginPath();
       ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
       ctx.fill();
@@ -147,44 +147,44 @@ function floorTexture() {
 
 function wallTexture() {
   return canvasTexture(512, 512, (ctx) => {
-    ctx.fillStyle = "#294072";
+    ctx.fillStyle = "#181a1c";
     ctx.fillRect(0, 0, 512, 512);
-    // Subtle matte gallery plaster flecks
+    // Subtle matte gallery basalt plaster flecks
     for (let i = 0; i < 700; i += 1) {
-      const shade = 48 + ((i * 29) % 30);
-      ctx.fillStyle = `rgba(${shade},${shade + 22},${shade + 68},0.22)`;
+      const shade = 34 + ((i * 29) % 24);
+      ctx.fillStyle = `rgba(${shade},${shade + 2},${shade + 4},0.2)`;
       ctx.fillRect((i * 67) % 512, (i * 113) % 512, 2, 2);
     }
     // Framed Heritage architectural boiserie bays + subtle arch crown hairline
     for (let x = 0; x < 512; x += 64) {
-      ctx.fillStyle = "rgba(14,25,56,0.52)";
+      ctx.fillStyle = "rgba(18,19,21,0.56)";
       ctx.fillRect(x, 0, 4, 512);
-      ctx.fillStyle = "rgba(245,240,234,0.18)";
+      ctx.fillStyle = "rgba(244,242,236,0.14)";
       ctx.fillRect(x + 4, 0, 2, 512);
-      ctx.fillStyle = "rgba(232,206,150,0.28)";
+      ctx.fillStyle = "rgba(244,242,236,0.22)";
       ctx.fillRect(x + 6, 0, 2, 512);
       // Recessed upper boiserie panel border
-      ctx.strokeStyle = "rgba(232,206,150,0.24)";
+      ctx.strokeStyle = "rgba(228,215,185,0.2)";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(x + 14, 42, 42, 336);
-      ctx.strokeStyle = "rgba(14,25,56,0.38)";
+      ctx.strokeStyle = "rgba(18,19,21,0.42)";
       ctx.strokeRect(x + 16, 44, 38, 332);
       // Recessed lower dado wainscoting panel
-      ctx.fillStyle = "#334b80";
+      ctx.fillStyle = "#181a1c";
       ctx.fillRect(x + 14, 412, 42, 72);
-      ctx.strokeStyle = "rgba(232,206,150,0.26)";
+      ctx.strokeStyle = "rgba(228,215,185,0.22)";
       ctx.strokeRect(x + 14, 412, 42, 72);
     }
-    // Molded champagne chair rail + lower obsidian kick baseboard
-    ctx.fillStyle = "#364f85";
+    // Molded limestone chair rail + lower obsidian kick baseboard
+    ctx.fillStyle = "#2c2e31";
     ctx.fillRect(0, 400, 512, 92);
-    ctx.fillStyle = "rgba(232,206,150,0.62)";
+    ctx.fillStyle = "rgba(244,242,236,0.55)";
     ctx.fillRect(0, 396, 512, 4);
-    ctx.fillStyle = "rgba(12,22,48,0.55)";
+    ctx.fillStyle = "rgba(22,21,26,0.55)";
     ctx.fillRect(0, 400, 512, 2);
-    ctx.fillStyle = "#16264e";
+    ctx.fillStyle = "#16151a";
     ctx.fillRect(0, 492, 512, 20);
-    ctx.fillStyle = "rgba(232,206,150,0.45)";
+    ctx.fillStyle = "rgba(244,242,236,0.38)";
     ctx.fillRect(0, 491, 512, 2);
   });
 }
@@ -194,17 +194,17 @@ function skylightDiffuserTexture() {
     const g = ctx.createRadialGradient(128, 256, 20, 128, 256, 270);
     g.addColorStop(0, "#fff9ee");
     g.addColorStop(0.68, "#f3e6cc");
-    g.addColorStop(1, "#ccb584");
+    g.addColorStop(1, "#b2b5b8");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 256, 512);
     // Frosted 2x4 mullion lattice + delicate brass inner beading
-    ctx.fillStyle = "rgba(18,34,74,0.42)";
+    ctx.fillStyle = "rgba(22,21,26,0.42)";
     ctx.fillRect(125, 0, 6, 512);
     for (const y of [126, 254, 382]) ctx.fillRect(0, y, 256, 5);
-    ctx.fillStyle = "rgba(224,197,142,0.55)";
+    ctx.fillStyle = "rgba(216,166,108,0.48)";
     ctx.fillRect(123, 0, 2, 512);
     ctx.fillRect(131, 0, 2, 512);
-    ctx.strokeStyle = "rgba(16,32,72,0.55)";
+    ctx.strokeStyle = "rgba(22,21,26,0.55)";
     ctx.lineWidth = 8;
     ctx.strokeRect(4, 4, 248, 504);
   });
@@ -212,19 +212,19 @@ function skylightDiffuserTexture() {
 
 function trenchBedTexture() {
   return canvasTexture(256, 512, (ctx) => {
-    ctx.fillStyle = "#112042";
+    ctx.fillStyle = "#16151a";
     ctx.fillRect(0, 0, 256, 512);
-    // Twin dark cable raceway channels beneath copper conduits
-    ctx.fillStyle = "#09132b";
+    // Twin dark cable raceway channels beneath titanium conduits
+    ctx.fillStyle = "#070709";
     ctx.fillRect(32, 0, 38, 512);
     ctx.fillRect(186, 0, 38, 512);
-    ctx.fillStyle = "rgba(59,80,125,0.28)";
+    ctx.fillStyle = "rgba(69,85,76,0.28)";
     ctx.fillRect(125, 0, 6, 512);
-    // Transverse structural trench ribs & subtle brass hash marks
+    // Transverse structural trench ribs & subtle cobalt hash marks
     for (let y = 0; y < 512; y += 32) {
-      ctx.fillStyle = "rgba(8,16,36,0.65)";
+      ctx.fillStyle = "rgba(7,7,9,0.65)";
       ctx.fillRect(0, y, 256, 4);
-      ctx.fillStyle = "rgba(224,197,142,0.2)";
+      ctx.fillStyle = "rgba(42,198,106,0.2)";
       ctx.fillRect(114, y + 14, 28, 2);
     }
   });
@@ -379,20 +379,20 @@ function brushedBumpTexture() {
 function clerestoryTexture() {
   return canvasTexture(512, 256, (ctx) => {
     const g = ctx.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, "#102148");
-    g.addColorStop(0.55, "#1f4180");
-    g.addColorStop(1, "#3860a8");
+    g.addColorStop(0, "#16151a");
+    g.addColorStop(0.55, "#1c1e21");
+    g.addColorStop(1, "#2c2e31");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 512, 256);
 
     const glowWash = ctx.createRadialGradient(256, 128, 12, 256, 128, 220);
-    glowWash.addColorStop(0, "rgba(240,220,173,0.45)");
-    glowWash.addColorStop(0.6, "rgba(224,197,142,0.16)");
-    glowWash.addColorStop(1, "rgba(16,33,72,0)");
+    glowWash.addColorStop(0, "rgba(228,215,185,0.42)");
+    glowWash.addColorStop(0.6, "rgba(216,166,108,0.14)");
+    glowWash.addColorStop(1, "rgba(22,21,26,0)");
     ctx.fillStyle = glowWash;
     ctx.fillRect(0, 0, 512, 256);
 
-    ctx.strokeStyle = "#E0C58E";
+    ctx.strokeStyle = "#D8A66C";
     ctx.lineWidth = 6;
     ctx.strokeRect(10, 10, 492, 236);
     ctx.lineWidth = 3;
@@ -410,7 +410,7 @@ function clerestoryTexture() {
       ctx.arc(cx, 88, 34, Math.PI, 0);
       ctx.stroke();
     }
-    ctx.strokeStyle = "rgba(240,220,173,0.38)";
+    ctx.strokeStyle = "rgba(244,247,245,0.38)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(22, 128);
@@ -422,9 +422,9 @@ function clerestoryTexture() {
 function contactShadowTexture() {
   return canvasTexture(96, 96, (ctx) => {
     const g = ctx.createRadialGradient(48, 48, 8, 48, 48, 46);
-    g.addColorStop(0, "rgba(6,13,30,0.52)");
-    g.addColorStop(0.55, "rgba(6,13,30,0.24)");
-    g.addColorStop(1, "rgba(6,13,30,0)");
+    g.addColorStop(0, "rgba(22,21,26,0.52)");
+    g.addColorStop(0.55, "rgba(22,21,26,0.24)");
+    g.addColorStop(1, "rgba(22,21,26,0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 96, 96);
   });
@@ -506,9 +506,9 @@ function buildPortalWall(
 
   const portalMap = canvasTexture(360, 480, (ctx) => {
     const g = ctx.createLinearGradient(0, 0, 0, 480);
-    g.addColorStop(0, "#E0C58E");
-    g.addColorStop(0.55, "#F0DCAD");
-    g.addColorStop(1, "#F5F0EA");
+    g.addColorStop(0, "#242629");
+    g.addColorStop(0.55, "#1c1e21");
+    g.addColorStop(1, "#141518");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 360, 480);
     ctx.fillStyle = C.navy;
@@ -519,7 +519,7 @@ function buildPortalWall(
     ctx.font = "700 28px ui-monospace, monospace";
     ctx.textAlign = "center";
     ctx.fillText(label, 180, 56, 320);
-    ctx.strokeStyle = "rgba(10,21,51,0.3)";
+    ctx.strokeStyle = "rgba(22,21,26,0.3)";
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(180, 96);
@@ -578,7 +578,7 @@ function buildPortalWall(
     const revMat = new THREE.MeshBasicMaterial({
       color: accent,
       transparent: true,
-      opacity: 0.5,
+      opacity: 0.28,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       toneMapped: false,
@@ -599,7 +599,7 @@ function buildPortalWall(
   const haloMat = new THREE.MeshBasicMaterial({
     color: accent,
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.24,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     toneMapped: false,
@@ -613,13 +613,13 @@ function buildPortalWall(
       baseX: bx,
       z: z + facingSign * 0.58,
       phase: i * 1.15,
-      hex: i % 2 === 0 ? 0xf0dcad : accent,
+      hex: i % 2 === 0 ? 0xe4d7b9 : accent,
     });
   }
   portalGroup.add(capBeam, capStrip, sill, doorHalo);
   mergeBucketMeshes(portalGroup, portalStatic, { removeEmptyParents: true, coalesceByProperties: true });
 
-  const wash = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), additive(accent, radial, 0.38));
+  const wash = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), additive(accent, radial, 0.16));
   wash.rotation.x = -Math.PI / 2;
   wash.position.set(0, 0.02, z + facingSign * 3.4);
   portalGroup.add(wash);
@@ -629,15 +629,15 @@ function buildPortalWall(
 export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entranceLabel = "MASUK →") {
   const metalGrain = brushedBumpTexture();
   const steel = new THREE.MeshStandardMaterial({
-    color: 0x5671a8,
+    color: 0x36383b,
     metalness: 0.56,
     roughness: 0.3,
     bumpMap: metalGrain,
     bumpScale: 0.005,
   });
-  const darkSteel = new THREE.MeshStandardMaterial({ color: 0x243b6e, metalness: 0.44, roughness: 0.42 });
+  const darkSteel = new THREE.MeshStandardMaterial({ color: 0x1c1e21, metalness: 0.44, roughness: 0.42 });
   const brass = new THREE.MeshStandardMaterial({
-    color: 0xebd29a,
+    color: 0xd8a66c,
     metalness: 0.72,
     roughness: 0.26,
     bumpMap: metalGrain,
@@ -688,7 +688,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   trenchBed.position.set(0, 0.008, Z_MID);
   const trenchGlass = new THREE.Mesh(
     new THREE.PlaneGeometry(1.72, LENGTH - 16),
-    new THREE.MeshPhysicalMaterial({ color: 0x9db4de, transparent: true, opacity: 0.12, roughness: 0.44, clearcoat: 0.14, depthWrite: false }),
+    new THREE.MeshPhysicalMaterial({ color: 0xf4f2ec, transparent: true, opacity: 0.08, roughness: 0.44, clearcoat: 0.14, depthWrite: false }),
   );
   trenchGlass.rotation.x = -Math.PI / 2;
   trenchGlass.position.set(0, 0.021, Z_MID);
@@ -727,7 +727,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
     stampXform(curbGeo, brass, bx, 0.011, Z_MID);
     stampXform(innerEdgeGeo, darkSteel, bx < 0 ? -0.84 : 0.84, 0.011, Z_MID);
   }
-  const fiberRiverMat = createFiberRiverMaterial({ leftColor: 0xebd29a, rightColor: 0x5fbf8f });
+  const fiberRiverMat = createFiberRiverMaterial({ leftColor: 0xd8a66c, rightColor: 0x2ac66a });
   const fiberRiverMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.11, LENGTH - 16), fiberRiverMat, 2);
   fiberRiverMesh.userData.noShadowCast = true;
   fiberRiverMesh.frustumCulled = false;
@@ -766,7 +766,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
       frPos.set(side * 2.61, 0.015, sz);
       frMat.compose(frPos, frQuat, frScale);
       branchGlowMesh.setMatrixAt(idx, frMat);
-      branchColor.setHex(side < 0 ? 0xebd29a : 0x5fbf8f).multiplyScalar(0.55);
+      branchColor.setHex(side < 0 ? 0xd8a66c : 0x2ac66a).multiplyScalar(0.55);
       branchGlowMesh.setColorAt(idx, branchColor);
     });
   });
@@ -792,7 +792,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   for (let p = 0; p < 12; p += 1) {
     const side: -1 | 1 = p % 2 === 0 ? -1 : 1;
     primaryPulses.push({ x: side * 0.36, offset: p * 9.0, dir: side });
-    pulseColor.setHex(side < 0 ? 0xebd29a : 0x5fbf8f);
+    pulseColor.setHex(side < 0 ? 0xd8a66c : 0x2ac66a);
     primaryPulseMesh.setColorAt(p, pulseColor);
   }
   primaryPulseMesh.instanceColor!.needsUpdate = true;
@@ -814,14 +814,14 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   for (let ep = 0; ep < 8; ep += 1) {
     const side: -1 | 1 = ep % 2 === 0 ? -1 : 1;
     expressPulses.push({ x: side * 0.56, offset: ep * 13.5, dir: side });
-    pulseColor.setHex(side < 0 ? 0xf5f0ea : 0x8ec5ff);
+    pulseColor.setHex(side < 0 ? 0xe4d7b9 : 0x8de0b4);
     expressPulseMesh.setColorAt(ep, pulseColor);
   }
   expressPulseMesh.instanceColor!.needsUpdate = true;
   scene.add(primaryPulseMesh, expressPulseMesh);
 
   // Sub-floor 3D metallic copper conduit pipes, saddle clamps & structural grates under glass trench
-  const copperPipeMat = new THREE.MeshStandardMaterial({ color: 0xd8a66c, metalness: 0.76, roughness: 0.24 });
+  const copperPipeMat = new THREE.MeshStandardMaterial({ color: 0xb87b56, metalness: 0.76, roughness: 0.24 });
   const pipeGeo = collector.own(new THREE.CylinderGeometry(0.02, 0.02, LENGTH - 16, 8));
   for (const px of [-0.64, 0.64]) {
     stampXform(pipeGeo, copperPipeMat, px, 0.011, Z_MID, Math.PI / 2);
@@ -838,14 +838,14 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   const nodeRingMeshes: THREE.Mesh[] = [];
   const stationRipples: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; z: number; idx: number }[] = [];
   STATION_Z.forEach((sz, idx) => {
-    const mat = new THREE.MeshBasicMaterial({ color: 0xe0c58e, transparent: true, opacity: 0.34, toneMapped: false });
+    const mat = new THREE.MeshBasicMaterial({ color: 0xb2b5b8, transparent: true, opacity: 0.26, toneMapped: false });
     nodeRingMats.push(mat);
     const nodeRing = new THREE.Mesh(new THREE.RingGeometry(0.54, 0.66, 32), mat);
     nodeRing.rotation.x = -Math.PI / 2;
     nodeRing.position.set(0, 0.018, sz);
     nodeRingMeshes.push(nodeRing);
     const rippleMat = new THREE.MeshBasicMaterial({
-      color: TEMPER[idx] ?? 0xe0c58e,
+      color: TEMPER[idx] ?? 0x2ac66a,
       transparent: true,
       opacity: 0.25,
       blending: THREE.AdditiveBlending,
@@ -862,7 +862,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   for (const side of [-1, 1]) {
     const laneTrim = new THREE.Mesh(
       new THREE.PlaneGeometry(0.04, LENGTH),
-      new THREE.MeshBasicMaterial({ color: 0xe0c58e, transparent: true, opacity: 0.24, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: side < 0 ? 0xd8a66c : 0x2ac66a, transparent: true, opacity: 0.22, toneMapped: false }),
     );
     laneTrim.rotation.x = -Math.PI / 2;
     laneTrim.position.set(side * 2.1, 0.012, Z_MID);
@@ -883,7 +883,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   }
   const chevronMesh = new THREE.InstancedMesh(
     new THREE.ShapeGeometry(chevronShape),
-    new THREE.MeshBasicMaterial({ color: 0xe0c58e, transparent: true, opacity: 0.28, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: 0xb2b5b8, transparent: true, opacity: 0.2, toneMapped: false }),
     chevronZs.length,
   );
   chevronMesh.frustumCulled = false;
@@ -895,12 +895,12 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   });
   scene.add(chevronMesh);
 
-  // Flush Entrance Rotunda compass inlay medallion + 8 radial brass compass spokes at z = +16.5 m
-  const rotundaOuterMat = new THREE.MeshBasicMaterial({ color: 0xe0c58e, transparent: true, opacity: 0.42, toneMapped: false });
+  // Flush Entrance Rotunda compass inlay medallion + 8 radial cobalt compass spokes at z = +16.5 m
+  const rotundaOuterMat = new THREE.MeshBasicMaterial({ color: 0xd8a66c, transparent: true, opacity: 0.36, toneMapped: false });
   const rotundaRingOuter = new THREE.Mesh(new THREE.RingGeometry(2.08, 2.22, 64), rotundaOuterMat);
   rotundaRingOuter.rotation.x = -Math.PI / 2;
   rotundaRingOuter.position.set(0, 0.022, 16.5);
-  const rotundaInnerMat = new THREE.MeshBasicMaterial({ color: 0xb9c3d8, transparent: true, opacity: 0.28, toneMapped: false });
+  const rotundaInnerMat = new THREE.MeshBasicMaterial({ color: 0xb2b5b8, transparent: true, opacity: 0.26, toneMapped: false });
   const rotundaRingInner = new THREE.Mesh(new THREE.RingGeometry(1.32, 1.38, 64), rotundaInnerMat);
   rotundaRingInner.rotation.x = -Math.PI / 2;
   rotundaRingInner.position.set(0, 0.022, 16.5);
@@ -909,7 +909,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
     const ang = (s / 8) * Math.PI * 2;
     stampXform(spokeGeo, brass, Math.sin(ang) * 1.72, 0.021, 16.5 + Math.cos(ang) * 1.72, 0, ang, 0);
   }
-  const rotundaWash = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), additive(0xe0c58e, radial, 0.16));
+  const rotundaWash = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), additive(0xe4d7b9, radial, 0.1));
   rotundaWash.rotation.x = -Math.PI / 2;
   rotundaWash.position.set(0, 0.015, 16.5);
   // Suspended Rotunda 5-Gate Kinetic Orrery with nested gimbals and orbiting stage crystals
@@ -924,7 +924,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   const astrolabeInner = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.016, 8, 32), steel);
   const astrolabeCore = new THREE.Mesh(
     new THREE.OctahedronGeometry(0.14, 0),
-    new THREE.MeshBasicMaterial({ color: 0xf0dcad, transparent: true, opacity: 0.88, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: 0xf4f2ec, transparent: true, opacity: 0.88, toneMapped: false }),
   );
   const astrolabeTracks = new THREE.Group();
   const trackRings: THREE.Mesh[] = [];
@@ -974,7 +974,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
     roughnessMap: wallRough,
     roughness: 0.85,
   });
-  const vaultMat = new THREE.MeshStandardMaterial({ color: 0x435c8f, roughness: 0.74, metalness: 0.12 });
+  const vaultMat = new THREE.MeshStandardMaterial({ color: 0x242629, roughness: 0.74, metalness: 0.12 });
   const dadoLedgeGeo = collector.own(new THREE.BoxGeometry(0.24, 1.02, LENGTH));
   const dadoStoneGeo = collector.own(new THREE.BoxGeometry(0.26, 0.52, LENGTH - 2));
   const dadoBrassGeo = collector.own(new THREE.BoxGeometry(0.27, 0.045, LENGTH));
@@ -996,7 +996,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
     stampXform(haunchTrimGeo, brass, side * (HALF_W - 0.06), 5.45, Z_MID);
     const haunchGlow = new THREE.Mesh(
       new THREE.PlaneGeometry(LENGTH, 0.045),
-      new THREE.MeshBasicMaterial({ color: 0xebd29a, transparent: true, opacity: 0.52, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: 0xe4d7b9, transparent: true, opacity: 0.24, toneMapped: false }),
     );
     haunchGlow.rotation.y = -side * (Math.PI / 2);
     haunchGlow.position.set(side * (HALF_W - 0.125), 5.42, Z_MID);
@@ -1007,7 +1007,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   // Stepped Coffered Central Ceiling Spine + Arch Keystones, Diffuser Blades & Stage Rosettes
   const ceiling = new THREE.Mesh(
     new THREE.PlaneGeometry(HALF_W * 2, LENGTH),
-    new THREE.MeshStandardMaterial({ color: 0x30487c, roughness: 0.84 }),
+    new THREE.MeshStandardMaterial({ color: 0x181a1c, roughness: 0.84 }),
   );
   ceiling.rotation.x = Math.PI / 2;
   ceiling.position.set(0, ROOM_H, Z_MID);
@@ -1072,28 +1072,28 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
 
   const sconceTubeMesh = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.048, 0.048, 0.28, 10),
-    new THREE.MeshBasicMaterial({ color: 0xf7e7c4, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: 0xf4f7f5, toneMapped: false }),
     bayZs.length * 2,
   );
   sconceTubeMesh.userData.noShadowCast = true;
   sconceTubeMesh.frustumCulled = false;
   const uplightLensMesh = new THREE.InstancedMesh(
     new THREE.CircleGeometry(0.125, 16),
-    new THREE.MeshBasicMaterial({ color: 0xf0dcad, transparent: true, opacity: 0.72, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: 0x8de0b4, transparent: true, opacity: 0.72, toneMapped: false }),
     bayZs.length * 2,
   );
   uplightLensMesh.rotation.x = -Math.PI / 2;
   uplightLensMesh.frustumCulled = false;
   const bladeGlowMesh = new THREE.InstancedMesh(
     new THREE.BoxGeometry(0.68, 0.024, 0.18),
-    new THREE.MeshBasicMaterial({ color: 0xf0dcad, transparent: true, opacity: 0.42, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: 0x8de0b4, transparent: true, opacity: 0.42, toneMapped: false }),
     bayZs.length,
   );
   bladeGlowMesh.frustumCulled = false;
-  const sconceWashMat = additive(0xf5dfad, glow, 0.18);
+  const sconceWashMat = additive(0x8de0b4, glow, 0.18);
   const sconceWashMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.35, 2.8), sconceWashMat, bayZs.length * 2);
   sconceWashMesh.frustumCulled = false;
-  const pierUplightMat = additive(0xf2d99f, glow, 0.145);
+  const pierUplightMat = additive(0xf4f7f5, glow, 0.145);
   pierUplightMat.side = THREE.DoubleSide;
   const pierUplightMesh = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1.45, 3.85),
@@ -1162,13 +1162,13 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   const chanStrutGeo = collector.own(new THREE.BoxGeometry(0.018, 0.34, 0.018));
   const chandelierCoreMesh = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.16, 0.11, 0.34, 12),
-    new THREE.MeshBasicMaterial({ color: 0xf7e8c8, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: 0xf4f7f5, toneMapped: false }),
     chandelierZs.length,
   );
   chandelierCoreMesh.userData.noShadowCast = true;
   chandelierCoreMesh.frustumCulled = false;
   const chandelierHaloMat = new THREE.MeshBasicMaterial({
-    color: 0xf5dfad,
+    color: 0xf4f7f5,
     map: radial,
     transparent: true,
     opacity: 0.12,
@@ -1185,7 +1185,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   chandelierHaloMesh.userData.noShadowCast = true;
   chandelierHaloMesh.frustumCulled = false;
   const chandelierBeamMat = new THREE.MeshBasicMaterial({
-    color: 0xf5dfad,
+    color: 0xf4f7f5,
     map: glow,
     transparent: true,
     opacity: 0.06,
@@ -1296,9 +1296,9 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   const troffers: number[] = [];
   for (let z = Z_FRONT - 4; z > Z_BACK; z -= 5) troffers.push(z);
   const frameMap = canvasTexture(256, 256, (ctx) => {
-    ctx.fillStyle = "#0D1B42";
+    ctx.fillStyle = "#16151a";
     ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = "#E0C58E";
+    ctx.strokeStyle = "#b2b5b8";
     ctx.lineWidth = 10;
     ctx.strokeRect(8, 8, 240, 240);
   });
@@ -1320,7 +1320,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   trofferMesh.rotation.x = Math.PI / 2;
   const reflectMesh = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1.7, 4.4),
-    additive(0xf0dcad, glow, LIGHT.trofferGlow),
+    additive(0xf4f2ec, glow, LIGHT.trofferGlow),
     troffers.length * 2,
   );
   reflectMesh.frustumCulled = false;
@@ -1348,7 +1348,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
   const canCollarGeo = collector.own(new THREE.TorusGeometry(0.105, 0.014, 6, 16));
   const canLensMesh = new THREE.InstancedMesh(
     new THREE.CircleGeometry(0.085, 12),
-    new THREE.MeshBasicMaterial({ color: 0xc9b486, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: 0xf4f2ec, toneMapped: false }),
     bayZs.length * 2,
   );
   canLensMesh.frustumCulled = false;
@@ -1384,7 +1384,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
 
   // Volumetric Tyndall skylight god-ray curtains powered by custom GLSL shader (1 InstancedMesh draw call)
   const godRayZs = [16, 4, -8, -20, -32, -44, -56, -68, -80];
-  const godRayMat = createVolumetricBeamMaterial({ color: 0xf2dfaf, opacity: 0.16 });
+  const godRayMat = createVolumetricBeamMaterial({ color: 0xf4f7f5, opacity: 0.16 });
   const godRayMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.5, 6.2), godRayMat, godRayZs.length * 2);
   godRayMesh.userData.noShadowCast = true;
   godRayMesh.frustumCulled = false;
@@ -1402,7 +1402,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
 
   // Reactive GLSL threshold energy curtains spanning nave entrance of each Stage 01-05 bay
   const gateWaves: { mesh: THREE.Mesh; mat: GateWaveMaterial; z: number; trigger: number }[] = STATION_Z.map((sz, stIdx) => {
-    const gwMat = createGateWaveMaterial({ color: TEMPER[stIdx] ?? 0xe0c58e });
+    const gwMat = createGateWaveMaterial({ color: TEMPER[stIdx] ?? 0x2ac66a });
     const gwMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 5.4), gwMat);
     gwMesh.position.set(0, 2.72, sz + 7.2);
     gwMesh.userData.noShadowCast = true;
@@ -1504,7 +1504,7 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
           branchSurges[bi] = Math.max(0, branchSurges[bi] - fdt * 0.82);
           if (needBranchUpload) {
             const wave = 0.75 + 0.25 * Math.sin(time * 2.8 - st * 0.8 - j * 0.9);
-            const baseHex = sealedFlags[st] ? 0x5fbf8f : j === 0 ? 0xebd29a : 0x5fbf8f;
+            const baseHex = sealedFlags[st] ? 0x5fbf8f : j === 0 ? 0x2ac66a : 0x5fbf8f;
             const intensity = 0.38 * wave + sealedBoost + branchSurges[bi] * 0.9;
             branchColor.setHex(baseHex).multiplyScalar(intensity);
             branchGlowMesh.setColorAt(bi, branchColor);
@@ -1591,9 +1591,9 @@ export function buildRoom(scene: THREE.Scene, releaseLabel = "RILIS →", entran
  */
 export function buildLecterns(scene: THREE.Scene, labels: readonly string[]) {
   const metalGrain = brushedBumpTexture();
-  const steel = new THREE.MeshStandardMaterial({ color: 0x5671a8, metalness: 0.52, roughness: 0.34, bumpMap: metalGrain, bumpScale: 0.004 });
-  const steelDark = new THREE.MeshStandardMaterial({ color: 0x223869, metalness: 0.44, roughness: 0.44 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xebd29a, metalness: 0.68, roughness: 0.28, bumpMap: metalGrain, bumpScale: 0.005 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x36383b, metalness: 0.52, roughness: 0.34, bumpMap: metalGrain, bumpScale: 0.004 });
+  const steelDark = new THREE.MeshStandardMaterial({ color: 0x1c1e21, metalness: 0.44, roughness: 0.44 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xd8a66c, metalness: 0.68, roughness: 0.28, bumpMap: metalGrain, bumpScale: 0.005 });
   const boltGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.015, 10);
   const radial = radialTexture();
   const shadowTex = contactShadowTexture();
@@ -1663,12 +1663,12 @@ export function buildLecterns(scene: THREE.Scene, labels: readonly string[]) {
       new THREE.MeshStandardMaterial({
         roughness: 0.45,
         map: canvasTexture(440, 200, (ctx) => {
-          ctx.fillStyle = "#112250";
+          ctx.fillStyle = "#16151a";
           ctx.fillRect(0, 0, 440, 200);
-          ctx.strokeStyle = "rgba(224,197,142,0.72)";
+          ctx.strokeStyle = "rgba(216,166,108,0.72)";
           ctx.lineWidth = 4;
           ctx.strokeRect(6, 6, 428, 188);
-          ctx.strokeStyle = "rgba(185,195,216,0.3)";
+          ctx.strokeStyle = "rgba(178,181,184,0.3)";
           ctx.lineWidth = 2;
           ctx.strokeRect(14, 14, 412, 172);
           ctx.fillStyle = `#${TEMPER[4].toString(16).padStart(6, "0")}`;
@@ -1685,7 +1685,7 @@ export function buildLecterns(scene: THREE.Scene, labels: readonly string[]) {
     lectern.add(plaqueBacking, plaque);
     scene.add(lectern);
 
-    const wash = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.2), additive(TEMPER[4], radial, 0.24));
+    const wash = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.2), additive(0xe4d7b9, radial, 0.16));
     wash.rotation.x = -Math.PI / 2;
     wash.position.set(-spot.side * 0.6, 0.02, 0);
     lectern.add(wash);
@@ -1726,19 +1726,19 @@ export function buildBackdrop(
 
   const hex = `#${tint.toString(16).padStart(6, "0")}`;
   const isAction = side < 0;
-  const badgeColor = isAction ? "#E0C58E" : "#5FBF8F";
+  const badgeColor = isAction ? "#D8A66C" : "#2AC66A";
 
   const plate = new THREE.Mesh(
     new THREE.PlaneGeometry(4.4, 1.05),
     new THREE.MeshBasicMaterial({
       map: canvasTexture(1024, 245, (ctx) => {
-        ctx.fillStyle = "rgba(10,21,51,0.88)";
+        ctx.fillStyle = "rgba(7,7,9,0.88)";
         ctx.fillRect(0, 0, 1024, 245);
         ctx.fillStyle = badgeColor;
         ctx.fillRect(0, 0, 12, 245);
 
         // Top pill: Role badge ("YANG ANDA LAKUKAN" / "YANG ANDA DAPATKAN")
-        ctx.fillStyle = isAction ? "rgba(224,197,142,0.18)" : "rgba(95,191,143,0.18)";
+        ctx.fillStyle = isAction ? "rgba(216,166,108,0.18)" : "rgba(42,198,106,0.16)";
         ctx.beginPath();
         ctx.roundRect(36, 28, 360, 44, 10);
         ctx.fill();
@@ -1747,7 +1747,7 @@ export function buildBackdrop(
         ctx.textAlign = "left";
         ctx.fillText(roleTag, 54, 58, 330);
 
-        ctx.fillStyle = "rgba(185,195,216,0.78)";
+        ctx.fillStyle = "rgba(178,181,184,0.82)";
         ctx.font = "600 28px ui-monospace, monospace";
         ctx.fillText(`${String(index + 1).padStart(2, "0")} / 05`, 420, 58);
 
@@ -1765,9 +1765,9 @@ export function buildBackdrop(
   plate.position.set(0, 5.4, 0.035);
   group.add(plate);
 
-  // Architectural brushed-brass bay frame & cornice around each alcove plate (batched into static frame meshes)
-  const frameBrass = new THREE.MeshStandardMaterial({ color: 0xe0c58e, metalness: 0.7, roughness: 0.3 });
-  const frameDark = new THREE.MeshStandardMaterial({ color: 0x0a1533, metalness: 0.5, roughness: 0.42 });
+  // Architectural satin-gunmetal bay frame & cornice around each alcove plate (batched into static frame meshes)
+  const frameBrass = new THREE.MeshStandardMaterial({ color: 0x4c4e51, metalness: 0.7, roughness: 0.3 });
+  const frameDark = new THREE.MeshStandardMaterial({ color: 0x070709, metalness: 0.5, roughness: 0.42 });
   const backdropFrames: THREE.Mesh[] = [];
   const cornice = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 0.14), frameDark);
   cornice.position.set(0, 6.04, 0.04);
@@ -1799,7 +1799,7 @@ export function buildBackdrop(
         rotX: 0,
         rotY: -side * (Math.PI / 2),
         hex: tint,
-        opacity: 0.16,
+        opacity: 0.07,
       },
       {
         x: side * EXHIBIT_X,
@@ -1810,7 +1810,7 @@ export function buildBackdrop(
         rotX: -Math.PI / 2,
         rotY: 0,
         hex: tint,
-        opacity: 0.14,
+        opacity: 0.06,
       },
     );
     scene.add(group);
@@ -1822,7 +1822,7 @@ export function buildBackdrop(
   }
 
   const haloTex = sharedRadial ?? radialTexture();
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 5.8), additive(tint, haloTex, 0.16));
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 5.8), additive(tint, haloTex, 0.07));
   halo.position.set(0, 2.7, 0.01);
   group.add(halo);
   scene.add(group);
@@ -1831,7 +1831,7 @@ export function buildBackdrop(
     coalesceVertexColors: true,
   });
 
-  const spill = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 6.4), additive(tint, haloTex, 0.14));
+  const spill = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 6.4), additive(tint, haloTex, 0.06));
   spill.rotation.x = -Math.PI / 2;
   spill.position.set(side * EXHIBIT_X, 0.02, z);
   scene.add(spill);
@@ -1856,7 +1856,7 @@ export function buildBanner(scene: THREE.Scene, index: number, front: BannerText
       ctx.fillRect(0, 0, 1040, 320);
       ctx.fillStyle = hex;
       ctx.fillRect(0, 0, 1040, 12);
-      ctx.fillStyle = "rgba(185,195,216,0.85)";
+      ctx.fillStyle = "rgba(163,176,168,0.85)";
       ctx.font = "600 30px ui-monospace, monospace";
       ctx.fillText(kicker, 56, 96);
       ctx.fillStyle = PRINT_INK;
@@ -1888,7 +1888,7 @@ export function buildBanner(scene: THREE.Scene, index: number, front: BannerText
   group.add(hem);
 
   const rodLength = ROOM_H - group.position.y;
-  const rodMaterial = new THREE.MeshStandardMaterial({ color: 0xe0c58e, metalness: 0.65, roughness: 0.3 });
+  const rodMaterial = new THREE.MeshStandardMaterial({ color: 0xa3b0a8, metalness: 0.65, roughness: 0.3 });
   for (const side of [-1, 1]) {
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, rodLength, 6), rodMaterial);
     rod.position.set(side * (BANNER.w / 2 - 0.35), rodLength / 2, 0);
@@ -1916,7 +1916,7 @@ export function buildPreview(
     ctx.fillStyle = hex;
     ctx.fillRect(0, 0, 10, 470);
     ctx.fillRect(44, 230, 120, 6);
-    ctx.fillStyle = "rgba(185,195,216,0.85)";
+    ctx.fillStyle = "rgba(163,176,168,0.85)";
     ctx.font = "600 30px ui-monospace, monospace";
     const kickerLine = next.kicker.toUpperCase().startsWith(next.label.toUpperCase())
       ? next.kicker
@@ -1925,12 +1925,12 @@ export function buildPreview(
     ctx.fillStyle = PRINT_INK;
     ctx.font = "700 72px ui-sans-serif, system-ui, sans-serif";
     ctx.fillText(next.title, 44, 200, 780);
-    ctx.fillStyle = "rgba(185,195,216,0.78)";
+    ctx.fillStyle = "rgba(163,176,168,0.78)";
     ctx.font = "500 28px ui-monospace, monospace";
     ctx.fillText(next.chips.join("  ·  "), 44, 404, 780);
   });
   const face = new THREE.MeshBasicMaterial({ map, toneMapped: false });
-  const plateMaterial = new THREE.MeshStandardMaterial({ color: 0x0a1533, metalness: 0.45, roughness: 0.48 });
+  const plateMaterial = new THREE.MeshStandardMaterial({ color: 0x070709, metalness: 0.45, roughness: 0.48 });
   const strips: THREE.MeshBasicMaterial[] = [];
   const cullables: THREE.Object3D[] = [];
   for (const side of [-1, 1] as const) {
@@ -1962,7 +1962,7 @@ export function buildThreshold(scene: THREE.Scene, index: number, tint: number):
   const z = STATION_Z[index] + GATE_OFFSET;
   const hex = `#${tint.toString(16).padStart(6, "0")}`;
   const map = canvasTexture(2048, 102, (ctx) => {
-    ctx.fillStyle = "#112250";
+    ctx.fillStyle = "#16151a";
     ctx.fillRect(0, 0, 2048, 102);
     ctx.fillStyle = hex;
     ctx.font = "700 84px ui-monospace, monospace";
@@ -2072,7 +2072,7 @@ function buildMuseumBench(
       z: z + bz,
       sx: 1.4,
       sy: 1.4,
-      hex: 0xebd29a,
+      hex: 0x2ac66a,
       opacity: 0.28,
     });
     g.add(col, ring, cap, finial);
@@ -2160,7 +2160,7 @@ function buildConduitVitrine(
   const orbs = [-0.42, 0.42].map((ox) => {
     const orb = new THREE.Mesh(
       new THREE.SphereGeometry(0.055, 10, 8),
-      new THREE.MeshBasicMaterial({ color: 0xf5f0ea, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: 0xf7f8fa, toneMapped: false }),
     );
     orb.position.set(ox, 1.0, 0.12);
     g.add(orb);
@@ -2178,14 +2178,14 @@ function buildConduitVitrine(
     new THREE.PlaneGeometry(1.78, 0.62),
     new THREE.MeshBasicMaterial({
       map: canvasTexture(640, 220, (ctx) => {
-        ctx.fillStyle = "#0A1533";
+        ctx.fillStyle = "#070709";
         ctx.fillRect(0, 0, 640, 220);
-        ctx.strokeStyle = "#E0C58E";
+        ctx.strokeStyle = "#2AC66A";
         ctx.lineWidth = 4;
         ctx.strokeRect(4, 4, 632, 212);
         ctx.fillStyle = `#${tint.toString(16).padStart(6, "0")}`;
         ctx.fillRect(24, 24, 96, 6);
-        ctx.fillStyle = "#E0C58E";
+        ctx.fillStyle = "#2AC66A";
         ctx.font = "700 22px ui-monospace, monospace";
         ctx.fillText("ESTAFET ARTEFAK TAHAP", 24, 68);
         ctx.fillStyle = PRINT_INK;
@@ -2262,21 +2262,21 @@ function buildMonuments(
       new THREE.PlaneGeometry(1.38, 2.12),
       new THREE.MeshBasicMaterial({
         map: canvasTexture(520, 760, (ctx) => {
-          ctx.fillStyle = "#0A1533";
+          ctx.fillStyle = "#070709";
           ctx.fillRect(0, 0, 520, 760);
           ctx.fillStyle = `#${card.tint.toString(16).padStart(6, "0")}`;
           ctx.fillRect(0, 0, 520, 12);
-          ctx.fillStyle = "#E0C58E";
+          ctx.fillStyle = "#2AC66A";
           ctx.font = "700 22px ui-monospace, monospace";
           ctx.fillText(card.kicker, 32, 66, 456);
           ctx.fillStyle = PRINT_INK;
           ctx.font = "700 38px ui-sans-serif, system-ui, sans-serif";
           ctx.fillText(card.title, 32, 126, 456);
-          ctx.fillStyle = "rgba(224,197,142,0.3)";
+          ctx.fillStyle = "rgba(42,198,106,0.3)";
           ctx.fillRect(32, 158, 456, 2);
           card.rows.forEach((line, idx) => {
             const ry = 230 + idx * 96;
-            ctx.fillStyle = "rgba(28,49,99,0.55)";
+            ctx.fillStyle = "rgba(31,35,38,0.7)";
             ctx.fillRect(32, ry - 44, 456, 68);
             ctx.fillStyle = PRINT_INK;
             ctx.font = "600 24px ui-monospace, monospace";
@@ -2306,14 +2306,14 @@ function buildMonuments(
   // Ceremonial Release Chamber Totems flanking Golden Exit Archway (z = -91.5) + Flush Floor Seal Medallion
   const sealHaloOuter = new THREE.Mesh(
     new THREE.RingGeometry(2.15, 2.28, 64),
-    new THREE.MeshBasicMaterial({ color: 0xe0c58e, transparent: true, opacity: 0.44, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: 0x2ac66a, transparent: true, opacity: 0.44, toneMapped: false }),
   );
   sealHaloOuter.rotation.x = -Math.PI / 2;
   sealHaloOuter.position.set(0, 0.016, -87.5);
   const sealHaloMid = new THREE.Mesh(
     new THREE.RingGeometry(1.72, 1.8, 16),
     new THREE.MeshBasicMaterial({
-      color: 0xe0c58e,
+      color: 0x2ac66a,
       transparent: true,
       opacity: 0.36,
       blending: THREE.AdditiveBlending,
@@ -2329,7 +2329,7 @@ function buildMonuments(
   );
   sealHaloInner.rotation.x = -Math.PI / 2;
   sealHaloInner.position.set(0, 0.017, -87.5);
-  poolInstances.push({ x: 0, y: 0.014, z: -87.5, sx: 5.8, sy: 5.8, hex: 0xe0c58e, opacity: 0.16 });
+  poolInstances.push({ x: 0, y: 0.014, z: -87.5, sx: 5.8, sy: 5.8, hex: 0x2ac66a, opacity: 0.16 });
 
   const sealTicks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.01, 0.36), brass, 8);
   sealTicks.userData.noShadowCast = true;
@@ -2365,7 +2365,7 @@ function buildMonuments(
     shaft.position.y = 2.36;
     const glowStrip = new THREE.Mesh(
       new THREE.BoxGeometry(0.06, 3.85, 0.04),
-      new THREE.MeshBasicMaterial({ color: 0xe0c58e, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: 0x2ac66a, toneMapped: false }),
     );
     glowStrip.position.set(-side * 0.14, 2.36, 0.36);
     const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.4, 0.22, 8), brass);
@@ -2373,18 +2373,18 @@ function buildMonuments(
     crown.userData.noShadowCast = true;
     const beacon = new THREE.Mesh(
       new THREE.CylinderGeometry(0.3, 0.3, 0.18, 16),
-      new THREE.MeshBasicMaterial({ color: 0xf0dcad, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: 0x8de0b4, toneMapped: false }),
     );
     beacon.position.y = 4.72;
     const crownHalo = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.018, 8, 28), brass);
     crownHalo.position.y = 5.05;
     totemCrowns.push(crownHalo);
-    poolInstances.push({ x: side * 4.75, y: 0.02, z: -91.5, sx: 2.6, sy: 2.6, hex: 0xe0c58e, opacity: 0.24 });
+    poolInstances.push({ x: side * 4.75, y: 0.02, z: -91.5, sx: 2.6, sy: 2.6, hex: 0x2ac66a, opacity: 0.24 });
     g.add(base, collar, shaft, glowStrip, crown, beacon, crownHalo);
     staticBucket.push(base, collar, shaft, crown);
     scene.add(g);
 
-    const curtainMat = createVolumetricBeamMaterial({ color: 0xf0dcad, opacity: 0.16 });
+    const curtainMat = createVolumetricBeamMaterial({ color: 0x8de0b4, opacity: 0.16 });
     const curtain = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 5.2), curtainMat);
     curtain.position.set(side * 3.55, 2.75, -90.6);
     curtain.rotation.y = side * 0.28;
@@ -2467,14 +2467,14 @@ function buildTransitionArchway(
     new THREE.PlaneGeometry(3.4, 0.62),
     new THREE.MeshBasicMaterial({
       map: canvasTexture(720, 140, (ctx) => {
-        ctx.fillStyle = "#0A1533";
+        ctx.fillStyle = "#070709";
         ctx.fillRect(0, 0, 720, 140);
-        ctx.strokeStyle = "#E0C58E";
+        ctx.strokeStyle = "#2AC66A";
         ctx.lineWidth = 4;
         ctx.strokeRect(4, 4, 712, 132);
         ctx.fillStyle = `#${toTint.toString(16).padStart(6, "0")}`;
         ctx.fillRect(16, 16, 12, 108);
-        ctx.fillStyle = "#F5F0EA";
+        ctx.fillStyle = "#F7F8FA";
         ctx.font = "700 42px ui-monospace, monospace";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -2530,11 +2530,11 @@ export function buildDressing(
   stages: readonly { tint: number; nist: string; iso: string }[],
 ) {
   const metalGrain = brushedBumpTexture();
-  const brass = new THREE.MeshStandardMaterial({ color: 0xebd29a, metalness: 0.66, roughness: 0.28, bumpMap: metalGrain, bumpScale: 0.005 });
-  const steel = new THREE.MeshStandardMaterial({ color: 0x5671a8, metalness: 0.52, roughness: 0.34, bumpMap: metalGrain, bumpScale: 0.004 });
-  const navy = new THREE.MeshStandardMaterial({ color: 0x344e82, metalness: 0.18, roughness: 0.56 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x223869, metalness: 0.34, roughness: 0.48 });
-  const limestoneCol = new THREE.MeshStandardMaterial({ color: 0xdcd4c6, roughness: 0.76, metalness: 0.04 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xd8a66c, metalness: 0.66, roughness: 0.28, bumpMap: metalGrain, bumpScale: 0.005 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x36383b, metalness: 0.52, roughness: 0.34, bumpMap: metalGrain, bumpScale: 0.004 });
+  const navy = new THREE.MeshStandardMaterial({ color: 0x1c1e21, metalness: 0.18, roughness: 0.56 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x16151a, metalness: 0.34, roughness: 0.48 });
+  const limestoneCol = new THREE.MeshStandardMaterial({ color: 0xd8cfc0, roughness: 0.76, metalness: 0.04 });
   const radial = radialTexture();
   const shadowTex = contactShadowTexture();
 
@@ -2548,14 +2548,14 @@ export function buildDressing(
   for (const side of [-1, 1]) {
     const strip = new THREE.Mesh(
       new THREE.BoxGeometry(0.04, 0.05, LENGTH),
-      new THREE.MeshBasicMaterial({ color: 0xe0c58e, transparent: true, opacity: LIGHT.wallWash, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: 0xf4f2ec, transparent: true, opacity: LIGHT.wallWash * 0.45, toneMapped: false }),
     );
     strip.position.set(side * (HALF_W - 0.02), 3.65, Z_MID);
     scene.add(strip);
 
     const line = new THREE.Mesh(
       new THREE.PlaneGeometry(0.05, LENGTH),
-      new THREE.MeshBasicMaterial({ color: 0xe0c58e, transparent: true, opacity: LIGHT.guideLine, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: side < 0 ? 0xd8a66c : 0x2ac66a, transparent: true, opacity: LIGHT.guideLine, toneMapped: false }),
     );
     line.rotation.x = -Math.PI / 2;
     line.position.set(side * 2.95, 0.012, Z_MID);
@@ -2657,7 +2657,7 @@ export function buildDressing(
       new THREE.PlaneGeometry(w, h),
       new THREE.MeshBasicMaterial({
         map: canvasTexture(640, 460, (ctx) => {
-          ctx.fillStyle = "#112250";
+          ctx.fillStyle = "#16151a";
           ctx.fillRect(0, 0, 640, 460);
           ctx.fillStyle = hex;
           ctx.fillRect(0, 0, 12, 460);
@@ -2788,14 +2788,14 @@ export function buildDressing(
     sQuad.set(item.sx, item.sy, 1);
     mQuad.compose(pQuad, qQuad, sQuad);
     dressingPoolMesh.setMatrixAt(idx, mQuad);
-    cQuad.setHex(item.hex ?? 0xebd29a).multiplyScalar(item.opacity ?? 0.25);
+    cQuad.setHex(item.hex ?? 0x2ac66a).multiplyScalar(item.opacity ?? 0.25);
     dressingPoolMesh.setColorAt(idx, cQuad);
   });
   if (dressingPoolMesh.instanceColor) dressingPoolMesh.instanceColor.needsUpdate = true;
 
   const lanternMesh = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.072, 0.072, 0.14, 16),
-    new THREE.MeshBasicMaterial({ color: 0xfff4df, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: 0xf4f7f5, toneMapped: false }),
     lanternCoords.length,
   );
   lanternMesh.userData.noShadowCast = true;
@@ -2812,7 +2812,7 @@ export function buildDressing(
   const railSpan = 106;
   const railMid = -35;
   const tubeMat = new THREE.MeshPhysicalMaterial({
-    color: 0xaec8ec,
+    color: 0x8de0b4,
     transparent: true,
     opacity: 0.16,
     roughness: 0.28,

@@ -1,15 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { AnimatePresence, MotionConfig, m, useInView } from "motion/react";
-import { CodeXml, Download, PackageCheck, PencilRuler, ScanSearch, Search, Undo2 } from "lucide-react";
-import { Hallmark } from "@/components/landing/hallmark";
+import { useEffect, useState } from "react";
+import { MotionConfig } from "motion/react";
+import { ArrowRight, Download, RotateCcw, Undo2 } from "lucide-react";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
 import { buildMatrixCsv, type MatrixRow } from "@/lib/matrix-csv";
-import { EASE } from "../motion";
-import { useAmbientMotion } from "../use-ambient-motion";
-import { LANE_DROP, LANE_HALF, LOOP_VIEW, loopLayout } from "./loop-geometry";
 
 export interface LoopGate {
   code: string;
@@ -22,107 +18,93 @@ export interface LoopGate {
 }
 
 type Labels = Dictionary["landing"]["loop"] & { nist: string; iso: string; artifact: string };
-type Stage = 1 | 2 | 3 | 4 | 5;
 
-const ICONS: Record<string, React.ElementType> = {
-  analysis: Search,
-  design: PencilRuler,
-  development: CodeXml,
-  testing: ScanSearch,
-  handover: PackageCheck,
-};
+/** Minimal geometric emblems rendered at 16px inside each pipeline station cell. */
+function StageEmblem({ code }: { code: string }) {
+  const shared = {
+    viewBox: "0 0 32 32",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    className: "size-4 shrink-0",
+    "aria-hidden": true as const,
+  };
+  switch (code) {
+    case "design":
+      return (
+        <svg {...shared}>
+          <path d="M16 5L27 16L16 27L5 16Z" />
+          <path d="M16 10.5V21.5M10.5 16H21.5" />
+        </svg>
+      );
+    case "development":
+      return (
+        <svg {...shared}>
+          <path d="M11 10L5 16L11 22M21 10L27 16L21 22M17.5 8.5L14.5 23.5" />
+        </svg>
+      );
+    case "testing":
+      return (
+        <svg {...shared}>
+          <path d="M16 4.5L25 8.5V15C25 21 21 25 16 27.5C11 25 7 21 7 15V8.5Z" />
+          <path d="M12.2 16.5L14.8 19L20 13.5" />
+        </svg>
+      );
+    case "handover":
+      return (
+        <svg {...shared}>
+          <rect x="7" y="5.5" width="18" height="21" rx="2" />
+          <path d="M12 5.5V26.5M16 12H21M16 17H21" />
+        </svg>
+      );
+    default:
+      return (
+        <svg {...shared}>
+          <rect x="6" y="6" width="20" height="20" rx="2" />
+          <path d="M11 12.5H21M11 17.5H16" />
+          <circle cx="19.5" cy="18.5" r="2.2" />
+        </svg>
+      );
+  }
+}
 
-const STATION =
-  "relative flex size-22 items-center justify-center rounded-[1.5rem] border border-[#3B507D]/36 bg-[linear-gradient(180deg,#FCF9F5,#EAE2D7)] text-[#0A1533] shadow-[inset_0_1px_0_rgb(252_249_245/0.92),0_12px_22px_-12px_rgb(10_21_51/0.32)] transition-[color,border-color,background,transform] duration-200 hover:-translate-y-1 hover:border-[#112250] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-[#E0C58E] aria-pressed:bg-[linear-gradient(180deg,#112250,#1C3163)] aria-pressed:text-[#E0C58E] aria-pressed:ring-2 aria-pressed:ring-[#E0C58E]/75 dark:border-[#E0C58E]/50 dark:bg-[linear-gradient(180deg,#1C3163,#0A1533)] dark:text-[#F0DCAD] dark:hover:border-[#E0C58E] dark:aria-pressed:border-[#E0C58E] dark:aria-pressed:bg-[linear-gradient(180deg,#E0C58E,#F0DCAD)] dark:aria-pressed:text-[#0A1533] dark:aria-pressed:ring-[#E0C58E]/45";
-
-function StationButton({ gate, i, selected, label, onSelect, mobile }: {
-  gate: LoopGate; i: number; selected: boolean; label: string; onSelect: () => void; mobile?: boolean;
+/**
+ * Calm Linear/Stripe-calibre 5-stage horizontal gate workflow stepper with cumulative progress rail,
+ * solid orthogonal revision return loop, Stage 4 blocking simulation, and hairline 2-column matrix.
+ */
+export function GateLoop({
+  gates,
+  labels,
+  matrix,
+  lang,
+}: {
+  gates: LoopGate[];
+  labels: Labels;
+  matrix: MatrixRow[];
+  lang?: string;
 }) {
-  const Icon = ICONS[gate.code] ?? Search;
-  const data = mobile ? { "data-loop-station-m": i } : { "data-loop-station": i };
-  return (
-    <button type="button" {...data} data-loop-glass="" data-station-glass="" aria-pressed={selected} aria-label={label} onClick={onSelect} className={STATION}>
-      <Icon className="size-8" aria-hidden="true" />
-      <Hallmark stage={(i + 1) as Stage} className="absolute -right-1.5 -top-1.5 size-4 rounded-full bg-card" />
-    </button>
-  );
-}
-
-function StationText({ gate, i, substeps, mobile }: { gate: LoopGate; i: number; substeps: string; mobile?: boolean }) {
-  return (
-    <>
-      <p className="font-wide text-3xl leading-none tabular-nums text-[#3B507D]/65 xl:text-[40px] dark:text-[#E0C58E]/85">0{i + 1}</p>
-      <p className={`mt-1 font-semibold leading-snug text-foreground ${mobile ? "" : "text-sm xl:text-base"}`}>{gate.title}</p>
-      <p className={`mt-0.5 leading-snug text-muted-foreground ${mobile ? "text-sm" : "text-xs xl:text-sm"}`}>{gate.why}</p>
-      <p className="mt-0.5 text-xs text-[var(--fuse-accent-text)]">{substeps}</p>
-    </>
-  );
-}
-
-/** Raised forward lane: dark carbon side dropped LANE_DROP below, brushed satin surface, optical sapphire edge on top. */
-function Lane({ d, gradient }: { d: string; gradient: string }) {
-  const common = { d, fill: "none", strokeLinecap: "round" as const };
-  return (
-    <g data-loop-lane="forward">
-      <path {...common} data-lane-layer="side" stroke="#0A1533" strokeWidth={2 * LANE_HALF} transform={`translate(0 ${LANE_DROP})`} />
-      <path {...common} data-lane-layer="surface" stroke={`url(#${gradient})`} strokeWidth={2 * LANE_HALF} />
-      <path
-        {...common}
-        data-lane-layer="edge"
-        stroke="#F0DCAD"
-        strokeWidth={2}
-        strokeOpacity={0.48}
-        transform={`translate(0 ${1 - LANE_HALF})`}
-        style={{ filter: "drop-shadow(0 0 3px rgb(224 197 142 / 0.32))" }}
-      />
-    </g>
-  );
-}
-
-/** Raised vertical forward lane for the mobile station list (no return loop). */
-function MobileLane({ data, className }: { data: Record<string, string>; className: string }) {
-  return (
-    <div {...data} aria-hidden="true" className={`absolute w-6 ${className}`}>
-      <span data-lane-layer="side" className="absolute inset-0 translate-x-[4px] translate-y-[6px] rounded-full bg-[#0A1533]" />
-      <span data-lane-layer="surface" className="absolute inset-0 rounded-full bg-[linear-gradient(180deg,#3B507D,#112250)]" />
-      <span data-lane-layer="edge" className="absolute inset-y-3 left-0 w-px bg-[#F0DCAD]/45" />
-    </div>
-  );
-}
-
-/** Centre line of the raised lane: drawn once on first view where ambient motion is allowed, else static. */
-function CentreLine({ d, colour, ambient }: { d: string; colour: string; ambient: boolean }) {
-  const common = { d, fill: "none", stroke: colour, strokeWidth: 2.5, strokeLinecap: "round" as const };
-  if (!ambient) return <path {...common} strokeDasharray="6 8" />;
-  return (
-    <m.path
-      {...common}
-      initial={{ pathLength: 0 }}
-      whileInView={{ pathLength: 1 }}
-      viewport={{ once: true, amount: 0.4 }}
-      transition={{ duration: 1.4, ease: EASE }}
-    />
-  );
-}
-
-/** The five Secure SDLC gates along one clean winding forward lane (no bottom return pipe). */
-export function GateLoop({ gates, labels, matrix }: { gates: LoopGate[]; labels: Labels; matrix: MatrixRow[] }) {
+  const isEn = lang ? lang === "en" : labels.returnLabel.includes("Analysis");
   const [selected, setSelected] = useState(0);
-  const ambient = useAmbientMotion();
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true });
-  const dotRef = useRef<SVGAnimateMotionElement>(null);
-  const pathId = `loop-path-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const layout = loopLayout(gates.length);
-  const showDot = ambient && inView;
-  const total = gates.reduce((n, g) => n + g.steps.length, 0);
+  const [revisionActive, setRevisionActive] = useState(false);
+
+  const total = gates.reduce((n, gate) => n + gate.steps.length, 0);
+  const cumulative = gates.slice(0, selected + 1).reduce((n, gate) => n + gate.steps.length, 0);
   const stationLabel = (i: number) => fmt(labels.stationLabel, { n: i + 1, title: gates[i].title });
   const g = gates[selected];
 
-  // One trip across the five gates (3.2 s, well under the WCAG 2.2.2 five-second limit), never repeated.
   useEffect(() => {
-    if (showDot) dotRef.current?.beginElement();
-  }, [showDot]);
+    const onSelectGate = (e: Event) => {
+      const idx = (e as CustomEvent<{ index?: number }>).detail?.index;
+      if (typeof idx === "number" && idx >= 0 && idx < gates.length) {
+        setSelected(idx);
+        setRevisionActive(false);
+      }
+    };
+    window.addEventListener("fuse:select-gate", onSelectGate);
+    return () => window.removeEventListener("fuse:select-gate", onSelectGate);
+  }, [gates.length]);
 
   const download = () => {
     const blob = new Blob(["\uFEFF" + buildMatrixCsv(matrix)], { type: "text/csv;charset=utf-8" });
@@ -134,187 +116,317 @@ export function GateLoop({ gates, labels, matrix }: { gates: LoopGate[]; labels:
     URL.revokeObjectURL(url);
   };
 
+  const toggleSimulation = () => {
+    if (revisionActive) {
+      setRevisionActive(false);
+    } else {
+      setRevisionActive(true);
+      setSelected(0);
+    }
+  };
+
+  const simCopy = isEn
+    ? {
+        simulateBtn: "Simulate blocking finding in Stage 4",
+        clearBtn: "Clear revision trace",
+        bannerTag: "Revision loop trace · Stage 4 to Stage 1",
+        bannerTitle: "Handover blocked by Critical finding in Testing",
+        bannerBody:
+          "Server-side gate logic locks Stage 5 (Handover) and re-opens Stage 1 (Analysis & Requirements) so scope and security controls are updated before rebuilding.",
+        cumulativeLabel: `Cumulative check: ${cumulative}/${total} steps`,
+        originBadge: "Trigger",
+        stepPrefix: "steps",
+      }
+    : {
+        simulateBtn: "Simulasikan temuan pemblokir di Tahap 4",
+        clearBtn: "Hapus simulasi revisi",
+        bannerTag: "Jejak revisi gerbang · Tahap 4 kembali ke Tahap 1",
+        bannerTitle: "Serah terima terkunci akibat temuan Kritis pada Pengujian",
+        bannerBody:
+          "Logika gerbang server mengunci Tahap 5 (Serah Terima) dan mengembalikan alur ke Tahap 1 (Analisis & Kebutuhan) agar cakupan serta kontrol keamanan diperbarui sebelum dibangun ulang.",
+        cumulativeLabel: `Progres kumulatif: ${cumulative}/${total} sub-langkah`,
+        originBadge: "Pemicu",
+        stepPrefix: "sub-langkah",
+      };
+
   return (
     <MotionConfig skipAnimations={false}>
-      <div ref={ref}>
-        <div className="mb-8 px-6 text-center">
-          <p className="font-medium">{fmt(labels.total, { count: total })}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{labels.hint}</p>
+      <div className="overflow-hidden rounded-xl border border-[#B8C4D9]/14 bg-[#090C12] text-[#F7F8FA] shadow-[0_18px_44px_-24px_rgb(9_12_18/0.85)]">
+        {/* Top Summary & Progress Bar */}
+        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b px-5 py-3.5 text-sm sm:px-7 border-[#B8C4D9]/12 bg-[#111723] text-[#B8C4D9]">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <p className="font-semibold text-[#F7F8FA]">{fmt(labels.total, { count: total })}</p>
+            <span className="text-xs font-medium text-[#6AA8FF]">{simCopy.cumulativeLabel}</span>
+          </div>
+          <p className="text-xs sm:text-sm">{labels.hint}</p>
+        </div>
+        <div aria-hidden="true" className="h-[2px] w-full bg-[#1A2334]">
+          <div
+            className="h-full transition-[width] duration-200 bg-[#6AA8FF]"
+            style={{ width: `${Math.round((cumulative / total) * 100)}%` }}
+          />
         </div>
 
-        <div className="relative hidden aspect-[1000/520] lg:block">
-          <svg viewBox={`0 0 ${LOOP_VIEW.width} ${LOOP_VIEW.height}`} aria-hidden="true" className="absolute inset-0 size-full overflow-visible">
-            <defs>
-              <linearGradient id={`${pathId}-surface`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#E0C58E" stopOpacity="0.14" />
-                <stop offset="0.08" stopColor="#3B507D" />
-                <stop offset="1" stopColor="#112250" />
-              </linearGradient>
-            </defs>
-            <path id={pathId} d={layout.forward} fill="none" stroke="none" />
-            <Lane d={layout.forward} gradient={`${pathId}-surface`} />
-            <CentreLine d={layout.forward} colour="#B9C3D8" ambient={ambient} />
-            {layout.arrows.map((a) => (
-              <polygon
-                key={`${a.x}-${a.y}`}
-                data-loop-arrow={a.dir}
-                points="-6,-6 7,0 -6,6"
-                transform={`translate(${a.x} ${a.y}) rotate(${a.angle})`}
-                fill="#B9C3D8"
-              />
-            ))}
-            {showDot && (
-              <circle r="7" data-loop-dot="" fill="#F5F0EA">
-                <animateMotion ref={dotRef} dur="3.2s" repeatCount="1" fill="freeze" begin="indefinite">
-                  <mpath href={`#${pathId}`} />
-                </animateMotion>
-              </circle>
-            )}
+        {/* 5-Station Horizontal Stepper */}
+        <div className="grid divide-y border-b sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-5 divide-[#B8C4D9]/12 border-[#B8C4D9]/12">
+          {gates.map((gate, i) => {
+            const isSelected = selected === i;
+            const isRevisionOrigin = revisionActive && i === 3;
+            const isPassed = i < selected;
+            return (
+              <div key={gate.code} className="relative flex min-w-0">
+                <button
+                  type="button"
+                  data-loop-station={i}
+                  aria-pressed={isSelected}
+                  aria-label={stationLabel(i)}
+                  onClick={() => {
+                    setSelected(i);
+                    setRevisionActive(false);
+                  }}
+                  className={`relative flex min-h-11 w-full flex-col justify-between gap-4 p-5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#6AA8FF] ${
+                    isSelected
+                      ? "bg-[#111723] text-[#F7F8FA]"
+                      : isRevisionOrigin
+                        ? "bg-[#1A2334] text-[#F7F8FA]"
+                        : "bg-[#090C12] text-[#F7F8FA] hover:bg-[#111723]/70"
+                  }`}
+                >
+                  {isSelected && (
+                    <span
+                      className="absolute inset-x-0 top-0 h-[2px] bg-[#6AA8FF]"
+                      aria-hidden="true"
+                    />
+                  )}
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex size-8 items-center justify-center rounded-md border ${
+                        isSelected
+                          ? "border-[#6AA8FF] bg-[#6AA8FF] text-[#090C12]"
+                          : isPassed
+                            ? "border-[#6AA8FF]/35 bg-[#6AA8FF]/14 text-[#6AA8FF]"
+                            : "border-[#B8C4D9]/16 bg-[#111723] text-[#B8C4D9]"
+                      }`}
+                    >
+                      <StageEmblem code={gate.code} />
+                    </span>
+
+                    <div className="flex items-center gap-1.5">
+                      {isRevisionOrigin && (
+                        <span className="rounded border px-1.5 py-0.5 text-[11px] font-semibold border-[#6AA8FF]/35 bg-[#6AA8FF]/14 text-[#BFDBFE]">
+                          {simCopy.originBadge}
+                        </span>
+                      )}
+                      <span
+                        className={`font-mono text-xs tabular-nums ${
+                          isSelected ? "font-bold text-[#6AA8FF]" : "text-[#B8C4D9]"
+                        }`}
+                      >
+                        0{i + 1}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="min-w-0">
+                    <span className="block text-sm font-semibold leading-snug text-[#F7F8FA]">
+                      {gate.title}
+                    </span>
+                    <span
+                      className={`mt-1 block text-xs ${
+                        isSelected ? "font-medium text-[#BFDBFE]" : "text-[#B8C4D9]"
+                      }`}
+                    >
+                      {fmt(labels.substeps, { count: gate.steps.length })}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 border-t pt-2.5 font-mono text-[11px] border-[#B8C4D9]/10">
+                    <span className="text-[#B8C4D9]">{gate.nist.join(", ")}</span>
+                    <span className="text-[#6AA8FF]">{gate.iso.join(" · ")}</span>
+                  </div>
+                </button>
+
+                {i < gates.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -right-2.5 top-1/2 z-10 hidden size-5 -translate-y-1/2 items-center justify-center rounded-full border lg:flex ${
+                      i < selected
+                        ? "border-[#6AA8FF] bg-[#6AA8FF] text-[#090C12]"
+                        : "border-[#B8C4D9]/20 bg-[#090C12] text-[#B8C4D9]"
+                    }`}
+                  >
+                    <ArrowRight className="size-2.5" aria-hidden="true" />
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Solid Orthogonal SVG Return Loop Bar */}
+        <div
+          data-loop-return=""
+          className={`border-b px-5 py-4 transition-colors sm:px-7 border-[#B8C4D9]/12 ${
+            revisionActive ? "bg-[#1A2334]" : "bg-[#111723]"
+          }`}
+        >
+          <svg
+            viewBox="0 0 1200 32"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className={`mb-2.5 hidden h-6 w-full transition-colors lg:block ${
+              revisionActive ? "text-[#6AA8FF]" : "text-[#6AA8FF]/45"
+            }`}
+          >
+            <path
+              d="M 840 2 L 840 18 Q 840 24 832 24 L 128 24 Q 120 24 120 18 L 120 5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={revisionActive ? "2" : "1.35"}
+            />
+            <path
+              d="M 1080 2 L 1080 18 Q 1080 24 1072 24 L 832 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.25"
+            />
+            <path
+              d="M 114 11 L 120 3 L 126 11"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={revisionActive ? "2" : "1.35"}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
 
-          {layout.stations.map((s, i) => (
-            <div
-              key={gates[i].code}
-              className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${s.x / 10}%`, top: `${(s.y * 100) / LOOP_VIEW.height}%` }}
-            >
-              <StationButton gate={gates[i]} i={i} selected={selected === i} label={stationLabel(i)} onSelect={() => setSelected(i)} />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 space-y-0.5 text-xs">
+              <p className="inline-flex items-center gap-2 font-semibold text-[#F7F8FA]">
+                <Undo2 className="size-3.5 shrink-0 text-[#6AA8FF]" aria-hidden="true" />
+                <span>{labels.returnLabel}</span>
+              </p>
+              <p className="leading-relaxed text-[#B8C4D9]">{labels.returnNote}</p>
             </div>
-          ))}
 
-          {layout.labels.map((box, i) => (
-            <div
-              key={gates[i].code}
-              data-loop-text=""
-              className={`absolute flex flex-col text-left ${i % 2 === 0 ? "justify-end" : "justify-start"}`}
-              style={{
-                left: `${box.x / 10}%`,
-                top: `${(box.y * 100) / LOOP_VIEW.height}%`,
-                width: `${box.w / 10}%`,
-                height: `${(box.h * 100) / LOOP_VIEW.height}%`,
-              }}
+            <button
+              type="button"
+              data-testid="simulate-revision-btn"
+              onClick={toggleSimulation}
+              className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6AA8FF] ${
+                revisionActive
+                  ? "hover:bg-[#111723] border-[#6AA8FF] bg-[#6AA8FF] text-[#090C12]"
+                  : "border-[#B8C4D9]/22 bg-[#090C12] text-[#F7F8FA] hover:border-[#6AA8FF] hover:text-[#6AA8FF]"
+              }`}
             >
-              <StationText gate={gates[i]} i={i} substeps={fmt(labels.substeps, { count: gates[i].steps.length })} />
-            </div>
-          ))}
-        </div>
-
-        <div className="px-6 lg:hidden">
-          <div className="relative py-4">
-            <MobileLane data={{ "data-loop-lane-m": "forward" }} className="inset-y-2 left-8" />
-            <ol className="space-y-6">
-              {gates.map((gate, i) => (
-                <li key={gate.code} className="flex gap-4">
-                  <div className="shrink-0">
-                    <StationButton gate={gate} i={i} selected={selected === i} label={stationLabel(i)} onSelect={() => setSelected(i)} mobile />
-                  </div>
-                  <div>
-                    <StationText gate={gate} i={i} substeps={fmt(labels.substeps, { count: gate.steps.length })} mobile />
-                  </div>
-                </li>
-              ))}
-            </ol>
+              <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>{revisionActive ? simCopy.clearBtn : simCopy.simulateBtn}</span>
+            </button>
           </div>
         </div>
 
-        <div className="mx-auto mt-8 max-w-6xl px-6 md:px-10 lg:px-14">
-          <div
-            data-loop-return=""
-            className="mb-6 flex flex-col gap-1 rounded-[12px] border border-[#3B507D]/48 bg-[#FCF9F5] px-5 py-3.5 shadow-[var(--fuse-shadow-soft)] ring-1 ring-inset ring-[#E0C58E]/55 sm:flex-row sm:items-center sm:justify-between dark:border-[#E0C58E]/75 dark:bg-[linear-gradient(90deg,#1C3163_0%,#112250_62%,#0A1533_100%)] dark:ring-[#F0DCAD]/22"
-          >
-            <p className="flex items-center gap-2 text-sm font-medium text-foreground dark:text-[#FCF9F5]">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#112250] text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]" aria-hidden="true">
-                <Undo2 className="size-3.5" />
-              </span>
-              {labels.returnLabel}
-            </p>
-            <p className="text-xs text-muted-foreground dark:text-[#B9C3D8]">{labels.returnNote}</p>
-          </div>
+        {/* Stage Dossier Details */}
+        <div aria-live="polite" className="bg-[#090C12]">
+          {revisionActive && (
+            <div
+              data-testid="revision-trace-banner"
+              className="border-b px-6 py-4 sm:px-8 border-[#6AA8FF]/25 bg-[#1A2334]"
+            >
+              <p className="text-xs font-semibold text-[#6AA8FF]">{simCopy.bannerTag}</p>
+              <p className="mt-1 text-base font-semibold text-[#F7F8FA]">{simCopy.bannerTitle}</p>
+              <p className="mt-1 max-w-[65ch] text-xs leading-relaxed text-[#B8C4D9]">
+                {simCopy.bannerBody}
+              </p>
+            </div>
+          )}
 
-          <div aria-live="polite">
-            <AnimatePresence mode="wait" initial={false}>
-              <m.div
-                key={selected}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="clay-card fuse-framed-shell fuse-framed-lifted overflow-hidden"
-              >
-                <div className="fuse-framed-inner">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#E0C58E] bg-[#112250] px-6 py-3.5 md:px-8 dark:border-[#E0C58E] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-[#F0DCAD]/60 bg-[#E0C58E] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0A1533]">
-                      <span className="flex size-5 items-center justify-center rounded-full bg-[#FCF9F5] dark:bg-[#0A1533]" aria-hidden="true">
-                        <Hallmark stage={(selected + 1) as Stage} className="size-3.5" />
-                      </span>
-                      0{selected + 1} / 05
-                    </span>
-                    <span className="rounded-full border border-[#E0C58E]/50 bg-[#1C3163] px-3 py-1 font-mono text-[11px] text-[#F0DCAD] dark:border-[#E0C58E]/45 dark:bg-[#0A1533]/85 dark:text-[#F0DCAD]">
-                      {g.nist.join(", ")} · {g.iso.join(", ")}
-                    </span>
-                  </div>
-                  <div className="grid gap-7 p-6 md:grid-cols-12 md:p-8">
-                    <div className="md:col-span-7">
-                      <h3 className="font-wide flex items-center gap-2.5 text-xl font-bold text-foreground sm:text-2xl">
-                        <Hallmark stage={(selected + 1) as Stage} />
-                        {stationLabel(selected)}
-                      </h3>
-                      <p className="mt-2.5 leading-relaxed text-muted-foreground">{g.why}</p>
-                      <dl className="mt-5 space-y-2 text-sm">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-[#3B507D]/24 bg-[#EAE2D7]/65 px-3.5 py-2.5 dark:border-[#E0C58E]/32 dark:bg-[#0A1533]/72">
-                          <dt className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7A5A22] dark:text-[#E0C58E]">
-                            {labels.artifact}
-                          </dt>
-                          <dd className="text-foreground">{g.artifact}</dd>
-                        </div>
-                        <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-[#3B507D]/24 bg-[#EAE2D7]/65 px-3.5 py-2.5 dark:border-[#E0C58E]/32 dark:bg-[#0A1533]/72">
-                          <dt className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7A5A22] dark:text-[#E0C58E]">
-                            {labels.nist}
-                          </dt>
-                          <dd className="font-mono text-xs leading-5 text-foreground">{g.nist.join(", ")}</dd>
-                        </div>
-                        <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-[#3B507D]/24 bg-[#EAE2D7]/65 px-3.5 py-2.5 dark:border-[#E0C58E]/32 dark:bg-[#0A1533]/72">
-                          <dt className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7A5A22] dark:text-[#E0C58E]">
-                            {labels.iso}
-                          </dt>
-                          <dd className="font-mono text-xs leading-5 text-foreground">{g.iso.join(", ")}</dd>
-                        </div>
-                      </dl>
-                      <button type="button" className="clay-btn mt-6" onClick={download}>
-                        <Download className="size-4" aria-hidden="true" />
-                        {fmt(labels.download, { count: matrix.length })}
-                      </button>
-                    </div>
-                    <div className="rounded-[10px] border border-[#3B507D]/32 bg-[#EAE2D7]/70 p-5 md:col-span-5 dark:border-[#E0C58E]/50 dark:bg-[#0A1533]/88">
-                      <h4 className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#7A5A22] dark:text-[#F0DCAD]">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0 fill-none stroke-current" strokeWidth="1.6">
-                          <path d="M12 2V22M2 12H22M5 5L19 19M19 5L5 19" />
-                        </svg>
-                        {labels.substepsTitle}
-                      </h4>
-                      <ol className="mt-3 divide-y divide-[#3B507D]/18 text-sm dark:divide-[#E0C58E]/20">
-                        {g.steps.map((s, idx) => (
-                          <li key={s.label} className="flex items-start gap-2.5 py-2.5 first:pt-1 last:pb-1">
-                            <span
-                              aria-hidden="true"
-                              className="mt-0.5 inline-flex shrink-0 rounded border border-[#E0C58E]/65 bg-[#112250] px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[#E0C58E] dark:border-[#F0DCAD]/60 dark:bg-[#E0C58E] dark:text-[#0A1533]"
-                            >
-                              {String(idx + 1).padStart(2, "0")}
-                            </span>
-                            <div className="min-w-0">
-                              <span className="font-medium text-foreground dark:text-[#FCF9F5]">{s.label}</span>
-                              <span className="mt-0.5 block font-mono text-xs text-muted-foreground dark:text-[#B9C3D8]">
-                                {[...s.nist, ...s.iso].join(" · ")}
-                              </span>
-                            </div>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  </div>
+          <div className="grid divide-y lg:grid-cols-12 lg:divide-x lg:divide-y-0 divide-[#B8C4D9]/12">
+            {/* Left 5 cols: Narrative + Specs + CSV */}
+            <div className="min-w-0 p-6 sm:p-8 lg:col-span-5">
+              <div className="flex items-center gap-2.5 text-xs font-medium text-[#B8C4D9]">
+                <StageEmblem code={g.code} />
+                <span className="font-mono font-semibold tabular-nums text-[#6AA8FF]">
+                  0{selected + 1} / 05
+                </span>
+              </div>
+              <h3 className="mt-2.5 text-2xl font-semibold tracking-[-0.025em] sm:text-3xl text-[#F7F8FA]">
+                {stationLabel(selected)}
+              </h3>
+              <p className="mt-3 max-w-[54ch] text-sm leading-relaxed sm:text-base text-[#B8C4D9]">
+                {g.why}
+              </p>
+
+              <dl className="mt-6 divide-y border-y text-sm divide-[#B8C4D9]/12 border-[#B8C4D9]/12">
+                <div className="flex items-baseline justify-between gap-4 py-3">
+                  <dt className="shrink-0 text-xs font-medium text-[#B8C4D9]">{labels.artifact}</dt>
+                  <dd className="min-w-0 break-words text-right font-medium text-[#F7F8FA]">
+                    {g.artifact}
+                  </dd>
                 </div>
-              </m.div>
-            </AnimatePresence>
+                <div className="flex items-baseline justify-between gap-4 py-3">
+                  <dt className="shrink-0 text-xs font-medium text-[#B8C4D9]">{labels.nist}</dt>
+                  <dd className="min-w-0 break-words text-right font-mono text-xs font-semibold text-[#BFDBFE]">
+                    {g.nist.join(", ")}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-3">
+                  <dt className="shrink-0 text-xs font-medium text-[#B8C4D9]">{labels.iso}</dt>
+                  <dd className="min-w-0 break-words text-right font-mono text-xs font-semibold text-[#BFDBFE]">
+                    {g.iso.join(", ")}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-6">
+                <button
+                  type="button"
+                  onClick={download}
+                  className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 bg-[#6AA8FF] text-[#090C12] hover:bg-[#BFDBFE] focus-visible:outline-[#6AA8FF]"
+                >
+                  <Download className="size-4 shrink-0" aria-hidden="true" />
+                  <span>{fmt(labels.download, { count: matrix.length })}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Right 7 cols: Hairline 2-Column Sub-Step Matrix */}
+            <div className="min-w-0 p-6 sm:p-8 lg:col-span-7">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <h4 className="text-xs font-semibold text-[#B8C4D9]">{labels.substepsTitle}</h4>
+                <span className="text-xs font-medium tabular-nums text-[#6AA8FF]">
+                  {g.steps.length} {simCopy.stepPrefix}
+                </span>
+              </div>
+              <ol className="grid gap-px overflow-hidden rounded-lg border sm:grid-cols-2 border-[#B8C4D9]/14 bg-[#B8C4D9]/12">
+                {g.steps.map((s, idx) => {
+                  const isFinalOdd = g.steps.length % 2 === 1 && idx === g.steps.length - 1;
+                  return (
+                    <li
+                      key={s.label}
+                      className={`flex flex-col justify-between gap-2.5 p-4 ${
+                        isFinalOdd ? "sm:col-span-2 bg-[#1A2334]/65" : "bg-[#111723]"
+                      }`}
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="font-mono text-xs font-semibold tabular-nums text-[#6AA8FF]"
+                        >
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <span className="font-mono text-[11px] text-[#B8C4D9]">
+                          {[...s.nist, ...s.iso].join(" · ")}
+                        </span>
+                      </div>
+                      <span className="text-sm font-medium leading-snug text-[#F7F8FA] [overflow-wrap:anywhere]">
+                        {s.label}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
           </div>
         </div>
       </div>

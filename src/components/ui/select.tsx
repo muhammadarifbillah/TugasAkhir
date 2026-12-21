@@ -19,7 +19,7 @@ function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input/55 bg-background px-3 py-2 text-sm shadow-[inset_0_1px_2px_rgb(10_21_51/0.06)] transition-colors hover:border-input/85 focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/35 disabled:cursor-not-allowed disabled:opacity-50 dark:shadow-[inset_0_1px_2px_rgb(10_21_51/0.45)] [&>span]:line-clamp-1",
+        "flex h-10 w-full items-center justify-between gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface-inset)] px-3 py-2 text-sm text-foreground transition-colors hover:border-primary/55 focus-visible:bg-card focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-danger aria-[invalid=true]:focus-visible:ring-danger/40 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
         className,
       )}
       {...props}
@@ -42,7 +42,7 @@ function SelectContent({
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
         className={cn(
-          "card-elevated relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-xl border border-border/25 bg-popover text-popover-foreground data-[state=empty]:hidden",
+          "card-elevated relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-popover text-popover-foreground data-[state=empty]:hidden",
           position === "popper" && "data-[side=bottom]:translate-y-1",
           className,
         )}

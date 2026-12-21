@@ -138,7 +138,7 @@ export function createBook(def: BookDef): Book {
 
   // Boards, spine and its raised brass bands.
   const board = new THREE.MeshStandardMaterial({ map: sharedPages().back, roughness: 0.62, metalness: 0.06 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0x9a7434, metalness: 0.72, roughness: 0.34 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xd8a66c, metalness: 0.72, roughness: 0.34 });
   const backBoard = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.05, PH + 0.06, 0.03), board);
   backBoard.position.set(PW / 2, 0, 0.004 - DEPTH - 0.015);
   group.add(backBoard);

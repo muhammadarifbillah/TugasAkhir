@@ -6,9 +6,9 @@
 }
 
 .admin-sidebar {
-  background: var(--secondary);
+  background: var(--background);
   color: var(--foreground);
-  border-color: var(--border);
+  border-color: var(--border-subtle);
 }
 
 .admin-sidebar .admin-nav-link {
@@ -55,7 +55,7 @@
 }
 
 .admin-card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 1rem;
   background: var(--card);
   overflow: hidden;
@@ -74,7 +74,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 1rem;
   background: var(--card);
   padding: 0.875rem 1rem;
@@ -200,7 +200,7 @@ a.admin-stat:hover {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.5rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 1rem;
   background: var(--card);
   padding: 0.75rem;
@@ -239,7 +239,7 @@ a.admin-stat {
   text-transform: uppercase;
   color: var(--muted-foreground);
   background: color-mix(in oklab, var(--card) 92%, var(--muted));
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
 
@@ -508,7 +508,7 @@ a.admin-stat {
   display: inline-flex;
   gap: 0.15rem;
   padding: 0.2rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: 0.7rem;
   background: color-mix(in oklab, var(--muted) 45%, transparent);
 }

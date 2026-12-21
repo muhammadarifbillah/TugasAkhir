@@ -53,11 +53,11 @@ export function UsageCard({
 
   return (
     <Card>
-      <CardHeader className="flex flex-col gap-3 border-b-2 border-[#E0C58E] bg-[#3B507D] pb-4 text-[#FCF9F5] sm:flex-row sm:items-center sm:justify-between dark:border-[#E0C58E] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+      <CardHeader className="fuse-card-header flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <CardTitle className="flex items-center gap-2 text-base">
-          <BarChart3 className="size-4 text-[#E0C58E]" aria-hidden="true" /> {labels.title}
+          <BarChart3 className="size-4 text-primary" aria-hidden="true" /> {labels.title}
         </CardTitle>
-        <div role="tablist" aria-label={labels.title} className="flex rounded-lg border border-[#E0C58E]/40 bg-[#112250]/85 p-0.5 sm:w-64 dark:border-[#E0C58E]/35 dark:bg-[#0A1533]/85">
+        <div role="tablist" aria-label={labels.title} className="flex rounded-lg border p-0.5 sm:w-64 border-[var(--border-strong)] bg-[var(--surface-inset)]">
           {tabs.map((tab) => (
             <button
               key={tab.value}
@@ -67,8 +67,8 @@ export function UsageCard({
               onClick={() => setGranularity(tab.value)}
               className={`flex-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                 granularity === tab.value
-                  ? "bg-[#E0C58E] text-[#0A1533] shadow-[var(--fuse-shadow-soft)]"
-                  : "text-[#F5F0EA]/85 hover:text-[#FCF9F5]"
+                  ? "bg-primary text-primary-foreground shadow-[var(--fuse-shadow-soft)]"
+                  : "text-foreground/85 hover:text-foreground"
               }`}
             >
               {tab.label}
@@ -85,14 +85,18 @@ export function UsageCard({
           ].map((item) => (
             <div
               key={item.key}
-              className="overflow-hidden rounded-[10px] border border-[#3B507D]/36 bg-[#FCF9F5] dark:border-[#E0C58E]/65 dark:bg-[linear-gradient(165deg,#1C3163_0%,#112250_58%,#0A1533_100%)]"
+              className={`flex flex-col items-center justify-center rounded-xl border px-4 py-3.5 text-center transition-colors ${
+                item.emphasize
+                  ? "border-[var(--accent-mid)]/45 bg-[var(--accent-soft)]/55"
+                  : "border-[var(--border-subtle)] bg-[var(--surface-sub)]/75"
+              }`}
             >
-              <p className="border-b border-[#3B507D]/18 bg-[#EAE2D7]/75 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#3B507D] dark:border-[#E0C58E] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)] dark:text-[#FCF9F5]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 {item.label}
               </p>
               <p
-                className={`font-wide px-3.5 py-2.5 text-xl font-semibold tabular-nums ${
-                  item.emphasize ? "text-[#7A5A22] dark:text-[#E0C58E]" : "text-[#112250] dark:text-[#F0DCAD]"
+                className={`mt-2 font-wide text-2xl font-semibold tabular-nums ${
+                  item.emphasize ? "text-primary" : "text-[var(--accent-ink)]"
                 }`}
               >
                 {formatNum(item.value)}
@@ -102,19 +106,19 @@ export function UsageCard({
         </div>
 
         {rows.length === 0 ? (
-          <p className="rounded-[10px] border border-dashed border-[#3B507D]/36 p-6 text-center text-xs text-muted-foreground dark:border-[#E0C58E]/30">
+          <p className="rounded-[10px] border border-dashed p-6 text-center text-xs text-muted-foreground border-[var(--border-strong)]">
             {labels.empty}
           </p>
         ) : (
           <>
-            <div className="space-y-2 rounded-[10px] border border-[#3B507D]/24 bg-[#EAE2D7]/45 p-4 dark:border-[#E0C58E]/35 dark:bg-[#0A1533]/80">
+            <div className="space-y-2 rounded-[10px] border p-4 border-[var(--border-strong)] bg-[var(--surface-inset)]">
               <div className="flex flex-wrap items-center justify-end gap-4 text-[11px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-2 rounded-xs bg-primary" aria-hidden="true" />
                   {labels.prompt}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-xs bg-[#E0C58E] ring-1 ring-inset ring-[#7A5A22]/30 dark:bg-[#B9C3D8] dark:ring-0" aria-hidden="true" />
+                  <span className="size-2 rounded-xs ring-inset ring-[var(--accent-ring)] bg-muted-foreground ring-0" aria-hidden="true" />
                   {labels.completion}
                 </span>
               </div>
@@ -137,7 +141,7 @@ export function UsageCard({
                         >
                           {completionShare > 0 && (
                             <div
-                              className="w-full bg-[#E0C58E] ring-1 ring-inset ring-[#7A5A22]/30 dark:bg-[#B9C3D8] dark:ring-0"
+                              className="w-full ring-inset ring-[var(--accent-ring)] bg-muted-foreground ring-0"
                               style={{ height: `${completionShare}%` }}
                             />
                           )}
@@ -158,9 +162,9 @@ export function UsageCard({
               </div>
             </div>
 
-            <div className="max-h-64 overflow-y-auto rounded-[10px] border border-[#3B507D]/26 dark:border-[#E0C58E]/32">
+            <div className="max-h-64 overflow-y-auto rounded-[10px] border border-[var(--border-strong)]">
               <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 z-10 border-b border-[#3B507D]/22 bg-[#EAE2D7]/80 text-muted-foreground dark:border-[#E0C58E]/35 dark:bg-[#3B507D]/65 dark:text-[#FCF9F5]">
+                <thead className="sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-secondary/95 text-foreground">
                   <tr>
                     <th scope="col" className="px-3 py-2 font-medium">{labels.period}</th>
                     <th scope="col" className="px-3 py-2 text-end font-medium">{labels.prompt}</th>
@@ -170,7 +174,7 @@ export function UsageCard({
                 </thead>
                 <tbody>
                   {rows.map((row) => (
-                    <tr key={row.period} className="border-t border-[#3B507D]/16 tabular-nums transition-colors hover:bg-[#EAE2D7]/35 dark:border-[#E0C58E]/14 dark:hover:bg-[#1C3163]/45">
+                    <tr key={row.period} className="border-t tabular-nums transition-colors border-[var(--border-subtle)] hover:bg-secondary/45">
                       <td className="px-3 py-2 font-mono">{row.period}</td>
                       <td className="px-3 py-2 text-end">{formatNum(row.prompt)}</td>
                       <td className="px-3 py-2 text-end">{formatNum(row.completion)}</td>

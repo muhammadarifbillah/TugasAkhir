@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Database, Loader2, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { csrfFetch } from "@/lib/csrf-client";
 
@@ -17,12 +18,21 @@ export interface DatabaseRow {
 
 interface DatabaseListProps {
   rows: DatabaseRow[];
-  labels: { empty: string; delete: string; failed: string; networkError: string };
+  labels: {
+    empty: string;
+    delete: string;
+    deleteTitle: string;
+    deleteDesc: string;
+    cancel: string;
+    failed: string;
+    networkError: string;
+  };
 }
 
 export function DatabaseList({ rows, labels }: DatabaseListProps) {
   const [items, setItems] = useState(rows);
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function remove(projectId: string) {
@@ -48,7 +58,7 @@ export function DatabaseList({ rows, labels }: DatabaseListProps) {
       <EmptyState
         icon={Database}
         description={labels.empty}
-        className="border-0 bg-transparent bg-none py-8 shadow-none dark:bg-none"
+        className="border-0 bg-transparent py-8 shadow-none bg-none"
       />
     );
   }
@@ -73,7 +83,7 @@ export function DatabaseList({ rows, labels }: DatabaseListProps) {
         return (
           <div
             key={row.projectId}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#3B507D]/28 bg-[#FCF9F5]/85 px-3.5 py-2.5 text-sm dark:border-[#E0C58E]/34 dark:bg-[#0A1533]/65"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-sm border-[var(--border-strong)] bg-[var(--surface-sub)]"
           >
             <div className="flex min-w-0 items-center gap-2">
               <Badge variant="secondary">{row.service}</Badge>
@@ -84,7 +94,7 @@ export function DatabaseList({ rows, labels }: DatabaseListProps) {
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => remove(row.projectId)}
+              onClick={() => setConfirmId(row.projectId)}
               disabled={busy === row.projectId}
             >
               {busy === row.projectId ? (
@@ -97,6 +107,21 @@ export function DatabaseList({ rows, labels }: DatabaseListProps) {
           </div>
         );
       })}
+      <ConfirmDialog
+        open={confirmId !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmId(null);
+        }}
+        title={labels.deleteTitle}
+        description={labels.deleteDesc}
+        confirmLabel={labels.delete}
+        cancelLabel={labels.cancel}
+        variant="destructive"
+        onConfirm={async () => {
+          if (!confirmId) return;
+          await remove(confirmId);
+        }}
+      />
     </div>
   );
 }

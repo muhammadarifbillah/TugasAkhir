@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  FUSE_LENS_BOTTOM,
+  FUSE_LENS_CORE,
+  FUSE_LENS_LEFT,
+  FUSE_LENS_RIGHT,
+  FUSE_LENS_TOP,
+} from "@/components/brand/fuse-geometry";
+
 /** Last-resort boundary: renders when the root layout itself throws. */
 export default function GlobalError({
   error,
@@ -13,31 +21,25 @@ export default function GlobalError({
       <head>
         <style>{`
           :root {
-            --ge-bg: #0A1533;
-            --ge-card: #112250;
-            --ge-border: rgba(224, 197, 142, 0.28);
-            --ge-ink: #F5F0EA;
-            --ge-muted: #B9C3D8;
-            --ge-btn-bg: #E0C58E;
-            --ge-btn-ink: #0A1533;
-            --ge-prism-nw: #F0DCAD;
-            --ge-prism-mid: #E0C58E;
-            --ge-prism-se: #3B507D;
-            --ge-core: #0A1533;
+            --ge-bg: #070709;
+            --ge-card: #16151a;
+            --ge-border: rgba(42, 198, 106, 0.28);
+            --ge-ink: #F4F7F5;
+            --ge-muted: #A3B0A8;
+            --ge-btn-bg: #02D564;
+            --ge-btn-ink: #040406;
+            --ge-accent: #02D564;
           }
           @media (prefers-color-scheme: light) {
             :root {
-              --ge-bg: #F5F0EA;
-              --ge-card: #FCF9F5;
-              --ge-border: rgba(103, 119, 155, 0.24);
-              --ge-ink: #0A1533;
-              --ge-muted: #3B507D;
-              --ge-btn-bg: #112250;
-              --ge-btn-ink: #FCF9F5;
-              --ge-prism-nw: #E0C58E;
-              --ge-prism-mid: #3B507D;
-              --ge-prism-se: #0A1533;
-              --ge-core: #FCF9F5;
+              --ge-bg: #EFF5F1;
+              --ge-card: #FCFEFD;
+              --ge-border: rgba(101, 119, 110, 0.28);
+              --ge-ink: #0B140F;
+              --ge-muted: #45554C;
+              --ge-btn-bg: #047842;
+              --ge-btn-ink: #FCFEFD;
+              --ge-accent: #047842;
             }
           }
           .ge-body {
@@ -66,13 +68,13 @@ export default function GlobalError({
             flex-direction: column;
             align-items: center;
             gap: 12px;
-            box-shadow: 0 24px 48px -28px rgba(10, 21, 51, 0.45);
+            box-shadow: 0 24px 48px -28px rgba(7, 7, 9, 0.45);
           }
           .ge-ramp {
             position: absolute;
             inset: 0 0 auto 0;
             height: 2px;
-            background: linear-gradient(90deg, #112250, #3B507D 45%, #E0C58E 80%, #F0DCAD);
+            background: linear-gradient(90deg, #16151a, #047842 45%, #02D564 85%, #8DE0B4);
           }
           .ge-btn {
             margin-top: 8px;
@@ -94,16 +96,16 @@ export default function GlobalError({
       <body className="ge-body">
         <main className="ge-card">
           <div className="ge-ramp" aria-hidden="true" />
-          <svg width="36" height="36" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <path d="M16 2 L24 10 L16 14 L8 10 Z" fill="var(--ge-prism-nw)" />
-            <path d="M24 10 L30 16 L24 22 L16 14 Z" fill="var(--ge-prism-mid)" />
-            <path d="M16 18 L24 22 L16 30 L8 22 Z" fill="var(--ge-prism-se)" />
-            <path d="M8 10 L16 14 L8 22 L2 16 Z" fill="var(--ge-prism-mid)" />
-            <circle cx="16" cy="16" r="3" fill="var(--ge-core)" />
+          <svg width="44" height="44" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+            <path d={FUSE_LENS_TOP} fill="var(--ge-ink)" />
+            <path d={FUSE_LENS_BOTTOM} fill="var(--ge-ink)" />
+            <path d={FUSE_LENS_LEFT} fill="var(--ge-ink)" />
+            <path d={FUSE_LENS_RIGHT} fill="var(--ge-ink)" />
+            <path d={FUSE_LENS_CORE} fill="var(--ge-accent)" />
           </svg>
           <h1 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 600 }}>Something went wrong</h1>
           <p style={{ margin: 0, fontSize: "0.875rem", lineHeight: 1.5, color: "var(--ge-muted)", maxWidth: "24rem" }}>
-            {error.message || "An unexpected error occurred."}
+            {process.env.NODE_ENV === "development" && error.message ? error.message : "An unexpected error occurred."}
             {error.digest ? ` (ref: ${error.digest})` : ""}
           </p>
           <button type="button" onClick={() => reset()} className="ge-btn">

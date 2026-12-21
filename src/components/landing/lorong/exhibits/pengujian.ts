@@ -52,7 +52,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
   const findingsBoard = displayBoard(0.96, 0.95, TINT, (ctx, w, h) => {
     ctx.fillStyle = "#f7f3ea";
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#101820";
+    ctx.fillStyle = "#16151a";
     ctx.fillRect(0, 0, w, h * 0.15);
     ctx.fillStyle = PRINT_INK;
     ctx.font = `800 ${h * 0.052}px ${MONO}`;
@@ -60,10 +60,10 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
     ctx.fillText("FINDINGS · SARIF", w * 0.08, h * 0.105, w * 0.84);
     SAMPLE_FINDINGS.slice(0, 5).forEach((f, i) => {
       const y = h * (0.26 + i * 0.145);
-      ctx.fillStyle = f.severity === "high" ? "#c93b3f" : f.severity === "medium" ? "#9a7420" : "#2f5e9e";
+      ctx.fillStyle = f.severity === "high" ? "#c93b3f" : f.severity === "medium" ? "#9a7420" : "#45554c";
       ctx.font = `700 ${h * 0.038}px ${MONO}`;
       ctx.fillText(f.severity.toUpperCase(), w * 0.08, y);
-      ctx.fillStyle = "#1b2533";
+      ctx.fillStyle = "#1f2326";
       ctx.font = `600 ${h * 0.038}px ${SANS}`;
       ctx.fillText(f.title, w * 0.08, y + h * 0.05, w * 0.84);
     });
@@ -72,9 +72,9 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
   findingsBoard.rotation.y = -0.22;
   group.add(findingsBoard);
 
-  const steel = mat(0x466196, { metalness: 0.52, roughness: 0.32 });
-  const darkSteel = mat(0x1e3361, { metalness: 0.44, roughness: 0.4 });
-  const brassMat = mat(0xebd29a, { metalness: 0.62, roughness: 0.34 });
+  const steel = mat(0x36383b, { metalness: 0.52, roughness: 0.32 });
+  const darkSteel = mat(0x1c1e21, { metalness: 0.44, roughness: 0.4 });
+  const brassMat = mat(0xd8a66c, { metalness: 0.62, roughness: 0.34 });
 
   // 1. Code City + Industrial Lattice Gantry + Scanner Fleet
   const scannerRig = new THREE.Group();
@@ -82,9 +82,9 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
 
   const spireBeacons: THREE.MeshBasicMaterial[] = [];
   const facadeMap = face(0.5, 1.0, (ctx, cw, ch) => {
-    ctx.fillStyle = "#162d5a";
+    ctx.fillStyle = "#181a1c";
     ctx.fillRect(0, 0, cw, ch);
-    ctx.fillStyle = "#0e1d40";
+    ctx.fillStyle = "#16151a";
     for (let x = 0; x < cw; x += Math.max(8, Math.floor(cw / 6))) {
       ctx.fillRect(x, 0, 2, ch);
     }
@@ -93,21 +93,21 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
     const wx = cw / cols;
     const wy = ch / rows;
     for (let r = 0; r < rows; r += 1) {
-      ctx.fillStyle = "#0c1936";
+      ctx.fillStyle = "#16151a";
       ctx.fillRect(0, r * wy, cw, 3);
       for (let c = 0; c < cols; c += 1) {
         const litRoll = (r * 7 + c * 11) % 5;
-        ctx.fillStyle = litRoll === 0 ? "#ebd29a" : litRoll === 1 ? "#7fc4f5" : litRoll === 2 ? "#4668a6" : "#1b3366";
+        ctx.fillStyle = litRoll === 0 ? "#e4d7b9" : litRoll === 1 ? "#8de0b4" : litRoll === 2 ? "#36383b" : "#1c1e21";
         ctx.fillRect(c * wx + 4, r * wy + 5, wx - 8, wy - 9);
       }
     }
   });
-  const cityStaticMat = mat(0x285185, { map: facadeMap, roughness: 0.34, metalness: 0.3 });
+  const cityStaticMat = mat(0x1c1e21, { map: facadeMap, roughness: 0.34, metalness: 0.3 });
   const hitSet = new Set<number>(HIT);
   const blocks = Array.from({ length: COLS * ROWS }, (_, i) => {
     const h = 0.25 + (((i * 37) % 11) / 11) * 1.1;
     const isHit = hitSet.has(i);
-    const m = isHit ? mat(0x285185, { map: facadeMap, roughness: 0.34, metalness: 0.3, emissive: 0x000000 }) : cityStaticMat;
+    const m = isHit ? mat(0x1c1e21, { map: facadeMap, roughness: 0.34, metalness: 0.3, emissive: 0x000000 }) : cityStaticMat;
     const b = box(0.44, h, 0.34, m);
     b.userData.cityBlock = true;
     const x = -2.18 + (i % COLS) * 0.54;
@@ -123,7 +123,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
       if (h > 1.0) {
         const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.2, 8), brassMat);
         spire.position.set(x + 0.14, 0.36 + h, z - 0.08);
-        const beaconMat = glow("#e0c58e", 0.9);
+        const beaconMat = glow("#2AC66A", 0.9);
         spireBeacons.push(beaconMat);
         const beaconOrb = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), beaconMat);
         beaconOrb.position.set(x + 0.14, 0.47 + h, z - 0.08);
@@ -170,7 +170,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
       drum.rotation.x = Math.PI / 2;
       drum.position.set(gx, 2.38, gz + (gz < 0 ? -0.07 : 0.07));
       driveDrums.push(drum);
-      const gBeaconMat = glow("#e0c58e", 0.95);
+      const gBeaconMat = glow("#2AC66A", 0.95);
       gantryBeacons.push(gBeaconMat);
       const gBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), gBeaconMat);
       gBeacon.position.set(gx, 2.55, gz);
@@ -185,7 +185,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
   const dragChain = box(3.96, 0.035, 0.08, brassMat);
   dragChain.position.set(-0.48, 2.52, -0.96);
   const gantryOrbs = [-0.96, 0.9].map((gz, gi) => {
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), glow(gi === 0 ? "#E0C58E" : "#5fbf8f", 0.96));
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), glow(gi === 0 ? "#2AC66A" : "#5fbf8f", 0.96));
     orb.position.set(-2.42, 2.51, gz);
     gantryRails.add(orb);
     return orb;
@@ -194,9 +194,9 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
     new THREE.PlaneGeometry(3.86, 1.88),
     new THREE.MeshBasicMaterial({
       map: face(3.86, 1.88, (ctx, cw, ch) => {
-        ctx.fillStyle = "#0b1936";
+        ctx.fillStyle = "#1f2326";
         ctx.fillRect(0, 0, cw, ch);
-        ctx.strokeStyle = "rgba(224,197,142,0.22)";
+        ctx.strokeStyle = "rgba(42,198,106,0.22)";
         ctx.lineWidth = 2;
         for (let r = 1; r <= 4; r += 1) {
           ctx.beginPath();
@@ -250,7 +250,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
       mono: true,
       weight: 700,
       color: SEV[f.severity],
-      bg: "rgba(6,18,33,0.88)",
+      bg: "rgba(22,21,26,0.88)",
     });
     scannerRig.add(tag);
     return { f, block, beam, pulseRing, pulseMat, tag };
@@ -270,7 +270,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
   dockStem.position.y = 0.2;
   const dockPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 0.05, 24), steel);
   dockPlate.position.y = 0.44;
-  const dockRing = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.014, 6, 32), glow("#8ea4cc", 0.8));
+  const dockRing = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.014, 6, 32), glow("#a3b0a8", 0.8));
   dockRing.rotation.x = Math.PI / 2;
   dockRing.position.y = 0.47;
   const chargeRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.012, 6, 24), brassMat);
@@ -289,13 +289,13 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
     size: 0.64,
     mono: true,
     weight: 700,
-    color: "#8ea0b2",
+    color: "#a3b0a8",
   });
   dockLabel.position.set(0, 0.24, 0.345);
   dockPad.add(dockStem, dockPlate, dockRing, chargeRing, dockSign, dockLabel);
   reviewUnit.add(
     dockPad,
-    cableBundle([new THREE.Vector3(dockX, 0.26, dockZ - 0.1), new THREE.Vector3(dockX, 0.26, -0.45)], 0.02, 0x264173),
+    cableBundle([new THREE.Vector3(dockX, 0.26, dockZ - 0.1), new THREE.Vector3(dockX, 0.26, -0.45)], 0.02, 0x45554c),
   );
 
   // Upright SARIF Findings & Patch Review Console placed behind the dock pad, clear of city blocks
@@ -321,7 +321,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
     new THREE.PlaneGeometry(0.98, 0.86),
     new THREE.MeshBasicMaterial({
       map: face(0.98, 0.86, (ctx, w, h) => {
-        ctx.fillStyle = "#0e1f38";
+        ctx.fillStyle = "#1f2326";
         ctx.fillRect(0, 0, w, h);
         ctx.fillStyle = "#5fbf8f";
         ctx.font = `700 ${h * 0.09}px ${MONO}`;
@@ -352,16 +352,16 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
     const rotors: THREE.Group[] = [];
     const hub = new THREE.Mesh(
       new THREE.CylinderGeometry(0.15, 0.17, 0.065, 8),
-      mat(skipped ? 0x4b5f7a : 0x3b5888, { metalness: 0.58, roughness: 0.3 }),
+      mat(skipped ? 0x5e6b64 : 0x5e6b64, { metalness: 0.58, roughness: 0.3 }),
     );
     const gimbal = new THREE.Mesh(
       new THREE.SphereGeometry(0.055, 12, 10),
-      skipped ? mat(0x3a4d68, { roughness: 0.4 }) : brassMat,
+      skipped ? mat(0x45554c, { roughness: 0.4 }) : brassMat,
     );
     gimbal.position.y = -0.05;
-    const lensEye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), glow(skipped ? "#65798c" : "#5fbf8f", 0.95));
+    const lensEye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), glow(skipped ? "#5e6b64" : "#5fbf8f", 0.95));
     lensEye.position.set(0, -0.075, 0.036);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.013, 6, 32), glow(skipped ? "#65798c" : TINT, 1));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.013, 6, 32), glow(skipped ? "#5e6b64" : TINT, 1));
     ring.rotation.x = Math.PI / 2;
     d.add(hub, gimbal, lensEye, ring);
     for (let a = 0; a < 4; a += 1) {
@@ -378,7 +378,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
       rotorPivot.position.set(pod.position.x, 0.034, pod.position.z);
       const rotorDisk = new THREE.Mesh(
         new THREE.CircleGeometry(0.068, 12),
-        glow(skipped ? "#5b6b7b" : 0xe0c58e, skipped ? 0.1 : 0.28),
+        glow(skipped ? "#5e6b64" : 0x2ac66a, skipped ? 0.1 : 0.28),
       );
       rotorDisk.rotation.x = -Math.PI / 2;
       const blade = box(0.12, 0.004, 0.014, skipped ? darkSteel : brassMat);
@@ -386,7 +386,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
       rotors.push(rotorPivot);
       d.add(arm, pod, shroud, rotorPivot);
     }
-    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.008, 0.14, 6), mat(0xe0c58e, { metalness: 0.6, roughness: 0.35 }));
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.008, 0.14, 6), mat(0xa3b0a8, { metalness: 0.6, roughness: 0.35 }));
     ant.position.set(-0.08, 0.09, -0.08);
     d.add(ant);
     let coneMat: THREE.MeshBasicMaterial | null = null;
@@ -422,7 +422,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
       mono: true,
       weight: 700,
       color: PRINT_INK,
-      bg: "rgba(6,18,33,0.85)",
+      bg: "rgba(22,21,26,0.85)",
       border: `#${TINT.toString(16).padStart(6, "0")}`,
     });
     tag.visible = !skipped;
@@ -440,7 +440,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
   sbomManifold.position.y = 0.44;
   const sbomChamber = new THREE.Mesh(
     new THREE.CylinderGeometry(0.36, 0.36, 1.24, 24, 1, true),
-    new THREE.MeshPhysicalMaterial({ color: 0x8ea4cc, transparent: true, opacity: 0.13, roughness: 0.26, clearcoat: 0.16, depthWrite: false }),
+    new THREE.MeshPhysicalMaterial({ color: 0xa3b0a8, transparent: true, opacity: 0.13, roughness: 0.26, clearcoat: 0.16, depthWrite: false }),
   );
   sbomChamber.position.y = 1.14;
   sbomChamber.userData.noShadowCast = true;
@@ -455,7 +455,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
 
   const sbomGraph = new THREE.Group();
   sbomGraph.position.y = 1.14;
-  const sbomCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), glow("#ebd29a", 0.92));
+  const sbomCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), glow("#8de0b4", 0.92));
   sbomGraph.add(sbomCore);
   const cveNodes = Array.from({ length: 6 }, (_, ni) => {
     const a = (ni / 6) * Math.PI * 2;
@@ -480,12 +480,12 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
     new THREE.PlaneGeometry(0.72, 0.26),
     new THREE.MeshBasicMaterial({
       map: face(0.72, 0.26, (ctx, w, h) => {
-        ctx.fillStyle = "#102046";
+        ctx.fillStyle = "#1f2326";
         ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = "#ebd29a";
+        ctx.strokeStyle = "#8de0b4";
         ctx.lineWidth = 4;
         ctx.strokeRect(4, 4, w - 8, h - 8);
-        ctx.fillStyle = "#ebd29a";
+        ctx.fillStyle = "#8de0b4";
         ctx.font = `800 ${h * 0.23}px ${MONO}`;
         ctx.textAlign = "center";
         ctx.fillText("SBOM + TRIVY AUDIT", w * 0.5, h * 0.44, w * 0.86);
@@ -520,19 +520,19 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
     new THREE.PlaneGeometry(0.7, 1.16),
     new THREE.MeshBasicMaterial({
       map: face(0.7, 1.16, (ctx, w, h) => {
-        ctx.fillStyle = "#0b1a3d";
+        ctx.fillStyle = "#1f2326";
         ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = "#ebd29a";
+        ctx.strokeStyle = "#8de0b4";
         ctx.lineWidth = 4;
         ctx.strokeRect(4, 4, w - 8, h - 8);
-        ctx.fillStyle = "#ebd29a";
+        ctx.fillStyle = "#8de0b4";
         ctx.font = `800 ${h * 0.058}px ${MONO}`;
         ctx.textAlign = "left";
         ctx.fillText("OWASP TOP 10 CHECKS", w * 0.08, h * 0.11, w * 0.84);
         [
           ["A01", "Broken Access Ctrl", "#5fbf8f"],
           ["A03", "Injection + XSS", "#e5484d"],
-          ["A05", "Sec Misconfig", "#ebd29a"],
+          ["A05", "Sec Misconfig", "#8de0b4"],
           ["A07", "Auth & Session", "#5fbf8f"],
           ["A10", "SSRF Guard", "#5fbf8f"],
         ].forEach(([code, desc, col], oi) => {
@@ -555,7 +555,7 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
   const owaspHood = beveledSlab(0.92, 0.42, 0.1, 0.04, darkSteel);
   owaspHood.rotation.x = Math.PI / 2;
   owaspHood.position.set(0, 2.02, 0);
-  const owaspBar = statusBar(5, 0.055, ["#5fbf8f", "#e5484d", "#ebd29a", "#5fbf8f", "#5fbf8f"]);
+  const owaspBar = statusBar(5, 0.055, ["#5fbf8f", "#e5484d", "#8de0b4", "#5fbf8f", "#5fbf8f"]);
   owaspBar.position.set(0, 2.02, 0.22);
   const owaspCrown = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.015, 8, 22), brassMat);
   owaspCrown.position.set(0, 2.24, 0);
@@ -563,12 +563,12 @@ export const pengujianLeft: BuildExhibit = (T, title, options) => {
     new THREE.PlaneGeometry(0.72, 0.24),
     new THREE.MeshBasicMaterial({
       map: face(0.72, 0.24, (ctx, w, h) => {
-        ctx.fillStyle = "#102046";
+        ctx.fillStyle = "#1f2326";
         ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = "#ebd29a";
+        ctx.strokeStyle = "#8de0b4";
         ctx.lineWidth = 4;
         ctx.strokeRect(4, 4, w - 8, h - 8);
-        ctx.fillStyle = "#ebd29a";
+        ctx.fillStyle = "#8de0b4";
         ctx.font = `800 ${h * 0.24}px ${MONO}`;
         ctx.textAlign = "center";
         ctx.fillText("OWASP TOP 10 AUDIT", w * 0.5, h * 0.44, w * 0.86);
@@ -726,28 +726,28 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
   const report = displayBoard(0.96, 0.95, TINT, (ctx, w, h) => {
     ctx.fillStyle = "#f7f3ea";
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#101820";
+    ctx.fillStyle = "#16151a";
     ctx.fillRect(0, 0, w, h * 0.15);
     ctx.fillStyle = PRINT_INK;
     ctx.font = `800 ${h * 0.055}px ${MONO}`;
     ctx.textAlign = "left";
     ctx.fillText("AUDIT · SCORE", w * 0.08, h * 0.105);
-    ctx.fillStyle = "rgba(27,37,51,0.5)";
+    ctx.fillStyle = "rgba(31,35,38,0.5)";
     ctx.font = `600 ${h * 0.05}px ${MONO}`;
     ctx.fillText(String(SCORE_BEFORE), w * 0.08, h * 0.27);
-    ctx.fillStyle = "#1b2533";
+    ctx.fillStyle = "#1f2326";
     ctx.font = `800 ${h * 0.13}px ${SANS}`;
     ctx.fillText(`→ ${SCORE_AFTER}`, w * 0.28, h * 0.31);
-    ctx.fillStyle = "rgba(27,37,51,0.65)";
+    ctx.fillStyle = "rgba(31,35,38,0.65)";
     ctx.font = `700 ${h * 0.036}px ${MONO}`;
     ctx.fillText("100 - (20C+10H+4M+1L)", w * 0.08, h * 0.4, w * 0.84);
     SCAN_TOOLS.forEach((tool, i) => {
       const y = h * (0.52 + i * 0.105);
       const skipped = tool === SKIPPED_TOOL;
-      ctx.fillStyle = skipped ? "#7d8c9b" : "#1b2533";
+      ctx.fillStyle = skipped ? "#7d8c9b" : "#1f2326";
       ctx.font = `700 ${h * 0.043}px ${MONO}`;
       ctx.fillText(tool, w * 0.08, y);
-      ctx.fillStyle = skipped ? "#7d8c9b" : "#5fbf8f";
+      ctx.fillStyle = skipped ? "#7c7f82" : "#2ac66a";
       ctx.textAlign = "right";
       ctx.fillText(skipped ? "skip" : "✓", w * 0.92, y);
       ctx.textAlign = "left";
@@ -757,9 +757,9 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
   report.rotation.y = -0.22;
   group.add(report);
 
-  const steel = mat(0x466196, { metalness: 0.52, roughness: 0.3 });
-  const darkSteel = mat(0x1e3361, { metalness: 0.44, roughness: 0.38 });
-  const brassMat = mat(0xebd29a, { metalness: 0.62, roughness: 0.34 });
+  const steel = mat(0x36383b, { metalness: 0.52, roughness: 0.3 });
+  const darkSteel = mat(0x1c1e21, { metalness: 0.44, roughness: 0.38 });
+  const brassMat = mat(0xd8a66c, { metalness: 0.62, roughness: 0.34 });
 
   // 1. Score Dial Unit (Museum Precision Horological Chronometer + Curved Cradle)
   const center = new THREE.Vector3(-1.06, 2.08, 0);
@@ -819,7 +819,7 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
     q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a - Math.PI / 2);
     m.compose(new THREE.Vector3(center.x + Math.cos(a) * 1.15, center.y + Math.sin(a) * 1.15, 0), q, new THREE.Vector3(1, 1, 1));
     leds.setMatrixAt(i, m);
-    leds.setColorAt(i, new THREE.Color(0x1d2c3c));
+    leds.setColorAt(i, new THREE.Color(0x1f2326));
   }
   dialAssembly.add(leds);
   const back = new THREE.Mesh(
@@ -830,19 +830,19 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
         const cy = ch / 2;
         const rad = cw * 0.48;
         const bg = ctx.createRadialGradient(cx, cy, rad * 0.1, cx, cy, rad);
-        bg.addColorStop(0, "#152b5e");
-        bg.addColorStop(0.7, "#0c1b42");
-        bg.addColorStop(1, "#08122b");
+        bg.addColorStop(0, "#45554c");
+        bg.addColorStop(0.7, "#1f2326");
+        bg.addColorStop(1, "#16151a");
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, cw, ch);
-        ctx.strokeStyle = "rgba(224,197,142,0.28)";
+        ctx.strokeStyle = "rgba(42,198,106,0.28)";
         ctx.lineWidth = 2;
         for (const r of [0.32, 0.58, 0.74, 0.9]) {
           ctx.beginPath();
           ctx.arc(cx, cy, rad * r, 0, Math.PI * 2);
           ctx.stroke();
         }
-        ctx.strokeStyle = "rgba(224,197,142,0.45)";
+        ctx.strokeStyle = "rgba(42,198,106,0.45)";
         ctx.lineWidth = 2;
         for (let k = 0; k < 100; k += 1) {
           const a = (k / 100) * Math.PI * 2;
@@ -852,7 +852,7 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
           ctx.lineTo(cx + Math.cos(a) * rad * 0.91, cy + Math.sin(a) * rad * 0.91);
           ctx.stroke();
         }
-        ctx.fillStyle = "rgba(224,197,142,0.68)";
+        ctx.fillStyle = "rgba(42,198,106,0.68)";
         ctx.font = `700 ${cw * 0.038}px ${MONO}`;
         ctx.textAlign = "center";
         ctx.fillText("FUSE · CHRONOMETER · SSDF", cx, cy + rad * 0.74);
@@ -875,7 +875,7 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
   scoreHandPivot.position.set(center.x, center.y, 0.024);
   const handShaft = box(0.92, 0.026, 0.014, brassMat);
   handShaft.position.x = 0.38;
-  const handTip = box(0.18, 0.032, 0.018, glow("#E0C58E", 0.95));
+  const handTip = box(0.18, 0.032, 0.018, glow("#2AC66A", 0.95));
   handTip.position.x = 0.86;
   const handHub = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.024, 14), brassMat);
   handHub.rotation.x = Math.PI / 2;
@@ -952,9 +952,9 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
   formulaStand.add(formulaPlate);
   formulaUnit.add(formulaStand);
 
-  const tray = box(2.04, 0.08, 0.72, mat(0x122131, { metalness: 0.5 }));
+  const tray = box(2.04, 0.08, 0.72, mat(0x1f2326, { metalness: 0.5 }));
   tray.position.set(1.44, 0.3, 0.16);
-  const liner = box(1.94, 0.02, 0.62, mat(0x0a1533, { roughness: 0.85 }));
+  const liner = box(1.94, 0.02, 0.62, mat(0x070709, { roughness: 0.85 }));
   liner.position.set(1.44, 0.35, 0.16);
   for (let ez = 0; ez < 4; ez += 1) {
     const emitterDot = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.045, 0.02, 10), glow("#5fbf8f", 0.88));
@@ -978,7 +978,7 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
   const hopperPipeR = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 10), brassMat);
   hopperPipeR.position.set(0.56, 0.34, 0);
   const hopperOrbs = [-0.56, 0.56].map((hx, hi) => {
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), glow(hi === 0 ? "#E0C58E" : "#5fbf8f", 0.96));
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), glow(hi === 0 ? "#2AC66A" : "#5fbf8f", 0.96));
     orb.position.set(hx, 0.34, 0.055);
     funnelHood.add(orb);
     return orb;
@@ -999,7 +999,7 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
     funnelHood,
     chuteGauge,
     chuteLed,
-    cableBundle([new THREE.Vector3(0.32, 0.28, 0.04), new THREE.Vector3(0.48, 0.28, 0.16)], 0.022, 0x264173),
+    cableBundle([new THREE.Vector3(0.32, 0.28, 0.04), new THREE.Vector3(0.48, 0.28, 0.16)], 0.022, 0x45554c),
     cableBundle([new THREE.Vector3(-0.28, 0.32, -0.06), new THREE.Vector3(0.48, 0.32, 0.16)], 0.022, 0x5fbf8f),
   );
 
@@ -1061,7 +1061,7 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
 
   const patchCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 0), glow("#5fbf8f", 0.9));
   patchCore.position.y = 1.18;
-  patchCore.add(edges(new THREE.IcosahedronGeometry(0.24, 0), 0xebd29a, 0.85));
+  patchCore.add(edges(new THREE.IcosahedronGeometry(0.24, 0), 0xa3b0a8, 0.85));
   const scanRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.02, 8, 32), glow("#5fbf8f", 0.92));
   scanRing.rotation.x = Math.PI / 2;
   scanRing.position.y = 1.18;
@@ -1075,12 +1075,12 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
     new THREE.PlaneGeometry(0.74, 0.26),
     new THREE.MeshBasicMaterial({
       map: face(0.74, 0.26, (ctx, w, h) => {
-        ctx.fillStyle = "#102046";
+        ctx.fillStyle = "#1f2326";
         ctx.fillRect(0, 0, w, h);
         ctx.strokeStyle = "#5fbf8f";
         ctx.lineWidth = 4;
         ctx.strokeRect(4, 4, w - 8, h - 8);
-        ctx.fillStyle = "#ebd29a";
+        ctx.fillStyle = "#8de0b4";
         ctx.font = `800 ${h * 0.23}px ${MONO}`;
         ctx.textAlign = "center";
         ctx.fillText("PATCH + RE-SCAN FORGE", w * 0.5, h * 0.44, w * 0.86);
@@ -1123,7 +1123,7 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
   sealOuter.position.y = 1.24;
   const sealInner = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.016, 8, 28), glow("#5fbf8f", 0.92));
   sealInner.position.y = 1.24;
-  const sealCrest = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), glow("#ebd29a", 0.94));
+  const sealCrest = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), glow("#8de0b4", 0.94));
   sealCrest.position.y = 1.24;
   sealCrest.add(edges(new THREE.OctahedronGeometry(0.145, 0), 0x5fbf8f, 0.9));
   const sealDeckMat = glow("#5fbf8f", 0.55);
@@ -1136,12 +1136,12 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
     new THREE.PlaneGeometry(0.74, 0.26),
     new THREE.MeshBasicMaterial({
       map: face(0.74, 0.26, (ctx, w, h) => {
-        ctx.fillStyle = "#102046";
+        ctx.fillStyle = "#1f2326";
         ctx.fillRect(0, 0, w, h);
         ctx.strokeStyle = "#5fbf8f";
         ctx.lineWidth = 4;
         ctx.strokeRect(4, 4, w - 8, h - 8);
-        ctx.fillStyle = "#ebd29a";
+        ctx.fillStyle = "#8de0b4";
         ctx.font = `800 ${h * 0.24}px ${MONO}`;
         ctx.textAlign = "center";
         ctx.fillText("GATE 04 SEAL · PASS", w * 0.5, h * 0.44, w * 0.86);
@@ -1234,7 +1234,7 @@ export const pengujianRight: BuildExhibit = (T, title, options) => {
       }
       const on = Math.round((shown / 100) * SEGMENTS);
       const tone = shown >= 90 ? "#5fbf8f" : shown >= 80 ? C.medium : C.high;
-      for (let i = 0; i < SEGMENTS; i += 1) leds.setColorAt(i, color.set(i < on ? tone : "#1d2c3c"));
+      for (let i = 0; i < SEGMENTS; i += 1) leds.setColorAt(i, color.set(i < on ? tone : "#1f2326"));
       if (leds.instanceColor) leds.instanceColor.needsUpdate = true;
       number.set(String(shown), shown === SCORE_BEFORE ? C.high : shown >= 90 ? PRINT_INK : undefined);
       fade(fixedTag, 0.2 + 0.8 * ramp(t, 7.6, 8));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -31,6 +31,10 @@ import {
 } from "@/components/ui/select";
 import { csrfFetch } from "@/lib/csrf-client";
 import type { Dictionary } from "@/lib/i18n";
+
+const noopSubscribe = () => () => {};
+const getClientOrigin = () => window.location.origin;
+const getServerOrigin = () => "";
 
 export function DeliverablesPanel({
   projectId,
@@ -105,18 +109,19 @@ export function DeliverablesPanel({
   const projectDone = projectStatus === "completed";
 
   // Each row: full-width button, label flexes, file-type badge pinned right.
-  const downloads = [
+  const downloads: { key: string; label: string; badge: string; run: () => void; hint?: string; requiresComplete?: boolean }[] = [
     { key: "zip", label: dict.deliverables.downloadZip, badge: ".zip", run: downloadZip },
     { key: "sbom", label: dict.deliverables.downloadSbom, badge: "SBOM", run: downloadSbom, hint: dict.deliverables.sbomHint },
-    { key: "manual-pdf", label: dict.deliverables.downloadManual, badge: dict.deliverables.asPdf, run: () => download("manual", "pdf") },
-    { key: "manual-md", label: dict.deliverables.downloadManual, badge: dict.deliverables.asMarkdown, run: () => download("manual", "md") },
-    { key: "iso-pdf", label: dict.deliverables.downloadIso, badge: dict.deliverables.asPdf, run: () => download("iso", "pdf") },
-    { key: "iso-md", label: dict.deliverables.downloadIso, badge: dict.deliverables.asMarkdown, run: () => download("iso", "md") },
-    { key: "traceability-md", label: dict.deliverables.downloadTraceability, badge: dict.deliverables.asMarkdown, run: () => download("traceability", "md") },
+    { key: "manual-pdf", label: dict.deliverables.downloadManual, badge: dict.deliverables.asPdf, run: () => download("manual", "pdf"), requiresComplete: true },
+    { key: "manual-md", label: dict.deliverables.downloadManual, badge: dict.deliverables.asMarkdown, run: () => download("manual", "md"), requiresComplete: true },
+    { key: "iso-pdf", label: dict.deliverables.downloadIso, badge: dict.deliverables.asPdf, run: () => download("iso", "pdf"), requiresComplete: true },
+    { key: "iso-md", label: dict.deliverables.downloadIso, badge: dict.deliverables.asMarkdown, run: () => download("iso", "md"), requiresComplete: true },
+    { key: "traceability-md", label: dict.deliverables.downloadTraceability, badge: dict.deliverables.asMarkdown, run: () => download("traceability", "md"), requiresComplete: true },
   ];
 
-  const badgeUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/api/badge/${projectId}`;
-  const badgeMarkdown = `[![FUSE](https://img.shields.io/badge/FUSE-NIST%20SP%20800--218-112250)](${badgeUrl})`;
+  const origin = useSyncExternalStore(noopSubscribe, getClientOrigin, getServerOrigin);
+  const badgeUrl = `${origin}/api/badge/${projectId}`;
+  const badgeMarkdown = `[![FUSE](https://img.shields.io/badge/FUSE-NIST%20SP%20800--218-111723)](${badgeUrl})`;
 
   async function push() {
     const usingExisting = existingRepoUrl.trim().length > 0;
@@ -176,7 +181,9 @@ export function DeliverablesPanel({
       setRevisionPr(data.prUrl ?? null);
       if (data.githubWarning) setRevisionGithubWarning(data.githubWarning);
       setRevSummary("");
-      router.push(`/${lang}/studio/${projectId}/analysis`);
+      if (!data.prUrl && !data.githubWarning) {
+        router.push(`/${lang}/studio/${projectId}/analysis`);
+      }
     } catch {
       setError(dict.deliverables.errStartRevision);
     } finally {
@@ -214,7 +221,7 @@ export function DeliverablesPanel({
       const res = await fetch(url);
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
-        setError(data?.error ?? dict.deliverables.errPush);
+        setError(data?.error ?? dict.studio.requestFailed);
         return;
       }
       const blob = await res.blob();
@@ -224,7 +231,7 @@ export function DeliverablesPanel({
       link.click();
       URL.revokeObjectURL(link.href);
     } catch {
-      setError(dict.deliverables.errPush);
+      setError(dict.studio.requestFailed);
     } finally {
       setDownloading(null);
     }
@@ -293,7 +300,7 @@ export function DeliverablesPanel({
   }
 
   return (
-    <div className="space-y-3.5">
+    <div className="mx-auto w-full max-w-5xl space-y-4">
       {projectDone ? (
         <div className="rounded-xl border border-success/30 bg-success/5 p-3.5 text-sm">
           <p className="font-medium">{dict.deliverables.congrats}</p>
@@ -310,259 +317,262 @@ export function DeliverablesPanel({
         </div>
       )}
 
-      <Card className="rounded-xl dark:border-[#E0C58E]/70">
-        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] p-3 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
-          <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#FCF9F5]">
-            <Rocket className="size-4 text-[#E0C58E]" /> {dict.deliverables.pushGithub}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 p-3.5">
-          <div className="grid gap-2 rounded-[10px] border border-[#3B507D]/24 bg-[#EAE2D7]/45 p-3 dark:border-[#E0C58E]/24 dark:bg-[#0A1533]/75">
-            <div className="grid gap-2">
-              <Label htmlFor="repo" className="text-xs">{dict.deliverables.repoName}</Label>
-              <Input id="repo" value={repoName} onChange={(e) => setRepoName(e.target.value)} placeholder={dict.deliverables.phRepoName} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="existingRepo" className="text-xs">{dict.deliverables.existingRepo}</Label>
-              <Input
-                id="existingRepo"
-                value={existingRepoUrl}
-                onChange={(e) => setExistingRepoUrl(e.target.value)}
-                placeholder={dict.deliverables.phExistingRepo}
-              />
-              <p className="text-[11px] text-muted-foreground">{dict.deliverables.existingRepoHint}</p>
-            </div>
-          </div>
-          {/* One column: this panel lives in the narrow studio sidebar. */}
-          <div className="grid grid-cols-1 gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="visibility">{dict.deliverables.visibility}</Label>
-              <Select name="visibility" value={visibility} onValueChange={(v) => setVisibility(v as "private" | "public")}>
-                <SelectTrigger id="visibility"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="private">{dict.deliverables.private}</SelectItem>
-                  <SelectItem value="public">{dict.deliverables.public}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="msg">{dict.deliverables.commitMessage}</Label>
-              <Input id="msg" value={commitMessage} onChange={(e) => setCommitMessage(e.target.value)} placeholder={dict.deliverables.phCommit} />
-            </div>
-          </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="space-y-4">
+          <Card className="rounded-xl border-[var(--border-subtle)]">
+            <CardHeader className="fuse-card-header p-3">
+              <CardTitle className="text-xs font-semibold uppercase tracking-[0.1em] text-foreground">{dict.deliverables.downloadsTitle}</CardTitle>
+              <CardDescription className="text-[11px] text-muted-foreground">{dict.deliverables.downloadsDesc}</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-2 p-3.5">
+              {downloads.map(({ key, label, badge, run, hint, requiresComplete }) => (
+                <Button
+                  key={key}
+                  variant="outline"
+                  className="h-auto w-full justify-start gap-2 whitespace-normal py-2 text-start border-[var(--border-strong)] bg-[var(--surface-inset)] hover:border-[var(--accent-mid)]"
+                  onClick={run}
+                  disabled={downloading !== null || fileCount === 0 || (Boolean(requiresComplete) && !projectDone)}
+                >
+                  {downloading === key ? <Loader2 className="animate-spin text-[var(--accent-mid)]" /> : <Download className="text-[var(--accent-mid)]" />}
+                  <span className="min-w-0 flex-1">
+                    {label}
+                    {hint ? (
+                      <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
+                        {hint}
+                      </span>
+                    ) : null}
+                  </span>
+                  <Badge variant="secondary" className="shrink-0 border border-[var(--border-strong)] bg-secondary text-[var(--accent-ink)]">
+                    {badge}
+                  </Badge>
+                </Button>
+              ))}
+            </CardContent>
+          </Card>
 
-          <div className="grid gap-2 rounded-[10px] border border-[#3B507D]/24 bg-[#EAE2D7]/45 p-3 dark:border-[#E0C58E]/24 dark:bg-[#0A1533]/75">
+          <Card className="rounded-xl border-[var(--border-subtle)]">
+            <CardHeader className="fuse-card-header p-3">
+              <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-foreground">
+                <FileText className="size-4 text-primary" /> {dict.deliverables.developmentBook}
+              </CardTitle>
+              <CardDescription className="text-[11px] text-muted-foreground">{dict.deliverables.developmentBookDesc}</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-2 p-3.5">
+              {(
+                [
+                  { format: "md" as const, badge: dict.deliverables.asMarkdown },
+                  { format: "pdf" as const, badge: dict.deliverables.asPdf },
+                ]
+              ).map(({ format, badge }) => (
+                <Button
+                  key={format}
+                  variant="outline"
+                  className="h-auto w-full justify-start gap-2 whitespace-normal py-2 text-start border-[var(--border-strong)] bg-[var(--surface-inset)] hover:border-[var(--accent-mid)]"
+                  onClick={() => download("development", format)}
+                  disabled={downloading !== null || fileCount === 0 || !projectDone}
+                >
+                  {downloading === `development-${format}` ? (
+                    <Loader2 className="animate-spin text-[var(--accent-mid)]" />
+                  ) : (
+                    <Download className="text-[var(--accent-mid)]" />
+                  )}
+                  <span className="min-w-0 flex-1">{dict.deliverables.developmentBook}</span>
+                  <Badge variant="secondary" className="shrink-0 border border-[var(--border-strong)] bg-secondary text-[var(--accent-ink)]">
+                    {badge}
+                  </Badge>
+                </Button>
+              ))}
+            </CardContent>
+          </Card>
 
-            {github?.connected ? (
-
-              <p className="text-[11px] text-muted-foreground">
-
-                {dict.deliverables.githubConnectedAs.replace("{username}", github.username ?? "")}
-
-              </p>
-
-            ) : (
-
-              <p className="text-[11px] text-muted-foreground">
-
-                {dict.deliverables.githubNotConnected}{" "}
-
-                <a href={`/${lang}/settings`} className="underline underline-offset-2">
-
-                  {dict.deliverables.githubManage}
-
-                </a>
-
-              </p>
-
-            )}
-
-          </div>
-
-          {pushed && (
-            <div className="flex items-center gap-2 rounded-md border bg-success/10 px-3 py-2 text-xs text-success">
-              <Check className="size-4" />
-              <a href={pushed.repoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2">
-                {pushed.repoUrl} <ExternalLink className="size-3" />
-              </a>
-            </div>
-          )}
-          {error && <InlineAlert message={error} onDismiss={() => setError(null)} />}
-
-          <Button onClick={push} disabled={pushing || (!existingRepoUrl.trim() && !repoName.trim())} className="w-full">
-            {pushing ? <Loader2 className="animate-spin" /> : <GitBranch className="size-4" />}
-            {dict.deliverables.push}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card className="rounded-xl dark:border-[#E0C58E]/70">
-        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] p-3 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
-          <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#FCF9F5]">
-            <Sparkles className="size-4 text-[#E0C58E]" /> {dict.deliverables.newRevision}
-          </CardTitle>
-          <CardDescription className="text-[11px] text-[#F5F0EA]/85">{dict.deliverables.revisionSummary}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 p-3.5">
-          <Textarea
-            id="revSummary"
-            name="revSummary"
-            aria-label={dict.deliverables.revisionSummary}
-            value={revSummary}
-            onChange={(e) => setRevSummary(e.target.value)}
-            placeholder={dict.deliverables.phRevSummary}
-            rows={2}
-            className="resize-none text-xs"
-          />
-          {revisionPr && (
-            <a
-              href={revisionPr}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-md border bg-success/10 px-3 py-2 text-xs text-success underline underline-offset-2"
-            >
-              <GitPullRequest className="size-3.5" /> {revisionPr} <ExternalLink className="size-3" />
-            </a>
-          )}
-          {revisionGithubWarning && (
-            <p className="flex items-start gap-2 rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-xs text-warning">
-              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-              {revisionGithubWarning}
-            </p>
-          )}
-
-          {latestRevision && revisionStatus && (
-            <div className="rounded-md border bg-muted/30 p-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium">{latestRevision.version}</span>
-                <Badge variant={revisionStatus === "merged" ? "success" : revisionStatus === "cancelled" ? "muted" : "warning"}>
-                  {revisionStatus === "merged" ? dict.deliverables.merged : revisionStatus === "cancelled" ? dict.deliverables.cancelled : dict.deliverables.inProgressRev}
-                </Badge>
+          <Card className="rounded-xl border-[var(--border-subtle)]">
+            <CardHeader className="fuse-card-header p-3">
+              <CardTitle className="text-xs font-semibold uppercase tracking-[0.1em] text-foreground">{dict.deliverables.badge}</CardTitle>
+              <CardDescription className="text-[11px] text-muted-foreground">{dict.deliverables.badgeHint}</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-2 p-3.5">
+              <div className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2">
+                <label className="flex flex-1 cursor-pointer items-center gap-2 text-xs">
+                  <input
+                    id="badgePublic"
+                    name="badgePublic"
+                    aria-label={dict.deliverables.badge}
+                    type="checkbox"
+                    checked={badgeOn}
+                    onChange={toggleBadge}
+                    disabled={badgeSaving || !projectDone}
+                    className="size-3.5 accent-primary"
+                  />
+                  {dict.deliverables.badgePublic}
+                </label>
+                {badgeSaving && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
               </div>
-              <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">{latestRevision.revisionSummary}</p>
-              {revisionStatus === "in_progress" && (
-                <div className="mt-2 flex gap-2">
-                  <Button size="sm" variant="outline" className="flex-1" onClick={() => updateRevision("merged")} disabled={updatingRevision}>
-                    {updatingRevision ? <Loader2 className="animate-spin" /> : <Check className="size-3.5 text-success" />}
-                    {dict.deliverables.mergeRevision}
-                  </Button>
-                  <Button size="sm" variant="outline" className="flex-1" onClick={() => updateRevision("cancelled")} disabled={updatingRevision}>
-                    {dict.deliverables.cancelRevision}
+              {badgeOn && projectDone && (
+                <div className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2">
+                  <code className="min-w-0 flex-1 overflow-x-auto font-mono text-[11px]">{badgeMarkdown}</code>
+                  <Button size="sm" variant="outline" onClick={copyBadge}>
+                    {badgeCopied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
+                    {badgeCopied ? dict.deliverables.ok : dict.deliverables.copy}
                   </Button>
                 </div>
               )}
-            </div>
-          )}
-
-          <Button onClick={startRevision} disabled={startingRevision || !revSummary.trim()} variant="secondary" className="w-full">
-            {startingRevision ? <Loader2 className="animate-spin" /> : <GitPullRequest className="size-4" />}
-            {dict.deliverables.startRevision}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card className="rounded-xl dark:border-[#E0C58E]/70">
-        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] p-3 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
-          <CardTitle className="text-xs font-semibold uppercase tracking-[0.1em] text-[#FCF9F5]">{dict.deliverables.downloadsTitle}</CardTitle>
-          <CardDescription className="text-[11px] text-[#F5F0EA]/85">{dict.deliverables.downloadsDesc}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-2 p-3.5">
-          {downloads.map(({ key, label, badge, run, hint }) => (
-            <Button
-              key={key}
-              variant="outline"
-              className="h-auto w-full justify-start gap-2 whitespace-normal border-[#3B507D]/28 bg-[#FCF9F5] py-2 text-start hover:border-[#112250] dark:border-[#E0C58E]/32 dark:bg-[#0A1533]/80 dark:hover:border-[#E0C58E]"
-              onClick={run}
-              disabled={downloading !== null || fileCount === 0}
-            >
-              {downloading === key ? <Loader2 className="animate-spin text-[#7A5A22] dark:text-[#E0C58E]" /> : <Download className="text-[#7A5A22] dark:text-[#E0C58E]" />}
-              <span className="min-w-0 flex-1">
-                {label}
-                {hint ? (
-                  <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
-                    {hint}
-                  </span>
-                ) : null}
-              </span>
-              <Badge variant="secondary" className="shrink-0 border border-[#3B507D]/20 dark:border-[#E0C58E]/35 dark:bg-[#1C3163] dark:text-[#F0DCAD]">
-                {badge}
-              </Badge>
-            </Button>
-          ))}
-        </CardContent>
-      </Card>
-
-      <Card className="rounded-xl dark:border-[#E0C58E]/70">
-        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] p-3 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
-          <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#FCF9F5]">
-            <FileText className="size-4 text-[#E0C58E]" /> {dict.deliverables.developmentBook}
-          </CardTitle>
-          <CardDescription className="text-[11px] text-[#F5F0EA]/85">{dict.deliverables.developmentBookDesc}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-2 p-3.5">
-          {(
-            [
-              { format: "md" as const, badge: dict.deliverables.asMarkdown },
-              { format: "pdf" as const, badge: dict.deliverables.asPdf },
-            ]
-          ).map(({ format, badge }) => (
-            <Button
-              key={format}
-              variant="outline"
-              className="h-auto w-full justify-start gap-2 whitespace-normal border-[#3B507D]/28 bg-[#FCF9F5] py-2 text-start hover:border-[#112250] dark:border-[#E0C58E]/32 dark:bg-[#0A1533]/80 dark:hover:border-[#E0C58E]"
-              onClick={() => download("development", format)}
-              disabled={downloading !== null || fileCount === 0}
-            >
-              {downloading === `development-${format}` ? (
-                <Loader2 className="animate-spin text-[#7A5A22] dark:text-[#E0C58E]" />
-              ) : (
-                <Download className="text-[#7A5A22] dark:text-[#E0C58E]" />
+              {!projectDone && (
+                <p className="text-[11px] text-muted-foreground">{dict.deliverables.badgeLocked}</p>
               )}
-              <span className="min-w-0 flex-1">{dict.deliverables.developmentBook}</span>
-              <Badge variant="secondary" className="shrink-0 border border-[#3B507D]/20 dark:border-[#E0C58E]/35 dark:bg-[#1C3163] dark:text-[#F0DCAD]">
-                {badge}
-              </Badge>
-            </Button>
-          ))}
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
+        </div>
 
-      <Card className="rounded-xl dark:border-[#E0C58E]/70">
-        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] p-3 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
-          <CardTitle className="text-xs font-semibold uppercase tracking-[0.1em] text-[#FCF9F5]">{dict.deliverables.badge}</CardTitle>
-          <CardDescription className="text-[11px] text-[#F5F0EA]/85">{dict.deliverables.badgeHint}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-2 p-3.5">
-          <div className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2">
-            <label className="flex flex-1 cursor-pointer items-center gap-2 text-xs">
-              <input
-                id="badgePublic"
-                name="badgePublic"
-                aria-label={dict.deliverables.badge}
-                type="checkbox"
-                checked={badgeOn}
-                onChange={toggleBadge}
-                disabled={badgeSaving || !projectDone}
-                className="size-3.5 accent-primary"
-              />
-              {dict.deliverables.badgePublic}
-            </label>
-            {badgeSaving && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
-          </div>
-          {badgeOn && projectDone && (
-            <div className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2">
-              <code className="min-w-0 flex-1 overflow-x-auto font-mono text-[11px]">{badgeMarkdown}</code>
-              <Button size="sm" variant="outline" onClick={copyBadge}>
-                {badgeCopied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
-                {badgeCopied ? dict.deliverables.ok : dict.deliverables.copy}
+        <div className="space-y-4">
+          <Card className="rounded-xl border-[var(--border-subtle)]">
+            <CardHeader className="fuse-card-header p-3">
+              <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-foreground">
+                <Rocket className="size-4 text-primary" /> {dict.deliverables.pushGithub}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3 p-3.5">
+              <div className="grid gap-2 rounded-[10px] border p-3 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+                <div className="grid gap-2">
+                  <Label htmlFor="repo" className="text-xs">{dict.deliverables.repoName}</Label>
+                  <Input id="repo" value={repoName} onChange={(e) => setRepoName(e.target.value)} placeholder={dict.deliverables.phRepoName} />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="existingRepo" className="text-xs">{dict.deliverables.existingRepo}</Label>
+                  <Input
+                    id="existingRepo"
+                    value={existingRepoUrl}
+                    onChange={(e) => setExistingRepoUrl(e.target.value)}
+                    placeholder={dict.deliverables.phExistingRepo}
+                  />
+                  <p className="text-[11px] text-muted-foreground">{dict.deliverables.existingRepoHint}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3">
+                <div className="grid gap-2">
+                  <Label htmlFor="visibility">{dict.deliverables.visibility}</Label>
+                  <Select name="visibility" value={visibility} onValueChange={(v) => setVisibility(v as "private" | "public")}>
+                    <SelectTrigger id="visibility"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="private">{dict.deliverables.private}</SelectItem>
+                      <SelectItem value="public">{dict.deliverables.public}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="msg">{dict.deliverables.commitMessage}</Label>
+                  <Input id="msg" value={commitMessage} onChange={(e) => setCommitMessage(e.target.value)} placeholder={dict.deliverables.phCommit} />
+                </div>
+              </div>
+
+              <div className="grid gap-2 rounded-[10px] border p-3 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+                {github?.connected ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    {dict.deliverables.githubConnectedAs.replace("{username}", github.username ?? "")}
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-muted-foreground">
+                    {dict.deliverables.githubNotConnected}{" "}
+                    <a href={`/${lang}/settings`} className="underline underline-offset-2">
+                      {dict.deliverables.githubManage}
+                    </a>
+                  </p>
+                )}
+              </div>
+
+              {pushed && (
+                <div className="flex items-center gap-2 rounded-md border bg-success/10 px-3 py-2 text-xs text-success">
+                  <Check className="size-4" />
+                  <a href={pushed.repoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2">
+                    {pushed.repoUrl} <ExternalLink className="size-3" />
+                  </a>
+                </div>
+              )}
+              {error && <InlineAlert message={error} onDismiss={() => setError(null)} />}
+
+              <Button onClick={push} disabled={pushing || (!existingRepoUrl.trim() && !repoName.trim())} className="w-full">
+                {pushing ? <Loader2 className="animate-spin" /> : <GitBranch className="size-4" />}
+                {dict.deliverables.push}
               </Button>
-            </div>
-          )}
-          {!projectDone && (
-            <p className="text-[11px] text-muted-foreground">{dict.deliverables.badgeLocked}</p>
-          )}
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-xl border-[var(--border-subtle)]">
+            <CardHeader className="fuse-card-header p-3">
+              <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-foreground">
+                <Sparkles className="size-4 text-primary" /> {dict.deliverables.newRevision}
+              </CardTitle>
+              <CardDescription className="text-[11px] text-muted-foreground">{dict.deliverables.revisionSummary}</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3 p-3.5">
+              <Textarea
+                id="revSummary"
+                name="revSummary"
+                aria-label={dict.deliverables.revisionSummary}
+                value={revSummary}
+                onChange={(e) => setRevSummary(e.target.value)}
+                placeholder={dict.deliverables.phRevSummary}
+                rows={2}
+                className="resize-none text-xs"
+              />
+              {revisionPr && (
+                <a
+                  href={revisionPr}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-md border bg-success/10 px-3 py-2 text-xs text-success underline underline-offset-2"
+                >
+                  <GitPullRequest className="size-3.5" /> {revisionPr} <ExternalLink className="size-3" />
+                </a>
+              )}
+              {revisionGithubWarning && (
+                <p className="flex items-start gap-2 rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-xs text-warning">
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                  {revisionGithubWarning}
+                </p>
+              )}
+              {(revisionPr || revisionGithubWarning) && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => router.push(`/${lang}/studio/${projectId}/analysis`)}
+                >
+                  {dict.stages.analysis.name}
+                </Button>
+              )}
+
+              {latestRevision && revisionStatus && (
+                <div className="rounded-md border bg-muted/30 p-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium">{latestRevision.version}</span>
+                    <Badge variant={revisionStatus === "merged" ? "success" : revisionStatus === "cancelled" ? "muted" : "warning"}>
+                      {revisionStatus === "merged" ? dict.deliverables.merged : revisionStatus === "cancelled" ? dict.deliverables.cancelled : dict.deliverables.inProgressRev}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">{latestRevision.revisionSummary}</p>
+                  {revisionStatus === "in_progress" && (
+                    <div className="mt-2 flex gap-2">
+                      <Button size="sm" variant="outline" className="flex-1" onClick={() => updateRevision("merged")} disabled={updatingRevision}>
+                        {updatingRevision ? <Loader2 className="animate-spin" /> : <Check className="size-3.5 text-success" />}
+                        {dict.deliverables.mergeRevision}
+                      </Button>
+                      <Button size="sm" variant="outline" className="flex-1" onClick={() => updateRevision("cancelled")} disabled={updatingRevision}>
+                        {dict.deliverables.cancelRevision}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <Button onClick={startRevision} disabled={startingRevision || !revSummary.trim()} variant="secondary" className="w-full">
+                {startingRevision ? <Loader2 className="animate-spin" /> : <GitPullRequest className="size-4" />}
+                {dict.deliverables.startRevision}
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }

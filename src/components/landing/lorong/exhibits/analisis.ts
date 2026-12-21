@@ -49,7 +49,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
   const actionBoard = displayBoard(0.96, 0.95, TINT, (ctx, w, h) => {
     ctx.fillStyle = "#f7f3ea";
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#101820";
+    ctx.fillStyle = "#16151a";
     ctx.fillRect(0, 0, w, h * 0.15);
     ctx.fillStyle = PRINT_INK;
     ctx.font = `800 ${h * 0.052}px ${MONO}`;
@@ -57,13 +57,13 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
     ctx.fillText("TAHAP 01 · AKSI ANDA", w * 0.07, h * 0.105, w * 0.86);
     STEP_LABELS.forEach((stepName, i) => {
       const y = h * (0.25 + i * 0.145);
-      ctx.fillStyle = "#1b2533";
+      ctx.fillStyle = "#1f2326";
       ctx.font = `700 ${h * 0.044}px ${MONO}`;
       ctx.fillText(stepName, w * 0.07, y, w * 0.72);
       ctx.fillStyle = "#5fbf8f";
       ctx.font = `800 ${h * 0.052}px ${SANS}`;
       ctx.fillText("✓", w * 0.86, y);
-      ctx.fillStyle = "rgba(27,37,51,0.12)";
+      ctx.fillStyle = "rgba(31,35,38,0.12)";
       ctx.fillRect(w * 0.07, y + h * 0.055, w * 0.86, h * 0.008);
     });
   });
@@ -72,10 +72,10 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
   group.add(actionBoard);
   group.add(plaque(title, T.actionTag, TINT));
 
-  const steel = mat(0x466196, { metalness: 0.52, roughness: 0.32 });
-  const darkSteel = mat(0x1e3361, { metalness: 0.44, roughness: 0.4 });
+  const steel = mat(0x36383b, { metalness: 0.52, roughness: 0.32 });
+  const darkSteel = mat(0x1c1e21, { metalness: 0.44, roughness: 0.4 });
   const ceramic = mat(0xe2dcd0, { roughness: 0.62, metalness: 0.06 });
-  const brassMat = mat(0xebd29a, { metalness: 0.62, roughness: 0.34 });
+  const brassMat = mat(0xd8a66c, { metalness: 0.62, roughness: 0.34 });
 
   // 1. Project Brief & Role Console (User defines scope & user roles)
   const briefConsole = new THREE.Group();
@@ -101,7 +101,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
   const kb = keyboardDeck(1.1, 0.34, TINT);
   kb.position.set(-0.1, 0.92, 0.16);
   kb.rotation.x = 0.08;
-  const statusStrip = statusBar(5, 0.065, ["#5fbf8f", "#5fbf8f", TINT, "#ebd29a", "#5fbf8f"]);
+  const statusStrip = statusBar(5, 0.065, ["#5fbf8f", "#5fbf8f", TINT, "#8de0b4", "#5fbf8f"]);
   statusStrip.position.set(0.56, 0.92, 0.06);
   statusStrip.rotation.x = -0.4;
   const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.072, 0.044, 20), brassMat);
@@ -122,7 +122,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
   rbacHolo.add(rbacOrbit);
   for (let ri = 0; ri < 3; ri += 1) {
     const a = (ri / 3) * Math.PI * 2;
-    const node = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 0), glow(ri === 2 ? "#E0C58E" : "#5fbf8f", 0.9));
+    const node = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 0), glow(ri === 2 ? "#2AC66A" : "#5fbf8f", 0.9));
     node.position.set(Math.cos(a) * 0.075, 0.05 + ri * 0.03, Math.sin(a) * 0.075);
     rbacHolo.add(node);
   }
@@ -140,10 +140,10 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
     slot.position.set(-0.46 + i * 0.32, 0.96, 0.36);
     const housing = box(0.24, 0.04, 0.08, brassMat);
     housing.position.y = -0.06;
-    slot.add(housing, beveledSlab(0.22, 0.14, 0.04, 0.02, mat(i === 2 ? 0x3b629a : 0x28477b, { roughness: 0.38 })));
-    const rl = label(roleName, 0.2, 0.09, { size: 0.54, mono: true, color: "#F0DCAD", weight: 700 });
+    slot.add(housing, beveledSlab(0.22, 0.14, 0.04, 0.02, mat(i === 2 ? 0x5e6b64 : 0x45554c, { roughness: 0.38 })));
+    const rl = label(roleName, 0.2, 0.09, { size: 0.54, mono: true, color: "#8DE0B4", weight: 700 });
     rl.position.z = 0.026;
-    const dockMat = glow(i === 2 ? "#E0C58E" : TINT, 0.9);
+    const dockMat = glow(i === 2 ? "#2AC66A" : TINT, 0.9);
     briefDockMats.push(dockMat);
     const dockLip = box(0.24, 0.025, 0.06, dockMat);
     dockLip.position.y = -0.08;
@@ -166,13 +166,13 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
       new THREE.PlaneGeometry(0.74, 0.62),
       new THREE.MeshBasicMaterial({
         map: face(0.74, 0.62, (ctx, cw, ch) => {
-          ctx.fillStyle = "#0D1E3B";
+          ctx.fillStyle = "#16151a";
           ctx.fillRect(0, 0, cw, ch);
-          ctx.fillStyle = "#E0C58E";
+          ctx.fillStyle = "#2AC66A";
           ctx.font = `700 ${ch * 0.1}px ${MONO}`;
           ctx.fillText(headerTxt, cw * 0.08, ch * 0.18, cw * 0.84);
           linesTxt.forEach((ln, idx) => {
-            fillRR(ctx, cw * 0.08, ch * (0.28 + idx * 0.2), cw * 0.84, ch * 0.14, 4, "rgba(224,197,142,0.14)");
+            fillRR(ctx, cw * 0.08, ch * (0.28 + idx * 0.2), cw * 0.84, ch * 0.14, 4, "rgba(42,198,106,0.14)");
             ctx.fillStyle = PRINT_INK;
             ctx.font = `600 ${ch * 0.085}px ${MONO}`;
             ctx.fillText(ln, cw * 0.12, ch * (0.37 + idx * 0.2), cw * 0.76);
@@ -182,7 +182,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
       }),
     );
     scr.position.z = 0.032;
-    const wingLed = statusBar(4, 0.09, ["#5fbf8f", TINT, "#E0C58E", "#5fbf8f"]);
+    const wingLed = statusBar(4, 0.09, ["#5fbf8f", TINT, "#2AC66A", "#5fbf8f"]);
     wingLed.position.set(0, -0.355, 0.045);
     wg.add(scr, wingLed);
     return wg;
@@ -201,7 +201,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
     new THREE.PlaneGeometry(1.48, 0.86),
     new THREE.MeshBasicMaterial({
       map: face(1.48, 0.86, (ctx, w, h) => {
-        ctx.fillStyle = "#12263c";
+        ctx.fillStyle = "#1f2326";
         ctx.fillRect(0, 0, w, h);
         ctx.fillStyle = GOLD;
         ctx.fillRect(0, 0, w, h * 0.06);
@@ -250,7 +250,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
   capVent.position.set(0, 3.62, 0.02);
   const headerTrim = box(2.94, 0.03, 0.29, glow(TINT, 0.85));
   headerTrim.position.set(0, 3.3, 0.02);
-  const towerHeader = label("5 × SUB-LANGKAH BERURUTAN", 2.68, 0.2, { size: 0.6, color: "#E0C58E", mono: true, weight: 700 });
+  const towerHeader = label("5 × SUB-LANGKAH BERURUTAN", 2.68, 0.2, { size: 0.6, color: "#2AC66A", mono: true, weight: 700 });
   towerHeader.position.set(0, 3.44, 0.165);
   stepTower.add(backplane, headerBar, capVent, headerTrim, towerHeader);
 
@@ -287,16 +287,16 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
     new THREE.Vector3(-0.48, 0.85, -0.04),
   ]);
   const briefOrbs = [0, 1].map(() => {
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), glow("#E0C58E", 0.95));
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), glow("#2AC66A", 0.95));
     group.add(orb);
     return orb;
   });
   for (const cx of [-1.52, 1.52]) {
-    const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.75, 8), mat(0x284378, { metalness: 0.55, roughness: 0.35 }));
+    const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.75, 8), mat(0x45554c, { metalness: 0.55, roughness: 0.35 }));
     conduit.position.set(cx, 1.72, -0.04);
     stepTower.add(conduit);
   }
-  group.add(cableBundle(briefCurve.getPoints(12), 0.024, 0x284378));
+  group.add(cableBundle(briefCurve.getPoints(12), 0.024, 0x45554c));
 
   const lockDots: THREE.MeshStandardMaterial[] = [];
   const lockPins: THREE.Mesh[] = [];
@@ -304,7 +304,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
     const sy = 2.92 - i * 0.54;
     const shelf = box(2.74, 0.03, 0.22, steel);
     shelf.position.set(0, sy - 0.215, 0);
-    const pinMat = lit("#33485c", 0.25);
+    const pinMat = lit("#45554c", 0.25);
     lockDots.push(pinMat);
     const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 12), pinMat);
     pin.rotation.x = Math.PI / 2;
@@ -313,7 +313,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
     stepTower.add(shelf, pin);
 
     const card = new THREE.Group();
-    card.add(box(2.68, 0.39, 0.06, mat(0x14304f, { roughness: 0.35 })));
+    card.add(box(2.68, 0.39, 0.06, mat(0x1f2326, { roughness: 0.35 })));
     const handle = rackHandle(0.18);
     handle.rotation.z = Math.PI / 2;
     handle.position.set(-1.22, 0, 0.03);
@@ -363,7 +363,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
   const prismCrystal = new THREE.Mesh(
     new THREE.OctahedronGeometry(0.36, 0),
     new THREE.MeshPhysicalMaterial({
-      color: 0xf0dcad,
+      color: 0x8de0b4,
       transparent: true,
       opacity: 0.24,
       roughness: 0.18,
@@ -373,7 +373,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
     }),
   );
   prismCrystal.position.y = 1.42;
-  prismCrystal.add(edges(new THREE.OctahedronGeometry(0.36, 0), 0xebd29a, 0.9));
+  prismCrystal.add(edges(new THREE.OctahedronGeometry(0.36, 0), 0xa3b0a8, 0.9));
   const prismCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), glow("#5fbf8f", 0.92));
   prismCore.position.y = 1.42;
   const prismRingA = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.016, 8, 32), brassMat);
@@ -385,7 +385,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
   const prismPlates = ["NIST PO.1", "ISO A.5.8", "PW.1 · DATA", "ISO A.8.26"].map((tag, pi) => {
     const p = new THREE.Group();
     const slate = box(0.38, 0.13, 0.02, darkSteel);
-    const txt = label(tag, 0.35, 0.11, { size: 0.56, mono: true, color: "#ebd29a", weight: 700 });
+    const txt = label(tag, 0.35, 0.11, { size: 0.56, mono: true, color: "#8de0b4", weight: 700 });
     txt.position.z = 0.014;
     p.add(slate, txt);
     const a = (pi / 4) * Math.PI * 2;
@@ -395,12 +395,12 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
   });
 
   const prismPlateFace = face(0.76, 0.28, (ctx, w, h) => {
-    ctx.fillStyle = "#102046";
+    ctx.fillStyle = "#1f2326";
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "#ebd29a";
+    ctx.strokeStyle = "#8de0b4";
     ctx.lineWidth = 4;
     ctx.strokeRect(4, 4, w - 8, h - 8);
-    ctx.fillStyle = "#ebd29a";
+    ctx.fillStyle = "#8de0b4";
     ctx.font = `800 ${h * 0.25}px ${MONO}`;
     ctx.textAlign = "center";
     ctx.fillText("NIST + ISO PRISM", w * 0.5, h * 0.44, w * 0.86);
@@ -437,10 +437,10 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
   const riskBridge = beveledSlab(0.92, 0.44, 0.1, 0.04, darkSteel);
   riskBridge.rotation.x = Math.PI / 2;
   riskBridge.position.set(0, 2.02, -0.02);
-  const riskLeds = statusBar(4, 0.06, ["#e5484d", "#ebd29a", "#5fbf8f", TINT]);
+  const riskLeds = statusBar(4, 0.06, ["#e5484d", "#8de0b4", "#5fbf8f", TINT]);
   riskLeds.position.set(0, 2.02, 0.21);
   const riskGlassMat = new THREE.MeshPhysicalMaterial({
-    color: 0xaed0f2,
+    color: 0x8de0b4,
     transparent: true,
     opacity: 0.14,
     roughness: 0.24,
@@ -449,7 +449,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
   });
   const riskTubeGeo = new THREE.CylinderGeometry(0.072, 0.072, 1.08, 16, 1, true);
   const riskBarGeo = new THREE.CylinderGeometry(0.046, 0.046, 0.96, 12);
-  const riskColors = ["#e5484d", "#ebd29a", "#5fbf8f"] as const;
+  const riskColors = ["#e5484d", "#8de0b4", "#5fbf8f"] as const;
   const riskBars = riskColors.map((colHex, ri) => {
     const rx = -0.22 + ri * 0.22;
     const sleeve = new THREE.Mesh(riskTubeGeo, riskGlassMat);
@@ -468,18 +468,18 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
 
   const riskCrownRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.016, 8, 28), brassMat);
   riskCrownRing.position.set(0, 2.34, -0.02);
-  const riskCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.1, 0), glow("#ebd29a", 0.94));
+  const riskCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.1, 0), glow("#8de0b4", 0.94));
   riskCore.position.set(0, 2.34, -0.02);
   const riskPlate = new THREE.Mesh(
     new THREE.PlaneGeometry(0.74, 0.26),
     new THREE.MeshBasicMaterial({
       map: face(0.74, 0.26, (ctx, w, h) => {
-        ctx.fillStyle = "#102046";
+        ctx.fillStyle = "#1f2326";
         ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = "#ebd29a";
+        ctx.strokeStyle = "#8de0b4";
         ctx.lineWidth = 4;
         ctx.strokeRect(4, 4, w - 8, h - 8);
-        ctx.fillStyle = "#ebd29a";
+        ctx.fillStyle = "#8de0b4";
         ctx.font = `800 ${h * 0.24}px ${MONO}`;
         ctx.textAlign = "center";
         ctx.fillText("RISK MATRIX · >=3 REC", w * 0.5, h * 0.44, w * 0.86);
@@ -564,8 +564,8 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
         card.visible = k > 0;
         const locked = ramp(t, 1.85 + i * 0.75, 2.2 + i * 0.75);
         strip.emissiveIntensity = 0.25 + 1.5 * locked;
-        lockDots[i].color.set(locked > 0.5 ? "#5fbf8f" : "#33485c");
-        lockDots[i].emissive.set(locked > 0.5 ? "#5fbf8f" : "#33485c");
+        lockDots[i].color.set(locked > 0.5 ? "#5fbf8f" : "#45554c");
+        lockDots[i].emissive.set(locked > 0.5 ? "#5fbf8f" : "#45554c");
         lockDots[i].emissiveIntensity = 0.25 + 1.3 * locked;
         lockPins[i].position.z = lerp(0.16, 0.12, locked);
       });
@@ -612,7 +612,7 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
   const specBoard = displayBoard(1.15, 0.95, TINT, (ctx, w, h) => {
     ctx.fillStyle = "#f7f3ea";
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#101820";
+    ctx.fillStyle = "#16151a";
     ctx.fillRect(0, 0, w, h * 0.15);
     ctx.fillStyle = PRINT_INK;
     ctx.font = `800 ${h * 0.048}px ${MONO}`;
@@ -620,11 +620,11 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
     ctx.fillText("REQ-SEC · DATA & STACK", w * 0.06, h * 0.105, w * 0.88);
     REQUIREMENT_IDS.slice(0, 3).forEach((r, i) => {
       const y = h * (0.24 + i * 0.09);
-      ctx.fillStyle = "#1b2533";
+      ctx.fillStyle = "#1f2326";
       ctx.font = `700 ${h * 0.036}px ${MONO}`;
       ctx.fillText(`${r.id} · ISO ${r.iso}`, w * 0.06, y, w * 0.86);
     });
-    ctx.fillStyle = "#1b2533";
+    ctx.fillStyle = "#1f2326";
     ctx.font = `700 ${h * 0.034}px ${MONO}`;
     ctx.fillText(`ISO ${REQUIREMENT_IDS[3].iso}`, w * 0.06, h * 0.51, w * 0.86);
     [
@@ -632,20 +632,20 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
       ["PII · LOCK", T.dataItems[2].join(", ")],
     ].forEach(([cls, desc], i) => {
       const y = h * (0.61 + i * 0.12);
-      ctx.fillStyle = i === 1 ? "#b4232a" : "#1b2533";
+      ctx.fillStyle = i === 1 ? "#b4232a" : "#1f2326";
       ctx.font = `700 ${h * 0.038}px ${MONO}`;
       ctx.fillText(`${cls}: ${desc}`, w * 0.06, y, w * 0.86);
     });
-    ctx.fillStyle = "#1b2533";
+    ctx.fillStyle = "#1f2326";
     ctx.font = `700 ${h * 0.04}px ${MONO}`;
     ctx.fillText(STACK.join(" · "), w * 0.06, h * 0.88, w * 0.86);
   });
   group.add(specBoard);
 
-  const steel = mat(0x466196, { metalness: 0.52, roughness: 0.32 });
-  const darkSteel = mat(0x1e3361, { metalness: 0.44, roughness: 0.4 });
+  const steel = mat(0x36383b, { metalness: 0.52, roughness: 0.32 });
+  const darkSteel = mat(0x1c1e21, { metalness: 0.44, roughness: 0.4 });
   const tones = ["#9aa9b8", GOLD, "#e5484d"];
-  const brassMat = mat(0xebd29a, { metalness: 0.62, roughness: 0.34 });
+  const brassMat = mat(0xd8a66c, { metalness: 0.62, roughness: 0.34 });
 
   // 1. Front Data Vault Cluster (Public / Sensitive / Locked PII + Stepped Octagonal Pedestals + Bank Vault Handwheel)
   const vaultCluster = new THREE.Group();
@@ -687,7 +687,7 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
 
     const items = T.dataItems[i].map((text, j) => {
       const item = new THREE.Group();
-      item.add(beveledSlab(0.92, 0.28, 0.44, 0.03, mat(0x285185, { roughness: 0.36, metalness: 0.28 })));
+      item.add(beveledSlab(0.92, 0.28, 0.44, 0.03, mat(0x45554c, { roughness: 0.36, metalness: 0.28 })));
       for (const lx of [-0.45, 0.45]) {
         const latch = box(0.04, 0.22, 0.42, brassMat);
         latch.position.x = lx;
@@ -741,7 +741,7 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
   const piiCore = new THREE.Group();
   piiCore.position.set(1.6, 1.14, 0.32);
   const coreGeo = new THREE.IcosahedronGeometry(0.14, 0);
-  piiCore.add(new THREE.Mesh(coreGeo, glow("#e5484d", 0.25)), edges(coreGeo, "#F0DCAD", 0.95));
+  piiCore.add(new THREE.Mesh(coreGeo, glow("#e5484d", 0.25)), edges(coreGeo, "#8DE0B4", 0.95));
   vaultCluster.add(piiCore);
   const vaultHandwheel = vaultWheel(0.18, brassMat);
   vaultHandwheel.position.set(1.6, 0.84, 0.81);
@@ -762,9 +762,9 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
   const lock = new THREE.Group();
   lock.userData.piiLock = true;
   lock.position.set(1.6, 1.6, 0.5);
-  const lockSteel = mat(0x466196, { metalness: 0.52, roughness: 0.32 });
-  const lockDark = mat(0x1e3361, { metalness: 0.44, roughness: 0.4 });
-  const lockBrass = mat(0xebd29a, { metalness: 0.62, roughness: 0.34 });
+  const lockSteel = mat(0x5e6b64, { metalness: 0.52, roughness: 0.32 });
+  const lockDark = mat(0x45554c, { metalness: 0.44, roughness: 0.4 });
+  const lockBrass = mat(0xa3b0a8, { metalness: 0.62, roughness: 0.34 });
   const haspBar = box(0.72, 0.04, 0.14, lockSteel);
   haspBar.position.set(0, -0.12, -0.12);
   const body = beveledSlab(0.38, 0.3, 0.14, 0.04, lit("#e5484d", 0.55));
@@ -797,7 +797,7 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
   const bioRing = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 6, 20), brassMat);
   bioRing.position.set(0, 0.92, 0.076);
   bioRing.rotation.x = -0.58;
-  const bioScanBar = box(0.24, 0.012, 0.012, glow("#E0C58E", 0.92));
+  const bioScanBar = box(0.24, 0.012, 0.012, glow("#2AC66A", 0.92));
   bioScanBar.position.set(0, 0.92, 0.092);
   bioScanBar.rotation.x = -0.58;
   bioPed.add(bioFoot, bioStem, bioHead, bioDome, bioRing, bioScanBar);
@@ -825,13 +825,13 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
   const reqCards = REQUIREMENT_IDS.map((req, i) => {
     const cy = 2.94 - i * 0.34;
     const card = new THREE.Group();
-    card.add(box(2.02, 0.27, 0.05, mat(0x14304f, { roughness: 0.35 })));
+    card.add(box(2.02, 0.27, 0.05, mat(0x1f2326, { roughness: 0.35 })));
     const handle = rackHandle(0.12);
     handle.rotation.z = Math.PI / 2;
     handle.position.set(-0.96, 0, 0.025);
     const id = label(req.id, 0.72, 0.14, { size: 0.62, color: GOLD, mono: true, align: "left", weight: 700 });
     id.position.set(-0.56, 0, 0.032);
-    const nist = label(`NIST ${req.nist}`, 0.52, 0.13, { size: 0.5, mono: true, color: C.mist, border: "#65798c" });
+    const nist = label(`NIST ${req.nist}`, 0.52, 0.13, { size: 0.5, mono: true, color: C.mist, border: "#5e6b64" });
     nist.userData.badge = "nist";
     nist.position.set(0.14, 0, 0.032);
     const iso = label(`ISO ${req.iso}`, 0.5, 0.13, { size: 0.5, mono: true, color: GOLD, border: GOLD });
@@ -845,14 +845,14 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
   const rearCurveL = new THREE.CatmullRomCurve3([new THREE.Vector3(-1.28, 1.72, -0.5), new THREE.Vector3(-1.28, 0.85, -0.22), new THREE.Vector3(-1.55, 0.3, 0.08)]);
   const rearCurveR = new THREE.CatmullRomCurve3([new THREE.Vector3(1.28, 1.72, -0.5), new THREE.Vector3(1.42, 0.85, -0.22), new THREE.Vector3(1.6, 0.3, 0.08)]);
   const vaultOrbs = [rearCurveL, rearCurveR].map((curve, idx) => {
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), glow(idx === 1 ? "#e5484d" : "#E0C58E", 0.95));
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), glow(idx === 1 ? "#e5484d" : "#2AC66A", 0.95));
     group.add(orb);
     return { orb, curve };
   });
   group.add(
     reqRack,
-    cableBundle(rearCurveL.getPoints(12), 0.022, 0x264173),
-    cableBundle(rearCurveR.getPoints(12), 0.022, 0x264173),
+    cableBundle(rearCurveL.getPoints(12), 0.022, 0x45554c),
+    cableBundle(rearCurveR.getPoints(12), 0.022, 0x45554c),
   );
 
   // 3. Rear-Right Stack Architecture Console
@@ -897,18 +897,18 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
   fanHousing.position.set(0, 3.42, 0);
   const topFan = coolingFan(0.16, darkSteel, brassMat);
   topFan.position.set(0, 3.48, 0);
-  const pduStrip = statusBar(6, 0.12, ["#5fbf8f", "#5fbf8f", TINT, "#5fbf8f", "#ebd29a", "#5fbf8f"]);
+  const pduStrip = statusBar(6, 0.12, ["#5fbf8f", "#5fbf8f", TINT, "#5fbf8f", "#a3b0a8", "#5fbf8f"]);
   pduStrip.position.set(0, 2.02, 0.12);
   stackConsole.add(bridgeBeam, bridgeCore, fanHousing, topFan, pduStrip);
 
-  const copperFinMat = mat(0xd8a66c, { metalness: 0.72, roughness: 0.28 });
+  const copperFinMat = mat(0x65776e, { metalness: 0.72, roughness: 0.28 });
   const chips = STACK.map((name, i) => {
     const col = i % 2;
     const row = Math.floor(i / 2);
     const cx = -0.5 + col * 1.0;
     const cy = 2.86 - row * 0.42;
     const chip = new THREE.Group();
-    chip.add(beveledSlab(0.92, 0.3, 0.22, 0.03, mat(0x285185, { roughness: 0.4, metalness: 0.32 })));
+    chip.add(beveledSlab(0.92, 0.3, 0.22, 0.03, mat(0x45554c, { roughness: 0.4, metalness: 0.32 })));
     const heatRib = box(0.94, 0.04, 0.24, brassMat);
     heatRib.position.y = 0.14;
     const copperFin = box(0.84, 0.018, 0.2, copperFinMat);
@@ -924,7 +924,7 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
   });
   stackConsole.add(
     cableBundle([new THREE.Vector3(-0.78, 2.86, 0.16), new THREE.Vector3(-0.92, 2.65, 0.24), new THREE.Vector3(-0.78, 2.44, 0.16)], 0.014, 0x5fbf8f),
-    cableBundle([new THREE.Vector3(0.78, 2.86, 0.16), new THREE.Vector3(0.92, 2.65, 0.24), new THREE.Vector3(0.78, 2.44, 0.16)], 0.014, 0xe0c58e),
+    cableBundle([new THREE.Vector3(0.78, 2.86, 0.16), new THREE.Vector3(0.92, 2.65, 0.24), new THREE.Vector3(0.78, 2.44, 0.16)], 0.014, 0x2ac66a),
   );
   for (const px of [-0.94, 0.94]) {
     const finRail = box(0.04, 1.38, 0.2, steel);
@@ -948,7 +948,7 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
   ledgerSpindle.position.y = 1.08;
   const ledgerGlass = new THREE.Mesh(
     new THREE.CylinderGeometry(0.32, 0.32, 1.18, 24, 1, true),
-    new THREE.MeshPhysicalMaterial({ color: 0x8ea4cc, transparent: true, opacity: 0.14, roughness: 0.28, clearcoat: 0.18, depthWrite: false }),
+    new THREE.MeshPhysicalMaterial({ color: 0xa3b0a8, transparent: true, opacity: 0.14, roughness: 0.28, clearcoat: 0.18, depthWrite: false }),
   );
   ledgerGlass.position.y = 1.08;
   ledgerGlass.userData.noShadowCast = true;
@@ -974,7 +974,7 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
   verifyRing.position.y = 0.51;
   specLedger.add(ledgerCanopy, ledgerCapRing, ledgerPiston, verifyRing);
 
-  const ledgerRingTints = [TINT, "#ebd29a", "#86ace0", "#5fbf8f"] as const;
+  const ledgerRingTints = [TINT, "#8de0b4", "#a3b0a8", "#5fbf8f"] as const;
   const ledgerRings = ledgerRingTints.map((hex, ri) => {
     const rGroup = new THREE.Group();
     rGroup.position.y = 0.68 + ri * 0.24;
@@ -991,12 +991,12 @@ export const analisisRight: BuildExhibit = (T, title, options) => {
     new THREE.PlaneGeometry(0.72, 0.26),
     new THREE.MeshBasicMaterial({
       map: face(0.72, 0.26, (ctx, w, h) => {
-        ctx.fillStyle = "#102046";
+        ctx.fillStyle = "#1f2326";
         ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = "#ebd29a";
+        ctx.strokeStyle = "#8de0b4";
         ctx.lineWidth = 4;
         ctx.strokeRect(4, 4, w - 8, h - 8);
-        ctx.fillStyle = "#ebd29a";
+        ctx.fillStyle = "#8de0b4";
         ctx.font = `800 ${h * 0.24}px ${MONO}`;
         ctx.textAlign = "center";
         ctx.fillText("SPEC LEDGER · SEALED", w * 0.5, h * 0.44, w * 0.86);

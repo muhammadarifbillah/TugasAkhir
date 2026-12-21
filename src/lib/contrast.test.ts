@@ -5,9 +5,6 @@ import { STAGE_HEX, contrastRatio } from "./contrast";
 import { PALETTE, findOffPalette, type PaletteName } from "./palette";
 
 const css = fs.readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8");
-const DARK = "html.dark:has(.landing),\nhtml.dark:has(.dashboard-surface) {";
-const LIGHT = "html:not(.dark):has(.landing),\nhtml:not(.dark):has(.dashboard-surface) {";
-
 /** Body of the first rule whose selector text is exactly `selector` ("" when absent). */
 function block(selector: string): string {
   const start = css.indexOf(selector);
@@ -69,119 +66,74 @@ function cssRules(): { ctx: string[]; selector: string; body: string }[] {
 }
 
 describe("stage colours as text", () => {
-  it.each(["#F5F0EA", "#FCF9F5", "#ffffff"])("every stage colour is AA on %s", (bg) => {
+  // One palette, no colour mode: every token lives in the single :root block.
+  const ROOT = block(":root {");
+  const SURFACES = [PALETTE.synCanvas, PALETTE.synCard, PALETTE.synSurface];
+
+  it.each(SURFACES)("every stage colour is AA on %s", (bg) => {
     for (const fg of STAGE_HEX) expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("matches the light-theme tokens in globals.css", () => {
-    const root = css.slice(css.indexOf(":root {"), css.indexOf(".dark {"));
-    STAGE_HEX.forEach((hex, i) => expect(root).toContain(`--stage-${i + 1}: ${hex};`));
+  it("matches the stage tokens in globals.css", () => {
+    STAGE_HEX.forEach((hex, i) => expect(ROOT).toContain(`--stage-${i + 1}: ${hex};`));
   });
 
-  it("FUSE dark tokens follow the Deep Night Gold role map", () => {
-    expectRoles(block(DARK), {
-      ink: ["--background", "--primary-foreground", "--fuse-btn-fg"],
-      snow: ["--foreground", "--card-foreground", "--popover-foreground", "--secondary-foreground", "--accent-foreground"],
-      deep: ["--card", "--popover"],
-      harbor: ["--secondary", "--muted", "--accent"],
-      mist: ["--muted-foreground", "--info"],
-      steelMid: ["--border", "--input"],
-      accent: ["--primary", "--fuse-btn-bg", "--fuse-accent-text", "--ring"],
+  it(":root follows the landing's graphite + emerald role map", () => {
+    expectRoles(ROOT, {
+      synCanvas: ["--background", "--fuse-ink", "--corak-ink"],
+      synInk: ["--foreground", "--card-foreground", "--popover-foreground", "--secondary-foreground", "--accent-foreground", "--fuse-snow"],
+      synCard: ["--card", "--popover", "--fuse-deep"],
+      synSurface: ["--secondary", "--muted", "--accent", "--fuse-harbor"],
+      synMuted: ["--muted-foreground", "--info", "--fuse-mist"],
+      synBorder: ["--border", "--input", "--fuse-steel"],
+      synEmerald: ["--primary", "--ring", "--fuse-btn-bg", "--fuse-action"],
+      synPitch: ["--primary-foreground", "--fuse-btn-fg", "--fuse-action-fg"],
     });
   });
 
-  it("FUSE light tokens follow the Creamy Pearl Heritage role map", () => {
-    expectRoles(block(LIGHT), {
-      snow: ["--background"],
-      porcelain: ["--card", "--popover", "--primary-foreground", "--fuse-btn-fg"],
-      deep: ["--foreground", "--card-foreground", "--popover-foreground", "--secondary-foreground", "--accent-foreground", "--primary", "--fuse-btn-bg"],
-      steel: ["--muted-foreground", "--info", "--fuse-accent-text", "--ring"],
-      stone: ["--secondary", "--muted", "--accent"],
-      steelMid: ["--border", "--input"],
-    });
+  it(":root keeps its text AA and its lines visible", () => {
+    expectAA(ROOT, [...PALETTE_TEXT.filter((t) => t !== "--fuse-accent-text"), "--popover-foreground"], ["--background", "--card", "--secondary"]);
+    for (const fg of ["--border", "--input", "--ring"])
+      for (const bg of ["--background", "--card"])
+        expect(contrastRatio(token(ROOT, fg), token(ROOT, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(3);
   });
 
-  describe("global :root and .dark unified tokens", () => {
-    for (const [label, selector] of [
-      ["root-light", ":root {"],
-      ["global-dark", ".dark {"],
-    ] as const) {
-      it(`${label} keeps its text AA and its lines visible`, () => {
-        const body = block(selector);
-        expect(body).not.toBe("");
-        expectAA(
-          body,
-          ["--foreground", "--muted-foreground", "--card-foreground", "--secondary-foreground", "--accent-foreground", ...STAGES],
-          ["--background", "--card", "--secondary"],
-        );
-        for (const fg of ["--border", "--input", "--ring"])
-          for (const b of ["--background", "--card"])
-            expect(contrastRatio(token(body, fg), token(body, b)), `${fg} on ${b}`).toBeGreaterThanOrEqual(3);
-        expect(contrastRatio(token(body, "--primary-foreground"), token(body, "--primary")), "primary pair").toBeGreaterThanOrEqual(4.5);
-      });
+  it(":root uses only palette colours outside the status exceptions", () => {
+    for (const [, name, value] of ROOT.matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
+      if (STATUS_TOKENS.includes(name)) continue;
+      expect(findOffPalette(value), `${name}: ${value}`).toEqual([]);
     }
   });
 
-  it("FUSE tokens use only palette colours outside the status exceptions", () => {
-    for (const body of [block(DARK), block(LIGHT)]) {
-      expect(body).not.toBe("");
-      for (const [, name, value] of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
-        if (STATUS_TOKENS.includes(name)) continue;
-        expect(findOffPalette(value), `${name}: ${value}`).toEqual([]);
-      }
-      expect(body).not.toContain("--tape-paper");
-    }
-    expect(token(block(DARK), "--shadow-color")).toBe("223 67% 12%");
-    expect(token(block(LIGHT), "--shadow-color")).toBe("223 45% 18%");
+  it("status, action and brass tokens are AA on page and card", () => {
+    expectAA(ROOT, ["--success", "--warning", "--danger", "--fuse-action", "--fuse-brass"], ["--background", "--card"]);
+    for (const bg of [PALETTE.synCard, PALETTE.synSurface])
+      for (const fg of ["--success", "--warning", "--danger"])
+        expect(contrastRatio(token(ROOT, fg), bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("FUSE palette text tokens are AA on page, card and muted surfaces", () => {
-    for (const body of [block(DARK), block(LIGHT)]) expectAA(body, PALETTE_TEXT, ["--background", "--card", "--secondary"]);
-  });
-
-  it("FUSE status tokens stay AA on page and card", () => {
-    for (const body of [block(DARK), block(LIGHT)]) expectAA(body, ["--success", "--warning", "--danger"], ["--background", "--card"]);
-  });
-
-  it("FUSE button and status-fill pairs are AA", () => {
-    for (const body of [block(DARK), block(LIGHT)])
-      for (const [fg, bg] of [
-        ["--primary-foreground", "--primary"],
-        ["--fuse-btn-fg", "--fuse-btn-bg"],
-        ["--destructive-foreground", "--destructive"],
-        ["--success-foreground", "--success"],
-      ])
-        expect(contrastRatio(token(body, fg), token(body, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it("FUSE non-text tokens reach 3:1 and light accent never uses pale champagne gold as text", () => {
-    for (const body of [block(DARK), block(LIGHT)]) {
-      for (const fg of ["--border", "--input", "--ring"])
-        for (const bg of ["--background", "--card"])
-          expect(contrastRatio(token(body, fg), token(body, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(3);
-    }
-    for (const fg of [...PALETTE_TEXT, "--primary-foreground", "--popover-foreground", "--fuse-btn-fg"])
-      expect(token(block(LIGHT), fg).toUpperCase(), fg).not.toBe(PALETTE.accent);
-    // Champagne gold is AA/AAA on Midnight Navy; Burnished Bronze carries AA text on Light Porcelain.
-    expect(contrastRatio(PALETTE.accent, PALETTE.ink)).toBeGreaterThanOrEqual(7);
-    expect(contrastRatio(PALETTE.accent, PALETTE.deep)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(PALETTE.accentDeep, PALETTE.snow)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(PALETTE.accentDeep, PALETTE.porcelain)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(PALETTE.accentDeep, PALETTE.stone)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it("FUSE utility tokens exist in both blocks", () => {
-    const utils = ["--fuse-bg", "--fuse-card-bg", "--fuse-sheen", "--fuse-shadow-soft", "--fuse-glow", "--fuse-accent-text", "--fuse-btn-bg", "--fuse-btn-fg"];
-    for (const body of [block(DARK), block(LIGHT)]) for (const name of utils) expect(token(body, name)).not.toBe("");
-    const root = block(":root {");
-    for (const [name, hex] of [
-      ["--fuse-ink", "#0A1533"],
-      ["--fuse-deep", "#112250"],
-      ["--fuse-steel", "#3B507D"],
-      ["--fuse-mist", "#B9C3D8"],
-      ["--fuse-snow", "#F5F0EA"],
+  it("button and status-fill pairs are AA", () => {
+    for (const [fg, bg] of [
+      ["--primary-foreground", "--primary"],
+      ["--fuse-btn-fg", "--fuse-btn-bg"],
+      ["--fuse-action-fg", "--fuse-action"],
+      ["--destructive-foreground", "--destructive"],
+      ["--success-foreground", "--success"],
     ])
-      expect(token(root, name)).toBe(hex);
+      expect(contrastRatio(token(ROOT, fg), token(ROOT, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("high-contrast overrides (OS and header toggle) reach 7:1 with an emerald line", () => {
+    const hc = cssRules().filter(
+      (r) =>
+        (r.ctx.includes("@media (prefers-contrast: more)") && r.selector === ":root") || r.selector === 'html[data-contrast="high"]',
+    );
+    expect(hc).toHaveLength(2);
+    for (const r of hc) {
+      expect(token(r.body, "--muted-foreground").toUpperCase()).toBe(PALETTE.synInk);
+      expect(token(r.body, "--border").toUpperCase()).toBe(PALETTE.synEmerald);
+    }
+    for (const bg of ["--background", "--muted"]) expect(contrastRatio(PALETTE.synInk, token(ROOT, bg)), bg).toBeGreaterThanOrEqual(7);
   });
 
   it("no violet clay colours remain in globals.css", () => {
@@ -200,40 +152,78 @@ describe("stage colours as text", () => {
       expect(lower, banned).not.toContain(banned);
   });
 
-  it("dashboard page and loading carry the dashboard-surface scope", () => {
-    const app = path.join(process.cwd(), "src/app/[lang]");
-    for (const f of ["dashboard/page.tsx", "dashboard/loading.tsx"])
-      expect(fs.readFileSync(path.join(app, f), "utf8")).toContain("dashboard-surface");
-    for (const dir of ["studio", "settings"])
-      for (const f of fs.readdirSync(path.join(app, dir), { recursive: true, withFileTypes: true }))
-        if (f.isFile())
-          expect(fs.readFileSync(path.join(f.parentPath, f.name), "utf8"), f.name).not.toContain("dashboard-surface");
+  it("matches a known pair", () => {
+    expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 1);
   });
 
-  it("FUSE high-contrast overrides use palette and reach 7:1", () => {
-    const hc = cssRules().filter(
-      (r) =>
-        (r.ctx.includes("@media (prefers-contrast: more)") || r.selector.includes('[data-contrast="high"]')) &&
-        /:has\(\.(landing|dashboard-surface)\)/.test(r.selector) &&
-        r.body.includes("--muted-foreground"),
-    );
-    const themes = [
-      { dark: true, body: block(DARK), muted: PALETTE.snow, border: PALETTE.accent },
-      { dark: false, body: block(LIGHT), muted: PALETTE.ink, border: PALETTE.ink },
-    ];
-    for (const t of themes) {
-      const rules = hc.filter((r) => r.selector.includes("html.dark") === t.dark);
-      // one OS-preference rule and one header-toggle rule per theme
-      expect(rules.length, `dark=${t.dark}`).toBeGreaterThanOrEqual(2);
-      for (const r of rules) {
-        expect(token(r.body, "--muted-foreground").toUpperCase(), r.selector).toBe(t.muted);
-        expect(token(r.body, "--border").toUpperCase(), r.selector).toBe(t.border);
-      }
-      for (const bg of ["--background", "--muted"]) expect(contrastRatio(t.muted, token(t.body, bg)), bg).toBeGreaterThanOrEqual(7);
+  it("Synapse landing uses one art-directed palette across dark and editorial-light bands with WCAG AA contrast", () => {
+    expect(css).not.toContain("html:not(.dark) .landing-audit");
+    expect(css).not.toContain("html:not(.dark):has(.landing-audit)");
+    const synBase = block(".landing-audit {");
+    const synLight = block(".landing-audit .syn-band-light {");
+    const synDark = block(".landing-audit .syn-band-dark {");
+    for (const body of [synBase, synLight, synDark]) {
+      expect(body).not.toBe("");
+      expectAA(body, ["--foreground", "--muted-foreground", "--primary", "--fuse-action"], ["--background", "--card"]);
+      expect(contrastRatio(token(body, "--primary-foreground"), token(body, "--primary")), "primary button").toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(token(body, "--fuse-action-fg"), token(body, "--fuse-action")), "action button").toBeGreaterThanOrEqual(4.5);
+    }
+    for (const bg of [PALETTE.synForest, PALETTE.synForestMid, PALETTE.synForestDeep]) {
+      expect(contrastRatio(PALETTE.synInk, bg), `synInk on ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it("matches a known pair", () => {
-    expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 1);
+  it("Hybrid Forest-Alabaster light workspace tokens meet WCAG AA and 7:1 high-contrast", () => {
+    const lightBody =
+      cssRules().find(
+        (r) => r.ctx.length === 0 && r.selector === 'html[data-workspace-surface="light"]:not(:has(.landing))',
+      )?.body ?? "";
+    expectAA(
+      lightBody,
+      ["--foreground", "--muted-foreground", "--primary", "--primary-hover", "--accent-ink", "--destructive", "--warning", ...STAGES],
+      ["--background", "--card", "--secondary"],
+    );
+    for (const [fg, bg] of [
+      ["--primary-foreground", "--primary"],
+      ["--primary-foreground", "--primary-hover"],
+      ["--destructive-foreground", "--destructive"],
+      ["--success-foreground", "--success"],
+      ["--success", "--success-surface"],
+      ["--warning", "--warning-surface"],
+      ["--danger", "--danger-surface"],
+    ]) {
+      expect(contrastRatio(token(lightBody, fg), token(lightBody, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const bg of ["--background", "--card"]) {
+      expect(contrastRatio(token(lightBody, "--border"), token(lightBody, bg)), `--border on ${bg}`).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(token(lightBody, "--ring"), token(lightBody, bg)), `--ring on ${bg}`).toBeGreaterThanOrEqual(3);
+    }
+
+    const osLightHc = cssRules().filter(
+      (r) =>
+        r.ctx.includes("@media (prefers-contrast: more)") &&
+        r.selector === 'html[data-workspace-surface="light"]:not(:has(.landing))',
+    );
+    expect(osLightHc).toHaveLength(1);
+    expect(token(osLightHc[0].body, "--muted-foreground").toUpperCase()).toBe("#0B140F");
+    expect(token(osLightHc[0].body, "--border").toUpperCase()).toBe("#04532B");
+
+    const lightHc = block('html[data-workspace-surface="light"][data-contrast="high"]:not(:has(.landing)) {');
+    expect(lightHc).not.toBe("");
+    expect(token(lightHc, "--muted-foreground").toUpperCase()).toBe("#0B140F");
+    expect(token(lightHc, "--border").toUpperCase()).toBe("#04532B");
+    for (const bg of ["--background", "--card", "--secondary"]) {
+      expect(contrastRatio(token(lightHc, "--muted-foreground"), token(lightBody, bg)), `hc muted on ${bg}`).toBeGreaterThanOrEqual(7);
+    }
+    for (const bg of ["--background", "--card"]) {
+      expect(contrastRatio(token(lightHc, "--border"), token(lightBody, bg)), `hc border on ${bg}`).toBeGreaterThanOrEqual(7);
+    }
+
+    const heroLight = block('html[data-workspace-surface="light"]:not(:has(.landing)) .fuse-hero-banner {');
+    expect(heroLight).not.toBe("");
+    for (const fg of ["--foreground", "--muted-foreground", "--fuse-snow", "--fuse-mist", "--accent-ink"]) {
+      expect(contrastRatio(token(heroLight, fg), "#070709"), `hero ${fg} on #070709`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrastRatio(token(heroLight, "--primary-foreground"), token(heroLight, "--primary")), "hero primary button").toBeGreaterThanOrEqual(4.5);
   });
 });

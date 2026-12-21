@@ -88,13 +88,13 @@ function createHeritageEnvScene() {
   const env = new THREE.Scene();
   const shell = new THREE.Mesh(
     new THREE.BoxGeometry(60, 32, 80),
-    new THREE.MeshBasicMaterial({ color: 0x102048, side: THREE.BackSide }),
+    new THREE.MeshBasicMaterial({ color: 0x16151a, side: THREE.BackSide }),
   );
-  const skyPanelMat = new THREE.MeshBasicMaterial({ color: 0xfff6e6 });
-  const ribMat = new THREE.MeshBasicMaterial({ color: 0x0c1a3d });
-  const goldCoveMat = new THREE.MeshBasicMaterial({ color: 0xebd29a });
-  const coolFillMat = new THREE.MeshBasicMaterial({ color: 0x7fa9eb });
-  const floorBounceMat = new THREE.MeshBasicMaterial({ color: 0x263f74 });
+  const skyPanelMat = new THREE.MeshBasicMaterial({ color: 0xf4f2ec });
+  const ribMat = new THREE.MeshBasicMaterial({ color: 0x16151a });
+  const goldCoveMat = new THREE.MeshBasicMaterial({ color: 0xe4d7b9 });
+  const coolFillMat = new THREE.MeshBasicMaterial({ color: 0xb2b5b8 });
+  const floorBounceMat = new THREE.MeshBasicMaterial({ color: 0x1c1e21 });
   env.add(shell);
   // Louvered overhead skylight bays + warm gold edge trim reflectors for realistic metallic specular highlights
   for (const pz of [-26, -12, 2, 16, 28]) {
@@ -150,8 +150,8 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   renderer.toneMappingExposure = LIGHT.exposure;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x243b6b);
-  scene.fog = new THREE.Fog(0x243b6b, 42, 130);
+  scene.background = new THREE.Color(0x1f2326);
+  scene.fog = new THREE.Fog(0x1f2326, 42, 130);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envSource = createHeritageEnvScene();
   const envTarget = pmrem.fromScene(envSource, 0.025);
@@ -296,18 +296,18 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   for (const m of mergedChrome) m.userData.noShadowCast = true;
 
   // Glare-free multi-source overhead museum lighting + soft fixed bay fills (zero forward camera lights)
-  const hemi = new THREE.HemisphereLight(0xfaf3e6, 0x4b6599, LIGHT.hemi);
-  const ambient = new THREE.AmbientLight(0xdce5f5, 0.52);
+  const hemi = new THREE.HemisphereLight(0xf4f2ec, 0x1c1e21, LIGHT.hemi);
+  const ambient = new THREE.AmbientLight(0xf4f2ec, 0.28);
   scene.add(hemi, ambient);
 
   const spots = ([-1, 1] as const).map((side) => {
-    const spot = new THREE.SpotLight(0xfff4e2, 0, 22, LIGHT.spotAngle, LIGHT.spotPenumbra, 1.6);
+    const spot = new THREE.SpotLight(0xf4f7f5, 0, 22, LIGHT.spotAngle, LIGHT.spotPenumbra, 1.6);
     spot.position.set(side * (EXHIBIT_X - 0.15), ROOM_H - 0.2, 0);
     spot.target.position.set(side * EXHIBIT_X, 0.2, 0);
     scene.add(spot, spot.target);
     return spot;
   });
-  const topWashFront = new THREE.DirectionalLight(0xfff4e2, 0.72);
+  const topWashFront = new THREE.DirectionalLight(0xf4f2ec, 0.58);
   topWashFront.position.set(3.8, 6.95, 22);
   topWashFront.target.position.set(0, 0.4, 12);
   topWashFront.castShadow = true;
@@ -320,14 +320,14 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   topWashFront.shadow.camera.bottom = -11;
   topWashFront.shadow.bias = -0.0005;
   topWashFront.shadow.normalBias = 0.03;
-  const topWashBack = new THREE.DirectionalLight(0xdde8fa, 0.54);
+  const topWashBack = new THREE.DirectionalLight(0xf4f2ec, 0.42);
   topWashBack.position.set(-5, 16, -98);
   topWashBack.target.position.set(0, 0, -30);
   scene.add(topWashFront, topWashFront.target, topWashBack, topWashBack.target);
 
   const BAY_ANCHORS = [16, -4, -28, -52, -76] as const;
   const bayFills = [0, 1].map((idx) => {
-    const bayFill = new THREE.PointLight(0xfff3de, LIGHT.fillMax * 0.65, 32, 1.4);
+    const bayFill = new THREE.PointLight(0xfff3de, LIGHT.fillMax * 0.58, 32, 1.4);
     bayFill.position.set(0, ROOM_H - 1.35, BAY_ANCHORS[idx]);
     scene.add(bayFill);
     return bayFill;
@@ -429,8 +429,8 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   const phases = new Float32Array(dustCount);
   const sizes = new Float32Array(dustCount);
   const colors = new Float32Array(dustCount * 3);
-  const goldMote = new THREE.Color(0xf3dfa8);
-  const ivoryMote = new THREE.Color(0xd9e8ff);
+  const goldMote = new THREE.Color(0xf4f7f5);
+  const ivoryMote = new THREE.Color(0xf4f7f5);
   const emeraldMote = new THREE.Color(0x7fdcb0);
   for (let i = 0; i < dustCount; i += 1) {
     positions[i * 3] = (Math.random() - 0.5) * 15;
@@ -452,11 +452,11 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   livingDust.frustumCulled = false;
   livingDust.userData.noShadowCast = true;
   scene.add(livingDust);
-  const baseSpotColor = new THREE.Color(0xfff4e2);
+  const baseSpotColor = new THREE.Color(0xf4f7f5);
   const stageTintColor = new THREE.Color();
   const blendedSpotColor = new THREE.Color();
-  const baseBgColor = new THREE.Color(0x243b6b);
-  const wantBgColor = new THREE.Color(0x243b6b);
+  const baseBgColor = new THREE.Color(0x1f2326);
+  const wantBgColor = new THREE.Color(0x1f2326);
   const moodStageColor = new THREE.Color();
 
   // Corridor movement state
@@ -509,7 +509,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
   const beaconBox = new THREE.Box3();
   const beaconCenter = new THREE.Vector3();
   const beaconSize = new THREE.Vector3();
-  const beaconTint = new THREE.Color(0xebd29a);
+  const beaconTint = new THREE.Color(0x2ac66a);
   const stationSimBoost = new Float32Array(5);
   const stationSimClock = new Float32Array(5);
   const simBox = new THREE.Box3();
@@ -531,7 +531,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     beaconWantPos.set(beaconCenter.x, 0.024, beaconCenter.z);
     beaconWorldCenter.set(beaconCenter.x, Math.max(0.9, beaconCenter.y), beaconCenter.z);
     beaconWantScale = Math.max(1.55, Math.min(3.3, Math.max(beaconSize.x, beaconSize.z) + 0.62));
-    beaconTint.setHex(role === "action" ? 0xebd29a : 0x5fbf8f);
+    beaconTint.setHex(role === "action" ? 0x2ac66a : 0x5fbf8f);
     if (!beaconActive) {
       hoverBeacon.position.copy(beaconWantPos);
       beaconScale = beaconWantScale;
@@ -937,7 +937,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     const nearestStationZ = STATION_Z[Math.max(0, currentStation)];
     stageTintColor.setHex(TEMPER[Math.max(0, currentStation)] ?? TEMPER[0]);
     moodStageColor.copy(stageTintColor);
-    wantBgColor.copy(baseBgColor).lerp(moodStageColor, 0.07);
+    wantBgColor.copy(baseBgColor).lerp(moodStageColor, 0.025);
     (scene.background as THREE.Color).lerp(wantBgColor, ease(0.05));
     if (scene.fog) scene.fog.color.copy(scene.background as THREE.Color);
 
@@ -971,7 +971,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
     const focusSide = inspecting?.side ?? hoveredSide;
     spotSideBias += (focusSide - spotSideBias) * (still ? 1 : ease(0.14));
     const spotLevel = LIGHT.spotMax * (inspecting !== null || reading !== null ? 0.46 : 0.68);
-    blendedSpotColor.copy(baseSpotColor).lerp(stageTintColor, 0.18);
+    blendedSpotColor.copy(baseSpotColor).lerp(stageTintColor, 0.06);
     spots.forEach((spot, idx) => {
       const sSide = idx === 0 ? -1 : 1;
       const mult = 1 + spotSideBias * sSide * 0.18;
@@ -1395,7 +1395,7 @@ export function createLorong(canvas: HTMLCanvasElement, lang: Lang = "id"): Loro
       if (simBox.isEmpty()) simCenter.set(entry.side * EXHIBIT_X, 1.4, STATION_Z[entry.station]);
       else simBox.getCenter(simCenter);
       stationSimBoost[entry.station] = 1.0;
-      sentinel.triggerPulse(simCenter, tint ?? (entry.role === "action" ? 0xebd29a : 0x5fbf8f));
+      sentinel.triggerPulse(simCenter, tint ?? (entry.role === "action" ? 0x2ac66a : 0x5fbf8f));
       roomAnim.triggerStageSurge(entry.station, entry.side);
       return true;
     },

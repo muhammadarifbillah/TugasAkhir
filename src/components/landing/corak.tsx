@@ -71,24 +71,24 @@ function Serpih() {
   );
 }
 
-/** Subtle horizontal architectural band with safely inset corner foil ticks (`pita`). */
+/** Subtle architectural edge light facet with top foil hairline (`pita`). */
 function Pita() {
   return (
     <>
       <defs>
-        <linearGradient id="corak-pita-band" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="800" y2="0">
-          <stop offset="0" stopColor="var(--corak-accent)" stopOpacity="0.025" />
-          <stop offset="0.5" stopColor="var(--corak-steel)" stopOpacity="0.01" />
-          <stop offset="1" stopColor="var(--corak-accent)" stopOpacity="0.025" />
+        <linearGradient id="corak-pita-band" gradientUnits="userSpaceOnUse" x1="620" y1="0" x2="800" y2="320">
+          <stop offset="0" stopColor="var(--corak-accent)" stopOpacity="0.06" />
+          <stop offset="0.55" stopColor="var(--corak-foil)" stopOpacity="0.03" />
+          <stop offset="1" stopColor="var(--corak-steel)" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <rect x="0" y="0" width="800" height="500" fill="url(#corak-pita-band)" />
+      <path d="M620 0L800 320V0Z" fill="url(#corak-pita-band)" />
       <path
-        d="M28 24H64M736 24H772M28 476H64M736 476H772"
+        d="M0 1H800"
         fill="none"
         stroke="var(--corak-foil)"
-        strokeOpacity="0.34"
-        strokeWidth="1.2"
+        strokeOpacity="0.22"
+        strokeWidth="1"
         vectorEffect="non-scaling-stroke"
       />
     </>
@@ -122,31 +122,23 @@ function Bidang() {
   );
 }
 
-/** Quiet architectural corner hairline brackets anchoring KPI telemetry surfaces (`busa`). */
+/** Quiet architectural corner seal arcs anchoring KPI telemetry surfaces (`busa`). */
 function Busa() {
   return (
     <>
       <defs>
         <linearGradient id="corak-busa-seal" gradientUnits="userSpaceOnUse" x1="800" y1="500" x2="520" y2="260">
-          <stop offset="0" stopColor="var(--corak-accent)" stopOpacity="0.045" />
+          <stop offset="0" stopColor="var(--corak-accent)" stopOpacity="0.04" />
           <stop offset="0.65" stopColor="var(--corak-steel)" stopOpacity="0.015" />
           <stop offset="1" stopColor="var(--corak-accent)" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d="M560 500L800 260V500Z" fill="url(#corak-busa-seal)" />
+      <path d="M540 500A260 260 0 0 1 800 240V500Z" fill="url(#corak-busa-seal)" />
       <path
-        d="M650 500L800 350M715 500L800 415"
+        d="M610 500A190 190 0 0 1 800 310M690 500A110 110 0 0 1 800 390"
         fill="none"
         stroke="var(--corak-foil)"
-        strokeOpacity="0.28"
-        strokeWidth="1"
-        vectorEffect="non-scaling-stroke"
-      />
-      <path
-        d="M784 440V486H724"
-        fill="none"
-        stroke="var(--corak-mist)"
-        strokeOpacity="0.18"
+        strokeOpacity="0.16"
         strokeWidth="1"
         vectorEffect="non-scaling-stroke"
       />

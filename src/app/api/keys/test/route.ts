@@ -6,6 +6,7 @@ import { buildModel } from "@/lib/ai/provider";
 import { classifyProviderError } from "@/lib/ai/errors";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
+import { parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 
@@ -16,14 +17,28 @@ const bodySchema = z.object({
   modelName: z.string().optional(),
 });
 
-/** Only https endpoints on known provider hosts may be probed. */
-function safeBaseUrl(input: string | undefined, providerBaseUrl: string | null): string | undefined {
+/** Only https endpoints on known provider hosts (or localhost for Ollama) may be probed. */
+function safeBaseUrl(
+  input: string | undefined,
+  providerBaseUrl: string | null,
+  providerCode: string,
+): string | undefined {
   if (!input?.trim()) return undefined;
-  const url = new URL(input.trim());
-  if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
+  let url: URL;
+  try {
+    url = new URL(input.trim());
+  } catch {
+    return undefined;
+  }
+  if (providerCode === "ollama") {
+    if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
+    if (url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname.endsWith(".localhost")) {
+      return url.toString();
+    }
+    return undefined;
+  }
+  if (url.protocol !== "https:") return undefined;
   const providerHost = providerBaseUrl ? new URL(providerBaseUrl).host : null;
-  // Allow only the provider's own host or localhost (Ollama).
-  if (url.host === "localhost" || url.host.endsWith(".localhost")) return url.toString();
   if (providerHost && (url.host === providerHost || url.host.endsWith(`.${providerHost}`))) {
     return url.toString();
   }
@@ -43,7 +58,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many connection tests. Slow down." }, { status: 429 });
   }
 
-  const parsed = bodySchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) return raw.response;
+  const parsed = bodySchema.safeParse(raw.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
@@ -56,7 +73,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unknown provider" }, { status: 400 });
   }
 
-  const restrictedBaseUrl = safeBaseUrl(baseUrl, provider.baseUrl);
+  const restrictedBaseUrl = safeBaseUrl(baseUrl, provider.baseUrl, providerCode);
   if (baseUrl?.trim() && !restrictedBaseUrl) {
     return NextResponse.json({ error: "Custom base URL must be https on a known provider host." }, { status: 400 });
   }

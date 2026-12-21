@@ -24,9 +24,9 @@ export interface ProofArtifact {
   simAction?: ProofSimAction;
 }
 
-const GOLD = 0xe0c58e;
+const GOLD = 0x2ac66a;
 const EMERALD = 0x5fbf8f;
-const SKY = 0x86ace0;
+const SKY = 0xa3b0a8;
 
 const ID_PROOFS: Record<string, ProofArtifact> = {
   "s1-brief-console": {
@@ -160,7 +160,7 @@ const ID_PROOFS: Record<string, ProofArtifact> = {
     sourceLabel: "studio/preview/dashboard.html",
     lines: [
       { text: '<main data-role="Admin" data-ok="true">', tone: "code" },
-      { text: "  <Header brand='FUSE' theme='dark-navy' />", tone: "code" },
+      { text: "  <Header brand='FUSE' theme='obsidian-emerald' />", tone: "code" },
       { text: "  <GateRail stage='02' approved='true' />", tone: "accent" },
       { text: "</main> <!-- Approved Design Tokens -->", tone: "ok" },
     ],
@@ -187,8 +187,8 @@ const ID_PROOFS: Record<string, ProofArtifact> = {
   "s2-token-foundry": {
     sourceLabel: "src/styles/tokens.css",
     lines: [
-      { text: "--brand-navy: #0A1533; --brand-gold: #E0C58E;", tone: "code" },
-      { text: "--surface-cream: #F5F0EA; --contrast-aa: 7.4;", tone: "accent" },
+      { text: "--brand-obsidian: #070709; --brand-emerald: #2AC66A;", tone: "code" },
+      { text: "--surface-alabaster: #F7F8FA; --contrast-aa: 7.4;", tone: "accent" },
       { text: "Viewports verified: Desktop | Tablet | Mobile", tone: "ok" },
       { text: "WCAG AA Contrast Gate: 100% PASS", tone: "ok" },
     ],
@@ -666,7 +666,7 @@ const EN_PROOFS: Record<string, ProofArtifact> = {
     sourceLabel: "studio/preview/dashboard.html",
     lines: [
       { text: '<main data-role="Admin" data-ok="true">', tone: "code" },
-      { text: "  <Header brand='FUSE' theme='dark-navy' />", tone: "code" },
+      { text: "  <Header brand='FUSE' theme='obsidian-emerald' />", tone: "code" },
       { text: "  <GateRail stage='02' approved='true' />", tone: "accent" },
       { text: "</main> <!-- Approved Design Tokens -->", tone: "ok" },
     ],
@@ -693,8 +693,8 @@ const EN_PROOFS: Record<string, ProofArtifact> = {
   "s2-token-foundry": {
     sourceLabel: "src/styles/tokens.css",
     lines: [
-      { text: "--brand-navy: #0A1533; --brand-gold: #E0C58E;", tone: "code" },
-      { text: "--surface-cream: #F5F0EA; --contrast-aa: 7.4;", tone: "accent" },
+      { text: "--brand-obsidian: #070709; --brand-emerald: #2AC66A;", tone: "code" },
+      { text: "--surface-alabaster: #F7F8FA; --contrast-aa: 7.4;", tone: "accent" },
       { text: "Viewports verified: Desktop | Tablet | Mobile", tone: "ok" },
       { text: "WCAG AA Contrast Gate: 100% PASS", tone: "ok" },
     ],

@@ -6,6 +6,7 @@ import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 import { encryptSecret } from "@/lib/crypto";
+import { runnerDisabled } from "@/lib/runner/mode";
 import {
   removePersistentDatabase,
   startPersistentDatabase,
@@ -44,6 +45,17 @@ export async function POST(request: Request, { params }: RouteProps) {
 
   if (rateLimited(`database:${session.user.id}`, 20)) {
     return NextResponse.json({ error: "Too many requests. Slow down." }, { status: 429 });
+  }
+
+  if (rateLimited(`database:${session.user.id}`, 20)) {
+    return NextResponse.json({ error: "Too many requests. Slow down." }, { status: 429 });
+  }
+
+  if (runnerDisabled()) {
+    return NextResponse.json(
+      { error: "Database provisioning is unavailable in this environment." },
+      { status: 503 },
+    );
   }
 
   const { id } = await params;
@@ -101,12 +113,11 @@ export async function POST(request: Request, { params }: RouteProps) {
 
     return NextResponse.json({
       ok: true,
-      database: { service: db.service, hostPort: db.hostPort, url: db.url, status: "ready" },
+      database: { service: db.service, hostPort: db.hostPort, status: "ready" },
     });
   } catch (err) {
     console.error("[api/projects/[id]/database]", err);
-    const message = err instanceof Error ? err.message : "Failed to create database";
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to create database" }, { status: 500 });
   }
 }
 
@@ -117,6 +128,10 @@ export async function DELETE(request: Request, { params }: RouteProps) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (rateLimited(`database:${session.user.id}`, 20)) {
+    return NextResponse.json({ error: "Too many requests. Slow down." }, { status: 429 });
   }
 
   const { id } = await params;

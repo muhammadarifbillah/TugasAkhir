@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
+import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 
@@ -28,7 +29,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many model updates. Slow down." }, { status: 429 });
   }
 
-  const parsed = modelSchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) return raw.response;
+  const parsed = modelSchema.safeParse(raw.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid model payload" }, { status: 400 });
   }
@@ -80,7 +83,7 @@ export async function POST(request: Request) {
         userId: session.user.id,
         providerCode: data.providerCode,
         apiKeyId: data.apiKeyId ?? null,
-        modelName: data.modelName.trim().toLowerCase(),
+        modelName: data.modelName.trim(),
         temperature: data.temperature,
         maxTokens: data.maxTokens,
         isDefault,

@@ -160,11 +160,11 @@ export function coolingFan(radius: number, bodyMat: THREE.Material, brassMat: TH
 /**
  * Machined brass analog pressure dial with warm parchment dial face and live oscillating 3D needle.
  */
-export function pressureGauge(radius: number, accent: string | number = 0x5fbf8f) {
+export function pressureGauge(radius: number, accent: string | number = 0xd8a66c) {
   const g = new THREE.Group();
-  const brassMat = mat(0xebd29a, { metalness: 0.62, roughness: 0.34 });
+  const brassMat = mat(0xb2b5b8, { metalness: 0.62, roughness: 0.34 });
   const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * 0.12, 8, 28), brassMat);
-  const cup = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.04, radius * 1.04, radius * 0.38, 22), mat(0x223869, { metalness: 0.45, roughness: 0.42 }));
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.04, radius * 1.04, radius * 0.38, 22), mat(0x1f2326, { metalness: 0.45, roughness: 0.42 }));
   cup.rotation.x = Math.PI / 2;
   cup.position.z = -radius * 0.18;
   const accentHex = typeof accent === "number" ? `#${accent.toString(16).padStart(6, "0")}` : accent;
@@ -174,7 +174,7 @@ export function pressureGauge(radius: number, accent: string | number = 0x5fbf8f
       map: canvasTexture(128, 128, (ctx) => {
         ctx.fillStyle = "#ece6da";
         ctx.fillRect(0, 0, 128, 128);
-        ctx.strokeStyle = "#112250";
+        ctx.strokeStyle = "#16151a";
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.arc(64, 64, 54, Math.PI * 0.78, Math.PI * 2.22);
@@ -192,7 +192,7 @@ export function pressureGauge(radius: number, accent: string | number = 0x5fbf8f
   const needlePivot = new THREE.Group();
   needlePivot.userData.gaugeNeedle = true;
   needlePivot.position.z = 0.018;
-  const needle = box(radius * 0.7, radius * 0.08, 0.012, mat(0x0a1533, { roughness: 0.4 }));
+  const needle = box(radius * 0.7, radius * 0.08, 0.012, mat(0x070709, { roughness: 0.4 }));
   needle.position.x = radius * 0.3;
   needlePivot.add(needle);
   const pin = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.12, radius * 0.12, 0.025, 10), brassMat);
@@ -229,7 +229,7 @@ export function vaultWheel(radius: number, brassMat: THREE.Material) {
 export function statusBar(count: number, spacing: number, colors: readonly (string | number)[]) {
   const g = new THREE.Group();
   const w = Math.max(0.14, count * spacing + 0.08);
-  g.add(box(w, 0.048, 0.026, mat(0x192d57, { metalness: 0.45, roughness: 0.44 })));
+  g.add(box(w, 0.048, 0.026, mat(0x1f2326, { metalness: 0.45, roughness: 0.44 })));
   const safeCount = Math.max(1, count);
   const inst = new THREE.InstancedMesh(
     new THREE.SphereGeometry(0.015, 8, 8),
@@ -418,9 +418,9 @@ function getPlinthShadowTexture() {
   if (!sharedPlinthShadow) {
     const tex = canvasTexture(96, 96, (ctx) => {
       const g = ctx.createRadialGradient(48, 48, 8, 48, 48, 46);
-      g.addColorStop(0, "rgba(6,13,30,0.56)");
-      g.addColorStop(0.6, "rgba(6,13,30,0.25)");
-      g.addColorStop(1, "rgba(6,13,30,0)");
+      g.addColorStop(0, "rgba(22,21,26,0.56)");
+      g.addColorStop(0.6, "rgba(22,21,26,0.25)");
+      g.addColorStop(1, "rgba(22,21,26,0)");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 96, 96);
     });
@@ -440,19 +440,19 @@ export function plinth(width: number, depth: number, tint: number) {
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.003;
   shadow.userData.noShadowCast = true;
-  const skirt = box(width + 0.18, 0.05, depth + 0.18, mat(0x1f3463, { metalness: 0.4, roughness: 0.48 }));
+  const skirt = box(width + 0.18, 0.05, depth + 0.18, mat(0x1c1e21, { metalness: 0.4, roughness: 0.48 }));
   skirt.position.y = 0.025;
-  const brassMat = mat(0xebd29a, { metalness: 0.64, roughness: 0.32 });
+  const brassMat = mat(0xd8a66c, { metalness: 0.64, roughness: 0.32 });
   const reveal = box(width + 0.05, 0.018, depth + 0.05, brassMat);
   reveal.position.y = 0.058;
-  const base = beveledSlab(width, depth, 0.16, 0.14, mat(0x2b437a, { metalness: 0.38, roughness: 0.42 }));
+  const base = beveledSlab(width, depth, 0.16, 0.14, mat(0x1c1e21, { metalness: 0.38, roughness: 0.42 }));
   base.rotation.x = Math.PI / 2;
   base.position.y = 0.142;
   base.userData.shadowReceiver = true;
-  const top = box(width - 0.1, 0.025, depth - 0.1, mat(0x3a5488, { metalness: 0.32, roughness: 0.4 }));
+  const top = box(width - 0.1, 0.025, depth - 0.1, mat(0x36383b, { metalness: 0.32, roughness: 0.4 }));
   top.position.y = 0.232;
   top.userData.shadowReceiver = true;
-  const deckInlay = box(Math.max(0.4, width - 0.64), 0.008, Math.max(0.4, depth - 0.54), mat(0x4b669b, { metalness: 0.4, roughness: 0.42 }));
+  const deckInlay = box(Math.max(0.4, width - 0.64), 0.008, Math.max(0.4, depth - 0.54), mat(0x36383b, { metalness: 0.4, roughness: 0.42 }));
   deckInlay.position.y = 0.246;
   deckInlay.userData.shadowReceiver = true;
   const kickplate = box(width - 0.16, 0.016, 0.02, brassMat);
@@ -485,7 +485,7 @@ export function plinth(width: number, depth: number, tint: number) {
   }
 
   for (const ax of [-width * 0.28, width * 0.28]) {
-    const hatch = box(0.68, 0.095, 0.026, mat(0x1e3361, { metalness: 0.34, roughness: 0.5 }));
+    const hatch = box(0.68, 0.095, 0.026, mat(0x1c1e21, { metalness: 0.34, roughness: 0.5 }));
     hatch.position.set(ax, 0.12, depth / 2 + 0.01);
     const hatchTrim = box(0.7, 0.016, 0.03, brassMat);
     hatchTrim.position.set(ax, 0.165, depth / 2 + 0.01);
@@ -535,10 +535,10 @@ export function annexPedestal(width: number, depth: number, tint: number) {
   halo.position.y = 0.006;
   halo.userData.noShadowCast = true;
 
-  const navyDark = mat(0x1b2e5b, { metalness: 0.42, roughness: 0.46 });
-  const navyBody = mat(0x284073, { metalness: 0.38, roughness: 0.44 });
-  const deckSteel = mat(0x3a5488, { metalness: 0.36, roughness: 0.38 });
-  const brassMat = mat(0xebd29a, { metalness: 0.66, roughness: 0.3 });
+  const navyDark = mat(0x1c1e21, { metalness: 0.42, roughness: 0.46 });
+  const navyBody = mat(0x242629, { metalness: 0.38, roughness: 0.44 });
+  const deckSteel = mat(0x36383b, { metalness: 0.36, roughness: 0.38 });
+  const brassMat = mat(0xd8a66c, { metalness: 0.66, roughness: 0.3 });
 
   const skirt = box(width + 0.12, 0.06, depth + 0.12, navyDark);
   skirt.position.y = 0.03;
@@ -583,7 +583,7 @@ export function umbilicalConduit(fromX: number, toX: number, z: number, tint: nu
   const midX = (minX + maxX) / 2;
   const span = Math.abs(maxX - minX) + 0.14;
 
-  const housing = box(span, 0.036, 0.18, mat(0x1f3463, { metalness: 0.45, roughness: 0.44 }));
+  const housing = box(span, 0.036, 0.18, mat(0x1c1e21, { metalness: 0.45, roughness: 0.44 }));
   housing.position.set(midX, 0.022, z);
   housing.userData.shadowReceiver = true;
 
@@ -592,7 +592,7 @@ export function umbilicalConduit(fromX: number, toX: number, z: number, tint: nu
   coreStrip.userData.noShadowCast = true;
   g.add(housing, coreStrip);
 
-  const clampMat = mat(0xebd29a, { metalness: 0.68, roughness: 0.3 });
+  const clampMat = mat(0xb2b5b8, { metalness: 0.68, roughness: 0.3 });
   for (const frac of [0.18, 0.5, 0.82]) {
     const clamp = box(0.065, 0.044, 0.21, clampMat);
     clamp.position.set(lerp(minX, maxX, frac), 0.024, z);
@@ -604,19 +604,19 @@ export function umbilicalConduit(fromX: number, toX: number, z: number, tint: nu
 /**
  * Beveled anodized monitor enclosure with brushed brass rails, VESA rear mount hub, cooling fins, and visor hood.
  */
-export function monitorHousing(w: number, h: number, d = 0.08, accent: THREE.ColorRepresentation = 0xe0c58e) {
+export function monitorHousing(w: number, h: number, d = 0.08, accent: THREE.ColorRepresentation = 0xd8a66c) {
   const g = new THREE.Group();
-  const body = beveledSlab(w + 0.12, h + 0.12, d, 0.06, mat(0x1f3564, { metalness: 0.36, roughness: 0.54 }));
-  const bezel = beveledSlab(w + 0.15, h + 0.15, d * 0.45, 0.07, mat(0x3a5488, { metalness: 0.4, roughness: 0.48 }));
+  const body = beveledSlab(w + 0.12, h + 0.12, d, 0.06, mat(0x1c1e21, { metalness: 0.36, roughness: 0.54 }));
+  const bezel = beveledSlab(w + 0.15, h + 0.15, d * 0.45, 0.07, mat(0x36383b, { metalness: 0.4, roughness: 0.48 }));
   bezel.position.z = d * 0.14;
-  const brassMat = mat(0xebd29a, { metalness: 0.56, roughness: 0.38 });
+  const brassMat = mat(0xb2b5b8, { metalness: 0.56, roughness: 0.38 });
   const topTrim = box(w + 0.16, 0.02, d * 0.55, brassMat);
   topTrim.position.set(0, h / 2 + 0.075, d * 0.14);
-  const hood = box(w + 0.16, 0.022, 0.11, mat(0x1b305e, { metalness: 0.34, roughness: 0.62 }));
+  const hood = box(w + 0.16, 0.022, 0.11, mat(0x1c1e21, { metalness: 0.34, roughness: 0.62 }));
   hood.position.set(0, h / 2 + 0.088, d * 0.45);
-  const botTrim = box(w + 0.16, 0.026, d * 0.6, mat(0x5671a8, { metalness: 0.44, roughness: 0.46 }));
+  const botTrim = box(w + 0.16, 0.026, d * 0.6, mat(0x36383b, { metalness: 0.44, roughness: 0.46 }));
   botTrim.position.set(0, -h / 2 - 0.072, d * 0.14);
-  const vesa = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(0.14, h * 0.15), Math.min(0.16, h * 0.18), 0.06, 16), mat(0x466196, { metalness: 0.5, roughness: 0.4 }));
+  const vesa = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(0.14, h * 0.15), Math.min(0.16, h * 0.18), 0.06, 16), mat(0x36383b, { metalness: 0.5, roughness: 0.4 }));
   vesa.rotation.x = Math.PI / 2;
   vesa.position.z = -d / 2 - 0.02;
   const led = new THREE.Mesh(new THREE.CircleGeometry(0.018, 12), glow(accent, 0.95));
@@ -624,7 +624,7 @@ export function monitorHousing(w: number, h: number, d = 0.08, accent: THREE.Col
   g.add(body, bezel, topTrim, hood, botTrim, vesa, led);
 
   for (let i = -1; i <= 1; i += 1) {
-    const fin = box(w * 0.62, 0.022, 0.024, mat(0x30487c, { metalness: 0.48, roughness: 0.38 }));
+    const fin = box(w * 0.62, 0.022, 0.024, mat(0x1c1e21, { metalness: 0.48, roughness: 0.38 }));
     fin.position.set(0, i * (h * 0.16), -d / 2 - 0.012);
     g.add(fin);
   }
@@ -634,29 +634,29 @@ export function monitorHousing(w: number, h: number, d = 0.08, accent: THREE.Col
 /**
  * Ergonomic workstation keyboard deck with backlit mechanical key matrix and glass trackpad.
  */
-export function keyboardDeck(w: number, d: number, accent: string | number = 0x5fbf8f) {
+export function keyboardDeck(w: number, d: number, accent: string | number = 0xd8a66c) {
   const g = new THREE.Group();
-  const tray = box(w, 0.03, d, mat(0x203563, { metalness: 0.5, roughness: 0.38 }));
-  const palmLip = box(w + 0.01, 0.016, 0.04, mat(0xebd29a, { metalness: 0.64, roughness: 0.32 }));
+  const tray = box(w, 0.03, d, mat(0x1c1e21, { metalness: 0.5, roughness: 0.38 }));
+  const palmLip = box(w + 0.01, 0.016, 0.04, mat(0xb2b5b8, { metalness: 0.64, roughness: 0.32 }));
   palmLip.position.set(0, 0.01, d / 2 - 0.02);
   const surface = new THREE.Mesh(
     new THREE.PlaneGeometry(w - 0.06, d - 0.05),
     new THREE.MeshBasicMaterial({
       map: face(w - 0.06, d - 0.05, (ctx, cw, ch) => {
-        ctx.fillStyle = "#0A1533";
+        ctx.fillStyle = "#070709";
         ctx.fillRect(0, 0, cw, ch);
         const keyRows = 4;
         const keyCols = 11;
         const kw = (cw * 0.66) / keyCols;
         const kh = (ch * 0.68) / keyRows;
-        ctx.fillStyle = "#223b6c";
+        ctx.fillStyle = "#45554c";
         for (let r = 0; r < keyRows; r += 1) {
           for (let c = 0; c < keyCols; c += 1) {
             ctx.fillRect(cw * 0.04 + c * kw, ch * 0.1 + r * kh, kw * 0.8, kh * 0.76);
           }
         }
-        fillRR(ctx, cw * 0.18, ch * 0.78, cw * 0.38, ch * 0.12, 4, "#3B507D");
-        fillRR(ctx, cw * 0.74, ch * 0.14, cw * 0.22, ch * 0.72, 6, "#142754");
+        fillRR(ctx, cw * 0.18, ch * 0.78, cw * 0.38, ch * 0.12, 4, "#45554C");
+        fillRR(ctx, cw * 0.74, ch * 0.14, cw * 0.22, ch * 0.72, 6, "#1f2326");
         ctx.strokeStyle = typeof accent === "number" ? `#${accent.toString(16).padStart(6, "0")}` : accent;
         ctx.lineWidth = 2;
         ctx.strokeRect(cw * 0.74, ch * 0.14, cw * 0.22, ch * 0.72);
@@ -673,7 +673,7 @@ export function keyboardDeck(w: number, d: number, accent: string | number = 0x5
 /**
  * Braided conduit cable running smoothly along a 3D CatmullRomCurve3 with brass ferrules.
  */
-export function cableBundle(points: THREE.Vector3[], radius = 0.022, color: THREE.ColorRepresentation = 0x263f73) {
+export function cableBundle(points: THREE.Vector3[], radius = 0.022, color: THREE.ColorRepresentation = 0x1c1e21) {
   const g = new THREE.Group();
   const curve = new THREE.CatmullRomCurve3(points);
   const tube = new THREE.Mesh(
@@ -682,7 +682,7 @@ export function cableBundle(points: THREE.Vector3[], radius = 0.022, color: THRE
   );
   g.add(tube);
   const ferruleGeo = new THREE.CylinderGeometry(radius * 1.45, radius * 1.45, 0.045, 10);
-  const ferruleMat = mat(0xe0c58e, { metalness: 0.74, roughness: 0.28 });
+  const ferruleMat = mat(0xb2b5b8, { metalness: 0.74, roughness: 0.28 });
   for (const pt of [points[0], points[points.length - 1]]) {
     const f = new THREE.Mesh(ferruleGeo, ferruleMat);
     f.position.copy(pt);
@@ -712,7 +712,7 @@ export function glassVitrine(w: number, h: number, d: number, tint: THREE.ColorR
   const wire = edges(geometry, tint, 0.85);
   g.add(glass, wire);
 
-  const mullionMat = mat(0x283f68, { metalness: 0.68, roughness: 0.3 });
+  const mullionMat = mat(0x1c1e21, { metalness: 0.68, roughness: 0.3 });
   const mullionGeo = new THREE.BoxGeometry(0.036, h + 0.02, 0.036);
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
@@ -721,7 +721,7 @@ export function glassVitrine(w: number, h: number, d: number, tint: THREE.ColorR
       g.add(m);
     }
   }
-  const brassMat = mat(0xe0c58e, { metalness: 0.72, roughness: 0.28 });
+  const brassMat = mat(0xb2b5b8, { metalness: 0.72, roughness: 0.28 });
   for (const sy of [-1, 1]) {
     const railF = box(w + 0.02, 0.025, 0.03, brassMat);
     railF.position.set(0, sy * (h / 2), d / 2);
@@ -729,7 +729,7 @@ export function glassVitrine(w: number, h: number, d: number, tint: THREE.ColorR
   }
   const sheen = new THREE.Mesh(
     new THREE.PlaneGeometry(0.08, Math.min(w, h) * 0.65),
-    new THREE.MeshBasicMaterial({ color: 0xf5f0ea, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: 0xf7f8fa, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
   );
   sheen.position.set(-w * 0.26, h * 0.14, d / 2 + 0.004);
   sheen.rotation.z = -0.45;
@@ -742,7 +742,7 @@ export function glassVitrine(w: number, h: number, d: number, tint: THREE.ColorR
  */
 export function rackHandle(span = 0.14) {
   const g = new THREE.Group();
-  const chrome = mat(0xb9c3d8, { metalness: 0.85, roughness: 0.2 });
+  const chrome = mat(0xb2b5b8, { metalness: 0.85, roughness: 0.2 });
   const bar = box(span, 0.022, 0.022, chrome);
   bar.position.z = 0.032;
   g.add(bar);
@@ -789,7 +789,7 @@ export function plaque(title: string, roleTag: string | null, tint: number, side
             : roleTag
     : null;
   const plate = new THREE.Group();
-  plate.add(box(w, h, 0.03, mat(0x1b305c, { metalness: 0.14, roughness: 0.78 })));
+  plate.add(box(w, h, 0.03, mat(0x1c1e21, { metalness: 0.14, roughness: 0.78 })));
   const dot = new THREE.Mesh(new THREE.CircleGeometry(0.028, 14), glow(tint, 1));
   dot.position.set(-w / 2 + 0.11, 0.04, 0.018);
   const titleW = shortTag ? w - 0.72 : w - 0.34;
@@ -797,12 +797,13 @@ export function plaque(title: string, roleTag: string | null, tint: number, side
   name.position.set(-w / 2 + 0.2 + titleW / 2, 0.03, 0.017);
   plate.add(dot, name);
   if (shortTag) {
-    const meta = label(shortTag, 0.48, h - 0.1, { size: 0.46, mono: true, color: "#E0C58E", align: "right" });
+    const tagColor = shortTag === "AKSI" || shortTag === "ACTION" ? "#D8A66C" : "#2AC66A";
+    const meta = label(shortTag, 0.48, h - 0.1, { size: 0.46, mono: true, color: tagColor, align: "right" });
     meta.position.set(w / 2 - 0.28, 0.03, 0.017);
     plate.add(meta);
   }
   plate.rotation.x = -0.55;
-  const legMat = mat(0x3b507d, { metalness: 0.6, roughness: 0.3 });
+  const legMat = mat(0x1c1e21, { metalness: 0.6, roughness: 0.3 });
   for (const x of [-0.66, 0.66]) {
     const leg = box(0.035, 0.44, 0.035, legMat);
     leg.position.set(x, -0.34, 0.06);
@@ -823,9 +824,9 @@ export function displayBoard(
   const g = new THREE.Group();
   g.userData.plinth = true;
   g.userData.displayBoard = true;
-  const steel = mat(0x4f6aa0, { metalness: 0.42, roughness: 0.48 });
-  const dark = mat(0x1f3564, { metalness: 0.34, roughness: 0.54 });
-  const brass = mat(0xebd29a, { metalness: 0.58, roughness: 0.36 });
+  const steel = mat(0x36383b, { metalness: 0.42, roughness: 0.48 });
+  const dark = mat(0x1c1e21, { metalness: 0.34, roughness: 0.54 });
+  const brass = mat(0xd8a66c, { metalness: 0.58, roughness: 0.36 });
   const paper = mat(0xece6da, { roughness: 0.94 });
 
   const frame = box(w + 0.09, h + 0.09, 0.045, dark);

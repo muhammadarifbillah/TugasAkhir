@@ -67,8 +67,8 @@ export function requiresCsrf(method: string): boolean {
  * Check if the path is exempt from CSRF validation.
  */
 export function isCsrfExempt(pathname: string): boolean {
-  // NextAuth handles its own CSRF
-  if (pathname.startsWith("/api/auth")) return true;
+  // NextAuth handles its own CSRF; app-owned registration must remain protected.
+  if (pathname.startsWith("/api/auth/") && pathname !== "/api/auth/register") return true;
   // Public badge endpoint is GET-only
   if (pathname.startsWith("/api/badge")) return true;
   return false;

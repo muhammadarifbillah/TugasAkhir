@@ -20,7 +20,7 @@ export type RawFinding = Omit<ScanFinding, "nistTask" | "isoControls">;
 
 export interface ScanReport {
   findings: ScanFinding[];
-  score: number;
+  score: number | null;
   toolsRun: string[];
   toolsSkipped: { tool: string; reason: string }[];
   durationMs: number;

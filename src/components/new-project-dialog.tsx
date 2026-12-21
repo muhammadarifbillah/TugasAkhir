@@ -111,9 +111,9 @@ export function NewProjectDialog({
 
   return (
     <div className="fuse-framed-shell">
-      <div className="fuse-framed-inner p-6">
-        <form onSubmit={onSubmit} className="flex flex-col gap-5">
-          <div className="grid gap-4 sm:grid-cols-[1.35fr_1fr]">
+      <div className="fuse-framed-inner p-6 sm:p-8">
+        <form onSubmit={onSubmit} className="flex flex-col gap-6">
+          <div className="grid gap-4 sm:grid-cols-[1.35fr_1fr] sm:items-start">
             <div className="grid gap-2">
               <Label htmlFor="name">{dict.dashboard.name}</Label>
               <Input id="name" name="name" required maxLength={120} placeholder={dict.dashboard.phName} />
@@ -133,9 +133,9 @@ export function NewProjectDialog({
                   ))}
                 </SelectContent>
               </Select>
+              <p className="text-xs leading-relaxed text-muted-foreground">{dict.dashboard.contentLanguageHint}</p>
             </div>
           </div>
-          <p className="-mt-3 text-xs text-muted-foreground">{dict.dashboard.contentLanguageHint}</p>
 
           <div className="grid gap-2.5">
             <Label id="template-group-label">{dict.dashboard.template}</Label>
@@ -143,7 +143,7 @@ export function NewProjectDialog({
             <div
               role="radiogroup"
               aria-labelledby="template-group-label"
-              className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+              className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
             >
               {TEMPLATES.map((t) => {
                 const active = template === t.code;
@@ -156,28 +156,47 @@ export function NewProjectDialog({
                     aria-checked={active}
                     onClick={() => changeTemplate(t.code)}
                     className={cn(
-                      "flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                      "group relative flex items-start gap-3 rounded-xl border p-3.5 text-left transition-[border-color,background-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      t.code === "custom" && "sm:col-span-2",
                       active
-                        ? "border-[#112250] bg-[#112250] text-[#FCF9F5] ring-1 ring-[#E0C58E]/70 dark:border-[#E0C58E] dark:bg-[#1C3163] dark:text-[#FCF9F5]"
-                        : "border-[#3B507D]/28 bg-[#EAE2D7]/55 text-[#112250] hover:border-[#112250]/60 dark:border-[#E0C58E]/22 dark:bg-[#0A1533]/60 dark:text-[#F5F0EA] dark:hover:border-[#E0C58E]/55",
+                        ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-ring)]"
+                        : "border-[var(--border-subtle)] bg-[var(--surface-sub)]/75 hover:border-[var(--border-strong)] hover:bg-secondary/65",
                     )}
                   >
                     <span
                       className={cn(
-                        "flex size-7 shrink-0 items-center justify-center rounded-md",
-                        active ? "bg-[#E0C58E] text-[#0A1533]" : "bg-[#FCF9F5] text-[#3B507D] dark:bg-[#112250] dark:text-[#B9C3D8]",
+                        "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors",
+                        active
+                          ? "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(244_247_245/0.3)]"
+                          : "border border-[var(--border-subtle)] bg-card text-muted-foreground group-hover:text-foreground",
                       )}
                     >
-                      <CategoryIcon id={cat.id} className="size-3.5" />
+                      <CategoryIcon id={cat.id} className="size-4" />
                     </span>
-                    <span className="truncate">{dict.dashboard[t.label]}</span>
+                    <span className="min-w-0 flex-1 pr-5">
+                      <span className="block text-[13px] font-semibold leading-snug text-foreground">
+                        {dict.dashboard[t.label]}
+                      </span>
+                      <span className="mt-0.5 block line-clamp-2 text-[11.5px] leading-relaxed text-muted-foreground">
+                        {t.desc ? dict.dashboard[t.desc] : dict.dashboard.phDescription}
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "absolute right-3.5 top-3.5 flex size-4 items-center justify-center rounded-full border transition-colors",
+                        active ? "border-[var(--accent-mid)]" : "border-[var(--border-strong)]",
+                      )}
+                    >
+                      {active && <span className="size-2 rounded-full bg-primary" />}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="grid gap-2">
+          <div className="grid gap-2 border-t border-[var(--border-subtle)] pt-5">
             <Label htmlFor="description">{dict.dashboard.description}</Label>
             <Textarea
               id="description"
@@ -213,7 +232,7 @@ export function NewProjectDialog({
             />
           </div>
 
-          <div className="grid gap-2">
+          <div className="grid gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sub)]/60 p-4">
             <p className="text-xs font-semibold">{dict.dashboard.githubConnectTitle}</p>
             <Input
               id="githubPat"

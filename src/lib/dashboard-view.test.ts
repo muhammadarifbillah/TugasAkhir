@@ -5,10 +5,15 @@ import { STAGE_DEFINITIONS } from "@/lib/stages";
 import {
   GATE_CODES,
   dashboardStats,
+  dashboardViewStore,
   gateRail,
   isSearchShortcut,
   matchesGate,
+  parseDashboardFilter,
+  parseDashboardSort,
+  parseDashboardViewMode,
   scoreSourceText,
+  sortProjects,
 } from "./dashboard-view";
 
 const COPY = { scanner: "Semgrep + Trivy, {date}", scannerNoDate: "Semgrep + Trivy", ai: "AI", none: "NONE", stale: "STALE" };
@@ -116,5 +121,42 @@ describe("dashboard view", () => {
     const src = readFileSync(join(process.cwd(), "src/components/project-list.tsx"), "utf8");
     expect(src).toContain("defaultPrevented: e.defaultPrevented");
     expect(src).toContain("isComposing: e.isComposing");
+  });
+
+  it("parses sort and status filter keys safely with fallback defaults", () => {
+    expect(parseDashboardSort("score_asc")).toBe("score_asc");
+    expect(parseDashboardSort("score_desc")).toBe("score_desc");
+    expect(parseDashboardSort("name_asc")).toBe("name_asc");
+    expect(parseDashboardSort("invalid")).toBe("updated_desc");
+    expect(parseDashboardSort(null)).toBe("updated_desc");
+
+    expect(parseDashboardFilter("completed")).toBe("completed");
+    expect(parseDashboardFilter("in_revision")).toBe("in_revision");
+    expect(parseDashboardFilter("unknown")).toBe("all");
+    expect(parseDashboardFilter(undefined)).toBe("all");
+  });
+
+  const sample = [
+    { name: "Beta", updatedAt: "2026-12-01T00:00:00.000Z", score: 85 },
+    { name: "Alpha", updatedAt: "2026-12-03T00:00:00.000Z", score: null },
+    { name: "Gamma", updatedAt: "2026-12-02T00:00:00.000Z", score: 62 },
+  ];
+
+  it("sorts by updated_desc and name_asc", () => {
+    expect(sortProjects(sample, "updated_desc").map((p) => p.name)).toEqual(["Alpha", "Gamma", "Beta"]);
+    expect(sortProjects(sample, "name_asc").map((p) => p.name)).toEqual(["Alpha", "Beta", "Gamma"]);
+  });
+
+  it("sorts numeric scores asc/desc while keeping null scores last", () => {
+    expect(sortProjects(sample, "score_asc").map((p) => p.name)).toEqual(["Gamma", "Beta", "Alpha"]);
+    expect(sortProjects(sample, "score_desc").map((p) => p.name)).toEqual(["Beta", "Gamma", "Alpha"]);
+  });
+
+  it("parses dashboard view mode with safe grid fallback", () => {
+    expect(parseDashboardViewMode("list")).toBe("list");
+    expect(parseDashboardViewMode("grid")).toBe("grid");
+    expect(parseDashboardViewMode("table")).toBe("grid");
+    expect(parseDashboardViewMode(null)).toBe("grid");
+    expect(dashboardViewStore.getServerSnapshot()).toBe("grid");
   });
 });

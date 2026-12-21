@@ -24,43 +24,37 @@ export default async function RegisterPage({ params }: RegisterPageProps) {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl items-center px-4 py-10 md:py-16">
-      <div className="grid w-full overflow-hidden rounded-[16px] border border-[#3B507D]/38 bg-card shadow-[var(--fuse-shadow-soft)] dark:border-[#E0C58E]/38 lg:grid-cols-[1.06fr_1fr]">
+      <div className="grid w-full overflow-hidden rounded-[16px] border bg-card shadow-[var(--fuse-shadow-soft)] border-[var(--border-strong)] lg:grid-cols-[1.06fr_1fr]">
         {/* Left Deep Night Blue heritage portal */}
-        <section className="fuse-sapphire-chamber relative border-0 border-b border-[#E0C58E]/28 p-2.5 lg:border-b-0 lg:border-r lg:border-[#E0C58E]/32">
-          <div className="relative flex h-full flex-col justify-between gap-8 overflow-hidden rounded-[10px] border border-[#E0C58E]/32 bg-[#112250] px-7 pb-8 pt-0 md:px-9">
-            <Corak variant="serpih" base={false} className="pointer-events-none absolute inset-0 opacity-50" />
-
-            <div className="relative flex justify-center">
-              <div className="fuse-arch-crest">
-                <FuseLockup label={dict.app.name} markOnly className="h-7 w-auto text-[#F5F0EA]" />
-              </div>
-            </div>
+        <section className="fuse-sapphire-chamber relative border-0 border-b border-[#A3B0A8]/28 p-2.5 lg:border-b-0 lg:border-r lg:border-[#A3B0A8]/32">
+          <div className="relative flex h-full flex-col justify-between gap-8 overflow-hidden rounded-[10px] border border-[#A3B0A8]/32 bg-[#16151a] px-7 py-8 md:px-9">
+            <Corak variant="serpih" base={false} className="pointer-events-none absolute inset-0 opacity-20" />
 
             <div className="relative">
-              <FuseLockup label={dict.app.name} className="h-7 w-auto text-[#FCF9F5]" />
-              <h1 className="display-type mt-6 text-3xl text-[#FCF9F5] sm:text-4xl">{dict.auth.registerTitle}</h1>
-              <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#F5F0EA]/88">{dict.auth.registerSubtitle}</p>
+              <FuseLockup label={dict.app.name} surface="dark" className="h-7 w-auto text-[#F4F7F5]" />
+              <h1 className="font-sans mt-6 text-3xl font-semibold tracking-[-0.025em] text-[#F4F7F5] sm:text-4xl">{dict.auth.registerTitle}</h1>
+              <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#F4F7F5]/88">{dict.auth.registerSubtitle}</p>
             </div>
 
             <div className="relative space-y-4">
               <div className="space-y-1">
-                <p className="flex items-center gap-2 text-sm font-semibold text-[#FCF9F5]">
-                  <KeyRound className="size-4 text-[#E0C58E]" aria-hidden="true" />
+                <p className="flex items-center gap-2 text-sm font-semibold text-[#F4F7F5]">
+                  <KeyRound className="size-4 text-[#2AC66A]" aria-hidden="true" />
                   {dict.auth.byokTitle}
                 </p>
-                <p className="text-xs leading-relaxed text-[#F5F0EA]/82">{dict.auth.byokSubtitle}</p>
+                <p className="text-xs leading-relaxed text-[#F4F7F5]/82">{dict.auth.byokSubtitle}</p>
               </div>
               <div className="grid grid-cols-1 gap-2.5 text-center text-xs sm:grid-cols-3">
-                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#E0C58E]/26 bg-[#0A1533]/48 p-3 text-[#FCF9F5]">
-                  <ShieldCheck className="size-5 text-[#E0C58E]" aria-hidden="true" />
+                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#A3B0A8]/26 bg-[#070709]/48 p-3 text-[#F4F7F5]">
+                  <ShieldCheck className="size-5 text-[#A3B0A8]" aria-hidden="true" />
                   <span>{dict.auth.featEncryption}</span>
                 </div>
-                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#E0C58E]/26 bg-[#0A1533]/48 p-3 text-[#FCF9F5]">
-                  <Workflow className="size-5 text-[#E0C58E]" aria-hidden="true" />
+                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#A3B0A8]/26 bg-[#070709]/48 p-3 text-[#F4F7F5]">
+                  <Workflow className="size-5 text-[#A3B0A8]" aria-hidden="true" />
                   <span>{dict.auth.featEngine}</span>
                 </div>
-                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#E0C58E]/26 bg-[#0A1533]/48 p-3 text-[#FCF9F5]">
-                  <GithubIcon className="size-5 text-[#E0C58E]" />
+                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#A3B0A8]/26 bg-[#070709]/48 p-3 text-[#F4F7F5]">
+                  <GithubIcon className="size-5 text-[#A3B0A8]" />
                   <span>{dict.auth.featPush}</span>
                 </div>
               </div>
@@ -71,7 +65,6 @@ export default async function RegisterPage({ params }: RegisterPageProps) {
         {/* Right form chamber */}
         <div className="flex flex-col justify-center gap-4 p-6 sm:p-8 md:p-10">
           <div className="space-y-1">
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">{dict.app.name}</p>
             <h2 className="font-wide text-xl text-foreground">{dict.auth.createAccountButton}</h2>
           </div>
 

@@ -102,7 +102,7 @@ describe("dashboard components", () => {
     for (const band of [en.dashboard.scoreGood, en.dashboard.scoreFair, en.dashboard.scorePoor]) expect(none).not.toContain(band);
   });
 
-  it("score uses palette text and the band label carries the meaning", () => {
+  it("score uses palette text and the band label carries semantic status colour", () => {
     const score = (n: number | null) =>
       renderToStaticMarkup(
         createElement(ScoreBlock, { score: n, scoreSource: n === null ? null : "scanner", scannedAt: null, scoreStale: false, labels: en.dashboard }),
@@ -110,10 +110,9 @@ describe("dashboard components", () => {
     const good = score(91);
     expect(good).toContain(en.dashboard.scoreGood);
     expect(good).toContain("text-foreground");
-    for (const n of [91, 70, 40]) {
-      const html = score(n);
-      for (const cls of ["text-success", "text-warning", "text-danger"]) expect(html, `${n} ${cls}`).not.toContain(cls);
-    }
+    expect(good).toContain("text-success");
+    expect(score(70)).toContain("text-warning");
+    expect(score(40)).toContain("text-danger");
     expect(score(null)).toContain("text-muted-foreground");
   });
 
@@ -270,7 +269,7 @@ describe("dashboard components", () => {
     expect(
       html
         .match(/<span[^>]*aria-hidden="true"[^>]*>/g)
-        ?.filter((t) => t.includes("size-8") && t.includes("rounded-lg") && t.includes("bg-[#E0C58E] text-[#112250]")),
+        ?.filter((t) => t.includes("size-8") && t.includes("rounded-lg") && t.includes("bg-[#2AC66A]/12") && t.includes("text-[#2AC66A]")),
     ).toHaveLength(4);
     expect(html).toMatch(new RegExp(`<h2[^>]*class="sr-only"[^>]*>${en.dashboard.statsTitle}</h2>`));
     const none = statCard(stats(STATS_FIXTURE.map((c) => ({ ...c, scoreSource: null }))), "avgScore");
@@ -291,7 +290,8 @@ describe("dashboard components", () => {
       const card = statCard(html, key);
       const chip = card.match(/<span[^>]*aria-hidden="true"[^>]*>/)?.[0] ?? "";
       expect(card, key).toContain('class="dashboard-stat-inner"');
-      expect(chip, key).toContain("bg-[#E0C58E] text-[#112250]");
+      // Tinted chip: emerald stays an accent, not a solid block on every card.
+      for (const k of ["bg-[#2AC66A]/12", "text-[#2AC66A]"]) expect(chip, key).toContain(k);
       const chipIdx = card.indexOf('aria-hidden="true"');
       const numIdx = card.indexOf("font-wide");
       const hintIdx = card.indexOf(hints[key]);

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
+import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
@@ -26,7 +27,9 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   }
 
   const { id } = await params;
-  const body = (await request.json()) as { designScreens?: unknown };
+  const raw = await parseJsonBody<{ designScreens?: unknown }>(request);
+  if (!raw.ok) return raw.response;
+  const body = raw.data;
   const parsed = designScreensSchema.safeParse(body.designScreens);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid design payload" }, { status: 400 });

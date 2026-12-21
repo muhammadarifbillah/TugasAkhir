@@ -3,6 +3,7 @@ import JSZip from "jszip";
 import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
+import { filterSafeArtifacts } from "@/lib/artifact-paths";
 import { rateLimited } from "@/lib/rate-limit";
 
 /** Downloads the current generated source artifacts as a ZIP (pre-handover). */
@@ -34,9 +35,10 @@ export async function GET(request: Request) {
     const artifacts = (project.globalSpec as Record<string, unknown> | null)?.codeArtifacts as
       | Record<string, string>
       | null;
+    const { files: safeFiles } = filterSafeArtifacts(artifacts ?? {});
 
     const zip = new JSZip();
-    for (const [path, content] of Object.entries(artifacts ?? {})) {
+    for (const [path, content] of Object.entries(safeFiles)) {
       zip.file(path, content);
     }
     const blob = await zip.generateAsync({ type: "nodebuffer" });

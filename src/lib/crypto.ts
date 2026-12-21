@@ -8,7 +8,9 @@ function getMasterKey(): Buffer {
   if (!key) {
     throw new Error("ENCRYPTION_MASTER_KEY is not set");
   }
-  const normalized = key.length === 64 ? key : crypto.createHash("sha256").update(key).digest("hex");
+  const normalized = /^[0-9a-fA-F]{64}$/.test(key)
+    ? key
+    : crypto.createHash("sha256").update(key).digest("hex");
   return Buffer.from(normalized, "hex");
 }
 

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { rateLimited } from "@/lib/rate-limit";
+import { parseJsonBody } from "@/lib/http";
+import { loadStageGuard } from "@/lib/stage-guard";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { extractJson, parseStageResult, persistStageResult, planResultSchema } from "@/lib/ai/result";
@@ -28,9 +30,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many requests. Slow down." }, { status: 429 });
   }
 
-  const parsed = bodySchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) return raw.response;
+  const parsed = bodySchema.safeParse(raw.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+  }
+
+  const guard = await loadStageGuard(parsed.data.projectStageId, session.user.id);
+  if (!guard) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+  if (guard.blockingStage) {
+    return NextResponse.json(
+      { error: "Complete the previous stage first.", stage: guard.blockingStage },
+      { status: 409 },
+    );
+  }
+  if (guard.completed) {
+    return NextResponse.json(
+      { error: "Completed stages are locked from re-parsing." },
+      { status: 409 },
+    );
   }
 
   const projectStage = await prisma.projectStage.findUnique({

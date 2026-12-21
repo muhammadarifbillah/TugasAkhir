@@ -54,47 +54,53 @@ const RETIRED = [
 ];
 
 const FINAL_KEYS = [
-  "books", "closingLede", "closingTitle", "ctaDashboard", "ctaGates", "ctaPrimary", "faq", "faqHeading", "figure",
-  "gallery", "loop", "mapArtifact", "mapIso", "mapNist", "newTab",
-  "pills", "previewShots", "previewTitle", "problemList", "problemStat", "problemStatShow", "problemStatSource",
-  "problemStatUrl", "problemTitle", "shelf", "statNist", "statProviders", "statStages", "statSubsteps", "steps",
-  "stripItems", "stripLabel",
+  "books", "closingHighlights", "closingLede", "closingProblem", "closingTitle", "comparison", "ctaDashboard", "ctaGates", "ctaPrimary", "deliverableSummaries", "facts", "factsLede", "faq", "faqHeading", "faqHelp", "faqLede", "faqScope", "figure",
+  "gallery", "gates", "loop", "mapArtifact", "mapIso", "mapNist", "newTab",
+  "pills", "previewShots", "previewTitle", "problemEngine", "problemLede", "problemStat", "problemStatShow", "problemStatSource",
+  "problemStatUrl", "problemTitle", "sandboxLead", "shelf", "statNist", "statProviders", "statStages", "statSubsteps", "steps",
+  "stripItems", "stripLabel", "studioHotspots",
 ];
 
 describe("landing information architecture", () => {
-  it("section anchors follow the expanded 3D landing order", () => {
-    const page = read(PAGE);
+  it("section anchors follow the evidence-dossier landing order", () => {
+    const sections = [
+      ["masalah", "src/components/landing/sections/problem-section.tsx"],
+      ["tahap", "src/components/landing/sections/gates-section.tsx"],
+      ["studio", "src/components/landing/sections/studio-section.tsx"],
+      ["hasil", "src/components/landing/sections/results-section.tsx"],
+      ["faq", "src/components/landing/sections/faq-section.tsx"],
+      ["mulai", "src/components/landing/sections/closing-section.tsx"],
+    ] as const;
     expect(read("src/components/landing/lorong/lorong-suite.tsx")).toContain("lorong-page");
-    const ids = [...page.matchAll(/\bid="([a-z-]+)"/g)].map((m) => m[1]);
-    expect(ids).toEqual(["masalah", "tahap", "studio", "hasil", "faq", "mulai"]);
-  });
-
-  it("page renders corridor, standards strip, problem + 3D scanner, workflow, 3D studio preview, 3D deliverables + books + CSV, FAQ, and CTA in order", () => {
+    for (const [id, file] of sections) expect(read(file), id).toContain(`id="${id}"`);
     const page = read(PAGE);
     const order = [
       "<LorongSuite",
       "<StandardsStrip",
-      'id="masalah"',
-      "<SecurityScanner3D",
-      'id="tahap"',
-      "<GateLoop",
-      'id="studio"',
-      "<ProductPreview",
-      'id="hasil"',
-      "<DeliverableCarousel3D",
-      "<BookShelf",
-      "<MatrixDownload",
-      'id="faq"',
-      "<Faq",
-      'id="mulai"',
+      "<ProblemSection",
+      "<GatesSection",
+      "<StudioSection",
+      "<ResultsSection",
+      "<FaqSection",
+      "<ClosingSection",
     ];
     const at = order.map((s) => page.indexOf(s));
     for (const [i, s] of order.entries()) expect(at[i], s).toBeGreaterThanOrEqual(0);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    expect(page).toContain("defaultOpen={0}");
-    expect(page).toContain("<LorongSuite lang={lang} />");
-    expect(page).toContain("DELIVERABLE_FILES.map");
-    for (const s of ["AboutSection", "ArchitectureFlow", "AudienceTiles", "Deliverables", "GateCoupons", "GateLinkProvider", "Glossary", "HowItWorks", "ProofSection", "SubStepsDisclosure", "139,92,246"])
+  });
+
+  it("page renders corridor, standards strip, problem + 3D scanner, gates, studio, results, FAQ and CTA in order", () => {
+    const page = read(PAGE);
+    expect(read("src/components/landing/sections/faq-section.tsx")).toContain("defaultOpen={0}");
+    // Members get the dashboard CTA in the corridor hero too; guests keep the corridor's own label.
+    expect(page).toContain("<LorongSuite lang={lang} primary={session?.user ? { href: cta.href, label: l.ctaDashboard } : undefined} />");
+    const suite = read("src/components/landing/lorong/lorong-suite.tsx");
+    expect(suite).not.toContain("href={`/${lang}/register`}");
+    expect(suite.match(/href=\{cta\.href\}/g)).toHaveLength(2);
+    // The 3D scanner is wired through its lazy loader so Three.js is not in the first bundle.
+    expect(page).toContain("<LazySecurityScanner3D");
+    expect(page).toContain("BOOKS");
+    for (const s of ["AboutSection", "ArchitectureFlow", "AudienceTiles", "Deliverables\"", "GateCoupons", "GateLinkProvider", "Glossary", "HowItWorks", "ProofSection", "SubStepsDisclosure", "139,92,246"])
       expect(page, s).not.toContain(s);
   });
 
@@ -122,13 +128,14 @@ describe("primary CTA", () => {
   // r30: hero has no CTA (owner 2026-11-28); primaryCta now feeds only the closing CTA.
   it("landing page uses primaryCta for the closing CTA only", () => {
     const page = read(PAGE);
+    const closing = read("src/components/landing/sections/closing-section.tsx");
     expect(page).toContain("primaryCta(");
     expect(page).not.toContain("/login");
-    expect(page.match(/href=\{cta\.href\}/g) ?? []).toHaveLength(1);
-    expect(page.match(/\{l\[cta\.label\]\}/g) ?? []).toHaveLength(1);
+    expect(closing.match(/href=\{cta\.href\}/g) ?? []).toHaveLength(1);
+    expect(closing.match(/\{cta\.label\}/g) ?? []).toHaveLength(1);
     expect(page).not.toContain("ctaHref");
-    expect(page).toContain('href="#tahap"');
-    expect(page).toContain("l.ctaGates");
+    expect(closing).toContain('href="#tahap"');
+    expect(page).toContain("secondaryLabel={l.ctaGates}");
   });
 });
 
@@ -139,7 +146,7 @@ describe("landing copy", () => {
       expect(Object.keys(l).sort(), lang).toEqual(FINAL_KEYS);
       expect(Object.keys(l.pills as Record<string, Json>).sort()).toEqual(["faq", "gates", "problem", "results", "start", "studio"]);
       const faq = l.faq as { q: string; a: string }[];
-      expect(faq).toHaveLength(5);
+      expect(faq).toHaveLength(7);
       expect(faq[0].q).toContain("ISO 27001");
     }
     expect(keys(landing("id")).sort()).toEqual(keys(landing("en")).sort());
@@ -147,12 +154,27 @@ describe("landing copy", () => {
 
   it("section titles and kept copy are pinned", () => {
     const want: Record<string, { id: string; en: string }> = {
-      problemTitle: { id: "Kode buatan AI cepat jadi, tapi jarang diperiksa.", en: "AI code ships fast, rarely checked." },
-      previewTitle: { id: "Ini studionya, bukan ilustrasi.", en: "This is the studio." },
-      closingTitle: { id: "Mulai proyek pertama Anda", en: "Start your first project" },
-      "loop.title": { id: "Satu putaran, lima tahap.", en: "One loop, five stages." },
+      problemTitle: {
+        id: "Kode AI cepat jadi. Tanpa gerbang, celahnya ikut tayang.",
+        en: "AI code ships fast. Without gates, flaws ship with it.",
+      },
+      previewTitle: {
+        id: "Satu studio untuk membangun, memindai, dan membuktikan.",
+        en: "One studio to build, scan, and prove.",
+      },
+      closingTitle: {
+        id: "Jalankan proyek pertama Anda lewat lima gerbang.",
+        en: "Run your first project through five gates.",
+      },
+      "loop.title": {
+        id: "Lima gerbang menuju kode siap rilis.",
+        en: "Five gates to release-ready code.",
+      },
       "books.title": { id: "Alat yang bekerja di dalam studio.", en: "Tools that work inside the studio." },
-      faqHeading: { id: "Pertanyaan yang sering diajukan", en: "Frequently asked questions" },
+      faqHeading: {
+        id: "Cakupan, standar, dan batasan yang jujur.",
+        en: "Scope, standards, and clear boundaries.",
+      },
       ctaPrimary: { id: "Mulai proyek gratis", en: "Start a free project" },
     };
     const get = (l: Record<string, Json>, path: string) =>
@@ -163,19 +185,39 @@ describe("landing copy", () => {
     }
   });
 
-  it("standards strip puts ISO/IEC 27001:2022 Annex A first", () => {
-    expect(landing("id").stripItems).toEqual([
-      "ISO/IEC 27001:2022 Annex A",
-      "NIST SSDF SP 800-218 (pelengkap)",
-      "Semgrep",
-      "Trivy",
-    ]);
-    expect(landing("en").stripItems).toEqual([
-      "ISO/IEC 27001:2022 Annex A",
-      "NIST SSDF SP 800-218 (complement)",
-      "Semgrep",
-      "Trivy",
-    ]);
+  it("standards strip names only the standards, ISO/IEC 27001:2022 Annex A first; #tahap does not repeat the scanners", () => {
+    expect(landing("id").stripLabel).toBe("Dipetakan ke");
+    expect(landing("en").stripLabel).toBe("Mapped to");
+    expect(landing("id").stripItems).toEqual(["ISO/IEC 27001:2022 Annex A", "NIST SSDF SP 800-218 (pelengkap)"]);
+    expect(landing("en").stripItems).toEqual(["ISO/IEC 27001:2022 Annex A", "NIST SSDF SP 800-218 (complement)"]);
+    for (const lang of ["id", "en"] as const) expect((landing(lang).loop as Record<string, Json>).scanners, lang).toBeUndefined();
+  });
+
+  it("says the problem once: only the problem title carries the 'ships fast' line, and Annex A is named one way", () => {
+    for (const [lang, phrase] of [["id", "cepat jadi"], ["en", "ships fast"]] as const) {
+      const l = landing(lang);
+      const hits = strings(l).filter((s) => s.toLowerCase().includes(phrase));
+      expect(hits, lang).toEqual([l.problemTitle]);
+    }
+    expect(strings(landing("id")).filter((s) => s.includes("Lampiran A"))).toEqual([]);
+  });
+
+  it("states only what the code enforces: the gate rule, the example finding and no per-project pricing", () => {
+    for (const lang of ["id", "en"] as const) {
+      const l = landing(lang) as Record<string, Json>;
+      const copy = strings(l).join(" \n ");
+      expect(copy, lang).not.toMatch(/ambang rilis 85|release threshold of 85|proyek pertama gratis|gratis untuk proyek pertama|free for (your )?first project/i);
+      expect(String((l.gates as Record<string, Json>).exampleNote), lang).not.toMatch(/kritis|critical/i);
+      expect(String((l.sandboxLead as Record<string, Json>).subtitle), lang).not.toMatch(/85/);
+      const c = l.comparison as { columns: string[]; rows: { aspect: string; without: string; with: string }[] };
+      expect(c.columns, lang).toHaveLength(3);
+      expect(c.rows, lang).toHaveLength(5);
+      expect(c.rows.some((r) => r.with.includes("{scanners}")), lang).toBe(true);
+      expect(c.rows.some((r) => r.with.includes("{formula}")), lang).toBe(true);
+      const help = l.faqHelp as Record<string, Json>;
+      expect(Object.keys(help).sort(), lang).toEqual(["body", "label", "title"]);
+    }
+    expect(existsSync(join(ROOT, "src/app/[lang]/guide/page.tsx"))).toBe(true);
   });
 
   it("landing copy has no forbidden phrases", () => {
@@ -204,23 +246,14 @@ describe("kept landing components", () => {
     const { ProductPreview } = await import("@/components/landing/product-preview");
     const { Faq } = await import("@/components/landing/faq");
 
-    const facts = [
-      { label: "Stages", value: 5 },
-      { label: "NIST tasks", value: 42 },
-      { label: "Sub-steps", value: 26 },
-      { label: "Providers", value: 12 },
-    ];
-    const items = ["ISO", "Semgrep"];
-    const withFacts = renderToStaticMarkup(createElement(StandardsStrip, { label: "Mapped to", items, facts }));
-    for (const f of facts) {
-      expect(withFacts).toContain(f.label);
-      expect(withFacts).toContain(`>${f.value}<`);
-    }
-    const plain = renderToStaticMarkup(createElement(StandardsStrip, { label: "Mapped to", items }));
-    for (const f of facts) {
-      expect(plain).not.toContain(f.label);
-      expect(plain).not.toContain(`>${f.value}<`);
-    }
+    const plain = renderToStaticMarkup(
+      createElement(StandardsStrip, { label: "Mapped to", items: ["ISO", "Semgrep"], tools: ["npm-audit"] }),
+    );
+    // One readable sentence for assistive tech; the moving marquee copy is decoration.
+    expect(plain).toContain('<p class="sr-only">Mapped to ISO, Semgrep.</p>');
+    expect(plain).toMatch(/<ul[^>]*aria-hidden="true"/);
+    expect(plain).toContain(">npm-audit<");
+    expect(plain.match(/<strong/g) ?? []).toEqual([]);
 
     const shots = [0, 1, 2].map((i) => ({ src: `/landing/shot-${i}.jpg`, width: 400, height: 300, alt: `Alt ${i}`, caption: `Caption ${i}` }));
     const figureLabels = ["Fig 1", "Fig 2", "Fig 3"];

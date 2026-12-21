@@ -5,6 +5,7 @@ import { Check, Cpu, KeyRound, Loader2, Plus, RefreshCw, Star, Trash2 } from "lu
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,6 +57,8 @@ export function ByokManager({
 
   const [showKeyForm, setShowKeyForm] = useState(false);
   const [showModelForm, setShowModelForm] = useState(false);
+  const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
+  const [confirmDeleteModel, setConfirmDeleteModel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [keyError, setKeyError] = useState<string | null>(null);
   const [modelError, setModelError] = useState<string | null>(null);
@@ -150,10 +153,10 @@ export function ByokManager({
     setLoadingModels(false);
   }, [dict.settings.fetchModelsFailed, dict.settings.fetchModelsFallback]);
 
-  // Debounced fetch when provider or key changes
+  // Debounced fetch when provider or key changes inside the opened form
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (customModelMode) return;
+    if (!showModelForm || customModelMode) return;
     debounceRef.current = setTimeout(() => {
       if (modelProvider) {
         fetchModels(modelProvider, modelKey);
@@ -162,7 +165,7 @@ export function ByokManager({
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [modelProvider, modelKey, fetchModels, customModelMode]);
+  }, [modelProvider, modelKey, fetchModels, customModelMode, showModelForm]);
 
   function changeKeyProvider(v: string) {
     setKeyProvider(v);
@@ -243,7 +246,7 @@ export function ByokManager({
         body: JSON.stringify({
           providerCode: modelProvider,
           apiKeyId: provider?.requiresKey ? modelKey || null : null,
-          modelName: modelName.trim().toLowerCase(),
+          modelName: modelName.trim(),
           temperature: Number.isNaN(parseFloat(modelTemp)) ? 0.7 : parseFloat(modelTemp),
           maxTokens: Number.isNaN(parseInt(modelMaxTokens, 10)) ? 16384 : parseInt(modelMaxTokens, 10),
         }),
@@ -253,7 +256,10 @@ export function ByokManager({
         return;
       }
       const model = (await res.json()).model as ModelRow;
-      setModelRows((prev) => [model, ...prev.map((m) => (m.isDefault ? { ...m, isDefault: false } : m))]);
+      setModelRows((prev) => [
+        model,
+        ...prev.map((m) => (model.isDefault && m.isDefault ? { ...m, isDefault: false } : m)),
+      ]);
       setModelName("");
       setShowModelForm(false);
     } catch {
@@ -302,7 +308,7 @@ export function ByokManager({
   async function deleteModel(id: string) {
     try {
       const res = await csrfFetch(`/api/models/${id}`, { method: "DELETE" });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
+      const data = (await res.json()) as { ok?: boolean; error?: string; promotedDefaultId?: string | null };
       if (!res.ok) {
         setModelError(data.error ?? dict.settings.failedAddModel);
         return;
@@ -310,8 +316,11 @@ export function ByokManager({
       setModelRows((prev) => {
         const removed = prev.find((m) => m.id === id);
         const next = prev.filter((m) => m.id !== id);
+        if (data.promotedDefaultId) {
+          return next.map((m) => (m.id === data.promotedDefaultId ? { ...m, isDefault: true } : m));
+        }
         if (removed?.isDefault && !next.some((m) => m.isDefault) && next.length > 0) {
-          return next.map((m, i) => (i === 0 ? { ...m, isDefault: true } : m));
+          return next.map((m, i) => (i === next.length - 1 ? { ...m, isDefault: true } : m));
         }
         return next;
       });
@@ -341,25 +350,20 @@ export function ByokManager({
   return (
     <div className="flex flex-col gap-6">
       <Card>
-        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] pb-4 text-[#FCF9F5] dark:border-[#E0C58E] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+        <CardHeader className="fuse-card-header pb-4">
           <CardTitle className="flex items-center justify-between text-base">
             <span className="flex items-center gap-2">
-              <KeyRound className="size-4 text-[#E0C58E]" aria-hidden="true" />
+              <KeyRound className="size-4 text-primary" aria-hidden="true" />
               {dict.settings.aiModels}
             </span>
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-[#E0C58E]/65 bg-[#112250] text-[#FCF9F5] hover:border-[#E0C58E] hover:bg-[#E0C58E] hover:text-[#0A1533] dark:border-[#F0DCAD]/60 dark:bg-[#E0C58E] dark:text-[#0A1533] dark:hover:bg-[#F0DCAD]"
-              onClick={() => setShowKeyForm((v) => !v)}
-            >
+            <Button size="sm" onClick={() => setShowKeyForm((v) => !v)}>
               <Plus /> {dict.settings.addKey}
             </Button>
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 pt-4">
           {showKeyForm && (
-            <form onSubmit={addKey} className="satin-plinth flex flex-col gap-3 rounded-[10px] border border-[#3B507D]/28 p-4 dark:border-[#E0C58E]/24">
+            <form onSubmit={addKey} className="satin-plinth flex flex-col gap-3 rounded-[10px] border p-4 border-[var(--border-subtle)]">
               <div className="grid gap-2">
                 <Label htmlFor="keyProvider">{dict.settings.provider}</Label>
                 <Select name="keyProvider" value={keyProvider} onValueChange={changeKeyProvider}>
@@ -425,7 +429,7 @@ export function ByokManager({
               {keys.map((k) => (
                 <div
                   key={k.id}
-                  className={`flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#3B507D]/24 bg-[#EAE2D7]/40 px-3.5 py-2.5 text-sm transition-opacity dark:border-[#E0C58E]/32 dark:bg-[#1C3163]/65 ${
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-[10px] border px-3.5 py-2.5 text-sm transition-opacity border-[var(--border-strong)] bg-secondary/65 ${
                     !k.isActive ? "opacity-65" : ""
                   }`}
                 >
@@ -445,7 +449,7 @@ export function ByokManager({
                     >
                       <Check className={`size-4 ${k.isActive ? "text-success" : "text-muted-foreground"}`} />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => deleteKey(k.id)} aria-label={dict.settings.delete}>
+                    <Button variant="ghost" size="icon" onClick={() => setConfirmDeleteKey(k.id)} aria-label={dict.settings.delete}>
                       <Trash2 className="size-4 text-destructive" />
                     </Button>
                   </div>
@@ -457,25 +461,20 @@ export function ByokManager({
       </Card>
 
       <Card>
-        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] pb-4 text-[#FCF9F5] dark:border-[#E0C58E] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+        <CardHeader className="fuse-card-header pb-4">
           <CardTitle className="flex items-center justify-between text-base">
             <span className="flex items-center gap-2">
-              <Cpu className="size-4 text-[#E0C58E]" aria-hidden="true" />
+              <Cpu className="size-4 text-primary" aria-hidden="true" />
               {dict.settings.aiModelsCard}
             </span>
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-[#E0C58E]/65 bg-[#112250] text-[#FCF9F5] hover:border-[#E0C58E] hover:bg-[#E0C58E] hover:text-[#0A1533] dark:border-[#F0DCAD]/60 dark:bg-[#E0C58E] dark:text-[#0A1533] dark:hover:bg-[#F0DCAD]"
-              onClick={() => setShowModelForm((v) => !v)}
-            >
+            <Button size="sm" onClick={() => setShowModelForm((v) => !v)}>
               <Plus /> {dict.settings.addModel}
             </Button>
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 pt-4">
           {showModelForm && (
-            <form onSubmit={addModel} className="satin-plinth flex flex-col gap-3 rounded-[10px] border border-[#3B507D]/28 p-4 dark:border-[#E0C58E]/24">
+            <form onSubmit={addModel} className="satin-plinth flex flex-col gap-3 rounded-[10px] border p-4 border-[var(--border-subtle)]">
               <div className="grid gap-2">
                 <Label htmlFor="modelProvider">{dict.settings.provider}</Label>
                 <Select
@@ -641,8 +640,8 @@ export function ByokManager({
                   key={m.id}
                   className={`flex flex-wrap items-center justify-between gap-2 rounded-[10px] border px-3.5 py-2.5 text-sm ${
                     m.isDefault
-                      ? "border-[#E0C58E] bg-[#EAE2D7]/75 dark:border-[#E0C58E] dark:bg-[#3B507D]/55"
-                      : "border-[#3B507D]/24 bg-[#EAE2D7]/40 dark:border-[#E0C58E]/32 dark:bg-[#1C3163]/65"
+                      ? "border-primary/50 bg-primary/10"
+                      : "border-[var(--border-strong)] bg-secondary/65"
                   }`}
                 >
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -661,7 +660,7 @@ export function ByokManager({
                         <Check className="size-4" />
                       </Button>
                     )}
-                    <Button variant="ghost" size="icon" onClick={() => deleteModel(m.id)} aria-label={dict.settings.delete}>
+                    <Button variant="ghost" size="icon" onClick={() => setConfirmDeleteModel(m.id)} aria-label={dict.settings.delete}>
                       <Trash2 className="size-4 text-destructive" />
                     </Button>
                   </div>
@@ -671,6 +670,38 @@ export function ByokManager({
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={confirmDeleteKey !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmDeleteKey(null);
+        }}
+        title={dict.settings.deleteKeyTitle}
+        description={dict.settings.deleteKeyDesc}
+        confirmLabel={dict.settings.delete}
+        cancelLabel={dict.settings.cancel}
+        variant="destructive"
+        onConfirm={async () => {
+          if (!confirmDeleteKey) return;
+          await deleteKey(confirmDeleteKey);
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmDeleteModel !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmDeleteModel(null);
+        }}
+        title={dict.settings.deleteModelTitle}
+        description={dict.settings.deleteModelDesc}
+        confirmLabel={dict.settings.delete}
+        cancelLabel={dict.settings.cancel}
+        variant="destructive"
+        onConfirm={async () => {
+          if (!confirmDeleteModel) return;
+          await deleteModel(confirmDeleteModel);
+        }}
+      />
     </div>
   );
 }

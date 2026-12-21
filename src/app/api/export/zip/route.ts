@@ -64,6 +64,7 @@ export async function GET(request: Request) {
       headers: {
         "Content-Type": "application/zip",
         "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(project.name)}-${project.currentVersion}.zip`,
+        "Cache-Control": "no-store",
       },
     });
   } catch (err) {

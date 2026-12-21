@@ -68,13 +68,13 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
     <div className="mx-auto max-w-4xl px-4 py-8">
       <Link
         href={`/${lang}/settings`}
-        className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-[#3B507D]/32 bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-[#112250] hover:text-foreground dark:border-[#E0C58E]/28"
+        className="mb-5 inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/55 hover:text-foreground border-[var(--border-strong)]"
       >
         <ArrowLeft className="size-3.5" aria-hidden="true" /> {dict.history.back}
       </Link>
 
       <div className="mb-5 flex items-start gap-3.5">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#E0C58E]/50 bg-[#112250] text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/12 text-primary">
           <History className="size-5" aria-hidden="true" />
         </span>
         <div>
@@ -107,16 +107,16 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
               );
             return (
               <Card key={project.id}>
-                <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] pb-3.5 text-[#FCF9F5] dark:border-[#E0C58E] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+                <CardHeader className="fuse-card-header pb-3.5">
                   <CardTitle className="flex flex-wrap items-center gap-2 text-base">
                     <span className="min-w-0 truncate">{project.name}</span>
-                    <span className="rounded-md bg-[#FCF9F5] p-0.5 dark:bg-[#0A1533]">
+                    <span className="rounded-md p-0.5 bg-background">
                       <Badge variant={status.variant}>{status.text}</Badge>
                     </span>
-                    <Badge variant="outline" className="border-[#E0C58E]/50 bg-[#112250] font-mono text-[11px] tabular-nums text-[#F0DCAD]">
+                    <Badge variant="outline" className="border-[var(--border-strong)] bg-card font-mono text-[11px] tabular-nums text-[var(--accent-ink)]">
                       {project.currentVersion}
                     </Badge>
-                    <span className="ms-auto text-xs font-normal tabular-nums text-[#F0DCAD]">
+                    <span className="ms-auto text-xs font-normal tabular-nums text-[var(--accent-ink)]">
                       {dict.history.createdAt}: {date(project.createdAt)}
                     </span>
                   </CardTitle>

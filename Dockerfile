@@ -12,7 +12,7 @@ FROM node:22-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run db:generate && npm run build
+RUN npm run db:generate && npm run typecheck && npm run build
 
 # ---- runtime: Next.js server + Docker CLI for the Run/Scan sandbox ----
 FROM node:22-alpine AS runtime

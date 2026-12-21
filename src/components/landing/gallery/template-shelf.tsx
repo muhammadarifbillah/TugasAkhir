@@ -19,11 +19,10 @@ const TAB =
 // Champagne gold stays a foil edge only: small names on it would fail AA on light covers.
 const TONE_ORDER = ["ink", "deep", "mist", "snow"] as const;
 const COVER_TONES: Record<(typeof TONE_ORDER)[number], { cover: string; edge: string }> = {
-  ink: { cover: "bg-[#0A1533] text-[#F5F0EA]", edge: "bg-[#E0C58E]" },
-  // The dark panel is #112250 too, so a platinum ring keeps deep covers apart from it.
-  deep: { cover: "bg-[#112250] text-[#F5F0EA] dark:ring-1 dark:ring-[#B9C3D8]", edge: "bg-[#F0DCAD]" },
-  mist: { cover: "bg-[#EAE2D7] text-[#0A1533]", edge: "bg-[#3B507D]" },
-  snow: { cover: "bg-[#F5F0EA] text-[#0A1533] ring-1 ring-[#B9C3D8]", edge: "bg-[#B9C3D8]" },
+  ink: { cover: "bg-[#090C12] text-[#F7F8FA]", edge: "bg-[#6AA8FF]" },
+  deep: { cover: "bg-[#111723] text-[#F7F8FA] ring-1 ring-[#B8C4D9]", edge: "bg-[#BFDBFE]" },
+  mist: { cover: "bg-[#ECEEF3] text-[#090C12]", edge: "bg-[#3B4C6B]" },
+  snow: { cover: "bg-[#F7F8FA] text-[#090C12] ring-1 ring-[#B8C4D9]", edge: "bg-[#B8C4D9]" },
 };
 
 /** Template shelf: books grouped per shelf (or all in a grid), filtered client-side; each book opens the viewer. */
@@ -51,7 +50,7 @@ export function TemplateShelf({ copy }: { copy: Copy }) {
           <span
             data-book=""
             data-cover-tone={tone}
-            className={`relative block aspect-[2/3] rounded-l-sm rounded-r-md shadow-[4px_8px_14px_-6px_rgb(10_21_51/0.6)] ${wide ? "w-full" : "w-24 sm:w-28"}`}
+            className={`relative block aspect-[2/3] rounded-l-sm rounded-r-md shadow-[4px_8px_14px_-6px_rgb(9_12_18/0.6)] ${wide ? "w-full" : "w-24 sm:w-28"}`}
           >
             <span
               className={`absolute inset-y-0 left-0 right-1 flex flex-col items-center justify-end gap-1.5 overflow-hidden rounded-l-sm rounded-r-md pb-3 pl-3.5 pr-1.5 pt-3 ${COVER_TONES[tone].cover}`}
@@ -68,14 +67,14 @@ export function TemplateShelf({ copy }: { copy: Copy }) {
               <span
                 aria-hidden="true"
                 data-cover-scrim=""
-                className="absolute inset-0 bg-[linear-gradient(0deg,rgb(10_21_51/0.92)_0%,rgb(10_21_51/0.6)_38%,rgb(10_21_51/0)_66%)]"
+                className="absolute inset-0 bg-[linear-gradient(0deg,rgb(9_12_18/0.92)_0%,rgb(9_12_18/0.6)_38%,rgb(9_12_18/0)_66%)]"
               />
-              <CategoryIcon id={c.id} className="relative size-4 shrink-0 text-[#F5F0EA]" />
-              <span data-book-title="" className="relative line-clamp-3 text-center text-[11px] font-semibold leading-tight text-[#F5F0EA]">
+              <CategoryIcon id={c.id} className="relative size-4 shrink-0 text-[#F7F8FA]" />
+              <span data-book-title="" className="relative line-clamp-3 text-center text-[11px] font-semibold leading-tight text-[#F7F8FA]">
                 {name}
               </span>
             </span>
-            <span data-book-spine="" className="absolute inset-y-0 left-0 w-2.5 rounded-l-sm bg-[linear-gradient(90deg,rgb(10_21_51/0.5),rgb(10_21_51/0.2))]" />
+            <span data-book-spine="" className="absolute inset-y-0 left-0 w-2.5 rounded-l-sm bg-[linear-gradient(90deg,rgb(9_12_18/0.5),rgb(9_12_18/0.2))]" />
             <span className={`absolute inset-y-1 right-0 w-1 rounded-r-sm ${COVER_TONES[tone].edge}`} />
           </span>
         </button>
@@ -86,7 +85,7 @@ export function TemplateShelf({ copy }: { copy: Copy }) {
   return (
     <div
       data-shelf-panel=""
-      className="rounded-[2rem] border border-[#B9C3D8]/55 bg-[#F5F0EA] p-4 shadow-[0_24px_60px_-30px_rgb(10_21_51/0.22)] md:p-8 dark:border-[#67779B]/25 dark:bg-[#112250]"
+      className="rounded-[2rem] border p-4 shadow-[0_24px_60px_-30px_rgb(9_12_18/0.22)] md:p-8 border-[#6E7C94]/25 bg-[#111723]"
     >
       <div className="flex flex-wrap items-center gap-4">
         <div data-shelf-toolbar="" className="flex min-w-0 flex-1 basis-full items-center gap-1 rounded-full border border-border/35 bg-card/60 p-1 sm:basis-auto">
@@ -153,7 +152,7 @@ export function TemplateShelf({ copy }: { copy: Copy }) {
                     <div
                       aria-hidden="true"
                       data-shelf-plank=""
-                      className="h-3 w-full rounded-sm bg-[#B9C3D8] shadow-[0_14px_20px_-10px_rgb(10_21_51/0.55)]"
+                      className="h-3 w-full rounded-sm bg-[#B8C4D9] shadow-[0_14px_20px_-10px_rgb(9_12_18/0.55)]"
                     />
                   </div>
                 </div>

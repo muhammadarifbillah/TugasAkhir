@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { decryptSecret } from "@/lib/crypto";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
+import { parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { buildProjectFiles } from "@/lib/export-files";
 import { githubRevisionWarning } from "@/lib/github-push-error";
@@ -38,7 +39,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
   }
 
-  const parsed = bodySchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) return raw.response;
+  const parsed = bodySchema.safeParse(raw.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }

@@ -90,23 +90,7 @@ function isAdminApiPath(pathname: string): boolean {
   );
 }
 
-/** Mirrors `githubConfigured` in src/auth.ts without importing the auth stack. */
-function isGithubOAuthConfigured(): boolean {
-  return Boolean(process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET);
-}
-
 export function proxy(request: NextRequest) {
-  // Fail closed: a production deployment without GitHub OAuth has no usable
-  // sign-in provider (the credential-less dev provider is disabled there), so
-  // refusing clearly beats serving an app nobody can authenticate against.
-  if (process.env.NODE_ENV === "production" && !isGithubOAuthConfigured()) {
-    return new NextResponse(
-      "Authentication is not configured. Set AUTH_GITHUB_ID and AUTH_GITHUB_SECRET " +
-        "in the production environment, then redeploy.\n",
-      { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } },
-    );
-  }
-
   const { pathname, search } = request.nextUrl;
 
   if (isApiPath(pathname)) {

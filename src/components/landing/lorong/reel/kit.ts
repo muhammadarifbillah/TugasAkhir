@@ -15,14 +15,14 @@ export const M = 64;
 export const BOARD_TOP = 232;
 export const BOARD_BOT = 584;
 
-/** Unified Obsidian Sapphire film palette. */
+/** Unified Obsidian Cobalt film palette. */
 export const C = {
-  base: "#0A1533",
-  surface: "#112250",
-  slate: "#3B507D",
-  mist: "#B9C3D8",
+  base: "#070709",
+  surface: "#16151a",
+  slate: "#45554C",
+  mist: "#A3B0A8",
   paper: PRINT_INK,
-  crimson: "#E0C58E",
+  crimson: "#2AC66A",
 } as const;
 
 export const clamp = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);

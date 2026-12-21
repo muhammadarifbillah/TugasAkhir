@@ -33,9 +33,9 @@ export function createSentinelDrone(scene: THREE.Scene): SentinelDrone {
   group.position.set(2.35, 3.65, 16.5);
   group.userData.sentinelDrone = true;
 
-  const hullMat = new THREE.MeshStandardMaterial({ color: 0x162b5c, metalness: 0.62, roughness: 0.32 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0x4b68a0, metalness: 0.56, roughness: 0.3 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xebd29a, metalness: 0.72, roughness: 0.26 });
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0x16151a, metalness: 0.62, roughness: 0.32 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x36383b, metalness: 0.56, roughness: 0.3 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xb2b5b8, metalness: 0.72, roughness: 0.26 });
 
   const body = new THREE.Group();
   group.add(body);
@@ -82,7 +82,7 @@ export function createSentinelDrone(scene: THREE.Scene): SentinelDrone {
   eyeBezel.position.set(0, 0.01, 0.15);
   eyeBezel.userData.noShadowCast = true;
   staticParts.push(eyeBezel);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xebd29a, toneMapped: false });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x8de0b4, toneMapped: false });
   const eyeCore = new THREE.Mesh(new THREE.CircleGeometry(0.068, 16), eyeMat);
   eyeCore.position.set(0, 0.01, 0.155);
   eyeCore.userData.noShadowCast = true;
@@ -118,13 +118,13 @@ export function createSentinelDrone(scene: THREE.Scene): SentinelDrone {
   plumeMesh.instanceMatrix.needsUpdate = true;
   body.add(plumeMesh);
 
-  const droneLight = new THREE.PointLight(0xebd29a, 3.4, 7.5, 2);
+  const droneLight = new THREE.PointLight(0xf4f2ec, 2.6, 7.5, 2);
   droneLight.position.set(0, -0.08, 0.22);
   droneLight.userData.sentinelLight = true;
   group.add(droneLight);
 
   const hoverHaloMat = new THREE.MeshBasicMaterial({
-    color: 0xe0c58e,
+    color: 0x2ac66a,
     transparent: true,
     opacity: 0.45,
     side: THREE.DoubleSide,
@@ -143,7 +143,7 @@ export function createSentinelDrone(scene: THREE.Scene): SentinelDrone {
   coneGeo.translate(0, -0.5, 0);
   coneGeo.rotateX(-Math.PI / 2);
   const scanMat = new THREE.MeshBasicMaterial({
-    color: 0xebd29a,
+    color: 0x2ac66a,
     transparent: true,
     opacity: 0.14,
     side: THREE.DoubleSide,
@@ -224,18 +224,18 @@ export function createSentinelDrone(scene: THREE.Scene): SentinelDrone {
       simRingMat.color.copy(pulseColor);
       simShardMesh.visible = true;
       for (let i = 0; i < SHARD_COUNT; i += 1) {
-        shardColor.copy(pulseColor).lerp(new THREE.Color(0xf5f0ea), (i % 3) * 0.25);
+        shardColor.copy(pulseColor).lerp(new THREE.Color(0xf7f8fa), (i % 3) * 0.25);
         simShardMesh.setColorAt(i, shardColor);
       }
       if (simShardMesh.instanceColor) simShardMesh.instanceColor.needsUpdate = true;
     },
     update(time, dt, state) {
       const bob = state.still ? 0 : Math.sin(time * 2.15) * 0.095;
-      const roleHex = state.targetRole === "action" ? 0xebd29a : 0x5fbf8f;
+      const roleHex = state.targetRole === "action" ? 0x2ac66a : 0x5fbf8f;
       const speedFactor = Math.min(1, state.rush ?? 0);
-      eyeMat.color.setHex(state.targetPos ? roleHex : 0xf0dcad);
-      hoverHaloMat.color.setHex(state.targetPos ? roleHex : 0xe0c58e);
-      droneLight.color.setHex(state.targetPos ? roleHex : 0xebd29a);
+      eyeMat.color.setHex(state.targetPos ? roleHex : 0x8de0b4);
+      hoverHaloMat.color.setHex(state.targetPos ? roleHex : 0x2ac66a);
+      droneLight.color.setHex(state.targetPos ? roleHex : 0x2ac66a);
       const baseLight = state.entered ? (state.targetPos ? 4.1 : 3.2) : 2.6;
       const pulseBoost = pulseRemaining > 0 ? (pulseRemaining / 1.35) * 2.0 : 0;
       const waveLight = state.activeMotion ? 0.25 * Math.sin(time * 3.1) : 0;

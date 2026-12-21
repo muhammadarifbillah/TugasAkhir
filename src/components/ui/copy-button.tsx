@@ -40,7 +40,7 @@ export function CopyButton({
         }
       }}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground",
+        "inline-flex shrink-0 items-center gap-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}
     >

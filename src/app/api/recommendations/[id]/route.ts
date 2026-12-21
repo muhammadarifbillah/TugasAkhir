@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
+import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { updateRecommendationSchema } from "@/lib/api-schemas";
@@ -24,7 +25,9 @@ export async function PATCH(request: Request, ctx: RouteContext) {
   }
 
   const { id } = await ctx.params;
-  const parsed = updateRecommendationSchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) return raw.response;
+  const parsed = updateRecommendationSchema.safeParse(raw.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }

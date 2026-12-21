@@ -16,7 +16,7 @@ export function DashboardEmpty({ dict, lang }: { dict: Dictionary; lang: string 
             {COLLAGE.map((t, i) => (
               <span
                 key={t.slug}
-                className={`relative block aspect-[16/10] overflow-hidden rounded-lg border border-[#3B507D]/32 shadow-[var(--fuse-shadow-soft,none)] dark:border-[#E0C58E]/28 ${i === 1 ? "-translate-y-3" : ""}`}
+                className={`relative block aspect-[16/10] overflow-hidden rounded-lg border shadow-[var(--fuse-shadow-soft,none)] border-[var(--border-subtle)] ${i === 1 ? "-translate-y-3" : ""}`}
               >
                 <Image src={t.pages[0].thumb} alt="" fill sizes="12rem" draggable={false} className="object-cover object-top" />
               </span>
@@ -29,14 +29,14 @@ export function DashboardEmpty({ dict, lang }: { dict: Dictionary; lang: string 
             <h2 className="font-wide text-xl text-foreground">{dict.dashboard.emptyTitle}</h2>
             <p className="max-w-prose text-sm text-muted-foreground">{dict.dashboard.emptyLede}</p>
           </div>
-          <ol className="grid w-full max-w-2xl list-decimal gap-3 pl-5 text-left text-sm text-muted-foreground sm:grid-cols-3">
-            <li className="rounded-lg border border-[#3B507D]/36 bg-[#F5F0EA] px-3.5 py-3 text-[#112250] dark:border-[#E0C58E] dark:bg-[#F5F0EA] dark:text-[#112250]">
+          <ol className="grid w-full max-w-2xl list-inside list-decimal gap-3 text-left text-sm text-muted-foreground sm:grid-cols-3">
+            <li className="rounded-lg border border-[var(--border-subtle)] bg-secondary/75 px-3.5 py-3 text-foreground shadow-[var(--fuse-sheen,none)]">
               {dict.dashboard.onboardingStep1}
             </li>
-            <li className="rounded-lg border border-[#3B507D]/36 bg-[#F5F0EA] px-3.5 py-3 text-[#112250] dark:border-[#E0C58E] dark:bg-[#F5F0EA] dark:text-[#112250]">
+            <li className="rounded-lg border border-[var(--border-subtle)] bg-secondary/75 px-3.5 py-3 text-foreground shadow-[var(--fuse-sheen,none)]">
               {dict.dashboard.onboardingStep2}
             </li>
-            <li className="rounded-lg border border-[#3B507D]/36 bg-[#F5F0EA] px-3.5 py-3 text-[#112250] dark:border-[#E0C58E] dark:bg-[#F5F0EA] dark:text-[#112250]">
+            <li className="rounded-lg border border-[var(--border-subtle)] bg-secondary/75 px-3.5 py-3 text-foreground shadow-[var(--fuse-sheen,none)]">
               {dict.dashboard.onboardingStep3}
             </li>
           </ol>

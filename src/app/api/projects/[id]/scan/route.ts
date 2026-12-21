@@ -83,6 +83,33 @@ export async function POST(request: Request, { params }: RouteProps) {
   const report = await scanProjectArtifacts(codeArtifacts);
   const counts = severityCounts(report.findings);
 
+  if (report.toolsRun.length === 0 || report.score === null) {
+    await writeAudit(
+      session.user.id,
+      "RUN_SCAN",
+      {
+        projectId: id,
+        score: null,
+        findingCount: 0,
+        toolsRun: report.toolsRun,
+        toolsSkipped: report.toolsSkipped.map((t) => t.tool),
+      },
+      requestIp(request),
+    );
+    return NextResponse.json(
+      {
+        error: "Security scanners are unavailable (no scanner executed).",
+        score: null,
+        counts,
+        findings: [],
+        toolsRun: report.toolsRun,
+        toolsSkipped: report.toolsSkipped,
+        durationMs: report.durationMs,
+      },
+      { status: 503 },
+    );
+  }
+
   const nextSpec: Record<string, unknown> = {
     ...globalSpec,
     testing: {
@@ -124,6 +151,12 @@ export async function POST(request: Request, { params }: RouteProps) {
       data: { globalSpec: nextSpec as unknown as Prisma.InputJsonValue },
     }),
   ]);
+
+  const savedFindings = await prisma.securityFinding.findMany({
+    where: { projectId: id },
+    orderBy: { createdAt: "desc" },
+    take: 500,
+  });
 
   // Traceability: reflect the scan outcome onto the requirement links so the
   // matrix can mark a requirement verified (no high/critical finding for its
@@ -174,7 +207,7 @@ export async function POST(request: Request, { params }: RouteProps) {
   return NextResponse.json({
     score: report.score,
     counts,
-    findings: report.findings,
+    findings: savedFindings,
     toolsRun: report.toolsRun,
     toolsSkipped: report.toolsSkipped,
     durationMs: report.durationMs,

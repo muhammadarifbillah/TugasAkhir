@@ -1,22 +1,28 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import "bpmn-js/dist/assets/diagram-js.css";
 import "bpmn-js/dist/assets/bpmn-js.css";
 
 export function BpmnViewer({ xml, height = 260 }: { xml: string; height?: number }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [failedXml, setFailedXml] = useState<string | null>(null);
+  const hasError = failedXml === xml;
 
   useEffect(() => {
     let viewer: { destroy(): void } | null = null;
     let cancelled = false;
     void (async () => {
-      const { default: NavigatedViewer } = await import("bpmn-js/lib/NavigatedViewer");
-      if (cancelled || !ref.current) return;
-      const instance = new NavigatedViewer({ container: ref.current });
-      viewer = instance;
-      await instance.importXML(xml);
-      if (!cancelled) instance.get("canvas").zoom("fit-viewport", "auto");
+      try {
+        const { default: NavigatedViewer } = await import("bpmn-js/lib/NavigatedViewer");
+        if (cancelled || !ref.current) return;
+        const instance = new NavigatedViewer({ container: ref.current });
+        viewer = instance;
+        await instance.importXML(xml);
+        if (!cancelled) instance.get("canvas").zoom("fit-viewport", "auto");
+      } catch {
+        if (!cancelled) setFailedXml(xml);
+      }
     })();
     return () => {
       cancelled = true;
@@ -27,9 +33,15 @@ export function BpmnViewer({ xml, height = 260 }: { xml: string; height?: number
   // bpmn-js draws black strokes, so the canvas keeps a light paper background in both themes.
   return (
     <div
-      ref={ref}
       style={{ height }}
-      className="w-full overflow-hidden rounded-lg border border-[#3B507D]/28 bg-[#FCF9F5] text-[#112250]"
-    />
+      className="relative w-full overflow-hidden rounded-lg border border-[#5E6B64]/28 bg-[#F4F7F5] text-[#16151a]"
+    >
+      <div ref={ref} className="h-full w-full" />
+      {hasError && (
+        <div className="absolute inset-0 flex items-center justify-center border border-[var(--border-subtle)] bg-card p-4 text-center text-xs text-muted-foreground">
+          Unable to render BPMN diagram preview.
+        </div>
+      )}
+    </div>
   );
 }

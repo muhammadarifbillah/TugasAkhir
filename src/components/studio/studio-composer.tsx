@@ -1,7 +1,7 @@
 "use client";
 
 import { m } from "motion/react";
-import { Hammer, ListTodo, Loader2, Send } from "lucide-react";
+import { ChevronDown, ChevronUp, Hammer, ListTodo, Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { fmt } from "@/lib/format";
@@ -12,7 +12,7 @@ import { tabKeyNav } from "@/components/studio/tab-key-nav";
 export type ComposerMode = "plan" | "build";
 const MODES: readonly ComposerMode[] = ["plan", "build"];
 
-/** Always-visible prompt composer with the Plan/Build mode switch. */
+/** Always-visible prompt composer with collapsible docked bar and Plan/Build differentiation. */
 export function StudioComposer({
   dict,
   value,
@@ -22,6 +22,9 @@ export function StudioComposer({
   mode,
   onModeChange,
   planActions,
+  compact = false,
+  onExpand,
+  onCollapse,
 }: {
   dict: Dictionary;
   value: string;
@@ -32,14 +35,57 @@ export function StudioComposer({
   onModeChange: (mode: ComposerMode) => void;
   /** Action count of the active plan, or null when no plan is waiting. */
   planActions: number | null;
+  compact?: boolean;
+  onExpand?: () => void;
+  onCollapse?: () => void;
 }) {
   const w = dict.workspace;
   const placeholder =
     mode === "plan" ? dict.studio.chatPlaceholder : planActions !== null ? w.buildPlaceholder : w.buildNeedsPlan;
 
+  if (compact) {
+    const ModeIcon = mode === "plan" ? ListTodo : Hammer;
+    return (
+      <div className="border-t px-3 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] border-[var(--border-subtle)] bg-[var(--header-bg)]">
+        <div className="flex items-center gap-2 rounded-[10px] border px-2.5 py-1.5 border-[var(--border-strong)] bg-card">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium border-[var(--accent-ring)] bg-[var(--accent-soft)] text-[var(--accent-ink)]">
+            <ModeIcon className="size-3" aria-hidden="true" />
+            {mode === "plan" ? w.modePlan : w.modeBuild}
+          </span>
+          <button
+            type="button"
+            onClick={onExpand}
+            className="min-w-0 flex-1 truncate text-start text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:underline"
+          >
+            {w.composerExpand}
+          </button>
+          <kbd className="hidden items-center rounded border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline-flex border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+            {dict.studio.shortcutHint}
+          </kbd>
+          <button
+            type="button"
+            onClick={onExpand}
+            aria-label={w.composerExpand}
+            title={w.composerExpand}
+            className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] text-muted-foreground transition-colors hover:border-[var(--accent-mid)] hover:text-foreground"
+          >
+            <ChevronUp className="size-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="border-t border-[#3B507D]/24 bg-[#F5F0EA]/95 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] dark:border-[#E0C58E]/30 dark:bg-[#0A1533]/96">
-      <div className="rounded-[12px] border border-[#3B507D]/32 bg-[#FCF9F5] shadow-[inset_0_1px_0_rgb(252_249_245/0.85),0_1px_3px_rgb(17_34_80/0.06)] transition-[border-color,box-shadow] focus-within:border-[#112250]/65 focus-within:ring-2 focus-within:ring-[#E0C58E]/45 dark:border-[#E0C58E]/42 dark:bg-[linear-gradient(165deg,#1C3163_0%,#112250_100%)] dark:shadow-[inset_0_1px_0_rgb(224_197_142/0.16)] dark:focus-within:border-[#E0C58E] dark:focus-within:ring-[#E0C58E]/30">
+    <div className="border-t px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] short:pt-1.5 border-[var(--border-subtle)] bg-[var(--header-bg)]">
+      <div
+        className={cn(
+          "rounded-[12px] border bg-card transition-[border-color,box-shadow] focus-within:ring-2 bg-[image:var(--surface-composer-gradient)] shadow-[var(--satin-sheen)] focus-within:border-[var(--accent-mid)] focus-within:ring-[var(--accent-ring)]",
+          mode === "build" && planActions !== null
+            ? "border-[var(--accent-mid)]/65"
+            : "border-[var(--border-strong)]",
+        )}
+      >
         <Textarea
           id="chat-input"
           name="chatInput"
@@ -54,14 +100,14 @@ export function StudioComposer({
           }}
           placeholder={placeholder}
           rows={2}
-          className="min-h-[3.25rem] resize-none border-0 bg-transparent px-3 pt-2.5 pb-1.5 text-sm shadow-none focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
+          className="min-h-[3.25rem] short:min-h-[2.5rem] resize-none border-0 px-3 pt-2.5 pb-1.5 text-sm shadow-none focus-visible:border-0 focus-visible:ring-0 bg-transparent"
         />
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-[11px] border-t border-[#3B507D]/16 bg-[#EAE2D7]/45 px-2.5 py-1.5 dark:border-[#E0C58E]/22 dark:bg-[#0A1533]/55">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-[11px] border-t px-2.5 py-1.5 border-[var(--border-subtle)] bg-[var(--surface-sub)]">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <div
               role="radiogroup"
               aria-label={w.modeLabel}
-              className="flex rounded-lg border border-[#3B507D]/24 bg-[#FCF9F5]/85 p-0.5 dark:border-[#E0C58E]/34 dark:bg-[#112250]"
+              className="flex rounded-lg border p-0.5 border-[var(--border-strong)] bg-card"
               onKeyDown={(e) => tabKeyNav(e, MODES, mode, onModeChange)}
             >
               {MODES.map((opt) => {
@@ -77,13 +123,13 @@ export function StudioComposer({
                     onClick={() => onModeChange(opt)}
                     className={cn(
                       "relative isolate flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                      checked ? "text-[#FCF9F5] dark:text-[#112250]" : "text-muted-foreground hover:text-foreground",
+                      checked ? "text-[var(--accent-ink)]" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     {checked && (
                       <m.span
                         layoutId="composer-mode-indicator"
-                        className="absolute inset-0 -z-10 rounded-md bg-[#112250] shadow-[inset_0_1px_0_rgb(252_249_245/0.2)] dark:bg-[#E0C58E]"
+                        className="absolute inset-0 -z-10 rounded-md bg-secondary ring-1 ring-inset ring-[var(--accent-ring)]"
                         transition={{ type: "spring", stiffness: 500, damping: 40 }}
                         aria-hidden="true"
                       />
@@ -94,21 +140,43 @@ export function StudioComposer({
                 );
               })}
             </div>
-            {mode === "build" && (
-              <span className={cn("font-mono text-[11px] tabular-nums", planActions !== null ? "text-success" : "text-warning")}>
+            {mode === "build" ? (
+              <span
+                className={cn(
+                  "rounded-full border px-2 py-0.5 font-mono text-[10.5px] tabular-nums",
+                  planActions !== null
+                    ? "border-success/35 bg-success/12 text-success"
+                    : "border-warning/35 bg-warning/12 text-warning",
+                )}
+              >
                 {planActions !== null ? fmt(w.actionsReady, { count: planActions }) : w.buildNeedsPlan}
+              </span>
+            ) : (
+              <span className="hidden truncate text-[11px] text-muted-foreground sm:inline">
+                {w.planModeHint}
               </span>
             )}
           </div>
           <div className="flex items-center gap-2">
-            <kbd className="hidden items-center rounded border border-[#3B507D]/25 bg-[#FCF9F5]/85 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline-flex dark:border-[#E0C58E]/30 dark:bg-[#112250]/85">
+            <kbd className="hidden items-center rounded border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline-flex border-[var(--border-strong)] bg-card/85">
               {dict.studio.shortcutHint}
             </kbd>
+            {onCollapse && (
+              <button
+                type="button"
+                onClick={onCollapse}
+                aria-label={w.composerCollapse}
+                title={w.composerCollapse}
+                className="inline-flex size-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-card text-muted-foreground transition-colors hover:border-[var(--accent-mid)] hover:text-foreground"
+              >
+                <ChevronDown className="size-3.5" aria-hidden="true" />
+              </button>
+            )}
             <Button
               size="sm"
               onClick={onSend}
               disabled={loading || !value.trim()}
-              className="h-7 rounded-md bg-[#112250] px-3 text-xs font-semibold text-[#FCF9F5] shadow-xs hover:bg-[#1C3163] dark:bg-[#E0C58E] dark:text-[#112250] dark:hover:bg-[#F0DCAD]"
+              className="h-7 rounded-md px-3 text-xs font-semibold shadow-xs"
             >
               {loading ? <Loader2 className="animate-spin" /> : <Send className="size-3.5" />}
               {mode === "plan" ? dict.studio.send : w.modeBuild}

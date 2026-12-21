@@ -2,7 +2,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 
 import { isAuditReport, parseNpmAudit, parseSarif, parseTrivy } from "./parse";
-import { SCANNER_HARDENING, SCANNER_LIMITS, scannerDockerArgs } from "./run";
+import { SCANNER_HARDENING, SCANNER_LIMITS, scanProjectArtifacts, scannerDockerArgs } from "./run";
 import { computeSecurityScore, enrichFindings, severityCounts } from "./score";
 import { inferCategory, normalizeSeverity } from "./mapping";
 import type { RawFinding } from "./types";
@@ -191,4 +191,18 @@ test("isAuditReport accepts real reports and rejects tool errors", () => {
   assert.equal(isAuditReport("pip-audit", JSON.stringify({ dependencies: [{ name: "django", vulns: [] }] })), true);
   assert.equal(isAuditReport("pip-audit", ""), false);
   assert.equal(isAuditReport("npm-audit", "npm notice"), false);
+});
+
+test("scanProjectArtifacts returns null score when no scanner executes (RUNNER_MODE=disabled)", async () => {
+  const previous = process.env.RUNNER_MODE;
+  process.env.RUNNER_MODE = "disabled";
+  try {
+    const report = await scanProjectArtifacts({ "src/index.ts": "console.log('hi');" });
+    assert.deepEqual(report.toolsRun, []);
+    assert.equal(report.score, null);
+    assert.ok(report.toolsSkipped.length > 0);
+  } finally {
+    if (previous === undefined) delete process.env.RUNNER_MODE;
+    else process.env.RUNNER_MODE = previous;
+  }
 });

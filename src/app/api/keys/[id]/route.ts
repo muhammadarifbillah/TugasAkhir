@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
+import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 
@@ -29,7 +30,9 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   }
 
   const { id } = await params;
-  const parsed = patchSchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) return raw.response;
+  const parsed = patchSchema.safeParse(raw.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
@@ -57,6 +60,9 @@ export async function PATCH(request: Request, { params }: RouteProps) {
 }
 
 export async function DELETE(request: Request, { params }: RouteProps) {
+  const csrfError = await validateCsrfRequest(request, "/api/keys/[id]");
+  if (csrfError) return csrfError;
+
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

@@ -15,8 +15,13 @@ const SCOPE = [
   "src/app/[lang]/dashboard",
 ];
 
-/** The only scoped file that shows a real status (the error alert of the project list). */
-const STATUS_ALLOWED = ["src/components/project-list.tsx"];
+/** Scoped files that show a real status: project list alert, score block bands, gate verdict board, security sandbox. */
+const STATUS_ALLOWED = [
+  "src/components/project-list.tsx",
+  "src/components/dashboard/score-block.tsx",
+  "src/components/landing/sections/verdict-board.tsx",
+  "src/components/landing/live-security-sandbox.tsx",
+];
 
 /** Status tokens are the §0 exception: their values are not palette colours and stay unchanged. */
 const STATUS_TOKENS = ["--destructive", "--destructive-foreground", "--success", "--success-foreground", "--warning", "--danger"];
@@ -52,6 +57,8 @@ describe("palette guard", () => {
   it("palette helper flags off-palette samples and accepts palette samples", () => {
     const bad = [
       "#12284A",
+      // Tailwind arbitrary values join stops with `_`, so a hex is followed by a word character.
+      "bg-[linear-gradient(90deg,#12284A_0%,transparent_100%)]",
       "#101820",
       "#A50018",
       "#035B70",
@@ -73,12 +80,12 @@ describe("palette guard", () => {
       'fill="white"',
     ];
     const good = [
-      "#0A1533",
-      "#B9C3D8",
-      "#F5F0EA80",
-      "rgb(10 21 51 / .6)",
-      "rgba(17, 34, 80, 0.18)",
-      "rgb(245_240_234/0.14)",
+      "#090C12",
+      "#B8C4D9",
+      "#F7F8FA80",
+      "rgb(9 12 18 / .6)",
+      "rgba(17, 23, 35, 0.18)",
+      "rgb(247_248_250/0.14)",
       "color-mix(in oklab, var(--x) 30%, transparent)",
       'href="#rak"',
       "#mulai-hero",
@@ -126,7 +133,7 @@ describe("palette guard", () => {
       "fill={accent}",
       'fill="url(#company-hero)"',
       "shadow-[var(--fuse-shadow-soft)]",
-      "shadow-[0_1px_3px_rgb(10_21_51/0.1)]",
+      "shadow-[0_1px_3px_rgb(9_12_18/0.1)]",
       "shadow-none",
       "box-shadow: var(--clay-shadow);",
       "--shadow-color: 205 48% 6%;",
@@ -187,7 +194,7 @@ describe("palette guard", () => {
     const end = css.indexOf(END);
     expect(start).toBeLessThan(end);
     const region = css.slice(start, end);
-    for (const s of ["html.dark:has(.landing)", "html:not(.dark):has(.landing)", ".landing {", ".clay-btn"]) expect(region, s).toContain(s);
+    for (const s of ["html:has(.landing) {", ".landing {", ".clay-btn"]) expect(region, s).toContain(s);
     const statusDecl = new RegExp(`(?<![\\w-])(?:${STATUS_TOKENS.join("|")}):[^;]*;`, "g");
     const stripped = region.replace(statusDecl, "");
     expect(findOffPalette(stripped).map((h) => `globals.css:${lineOf(css, start + h.index)}: ${h.match}`)).toEqual([]);

@@ -3,7 +3,7 @@
 # network. See DEPLOY.md for step-by-step instructions.
 #
 # Required in .env: DOMAIN, AUTH_URL, AUTH_SECRET, ENCRYPTION_MASTER_KEY,
-# AUTH_GITHUB_ID, AUTH_GITHUB_SECRET, POSTGRES_PASSWORD, and (optionally) AI keys.
+# ADMIN_PASSWORD, POSTGRES_PASSWORD, and (optionally) AUTH_GITHUB_ID/SECRET or AI keys.
 
 services:
   db:
@@ -35,7 +35,10 @@ services:
       # Auth.js behind the reverse proxy.
       AUTH_URL: ${AUTH_URL}
       NEXTAUTH_URL: ${AUTH_URL}
+      APP_URL: ${AUTH_URL}
       AUTH_TRUST_HOST: "true"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@fuse.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       # Trust X-Forwarded-For from Caddy for rate limiting and audit IPs.
       TRUSTED_PROXY: "1"
       # Run/Scan need the host Docker daemon; disabled on this public stack.

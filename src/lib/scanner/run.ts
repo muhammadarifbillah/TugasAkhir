@@ -62,7 +62,7 @@ export function scannerDockerArgs(tool: ScannerTool, dir: string): string[] {
         ...SCANNER_HARDENING,
         ...SCANNER_LIMITS,
         "-v",
-        `${dir}:/src`,
+        `${dir}:/src:ro`,
         ...cacheMounts(SEMGREP_CACHE),
         "-w",
         "/src",
@@ -86,7 +86,7 @@ export function scannerDockerArgs(tool: ScannerTool, dir: string): string[] {
         ...SCANNER_LIMITS,
         ...(server ? ["--network", scannerNetwork()] : []),
         "-v",
-        `${dir}:/src`,
+        `${dir}:/src:ro`,
         "-v",
         TRIVY_CACHE,
         TRIVY_IMAGE,
@@ -241,7 +241,7 @@ export async function scanProjectArtifacts(files: Record<string, string>): Promi
   const enriched: ScanFinding[] = enrichFindings(findings);
   return {
     findings: enriched,
-    score: computeSecurityScore(enriched),
+    score: toolsRun.length > 0 ? computeSecurityScore(enriched) : null,
     toolsRun,
     toolsSkipped,
     durationMs: Date.now() - started,

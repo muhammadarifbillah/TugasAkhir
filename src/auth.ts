@@ -98,7 +98,7 @@ export const authConfig = {
       async authorize(credentials, request) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        const email = credentials.email as string;
+        const email = (credentials.email as string).trim().toLowerCase();
         const ip = request ? requestIp(request) : null;
         // Five tries per account and ten per address in five minutes. The buckets
         // are in-memory, so a restart clears them and a second instance would not

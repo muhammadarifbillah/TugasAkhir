@@ -221,11 +221,11 @@ describe("hero wall (r28: wide media cards in a running row, download.jpeg)", ()
   // 2026-12-04: the corridor is the landing hero; the template shelf and its GalleryProvider are gone.
   it("page.tsx opens with the corridor; the closing CTA keeps primaryCta", () => {
     const pageSrc = read("src/app/[lang]/page.tsx");
+    const closingSrc = read("src/components/landing/sections/closing-section.tsx");
     expect(pageSrc).not.toContain("HeroTape");
     expect(pageSrc).toContain("<LorongSuite");
-    const corridorAt = pageSrc.indexOf("<LorongSuite");
+    expect(pageSrc.indexOf("<ClosingSection")).toBeGreaterThan(pageSrc.indexOf("<LorongSuite"));
     for (const s of ["<HeroSection", "<HeroWall", "<GalleryProvider", 'href="#rak"', 'href="#gerbang"']) expect(pageSrc, s).not.toContain(s);
-    expect(pageSrc.match(/href=\{cta\.href\}/g) ?? []).toHaveLength(1);
-    expect(pageSrc.indexOf("href={cta.href}")).toBeGreaterThan(corridorAt);
+    expect(closingSrc.match(/href=\{cta\.href\}/g) ?? []).toHaveLength(1);
   });
 });

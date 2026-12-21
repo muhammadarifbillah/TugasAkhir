@@ -3,6 +3,7 @@ import { z } from "zod";
 import { generateText } from "ai";
 import { auth } from "@/auth";
 import { rateLimited } from "@/lib/rate-limit";
+import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { requestIp, writeAudit } from "@/lib/audit";
@@ -83,7 +84,9 @@ export async function POST(request: Request, { params }: RouteProps) {
   }
 
   const { id } = await params;
-  const parsed = bodySchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) return raw.response;
+  const parsed = bodySchema.safeParse(raw.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }

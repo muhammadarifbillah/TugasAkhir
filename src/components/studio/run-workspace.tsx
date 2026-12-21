@@ -301,7 +301,7 @@ export function RunWorkspace({
           key={iframeKey}
           src={appUrl}
           title={labels.appPreview}
-          className="h-full w-full rounded-md border border-border/25 bg-[#FCF9F5]"
+          className="h-full w-full rounded-md border border-border/25 bg-[#F4F7F5]"
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
         />
       </div>
@@ -343,7 +343,7 @@ export function RunWorkspace({
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby={headingId} className="fixed inset-0 z-[70] flex h-dvh flex-col bg-background">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-[#E0C58E] bg-[#EAE2D7]/85 px-3 py-2 text-[#112250] dark:bg-[linear-gradient(90deg,#1C3163_0%,#112250_100%)] dark:text-[#F0DCAD]">
+      <div className="fuse-card-header flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2 text-[var(--accent-ink)]">
         <div className="flex min-w-0 items-center gap-2">
           <h2 id={headingId} className="truncate text-sm font-semibold">{projectName}</h2>
           {stackLabel && <Badge variant="secondary">{stackLabel}</Badge>}
@@ -563,7 +563,7 @@ function LogViewer({ logs, labels }: { logs: string; labels: RunWorkspaceLabels 
           {fmt(labels.logMatches, { count: visible.length })}
         </p>
       )}
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto pt-1" role="log" aria-live="off">
+      <div ref={scrollRef} className="mt-1.5 min-h-0 flex-1 overflow-y-auto rounded-md border border-[var(--border-subtle)] bg-[var(--surface-editor)] px-2.5 py-2" role="log" aria-live="off">
         {visible.length === 0 ? (
           <p className="font-mono text-[11px] text-muted-foreground">{labels.noLogs}</p>
         ) : (

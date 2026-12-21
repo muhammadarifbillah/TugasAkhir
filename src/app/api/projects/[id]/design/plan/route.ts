@@ -4,6 +4,7 @@ import { generateText } from "ai";
 import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
+import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { resolveUserModel } from "@/lib/ai/resolve-model";
@@ -178,8 +179,14 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  if (rateLimited(`design-plan:${session.user.id}`, 30)) {
+    return NextResponse.json({ error: "Too many plan updates. Slow down." }, { status: 429 });
+  }
+
   const { id } = await params;
-  const parsed = saveSchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) return raw.response;
+  const parsed = saveSchema.safeParse(raw.data);
   if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
 
   const project = await prisma.project.findUnique({ where: { id } });

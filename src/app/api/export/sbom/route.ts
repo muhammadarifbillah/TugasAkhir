@@ -44,6 +44,7 @@ export async function GET(request: Request) {
   return NextResponse.json(doc, {
     headers: {
       "Content-Disposition": `attachment; filename="sbom-${projectId}.json"`,
+      "Cache-Control": "no-store",
     },
   });
 }

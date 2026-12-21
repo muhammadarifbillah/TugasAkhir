@@ -1,5 +1,13 @@
 import React from "react";
-import { renderToBuffer, Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { renderToBuffer, Document, Page, Path, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
+import {
+  FUSE_ACCENT_DARK,
+  FUSE_LENS_BOTTOM,
+  FUSE_LENS_CORE,
+  FUSE_LENS_LEFT,
+  FUSE_LENS_RIGHT,
+  FUSE_LENS_TOP,
+} from "@/components/brand/fuse-geometry";
 import type { Prisma } from "@/generated/prisma/client";
 import { getProjectScore, getProjectStack } from "@/lib/project-stats";
 import { buildTraceabilityRows, type TraceRequirement } from "@/lib/docs";
@@ -19,36 +27,37 @@ const styles = StyleSheet.create({
     paddingHorizontal: 44,
     fontSize: 10,
     lineHeight: 1.5,
-    color: "#112250",
+    color: "#111723",
   },
-  kicker: { fontSize: 8, letterSpacing: 2, color: "#3B507D", marginBottom: 10 },
+  kicker: { fontSize: 8, letterSpacing: 2, color: "#3B4C6B", marginBottom: 10 },
   coverBanner: {
-    backgroundColor: "#112250",
+    backgroundColor: "#070709",
     paddingVertical: 14,
     paddingHorizontal: 16,
     marginBottom: 14,
     borderBottomWidth: 2,
-    borderBottomColor: "#E0C58E",
+    borderBottomColor: "#02D564",
   },
-  coverBannerKicker: { fontSize: 8, letterSpacing: 2, color: "#E0C58E", marginBottom: 4 },
-  coverTitle: { fontSize: 22, fontWeight: 700, color: "#F5F0EA", marginBottom: 3 },
-  coverSubtitle: { fontSize: 12, color: "#E0C58E" },
-  title: { fontSize: 20, fontWeight: 700, color: "#112250", marginBottom: 4 },
-  subtitle: { fontSize: 10, color: "#3B507D", marginBottom: 10 },
+  coverBrandRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
+  coverBannerKicker: { fontSize: 8.5, letterSpacing: 2, color: "#02D564" },
+  coverTitle: { fontSize: 22, fontWeight: 700, color: "#F4F7F5", marginBottom: 3 },
+  coverSubtitle: { fontSize: 12, color: "#8DE0B4" },
+  title: { fontSize: 20, fontWeight: 700, color: "#111723", marginBottom: 4 },
+  subtitle: { fontSize: 10, color: "#3B4C6B", marginBottom: 10 },
   ramp: { flexDirection: "row", height: 3, marginBottom: 14 },
   rampCell: { flex: 1 },
-  h2: { fontSize: 13, fontWeight: 700, color: "#112250", marginTop: 14, marginBottom: 6 },
-  h3: { fontSize: 11, fontWeight: 700, color: "#3B507D", marginTop: 8, marginBottom: 3 },
+  h2: { fontSize: 13, fontWeight: 700, color: "#111723", marginTop: 14, marginBottom: 6 },
+  h3: { fontSize: 11, fontWeight: 700, color: "#3B4C6B", marginTop: 8, marginBottom: 3 },
   paragraph: { marginBottom: 6 },
-  muted: { color: "#3B507D" },
+  muted: { color: "#3B4C6B" },
   bullet: { marginBottom: 2 },
   table: { marginTop: 8 },
-  metaTable: { borderTopWidth: 1, borderTopColor: "#EAE2D7" },
-  metaRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#EAE2D7", paddingVertical: 3 },
-  metaKey: { width: "32%", color: "#3B507D" },
+  metaTable: { borderTopWidth: 1, borderTopColor: "#ECEEF3" },
+  metaRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#ECEEF3", paddingVertical: 3 },
+  metaKey: { width: "32%", color: "#3B4C6B" },
   metaValue: { width: "68%" },
-  row: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#EAE2D7", paddingVertical: 4 },
-  head: { flexDirection: "row", borderBottomWidth: 1.5, borderBottomColor: "#67779B", backgroundColor: "#F5F0EA", paddingVertical: 5, fontWeight: 700 },
+  row: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#ECEEF3", paddingVertical: 4 },
+  head: { flexDirection: "row", borderBottomWidth: 1.5, borderBottomColor: "#6E7C94", backgroundColor: "#F7F8FA", paddingVertical: 5, fontWeight: 700 },
   colTask: { width: "14%", paddingRight: 6 },
   colTitle: { width: "40%", paddingRight: 6 },
   colIso: { width: "26%", paddingRight: 6 },
@@ -57,11 +66,17 @@ const styles = StyleSheet.create({
   colName: { width: "32%", paddingRight: 6 },
   colSign: { width: "24%", paddingRight: 6 },
   colDate: { width: "16%" },
+  colRevVersion: { width: "20%", paddingRight: 6 },
+  colRevDate: { width: "24%", paddingRight: 6 },
+  colRevDesc: { width: "56%" },
+  colTraceReq: { width: "22%", paddingRight: 6 },
+  colTraceNist: { width: "56%", paddingRight: 6 },
+  colTraceStatus: { width: "22%" },
   contentsItem: { marginBottom: 2 },
-  note: { marginTop: 14, fontSize: 8.5, color: "#3B507D", fontStyle: "italic" },
+  note: { marginTop: 14, fontSize: 8.5, color: "#3B4C6B", fontStyle: "italic" },
 });
 
-const RAMP = ["#3B507D", "#1C3163", "#112250", "#7A5A22", "#E0C58E"];
+const RAMP = ["#5E6B64", "#1F2326", "#04532B", "#047842", "#02D564"];
 
 /** The five-stage forge ramp, the same mark the web header carries. */
 function StageRamp() {
@@ -111,7 +126,16 @@ function Cover({
   return (
     <Page size="A4" style={styles.page}>
       <View style={styles.coverBanner}>
-        <Text style={styles.coverBannerKicker}>FUSE · HERITAGE SECURE SDLC REPORT</Text>
+        <View style={styles.coverBrandRow}>
+          <Svg width={28} height={28} viewBox="0 0 100 100">
+            <Path d={FUSE_LENS_TOP} fill="#F4F7F5" />
+            <Path d={FUSE_LENS_BOTTOM} fill="#F4F7F5" />
+            <Path d={FUSE_LENS_LEFT} fill="#F4F7F5" />
+            <Path d={FUSE_LENS_RIGHT} fill="#F4F7F5" />
+            <Path d={FUSE_LENS_CORE} fill={FUSE_ACCENT_DARK} />
+          </Svg>
+          <Text style={styles.coverBannerKicker}>FUSE · SECURE SDLC EVIDENCE REPORT</Text>
+        </View>
         <Text style={styles.coverTitle}>{project.name}</Text>
         <Text style={styles.coverSubtitle}>{kind}</Text>
       </View>
@@ -130,14 +154,14 @@ function Cover({
       <Text style={styles.h2}>Revision History</Text>
       <View style={styles.table}>
         <View style={styles.head}>
-          <Text style={styles.colTask}>Version</Text>
-          <Text style={styles.colName}>Date</Text>
-          <Text style={styles.colStatus}>Description</Text>
+          <Text style={styles.colRevVersion}>Version</Text>
+          <Text style={styles.colRevDate}>Date</Text>
+          <Text style={styles.colRevDesc}>Description</Text>
         </View>
         <View style={styles.row}>
-          <Text style={styles.colTask}>{project.currentVersion}</Text>
-          <Text style={styles.colName}>{today()}</Text>
-          <Text style={styles.colStatus}>Initial generation from project data</Text>
+          <Text style={styles.colRevVersion}>{project.currentVersion}</Text>
+          <Text style={styles.colRevDate}>{today()}</Text>
+          <Text style={styles.colRevDesc}>Initial generation from project data</Text>
         </View>
       </View>
 
@@ -296,9 +320,13 @@ export function buildComplianceReportPdf(project: ProjectWithData): PdfDocument 
     }
   }
 
-  const uniqueRows = rows.filter(
-    (r, i, a) => a.findIndex((x) => x.task === r.task) === i && r.task !== "—",
-  );
+  const uniqueMap = new Map<string, (typeof rows)[number]>();
+  for (const r of rows) {
+    if (r.task === "—") continue;
+    const prev = uniqueMap.get(r.task);
+    if (!prev || r.status === "Implemented") uniqueMap.set(r.task, r);
+  }
+  const uniqueRows = [...uniqueMap.values()];
 
   return (
     <Document>
@@ -537,22 +565,22 @@ export function buildDevelopmentBookPdf(
         <Text style={styles.h2}>6. Traceability</Text>
         <View style={styles.table}>
           <View style={styles.head}>
-            <Text style={styles.colTask}>Requirement</Text>
-            <Text style={styles.colTitle}>NIST SSDF</Text>
-            <Text style={styles.colStatus}>Status</Text>
+            <Text style={styles.colTraceReq}>Requirement</Text>
+            <Text style={styles.colTraceNist}>NIST SSDF</Text>
+            <Text style={styles.colTraceStatus}>Status</Text>
           </View>
           {traceRows.length === 0 ? (
             <View style={styles.row}>
-              <Text style={styles.colTask}>(none recorded)</Text>
-              <Text style={styles.colTitle}>—</Text>
-              <Text style={styles.colStatus}>—</Text>
+              <Text style={styles.colTraceReq}>(none recorded)</Text>
+              <Text style={styles.colTraceNist}>—</Text>
+              <Text style={styles.colTraceStatus}>—</Text>
             </View>
           ) : (
             traceRows.map((row) => (
               <View key={row.reqId} style={styles.row}>
-                <Text style={styles.colTask}>{row.reqId}</Text>
-                <Text style={styles.colTitle}>{row.nist || "—"}</Text>
-                <Text style={styles.colStatus}>{row.status}</Text>
+                <Text style={styles.colTraceReq}>{row.reqId}</Text>
+                <Text style={styles.colTraceNist}>{row.nist || "—"}</Text>
+                <Text style={styles.colTraceStatus}>{row.status}</Text>
               </View>
             ))
           )}

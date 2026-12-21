@@ -99,12 +99,6 @@ const inView = (b: Box) => b.x >= 0 && b.y >= 0 && b.x + b.w <= LOOP_VIEW.width 
 const stationBox = (s: { x: number; y: number }): Box => ({ x: s.x - STATION_HALF, y: s.y - STATION_HALF, w: 2 * STATION_HALF, h: 2 * STATION_HALF });
 /** Footprint of the raised lane at a centre point: its surface plus the side dropping LANE_DROP below. */
 const laneBox = (p: { x: number; y: number }): Box => ({ x: p.x - LANE_HALF, y: p.y - LANE_HALF, w: 2 * LANE_HALF, h: 2 * LANE_HALF + LANE_DROP });
-/** Markup from an opening tag carrying `attr` up to the first closing `end` after it. */
-const chunk = (html: string, attr: string, end: string) => {
-  const i = html.indexOf(attr);
-  expect(i, attr).toBeGreaterThanOrEqual(0);
-  return html.slice(i, html.indexOf(end, i));
-};
 
 function keys(value: unknown, prefix = ""): string[] {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return [prefix];
@@ -189,48 +183,24 @@ describe("gate loop geometry", () => {
 });
 
 describe("gate loop", () => {
-  it("GateLoop renders five gate stations as buttons in both layouts", () => {
+  it("GateLoop renders five linear horizontal gate nodes as interactive buttons", () => {
     const html = render("id");
     const { gates, labels } = propsOf("id");
-    expect(html.match(/data-loop-station=/g)).toHaveLength(5);
-    expect(html.match(/data-loop-station-m=/g)).toHaveLength(5);
-    const tags = [...html.matchAll(/<button[^>]*data-loop-station(-m)?=[^>]*>/g)].map((m) => m[0]);
-    expect(tags).toHaveLength(10);
-    tags.forEach((tag, k) => {
-      const i = k % 5;
+    const tags = [...html.matchAll(/<button[^>]*data-loop-station=[^>]*>/g)].map((m) => m[0]);
+    expect(tags).toHaveLength(5);
+    tags.forEach((tag, i) => {
       expect(tag).toContain('type="button"');
+      expect(tag).toContain(`data-loop-station="${i}"`);
       expect(tag).toContain(`aria-label="${escape(fmt(labels.stationLabel, { n: i + 1, title: gates[i].title }))}"`);
     });
-    expect(html.match(/aria-pressed="true"/g)).toHaveLength(2);
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     const pressed = tags.filter((t) => t.includes('aria-pressed="true"'));
-    for (const t of pressed) expect(t).toMatch(/data-loop-station(-m)?="0"/);
-  });
-
-  // Replaced (fuse-v2-r11): "station text columns are as wide as 2 x the label half-width ..." is covered by B4 below;
-  // the text no longer sits centred under the station.
-
-  it("desktop lane is layered (side, surface, edge) for the forward lane only, with no bottom return pipe", () => {
-    const html = render("id");
+    expect(pressed[0]).toContain('data-loop-station="0"');
+    expect(html).not.toContain('data-loop-lane="forward"');
     expect(html).not.toContain('data-loop-lane="back"');
-    const g = chunk(html, 'data-loop-lane="forward"', "</g>");
-    const layer = (k: string) => [...g.matchAll(new RegExp(`<path[^>]*data-lane-layer="${k}"[^>]*>`, "g"))].map((m) => m[0]);
-    const [side, surface, edge] = ["side", "surface", "edge"].map(layer);
-    expect(side).toHaveLength(1);
-    expect(surface).toHaveLength(1);
-    expect(edge).toHaveLength(1);
-    expect(side[0]).toContain('stroke="#0A1533"');
-    expect(side[0]).toContain('transform="translate(0 10)"');
-    expect(surface[0]).toMatch(/stroke="url\(#[^)]+\)"/);
-    expect(surface[0]).toContain('stroke-width="44"');
-    expect(edge[0]).toContain('stroke="#F0DCAD"');
-    expect(html).toMatch(/<g[^>]*data-loop-lane="forward"/);
-    const grad = chunk(html, "<linearGradient", "</linearGradient>");
-    expect(grad).toContain("#112250");
-    expect(grad).toContain("#3B507D");
-    expect(grad).toContain("#E0C58E");
   });
 
-  it("the revision rule sits in a clean callout strip with no dashed or looping bottom pipes", () => {
+  it("the revision rule sits in a crisp orthogonal return rail without dashed borders", () => {
     const html = render("id");
     const tags = [...html.matchAll(/<[^>]*data-loop-return[^>]*>/g)].map((m) => m[0]);
     expect(tags.length).toBeGreaterThan(0);
@@ -238,80 +208,17 @@ describe("gate loop", () => {
     expect(read("src/components/landing/loop/gate-loop.tsx")).not.toContain("border-dashed");
   });
 
-  // Changed (fuse-v2-r11 putaran 2): the see-through glass (dark:bg-[#F3F5F8]/10, border /45) let the lane show through
-  // the station; the glass is now an opaque palette gradient with a /50 mist border, checked in the test after this one.
-  it("stations are 88px glass boxes with a 32px icon", () => {
+  it("each stage node displays its 16px emblem, number, title and sub-step count", () => {
     const html = render("id");
     const { gates, labels } = propsOf("id");
-    const buttons = [...html.matchAll(/<button[^>]*data-loop-station(-m)?=[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
-    expect(buttons).toHaveLength(10);
-    buttons.forEach((b, k) => {
-      const tag = b.slice(0, b.indexOf(">") + 1);
-      for (const s of ["data-loop-glass", "size-22", "dark:border-[#E0C58E]/50", 'type="button"', "aria-pressed="])
-        expect(tag, s).toContain(s);
-      expect(tag).toContain(`aria-label="${escape(fmt(labels.stationLabel, { n: (k % 5) + 1, title: gates[k % 5].title }))}"`);
-      expect(b).toMatch(/<svg[^>]*class="[^"]*\bsize-8\b/);
+    const buttons = [...html.matchAll(/<button[^>]*data-loop-station=[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]);
+    expect(buttons).toHaveLength(5);
+    buttons.forEach((b, i) => {
+      expect(b).toMatch(/<svg[^>]*class="[^"]*\bsize-4\b/);
+      expect(b).toContain(`0${i + 1}`);
+      expect(b).toContain(escape(gates[i].title));
+      expect(b).toContain(escape(fmt(labels.substeps, { count: gates[i].steps.length })));
     });
-  });
-
-  it("desktop stations stand on top of the lane with an opaque glass fill", () => {
-    const html = render("id");
-    const laneSvgEnd = html.indexOf("</svg>", html.indexOf('data-loop-lane="forward"'));
-    expect(laneSvgEnd).toBeGreaterThan(0);
-    const tags = [...html.matchAll(/<button[^>]*data-loop-station(-m)?=[^>]*>/g)];
-    expect(tags).toHaveLength(10);
-    for (const m of tags) {
-      const tag = m[0];
-      if (!tag.includes("data-loop-station-m")) expect(m.index, "station after lane layers").toBeGreaterThan(laneSvgEnd);
-      expect(tag).toContain("data-station-glass");
-      expect(tag).toContain("bg-[linear-gradient(180deg,#FCF9F5,#EAE2D7)]");
-      expect(tag).toContain("dark:bg-[linear-gradient(180deg,#1C3163,#0A1533)]");
-      // No see-through fill: a palette hex with an alpha suffix as the background.
-      expect(tag).not.toMatch(/(^|\s)(dark:)?bg-\[#[0-9A-Fa-f]{6}\]\/\d+/);
-    }
-  });
-
-  it("mobile road renders only the forward vertical lane with no top/bottom/back loop pipes", () => {
-    const html = render("id");
-    expect(html).not.toContain("data-lane-joint=");
-    expect(html).not.toContain('data-loop-lane-m="back"');
-    const tag = html.match(/<div[^>]*data-loop-lane-m="forward"[^>]*>/)?.[0] ?? "";
-    expect(tag).toContain('aria-hidden="true"');
-    const body = chunk(html, 'data-loop-lane-m="forward"', "</div>");
-    for (const k of ["side", "surface", "edge"])
-      expect(body.match(new RegExp(`<span[^>]*data-lane-layer="${k}"`, "g")), k).toHaveLength(1);
-    const loop = loopOf("id");
-    expect(html).toContain(escape(loop.returnLabel));
-    expect(html).toContain(escape(loop.returnNote));
-  });
-
-  it("text sits right of each station at its layout box", () => {
-    const html = render("id");
-    const { gates } = propsOf("id");
-    const { labels } = loopLayout(5);
-    const tags = [...html.matchAll(/<div[^>]*data-loop-text[^>]*>/g)];
-    expect(tags).toHaveLength(5);
-    tags.forEach((m, i) => {
-      const tag = m[0];
-      const box = labels[i];
-      expect(tag).toContain(`left:${box.x / 10}%`);
-      expect(tag).toContain(`top:${(box.y * 100) / LOOP_VIEW.height}%`);
-      expect(tag).toContain(`width:${box.w / 10}%`);
-      expect(tag).not.toContain("-translate-x-1/2");
-      const body = html.slice(m.index, html.indexOf("</div>", m.index));
-      expect(body).toMatch(new RegExp(`<p[^>]*xl:text-\\[40px\\][^>]*>0${i + 1}</p>`));
-      expect(body).toContain(escape(gates[i].title));
-      expect(body).toContain(escape(gates[i].why));
-    });
-  });
-
-  it("arrows sit on the lane surface in mist", () => {
-    const html = render("id");
-    const fwd = [...html.matchAll(/<polygon[^>]*data-loop-arrow="forward"[^>]*>/g)].map((m) => m[0]);
-    const back = [...html.matchAll(/<polygon[^>]*data-loop-arrow="back"[^>]*>/g)].map((m) => m[0]);
-    expect(fwd).toHaveLength(4);
-    expect(back).toHaveLength(0);
-    for (const a of fwd) expect(a).toContain('fill="#B9C3D8"');
   });
 
   it("sub-step counts are 5, 6, 6, 4, 5 and total 26", () => {
@@ -348,17 +255,14 @@ describe("gate loop", () => {
     expect(html).toContain(escape(fmt(labelsOf("id").download, { count: 26 })));
   });
 
-  it("gate-loop source keeps the CSV export, gates ambient motion and never loops", () => {
+  it("gate-loop source keeps the CSV export and never runs any infinite autoplay loops", () => {
     const src = read("src/components/landing/loop/gate-loop.tsx");
-    for (const s of ["buildMatrixCsv", '"fuse-matriks-nist-iso.csv"', "useAmbientMotion", "pathLength", "animateMotion", 'repeatCount="1"', "beginElement", "skipAnimations={false}"])
+    for (const s of ["buildMatrixCsv", '"fuse-matriks-nist-iso.csv"', "skipAnimations={false}"])
       expect(src, s).toContain(s);
     for (const s of ['repeatCount="indefinite"', "setInterval", "backdrop", "<motion.", "useAnimate", 'from "gsap"']) expect(src, s).not.toContain(s);
-    const hook = read("src/components/landing/use-ambient-motion.ts");
-    expect(hook).toContain("LANDING_MOTION_QUERY");
-    expect(hook).toContain("useSyncExternalStore");
   });
 
-  it("stations, hallmarks and the raised path use solid surfaces, never the gradient token as a colour", () => {
+  it("nodes and panels use solid palette surfaces, never the gradient token as a colour", () => {
     const src = read("src/components/landing/loop/gate-loop.tsx");
     for (const s of ["bg-[var(--fuse-card-bg)]", "var(--fuse-card-bg)_", 'stroke="var(--fuse-card-bg)"', "var(--fuse-card-bg))"]) expect(src, s).not.toContain(s);
   });

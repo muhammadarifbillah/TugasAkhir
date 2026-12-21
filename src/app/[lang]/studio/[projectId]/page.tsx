@@ -73,12 +73,13 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
   const stageName = (code: string) =>
     (dict.stages as Record<string, { name: string }>)[code]?.name ?? code;
   const globalSpec = (project.globalSpec as Record<string, unknown> | null) ?? {};
+  const projectStack = getProjectStack(project);
   const artifactCount = Object.keys(
     (globalSpec.codeArtifacts as Record<string, unknown> | null) ?? {},
   ).length;
 
   const statusBadge = (row: (typeof stageRows)[number]) =>
-    row.complete || row.status === "completed"
+    row.complete
       ? { variant: "success" as const, text: overview.done }
       : row.code === active
         ? { variant: "default" as const, text: overview.active }
@@ -107,8 +108,8 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
   );
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <nav className="inline-flex items-center gap-2 rounded-full border border-[#3B507D]/32 bg-card px-3.5 py-1 text-xs text-muted-foreground dark:border-[#E0C58E]/28">
+    <div className="mx-auto w-full max-w-5xl px-4 py-8">
+      <nav className="inline-flex items-center gap-2 rounded-full border bg-card px-3.5 py-1 text-xs text-muted-foreground border-[var(--border-strong)]">
         <Link href={`/${lang}/dashboard`} className="hover:text-foreground">
           {overview.back}
         </Link>
@@ -116,49 +117,49 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
         <span className="truncate font-medium text-foreground">{project.name}</span>
       </nav>
 
-      <div className="fuse-framed-shell mt-4 border-[#7A5A22]/52 bg-[#E0C58E] p-[3px] shadow-[0_2px_4px_rgb(17_34_80/0.08),0_16px_32px_-18px_rgb(17_34_80/0.28)] dark:border-[#F0DCAD]/55 dark:bg-[linear-gradient(135deg,#F0DCAD_0%,#E0C58E_48%,#7A5A22_100%)] dark:p-[2px] dark:shadow-[0_20px_42px_-20px_rgb(10_21_51/0.92)]">
-        <div
-          className="fuse-framed-inner relative rounded-[11px] border-[#7A5A22]/40 bg-[#112250] bg-[linear-gradient(135deg,#112250_0%,#1C3163_72%,#3B507D_100%)] text-[#FCF9F5] dark:rounded-[12px] dark:border-[#0A1533]/70 dark:bg-[#112250] dark:bg-[linear-gradient(135deg,#3B507D_0%,#1C3163_46%,#0A1533_100%)]"
-          style={{ "--corak-accent": "#E0C58E", "--corak-foil": "#F0DCAD", "--corak-steel": "#3B507D" } as React.CSSProperties}
-        >
-          <Corak variant="pita" base={false} className="pointer-events-none absolute inset-0 opacity-75" />
-          <div className="relative flex flex-col gap-5 p-6 sm:p-7 md:flex-row md:items-start md:justify-between">
-            <div>
-              <h1 className="display-type text-2xl text-[#FCF9F5] sm:text-3xl">{project.name}</h1>
-              <p className="mt-1.5 text-sm text-[#F5F0EA]">{overview.subtitle}</p>
-              {project.description ? (
-                <p className="mt-2 max-w-2xl text-sm text-[#B9C3D8]">{project.description}</p>
-              ) : null}
-              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#F5F0EA]">
-                <Badge variant="outline" className="border-[#E0C58E]/65 bg-[#0A1533]/65 font-mono text-[11px] tabular-nums text-[#F0DCAD]">
-                  {project.currentVersion}
+      <div
+        className="fuse-hero-banner mt-4"
+        style={{ "--corak-accent": "#02D564", "--corak-foil": "#8DE0B4", "--corak-steel": "#5E6B64" } as React.CSSProperties}
+      >
+        <Corak variant="pita" base={false} className="pointer-events-none absolute inset-0 opacity-65" />
+        <div className="relative flex flex-col gap-5 p-6 sm:p-7 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h1 className="display-type text-2xl text-[#F4F7F5] sm:text-3xl">{project.name}</h1>
+            <p className="mt-1.5 text-sm text-[#F4F7F5]">{overview.subtitle}</p>
+            {project.description ? (
+              <p className="mt-2 max-w-2xl text-sm text-[#A3B0A8]">{project.description}</p>
+            ) : null}
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#F4F7F5]">
+              <Badge variant="outline" className="border-[#02D564]/50 bg-[#070709]/65 font-mono text-[11px] tabular-nums text-[#8DE0B4]">
+                {project.currentVersion}
+              </Badge>
+              {projectStack && projectStack !== "TBD" && (
+                <Badge variant="secondary" className="border border-[#A3B0A8]/30 bg-[#1F2326] font-mono text-[11px] text-[#F4F7F5]">
+                  {projectStack}
                 </Badge>
-                <Badge variant="secondary" className="border border-[#E0C58E]/40 bg-[#1C3163] font-mono text-[11px] text-[#FCF9F5]">
-                  {getProjectStack(project)}
-                </Badge>
-                <span className="px-1 text-[#B9C3D8] tabular-nums">
-                  {overview.updated} {project.updatedAt.toLocaleDateString(lang)}
-                </span>
-              </div>
+              )}
+              <span className="px-1 text-[#A3B0A8] tabular-nums">
+                {overview.updated} {project.updatedAt.toLocaleDateString(lang)}
+              </span>
             </div>
-            <Button asChild size="lg" className="shrink-0 bg-[#E0C58E] text-[#0A1533] shadow-[0_10px_24px_-12px_rgb(10_21_51/0.75)] hover:bg-[#F0DCAD]">
-              <Link href={continueHref}>{overview.continue}</Link>
-            </Button>
           </div>
+          <Button asChild size="lg" className="shrink-0">
+            <Link href={continueHref}>{overview.continue}</Link>
+          </Button>
         </div>
       </div>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2 md:items-stretch">
-        <section className="card-elevated flex flex-col overflow-hidden rounded-[14px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/75 dark:bg-[linear-gradient(165deg,#1C3163_0%,#112250_58%,#0A1533_100%)]">
-          <div className="flex items-center justify-between gap-2 border-b-2 border-[#E0C58E] bg-[#3B507D] px-5 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+        <section className="card-elevated flex flex-col overflow-hidden rounded-[14px] border border-[var(--border-subtle)] bg-card bg-[image:var(--surface-card-gradient)]">
+          <div className="fuse-card-header flex items-center justify-between gap-2 px-5 py-2.5">
             <h2 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.dashboard.scoreLabel}</h2>
-            <span className="rounded-md bg-[#FCF9F5] p-0.5 dark:bg-[#0A1533]">
+            <span className="rounded-md p-0.5 bg-background">
               <Badge variant={scoreBadgeVariant(scoreInfo.score)}>{bandLabel}</Badge>
             </span>
           </div>
           <div className="flex flex-1 flex-col justify-center gap-3 p-5">
             <div className="flex items-baseline gap-2">
-              <span className="font-wide text-4xl leading-none tabular-nums text-[#112250] dark:text-[#F0DCAD]">
+              <span className="font-wide text-4xl leading-none tabular-nums text-[var(--accent-ink)]">
                 {scoreInfo.score == null ? "-" : scoreInfo.score}
               </span>
               {scoreInfo.score != null && (
@@ -173,12 +174,12 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
           </div>
         </section>
 
-        <section className="card-elevated flex flex-col overflow-hidden rounded-[14px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/75 dark:bg-[linear-gradient(165deg,#1C3163_0%,#112250_58%,#0A1533_100%)]">
-          <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-5 py-3 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+        <section className="card-elevated flex flex-col overflow-hidden rounded-[14px] border border-[var(--border-subtle)] bg-card bg-[image:var(--surface-card-gradient)]">
+          <div className="fuse-card-header px-5 py-3">
             <h2 className="text-xs font-semibold uppercase tracking-[0.12em]">{overview.requirements}</h2>
           </div>
           <div className="p-5">
-            <p className="font-wide text-3xl tabular-nums text-primary dark:text-[#F0DCAD]">{requirementCounts.total}</p>
+            <p className="font-wide text-3xl tabular-nums text-[var(--accent-ink)]">{requirementCounts.total}</p>
             <p className="mt-1 text-xs text-muted-foreground">{overview.mapped}</p>
             <dl className="mt-3 flex flex-wrap gap-4 text-sm">
               <div>
@@ -204,17 +205,17 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
         </section>
       </div>
 
-      <section className="card-elevated mt-4 overflow-hidden rounded-[14px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/75">
-        <div className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-5 py-3 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+      <section className="card-elevated mt-4 overflow-hidden rounded-[14px] border border-[var(--border-subtle)] bg-card">
+        <div className="fuse-card-header px-5 py-3">
           <h2 className="text-xs font-semibold uppercase tracking-[0.12em]">{overview.stages}</h2>
         </div>
-        <ol className="divide-y divide-[#3B507D]/18 dark:divide-[#E0C58E]/18">
+        <ol className="divide-y divide-[var(--border-subtle)]">
           {stageRows.map((row) => {
             const badge = statusBadge(row);
             const rowContent = (
               <>
                 <Hallmark stage={((row.orderIndex % 5) + 1) as 1 | 2 | 3 | 4 | 5} className="size-4 shrink-0" />
-                <span className="w-7 font-mono text-xs tabular-nums text-[#3B507D] dark:text-[#E0C58E]">
+                <span className="w-7 font-mono text-xs tabular-nums text-[var(--accent-mid)]">
                   {String(row.orderIndex + 1).padStart(2, "0")}
                 </span>
                 {row.locked ? (
@@ -222,7 +223,7 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
                     {stageName(row.code)}
                   </span>
                 ) : (
-                  <span className="flex-1 truncate font-medium text-[#112250] group-hover:text-primary dark:text-[#F0DCAD]">
+                  <span className="flex-1 truncate font-medium text-foreground group-hover:text-primary">
                     {stageName(row.code)}
                   </span>
                 )}
@@ -234,7 +235,7 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
                 ) : null}
                 {!row.locked && (
                   <ArrowRight
-                    className="size-4 shrink-0 text-[#3B507D] transition-transform group-hover:translate-x-0.5 dark:text-[#E0C58E]"
+                    className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5 text-[var(--accent-mid)]"
                     aria-hidden="true"
                   />
                 )}
@@ -247,7 +248,7 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
                 ) : (
                   <Link
                     href={`/${lang}/studio/${projectId}/${row.code}`}
-                    className="group flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-[#EAE2D7]/55 dark:hover:bg-[#1C3163]/65"
+                    className="group flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-secondary/65"
                   >
                     {rowContent}
                   </Link>
@@ -259,23 +260,23 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
       </section>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div className="card-elevated overflow-hidden rounded-[14px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/75 dark:bg-[linear-gradient(165deg,#1C3163_0%,#112250_58%,#0A1533_100%)]">
-          <p className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+        <div className="card-elevated overflow-hidden rounded-[14px] border border-[var(--border-subtle)] bg-card bg-[image:var(--surface-card-gradient)]">
+          <p className="fuse-card-header px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em]">
             {overview.deliverables}
           </p>
-          <p className="font-wide px-5 py-4 text-3xl tabular-nums text-primary dark:text-[#F0DCAD]">{deliverableCount}</p>
+          <p className="font-wide px-5 py-4 text-3xl tabular-nums text-[var(--accent-ink)]">{deliverableCount}</p>
         </div>
-        <div className="card-elevated overflow-hidden rounded-[14px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/75 dark:bg-[linear-gradient(165deg,#1C3163_0%,#112250_58%,#0A1533_100%)]">
-          <p className="border-b-2 border-[#E0C58E] bg-[#3B507D] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+        <div className="card-elevated overflow-hidden rounded-[14px] border border-[var(--border-subtle)] bg-card bg-[image:var(--surface-card-gradient)]">
+          <p className="fuse-card-header px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em]">
             {overview.artifacts}
           </p>
-          <p className="font-wide px-5 py-4 text-3xl tabular-nums text-primary dark:text-[#F0DCAD]">{artifactCount}</p>
+          <p className="font-wide px-5 py-4 text-3xl tabular-nums text-[var(--accent-ink)]">{artifactCount}</p>
         </div>
       </div>
 
       <Link
         href={`/${lang}/studio/${projectId}/activity`}
-        className="mt-5 inline-flex items-center rounded-full border border-[#3B507D]/32 bg-card px-4 py-1.5 text-xs font-medium text-primary transition-colors hover:border-[#112250] dark:border-[#E0C58E]/28 dark:hover:border-[#E0C58E]"
+        className="mt-5 inline-flex items-center rounded-full border bg-card px-4 py-1.5 text-xs font-medium text-primary transition-colors border-[var(--border-strong)] hover:border-[var(--accent-mid)]"
       >
         {overview.activity}
       </Link>

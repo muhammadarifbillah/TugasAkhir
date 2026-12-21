@@ -19,14 +19,26 @@ export interface GuideSection {
   blocks: GuideBlock[];
 }
 
-const providers: Extract<GuideBlock, { kind: "table" }> = {
+const providersEn: Extract<GuideBlock, { kind: "table" }> = {
   kind: "table",
   head: ["Provider", "DEFAULT_AI_PROVIDER", "DEFAULT_AI_MODEL", "Example API key"],
   rows: [
-    ["Google Gemini", "gemini", "gemini-3.6-flash", "AIza..."],
+    ["Google Gemini", "gemini", "gemini-flash-latest", "AIza..."],
     ["OpenAI", "openai", "gpt-4o-mini", "sk-proj-..."],
     ["Anthropic", "anthropic", "claude-3-5-sonnet-latest", "sk-ant-..."],
-    ["Ollama (lokal)", "ollama", "llama3.2", "No API key needed"],
+    ["Ollama (local)", "ollama", "llama3.2", "No API key needed"],
+    ["OpenRouter", "openrouter", "openrouter/auto", "sk-or-..."],
+  ],
+};
+
+const providersId: Extract<GuideBlock, { kind: "table" }> = {
+  kind: "table",
+  head: ["Provider", "DEFAULT_AI_PROVIDER", "DEFAULT_AI_MODEL", "Contoh API key"],
+  rows: [
+    ["Google Gemini", "gemini", "gemini-flash-latest", "AIza..."],
+    ["OpenAI", "openai", "gpt-4o-mini", "sk-proj-..."],
+    ["Anthropic", "anthropic", "claude-3-5-sonnet-latest", "sk-ant-..."],
+    ["Ollama (lokal)", "ollama", "llama3.2", "Tanpa API key"],
     ["OpenRouter", "openrouter", "openrouter/auto", "sk-or-..."],
   ],
 };
@@ -52,8 +64,8 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             ["Git", "Versi terbaru", "Version control. Cek: git --version"],
             [
               "API key AI",
-              "—",
-              "Gemini, OpenAI, Anthropic, OpenRouter, atau Ollama (opsional untuk demo)",
+              "-",
+              "12 provider termasuk Gemini, OpenAI, Anthropic, OpenRouter, atau Ollama (opsional untuk demo)",
             ],
           ],
         },
@@ -64,7 +76,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       title: "Langkah 1: Buka proyek",
       blocks: [
         { kind: "p", text: "Buka terminal (Command Prompt, PowerShell, atau Terminal) lalu masuk ke direktori proyek:" },
-        { kind: "code", text: String.raw`cd C:\Users\Arif\Downloads\TugasAkhir` },
+        { kind: "code", text: "cd fuse" },
         {
           kind: "note",
           text: "Jika belum punya salinan, jalankan: git clone <url-repo>, lalu cd ke folder hasil clone.",
@@ -104,13 +116,13 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         { kind: "p", text: "Isi API key dari provider AI yang ingin digunakan. Model default juga bisa diganti lewat Pengaturan setelah aplikasi berjalan." },
         {
           kind: "table",
-          head: ["Provider", "DEFAULT_AI_PROVIDER", "DEFAULT_AI_MODEL", "Example API key"],
-          rows: providers.rows,
+          head: providersId.head,
+          rows: providersId.rows,
         },
         { kind: "p", text: "Contoh isi .env untuk Gemini:" },
         {
           kind: "code",
-          text: 'DEFAULT_AI_PROVIDER="gemini"\nDEFAULT_AI_MODEL="gemini-3.6-flash"\nDEFAULT_AI_API_KEY="your-api-key-here"',
+          text: 'DEFAULT_AI_PROVIDER="gemini"\nDEFAULT_AI_MODEL="gemini-flash-latest"\nDEFAULT_AI_API_KEY="your-api-key-here"',
         },
         {
           kind: "note",
@@ -156,11 +168,11 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       blocks: [
         {
           kind: "p",
-          text: "Seed mengisi database dengan data awal: 5 AI provider, 5 tahap SDLC, 42 tugas NIST SSDF, dan pemetaannya ke kontrol Annex A.",
+          text: "Seed mengisi database dengan data awal: 12 provider AI, 5 tahap SDLC, 42 tugas NIST SSDF, dan pemetaannya ke kontrol Annex A.",
         },
         { kind: "code", text: "npm run db:seed" },
         { kind: "p", text: "Keluaran yang diharapkan:" },
-        { kind: "code", text: "Seeded 5 providers, 5 stages, 42 NIST SSDF controls." },
+        { kind: "code", text: "Seeded 12 providers, 5 stages, 42 NIST SSDF controls." },
       ],
     },
     {
@@ -195,7 +207,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           items: [
             "Klik tombol “Proyek Baru” di dasbor.",
             "Isi nama proyek (contoh: Toko Online Sederhana).",
-            "Pilih template: Toko Online / E-Commerce, Dasbor SaaS, Backend REST API, Portal Pembelajaran / LMS, atau Kustom.",
+            "Pilih template dari 8 kategori (E-Commerce, SaaS, REST API, LMS, Profil Perusahaan, Berita, Komunitas, Dokumentasi) atau Kustom.",
             "Pilih bahasa konten website (en atau id).",
             "Klik “Buat proyek”.",
           ],
@@ -317,7 +329,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         {
           kind: "code",
           text: String.raw`:: 1. Enter the project directory
-cd C:\Users\Arif\Downloads\TugasAkhir
+cd fuse
 :: 2. Install dependencies
 npm install
 :: 3. Prepare .env
@@ -356,8 +368,8 @@ npm run dev
             ["Git", "Latest", "Version control. Check: git --version"],
             [
               "AI API key",
-              "—",
-              "Gemini, OpenAI, Anthropic, OpenRouter, or Ollama (optional for a demo)",
+              "-",
+              "12 providers including Gemini, OpenAI, Anthropic, OpenRouter, or Ollama (optional for a demo)",
             ],
           ],
         },
@@ -368,7 +380,7 @@ npm run dev
       title: "Step 1: Open the project",
       blocks: [
         { kind: "p", text: "Open a terminal (Command Prompt, PowerShell, or Terminal) and enter the project directory:" },
-        { kind: "code", text: String.raw`cd C:\Users\Arif\Downloads\TugasAkhir` },
+        { kind: "code", text: "cd fuse" },
         { kind: "note", text: "If you do not have a copy yet, run: git clone <repo-url>, then cd into the cloned folder." },
       ],
     },
@@ -405,13 +417,13 @@ npm run dev
         { kind: "p", text: "Fill in the API key of the AI provider you want to use. The default model can also be changed in Settings once the app is running." },
         {
           kind: "table",
-          head: ["Provider", "DEFAULT_AI_PROVIDER", "DEFAULT_AI_MODEL", "Example API key"],
-          rows: providers.rows,
+          head: providersEn.head,
+          rows: providersEn.rows,
         },
         { kind: "p", text: "Example .env for Gemini:" },
         {
           kind: "code",
-          text: 'DEFAULT_AI_PROVIDER="gemini"\nDEFAULT_AI_MODEL="gemini-3.6-flash"\nDEFAULT_AI_API_KEY="your-api-key-here"',
+          text: 'DEFAULT_AI_PROVIDER="gemini"\nDEFAULT_AI_MODEL="gemini-flash-latest"\nDEFAULT_AI_API_KEY="your-api-key-here"',
         },
         {
           kind: "note",
@@ -457,11 +469,11 @@ npm run dev
       blocks: [
         {
           kind: "p",
-          text: "The seed fills the database with initial data: 5 AI providers, 5 SDLC stages, 42 NIST SSDF tasks, and their Annex A control mapping.",
+          text: "The seed fills the database with initial data: 12 AI providers, 5 SDLC stages, 42 NIST SSDF tasks, and their Annex A control mapping.",
         },
         { kind: "code", text: "npm run db:seed" },
         { kind: "p", text: "Expected output:" },
-        { kind: "code", text: "Seeded 5 providers, 5 stages, 42 NIST SSDF controls." },
+        { kind: "code", text: "Seeded 12 providers, 5 stages, 42 NIST SSDF controls." },
       ],
     },
     {
@@ -496,7 +508,7 @@ npm run dev
           items: [
             "Click “New Project” on the dashboard.",
             "Enter a project name (for example: Simple Online Store).",
-            "Pick a template: E-Commerce Storefront, SaaS Dashboard, REST API Backend, LMS / Learning Portal, or Custom.",
+            "Pick a template from 8 categories (E-Commerce, SaaS, REST API, LMS, Company Profile, News, Community, Documentation) or Custom.",
             "Pick the website content language (en or id).",
             "Click “Create project”.",
           ],
@@ -618,7 +630,7 @@ npm run dev
         {
           kind: "code",
           text: String.raw`:: 1. Enter the project directory
-cd C:\Users\Arif\Downloads\TugasAkhir
+cd fuse
 :: 2. Install dependencies
 npm install
 :: 3. Prepare .env

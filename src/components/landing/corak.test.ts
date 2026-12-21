@@ -7,7 +7,6 @@ import { Corak, type CorakVariant } from "./corak";
 
 const VARIANTS: CorakVariant[] = ["lipat", "serpih", "pita", "bidang", "busa"];
 const render = (variant: CorakVariant) => renderToStaticMarkup(createElement(Corak, { variant, className: "x-test" }));
-const pageSrc = () => readFileSync(join(process.cwd(), "src/app/[lang]/page.tsx"), "utf8");
 const src = () => readFileSync(join(process.cwd(), "src/components/landing/corak.tsx"), "utf8");
 
 describe("Corak", () => {
@@ -54,14 +53,11 @@ describe("Corak", () => {
     expect(noBase).toContain("corak-lipat-frame");
   });
 
-  it("is applied to the page and the FUSE cards, not a demo block", () => {
-    const page = pageSrc();
-    expect(page).toContain('<Corak variant="bidang"');
-    expect(page).toContain('<Corak variant="pita"');
-    expect(page).not.toContain("CorakShowcase");
+  it("is applied to the dashboard FUSE cards, not a demo block", () => {
     const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
     expect(read("src/app/[lang]/dashboard/page.tsx")).toContain('<Corak variant="pita"');
     expect(read("src/components/dashboard/dashboard-stats.tsx")).toContain('<Corak variant="busa"');
     expect(read("src/components/dashboard/project-card.tsx")).toContain('<Corak variant="serpih"');
+    expect(read("src/app/[lang]/page.tsx")).not.toContain("CorakShowcase");
   });
 });

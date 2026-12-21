@@ -64,7 +64,7 @@ export default async function AdminProjectDetailPage({
         </div>
       </header>
 
-      <section className="grid grid-cols-3 gap-3">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="admin-stat admin-tone-primary">
           <span className="admin-stat-icon">
             <Layers aria-hidden="true" className="size-4" />
@@ -139,7 +139,8 @@ export default async function AdminProjectDetailPage({
 
       <section className="admin-card" aria-label={dict.admin.stageProgress}>
         <h2 className="px-4 py-3 text-sm font-medium">{dict.admin.stageProgress}</h2>
-        <table className="admin-table">
+        <div className="overflow-x-auto">
+          <table className="admin-table">
           <thead>
             <tr>
               <th>{dict.admin.colName}</th>
@@ -175,7 +176,8 @@ export default async function AdminProjectDetailPage({
               </tr>
             ))}
           </tbody>
-        </table>
+          </table>
+        </div>
       </section>
 
       <div className="grid gap-4 xl:grid-cols-2">
@@ -223,7 +225,8 @@ export default async function AdminProjectDetailPage({
           {deliverables.length === 0 ? (
             <p className="px-4 pb-4 text-xs text-muted-foreground">{dict.admin.noDeliverables}</p>
           ) : (
-            <table className="admin-table">
+            <div className="overflow-x-auto">
+              <table className="admin-table">
               <thead>
                 <tr>
                   <th>{dict.admin.colTitle}</th>
@@ -246,7 +249,8 @@ export default async function AdminProjectDetailPage({
                   </tr>
                 ))}
               </tbody>
-            </table>
+              </table>
+            </div>
           )}
         </section>
 
@@ -255,7 +259,8 @@ export default async function AdminProjectDetailPage({
           {revisions.length === 0 ? (
             <p className="px-4 pb-4 text-xs text-muted-foreground">{dict.admin.noRevisions}</p>
           ) : (
-            <table className="admin-table">
+            <div className="overflow-x-auto">
+              <table className="admin-table">
               <thead>
                 <tr>
                   <th>{dict.admin.colVersion}</th>
@@ -274,7 +279,8 @@ export default async function AdminProjectDetailPage({
                   </tr>
                 ))}
               </tbody>
-            </table>
+              </table>
+            </div>
           )}
         </section>
       </div>

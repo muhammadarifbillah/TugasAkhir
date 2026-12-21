@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { decryptSecret } from "@/lib/crypto";
 import { fetchOpenAICompatibleModels } from "@/lib/ai/provider-models";
 import { prisma } from "@/lib/prisma";
+import { parseJsonBody } from "@/lib/http";
 import { rateLimited } from "@/lib/rate-limit";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 
@@ -181,7 +182,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many requests. Slow down." }, { status: 429 });
   }
 
-  const parsed = bodySchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) return raw.response;
+  const parsed = bodySchema.safeParse(raw.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
@@ -211,10 +214,10 @@ export async function POST(request: Request) {
   }
 
   const keyRecord = await prisma.userApiKey.findFirst({
-    where: { id: apiKeyId, userId: session.user.id },
+    where: { id: apiKeyId, userId: session.user.id, providerCode },
   });
   if (!keyRecord) {
-    return NextResponse.json({ error: "API key not found" }, { status: 404 });
+    return NextResponse.json({ error: "API key not found for this provider" }, { status: 404 });
   }
 
   const apiKey = decryptSecret(keyRecord.keyEncrypted);
@@ -241,7 +244,7 @@ export async function POST(request: Request) {
       case "omniroute":
         models = await fetchOpenAICompatibleModels(
           apiKey,
-          baseUrl ?? "https://router.boilingac.id/v1",
+          baseUrl ?? process.env.OMNIROUTE_BASE_URL?.trim() ?? "https://router.bullsh.id/v1",
         );
         break;
       default:

@@ -16,20 +16,20 @@ type Item = { title: string; explain: string; contents: string; format: string; 
 
 const itemOf = (copy: Copy, id: BookId) => (copy.items as Record<BookId, Item>)[id];
 
-/** Cover tones: Obsidian Carbon & Gallery Alabaster bindings with Breguet Sapphire ribbons. */
+/** Cover tones: Ink & Vellum bindings with Sovereign Brass & Bronze bookmark ribbons. */
 const TONES = {
-  ink: { bg: "#0A1533", fg: "#F5F0EA", ribbon: "#E0C58E", edge: "#E0C58E" },
-  deep: { bg: "#112250", fg: "#F5F0EA", ribbon: "#F0DCAD", edge: "#B9C3D8" },
-  mist: { bg: "#EAE2D7", fg: "#0A1533", ribbon: "#3B507D", edge: "#3B507D" },
-  snow: { bg: "#F5F0EA", fg: "#0A1533", ribbon: "#E0C58E", edge: "#B9C3D8" },
+  ink: { bg: "#090C12", fg: "#F7F8FA", ribbon: "#DFB664", edge: "#DFB664" },
+  deep: { bg: "#111723", fg: "#F7F8FA", ribbon: "#F2DCAA", edge: "#B9C5D9" },
+  mist: { bg: "#ECEEF3", fg: "#090C12", ribbon: "#85540C", edge: "#314566" },
+  snow: { bg: "#F7F8FA", fg: "#090C12", ribbon: "#DFB664", edge: "#B8C4D9" },
 } as const;
 type Tone = keyof typeof TONES;
 const TONE_ORDER: Tone[] = ["ink", "deep", "mist", "snow"];
 const toneOf = (b: ResultBook): Tone => TONE_ORDER[RESULT_BOOKS.indexOf(b) % 4];
 
-/** Page block: warm alabaster sheets between brushed platinum rules. */
-const PAGES = "repeating-linear-gradient(90deg, #F5F0EA 0 2px, #B9C3D8 2px 3px)";
-const PAGES_BOTTOM = "repeating-linear-gradient(180deg, #F5F0EA 0 2px, #B9C3D8 2px 3px)";
+/** Page block: pure alabaster sheets between brushed platinum rules. */
+const PAGES = "repeating-linear-gradient(90deg, #F7F8FA 0 2px, #B8C4D9 2px 3px)";
+const PAGES_BOTTOM = "repeating-linear-gradient(180deg, #F7F8FA 0 2px, #B8C4D9 2px 3px)";
 
 const ICONS: Record<ResultBook["icon"], React.ElementType> = {
   files: Files, branch: GitBranch, manual: BookOpen, shield: ShieldCheck, matrix: Grid3x3, badge: Award,
@@ -157,11 +157,11 @@ function CoverArt({ icon, line: ink, accent, dark }: { icon: ResultBook["icon"];
 export function BookCover({ book, title }: { book: ResultBook; title: string }) {
   const tone = TONES[toneOf(book)];
   const lines = titleLines(title);
-  // Brushed platinum/graphite hardware with Breguet Sapphire jewel clasp.
-  const isDarkCover = tone.bg === "#0A1533" || tone.bg === "#112250";
-  const metal = isDarkCover ? "#B9C3D8" : "#3B507D";
-  const ring = isDarkCover ? "#E0C58E" : "#3B507D";
-  const gem = isDarkCover ? "#F0DCAD" : "#E0C58E";
+  // Brushed hardware with Sovereign Brass clasp.
+  const isDarkCover = tone.bg === "#090C12" || tone.bg === "#111723";
+  const metal = isDarkCover ? "#B9C5D9" : "#314566";
+  const ring = isDarkCover ? "#DFB664" : "#85540C";
+  const gem = isDarkCover ? "#F2DCAA" : "#DFB664";
   return (
     <svg viewBox="0 0 120 170" aria-hidden="true" className="block h-full w-full">
       <rect width="120" height="170" rx="4" fill={tone.bg} />
@@ -198,7 +198,7 @@ export function BookCover({ book, title }: { book: ResultBook; title: string }) 
       <circle cx="66" cy="74" r="9.6" fill={gem} opacity="0.16" />
       <circle cx="66" cy="74" r="7.2" fill="none" stroke={ring} strokeWidth="1.6" />
       <circle cx="66" cy="74" r="3.8" fill={gem} />
-      <circle cx="64.5" cy="72.6" r="1.2" fill="#FCF9F5" opacity="0.9" />
+      <circle cx="64.5" cy="72.6" r="1.2" fill="#FAF8F4" opacity="0.9" />
       <CoverArt icon={book.icon} line={tone.fg} accent={tone.ribbon} dark={tone.bg} />
       {/* Clasp across the fore-edge. */}
       <rect x="107" y="70" width="13" height="16" rx="2" fill={metal} opacity="0.85" />
@@ -213,8 +213,8 @@ function CoverBoard({ book, title }: { book: ResultBook; title: string }) {
   return (
     <div className="relative h-full w-full overflow-hidden rounded-[4px]" style={{ background: tone.bg }}>
       <BookCover book={book} title={title} />
-      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-3 bg-[linear-gradient(270deg,rgb(10_21_51/0.45),transparent)]" />
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 [background:repeating-linear-gradient(90deg,#F5F0EA_0_3px,#B9C3D8_3px_4px)]" />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-3 bg-[linear-gradient(270deg,rgb(9_12_18/0.45),transparent)]" />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 [background:repeating-linear-gradient(90deg,#F7F8FA_0_3px,#B8C4D9_3px_4px)]" />
     </div>
   );
 }
@@ -241,17 +241,17 @@ export function BookSpread({
     [copy.stage, stageName],
   ];
   return (
-    <div className="grid overflow-hidden rounded-[3px] bg-[var(--fuse-snow)] text-[#0A1533] md:aspect-[240/170] md:grid-cols-2">
-      <div data-book-page="left" className="relative p-7 md:flex md:flex-col md:justify-center md:border-r md:border-[#B9C3D8] md:p-9 md:[background:linear-gradient(90deg,rgb(245_240_234/0),rgb(185_195_216/0.42))]">
-        <Icon className="size-14 text-[#112250]" aria-hidden="true" />
-        <Title className="font-wide mt-5 text-2xl md:text-3xl">{item.title}</Title>
-        <p className="mt-2 text-sm text-[#0A1533]/75">{stageName}</p>
-        <p className="mt-4 text-sm leading-relaxed text-[#0A1533]/85">{item.explain}</p>
+    <div className="grid overflow-hidden rounded-[3px] bg-[var(--fuse-snow)] text-[#090C12] md:aspect-[240/170] md:grid-cols-2">
+      <div data-book-page="left" className="relative p-7 md:flex md:flex-col md:justify-center md:border-r md:border-[#B8C4D9] md:p-9 md:[background:linear-gradient(90deg,rgb(247_248_250/0),rgb(184_196_217/0.42))]">
+        <Icon className="size-14 text-[#111723]" aria-hidden="true" />
+        <Title className="mt-5 text-2xl font-semibold tracking-[-0.02em] text-[#111723] md:text-3xl">{item.title}</Title>
+        <p className="mt-2 text-sm text-[#090C12]/75">{stageName}</p>
+        <p className="mt-4 text-sm leading-relaxed text-[#090C12]/85">{item.explain}</p>
       </div>
       <dl className="space-y-4 p-7 text-sm md:flex md:flex-col md:justify-center md:p-9">
         {rows.map(([k, v]) => (
           <div key={k}>
-            <dt className="font-narrow text-xs uppercase tracking-wide text-[#3B507D]">{k}</dt>
+            <dt className="font-narrow text-xs uppercase tracking-wide text-[#3B4C6B]">{k}</dt>
             <dd className="mt-1 leading-relaxed">{v}</dd>
           </div>
         ))}
@@ -264,7 +264,7 @@ export function BookSpread({
 const COVER_W = 125;
 const CARD_W = 132;
 
-function ShelfBook({ book, copy, stageName, onOpen, clone }: { book: ResultBook; copy: Copy; stageName: string; onOpen: (id: BookId, el: HTMLElement) => void; clone?: boolean }) {
+function ShelfBook({ book, copy, stageName, onOpen }: { book: ResultBook; copy: Copy; stageName: string; onOpen: (id: BookId, el: HTMLElement) => void }) {
   const title = itemOf(copy, book.id).title;
   const toneName = toneOf(book);
   return (
@@ -276,17 +276,16 @@ function ShelfBook({ book, copy, stageName, onOpen, clone }: { book: ResultBook;
       aria-label={fmt(copy.open, { title })}
       onClick={(e) => onOpen(book.id, e.currentTarget)}
       style={{ width: CARD_W }}
-      tabIndex={clone ? -1 : undefined}
-      className="group relative block shrink-0 text-start focus-visible:outline-none"
+      className="group relative block shrink-0 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6AA8FF]"
     >
       <div className="relative transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-focus-visible:-translate-y-1.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 motion-reduce:group-focus-visible:translate-y-0" style={{ width: COVER_W }}>
-        <div data-book-cover="" className="relative aspect-[120/170] w-full overflow-hidden rounded-[3px] shadow-[0_10px_18px_-12px_rgb(10_21_51/0.85)]">
+        <div data-book-cover="" className="relative aspect-[120/170] w-full overflow-hidden rounded-[3px] shadow-[0_16px_26px_-14px_rgb(9_12_18/0.72)]">
           <BookCover book={book} title={title} />
           {/* Same book grammar as the template shelf: dark spine on the left, paper block on the right. */}
           <div
             data-book-spine=""
             aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-2.5 bg-[linear-gradient(90deg,rgb(10_21_51/0.5),rgb(10_21_51/0.2))]"
+            className="absolute inset-y-0 left-0 w-2.5 bg-[linear-gradient(90deg,rgb(9_12_18/0.5),rgb(9_12_18/0.2))]"
           />
         </div>
         <div
@@ -318,27 +317,20 @@ function ShelfBook({ book, copy, stageName, onOpen, clone }: { book: ResultBook;
 }
 
 /**
- * One shelf, moving forever. The row paints three identical rails and the
- * keyframes shift by exactly one rail, so the wrap is invisible; hovering or
- * tabbing pauses it so a moving cover is still easy to click.
+ * Calm bookshelf displaying all six unique studio tool books side by side
+ * across desktop and reflowing into balanced rows on tablet and phone.
  */
 function BookRow({
   items, copy, stageNames, onOpen,
 }: { items: ResultBook[]; copy: Copy; stageNames: Record<StageCode, string>; onOpen: (id: BookId, el: HTMLElement) => void }) {
   return (
-    <div className="relative mt-6 overflow-x-auto [scrollbar-width:none] pointer-fine:overflow-hidden pointer-fine:[mask-image:linear-gradient(to_right,transparent,black_20px,black_calc(100%-20px),transparent)]">
-      <div className="flex w-max animate-[book-scroll_30s_linear_infinite] items-start py-2 group-hover/row:[animation-play-state:paused] group-focus-within/row:[animation-play-state:paused]">
-        {[0, 1, 2].map((copyIndex) => (
-          <div
-            key={copyIndex}
-            data-book-track={copyIndex === 0 ? "live" : "clone"}
-            aria-hidden={copyIndex === 0 ? undefined : true}
-            className="flex shrink-0 gap-7 pe-7"
-          >
-            {items.map((b) => (
-              <ShelfBook key={b.id} book={b} copy={copy} stageName={stageNames[b.stage]} onOpen={onOpen} clone={copyIndex !== 0} />
-            ))}
-          </div>
+    <div className="mt-6">
+      <div
+        data-book-track="live"
+        className="grid grid-cols-2 justify-items-center gap-x-5 gap-y-8 py-2 sm:grid-cols-3 lg:grid-cols-6"
+      >
+        {items.map((b) => (
+          <ShelfBook key={b.id} book={b} copy={copy} stageName={stageNames[b.stage]} onOpen={onOpen} />
         ))}
       </div>
     </div>
@@ -346,19 +338,28 @@ function BookRow({
 }
 
 function Shelf({
-  shelf, title, lede, copy, stageNames, onOpen,
-}: { shelf: ShelfId; title: string; lede: string; copy: Copy; stageNames: Record<StageCode, string>; onOpen: (id: BookId, el: HTMLElement) => void }) {
+  shelf, kicker, title, lede, copy, stageNames, onOpen,
+}: { shelf: ShelfId; kicker: string; title: string; lede: string; copy: Copy; stageNames: Record<StageCode, string>; onOpen: (id: BookId, el: HTMLElement) => void }) {
   return (
     <section data-book-shelf={shelf} className="mt-10 first:mt-0">
-      <div data-book-case="" className="clay-card fuse-framed-shell group/row relative">
-        <div className="fuse-framed-inner">
-          <div className="px-4 pt-5 md:px-7 md:pt-6 dark:border-b-2 dark:border-[#E0C58E] dark:bg-[#1C3163] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)] dark:pb-4">
-            <h3 className="font-wide text-xl md:text-2xl dark:text-[#FCF9F5]">{title}</h3>
-            <p className="mt-1 max-w-[60ch] text-sm text-muted-foreground dark:text-[#F5F0EA]">{lede}</p>
+      <div
+        data-book-case=""
+        className="clay-card group/row relative !rounded-none !border-0 !bg-none !bg-transparent !px-6 !shadow-none md:!px-8"
+      >
+        <div className="grid gap-4 border-b py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-end border-[#B9C5D9]/14">
+          <div>
+            <p className="inline-flex items-center rounded border px-2.5 py-0.5 font-mono text-[11px] font-semibold border-[#B9C5D9]/22 bg-[#0F1C32] text-[#DFB664]">
+              {kicker}
+            </p>
+            <h3 className="mt-2.5 text-2xl font-semibold tracking-[-0.02em] md:text-3xl text-[#FAF8F4]">{title}</h3>
           </div>
-          <div className="px-4 pb-3 md:px-7">
-            <BookRow items={booksOnShelf(shelf)} copy={copy} stageNames={stageNames} onOpen={onOpen} />
-          </div>
+          <p className="max-w-[46ch] text-sm leading-relaxed text-muted-foreground md:justify-self-end">
+            {lede}
+          </p>
+        </div>
+        <div className="py-8 md:py-10">
+          <BookRow items={booksOnShelf(shelf)} copy={copy} stageNames={stageNames} onOpen={onOpen} />
+          <div className="mt-2 h-px w-full bg-[#B9C5D9]/20" aria-hidden="true" />
         </div>
       </div>
     </section>
@@ -403,7 +404,7 @@ export function BookShelf({ copy, stageNames }: { copy: Copy; stageNames: Record
   // LandingMotion skips animations below 1024px; opening a book animates at every width.
   return (
     <MotionConfig skipAnimations={false} reducedMotion="never">
-      <Shelf shelf="studio" title={copy.shelfStudio} lede={copy.shelfStudioLede} copy={copy} stageNames={stageNames} onOpen={open} />
+      <Shelf shelf="studio" kicker={copy.shelfStudio} title={copy.title} lede={copy.lede} copy={copy} stageNames={stageNames} onOpen={open} />
 
       <DialogPrimitive.Root
         open={state.open !== null}
@@ -413,7 +414,7 @@ export function BookShelf({ copy, stageNames }: { copy: Copy; stageNames: Record
       >
         {book && (
           <DialogPrimitive.Portal>
-            <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[rgb(10_21_51/0.72)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-500" />
+            <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[rgb(9_12_18/0.72)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-500" />
             <DialogPrimitive.Content
               onCloseAutoFocus={(e) => {
                 e.preventDefault();
@@ -423,7 +424,7 @@ export function BookShelf({ copy, stageNames }: { copy: Copy; stageNames: Record
             >
               <DialogPrimitive.Close
                 aria-label={copy.close}
-                className="fixed right-4 top-4 z-10 inline-flex size-11 items-center justify-center rounded-full bg-[var(--fuse-snow)] text-[#0A1533] shadow-[0_10px_20px_-10px_rgb(10_21_51/0.9)] transition-colors hover:bg-[#B9C3D8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5F0EA]"
+                className="fixed right-4 top-4 z-10 inline-flex size-11 items-center justify-center rounded-lg bg-[var(--fuse-snow)] text-[#090C12] shadow-[0_10px_20px_-10px_rgb(9_12_18/0.9)] transition-colors hover:bg-[#B8C4D9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F8FA]"
               >
                 <X aria-hidden="true" className="size-5" />
               </DialogPrimitive.Close>
@@ -439,16 +440,16 @@ export function BookShelf({ copy, stageNames }: { copy: Copy; stageNames: Record
                   transition={{ duration: reduced ? 0.12 : 0.2, ease: EASE }}
                 >
                   {/* Hardcover shell around the two pages: cover lip, page stack along the bottom. */}
-                  <div className="relative rounded-[6px] bg-[#0A1533] p-2 shadow-[0_50px_90px_-40px_rgb(10_21_51/0.95)] md:p-3">
+                  <div className="relative rounded-[6px] bg-[#090C12] p-2 shadow-[0_50px_90px_-40px_rgb(9_12_18/0.95)] md:p-3">
                     <div className="relative overflow-hidden rounded-[3px]">
                       <BookSpread book={book} copy={copy} stageName={stageNames[book.stage]} slots={{ Title: DialogPrimitive.Title }} />
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-16 -translate-x-1/2 [background:linear-gradient(90deg,transparent,rgb(10_21_51/0.22)_50%,transparent)] md:block"
+                        className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-16 -translate-x-1/2 [background:linear-gradient(90deg,transparent,rgb(9_12_18/0.22)_50%,transparent)] md:block"
                       />
                       <span
                         aria-hidden="true"
-                        className="absolute inset-x-3 bottom-0 h-1.5 [background:repeating-linear-gradient(90deg,#F5F0EA_0_3px,#B9C3D8_3px_4px)]"
+                        className="absolute inset-x-3 bottom-0 h-1.5 [background:repeating-linear-gradient(90deg,#F7F8FA_0_3px,#B8C4D9_3px_4px)]"
                       />
                     </div>
                   </div>
@@ -456,7 +457,7 @@ export function BookShelf({ copy, stageNames }: { copy: Copy; stageNames: Record
                     <m.div
                       ref={measureCover}
                       aria-hidden="true"
-                      className="absolute inset-2 origin-left overflow-hidden rounded-[3px] shadow-[0_18px_40px_-18px_rgb(10_21_51/0.9)] [backface-visibility:hidden] md:inset-3 md:w-[calc(50%-0.375rem)]"
+                      className="absolute inset-2 origin-left overflow-hidden rounded-[3px] shadow-[0_18px_40px_-18px_rgb(9_12_18/0.9)] [backface-visibility:hidden] md:inset-3 md:w-[calc(50%-0.375rem)]"
                       style={{ background: TONES[toneOf(book)].bg }}
                       initial={{ rotateY: 0 }}
                       animate={{ rotateY: landed ? -168 : 0 }}
@@ -480,7 +481,7 @@ export function BookShelf({ copy, stageNames }: { copy: Copy; stageNames: Record
             <m.div
               aria-hidden="true"
               data-book-fly=""
-              className="pointer-events-none fixed z-[60] shadow-[0_18px_40px_-18px_rgb(10_21_51/0.9)] [perspective:1600px]"
+              className="pointer-events-none fixed z-[60] shadow-[0_18px_40px_-18px_rgb(9_12_18/0.9)] [perspective:1600px]"
               style={{ left: target.x, top: target.y, width: target.w, height: target.h }}
               initial={{ x: origin.x - target.x, y: origin.y - target.y, scaleX: origin.w / target.w, scaleY: origin.h / target.h }}
               animate={{ x: 0, y: 0, scaleX: 1, scaleY: 1 }}

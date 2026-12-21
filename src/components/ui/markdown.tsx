@@ -144,7 +144,7 @@ export function renderInline(text: string, keyPrefix = "i"): ReactNode[] {
     const key = `${keyPrefix}-${n++}`;
     if (m[1]) {
       out.push(
-        <code key={key} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]">
+        <code key={key} className="rounded border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-1 py-0.5 font-mono text-[0.85em]">
           {token.slice(1, -1)}
         </code>,
       );
@@ -208,7 +208,7 @@ export function Markdown({ source, className }: { source: string; className?: st
             );
           case "code":
             return (
-              <pre key={key} className="overflow-x-auto rounded-lg border border-border/20 bg-muted p-3 font-mono text-xs">
+              <pre key={key} className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-editor)] p-3 font-mono text-xs">
                 <code>{b.code}</code>
               </pre>
             );

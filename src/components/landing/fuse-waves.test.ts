@@ -9,12 +9,6 @@ import { FuseWaves } from "./fuse-waves";
 const count = (s: string, sub: string) => s.split(sub).length - 1;
 /** Opening tag that starts at `at`. */
 const tagAt = (s: string, at: number) => s.slice(at, s.indexOf(">", at) + 1);
-/** Source from the element carrying `marker` to the next `</section>`. */
-const sectionFrom = (src: string, marker: string) => {
-  const at = src.indexOf(marker);
-  expect(at, marker).toBeGreaterThan(-1);
-  return src.slice(at, src.indexOf("</section>", at));
-};
 
 const pageSrc = () => readFileSync(join(process.cwd(), "src/app/[lang]/page.tsx"), "utf8");
 
@@ -33,10 +27,12 @@ describe("FuseWaves", () => {
   });
 
   it("the closing CTA is a plain section with no decorative waves", () => {
-    const cta = sectionFrom(pageSrc(), 'id="mulai"');
+    const cta = readFileSync(join(process.cwd(), "src/components/landing/sections/closing-section.tsx"), "utf8");
     expect(cta).not.toContain("<FuseWaves");
-    expect(cta).toContain("{l.closingTitle}");
-    expect(cta).toContain("{l.ctaGates}");
+    expect(cta).toContain("{title}");
+    expect(cta).toContain("{secondaryLabel}");
+    expect(pageSrc()).toContain("title={l.closingTitle}");
+    expect(pageSrc()).toContain("secondaryLabel={l.ctaGates}");
   });
 
   it("FuseWaves is an aria-hidden layered palette SVG", () => {

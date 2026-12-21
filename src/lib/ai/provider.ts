@@ -17,7 +17,7 @@ const COMPATIBLE_BASE_URLS: Record<string, string> = {
   openrouter: "https://openrouter.ai/api/v1",
   gemini: "https://generativelanguage.googleapis.com/v1beta/openai",
   deepseek: "https://api.deepseek.com/v1",
-  omniroute: "https://router.boilingac.id/v1",
+  omniroute: process.env.OMNIROUTE_BASE_URL?.trim() || "https://router.bullsh.id/v1",
   groq: "https://api.groq.com/openai/v1",
   mistral: "https://api.mistral.ai/v1",
   xai: "https://api.x.ai/v1",

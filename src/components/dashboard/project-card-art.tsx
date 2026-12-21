@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { ChevronDown } from "lucide-react";
 import type { ProjectCardDesign } from "@/components/project-list";
 import { DesignScreen } from "@/components/studio/design-screen";
@@ -43,29 +43,40 @@ export function ProjectCardArt({
 }) {
   const designs = design ?? [];
   const pages = cardPages(categoryId);
-  // Read once on the client, like AccessibilityToggle; the server render always starts on the landing page.
-  const [pageId, setPageId] = useState(() => {
-    if (typeof window === "undefined") return pages[0].id;
-    const saved = window.localStorage.getItem(storageKey(projectId));
-    return saved && pages.some((p) => p.id === saved) ? saved : pages[0].id;
-  });
+  const subscribeStore = useCallback((cb: () => void) => {
+    window.addEventListener("storage", cb);
+    window.addEventListener("fuse-card-art-store", cb);
+    return () => {
+      window.removeEventListener("storage", cb);
+      window.removeEventListener("fuse-card-art-store", cb);
+    };
+  }, []);
+  // Read from localStorage without synchronous setState in useEffect; the server render always starts on the landing page.
+  const savedPageId = useSyncExternalStore(
+    subscribeStore,
+    () => window.localStorage.getItem(storageKey(projectId)),
+    () => null,
+  );
+  const pageId = savedPageId && pages.some((p) => p.id === savedPageId) ? savedPageId : pages[0].id;
   const page = pages.find((p) => p.id === pageId) ?? pages[0];
 
   function pick(id: string) {
-    setPageId(id);
     window.localStorage.setItem(storageKey(projectId), id);
+    window.dispatchEvent(new Event("fuse-card-art-store"));
   }
 
-  // Same read-once rule; designs[0] is the home screen picked server-side.
-  const [designId, setDesignId] = useState(() => {
-    const saved = typeof window === "undefined" ? null : window.localStorage.getItem(designKey(projectId));
-    return saved && designs.some((s) => s.id === saved) ? saved : designs[0]?.id;
-  });
+  // Same snapshot rule; designs[0] is the home screen picked server-side.
+  const savedDesignId = useSyncExternalStore(
+    subscribeStore,
+    () => window.localStorage.getItem(designKey(projectId)),
+    () => null,
+  );
+  const designId = savedDesignId && designs.some((s) => s.id === savedDesignId) ? savedDesignId : designs[0]?.id;
   const screen = designs.find((s) => s.id === designId) ?? designs[0];
 
   function pickDesign(id: string) {
-    setDesignId(id);
     window.localStorage.setItem(designKey(projectId), id);
+    window.dispatchEvent(new Event("fuse-card-art-store"));
   }
 
   // The project's own Stage 2 design replaces the category template. Static and
@@ -81,21 +92,21 @@ export function ProjectCardArt({
           // Native select: its chosen label renders on the server (Radix's Value does not).
           <div
             data-card-part="screen-picker"
-            className="absolute right-2 top-2 z-10 flex max-w-[70%] items-center rounded-md border border-[#B9C3D8]/25 bg-[#0A1533] shadow-[0_2px_6px_-2px_rgb(10_21_51/0.5)]"
+            className="absolute right-2 top-2 z-10 flex max-w-[70%] items-center rounded-md border border-[#A3B0A8]/25 bg-[#070709] shadow-[0_2px_6px_-2px_rgb(7_7_9/0.5)]"
           >
             <select
               aria-label="Halaman desain"
               value={screen.id}
               onChange={(e) => pickDesign(e.target.value)}
-              className="h-7 min-w-0 cursor-pointer appearance-none truncate rounded-md bg-transparent py-0 pl-2 pr-6 text-[10px] font-medium text-[#F5F0EA] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5F0EA]"
+              className="h-7 min-w-0 cursor-pointer appearance-none truncate rounded-md bg-transparent py-0 pl-2 pr-6 text-[10px] font-medium text-[#F4F7F5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4F7F5]"
             >
               {designs.map((s) => (
-                <option key={s.id} value={s.id} className="bg-[#F5F0EA] text-[#0A1533]">
+                <option key={s.id} value={s.id} className="bg-[#16151A] text-[#F4F7F5]">
                   {s.name}
                 </option>
               ))}
             </select>
-            <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-1 size-3 text-[#F5F0EA]" />
+            <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-1 size-3 text-[#F4F7F5]" />
           </div>
         )}
       </>
@@ -121,7 +132,7 @@ export function ProjectCardArt({
           data-card-part="page-picker"
           role="group"
           aria-label="Halaman"
-          className="absolute right-2 top-2 z-10 flex gap-0.5 rounded-md border border-[#B9C3D8]/25 bg-[#0A1533] p-0.5 text-[10px] font-medium shadow-[0_2px_6px_-2px_rgb(10_21_51/0.5)]"
+          className="absolute right-2 top-2 z-10 flex gap-0.5 rounded-md border border-[#A3B0A8]/25 bg-[#070709] p-0.5 text-[10px] font-medium shadow-[0_2px_6px_-2px_rgb(7_7_9/0.5)]"
         >
           {pages.map((p) => (
             <button
@@ -132,7 +143,7 @@ export function ProjectCardArt({
               onClick={() => pick(p.id)}
               className={cn(
                 "rounded px-1.5 py-0.5",
-                p.id === page.id ? "bg-[#F5F0EA] text-[#0A1533]" : "text-[#F5F0EA] hover:bg-[#112250]",
+                p.id === page.id ? "bg-[#F4F7F5] text-[#070709]" : "text-[#F4F7F5] hover:bg-[#16151a]",
               )}
             >
               {p.id === pages[0].id ? "Landing" : "Dasbor"}

@@ -19,10 +19,10 @@ export function MatrixDownload({ rows, label }: { rows: MatrixRow[]; label: stri
     <button
       type="button"
       onClick={download}
-      className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--fuse-btn-bg)] px-5 text-sm font-semibold text-[var(--fuse-btn-fg)] shadow-[inset_0_1px_0_rgb(240_220_173/0.38)] transition-all hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]"
+      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-fuse-action px-5 py-2.5 text-sm font-semibold text-fuse-action-fg transition-colors hover:bg-[#2AC66A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <Download className="size-4" aria-hidden="true" />
-      {fmt(label, { count: rows.length })}
+      <Download className="size-4 shrink-0" aria-hidden="true" />
+      <span>{fmt(label, { count: rows.length })}</span>
     </button>
   );
 }

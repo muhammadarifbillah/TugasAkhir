@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { runBuildTurn } from "@/lib/ai/engine";
 import { classifyProviderError } from "@/lib/ai/errors";
 import { rateLimited } from "@/lib/rate-limit";
+import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { planResultSchema } from "@/lib/ai/result";
 import { scanPromptInjection } from "@/lib/sanitize";
@@ -21,12 +22,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Rate limit exceeded. Slow down." }, { status: 429 });
   }
 
-  const body = (await request.json()) as {
+  const raw = await parseJsonBody<{
     projectId?: string;
     projectStageId?: string;
     prompt?: string;
     approvedPlan?: unknown;
-  };
+  }>(request);
+  if (!raw.ok) return raw.response;
+  const body = raw.data;
 
   if (!body.projectStageId || typeof body.prompt !== "string" || !body.prompt.trim()) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });

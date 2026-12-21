@@ -51,8 +51,14 @@ function PaletteBody({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return commands;
-    return commands.filter((c) => `${c.label} ${c.group}`.toLowerCase().includes(q));
+    const list = q ? commands.filter((c) => `${c.label} ${c.group}`.toLowerCase().includes(q)) : commands;
+    const grouped = new Map<string, PaletteCommand[]>();
+    for (const cmd of list) {
+      const bucket = grouped.get(cmd.group);
+      if (bucket) bucket.push(cmd);
+      else grouped.set(cmd.group, [cmd]);
+    }
+    return [...grouped.values()].flat();
   }, [commands, query]);
   const active = Math.min(index, Math.max(0, filtered.length - 1));
 
@@ -65,8 +71,8 @@ function PaletteBody({
 
   return (
     <div className="flex max-h-[70vh] flex-col">
-      <div className="flex items-center gap-2 border-b border-[#3B507D]/24 bg-[#EAE2D7]/55 px-3 dark:border-[#E0C58E]/30 dark:bg-[#0A1533]/85">
-        <Search className="size-4 shrink-0 text-[#3B507D] dark:text-[#E0C58E]" aria-hidden="true" />
+      <div className="flex items-center gap-2 border-b px-3 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+        <Search className="size-4 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />
         <input
           autoFocus
           role="combobox"
@@ -115,13 +121,13 @@ function PaletteBody({
                 className={cn(
                   "flex cursor-pointer items-center justify-between gap-2 rounded-md border-l-2 px-2.5 py-1.5 text-sm transition-colors",
                   i === active
-                    ? "border-[#112250] bg-[#EAE2D7]/80 text-[#112250] dark:border-[#E0C58E] dark:bg-[#1C3163]/85 dark:text-[#F0DCAD]"
-                    : "border-transparent text-foreground hover:bg-[#EAE2D7]/45 dark:hover:bg-[#112250]/65",
+                    ? "border-[var(--accent-mid)] bg-secondary/85 text-[var(--accent-ink)]"
+                    : "border-transparent text-foreground hover:bg-card/65",
                 )}
               >
                 <span className="truncate">{cmd.label}</span>
                 {cmd.hint && (
-                  <kbd className="shrink-0 rounded border border-[#3B507D]/30 bg-[#FCF9F5] px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground dark:border-[#E0C58E]/35 dark:bg-[#0A1533]/90 dark:text-[#F0DCAD]">
+                  <kbd className="shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] border-[var(--border-strong)] bg-[var(--surface-inset)] text-[var(--accent-ink)]">
                     {cmd.hint}
                   </kbd>
                 )}
@@ -130,7 +136,7 @@ function PaletteBody({
           );
         })}
       </ul>
-      <p className="border-t border-[#3B507D]/20 bg-[#EAE2D7]/45 px-3 py-1.5 text-[11px] text-muted-foreground dark:border-[#E0C58E]/24 dark:bg-[#0A1533]/80">
+      <p className="border-t px-3 py-1.5 text-[11px] text-muted-foreground border-[var(--border-subtle)] bg-[var(--surface-inset)]">
         {labels.footer}
       </p>
     </div>

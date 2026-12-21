@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
+import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 
@@ -30,7 +31,9 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   }
 
   const { id } = await params;
-  const parsed = patchSchema.safeParse(await request.json());
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) return raw.response;
+  const parsed = patchSchema.safeParse(raw.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
@@ -75,7 +78,10 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   return NextResponse.json({ model });
 }
 
-export async function DELETE(_request: Request, { params }: RouteProps) {
+export async function DELETE(request: Request, { params }: RouteProps) {
+  const csrfError = await validateCsrfRequest(request, "/api/models/[id]");
+  if (csrfError) return csrfError;
+
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -93,7 +99,7 @@ export async function DELETE(_request: Request, { params }: RouteProps) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  await prisma.$transaction(async (tx) => {
+  const promotedDefaultId = await prisma.$transaction(async (tx) => {
     await tx.userModel.delete({ where: { id } });
     // If we removed the only default, promote another model.
     const remaining = await tx.userModel.findFirst({
@@ -104,8 +110,10 @@ export async function DELETE(_request: Request, { params }: RouteProps) {
       const defaults = await tx.userModel.count({ where: { userId: session.user.id, isDefault: true } });
       if (defaults === 0) {
         await tx.userModel.update({ where: { id: remaining.id }, data: { isDefault: true } });
+        return remaining.id;
       }
     }
+    return null;
   });
 
   await writeAudit(session.user.id, "REMOVE_MODEL", {
@@ -113,7 +121,7 @@ export async function DELETE(_request: Request, { params }: RouteProps) {
     modelName: existing.modelName,
     providerCode: existing.providerCode,
     wasDefault: existing.isDefault,
-  }, requestIp(_request));
+  }, requestIp(request));
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, promotedDefaultId });
 }

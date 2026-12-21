@@ -89,7 +89,7 @@ function JsonNode({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="-ms-1 inline-flex items-center gap-0.5 rounded px-1 text-start hover:bg-muted"
+        className="-ms-1 inline-flex items-center gap-0.5 rounded px-1 text-start hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ChevronRight className={cn("size-3 shrink-0 transition-transform", open && "rotate-90")} />
         {keyLabel}

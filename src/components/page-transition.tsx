@@ -10,6 +10,9 @@ const TYPES = { "nav-forward": "nav-forward", "nav-back": "nav-back", default: "
  * `router.refresh()` static.
  */
 export function PageTransition({ children }: { children: React.ReactNode }) {
+  if (typeof (ViewTransition as unknown) === "undefined") {
+    return children;
+  }
   return (
     <ViewTransition enter={TYPES} exit={TYPES} default="none">
       {children}

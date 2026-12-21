@@ -181,31 +181,22 @@ describe("book shelf", () => {
     expect(html.indexOf("data-book-track", at)).toBeGreaterThan(html.indexOf("data-book-case", at));
   });
 
-  it("the shelf paints three identical rails; clones are untabbable but still open their book", () => {
+  it("the shelf renders one live rail of six unique books without duplicate clones", () => {
     for (const lang of LANGS) {
       const html = renderToStaticMarkup(createElement(BookShelf, { copy: copyOf(lang), stageNames: stageNames(lang) }));
       const rails = html.split(/<div[^>]*data-book-track=/).slice(1);
-      expect(rails).toHaveLength(3);
-      expect(rails.map((r) => r.match(/^"([^"]+)"/)?.[1])).toEqual(["live", "clone", "clone"]);
-      const ids = rails.map((r) => [...r.matchAll(/data-book="([^"]+)"/g)].map((m) => m[1]));
-      expect(ids[1]).toEqual(ids[0]);
-      expect(ids[2]).toEqual(ids[0]);
-      // Two of the three visible books are clones: inert would swallow the click, so they stay clickable and only leave the tab order.
-      for (const clone of rails.slice(1)) {
-        expect(clone).toContain('aria-hidden="true"');
-        expect(clone).not.toContain("inert");
-        const buttons = [...clone.matchAll(/<button\b[^>]*>/g)].map((m) => m[0]);
-        expect(buttons).toHaveLength(ids[0].length);
-        for (const b of buttons) expect(b).toContain('tabindex="-1"');
-      }
-      expect(rails[0]).not.toContain("inert");
+      expect(rails).toHaveLength(1);
+      expect(rails[0].startsWith('"live"')).toBe(true);
+      const ids = [...rails[0].matchAll(/data-book="([^"]+)"/g)].map((m) => m[1]);
+      expect(ids).toHaveLength(6);
+      expect(new Set(ids).size).toBe(6);
+      expect(html).not.toContain('tabindex="-1"');
     }
   });
 
-  it("the shelf loops for everyone: the row always animates and the dialog never skips the swing", () => {
+  it("the shelf stays calm at rest with no infinite marquee loop while keeping the user-triggered book swing", () => {
     const src = read("src/components/landing/books/book-shelf.tsx");
-    expect(src).toContain("animate-[book-scroll_30s_linear_infinite]");
-    expect(src).not.toContain("motion-reduce:animate-none");
+    expect(src).not.toContain("animate-[book-scroll");
     // motion/react drops transform animations when the OS asks for less motion; the swing is user-triggered, so opt out.
     expect(src).toContain('reducedMotion="never"');
   });
@@ -215,11 +206,11 @@ describe("book shelf", () => {
     for (const side of ["right", "bottom"]) {
       const tags = [...html.matchAll(new RegExp(`<div[^>]*data-book-pages="${side}"[^>]*>`, "g"))].map((m) => m[0]);
       expect(tags, side).toHaveLength(6);
-      for (const t of tags) expect(t.match(/style="([^"]*)"/)?.[1], side).toContain("#F5F0EA");
+      for (const t of tags) expect(t.match(/style="([^"]*)"/)?.[1], side).toContain("#F7F8FA");
     }
     const src = read("src/components/landing/books/book-shelf.tsx");
     // Alabaster sheets between brushed platinum rules, and the warm paper of the reference is gone.
-    for (const s of ["#F5F0EA", "#B9C3D8"]) expect(src, s).toContain(s);
+    for (const s of ["#F7F8FA", "#B8C4D9"]) expect(src, s).toContain(s);
     for (const s of ["#FAF3E9", "#FFFCF6", "#E4D6C4", "#D9604F", "RIBBONS"]) expect(src, s).not.toContain(s);
   });
 
@@ -242,8 +233,8 @@ describe("book shelf", () => {
     }
   });
 
-  const TONE_BG: Record<string, string> = { ink: "#0A1533", deep: "#112250", mist: "#EAE2D7", snow: "#F5F0EA" };
-  const TONE_FG: Record<string, string> = { ink: "#F5F0EA", deep: "#F5F0EA", mist: "#0A1533", snow: "#0A1533" };
+  const TONE_BG: Record<string, string> = { ink: "#090C12", deep: "#111723", mist: "#ECEEF3", snow: "#F7F8FA" };
+  const TONE_FG: Record<string, string> = { ink: "#F7F8FA", deep: "#F7F8FA", mist: "#090C12", snow: "#090C12" };
   const bookChunks = (html: string) => html.split(/(?=<button[^>]*data-book=")/).slice(1).map((c) => c.slice(0, c.indexOf("</button>")));
 
   it("covers rotate through palette tones with contrasting text and ribbon", () => {
@@ -274,8 +265,8 @@ describe("book shelf", () => {
   it("the open spread is ivory with a silver-slate crease, and its pages keep the cover's book shape", () => {
     const html = renderToStaticMarkup(createElement(BookSpread, { book: RESULT_BOOKS[0], copy: copyOf("en"), stageName: "x" }));
     const root = html.match(/^<div class="([^"]*)"/)?.[1] ?? "";
-    expect(root.includes("bg-[#F5F0EA]") || root.includes("bg-[var(--fuse-snow)]")).toBe(true);
-    expect(html).toContain("md:border-[#B9C3D8]");
+    expect(root.includes("bg-[#F7F8FA]") || root.includes("bg-[var(--fuse-snow)]")).toBe(true);
+    expect(html).toContain("md:border-[#B8C4D9]");
     expect(html).not.toContain("#F6F1E6");
     // 120/170 per page: the closed cover and the open page share one shape, so the flying book never stretches.
     expect(root).toContain("md:aspect-[240/170]");
@@ -312,7 +303,7 @@ describe("book shelf", () => {
     const html = live(renderToStaticMarkup(createElement(BookShelf, { copy: copyOf("id"), stageNames: stageNames("id") })));
     const snow = bookChunks(html).filter((c) => c.includes('data-cover-tone="snow"'));
     expect(snow.length).toBeGreaterThan(0);
-    for (const c of snow) expect(c.match(/<rect[^>]*fill="none"[^>]*stroke="([^"]*)"/)?.[1]).toBe("#B9C3D8");
+    for (const c of snow) expect(c.match(/<rect[^>]*fill="none"[^>]*stroke="([^"]*)"/)?.[1]).toBe("#B8C4D9");
   });
 
   it("landing.books covers every verified book in both languages without forbidden words", () => {

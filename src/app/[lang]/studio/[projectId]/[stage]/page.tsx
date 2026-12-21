@@ -105,12 +105,15 @@ export default async function StudioPage(props: StudioPageProps) {
     ? (languagePlan.securityRequirements as string[])
     : (analysis?.securityRequirements as string[] | undefined) ?? [];
 
-  const snapshots = await prisma.websiteSnapshot.findMany({
-    where: { projectStage: { projectId } },
-    orderBy: { createdAt: "desc" },
-    take: 20,
-    select: { id: true, version: true, diffSummary: true, createdAt: true, codeArtifacts: true },
-  });
+  const [snapshots, findingsCount] = await Promise.all([
+    prisma.websiteSnapshot.findMany({
+      where: { projectStage: { projectId } },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: { id: true, version: true, diffSummary: true, createdAt: true, codeArtifacts: true },
+    }),
+    prisma.securityFinding.count({ where: { projectId } }),
+  ]);
 
   const scoreInfo = getScoreInfo(project.globalSpec);
 
@@ -202,6 +205,7 @@ export default async function StudioPage(props: StudioPageProps) {
         }))}
         codeArtifacts={codeArtifacts}
         scoreInfo={scoreInfo}
+        initialFindingsCount={findingsCount}
         latestRevision={
           project.revisions.find((r) => r.status === "in_progress") ?? project.revisions[0] ?? null
         }

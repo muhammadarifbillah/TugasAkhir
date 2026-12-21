@@ -160,11 +160,10 @@ describe("ProjectCard", () => {
     expect(options[0]).toContain(">Landing<");
     expect(options[1]).toContain('value="scr_cart"');
     expect(options[1]).toContain(">Cart<");
-    // The native list inherits the pill's near-white text; each option pins its own
-    // colours so the page names stay readable in the (light) dropdown.
+    // The app is dark (color-scheme: dark), so the native list is dark too; options pin graphite + ink.
     for (const o of options) {
-      expect(o).toContain("bg-[#F5F0EA]");
-      expect(o).toContain("text-[#0A1533]");
+      expect(o).toContain("bg-[#16151A]");
+      expect(o).toContain("text-[#F4F7F5]");
     }
     // The default frame is the first (home) design, not the second one.
     expect(tagWith(screen, "<iframe")).toContain("home page");
@@ -283,13 +282,15 @@ describe("ProjectCard", () => {
     const before = block(/^\.project-card-bezel::before \{[^}]*\}/m);
     expect(before).toContain("calc(100% + 3rem)");
     expect(before).toContain("z-index: -1");
-    expect(before).toContain("border-bottom: 2px solid #E0C58E");
-    // The base card is the sea set; the light theme overrides it further down the file.
+    expect(before).toContain("border-bottom: 1px solid rgb(94 107 100 / 0.6)");
+    // One card set: there is no light override any more.
     const card = block(/^\.project-card \{[^}]*\}/m);
-    expect(card).toContain("border: 2px solid #E0C58E");
-    expect(css).toContain("html:not(.dark):has(.dashboard-surface) .project-card");
+    // Neutral line at rest; it turns emerald on hover/focus (see the media rule).
+    expect(card).toContain("border: 1px solid rgb(94 107 100 / 0.6)");
+    expect(css).toMatch(/\.project-card:hover, \.project-card:focus-within \{ border-color: rgb\(42 198 106/);
+    expect(css).not.toContain(".dark");
     expect(card).toContain("isolation: isolate");
-    for (const hex of ["#1C3163", "#112250", "#0A1533"]) expect(card, hex).toContain(hex);
+    for (const hex of ["#1F2326", "#16151a", "#070709"]) expect(card, hex).toContain(hex);
     expect(css).not.toMatch(/^\.dark \.project-card \{/m);
   });
 

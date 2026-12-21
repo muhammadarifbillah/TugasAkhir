@@ -5,7 +5,7 @@ function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "card-elevated overflow-hidden rounded-[14px] border border-[#3B507D]/32 bg-card text-card-foreground ring-1 ring-inset ring-[#E0C58E]/35 transition-shadow dark:border-[#E0C58E]/75 dark:bg-[linear-gradient(168deg,#1C3163_0%,#112250_45%,#112250_100%)] dark:ring-[#F0DCAD]/22",
+        "card-elevated overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-card text-card-foreground shadow-[var(--fuse-card-shadow)] transition-[border-color,box-shadow] duration-200",
         className,
       )}
       {...props}

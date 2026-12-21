@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ListChecks, Wand2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,7 @@ export function TraceabilityPanel({
   dict: Dictionary;
   onOpenFile?: (file: string) => void;
 }) {
+  const router = useRouter();
   const [rows, setRows] = useState<TraceRowData[]>([]);
   const [scan, setScan] = useState<ScanEvidenceData | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -89,9 +91,9 @@ export function TraceabilityPanel({
   }, [projectId, reloadKey]);
 
   return (
-    <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/70">
-      <div className="flex items-center gap-1.5 border-b-2 border-[#E0C58E] bg-[#3B507D] px-3.5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
-        <ListChecks className="size-3.5 text-[#E0C58E]" />
+    <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+      <div className="fuse-card-header flex items-center gap-1.5 px-3.5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em]">
+        <ListChecks className="size-3.5 text-primary" />
         {labels.title}
       </div>
 
@@ -118,7 +120,7 @@ export function TraceabilityPanel({
         ) : (
           <div className="mt-2 flex flex-col gap-2">
             {rows.map((r) => (
-              <div key={r.reqId} className="rounded-lg border border-[#3B507D]/24 bg-background/60 p-2.5 dark:border-[#E0C58E]/25 dark:bg-[#0A1533]/65">
+              <div key={r.reqId} className="rounded-lg border p-2.5 border-[var(--border-subtle)] bg-[var(--surface-sub)]">
                 <div className="mb-1 flex items-center gap-1.5">
                   <span className="font-mono text-[11px] font-semibold">{r.reqId}</span>
                   <Badge variant={STATUS_VARIANT[r.status] ?? "secondary"}>{r.status}</Badge>
@@ -186,6 +188,7 @@ export function TraceabilityPanel({
             setFixTarget(null);
             setJustFixed(true);
             setReloadKey((k) => k + 1);
+            router.refresh();
           }}
         />
       ) : null}

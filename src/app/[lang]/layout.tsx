@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import localFont from "next/font/local";
+import { auth } from "@/auth";
 import { Header } from "@/components/header";
+import { SCANNER_NAMES } from "@/components/landing/landing-data";
 import { MotionProvider } from "@/components/motion-provider";
 import { SiteFooter } from "@/components/site-footer";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { OfflineBanner } from "@/components/offline-banner";
 import { PwaRegister } from "@/components/pwa-register";
-import { ThemeProvider } from "@/components/theme-provider";
+import { WorkspaceSurfaceSync } from "@/components/workspace-surface-provider";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site-url";
 import { adminOnly } from "@/lib/admin";
+import { SURFACE_COOKIE, parseWorkspaceSurfacePref } from "@/lib/workspace-surface";
 import "../globals.css";
 
-// Self-hosted Inter (UI/body) + Vollkorn SC (editorial display) + GeistMono (code/telemetry)
+// Self-hosted Inter (UI/body) + GeistMono (code/telemetry)
 // so the app does not depend on Google Fonts at build/runtime and works fully offline.
 const interSans = localFont({
   src: "../fonts/Inter.woff2",
@@ -22,17 +25,6 @@ const interSans = localFont({
   weight: "100 900",
   display: "swap",
   fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
-});
-
-const vollkornSc = localFont({
-  src: [
-    { path: "../fonts/VollkornSC-Regular.woff2", weight: "400", style: "normal" },
-    { path: "../fonts/VollkornSC-SemiBold.woff2", weight: "600", style: "normal" },
-    { path: "../fonts/VollkornSC-Bold.woff2", weight: "700", style: "normal" },
-  ],
-  variable: "--font-vollkorn-sc",
-  display: "swap",
-  fallback: ["Georgia", "serif"],
 });
 
 const geistMono = localFont({
@@ -96,17 +88,22 @@ export default async function RootLayout({ children, params }: LangLayoutProps) 
   if (!isLocale(lang)) notFound();
 
   const dict = await getDictionary(lang);
-  // Set by src/proxy.ts; next-themes' inline anti-flash script needs it to pass the CSP.
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const cookieStore = await cookies();
+  const surfacePref = parseWorkspaceSurfacePref(cookieStore.get(SURFACE_COOKIE)?.value);
+  const initialSurface = surfacePref === "light" ? "light" : "dark";
+  // Read once (auth() hits the database) and shared by the header and the footer; the admin instance has no chrome.
+  const session = adminOnly ? null : await auth();
 
   return (
     <html
       lang={lang}
       dir="ltr"
+      data-workspace-surface={initialSurface}
       suppressHydrationWarning
-      className={`${interSans.variable} ${vollkornSc.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${interSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
+        <WorkspaceSurfaceSync initialPref={surfacePref} />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:border focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-lg"
@@ -114,26 +111,27 @@ export default async function RootLayout({ children, params }: LangLayoutProps) 
           {dict.a11y.skipToContent}
         </a>
         <PwaRegister />
-        <ThemeProvider nonce={nonce}>
           <MotionProvider>
             <SmoothScroll />
             {adminOnly ? (
               // The admin instance has no site chrome: the console owns the frame.
               <div className="flex h-svh flex-col overflow-hidden">
-                <main id="main" className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
+                <main id="main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-y-auto focus:outline-none">
                   {children}
                 </main>
               </div>
             ) : (
               <div className="flex h-svh flex-col overflow-hidden">
                 <OfflineBanner label={dict.app.offline} />
-                <Header lang={lang} />
+                <Header lang={lang} session={session} />
                 {/* relative keeps sr-only text from scrolling the window; #main is the page scroller. */}
-                <main id="main" className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
+                <main id="main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-y-auto focus:outline-none">
                   <div id="main-content" className="flex min-w-0 shrink-0 grow flex-col">
                     {children}
                     <SiteFooter
                       name={dict.app.name}
+                      signedIn={Boolean(session?.user)}
+                      scanners={SCANNER_NAMES}
                       label={`${dict.app.name}: ${dict.app.tagline} ${dict.app.frameworkNote}`}
                     />
                   </div>
@@ -141,7 +139,6 @@ export default async function RootLayout({ children, params }: LangLayoutProps) 
               </div>
             )}
           </MotionProvider>
-        </ThemeProvider>
       </body>
     </html>
   );

@@ -29,13 +29,13 @@ export default async function AuditPage({ params }: AuditPageProps) {
     <div className="mx-auto w-full min-w-0 max-w-4xl px-4 py-8">
       <Link
         href={`/${lang}/settings`}
-        className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-[#3B507D]/32 bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-[#112250] hover:text-foreground dark:border-[#E0C58E]/28"
+        className="mb-5 inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/55 hover:text-foreground border-[var(--border-strong)]"
       >
         <ArrowLeft className="size-3.5" aria-hidden="true" /> {dict.audit.back}
       </Link>
 
       <div className="mb-5 flex items-start gap-3.5">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#E0C58E]/50 bg-[#112250] text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/12 text-primary">
           <ShieldCheck className="size-5" aria-hidden="true" />
         </span>
         <div>
@@ -46,9 +46,9 @@ export default async function AuditPage({ params }: AuditPageProps) {
       <div className="satin-foil-rule mb-6 w-full" aria-hidden="true" />
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-2 border-b-2 border-[#E0C58E] bg-[#3B507D] pb-4 text-[#FCF9F5] dark:border-[#E0C58E] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+        <CardHeader className="fuse-card-header flex flex-row items-center justify-between gap-2 pb-4">
           <CardTitle className="text-base">{dict.audit.recent}</CardTitle>
-          <Badge variant="outline" className="border-[#E0C58E]/60 bg-[#112250] font-mono tabular-nums text-[#E0C58E]">
+          <Badge variant="outline" className="border-primary/50 bg-background font-mono tabular-nums text-primary">
             {logs.length}
           </Badge>
         </CardHeader>
@@ -57,7 +57,7 @@ export default async function AuditPage({ params }: AuditPageProps) {
             <EmptyState
               icon={ShieldCheck}
               description={dict.audit.empty}
-              className="border-0 bg-transparent bg-none py-8 shadow-none dark:bg-none"
+              className="border-0 bg-transparent py-8 shadow-none bg-none"
             />
           ) : (
             <div className="overflow-x-auto">

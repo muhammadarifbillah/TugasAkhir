@@ -49,7 +49,7 @@ export function ProjectCard({
 
   return (
     <article className="project-card flex h-full flex-col gap-3" aria-labelledby={titleId}>
-      <div data-card-part="bezel" className="project-card-bezel mb-6">
+      <div data-card-part="bezel" className="project-card-bezel mb-5">
         <div data-card-part="screen" data-category={category.id} className="project-card-screen relative">
           {(p.design?.length ?? 0) > 0 || designReady ? (
             <ProjectCardArt projectId={p.id} categoryId={category.id} design={p.design} />
@@ -57,22 +57,22 @@ export function ProjectCard({
             // Nothing generated yet: a blank FUSE sheet in Obsidian Sapphire Satin, crisp in both themes.
             <span
               aria-hidden="true"
-              className="relative flex aspect-[16/10] w-full flex-col items-center justify-center overflow-hidden bg-[#112250] text-[#F5F0EA] dark:bg-[#0A1533]"
+              className="relative flex aspect-[16/10] w-full flex-col items-center justify-center overflow-hidden text-[#F4F7F5] bg-[#070709]"
               style={
                 {
-                  "--corak-ink": "#0A1533",
-                  "--corak-deep": "#112250",
-                  "--corak-steel": "#3B507D",
-                  "--corak-steel-deep": "#1C3163",
-                  "--corak-mist": "#B9C3D8",
-                  "--corak-accent": "#E0C58E",
-                  "--corak-foil": "#F0DCAD",
-                  "--corak-bronze": "#7A5A22",
+                  "--corak-ink": "#070709",
+                  "--corak-deep": "#16151a",
+                  "--corak-steel": "#5E6B64",
+                  "--corak-steel-deep": "#1F2326",
+                  "--corak-mist": "#A3B0A8",
+                  "--corak-accent": "#2AC66A",
+                  "--corak-foil": "#8DE0B4",
+                  "--corak-bronze": "#2AC66A",
                 } as React.CSSProperties
               }
             >
               <Corak variant="serpih" className="absolute inset-0" />
-              <FuseLockup label={dict.app.name} className="relative h-8 w-auto" />
+              <FuseLockup label={dict.app.name} surface="dark" className="relative h-8 w-auto" />
             </span>
           )}
         </div>
@@ -82,16 +82,16 @@ export function ProjectCard({
           ))}
         </div>
         {/* Straddles the bezel's top edge (half outside the frame) so it never covers the screen. */}
-        <span data-card-part="status" data-chip-edge="top" className="absolute left-4 top-0 z-10 -translate-y-1/2 rounded-md bg-[#FCF9F5] p-0.5 ring-1 ring-[#E0C58E] shadow-[0_3px_8px_-2px_rgb(10_21_51/0.28)] dark:bg-[#112250] dark:ring-[#E0C58E]">
+        <span data-card-part="status" data-chip-edge="top" className="absolute left-4 top-0 z-10 -translate-y-1/2 rounded-md p-0.5 ring-1 shadow-[0_3px_8px_-2px_rgb(7_7_9/0.45)] bg-[#070709] ring-[#A3B0A8]/35">
           <Badge variant={status.variant}>{status.text}</Badge>
         </span>
         <span
           data-card-part="category"
           aria-hidden="true"
-          className="absolute bottom-0 right-5 z-10 flex size-[3.25rem] translate-y-[40%] items-center justify-center rounded-full border border-[#E0C58E] bg-[#112250] text-[#E0C58E] shadow-[0_10px_18px_-8px_rgb(10_21_51/0.55)] ring-4 ring-[#FCF9F5] dark:border-[#F0DCAD] dark:bg-[#E0C58E] dark:text-[#0A1533] dark:ring-[#1C3163]"
+          className="absolute bottom-0 right-5 z-10 flex size-[3.25rem] translate-y-[40%] items-center justify-center rounded-full border shadow-[0_10px_18px_-8px_rgb(7_7_9/0.75)] ring-4 border-[#A3B0A8]/35 bg-[#070709] text-[#2AC66A] ring-[#16151a]"
         >
           <CategoryIcon id={category.id} className="size-6" />
-          <span data-card-part="category-foot" className="absolute left-1/2 top-full h-2 w-5 -translate-x-1/2 rounded-b-md bg-[#E0C58E]" />
+          <span data-card-part="category-foot" className="absolute left-1/2 top-full h-2 w-5 -translate-x-1/2 rounded-b-md bg-[#5E6B64]" />
         </span>
       </div>
 
@@ -100,14 +100,19 @@ export function ProjectCard({
       <div className="flex flex-col gap-2 px-1">
         {renderTitle(
           <h3 id={titleId} className="line-clamp-2 min-h-[3.75rem] break-words text-2xl font-semibold leading-tight">
-            {p.name}
+            <Link
+              href={`/${lang}/studio/${p.id}`}
+              className="transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
+            >
+              {p.name}
+            </Link>
           </h3>,
         )}
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-muted-foreground">
+          <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-sub)] px-2 py-0.5 font-medium text-foreground/85">
             {fmt(dict.dashboard.cardTemplate, { category: dict.categories.items[category.id].name })}
           </span>
-          <Badge variant="secondary">#{p.stack}</Badge>
+          {p.stack && p.stack !== "TBD" && <Badge variant="secondary">#{p.stack}</Badge>}
           <Badge variant="outline">
             {dict.dashboard.version}: {p.version}
           </Badge>
@@ -116,14 +121,20 @@ export function ProjectCard({
               <GitPullRequest className="size-3" /> {p.revisionCount}
             </Badge>
           )}
+          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            {fmt(dict.dashboard.updatedLabel, { date: p.updatedAt.slice(0, 10) })}
+          </span>
         </div>
       </div>
 
       <hr className="border-dotted border-border" aria-hidden="true" />
 
       <div className="flex flex-1 flex-col gap-3 px-1">
-        <div data-card-part="gate" className="flex items-center gap-2 text-sm">
-          <span className="flex size-11 rounded-full shrink-0 items-center justify-center border border-[#7A5A22]/35 bg-[#E0C58E]/24 dark:border-[#E0C58E]/65 dark:bg-[#1C3163]">
+        <div
+          data-card-part="gate"
+          className="flex items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sub)]/75 px-3 py-2 text-sm"
+        >
+          <span className="flex size-11 rounded-full shrink-0 items-center justify-center border border-[var(--accent-ring)] bg-card shadow-[var(--fuse-sheen,none)]">
             <Hallmark stage={activeIndex === null ? 5 : ((activeIndex + 1) as 1 | 2 | 3 | 4 | 5)} className="size-4" />
           </span>
           <span>
@@ -137,7 +148,7 @@ export function ProjectCard({
           </span>
         </div>
         <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">{p.description}</p>
-        <div className="mt-auto grid grid-cols-[1fr_auto] items-end gap-4">
+        <div className="mt-auto grid grid-cols-[1fr_auto] items-end gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sub)]/85 p-3">
           <GateRail
             compact
             activeStage={p.activeStage}
@@ -154,12 +165,22 @@ export function ProjectCard({
             labels={dict.dashboard}
           />
         </div>
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--border-subtle)] pt-3">
+          <Button
+            asChild
+            size="sm"
+            variant="ghost"
+            className="h-11 me-auto px-2.5 text-xs text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
+          >
+            <Link href={`/${lang}/studio/${p.id}`}>
+              {dict.dashboard.overviewLink}
+            </Link>
+          </Button>
           {p.status === "completed" && (
             <Button
               size="sm"
               variant="outline"
-              className="h-11 border-[#3B507D]/45 bg-[#FCF9F5] text-foreground uppercase tracking-[0.12em] hover:border-[#112250] hover:bg-[#EAE2D7] dark:border-[#E0C58E]/40 dark:bg-transparent dark:hover:border-[#E0C58E] dark:hover:bg-[#1C3163]"
+              className="h-11 text-foreground border-[var(--border-strong)] bg-transparent hover:border-primary/70 hover:bg-secondary"
               onClick={onRevise}
               disabled={revising}
             >
@@ -167,7 +188,12 @@ export function ProjectCard({
               {dict.dashboard.revise}
             </Button>
           )}
-          <Button asChild size="sm" variant="default" className="h-11 uppercase tracking-[0.12em]">
+          <Button
+            asChild
+            size="sm"
+            variant="default"
+            className="h-11 shadow-[inset_0_1px_0_rgb(244_247_245/0.28)]"
+          >
             <Link href={`/${lang}/studio/${p.id}/${p.activeStage}`} transitionTypes={["nav-forward"]}>
               {dict.dashboard.openStudio} <ArrowRight className="size-3" />
             </Link>

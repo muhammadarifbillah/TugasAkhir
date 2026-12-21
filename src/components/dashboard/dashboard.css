@@ -1,36 +1,83 @@
-.project-card { isolation: isolate; --card-top: linear-gradient(180deg, #3B507D 0%, #3B507D 35%, #1C3163 100%); --card-bottom: linear-gradient(180deg, #112250 0%, #0A1533 100%); border-radius: 1rem; border: 2px solid #E0C58E; padding: 0.75rem; background: var(--card-bottom); box-shadow: var(--fuse-sheen, none), var(--fuse-shadow-soft, none); transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
-.project-card-bezel { position: relative; border-radius: 0.75rem; border: 1px solid #E0C58E; padding: 0.5rem; padding-top: 0.875rem; padding-bottom: 0.75rem; background: #F5F0EA; box-shadow: inset 0 2px 6px rgb(10 21 51 / 0.35), var(--fuse-sheen, none), 0 10px 18px -10px rgb(10 21 51 / 0.45); }
-/* Warm Gold specular crest along the bezel top edge. */
-.project-card-bezel::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; border-radius: inherit; background: linear-gradient(90deg, rgb(224 197 142 / 0.55), rgb(185 195 216 / 0.3) 48%, transparent 82%); pointer-events: none; }
+.project-card { isolation: isolate; --card-top: linear-gradient(180deg, #1F2326 0%, #16151a 100%); --card-bottom: linear-gradient(180deg, #16151a 0%, #070709 100%); border-radius: 1rem; border: 1px solid rgb(94 107 100 / 0.6); padding: 0.75rem; background: var(--card-bottom); box-shadow: var(--fuse-sheen, none), var(--fuse-shadow-soft, none); transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
+.project-card-bezel { position: relative; border-radius: 0.75rem; border: 1px solid rgb(94 107 100 / 0.45); padding: 0.5rem; padding-top: 0.875rem; padding-bottom: 0.75rem; background: linear-gradient(180deg, #16151a 0%, #040406 100%); box-shadow: inset 0 2px 6px rgb(4 4 6 / 0.55), var(--fuse-sheen, none), 0 10px 18px -10px rgb(4 4 6 / 0.65); }
+/* Neutral specular crest along the bezel top edge. */
+.project-card-bezel::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; border-radius: inherit; background: linear-gradient(90deg, rgb(163 176 168 / 0.32), rgb(163 176 168 / 0.12) 48%, transparent 82%); pointer-events: none; }
 /* Dotted architectural separator preserves Tailwind border-dotted. */
-.project-card hr { border-color: rgb(224 197 142 / 0.52); }
+.project-card hr { border-color: rgb(94 107 100 / 0.45); }
 .project-card > hr:first-of-type { border-color: transparent; }
 /* Upper tone of the two-tone card: extends flush from top padding down to the title divider line. */
-.project-card-bezel::before { content: ""; position: absolute; z-index: -1; left: -0.75rem; right: -0.75rem; top: -0.75rem; height: calc(100% + 3rem); border-radius: calc(1rem - 2px) calc(1rem - 2px) 0 0; border-bottom: 2px solid #E0C58E; background: var(--card-top); pointer-events: none; }
+.project-card-bezel::before { content: ""; position: absolute; z-index: -1; left: -0.75rem; right: -0.75rem; top: -0.75rem; height: calc(100% + 3rem); border-radius: calc(1rem - 2px) calc(1rem - 2px) 0 0; border-bottom: 1px solid rgb(94 107 100 / 0.6); background: var(--card-top); pointer-events: none; }
 .project-card-lip { display: flex; justify-content: center; gap: 0.375rem; overflow: hidden; padding: 0.5rem 0.75rem 0.125rem; }
-.project-card-lip > span { width: 4px; height: 4px; border-radius: 9999px; background: #7A5A22; opacity: .55; }
-/* Creamy Pearl light side: Full Mountain-to-Deep Blue upper chamber + Warm Gold border over Pure Pearl body. */
-html:not(.dark):has(.dashboard-surface) .project-card { --card-top: linear-gradient(180deg, #3B507D 0%, #1C3163 65%, #112250 100%); --card-bottom: #FCF9F5; border-color: #E0C58E; box-shadow: 0 0 0 1px rgb(122 90 34 / 0.28), 0 14px 30px -18px rgb(17 34 80 / 0.26); }
-html:not(.dark):has(.dashboard-surface) .project-card-lip > span { background: #7A5A22; opacity: .48; }
-html:not(.dark):has(.dashboard-surface) .project-card-bezel { background: #FCF9F5; border: 1px solid rgb(224 197 142 / 0.85); box-shadow: 0 10px 22px -12px rgb(10 21 51 / 0.34); }
-html:not(.dark):has(.dashboard-surface) .project-card-bezel::before { border-bottom-color: #E0C58E; }
-html:not(.dark):has(.dashboard-surface) .project-card-bezel::after { background: linear-gradient(90deg, rgb(224 197 142 / 0.85), rgb(240 220 173 / 0.45) 48%, transparent 82%); }
-html:not(.dark):has(.dashboard-surface) .project-card hr { border-color: rgb(122 90 34 / 0.38); }
-html:not(.dark):has(.dashboard-surface) .project-card > hr:first-of-type { border-color: transparent; }
-.project-card-screen { aspect-ratio: 16 / 10; overflow: hidden; border-radius: 0.5rem; background: #112250; }
-html:not(.dark):has(.dashboard-surface) .project-card-screen { background: #112250; }
+.project-card-lip > span { width: 4px; height: 4px; border-radius: 9999px; background: #A3B0A8; opacity: .28; }
+/* Recessed anodized screen frame over deep obsidian body. */
+.project-card-screen { aspect-ratio: 16 / 10; overflow: hidden; border-radius: 0.5rem; background: #16151a; }
 .project-card-art { display: block; }
 .project-card-enter { animation: project-card-in 360ms var(--ease-out) both; animation-delay: calc(var(--card-index, 0) * 50ms); }
 @keyframes project-card-in { from { opacity: 0; transform: translateY(12px); } }
 @media (hover: hover) {
-  .project-card:hover, .project-card:focus-within { transform: translateY(-4px); box-shadow: var(--fuse-sheen, none), var(--fuse-shadow-soft, none), 0 0 0 1px var(--fuse-glow, var(--ring)); }
+  .project-card:hover, .project-card:focus-within { border-color: rgb(42 198 106 / 0.75); transform: translateY(-4px); box-shadow: var(--fuse-sheen, none), var(--fuse-shadow-soft, none), 0 0 0 1px var(--fuse-glow, var(--ring)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .project-card, .project-card-enter { transition: none; animation: none; }
-  .project-card:hover, .project-card:focus-within { transform: none; }
+  .project-card, .project-card-enter, .dashboard-stat, .dashboard-stat::before, .dashboard-stat-chip { transition: none; animation: none; }
+  .project-card:hover, .project-card:focus-within, .dashboard-stat:has(a):hover, .dashboard-stat:has(a:hover) .dashboard-stat-chip { transform: none; }
 }
-.dashboard-stat { position: relative; border-radius: 0.875rem; padding: 3px; border: 1px solid rgb(122 90 34 / 0.48); background: #E0C58E; box-shadow: 0 2px 4px rgb(17 34 80 / 0.08), 0 14px 28px -18px rgb(17 34 80 / 0.28); }
-.dashboard-stat-inner { position: relative; display: flex; height: 100%; flex-direction: column; overflow: hidden; border-radius: calc(0.875rem - 3px); border: 1px solid rgb(122 90 34 / 0.28); background: #FCF9F5; }
-.dark .dashboard-stat { padding: 2px; border-color: rgb(240 220 173 / 0.56); background: linear-gradient(135deg, #F0DCAD 0%, #E0C58E 48%, #7A5A22 100%); box-shadow: inset 0 1px 0 rgb(252 249 245 / 0.35), 0 18px 36px -20px rgb(10 21 51 / 0.94); }
-.dark .dashboard-stat-inner { border-radius: calc(0.875rem - 2px); border-color: rgb(10 21 51 / 0.72); background: linear-gradient(165deg, #1C3163 0%, #112250 56%, #0A1533 100%); box-shadow: inset 0 1px 0 rgb(240 220 173 / 0.16); }
+.dashboard-stat { position: relative; border-radius: 1rem; padding: 0; overflow: hidden; border: 1px solid rgb(163 176 168 / 0.2); background: linear-gradient(165deg, #1F2326 0%, #16151a 52%, #070709 100%); box-shadow: inset 0 1px 0 rgb(244 247 245 / 0.1), 0 18px 36px -22px rgb(4 4 6 / 0.9); transition: border-color var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
+.dashboard-stat::before { content: ""; position: absolute; inset: 0 18% auto 18%; height: 2px; border-radius: 9999px; background: linear-gradient(90deg, transparent, #2AC66A, transparent); opacity: 0; transition: opacity var(--dur-base) var(--ease-out); pointer-events: none; z-index: 20; }
+.dashboard-stat:has(a):hover { border-color: rgb(42 198 106 / 0.65); transform: translateY(-2px); }
+.dashboard-stat:has(a):hover::before { opacity: 0.75; }
+.dashboard-stat[data-active="true"] { border-color: #02D564; box-shadow: 0 0 0 1px rgb(2 213 100 / 0.5), 0 18px 36px -20px rgb(4 4 6 / 0.94); }
+.dashboard-stat[data-active="true"]::before { opacity: 1; }
+html[data-workspace-surface="light"]:not(:has(.landing)) .dashboard-stat[data-active="true"] { border-color: #047842; background: linear-gradient(180deg, #FCFEFD 0%, #EBF3EE 100%); box-shadow: 0 0 0 1px rgb(4 120 66 / 0.35), 0 16px 30px -20px rgb(11 20 15 / 0.18); }
+.dashboard-stat-inner { position: relative; display: flex; height: 100%; flex-direction: column; overflow: hidden; border-radius: inherit; background-image: radial-gradient(64% 68% at 50% 0%, rgb(2 213 100 / 0.06), transparent 70%); }
 .dashboard-collage { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; width: min(36rem, 100%); }
+/* Hybrid Forest-Alabaster Light Workspace overrides (preview bezel stays dark anodized obsidian for screenshot contrast). */
+html[data-workspace-surface="light"]:not(:has(.landing)) .project-card {
+  --card-top: linear-gradient(180deg, #EBF3EE 0%, #F6FAF7 100%);
+  --card-bottom: linear-gradient(180deg, #FCFEFD 0%, #F6FAF7 100%);
+  border-color: rgb(101 119 110 / 0.26);
+  box-shadow: inset 0 1px 0 rgb(252 254 253 / 0.95), 0 2px 6px -2px rgb(11 20 15 / 0.05), 0 18px 34px -22px rgb(11 20 15 / 0.16);
+}
+html[data-workspace-surface="light"]:not(:has(.landing)) .project-card-bezel::before { border-bottom-color: rgb(101 119 110 / 0.24); }
+html[data-workspace-surface="light"]:not(:has(.landing)) .project-card hr { border-color: rgb(101 119 110 / 0.24); }
+html[data-workspace-surface="light"]:not(:has(.landing)) .project-card:hover,
+html[data-workspace-surface="light"]:not(:has(.landing)) .project-card:focus-within {
+  border-color: rgb(4 120 66 / 0.65);
+  box-shadow: inset 0 1px 0 rgb(252 254 253 / 0.95), 0 0 0 1px rgb(4 120 66 / 0.28), 0 22px 40px -22px rgb(11 20 15 / 0.22);
+}
+html[data-workspace-surface="light"]:not(:has(.landing)) .dashboard-stat {
+  border-color: rgb(101 119 110 / 0.24);
+  background: linear-gradient(180deg, #FCFEFD 0%, #F6FAF7 100%);
+  box-shadow: inset 0 1px 0 rgb(252 254 253 / 0.95), 0 2px 6px -2px rgb(11 20 15 / 0.05), 0 16px 30px -22px rgb(11 20 15 / 0.16);
+}
+html[data-workspace-surface="light"]:not(:has(.landing)) .dashboard-stat:has(a):hover {
+  border-color: rgb(4 120 66 / 0.55);
+  box-shadow: inset 0 1px 0 rgb(252 254 253 / 0.95), 0 18px 34px -20px rgb(11 20 15 / 0.2);
+}
+html[data-workspace-surface="light"]:not(:has(.landing)) .dashboard-stat::before {
+  background: linear-gradient(90deg, transparent, #047842, transparent);
+}
+html[data-workspace-surface="light"]:not(:has(.landing)) .project-card-bezel {
+  box-shadow: inset 0 2px 6px rgb(4 4 6 / 0.55), 0 10px 20px -12px rgb(11 20 15 / 0.28);
+}
+html[data-workspace-surface="light"]:not(:has(.landing)) .project-card [data-card-part="status"] {
+  background-color: #FCFEFD;
+  box-shadow: 0 0 0 1px rgb(101 119 110 / 0.34), 0 4px 10px -4px rgb(11 20 15 / 0.16);
+}
+html[data-workspace-surface="light"]:not(:has(.landing)) .project-card [data-card-part="category"] {
+  background-color: #FCFEFD;
+  color: #047842;
+  border-color: rgb(101 119 110 / 0.42);
+  --tw-ring-color: #FCFEFD;
+  box-shadow: 0 0 0 4px #FCFEFD, 0 8px 16px -8px rgb(11 20 15 / 0.16);
+}
+html[data-workspace-surface="light"]:not(:has(.landing)) .project-card [data-card-part="category-foot"] {
+  background-color: #047842;
+}
+html[data-workspace-surface="light"]:not(:has(.landing)) .dashboard-stat-inner {
+  background-image: radial-gradient(64% 68% at 50% 0%, rgb(4 120 66 / 0.06), transparent 70%);
+}
+html[data-workspace-surface="light"]:not(:has(.landing)) .dashboard-stat-inner .dashboard-stat-chip {
+  background-color: rgb(4 120 66 / 0.1);
+  color: #047842;
+  box-shadow: inset 0 0 0 1px rgb(4 120 66 / 0.24);
+}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { signIn } from "next-auth/react";
 import { csrfFetch } from "@/lib/csrf-client";
 import type { Dictionary } from "@/lib/i18n";
@@ -21,6 +22,7 @@ export function GithubActions({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function disconnect() {
@@ -57,10 +59,22 @@ export function GithubActions({
     <div className="flex flex-col gap-2">
       {error && <p className="text-xs text-destructive">{error}</p>}
       {connected ? (
-        <Button size="sm" variant="outline" onClick={disconnect} disabled={busy}>
-          {busy && <Loader2 className="animate-spin" />}
-          {dict.settings.githubDisconnect}
-        </Button>
+        <>
+          <Button size="sm" variant="outline" onClick={() => setConfirmDisconnect(true)} disabled={busy}>
+            {busy && <Loader2 className="animate-spin" />}
+            {dict.settings.githubDisconnect}
+          </Button>
+          <ConfirmDialog
+            open={confirmDisconnect}
+            onOpenChange={setConfirmDisconnect}
+            title={dict.settings.githubDisconnectTitle}
+            description={dict.settings.githubDisconnectDesc}
+            confirmLabel={dict.settings.githubDisconnect}
+            cancelLabel={dict.settings.cancel}
+            variant="destructive"
+            onConfirm={disconnect}
+          />
+        </>
       ) : oauthAvailable ? (
         <Button size="sm" onClick={connect} disabled={busy}>
           {busy && <Loader2 className="animate-spin" />}

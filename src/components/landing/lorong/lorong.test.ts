@@ -318,12 +318,13 @@ describe("Lorong Bukti: lighting & HUD readability", () => {
     expect(lum(PRINT_INK)).toBeLessThanOrEqual(0.78);
   });
 
-  it("uses solid dark navy surfaces on HUD overlays instead of backdrop-blur", () => {
+  it("uses solid dark graphite surfaces on HUD overlays instead of backdrop-blur", () => {
     for (const file of ["src/components/landing/lorong/lorong-suite.tsx", "src/components/landing/lorong/minimap.tsx"]) {
       const uiSource = source(file);
       expect(uiSource, file).not.toContain("backdrop-blur");
       expect(uiSource, file).not.toContain("backdrop-filter");
-      const opacities = [...uiSource.matchAll(/bg-\[#0A1533\]\/(\d+)/gi)].map((m) => Number(m[1]));
+      // Landing graphite (#070709 page, #16151A card) replaced the old navy HUD tones.
+      const opacities = [...uiSource.matchAll(/bg-\[#(?:070709|16151A)\]\/(\d+)/gi)].map((m) => Number(m[1]));
       if (file.endsWith("lorong-suite.tsx")) expect(opacities.length).toBeGreaterThan(5);
       for (const o of opacities) expect(o, file).toBeGreaterThanOrEqual(85);
     }
@@ -754,7 +755,13 @@ describe("Lorong Bukti: 3D exhibits, floating markers, and structural guards", (
       ["diff", "--", "src/components/landing/lorong/book.ts", "src/components/landing/lorong/panels/book-pages.ts"],
       { encoding: "utf8" },
     );
-    expect(bookDiff).toBe("");
+    // Book geometry and layout stay as committed; only colour literals may differ (corridor re-tint).
+    const colourless = (sign: "-" | "+") =>
+      bookDiff
+        .split("\n")
+        .filter((l) => l.startsWith(sign) && !l.startsWith(sign.repeat(3)))
+        .map((l) => l.slice(1).replace(/(#|0x)[0-9a-f]{6}\b/gi, "COLOUR").replace(/rgba?\(\d+,\s*\d+,\s*\d+/g, "rgb(COLOUR"));
+    expect(colourless("+")).toEqual(colourless("-"));
   });
 
   it("batches static exhibit meshes across Stages 01-04 without breaking hotspots or animation updates", () => {

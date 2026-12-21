@@ -1,4 +1,6 @@
 import "@/components/dashboard/dashboard.css";
+import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
 import { auth } from "@/auth";
@@ -10,15 +12,20 @@ import { ProjectList } from "@/components/project-list";
 import { Button } from "@/components/ui/button";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
+import { parseDashboardFilter, parseDashboardSort } from "@/lib/dashboard-view";
 import { getActiveStageCode, getProjectStack, getScoreInfo, getStageProgress } from "@/lib/project-stats";
 import { cardScreens } from "@/lib/design";
 
 interface DashboardProps {
   params: Promise<{ lang: string }>;
+  searchParams?: Promise<{ status?: string; sort?: string }>;
 }
 
-export default async function DashboardPage({ params }: DashboardProps) {
+export default async function DashboardPage({ params, searchParams }: DashboardProps) {
   const { lang } = await params;
+  const resolvedSearch = searchParams ? await searchParams : undefined;
+  const activeStatus = parseDashboardFilter(resolvedSearch?.status);
+  const activeSort = parseDashboardSort(resolvedSearch?.sort);
   const locale = lang as Locale;
   const dict = await getDictionary(locale);
   const session = await auth();
@@ -65,33 +72,51 @@ export default async function DashboardPage({ params }: DashboardProps) {
 
   return (
     <PageTransition>
-      <div className="dashboard-surface mx-auto max-w-7xl px-4 py-8">
-        <div className="fuse-framed-shell mb-6 border-[#7A5A22]/52 bg-[#E0C58E] p-[3px] shadow-[0_2px_4px_rgb(17_34_80/0.08),0_16px_32px_-18px_rgb(17_34_80/0.28)] dark:border-[#F0DCAD]/55 dark:bg-[linear-gradient(135deg,#F0DCAD_0%,#E0C58E_48%,#7A5A22_100%)] dark:p-[2px] dark:shadow-[0_20px_42px_-20px_rgb(10_21_51/0.92)]">
-          <div
-            className="fuse-framed-inner relative rounded-[11px] border-[#7A5A22]/40 bg-[#112250] bg-[linear-gradient(135deg,#112250_0%,#1C3163_72%,#3B507D_100%)] text-[#FCF9F5] dark:rounded-[12px] dark:border-[#0A1533]/70 dark:bg-[#112250] dark:bg-[linear-gradient(135deg,#3B507D_0%,#1C3163_44%,#0A1533_100%)] dark:shadow-[inset_0_1px_0_rgb(240_220_173/0.24)]"
-            style={{ "--corak-accent": "#E0C58E", "--corak-foil": "#F0DCAD", "--corak-steel": "#3B507D" } as React.CSSProperties}
-          >
-            <Corak variant="pita" base={false} className="pointer-events-none absolute inset-0 opacity-75" />
-            <div className="relative flex flex-col gap-4 px-6 py-6 md:flex-row md:items-center md:justify-between md:px-8">
-              <div>
-                <h1 className="font-wide text-2xl text-[#FCF9F5] sm:text-3xl">{dict.dashboard.title}</h1>
-                <p className="mt-1.5 text-sm text-[#F5F0EA]">{dict.dashboard.subtitle}</p>
+      <div className="dashboard-surface mx-auto w-full max-w-7xl px-4 py-6">
+        <div
+          className="fuse-hero-banner mb-5"
+          style={{ "--corak-accent": "#02D564", "--corak-foil": "#8DE0B4", "--corak-steel": "#5E6B64" } as React.CSSProperties}
+        >
+          <Corak variant="pita" base={false} className="pointer-events-none absolute inset-0 opacity-80" />
+          <div className="relative flex flex-col gap-5 px-6 py-6 md:flex-row md:items-center md:justify-between md:px-8 md:py-7">
+            <div>
+              <h1 className="font-wide text-2xl tracking-tight text-[#F4F7F5] sm:text-[1.875rem]">{dict.dashboard.title}</h1>
+              <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-[#A3B0A8]">{dict.dashboard.subtitle}</p>
+              <div className="mt-3.5 flex flex-wrap items-center gap-2 text-[11px] font-medium">
+                <span className="rounded-md border border-[#A3B0A8]/22 bg-[#1F2326]/75 px-2.5 py-1 text-[#F4F7F5] tabular-nums">
+                  {cards.length} {dict.dashboard.all}
+                </span>
+                <span className="rounded-md border border-[#2AC66A]/30 bg-[#04532B]/45 px-2.5 py-1 text-[#8DE0B4]">
+                  ISO/IEC 27001:2022
+                </span>
               </div>
-              <div>
-                <Button asChild size="lg" className="bg-[#E0C58E] text-[#0A1533] shadow-[0_10px_24px_-12px_rgb(10_21_51/0.75)] hover:bg-[#F0DCAD]">
-                  <a href={`/${lang}/projects/new`}>
-                    <Plus /> {dict.dashboard.newProject}
-                  </a>
-                </Button>
-              </div>
+            </div>
+            <div>
+              <Button
+                asChild
+                size="lg"
+                className="shrink-0 px-6 font-semibold shadow-[inset_0_1px_0_rgb(244_247_245/0.35),0_12px_28px_-12px_rgb(2_213_100/0.55)]"
+              >
+                <Link href={`/${lang}/projects/new`}>
+                  <Plus /> {dict.dashboard.newProject}
+                </Link>
+              </Button>
             </div>
           </div>
         </div>
 
         {cards.length > 0 ? (
           <>
-            <DashboardStats cards={cards} dict={dict} />
-            <ProjectList projects={cards} dict={dict} lang={lang} />
+            <DashboardStats
+              cards={cards}
+              dict={dict}
+              lang={lang}
+              activeStatus={activeStatus}
+              activeSort={activeSort}
+            />
+            <Suspense fallback={null}>
+              <ProjectList projects={cards} dict={dict} lang={lang} />
+            </Suspense>
           </>
         ) : (
           <DashboardEmpty dict={dict} lang={lang} />

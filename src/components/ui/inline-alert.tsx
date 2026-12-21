@@ -4,9 +4,9 @@ import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TONE_CLASS = {
-  danger: "border-danger/35 bg-danger/10 text-danger",
-  warning: "border-warning/35 bg-warning/10 text-warning",
-  success: "border-success/35 bg-success/10 text-success",
+  danger: "border-danger/35 bg-[var(--danger-surface)] text-danger",
+  warning: "border-warning/35 bg-[var(--warning-surface)] text-warning",
+  success: "border-success/35 bg-[var(--success-surface)] text-success",
   info: "border-primary/30 bg-primary/8 text-foreground",
 } as const;
 
@@ -50,7 +50,7 @@ export function InlineAlert({
           onClick={onDismiss}
           aria-label={dismissLabel}
           title={dismissLabel}
-          className="-m-0.5 shrink-0 rounded p-0.5 opacity-80 hover:bg-foreground/10 hover:opacity-100"
+          className="-m-0.5 shrink-0 rounded p-1 opacity-80 hover:bg-foreground/10 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="size-3.5" />
         </button>

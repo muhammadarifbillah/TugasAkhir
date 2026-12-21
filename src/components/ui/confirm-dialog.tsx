@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,27 +36,35 @@ export function ConfirmDialog({
   busy,
   onConfirm,
 }: ConfirmDialogProps) {
+  const [submitting, setSubmitting] = useState(false);
+  const isBusy = Boolean(busy || submitting);
+
   return (
-    <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
+    <Dialog open={open} onOpenChange={(next) => !isBusy && onOpenChange(next)}>
       <DialogContent className="sm:max-w-md" role="alertdialog">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isBusy}>
             {cancelLabel}
           </Button>
           <Button
             variant={variant === "destructive" ? "destructive" : "default"}
             onClick={async () => {
-              await onConfirm();
-              onOpenChange(false);
+              setSubmitting(true);
+              try {
+                await onConfirm();
+                onOpenChange(false);
+              } finally {
+                setSubmitting(false);
+              }
             }}
-            disabled={busy}
-            autoFocus
+            disabled={isBusy}
+            autoFocus={variant !== "destructive"}
           >
-            {busy && <Loader2 className="size-4 animate-spin" />}
+            {isBusy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             {confirmLabel}
           </Button>
         </DialogFooter>

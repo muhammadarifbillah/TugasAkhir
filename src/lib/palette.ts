@@ -1,21 +1,54 @@
 /**
- * Unified FUSE Heritage Architecture palette:
- * Deep Night Blue (#112250), Warm Gold (#E0C58E), Creamy Pearl (#F5F0EA),
- * Mountain Blue (#3B507D), and calibrated tonal companions.
+ * Unified FUSE Editorial Tactile Studio palette:
+ * Matte Obsidian (#090C12), Deep Carbon (#111723), Clean Alabaster (#F7F8FA),
+ * Electric Sky-Cobalt (#6AA8FF), Signature Electric Cobalt (#1D4ED8), and
+ * calibrated tonal companions.
  */
 export const PALETTE = {
-  ink: "#0A1533",
-  deep: "#112250",
-  harbor: "#1C3163",
-  steel: "#3B507D",
-  steelMid: "#67779B",
-  mist: "#B9C3D8",
-  stone: "#EAE2D7",
-  snow: "#F5F0EA",
-  porcelain: "#FCF9F5",
-  accent: "#E0C58E",
-  accentDeep: "#7A5A22",
-  accentGlow: "#F0DCAD",
+  ink: "#090C12",
+  deep: "#111723",
+  harbor: "#1A2334",
+  steel: "#3B4C6B",
+  steelMid: "#6E7C94",
+  mist: "#B8C4D9",
+  stone: "#ECEEF3",
+  snow: "#F7F8FA",
+  porcelain: "#FCFCFA",
+  accent: "#6AA8FF",
+  accentDeep: "#1D4ED8",
+  accentGlow: "#BFDBFE",
+  vaultInk: "#08111F",
+  vaultDeep: "#0F1C32",
+  vaultSurface: "#182947",
+  vaultLine: "#64748E",
+  vellum: "#F3F1EB",
+  travertine: "#E7E3D9",
+  paper: "#FAF8F4",
+  slateInk: "#314566",
+  silverMist: "#B9C5D9",
+  brass: "#DFB664",
+  bronze: "#85540C",
+  champagne: "#F2DCAA",
+  synPitch: "#040406",
+  synCanvas: "#070709",
+  synCard: "#16151A",
+  synSurface: "#1F2326",
+  synBorder: "#5E6B64",
+  synInk: "#F4F7F5",
+  synMuted: "#A3B0A8",
+  synEmerald: "#02D564",
+  synEmeraldMid: "#2AC66A",
+  synMint: "#8DE0B4",
+  synForest: "#04532B",
+  synForestMid: "#0C502D",
+  synForestDeep: "#104E2D",
+  synLightBg: "#F6FAF7",
+  synLightCard: "#FCFEFD",
+  synLightMuted: "#EBF3EE",
+  synLightInk: "#0B140F",
+  synLightSub: "#45554C",
+  synEmeraldDeep: "#047842",
+  synLightBorder: "#65776E",
 } as const;
 export type PaletteName = keyof typeof PALETTE;
 
@@ -47,7 +80,8 @@ const NAMED = new Set(
 /** Each rule returns true when its match is off-palette. */
 const RULES: [RegExp, (m: RegExpMatchArray) => boolean][] = [
   [
-    /(?<![\w&])#([0-9a-f]{3,8})\b/gi,
+    // Not `\b`: in Tailwind arbitrary values a stop like `#12284A_0%` is followed by a word character.
+    /(?<![\w&])#([0-9a-f]{3,8})(?![0-9a-f])/gi,
     (m) => {
       const hex = m[1].toLowerCase();
       if (hex.length === 5 || hex.length === 7) return false;

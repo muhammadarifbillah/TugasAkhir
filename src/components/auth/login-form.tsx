@@ -68,7 +68,7 @@ export function LoginForm({ lang, dict, callbackUrl, error }: LoginFormProps) {
           onChange={(e) => setEmail(e.target.value)}
           required
           autoComplete="email"
-          className="bg-[#F5F0EA] dark:bg-[#0A1533]"
+          className="bg-[var(--surface-inset)]"
         />
       </div>
       <div className="space-y-1.5">
@@ -83,7 +83,7 @@ export function LoginForm({ lang, dict, callbackUrl, error }: LoginFormProps) {
             required
             minLength={8}
             autoComplete="current-password"
-            className="bg-[#F5F0EA] pr-10 dark:bg-[#0A1533]"
+            className="pr-10 bg-[var(--surface-inset)]"
           />
           <button
             type="button"

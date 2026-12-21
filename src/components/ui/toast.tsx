@@ -140,7 +140,7 @@ function ToastItem({ toast, onClose, dismissLabel }: { toast: Toast; onClose: ()
             toast.action?.onClick();
             onClose();
           }}
-          className="mt-0.5 shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mt-0.5 shrink-0 rounded-md border border-[var(--border-strong)] bg-[var(--surface-inset)] px-2 py-0.5 text-[11px] font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {toast.action.label}
         </button>

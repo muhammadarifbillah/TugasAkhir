@@ -26,12 +26,12 @@ export interface FloatingMarker {
 
 type MarkerState = "idle" | "hover" | "visited" | "visited-hover";
 
-const GOLD = "#E0C58E";
-const FOIL = "#F0DCAD";
-const EMERALD = "#5FBF8F";
-const NAVY = "#0A1533";
-const DEEP = "#112250";
-const IVORY = "#F5F0EA";
+const GOLD = "#D8A66C";
+const FOIL = "#E4D7B9";
+const EMERALD = "#2AC66A";
+const NAVY = "#070709";
+const DEEP = "#16151a";
+const IVORY = "#F4F7F5";
 
 function drawOctagon(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
   ctx.beginPath();
@@ -319,8 +319,8 @@ function paintMarkerTexture(icon: MarkerIcon, role: HotspotRole, state: MarkerSt
     const cy = 84;
     const radius = 64;
 
-    const rimColor = hovered ? FOIL : role === "action" ? GOLD : EMERALD;
-    const bgFill = hovered ? (role === "action" ? DEEP : "#163556") : role === "action" ? NAVY : DEEP;
+    const rimColor = hovered ? (role === "action" ? FOIL : "#8DE0B4") : role === "action" ? GOLD : EMERALD;
+    const bgFill = hovered ? (role === "action" ? DEEP : "#1f2326") : role === "action" ? NAVY : DEEP;
     const glyphInk = hovered ? IVORY : role === "action" ? FOIL : "#E8F5EF";
 
     // Outer halo ring on hover
@@ -663,7 +663,7 @@ export function createMarkerEffectBatch(
         m.group.getWorldPosition(pWorld);
         const hovered = m.isHovered();
         const phase = m.phase;
-        const baseHex = m.role === "action" ? 0xe0c58e : 0x5fbf8f;
+        const baseHex = m.role === "action" ? 0x2ac66a : 0x5fbf8f;
 
         const rScale = hovered ? 1.28 : still ? 1 : 1 + 0.14 * Math.sin(time * 3 + phase);
         const innerAlpha = still ? 0.45 : hovered ? 0.9 : 0.35 + 0.25 * Math.sin(time * 3 + phase);

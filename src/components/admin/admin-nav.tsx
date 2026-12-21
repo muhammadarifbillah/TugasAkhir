@@ -36,7 +36,9 @@ export function AdminNav({
       {items.map((item) => {
         const Icon = ICONS[item.icon];
         const active =
-          item.href === base ? pathname === base : pathname.startsWith(`${item.href}/`);
+          item.href === base
+            ? pathname === base
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
           <Link
             key={item.href}

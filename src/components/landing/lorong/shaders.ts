@@ -20,8 +20,8 @@ export function createVolumetricBeamMaterial(options?: {
     uniforms: {
       uTime: { value: 0 },
       uCamZ: { value: 100 },
-      uColor: { value: new THREE.Color(options?.color ?? 0xf0dcad) },
-      uOpacity: { value: options?.opacity ?? 0.2 },
+      uColor: { value: new THREE.Color(options?.color ?? 0xf4f2ec) },
+      uOpacity: { value: options?.opacity ?? 0.14 },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -112,8 +112,8 @@ export function createFiberRiverMaterial(options?: {
       uFlowPhase: { value: 0 },
       uRush: { value: 0 },
       uSurge: { value: 0 },
-      uLeftColor: { value: new THREE.Color(options?.leftColor ?? 0xebd29a) },
-      uRightColor: { value: new THREE.Color(options?.rightColor ?? 0x5fbf8f) },
+      uLeftColor: { value: new THREE.Color(options?.leftColor ?? 0xd8a66c) },
+      uRightColor: { value: new THREE.Color(options?.rightColor ?? 0x2ac66a) },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -192,7 +192,7 @@ export function createHoverBeaconMaterial(): HoverBeaconMaterial {
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
-      uColor: { value: new THREE.Color(0xebd29a) },
+      uColor: { value: new THREE.Color(0x2ac66a) },
       uIntensity: { value: 0 },
     },
     vertexShader: /* glsl */ `
@@ -261,7 +261,7 @@ export function createGateWaveMaterial(options?: { color?: number }): GateWaveMa
       uTime: { value: 0 },
       uTrigger: { value: 0 },
       uSealed: { value: 0 },
-      uColor: { value: new THREE.Color(options?.color ?? 0xe0c58e) },
+      uColor: { value: new THREE.Color(options?.color ?? 0x2ac66a) },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -335,8 +335,8 @@ export function createFloorCausticMaterial(): FloorCausticMaterial {
       uCamX: { value: 0 },
       uRush: { value: 0 },
       uSurge: { value: 0 },
-      uGold: { value: new THREE.Color(0xebd29a) },
-      uEmerald: { value: new THREE.Color(0x5fbf8f) },
+      uGold: { value: new THREE.Color(0xe4d7b9) },
+      uEmerald: { value: new THREE.Color(0xb2b5b8) },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -391,7 +391,7 @@ export function createFloorCausticMaterial(): FloorCausticMaterial {
         col = mix(col, vec3(0.99, 0.95, 0.88), clamp(specularWave * 0.35 + footPool * 0.25, 0.0, 0.5));
 
         float energy = (skySheen * (0.35 + 0.65 * laneMask) + caustic * 0.22 + footPool * laneMask) * edgeMask * fogFade;
-        float alpha = clamp(energy * 0.42, 0.0, 0.24);
+        float alpha = clamp(energy * 0.28, 0.0, 0.14);
         gl_FragColor = vec4(col, alpha);
       }
     `,

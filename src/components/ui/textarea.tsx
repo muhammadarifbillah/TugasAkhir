@@ -5,7 +5,7 @@ function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaEl
   return (
     <textarea
       className={cn(
-        "flex min-h-[80px] w-full rounded-md border border-input/55 bg-background px-3 py-2 text-sm shadow-[inset_0_1px_2px_rgb(10_21_51/0.06)] transition-colors hover:border-input/85 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:shadow-[inset_0_1px_2px_rgb(10_21_51/0.45)]",
+        "flex min-h-[80px] w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-inset)] px-3 py-2 text-sm text-foreground transition-colors hover:border-primary/55 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-danger aria-[invalid=true]:focus-visible:ring-danger/40 disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}

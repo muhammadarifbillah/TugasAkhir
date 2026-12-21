@@ -25,9 +25,9 @@ import {
 } from "./facts";
 
 const BTN =
-  "inline-flex min-h-11 items-center gap-2 rounded-full border border-[#B9C3D8]/25 bg-[#0A1533]/92 px-4 text-[13px] font-medium text-[#F5F0EA] transition-colors hover:border-[#E0C58E]/80 disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]";
+  "inline-flex min-h-11 items-center gap-2 rounded-full border border-[#A3B0A8]/25 bg-[#16151A]/92 px-4 text-[13px] font-medium text-[#F4F7F5] transition-colors hover:border-[#A3B0A8]/55 disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564]";
 const BTN_GO =
-  "inline-flex min-h-11 items-center gap-2 rounded-full bg-[#E0C58E] px-5 text-[13px] font-semibold text-[#0A1533] transition-colors hover:bg-[#F0DCAD] disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]";
+  "inline-flex min-h-11 items-center gap-2 rounded-full bg-[#02D564] px-5 text-[13px] font-semibold text-[#040406] transition-colors hover:bg-[#2AC66A] disabled:pointer-events-none disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564]";
 
 const CLICK_SLOP = 6;
 const TAP_MS = 200;
@@ -47,18 +47,20 @@ function computeSealedStages(visitedSet: Set<string>, simulatedSet: Set<string>)
 }
 
 const PROOF_TONE_CLASS: Record<ProofTone, string> = {
-  muted: "text-[#B9C3D8]/85",
+  muted: "text-[#A3B0A8]/85",
   ok: "text-[#8DE0B4]",
   warn: "text-[#F0883E]",
-  accent: "text-[#F0DCAD]",
-  code: "text-[#DCE6FA]",
+  accent: "text-[#E4D7B9]",
+  code: "text-[#F4F7F5]",
 };
 
 type ZoneCursor = "enter" | "back" | "left" | "right" | "front" | "open" | "page" | "hotspot" | null;
 
-export function LorongSuite({ lang }: { lang: string }) {
+/** `primary` overrides the hero CTA (members go to the dashboard); guests keep the corridor's own label. */
+export function LorongSuite({ lang, primary }: { lang: string; primary?: { href: string; label: string } }) {
   const langKey = langOf(lang);
   const copy = COPY[langKey];
+  const cta = primary ?? { href: `/${lang}/register`, label: copy.hero.primary };
   const { ui } = copy;
 
   const trackRef = useRef<HTMLElement>(null);
@@ -762,7 +764,7 @@ export function LorongSuite({ lang }: { lang: string }) {
     >
       <div
         ref={viewportRef}
-        className="sticky top-0 h-[calc(100svh-3.5rem)] select-none overflow-hidden bg-[#0A1533]"
+        className="sticky top-0 h-[calc(100svh-3.5rem)] select-none overflow-hidden bg-[#16151A]"
       >
         <canvas
           ref={canvasRef}
@@ -858,7 +860,7 @@ export function LorongSuite({ lang }: { lang: string }) {
         <div
           ref={cursorRef}
           aria-hidden="true"
-          className={`pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-full border border-[#E0C58E]/40 bg-[#0A1533]/96 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F5F0EA] transition-opacity duration-150 ${
+          className={`pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-full border border-[#A3B0A8]/30 bg-[#16151A]/96 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F4F7F5] transition-opacity duration-150 ${
             cursorText && !inspect ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -867,55 +869,55 @@ export function LorongSuite({ lang }: { lang: string }) {
 
         {/* Edge atmospheric scrims */}
         <div
-          className={`pointer-events-none absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_45%,transparent_54%,rgba(17,34,80,0.45)_100%)] transition-opacity duration-500 ${
+          className={`pointer-events-none absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_45%,transparent_54%,rgba(31,35,38,0.45)_100%)] transition-opacity duration-500 ${
             !entered ? "opacity-90" : "opacity-35"
           }`}
         />
         <div
-          className={`pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0A1533]/90 via-[#0A1533]/30 to-transparent transition-opacity duration-700 ${
+          className={`pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(4,4,6,0.84)_0%,rgba(4,4,6,0.7)_58%,rgba(4,4,6,0.88)_100%)] transition-opacity duration-700 md:bg-[linear-gradient(90deg,rgba(4,4,6,0.9)_0%,rgba(4,4,6,0.76)_36%,rgba(4,4,6,0.22)_60%,transparent_82%)] ${
             !entered ? "opacity-100" : "opacity-0"
           }`}
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0A1533]/55 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(180deg,transparent_0%,rgba(4,4,6,0.78)_72%,#040406_100%)]" />
 
         {/* Structured Game-Style 3D Object Inspector Card */}
         {detailView && (
           <div
             data-lorong-inspect=""
-            className={`absolute bottom-24 z-30 max-h-[calc(100svh-14.25rem)] w-[26.5rem] max-w-[calc(100%-2rem)] overflow-y-auto overscroll-contain touch-pan-y select-text rounded-2xl border border-[#E0C58E]/38 bg-[#0A1533]/96 px-5 py-4 shadow-[inset_0_1px_0_rgb(240_220_173/0.16),0_24px_60px_rgba(0,0,0,0.5)] [scrollbar-color:rgba(224,197,142,0.45)_transparent] [scrollbar-width:thin] max-sm:bottom-44 max-sm:max-h-[calc(100svh-19.5rem)] ${oppositeSide}`}
+            className={`absolute bottom-24 z-30 max-h-[calc(100svh-14.25rem)] w-[26.5rem] max-w-[calc(100%-2rem)] overflow-y-auto overscroll-contain touch-pan-y select-text rounded-2xl border border-[#A3B0A8]/24 bg-[#16151A]/96 px-5 py-4 shadow-[inset_0_1px_0_rgb(244_247_245/0.06),0_24px_60px_rgba(0,0,0,0.5)] [scrollbar-color:rgba(163,176,168,0.45)_transparent] [scrollbar-width:thin] max-sm:bottom-44 max-sm:max-h-[calc(100svh-19.5rem)] ${oppositeSide}`}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={`inline-flex rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] ${
                     detailView.role === "action"
-                      ? "border-[#E0C58E]/60 bg-[#E0C58E]/14 text-[#F0DCAD]"
-                      : "border-[#5FBF8F]/60 bg-[#5FBF8F]/14 text-[#8DE0B4]"
+                      ? "border-[#D8A66C]/50 bg-[#D8A66C]/12 text-[#E4D7B9]"
+                      : "border-[#2AC66A]/50 bg-[#2AC66A]/12 text-[#8DE0B4]"
                   }`}
                 >
                   {detailView.role === "action" ? ui.roleAction : ui.roleOutput}
                 </span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#B9C3D8]/90">
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#A3B0A8]/90">
                   {copy.beats[detailView.station]?.kicker}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => sceneRef.current?.closeInspect()}
-                className="-mt-1 inline-flex min-h-9 shrink-0 items-center rounded-full border border-[#B9C3D8]/35 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#F5F0EA] transition-colors hover:border-[#E0C58E]/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]"
+                className="-mt-1 inline-flex min-h-9 shrink-0 items-center rounded-full border border-[#A3B0A8]/30 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F4F7F5] transition-colors hover:border-[#A3B0A8]/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564]"
               >
                 {ui.close} ✕
               </button>
             </div>
 
-            <h3 className="mt-2.5 text-lg font-semibold leading-snug text-[#F5F0EA]">{detailView.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-[#B9C3D8]">{detailView.summary}</p>
+            <h3 className="mt-2.5 text-lg font-semibold leading-snug text-[#F4F7F5]">{detailView.title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#A3B0A8]">{detailView.summary}</p>
 
             {proofView && (
-              <div className="mt-3.5 rounded-xl border border-[#E0C58E]/25 bg-[#112250] p-3">
-                <div className="flex items-center justify-between gap-2 border-b border-[#E0C58E]/18 pb-1.5 font-mono text-[10px]">
-                  <span className="uppercase tracking-[0.14em] text-[#E0C58E]">{ui.proofLabel}</span>
-                  <span className="truncate text-[#B9C3D8]/90">{proofView.sourceLabel}</span>
+              <div className="mt-3.5 rounded-xl border border-[#A3B0A8]/20 bg-[#1F2326] p-3">
+                <div className="flex items-center justify-between gap-2 border-b border-[#A3B0A8]/15 pb-1.5 font-mono text-[11px]">
+                  <span className="uppercase tracking-[0.14em] text-[#A3B0A8]">{ui.proofLabel}</span>
+                  <span className="truncate text-[#A3B0A8]/90">{proofView.sourceLabel}</span>
                 </div>
                 <pre className="mt-2 overflow-x-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed">
                   {proofView.lines.map((line) => (
@@ -925,12 +927,12 @@ export function LorongSuite({ lang }: { lang: string }) {
                   ))}
                 </pre>
                 {proofView.simAction && (
-                  <div className="mt-2.5 border-t border-[#E0C58E]/15 pt-2.5">
+                  <div className="mt-2.5 border-t border-[#A3B0A8]/15 pt-2.5">
                     <button
                       type="button"
                       data-lorong-simulate=""
                       onClick={() => runSimulation(detailView.id, detailView.role, proofView.simAction!.tint)}
-                      className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#E0C58E]/55 bg-[#0A1533]/92 px-3 py-1.5 font-mono text-[11px] font-semibold text-[#F0DCAD] transition-colors hover:border-[#F0DCAD] hover:bg-[#112250] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E0C58E]"
+                      className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#A3B0A8]/35 bg-[#16151A]/92 px-3 py-1.5 font-mono text-[11px] font-semibold text-[#F4F7F5] transition-colors hover:border-[#2AC66A] hover:bg-[#1F2326] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#02D564]"
                     >
                       <span aria-hidden="true">▶</span>
                       <span>{proofView.simAction.buttonLabel}</span>
@@ -938,7 +940,7 @@ export function LorongSuite({ lang }: { lang: string }) {
                     {lastSimId === detailView.id && (
                       <p
                         data-lorong-sim-result=""
-                        className="mt-2 rounded-lg border border-[#5FBF8F]/45 bg-[#0A1533]/92 px-2.5 py-1.5 text-[11px] leading-snug text-[#8DE0B4]"
+                        className="mt-2 rounded-lg border border-[#2AC66A]/45 bg-[#16151A]/92 px-2.5 py-1.5 text-[11px] leading-snug text-[#8DE0B4]"
                       >
                         ✓ {proofView.simAction.resultBanner}
                       </p>
@@ -948,14 +950,14 @@ export function LorongSuite({ lang }: { lang: string }) {
               </div>
             )}
 
-            <div className="mt-3.5 border-t border-[#E0C58E]/20 pt-3">
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#E0C58E]">
+            <div className="mt-3.5 border-t border-[#A3B0A8]/15 pt-3">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#F4F7F5]/90">
                 {detailView.role === "action" ? ui.bulletsActionTitle : ui.bulletsOutputTitle}
               </p>
-              <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-[#F5F0EA]/90">
+              <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-[#F4F7F5]/90">
                 {detailView.bullets.map((line) => (
                   <li key={line} className="flex items-start gap-2">
-                    <span aria-hidden="true" className="mt-1 size-1.5 shrink-0 rounded-full bg-[#E0C58E]" />
+                    <span aria-hidden="true" className="mt-1 size-1.5 shrink-0 rounded-full bg-[#A3B0A8]/70" />
                     <span>{line}</span>
                   </li>
                 ))}
@@ -963,21 +965,21 @@ export function LorongSuite({ lang }: { lang: string }) {
             </div>
 
             <div className="mt-3.5 flex flex-wrap gap-2 font-mono text-[10px] uppercase tracking-[0.14em]">
-              <span className="rounded-md border border-[#B9C3D8]/25 bg-[#112250] px-2 py-1 text-[#F0DCAD]">
+              <span className="rounded-md border border-[#A3B0A8]/25 bg-[#1F2326] px-2 py-1 text-[#F4F7F5]/90">
                 NIST {detailView.nist}
               </span>
-              <span className="rounded-md border border-[#B9C3D8]/25 bg-[#112250] px-2 py-1 text-[#B9C3D8]">
+              <span className="rounded-md border border-[#A3B0A8]/25 bg-[#1F2326] px-2 py-1 text-[#A3B0A8]">
                 ISO {detailView.iso}
               </span>
             </div>
 
-            <div className="mt-4 flex flex-col gap-2 border-t border-[#E0C58E]/20 pt-3">
+            <div className="mt-4 flex flex-col gap-2 border-t border-[#A3B0A8]/15 pt-3">
               <div className="flex flex-wrap items-center gap-2">
                 {currentSiblingIdx > 0 && (
                   <button
                     type="button"
                     onClick={() => sceneRef.current?.inspectById(inspectSiblingIds[currentSiblingIdx - 1])}
-                    className="inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-[#B9C3D8]/30 px-3 text-xs text-[#F5F0EA] transition-colors hover:border-[#E0C58E]"
+                    className="inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-[#A3B0A8]/30 px-3 text-xs text-[#F4F7F5] transition-colors hover:border-[#A3B0A8]/60"
                   >
                     ‹ {ui.prevItem}
                   </button>
@@ -986,13 +988,13 @@ export function LorongSuite({ lang }: { lang: string }) {
                   <button
                     type="button"
                     onClick={() => sceneRef.current?.inspectById(inspectSiblingIds[currentSiblingIdx + 1])}
-                    className="inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-[#E0C58E]/45 bg-[#112250] px-3 text-xs text-[#F0DCAD] transition-colors hover:border-[#E0C58E]"
+                    className="inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full border border-[#A3B0A8]/35 bg-[#1F2326] px-3 text-xs text-[#F4F7F5] transition-colors hover:border-[#2AC66A]"
                   >
                     {ui.nextItem} ›
                   </button>
                 )}
               </div>
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#B9C3D8]/80 max-sm:hidden">
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#A3B0A8]/80 max-sm:hidden">
                 {ui.spinHint}
               </span>
             </div>
@@ -1002,24 +1004,24 @@ export function LorongSuite({ lang }: { lang: string }) {
         {/* Portal loop toast when crossing corridor ends seamlessly */}
         {portalNotice && (
           <div className="pointer-events-none absolute inset-x-0 top-16 z-30 flex justify-center">
-            <p className="rounded-full border border-[#E0C58E]/50 bg-[#0A1533]/96 px-5 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#F0DCAD]">
+            <p className="rounded-full border border-[#A3B0A8]/30 bg-[#16151A]/96 px-5 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#F4F7F5]">
               {portalNotice}
             </p>
           </div>
         )}
 
         {/* Top Corridor HUD Bar */}
-        <div className="pointer-events-none absolute inset-x-10 top-5 z-20 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#B9C3D8]/90 max-sm:inset-x-4">
+        <div className="pointer-events-none absolute inset-x-10 top-5 z-20 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#A3B0A8]/90 max-sm:inset-x-4">
           <div className="flex items-center gap-3">
             <span>{ui.brand}</span>
             {entered && (
-              <span className="hidden rounded-full border border-[#E0C58E]/30 bg-[#0A1533]/92 px-3 py-1 text-[10px] tracking-[0.14em] text-[#F0DCAD] sm:inline-flex">
+              <span className="hidden rounded-full border border-[#A3B0A8]/25 bg-[#16151A]/92 px-3 py-1 text-[11px] tracking-[0.14em] text-[#F4F7F5]/90 sm:inline-flex">
                 {ui.discovered(visitedIds.length, TOTAL_DISCOVERABLES)}
               </span>
             )}
           </div>
           <div className="flex items-center gap-2.5">
-            <span className="rounded-full border border-[#B9C3D8]/20 bg-[#0A1533]/92 px-3 py-1.5 text-[#F5F0EA]">
+            <span className="rounded-full border border-[#A3B0A8]/20 bg-[#16151A]/92 px-3 py-1.5 text-[#F4F7F5]">
               {headerLocation}
             </span>
             {entered && (
@@ -1029,13 +1031,13 @@ export function LorongSuite({ lang }: { lang: string }) {
                 aria-pressed={tourOn}
                 aria-label={tourOn ? ui.tourStop : ui.tourStart}
                 onClick={toggleTour}
-                className={`pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 font-sans text-xs font-medium normal-case tracking-normal transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E] ${
+                className={`pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 font-sans text-xs font-medium normal-case tracking-normal transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564] ${
                   tourOn
-                    ? "border-[#E0C58E] bg-[#112250] text-[#F0DCAD]"
-                    : "border-[#B9C3D8]/30 bg-[#0A1533]/95 text-[#F5F0EA] hover:border-[#E0C58E]"
+                    ? "border-[#02D564] bg-[#1F2326] text-[#F4F7F5]"
+                    : "border-[#A3B0A8]/25 bg-[#16151A]/95 text-[#F4F7F5] hover:border-[#A3B0A8]/55"
                 }`}
               >
-                <span aria-hidden="true" className="text-[#E0C58E]">{tourOn ? "■" : "✦"}</span>
+                <span aria-hidden="true" className={tourOn ? "text-[#02D564]" : "text-[#2AC66A]"}>{tourOn ? "■" : "▶"}</span>
                 <span className="hidden md:inline">{tourOn ? ui.tourStop : ui.tourStart}</span>
               </button>
             )}
@@ -1046,9 +1048,9 @@ export function LorongSuite({ lang }: { lang: string }) {
                 aria-pressed={soundOn}
                 aria-label={soundOn ? ui.soundOn : ui.soundOff}
                 onClick={() => void toggleSound()}
-                className="pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#B9C3D8]/30 bg-[#0A1533]/95 px-3.5 font-sans text-xs font-medium normal-case tracking-normal text-[#F5F0EA] transition-colors hover:border-[#E0C58E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]"
+                className="pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#A3B0A8]/25 bg-[#16151A]/95 px-3.5 font-sans text-xs font-medium normal-case tracking-normal text-[#F4F7F5] transition-colors hover:border-[#A3B0A8]/55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564]"
               >
-                <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5 text-[#E0C58E]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5 text-[#2AC66A]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M2.5 6v4h3l3.5 3V3L5.5 6h-3Z" />
                   {soundOn ? (
                     <>
@@ -1068,9 +1070,9 @@ export function LorongSuite({ lang }: { lang: string }) {
                 aria-pressed={animPaused}
                 aria-label={animPaused ? ui.playAnim : ui.pauseAnim}
                 onClick={toggleAnimPause}
-                className="pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#B9C3D8]/30 bg-[#0A1533]/95 px-3.5 font-sans text-xs font-medium normal-case tracking-normal text-[#F5F0EA] transition-colors hover:border-[#E0C58E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]"
+                className="pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#A3B0A8]/25 bg-[#16151A]/95 px-3.5 font-sans text-xs font-medium normal-case tracking-normal text-[#F4F7F5] transition-colors hover:border-[#A3B0A8]/55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564]"
               >
-                <span aria-hidden="true" className="text-[#E0C58E]">{animPaused ? "▶" : "❚❚"}</span>
+                <span aria-hidden="true" className="text-[#A3B0A8]">{animPaused ? "▶" : "❚❚"}</span>
                 <span className="hidden md:inline">{animPaused ? ui.playAnim : ui.pauseAnim}</span>
               </button>
             )}
@@ -1079,10 +1081,10 @@ export function LorongSuite({ lang }: { lang: string }) {
                 type="button"
                 data-lorong-exit=""
                 onClick={exitCorridor}
-                className="pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#E0C58E]/55 bg-[#0A1533]/95 px-4 font-sans text-xs font-medium normal-case tracking-normal text-[#F5F0EA] transition-colors hover:border-[#F0DCAD] hover:bg-[#112250] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E0C58E]"
+                className="pointer-events-auto inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#A3B0A8]/35 bg-[#16151A]/95 px-4 font-sans text-xs font-medium normal-case tracking-normal text-[#F4F7F5] transition-colors hover:border-[#A3B0A8]/65 hover:bg-[#1F2326] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564]"
               >
                 <span>{ui.exitCorridor}</span>
-                <span aria-hidden="true" className="text-[#E0C58E]">✕</span>
+                <span aria-hidden="true" className="text-[#A3B0A8]">✕</span>
               </button>
             )}
           </div>
@@ -1091,10 +1093,10 @@ export function LorongSuite({ lang }: { lang: string }) {
         {/* Full-Length Corridor Progress Runner inside Gallery with 5 Clickable Stage Pips */}
         {entered && (
           <div className="pointer-events-none absolute inset-x-10 top-[4.25rem] z-20 h-3 max-sm:inset-x-4 max-sm:top-[5.75rem]">
-            <div aria-hidden="true" className="relative top-1.5 h-px w-full bg-[#B9C3D8]/18">
+            <div aria-hidden="true" className="relative top-1.5 h-px w-full bg-[#A3B0A8]/18">
               <div
                 ref={progressBarRef}
-                className="h-full w-full origin-left bg-[#E0C58E] will-change-transform"
+                className="h-full w-full origin-left bg-[#02D564] will-change-transform"
                 style={{ transform: "scaleX(0)" }}
               />
             </div>
@@ -1109,16 +1111,16 @@ export function LorongSuite({ lang }: { lang: string }) {
                   aria-label={`${String(i + 1).padStart(2, "0")} ${b.title}`}
                   title={`${String(i + 1).padStart(2, "0")} ${b.title}`}
                   style={{ left: `${pct.toFixed(2)}%` }}
-                  className="pointer-events-auto absolute top-1.5 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E0C58E]"
+                  className="pointer-events-auto absolute top-1.5 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#02D564]"
                 >
                   <span
                     aria-hidden="true"
                     className={`block rounded-full transition-all duration-200 ${
                       activeStage === i
-                        ? "size-2.5 bg-[#E0C58E] shadow-[0_0_8px_rgba(224,197,142,0.75)]"
+                        ? "size-2.5 bg-[#02D564]"
                         : reached
-                          ? "size-1.5 bg-[#E0C58E]/80"
-                          : "size-1.5 bg-[#B9C3D8]/45 hover:bg-[#E0C58E]/85"
+                          ? "size-1.5 bg-[#2AC66A]/80"
+                          : "size-1.5 bg-[#A3B0A8]/45 hover:bg-[#A3B0A8]/85"
                     }`}
                   />
                 </button>
@@ -1133,10 +1135,10 @@ export function LorongSuite({ lang }: { lang: string }) {
           data-show={entered && moving}
           className="pointer-events-none absolute inset-x-0 top-20 z-10 flex justify-center opacity-0 transition-opacity duration-300 data-[show=true]:opacity-100 max-sm:top-28"
         >
-          <p className="flex items-center gap-3 rounded-full border border-[#E0C58E]/25 bg-[#0A1533]/92 px-5 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#B9C3D8]">
-            <span aria-hidden="true" className="inline-block h-px w-8 bg-gradient-to-r from-transparent via-[#E0C58E] to-transparent" />
+          <p className="flex items-center gap-3 rounded-full border border-[#A3B0A8]/25 bg-[#16151A]/92 px-5 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#A3B0A8]">
+            <span aria-hidden="true" className="inline-block h-px w-6 bg-[#A3B0A8]/35" />
             {!moving ? "" : zoneKind === "vestibule" ? ui.vestibuleLabel : zoneKind === "release" ? ui.releaseChamberLabel : beat ? `${beat.kicker} · ${beat.title}` : ""}
-            <span aria-hidden="true" className="inline-block h-px w-8 bg-gradient-to-r from-transparent via-[#E0C58E] to-transparent" />
+            <span aria-hidden="true" className="inline-block h-px w-6 bg-[#A3B0A8]/35" />
           </p>
         </div>
 
@@ -1163,45 +1165,45 @@ export function LorongSuite({ lang }: { lang: string }) {
         <div
           inert={entered}
           data-active={!entered}
-          className="pointer-events-none absolute inset-y-0 left-10 flex max-w-[min(46rem,58vw)] flex-col justify-center py-[7svh] transition-opacity duration-700 data-[active=false]:opacity-0 max-sm:left-5 max-sm:max-w-[calc(100%-2.5rem)] lg:left-14"
+          className="pointer-events-none absolute inset-y-0 left-10 flex max-w-[min(36rem,48vw)] flex-col justify-center py-[5svh] transition-opacity duration-700 data-[active=false]:opacity-0 max-sm:left-5 max-sm:max-w-[calc(100%-2.5rem)] max-sm:pb-16 max-sm:pt-14 lg:left-14"
         >
-          <p data-hero-line className="font-mono text-[clamp(10px,1.5svh,11px)] uppercase tracking-[0.28em] text-[#E0C58E]/85">
+          <p data-hero-line className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#2AC66A]">
             {copy.hero.kicker}
           </p>
           <h1
             data-hero-line
-            className="font-wide mt-[2.4svh] pb-[0.12em] text-balance text-[clamp(2rem,min(4.3vw,7.6svh),4.9rem)] leading-[0.98] tracking-[-0.02em] text-[#F5F0EA]"
+            className="mt-[2svh] pb-[0.06em] text-balance text-[clamp(1.9rem,min(3.4vw,6svh),3.65rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#F4F7F5]"
           >
             {copy.hero.title}
           </h1>
           <p
             data-hero-line
-            className="mt-[2.4svh] max-w-[38rem] text-[clamp(0.9rem,min(1.15vw,2.1svh),1.05rem)] leading-relaxed text-[#B9C3D8]"
+            className="mt-[2svh] max-w-[34rem] text-[clamp(0.9rem,min(1.05vw,1.95svh),1.02rem)] leading-relaxed text-[#F4F7F5]/90"
           >
             {copy.hero.body}
           </p>
-          <div data-hero-line className="pointer-events-auto mt-[3.6svh] flex flex-wrap items-center gap-3">
+          <div data-hero-line className="pointer-events-auto mt-[3svh] flex flex-wrap items-center gap-3">
             <Link
-              href={`/${lang}/register`}
-              className="inline-flex min-h-11 items-center rounded-full bg-[#E0C58E] px-6 text-sm font-semibold text-[#0A1533] transition-colors hover:bg-[#F0DCAD]"
+              href={cta.href}
+              className="inline-flex min-h-11 items-center rounded-full bg-[#02D564] px-6 text-sm font-semibold text-[#040406] transition-colors hover:bg-[#2AC66A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564]"
             >
-              {copy.hero.primary}
+              {cta.label}
             </Link>
             <button
               type="button"
               onClick={enter}
-              className="inline-flex min-h-11 items-center rounded-full border border-[#B9C3D8]/35 bg-[#0A1533]/85 px-6 text-sm font-medium text-[#F5F0EA] transition-colors hover:border-[#E0C58E]"
+              className="inline-flex min-h-11 items-center rounded-full border border-[#A3B0A8]/35 bg-[#040406]/90 px-6 text-sm font-medium text-[#F4F7F5] transition-colors hover:border-[#F4F7F5]/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564]"
             >
               {copy.hero.secondary}
             </button>
           </div>
-          <dl data-hero-line className="mt-[5svh] flex flex-wrap gap-8 [@media(max-height:640px)]:hidden">
+          <dl data-hero-line className="mt-[3.2svh] grid grid-cols-2 gap-x-6 gap-y-3 border-t border-[#A3B0A8]/20 pt-4 sm:flex sm:flex-wrap sm:gap-8 [@media(max-height:540px)]:hidden">
             {copy.hero.facts.map((fact) => (
               <div key={fact.label}>
                 <dt className="sr-only">{fact.label}</dt>
                 <dd>
-                  <span className="block text-[clamp(1.3rem,3svh,1.5rem)] font-semibold tabular-nums text-[#F5F0EA]">{fact.value}</span>
-                  <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.16em] text-[#B9C3D8]/90">
+                  <span className="block text-[clamp(1.25rem,2.6svh,1.5rem)] font-semibold tabular-nums text-[#F4F7F5]">{fact.value}</span>
+                  <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.16em] text-[#A3B0A8]">
                     {fact.label}
                   </span>
                 </dd>
@@ -1216,25 +1218,25 @@ export function LorongSuite({ lang }: { lang: string }) {
             key={b.id}
             inert={!entered || activeStage !== i || look !== 0 || back || Boolean(inspect) || zoneKind === "release"}
             data-active={entered && activeStage === i && look === 0 && !back && !inspect && zoneKind !== "release"}
-            className="pointer-events-none absolute bottom-28 left-10 max-w-[27rem] translate-y-4 rounded-2xl border border-[#E0C58E]/25 bg-[#0A1533]/88 px-5 py-4 opacity-0 shadow-[0_16px_40px_rgba(0,0,0,0.45)] transition-all duration-500 ease-out data-[active=true]:translate-y-0 data-[active=true]:opacity-100 max-sm:hidden [@media(max-height:760px)]:hidden"
+            className="pointer-events-none absolute bottom-28 left-10 max-w-[27rem] translate-y-4 rounded-2xl border border-[#A3B0A8]/22 bg-[#16151A]/90 px-5 py-4 opacity-0 shadow-[0_16px_40px_rgba(0,0,0,0.45)] transition-all duration-500 ease-out data-[active=true]:translate-y-0 data-[active=true]:opacity-100 max-sm:hidden [@media(max-height:760px)]:hidden"
           >
-            <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#E0C58E]">{b.kicker}</p>
-            <h2 className="font-wide mt-1.5 text-[clamp(1.25rem,1.9vw,1.95rem)] leading-[1.06] tracking-[-0.01em] text-[#F5F0EA]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#2AC66A]">{b.kicker}</p>
+            <h2 className="mt-1.5 text-[clamp(1.25rem,1.9vw,1.95rem)] font-semibold leading-[1.06] tracking-[-0.025em] text-[#F4F7F5]">
               {b.title}
             </h2>
-            <p className="mt-2 text-xs leading-relaxed text-[#B9C3D8]">{b.body}</p>
-            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 border-t border-[#E0C58E]/25 pt-2.5 font-mono text-[10px] uppercase tracking-[0.16em]">
+            <p className="mt-2 text-xs leading-relaxed text-[#A3B0A8]">{b.body}</p>
+            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 border-t border-[#A3B0A8]/15 pt-2.5 font-mono text-[11px] uppercase tracking-[0.16em]">
               <div>
-                <dt className="text-[#B9C3D8]/90">NIST</dt>
-                <dd className="mt-1 text-[#F5F0EA]">{b.nist}</dd>
+                <dt className="text-[#A3B0A8]/90">NIST</dt>
+                <dd className="mt-1 text-[#F4F7F5]">{b.nist}</dd>
               </div>
               <div>
-                <dt className="text-[#B9C3D8]/90">ISO 27001</dt>
-                <dd className="mt-1 text-[#F5F0EA]">{b.iso}</dd>
+                <dt className="text-[#A3B0A8]/90">ISO 27001</dt>
+                <dd className="mt-1 text-[#F4F7F5]">{b.iso}</dd>
               </div>
               <div>
-                <dt className="text-[#B9C3D8]/90">{langKey === "en" ? "Output" : "Artefak"}</dt>
-                <dd className="mt-1 text-[#F5F0EA]">{b.artifact}</dd>
+                <dt className="text-[#A3B0A8]/90">{langKey === "en" ? "Output" : "Artefak"}</dt>
+                <dd className="mt-1 text-[#F4F7F5]">{b.artifact}</dd>
               </div>
             </dl>
           </div>
@@ -1242,16 +1244,16 @@ export function LorongSuite({ lang }: { lang: string }) {
 
         {/* Release Chamber Portal Card at the far end of the corridor */}
         {entered && zoneKind === "release" && !inspect && !atBook && (
-          <div className="pointer-events-auto absolute bottom-36 left-10 z-20 max-w-[26rem] rounded-2xl border border-[#E0C58E]/40 bg-[#0A1533]/96 p-5 shadow-[0_20px_50px_rgba(0,0,0,0.45)] max-sm:left-4 max-sm:right-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#E0C58E]">{ui.releaseChamberLabel}</p>
-            <h2 className="font-wide mt-1.5 text-2xl text-[#F5F0EA]">{copy.beats[4].title}</h2>
-            <p className="mt-2 text-xs leading-relaxed text-[#B9C3D8]">{ui.portalLoopHint}</p>
+          <div className="pointer-events-auto absolute bottom-36 left-10 z-20 max-w-[26rem] rounded-2xl border border-[#A3B0A8]/28 bg-[#16151A]/96 p-5 shadow-[0_20px_50px_rgba(0,0,0,0.45)] max-sm:left-4 max-sm:right-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#2AC66A]">{ui.releaseChamberLabel}</p>
+            <h2 className="mt-1.5 text-2xl font-semibold tracking-[-0.025em] text-[#F4F7F5]">{copy.beats[4].title}</h2>
+            <p className="mt-2 text-xs leading-relaxed text-[#A3B0A8]">{ui.portalLoopHint}</p>
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
               <Link
-                href={`/${lang}/register`}
-                className="inline-flex min-h-11 items-center rounded-full bg-[#E0C58E] px-5 text-xs font-semibold text-[#0A1533] transition-colors hover:bg-[#F0DCAD]"
+                href={cta.href}
+                className="inline-flex min-h-11 items-center rounded-full bg-[#02D564] px-5 text-xs font-semibold text-[#040406] transition-colors hover:bg-[#2AC66A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564]"
               >
-                {copy.hero.primary}
+                {cta.label}
               </Link>
               <a
                 href="#hasil"
@@ -1266,7 +1268,7 @@ export function LorongSuite({ lang }: { lang: string }) {
                   sceneRef.current?.setEntered(false);
                   requestAnimationFrame(() => scrollToElRef.current(target));
                 }}
-                className="inline-flex min-h-11 items-center rounded-full border border-[#B9C3D8]/35 bg-[#0A1533]/95 px-5 text-xs font-medium text-[#F5F0EA] transition-colors hover:border-[#E0C58E]"
+                className="inline-flex min-h-11 items-center rounded-full border border-[#A3B0A8]/35 bg-[#16151A]/95 px-5 text-xs font-medium text-[#F4F7F5] transition-colors hover:border-[#A3B0A8]/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564]"
               >
                 {ui.releaseCta}
               </a>
@@ -1282,13 +1284,13 @@ export function LorongSuite({ lang }: { lang: string }) {
             activeStage === 4 && look !== 0 && !back ? "bottom-48 max-sm:bottom-64" : "bottom-32 max-sm:bottom-44"
           } ${atBook ? "w-[17rem] max-sm:hidden" : "w-[26rem]"}`}
         >
-          <div className="rounded-2xl border border-[#E0C58E]/30 bg-[#0A1533]/95 px-5 py-4 shadow-[inset_0_1px_0_rgb(240_220_173/0.14)]">
-            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#E0C58E]">
+          <div className="rounded-2xl border border-[#A3B0A8]/24 bg-[#16151A]/95 px-5 py-4 shadow-[inset_0_1px_0_rgb(244_247_245/0.06)]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#A3B0A8]">
               {look < 0 ? ui.roleAction : ui.roleOutput} · {beat?.kicker}
             </p>
-            <p className="mt-1.5 text-base font-semibold text-[#F5F0EA]">{readingInfo?.title ?? sideInfo?.title}</p>
-            <p className="mt-1 text-xs leading-relaxed text-[#B9C3D8]">{readingInfo?.summary ?? sideInfo?.note}</p>
-            {atBook && <p className="mt-2.5 font-mono text-[11px] text-[#F0DCAD]">{bookLabel(spread)}</p>}
+            <p className="mt-1.5 text-base font-semibold text-[#F4F7F5]">{readingInfo?.title ?? sideInfo?.title}</p>
+            <p className="mt-1 text-xs leading-relaxed text-[#A3B0A8]">{readingInfo?.summary ?? sideInfo?.note}</p>
+            {atBook && <p className="mt-2.5 font-mono text-[11px] text-[#E4D7B9]">{bookLabel(spread)}</p>}
           </div>
         </div>
 
@@ -1343,7 +1345,7 @@ export function LorongSuite({ lang }: { lang: string }) {
               >
                 ↑ {ui.back}
               </button>
-              <span className="min-w-[4.5rem] text-center font-mono text-[11px] tracking-[0.18em] text-[#F5F0EA]">
+              <span className="min-w-[4.5rem] text-center font-mono text-[11px] tracking-[0.18em] text-[#F4F7F5]">
                 {zoneKind === "station" ? `${String(station + 1).padStart(2, "0")} / 05` : zoneKind === "release" ? ui.releaseExit.replace(" →", "") : "00 / 05"}
               </span>
               <button
@@ -1370,7 +1372,7 @@ export function LorongSuite({ lang }: { lang: string }) {
             </div>
           )}
 
-          <p className="text-center font-mono text-[10px] uppercase tracking-[0.16em] text-[#B9C3D8]/85">
+          <p className="max-w-[calc(100%-2rem)] text-center font-mono text-[11px] uppercase leading-snug tracking-[0.14em] text-[#F4F7F5]/85">
             {!entered ? ui.enterHint : atBook ? ui.bookHint : ui.roomHint}
           </p>
         </div>

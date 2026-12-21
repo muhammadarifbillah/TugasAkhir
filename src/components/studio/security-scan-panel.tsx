@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Play, ShieldAlert, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -63,6 +63,7 @@ export function SecurityScanPanel({
   onFixFinding,
   onFixAllWithAi,
   onScanComplete,
+  onFindingsCountChange,
 }: {
   projectId: string;
   hasCode: boolean;
@@ -72,6 +73,8 @@ export function SecurityScanPanel({
   onFixAllWithAi?: (findings: ScanFinding[]) => void;
   /** Called after a successful scan so the server-derived score can refresh. */
   onScanComplete?: () => void;
+  /** Notifies the parent workspace whenever the persisted or scanned findings count loads or changes. */
+  onFindingsCountChange?: (count: number) => void;
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +85,10 @@ export function SecurityScanPanel({
   const [tool, setTool] = useState("all");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const { addToast } = useToast();
+  const onFindingsCountChangeRef = useRef(onFindingsCountChange);
+  useEffect(() => {
+    onFindingsCountChangeRef.current = onFindingsCountChange;
+  }, [onFindingsCountChange]);
 
   useEffect(() => {
     let cancelled = false;
@@ -95,9 +102,11 @@ export function SecurityScanPanel({
           scan?: ScanSummary | null;
         };
         if (cancelled) return;
+        const nextFindings = Array.isArray(data.findings) ? data.findings : [];
         setScore(typeof data.score === "number" ? data.score : null);
-        setFindings(Array.isArray(data.findings) ? data.findings : []);
+        setFindings(nextFindings);
         setScan(data.scan ?? null);
+        onFindingsCountChangeRef.current?.(nextFindings.length);
       } catch {
         // A failed background load should not block the panel.
       }
@@ -123,11 +132,13 @@ export function SecurityScanPanel({
         setError(data.error ?? labels.failed);
         return;
       }
+      const nextFindings = data.findings ?? [];
       setScore(typeof data.score === "number" ? data.score : null);
-      setFindings(data.findings ?? []);
+      setFindings(nextFindings);
       setScan({ toolsRun: data.toolsRun, toolsSkipped: data.toolsSkipped });
       setLimit(PAGE_SIZE);
-      addToast("success", fmt(labels.scanDone, { count: data.findings?.length ?? 0 }));
+      onFindingsCountChangeRef.current?.(nextFindings.length);
+      addToast("success", fmt(labels.scanDone, { count: nextFindings.length }));
       onScanComplete?.();
     } catch {
       setError(labels.failed);
@@ -155,19 +166,19 @@ export function SecurityScanPanel({
     "h-7 min-w-0 flex-1 rounded-md border border-input/55 bg-background/85 px-1.5 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35";
 
   return (
-    <div className="card-elevated overflow-hidden rounded-[12px] border border-[#3B507D]/36 bg-card dark:border-[#E0C58E]/70">
-      <div className="flex items-center justify-between gap-2 border-b-2 border-[#E0C58E] bg-[#3B507D] px-3.5 py-2.5 text-[#FCF9F5] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+    <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+      <div className="fuse-card-header flex items-center justify-between gap-2 px-3.5 py-2.5">
         <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em]">
-          <ShieldAlert className="size-3.5 text-[#E0C58E]" />
+          <ShieldAlert className="size-3.5 text-primary" />
           {labels.title}
           <HelpTip
             text={labels.help}
             label={labels.helpLabel}
-            className="[&_button]:text-[#F0DCAD] [&_button:hover]:text-[#FCF9F5]"
+            className="[&_button]:text-[var(--accent-ink)] [&_button:hover]:text-foreground"
           />
         </span>
         {score != null && (
-          <span className="rounded-md bg-[#FCF9F5] p-0.5 dark:bg-[#0A1533]">
+          <span className="rounded-md p-0.5 bg-background">
             <Badge variant={scoreBadgeVariant(score)} className="tabular-nums">
               {score} / 100
             </Badge>
@@ -267,7 +278,7 @@ export function SecurityScanPanel({
             {shown.map((f) => {
               const location = f.filePath ? `${f.filePath}${f.line != null ? `:${f.line}` : ""}` : null;
               return (
-                <li key={f.id} className="rounded-lg border border-[#3B507D]/24 bg-background/60 p-2.5 dark:border-[#E0C58E]/25 dark:bg-[#0A1533]/65">
+                <li key={f.id} className="rounded-lg border p-2.5 border-[var(--border-subtle)] bg-[var(--surface-sub)]">
                   <div className="mb-1 flex items-center gap-1.5">
                     <Badge variant={severityVariant(f.severity)}>{labels.severityLabel(f.severity)}</Badge>
                     <Badge variant="muted">{f.tool}</Badge>

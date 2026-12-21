@@ -39,13 +39,13 @@ export default async function DatabasesPage({ params }: DatabasesPageProps) {
     <div className="mx-auto max-w-4xl px-4 py-8">
       <Link
         href={`/${lang}/settings`}
-        className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-[#3B507D]/32 bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-[#112250] hover:text-foreground dark:border-[#E0C58E]/28"
+        className="mb-5 inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/55 hover:text-foreground border-[var(--border-strong)]"
       >
         <ArrowLeft className="size-3.5" aria-hidden="true" /> {dict.databases.back}
       </Link>
 
       <div className="mb-5 flex items-start gap-3.5">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#E0C58E]/50 bg-[#112250] text-[#E0C58E] dark:bg-[#E0C58E] dark:text-[#0A1533]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/12 text-primary">
           <Database className="size-5" aria-hidden="true" />
         </span>
         <div>
@@ -56,7 +56,7 @@ export default async function DatabasesPage({ params }: DatabasesPageProps) {
       <div className="satin-foil-rule mb-6 w-full" aria-hidden="true" />
 
       <Card>
-        <CardHeader className="border-b-2 border-[#E0C58E] bg-[#3B507D] pb-4 text-[#FCF9F5] dark:border-[#E0C58E] dark:bg-[linear-gradient(90deg,#3B507D_0%,#1C3163_100%)]">
+        <CardHeader className="fuse-card-header pb-4">
           <CardTitle className="text-base">{dict.databases.provisioned}</CardTitle>
         </CardHeader>
         <CardContent className="pt-4">
@@ -65,6 +65,9 @@ export default async function DatabasesPage({ params }: DatabasesPageProps) {
             labels={{
               empty: dict.databases.empty,
               delete: dict.databases.delete,
+              deleteTitle: dict.databases.deleteTitle,
+              deleteDesc: dict.databases.deleteDesc,
+              cancel: dict.databases.cancel,
               failed: dict.databases.deleteFailed,
               networkError: dict.studio.networkError,
             }}

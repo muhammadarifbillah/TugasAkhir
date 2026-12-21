@@ -3,8 +3,8 @@
 #   sudo docker compose up -d --build
 #
 # Wajib ada di .env (compose menolak start kalau kosong):
-#   POSTGRES_PASSWORD, AUTH_URL, AUTH_SECRET, ENCRYPTION_MASTER_KEY,
-#   AUTH_GITHUB_ID, AUTH_GITHUB_SECRET
+#   POSTGRES_PASSWORD, AUTH_URL, AUTH_SECRET, ENCRYPTION_MASTER_KEY, ADMIN_PASSWORD
+#   (opsional: ADMIN_EMAIL, AUTH_GITHUB_ID, AUTH_GITHUB_SECRET)
 #
 # POSTGRES_PASSWORD harus aman-URL (huruf/angka saja): nilainya ditempel ke
 # DATABASE_URL, jadi karakter @ : / # akan merusak koneksi.
@@ -74,11 +74,11 @@ services:
       # bukan gagal diam-diam saat user menyimpan API key.
       AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env}
       ENCRYPTION_MASTER_KEY: ${ENCRYPTION_MASTER_KEY:?set ENCRYPTION_MASTER_KEY in .env}
-      # Wajib di production: src/proxy.ts menolak SEMUA request (503) kalau
-      # GitHub OAuth belum diisi, meski login email/password tersedia.
-      # Buat OAuth App di GitHub dengan callback: ${AUTH_URL}/api/auth/callback/github
-      AUTH_GITHUB_ID: ${AUTH_GITHUB_ID:?set AUTH_GITHUB_ID in .env}
-      AUTH_GITHUB_SECRET: ${AUTH_GITHUB_SECRET:?set AUTH_GITHUB_SECRET in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@fuse.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      # Opsional: GitHub OAuth (email/password tetap jalan bila kosong).
+      AUTH_GITHUB_ID: ${AUTH_GITHUB_ID:-}
+      AUTH_GITHUB_SECRET: ${AUTH_GITHUB_SECRET:-}
       # Scan butuh Docker daemon host. Set RUNNER_MODE=disabled di .env untuk
       # mematikan Scan + Run tanpa mengubah file ini.
       RUNNER_MODE: ${RUNNER_MODE:-local-docker}
