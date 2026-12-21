@@ -3,6 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2, Rocket } from "lucide-react";
+import {
+  GITHUB_CHOICE_DEFAULT,
+  GithubChoice,
+  type GithubChoiceValue,
+  connectProjectRepo,
+  wantsGithubConnect,
+} from "@/components/new-project/github-choice";
 import { CategoryIcon } from "@/components/site-art/category-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +53,8 @@ export function NewProjectDialog({
   const [requirements, setRequirements] = useState("");
   const [uiPreferences, setUiPreferences] = useState("");
   const [pat, setPat] = useState("");
+  const [githubChoice, setGithubChoice] = useState<GithubChoiceValue>(GITHUB_CHOICE_DEFAULT);
+  const [githubWarning, setGithubWarning] = useState<{ projectId: string; message: string } | null>(null);
 
   function changeTemplate(code: string) {
     setTemplate(code);
@@ -100,6 +109,17 @@ export function NewProjectDialog({
       if (!res.ok || !data.project) {
         setError(data.error ?? dict.dashboard.failedCreateProject);
         return;
+      }
+      // The project already exists here: a GitHub failure only warns, it never undoes the project.
+      if (wantsGithubConnect(githubChoice)) {
+        const githubError = await connectProjectRepo(data.project.id, githubChoice);
+        if (githubError) {
+          setGithubWarning({
+            projectId: data.project.id,
+            message: dict.dashboard.githubRepoFailed.replace("{error}", githubError),
+          });
+          return;
+        }
       }
       router.push(`/${lang}/studio/${data.project.id}/analysis`);
     } catch {
@@ -243,6 +263,9 @@ export function NewProjectDialog({
               aria-label={dict.dashboard.githubPat}
             />
             <p className="text-[11px] text-muted-foreground">{dict.dashboard.githubPatHint}</p>
+            <div className="border-t border-[var(--border-subtle)] pt-3">
+              <GithubChoice dict={dict} value={githubChoice} onChange={setGithubChoice} />
+            </div>
           </div>
 
           {error && (
@@ -251,10 +274,26 @@ export function NewProjectDialog({
             </p>
           )}
 
-          <Button type="submit" disabled={loading} size="lg" className="w-full">
-            {loading ? <Loader2 className="animate-spin" /> : <Rocket className="size-4" aria-hidden="true" />}
-            {dict.dashboard.newProject}
-          </Button>
+          {githubWarning ? (
+            <div className="grid gap-3">
+              <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
+                {githubWarning.message}
+              </p>
+              <Button
+                type="button"
+                size="lg"
+                className="w-full"
+                onClick={() => router.push(`/${lang}/studio/${githubWarning.projectId}/analysis`)}
+              >
+                {dict.dashboard.githubRepoContinue}
+              </Button>
+            </div>
+          ) : (
+            <Button type="submit" disabled={loading} size="lg" className="w-full">
+              {loading ? <Loader2 className="animate-spin" /> : <Rocket className="size-4" aria-hidden="true" />}
+              {dict.dashboard.newProject}
+            </Button>
+          )}
         </form>
       </div>
     </div>

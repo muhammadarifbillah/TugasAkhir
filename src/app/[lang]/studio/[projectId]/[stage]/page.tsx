@@ -134,6 +134,7 @@ export default async function StudioPage(props: StudioPageProps) {
           outputLanguage: project.outputLanguage,
           status: project.status,
           badgePublic: project.badgePublic,
+          githubRepo: project.githubRepo,
           targets: project.targets,
           finalizedAt: project.finalizedAt ? project.finalizedAt.toISOString() : null,
           database: (() => {

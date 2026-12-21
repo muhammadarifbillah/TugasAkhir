@@ -86,8 +86,10 @@ export async function POST(request: Request) {
       });
     }
 
+    // A repo saved on the project is the default target, so later pushes go through a PR.
+    const repoToUse = existingRepoUrl ?? project.githubRepo ?? undefined;
     const target = await resolveTarget(octokit, {
-      existingRepoUrl,
+      existingRepoUrl: repoToUse,
       repoName,
       visibility,
       projectName: project.name,
@@ -122,12 +124,15 @@ export async function POST(request: Request) {
       );
     }
     const repoUrl = target.repoUrl;
+    if (target.created) {
+      await prisma.project.update({ where: { id: projectId }, data: { githubRepo: target.repoUrl } });
+    }
 
     await prisma.deliverable.create({
       data: {
         projectId,
         type: "github_repo",
-        title: `${existingRepoUrl ? `Pushed to` : `Created`} ${target.owner}/${target.repo}`,
+        title: `${repoToUse ? `Pushed to` : `Created`} ${target.owner}/${target.repo}`,
         githubRepoUrl: repoUrl,
         version: project.currentVersion,
       },

@@ -1,0 +1,141 @@
+"use client";
+
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { csrfFetch } from "@/lib/csrf-client";
+import type { Dictionary } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+
+export interface GithubChoiceValue {
+  mode: "now" | "later";
+  existingRepoUrl: string;
+  repoName: string;
+  visibility: "private" | "public";
+}
+
+export const GITHUB_CHOICE_DEFAULT: GithubChoiceValue = {
+  mode: "later",
+  existingRepoUrl: "",
+  repoName: "",
+  visibility: "private",
+};
+
+/** True when "connect now" was picked and something to connect was filled in. */
+export function wantsGithubConnect(value: GithubChoiceValue) {
+  return value.mode === "now" && Boolean(value.existingRepoUrl.trim() || value.repoName.trim());
+}
+
+/** Connects the repo to a just-created project; returns the error message, or null on success. */
+export async function connectProjectRepo(projectId: string, value: GithubChoiceValue): Promise<string | null> {
+  const existingRepoUrl = value.existingRepoUrl.trim();
+  try {
+    const res = await csrfFetch(`/api/projects/${projectId}/github`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(
+        existingRepoUrl
+          ? { existingRepoUrl, visibility: value.visibility }
+          : { repoName: value.repoName.trim(), visibility: value.visibility },
+      ),
+    });
+    if (res.ok) return null;
+    const data = (await res.json().catch(() => null)) as { error?: string } | null;
+    return data?.error ?? `HTTP ${res.status}`;
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err);
+  }
+}
+
+export function GithubChoice({
+  dict,
+  value,
+  onChange,
+}: {
+  dict: Dictionary;
+  value: GithubChoiceValue;
+  onChange: (value: GithubChoiceValue) => void;
+}) {
+  const set = (patch: Partial<GithubChoiceValue>) => onChange({ ...value, ...patch });
+  const options = [
+    { mode: "now" as const, label: dict.dashboard.githubRepoNow },
+    { mode: "later" as const, label: dict.dashboard.githubRepoLater },
+  ];
+
+  return (
+    <div className="grid gap-2.5">
+      <Label id="github-repo-label" className="text-xs font-semibold">
+        {dict.dashboard.githubRepoTitle}
+      </Label>
+      <div role="radiogroup" aria-labelledby="github-repo-label" className="flex flex-wrap gap-2">
+        {options.map((o) => {
+          const active = value.mode === o.mode;
+          return (
+            <button
+              key={o.mode}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => set({ mode: o.mode })}
+              className={cn(
+                "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                active
+                  ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] text-foreground"
+                  : "border-[var(--border-subtle)] bg-[var(--surface-inset)] text-muted-foreground hover:border-[var(--border-strong)] hover:text-foreground",
+              )}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {value.mode === "now" && (
+        <div className="grid gap-3">
+          <div className="grid gap-1.5">
+            <Label htmlFor="githubExistingRepo" className="text-xs">{dict.dashboard.githubRepoExisting}</Label>
+            <Input
+              id="githubExistingRepo"
+              value={value.existingRepoUrl}
+              onChange={(e) => set({ existingRepoUrl: e.target.value })}
+              placeholder={dict.deliverables.phExistingRepo}
+            />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+            <div className="grid gap-1.5">
+              <Label htmlFor="githubNewRepo" className="text-xs">{dict.dashboard.githubRepoNew}</Label>
+              <Input
+                id="githubNewRepo"
+                value={value.repoName}
+                onChange={(e) => set({ repoName: e.target.value })}
+                disabled={Boolean(value.existingRepoUrl.trim())}
+                placeholder={dict.deliverables.phRepoName}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="githubVisibility" className="text-xs">{dict.dashboard.githubRepoVisibility}</Label>
+              <Select
+                value={value.visibility}
+                onValueChange={(v) => set({ visibility: v as GithubChoiceValue["visibility"] })}
+                disabled={Boolean(value.existingRepoUrl.trim())}
+              >
+                <SelectTrigger id="githubVisibility"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="private">{dict.dashboard.githubRepoPrivate}</SelectItem>
+                  <SelectItem value="public">{dict.dashboard.githubRepoPublic}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <p className="text-[11px] text-muted-foreground">{dict.dashboard.githubRepoHint}</p>
+        </div>
+      )}
+    </div>
+  );
+}

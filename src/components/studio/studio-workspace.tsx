@@ -185,6 +185,7 @@ export interface StudioWorkspaceProps {
     outputLanguage: string;
     status: string;
     badgePublic: boolean;
+    githubRepo: string | null;
     finalizedAt: string | null;
     database: DatabaseInfo | null;
     /** Platforms the project needs (web/mobile); unlocks the mockup viewports. */
@@ -2728,6 +2729,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   version={project.version}
                   codeArtifacts={codeArtifacts}
                   badgePublic={project.badgePublic}
+                  githubRepo={project.githubRepo}
                   projectStatus={project.status}
                   completedStages={stages.filter((s) => s.complete).length}
                   totalStages={stages.length}

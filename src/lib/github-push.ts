@@ -1,5 +1,18 @@
 import type { Octokit } from "octokit";
 
+/** Parses https://github.com/owner/repo (optional ".git" / trailing slash); null for anything else. */
+export function parseRepoUrl(url: string): { owner: string; repo: string } | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url.trim());
+  } catch {
+    return null;
+  }
+  if (parsed.hostname !== "github.com" && parsed.hostname !== "www.github.com") return null;
+  const [owner, repo] = parsed.pathname.replace(/^\/+|\/+$/g, "").replace(/\.git$/, "").split("/");
+  return owner && repo ? { owner, repo } : null;
+}
+
 /** Resolves where to push: either an existing repo (owner/repo) or a freshly created one. */
 export async function resolveTarget(
   octokit: Octokit,
@@ -12,10 +25,9 @@ export async function resolveTarget(
   waitMs = 1000,
 ): Promise<{ owner: string; repo: string; branch: string; baseSha: string | null; repoUrl: string; created: boolean }> {
   if (opts.existingRepoUrl?.trim()) {
-    const url = new URL(opts.existingRepoUrl.trim());
-    // Strip ".git" suffix and leading slash so "owner/repo.git" parses cleanly.
-    const [owner, repo] = url.pathname.replace(/^\//, "").replace(/\.git$/, "").split("/").slice(0, 2);
-    if (!owner || !repo) throw new Error("Invalid GitHub repository URL.");
+    const parsed = parseRepoUrl(opts.existingRepoUrl);
+    if (!parsed) throw new Error("Invalid GitHub repository URL.");
+    const { owner, repo } = parsed;
     const info = await octokit.rest.repos.get({ owner, repo });
     const branch = info.data.default_branch ?? "main";
     const ref = await octokit.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });

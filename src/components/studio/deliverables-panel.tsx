@@ -37,6 +37,7 @@ export function DeliverablesPanel({
   version,
   codeArtifacts,
   badgePublic,
+  githubRepo,
   projectStatus,
   completedStages,
   totalStages,
@@ -47,6 +48,7 @@ export function DeliverablesPanel({
   version: string;
   codeArtifacts: Record<string, string> | null;
   badgePublic: boolean;
+  githubRepo: string | null;
   projectStatus: string;
   completedStages: number;
   totalStages: number;
@@ -57,6 +59,8 @@ export function DeliverablesPanel({
   const [existingRepoUrl, setExistingRepoUrl] = useState("");
   const [visibility, setVisibility] = useState<"private" | "public">("private");
   const [commitMessage, setCommitMessage] = useState("");
+  const [connectedRepo, setConnectedRepo] = useState(githubRepo);
+  const [connecting, setConnecting] = useState(false);
   const [pushing, setPushing] = useState(false);
   const [pushed, setPushed] = useState<{ repoUrl: string; prUrl?: string } | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
@@ -102,9 +106,48 @@ export function DeliverablesPanel({
   const badgeUrl = `${origin}/api/badge/${projectId}`;
   const badgeMarkdown = `[![FUSE](https://img.shields.io/badge/FUSE-NIST%20SP%20800--218-111723)](${badgeUrl})`;
 
+  async function connectRepo() {
+    const url = existingRepoUrl.trim();
+    if (!url && !repoName.trim()) return;
+    setConnecting(true);
+    setError(null);
+    try {
+      const res = await csrfFetch(`/api/projects/${projectId}/github`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(url ? { existingRepoUrl: url, visibility } : { repoName: repoName.trim(), visibility }),
+      });
+      const data = (await res.json()) as { githubRepo?: string; error?: string };
+      if (!res.ok || !data.githubRepo) {
+        setError(data.error ?? dict.studio.requestFailed);
+      } else {
+        setConnectedRepo(data.githubRepo);
+      }
+    } catch {
+      setError(dict.studio.networkError);
+    } finally {
+      setConnecting(false);
+    }
+  }
+
+  async function disconnectRepo() {
+    setConnecting(true);
+    setError(null);
+    try {
+      const res = await csrfFetch(`/api/projects/${projectId}/github`, { method: "DELETE" });
+      if (res.ok) setConnectedRepo(null);
+      else setError(dict.studio.requestFailed);
+    } catch {
+      setError(dict.studio.networkError);
+    } finally {
+      setConnecting(false);
+    }
+  }
+
   async function push() {
-    const usingExisting = existingRepoUrl.trim().length > 0;
-    if (!usingExisting && !repoName.trim()) return;
+    // With a connected repo the server pushes to it (work branch + PR); no target is sent.
+    const usingExisting = !connectedRepo && existingRepoUrl.trim().length > 0;
+    if (!connectedRepo && !usingExisting && !repoName.trim()) return;
     setPushing(true);
     setError(null);
     setPushed(null);
@@ -128,6 +171,8 @@ export function DeliverablesPanel({
         );
       } else if (data.repoUrl) {
         setPushed({ repoUrl: data.repoUrl, prUrl: data.prUrl });
+        // The server saves a repo it just created; mirror that so the next push opens a PR.
+        if (!connectedRepo && !usingExisting) setConnectedRepo(data.repoUrl);
       }
     } catch {
       setError(dict.deliverables.errPush);
@@ -353,6 +398,25 @@ export function DeliverablesPanel({
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3 p-3.5">
+              {connectedRepo ? (
+                <div className="flex items-start gap-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 shadow-[var(--fuse-sheen,none)]">
+                  <GitBranch className="mt-0.5 size-4 shrink-0 text-[var(--accent-mid)]" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium">
+                      {dict.deliverables.repoConnectedTo.split("{repo}")[0]}
+                      <a href={connectedRepo} target="_blank" rel="noopener noreferrer" className="break-all underline underline-offset-2">
+                        {connectedRepo.replace(/^https:\/\/github\.com\//, "")}
+                      </a>
+                      {dict.deliverables.repoConnectedTo.split("{repo}")[1]}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">{dict.deliverables.repoConnectedHint}</p>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={disconnectRepo} disabled={connecting || pushing}>
+                    {dict.deliverables.disconnectRepo}
+                  </Button>
+                </div>
+              ) : (
+              <>
               <div className="grid gap-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 shadow-[var(--fuse-sheen,none)]">
                 <div className="grid gap-2">
                   <Label htmlFor="repo" className="text-xs">{dict.deliverables.repoName}</Label>
@@ -380,10 +444,20 @@ export function DeliverablesPanel({
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="msg">{dict.deliverables.commitMessage}</Label>
-                  <Input id="msg" value={commitMessage} onChange={(e) => setCommitMessage(e.target.value)} placeholder={dict.deliverables.phCommit} />
-                </div>
+                <Button
+                  variant="outline"
+                  onClick={connectRepo}
+                  disabled={connecting || pushing || (!existingRepoUrl.trim() && !repoName.trim())}
+                >
+                  {connecting ? <Loader2 className="animate-spin" /> : <GitBranch className="size-4" />}
+                  {dict.deliverables.connectRepo}
+                </Button>
+              </div>
+              </>
+              )}
+              <div className="grid gap-2">
+                <Label htmlFor="msg">{dict.deliverables.commitMessage}</Label>
+                <Input id="msg" value={commitMessage} onChange={(e) => setCommitMessage(e.target.value)} placeholder={dict.deliverables.phCommit} />
               </div>
 
               <div className="grid gap-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 shadow-[var(--fuse-sheen,none)]">
@@ -418,7 +492,11 @@ export function DeliverablesPanel({
               )}
               {error && <InlineAlert message={error} onDismiss={() => setError(null)} />}
 
-              <Button onClick={push} disabled={pushing || (!existingRepoUrl.trim() && !repoName.trim())} className="w-full">
+              <Button
+                onClick={push}
+                disabled={pushing || connecting || (!connectedRepo && !existingRepoUrl.trim() && !repoName.trim())}
+                className="w-full"
+              >
                 {pushing ? <Loader2 className="animate-spin" /> : <GitBranch className="size-4" />}
                 {dict.deliverables.push}
               </Button>
