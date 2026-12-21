@@ -1,7 +1,12 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { buildDevelopmentBook, buildTraceabilityMatrix, type TraceRequirement } from "./docs";
+import {
+  buildDevelopmentBook,
+  buildSecurityWorkflowYaml,
+  buildTraceabilityMatrix,
+  type TraceRequirement,
+} from "./docs";
 
 function req(partial: Partial<TraceRequirement> & { reqId: string }): TraceRequirement {
   return {
@@ -182,4 +187,34 @@ test("development book covers every stage and avoids compliance claims", () => {
     assert.match(book, new RegExp(`## ${heading}`));
   }
   assert.doesNotMatch(book, /certified|100% secure|fully compliant/i);
+});
+
+test("security workflow limits token permissions and pins every action to a commit SHA", () => {
+  const yaml = buildSecurityWorkflowYaml([]);
+  assert.match(yaml, /^permissions:\n {2}contents: read\n {2}security-events: write$/m);
+  const uses = [...yaml.matchAll(/uses:\s*(\S+)/g)].map((m) => m[1]);
+  assert.ok(uses.length > 0);
+  for (const ref of uses) assert.match(ref, /@[0-9a-f]{40}$/, ref);
+});
+
+test("security workflow never swallows scanner failures and runs Semgrep", () => {
+  const yaml = buildSecurityWorkflowYaml(["package.json", "requirements.txt"]);
+  assert.doesNotMatch(yaml, /\|\|\s*true/);
+  assert.match(yaml, /semgrep/);
+});
+
+test("security workflow adds npm audit and pip-audit only when the manifests exist", () => {
+  const none = buildSecurityWorkflowYaml(["src/index.ts"]);
+  assert.doesNotMatch(none, /npm audit/);
+  assert.doesNotMatch(none, /pip-audit/);
+
+  const node = buildSecurityWorkflowYaml(["package.json"]);
+  assert.match(node, /npm audit/);
+  assert.doesNotMatch(node, /pip-audit/);
+
+  for (const manifest of ["requirements.txt", "pyproject.toml"]) {
+    const py = buildSecurityWorkflowYaml([manifest]);
+    assert.match(py, /pip-audit/);
+    assert.doesNotMatch(py, /npm audit/);
+  }
 });
