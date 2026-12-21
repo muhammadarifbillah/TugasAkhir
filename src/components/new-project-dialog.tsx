@@ -156,11 +156,11 @@ export function NewProjectDialog({
                     aria-checked={active}
                     onClick={() => changeTemplate(t.code)}
                     className={cn(
-                      "group relative flex items-start gap-3 rounded-xl border p-3.5 text-left transition-[border-color,background-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "group relative flex items-start gap-3 rounded-xl border p-3.5 text-left transition-[border-color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       t.code === "custom" && "sm:col-span-2",
                       active
-                        ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-ring)]"
-                        : "border-[var(--border-subtle)] bg-[var(--surface-sub)]/75 hover:border-[var(--border-strong)] hover:bg-secondary/65",
+                        ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-ring)] shadow-[0_10px_24px_-16px_var(--fuse-glow)]"
+                        : "border-[var(--border-subtle)] bg-[var(--surface-inset)] shadow-[var(--fuse-sheen,none)] hover:border-[var(--border-strong)] hover:bg-secondary/65 hover:shadow-[var(--fuse-shadow-soft)]",
                     )}
                   >
                     <span

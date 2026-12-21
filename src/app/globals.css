@@ -121,7 +121,7 @@
   --accent-soft: rgb(2 213 100 / 0.12);
   --accent-ring: rgb(2 213 100 / 0.36);
   --primary-hover: #2AC66A;
-  --fuse-card-shadow: inset 0 1px 0 rgb(244 247 245 / 0.06), 0 18px 36px -22px rgb(4 4 6 / 0.92);
+  --fuse-card-shadow: inset 0 1px 0 rgb(244 247 245 / 0.09), inset 0 0 0 1px rgb(244 247 245 / 0.025), 0 20px 44px -24px rgb(4 4 6 / 0.95);
   --fuse-topbar-shadow: 0 10px 24px -16px rgb(7 7 9 / 0.92);
   --surface-card-gradient: linear-gradient(165deg, #1F2326 0%, #16151A 58%, #070709 100%);
   --surface-active-gradient: linear-gradient(155deg, #1F2326 0%, #16151A 75%, #070709 100%);
@@ -355,7 +355,7 @@ html[data-contrast="high"] .card-elevated-tinted {
 html[data-workspace-surface="light"]:not(:has(.landing)) {
   color-scheme: light;
 
-  --background: #EFF5F1;
+  --background: #EBF3EE;
   --foreground: #0B140F;
   --card: #FCFEFD;
   --card-foreground: #0B140F;
@@ -413,15 +413,15 @@ html[data-workspace-surface="light"]:not(:has(.landing)) {
   --corak-foil: rgb(4 83 43 / 0.24);
   --corak-bronze: #04532B;
 
-  --surface-canvas: #EFF5F1;
+  --surface-canvas: #EBF3EE;
   --surface-editor: #FCFEFD;
   --surface-card: #FCFEFD;
   --surface-elevated: #EBF3EE;
   --surface-inset: #F3F8F5;
   --surface-sub: #EBF3EE;
   --header-bg: rgb(252 254 253 / 0.92);
-  --border-subtle: rgb(101 119 110 / 0.22);
-  --border-strong: rgb(101 119 110 / 0.38);
+  --border-subtle: rgb(101 119 110 / 0.26);
+  --border-strong: rgb(101 119 110 / 0.42);
   --accent-ink: #04532B;
   --accent-mid: #047842;
   --accent-soft: rgb(4 120 66 / 0.1);
@@ -442,7 +442,7 @@ html[data-workspace-surface="light"]:not(:has(.landing)) {
   --fuse-card-bg: linear-gradient(180deg, #FCFEFD 0%, #FCFEFD 100%);
   --fuse-sheen: inset 0 1px 0 rgb(252 254 253 / 0.9);
   --fuse-shadow-soft: 0 1px 2px rgb(11 20 15 / 0.06), 0 14px 28px -18px rgb(11 20 15 / 0.14);
-  --fuse-card-shadow: inset 0 1px 0 rgb(252 254 253 / 0.95), 0 2px 6px -2px rgb(11 20 15 / 0.05), 0 18px 34px -22px rgb(11 20 15 / 0.14);
+  --fuse-card-shadow: inset 0 1px 0 rgb(252 254 253 / 0.98), 0 1px 2px 0 rgb(11 20 15 / 0.05), 0 6px 14px -6px rgb(11 20 15 / 0.07), 0 22px 40px -24px rgb(11 20 15 / 0.16);
   --fuse-topbar-shadow: 0 8px 20px -16px rgb(11 20 15 / 0.14);
   --fuse-glow: rgb(4 120 66 / 0.24);
   --fuse-action: #047842;
@@ -718,19 +718,23 @@ html[data-contrast="high"]:has(.landing) {
 }
 .audit-stage {
   background-color: #070709;
-  background-image: linear-gradient(180deg, #16151A 0%, #070709 100%);
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgb(42 198 106 / 0.08), transparent 65%),
+    linear-gradient(180deg, #16151A 0%, #070709 100%);
   box-shadow:
-    inset 0 1px 0 rgb(244 247 245 / 0.08),
-    0 24px 60px -32px rgb(4 4 6 / 0.9);
+    inset 0 1px 0 rgb(244 247 245 / 0.12),
+    inset 0 -1px 0 rgb(4 4 6 / 0.65),
+    0 28px 68px -28px rgb(4 4 6 / 0.94);
 }
 .audit-cta {
+  position: relative;
   background-color: #070709;
   background-image:
-    radial-gradient(58% 110% at 88% 0%, rgb(2 213 100 / 0.22), transparent 62%),
-    radial-gradient(45% 85% at 0% 100%, rgb(4 83 43 / 0.35), transparent 68%),
+    radial-gradient(115% 110% at 24% 50%, rgb(7 7 9 / 0.92) 0%, rgb(7 7 9 / 0.72) 58%, rgb(7 7 9 / 0.45) 100%),
+    radial-gradient(60% 90% at 52% 0%, rgb(2 213 100 / 0.1), transparent 66%),
     linear-gradient(to right, var(--landing-grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--landing-grid-line) 1px, transparent 1px),
-    linear-gradient(155deg, #16151A 0%, #070709 100%);
+    linear-gradient(155deg, #1F2326 0%, #16151A 48%, #070709 100%);
   background-size:
     100% 100%,
     100% 100%,
@@ -738,8 +742,8 @@ html[data-contrast="high"]:has(.landing) {
     var(--landing-grid-size) var(--landing-grid-size),
     100% 100%;
   box-shadow:
-    inset 0 1px 0 rgb(42 198 106 / 0.26),
-    0 24px 60px -32px rgb(4 4 6 / 0.92);
+    inset 0 1px 0 rgb(244 247 245 / 0.16),
+    0 28px 64px -30px rgb(4 4 6 / 0.94);
 }
 /*
  * One pattern family for the dark sections (pattern study: Supabase / dark feature grids):
@@ -813,14 +817,33 @@ html[data-contrast="high"]:has(.landing) {
   background-image: radial-gradient(ellipse 58% 62% at 50% 50%, rgb(2 213 100 / 0.08) 45%, transparent 100%);
 }
 .audit-cta.audit-frame {
+  border: 1px solid rgb(42 198 106 / 0.36);
   box-shadow:
-    inset 0 1px 0 rgb(42 198 106 / 0.28),
-    0 24px 60px -32px rgb(4 4 6 / 0.92);
+    inset 0 1px 0 rgb(244 247 245 / 0.16),
+    0 4px 12px -4px rgb(11 20 15 / 0.18),
+    0 32px 68px -28px rgb(11 20 15 / 0.48);
 }
 .syn-surface-dark {
   background-color: #16151A;
-  background-image: linear-gradient(180deg, #16151A 0%, #070709 100%);
-  box-shadow: inset 0 1px 0 rgb(244 247 245 / 0.08);
+  background-image: linear-gradient(180deg, #1F2326 0%, #16151A 42%, #070709 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(244 247 245 / 0.11),
+    0 16px 34px -24px rgb(4 4 6 / 0.9);
+}
+
+.landing-bento-card {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 220ms ease;
+}
+
+@media (hover: hover) {
+  .landing-bento-card:hover {
+    transform: translateY(-2px);
+    border-color: rgb(42 198 106 / 0.45);
+    box-shadow:
+      inset 0 1px 0 rgb(42 198 106 / 0.22),
+      0 24px 48px -24px rgb(4 4 6 / 0.95),
+      0 0 28px -14px rgb(42 198 106 / 0.28);
+  }
 }
 .syn-surface-light {
   background-color: #FCFEFD;
@@ -856,8 +879,9 @@ html[data-contrast="high"]:has(.landing) {
   background-color: #F6FAF7;
   background-image: linear-gradient(180deg, #FCFEFD 0%, #F6FAF7 100%);
   box-shadow:
-    inset 0 1px 0 rgb(252 254 253 / 0.95),
-    0 16px 36px -24px rgb(4 4 6 / 0.24);
+    inset 0 1px 0 rgb(252 254 253 / 0.98),
+    0 2px 6px -2px rgb(4 4 6 / 0.06),
+    0 20px 42px -24px rgb(4 4 6 / 0.22);
 }
 .landing-audit .syn-card-emerald-bright,
 .landing-audit .syn-band-dark .syn-card-emerald-bright,
@@ -1076,16 +1100,17 @@ html[data-contrast="high"]:has(.landing) {
     position: relative;
     overflow: hidden;
     border-radius: 1.125rem;
-    border: 1px solid rgb(163 176 168 / 0.24);
+    border: 1px solid rgb(163 176 168 / 0.28);
     background-color: #070709;
     background-image:
-      radial-gradient(50% 140% at 88% -15%, rgb(2 213 100 / 0.16), transparent 62%),
-      radial-gradient(46% 120% at 10% 120%, rgb(4 83 43 / 0.36), transparent 64%),
+      radial-gradient(44% 155% at 72% 48%, rgb(2 213 100 / 0.14), transparent 64%),
+      radial-gradient(46% 120% at 10% 120%, rgb(4 83 43 / 0.34), transparent 64%),
       linear-gradient(150deg, #1F2326 0%, #16151A 42%, #070709 100%);
     color: #F4F7F5;
     box-shadow:
-      inset 0 1px 0 rgb(244 247 245 / 0.14),
-      0 24px 52px -24px rgb(4 4 6 / 0.94);
+      inset 0 1px 0 rgb(244 247 245 / 0.16),
+      inset 0 -1px 0 rgb(4 4 6 / 0.7),
+      0 26px 54px -26px rgb(4 4 6 / 0.94);
   }
   .fuse-card-header {
     border-bottom: 1px solid rgb(163 176 168 / 0.14);
@@ -1137,16 +1162,22 @@ html[data-contrast="high"]:has(.landing) {
     --corak-foil: #8DE0B4;
     --corak-accent: #02D564;
     --corak-steel: #5E6B64;
-    border-color: rgb(163 176 168 / 0.24);
+    --stage-1: #A3B0A8;
+    --stage-2: #F4F7F5;
+    --stage-3: #8DE0B4;
+    --stage-4: #2AC66A;
+    --stage-5: #8DE0B4;
+    border-color: rgb(163 176 168 / 0.28);
     background-color: #070709;
     background-image:
-      radial-gradient(50% 140% at 88% -15%, rgb(2 213 100 / 0.16), transparent 62%),
-      radial-gradient(46% 120% at 10% 120%, rgb(4 83 43 / 0.36), transparent 64%),
+      radial-gradient(44% 155% at 72% 48%, rgb(2 213 100 / 0.14), transparent 64%),
+      radial-gradient(46% 120% at 10% 120%, rgb(4 83 43 / 0.34), transparent 64%),
       linear-gradient(150deg, #1F2326 0%, #16151A 42%, #070709 100%);
     color: #F4F7F5;
     box-shadow:
-      inset 0 1px 0 rgb(244 247 245 / 0.14),
-      0 22px 46px -24px rgb(11 20 15 / 0.32);
+      inset 0 1px 0 rgb(244 247 245 / 0.16),
+      inset 0 -1px 0 rgb(4 4 6 / 0.7),
+      0 22px 46px -24px rgb(11 20 15 / 0.42);
   }
   html[data-workspace-surface="light"]:not(:has(.landing)) .fuse-card-header {
     border-bottom: 1px solid rgb(101 119 110 / 0.18);
@@ -1416,11 +1447,6 @@ html .site-footer .footer-badge,
 html .site-footer .footer-rule {
   border-color: var(--border-subtle);
 }
-html .site-footer .footer-brand-card {
-  border-color: var(--border-subtle);
-  background: linear-gradient(165deg, rgb(31 35 38 / 0.65) 0%, rgb(22 21 26 / 0.9) 100%);
-  box-shadow: inset 0 1px 0 rgb(244 247 245 / 0.08);
-}
 html .site-footer .footer-badge {
   border-color: rgb(42 198 106 / 0.3);
   background-color: rgb(4 83 43 / 0.32);
@@ -1433,19 +1459,24 @@ html .site-footer .footer-scanner-chip {
 }
 html .site-footer .footer-bottom-bar {
   border-color: var(--border-subtle);
-  background-color: var(--surface-sub);
+  background-color: transparent;
 }
 html .site-footer .footer-link:hover {
   color: var(--accent-ink);
+}
+.workspace-footer {
+  background-color: #070709;
+}
+.workspace-footer::before {
+  display: none;
 }
 html[data-workspace-surface="light"]:not(:has(.landing)) .site-footer {
   background-color: #FCFEFD;
   background-image: linear-gradient(180deg, #FCFEFD 0%, #F6FAF7 100%);
 }
-html[data-workspace-surface="light"]:not(:has(.landing)) .site-footer .footer-brand-card {
-  border-color: rgb(101 119 110 / 0.22);
-  background: linear-gradient(180deg, #F6FAF7 0%, #EBF3EE 100%);
-  box-shadow: inset 0 1px 0 rgb(252 254 253 / 0.9);
+html[data-workspace-surface="light"]:not(:has(.landing)) .workspace-footer {
+  background-color: #EBF3EE;
+  background-image: none;
 }
 html[data-workspace-surface="light"]:not(:has(.landing)) .site-footer .footer-badge {
   border-color: rgb(4 120 66 / 0.28);
@@ -1458,16 +1489,11 @@ html[data-workspace-surface="light"]:not(:has(.landing)) .site-footer .footer-sc
   color: #0B140F;
 }
 html[data-workspace-surface="light"]:not(:has(.landing)) .site-footer .footer-bottom-bar {
-  border-color: rgb(101 119 110 / 0.2);
-  background-color: #F6FAF7;
+  border-color: rgb(101 119 110 / 0.22);
+  background-color: transparent;
 }
 html[lang][dir]:has(.landing-audit) footer .footer-heading {
   color: #F4F7F5;
-}
-html[lang][dir]:has(.landing-audit) footer .footer-brand-card {
-  border-color: rgb(163 176 168 / 0.16);
-  background: linear-gradient(165deg, rgb(31 35 38 / 0.55) 0%, rgb(22 21 26 / 0.92) 100%);
-  box-shadow: inset 0 1px 0 rgb(244 247 245 / 0.07);
 }
 html[lang][dir]:has(.landing-audit) footer .footer-badge {
   border-color: rgb(42 198 106 / 0.28);
@@ -1484,7 +1510,7 @@ html[lang][dir]:has(.landing-audit) footer .footer-rule {
 }
 html[lang][dir]:has(.landing-audit) footer .footer-bottom-bar {
   border-color: rgb(163 176 168 / 0.14);
-  background-color: rgb(22 21 26 / 0.72);
+  background-color: transparent;
   color: #A3B0A8;
 }
 html[lang][dir]:has(.landing-audit) footer .footer-link:hover {
@@ -1502,6 +1528,12 @@ html[lang][dir]:has(.landing-audit) .site-header-inner {
 }
 /* Landing footer: a faint emerald light along the top edge, and the cropped wordmark fading into the page bottom. */
 html[lang][dir]:has(.landing-audit) footer.landing-footer {
+  --foreground: #F4F7F5;
+  --muted-foreground: #A3B0A8;
+  --border: #5E6B64;
+  --border-subtle: rgb(163 176 168 / 0.16);
+  color: #A3B0A8;
+  background-color: #040406;
   background-image:
     radial-gradient(56% 90% at 50% 0%, rgb(2 213 100 / 0.1), transparent 64%),
     linear-gradient(180deg, #070709 0%, #040406 44%);
@@ -1730,6 +1762,7 @@ html[data-workspace-surface="light"][data-contrast="high"]:not(:has(.landing)) .
   border: 2px solid #02D564;
 }
 html[data-contrast="high"] .fuse-spotlight::before,
+html[data-contrast="high"] .fuse-banner-art,
 html[data-contrast="high"] .fuse-horizon-glow,
 html[data-contrast="high"] .fuse-prism-beam,
 html[data-contrast="high"] .fuse-instrument::before,
@@ -1830,6 +1863,11 @@ html[data-contrast="high"] .fuse-instrument::after {
   html,
   * {
     scroll-behavior: auto !important;
+  }
+  .landing-bento-card,
+  .landing-bento-card:hover {
+    transform: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
   }
   .fuse-spotlight::before {
     display: none;

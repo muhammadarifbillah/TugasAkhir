@@ -319,7 +319,7 @@ export function DeliverablesPanel({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
-          <Card className="rounded-xl border-[var(--border-subtle)]">
+          <Card className="rounded-xl border-[var(--border-subtle)] transition-colors duration-150 hover:border-[var(--border-strong)]">
             <CardHeader className="fuse-card-header p-3">
               <CardTitle className="text-xs font-semibold uppercase tracking-[0.1em] text-foreground">{dict.deliverables.downloadsTitle}</CardTitle>
               <CardDescription className="text-[11px] text-muted-foreground">{dict.deliverables.downloadsDesc}</CardDescription>
@@ -329,7 +329,7 @@ export function DeliverablesPanel({
                 <Button
                   key={key}
                   variant="outline"
-                  className="h-auto w-full justify-start gap-2 whitespace-normal py-2 text-start border-[var(--border-strong)] bg-[var(--surface-inset)] hover:border-[var(--accent-mid)]"
+                  className="h-auto w-full justify-start gap-2.5 whitespace-normal py-2.5 text-start border-[var(--border-subtle)] bg-[var(--surface-inset)] shadow-[var(--fuse-sheen,none)] transition-[border-color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-[var(--accent-mid)] hover:bg-card hover:shadow-[var(--fuse-shadow-soft)] motion-reduce:hover:translate-y-0"
                   onClick={run}
                   disabled={downloading !== null || fileCount === 0 || (Boolean(requiresComplete) && !projectDone)}
                 >
@@ -350,7 +350,7 @@ export function DeliverablesPanel({
             </CardContent>
           </Card>
 
-          <Card className="rounded-xl border-[var(--border-subtle)]">
+          <Card className="rounded-xl border-[var(--border-subtle)] transition-colors duration-150 hover:border-[var(--border-strong)]">
             <CardHeader className="fuse-card-header p-3">
               <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-foreground">
                 <FileText className="size-4 text-primary" /> {dict.deliverables.developmentBook}
@@ -367,7 +367,7 @@ export function DeliverablesPanel({
                 <Button
                   key={format}
                   variant="outline"
-                  className="h-auto w-full justify-start gap-2 whitespace-normal py-2 text-start border-[var(--border-strong)] bg-[var(--surface-inset)] hover:border-[var(--accent-mid)]"
+                  className="h-auto w-full justify-start gap-2.5 whitespace-normal py-2.5 text-start border-[var(--border-subtle)] bg-[var(--surface-inset)] shadow-[var(--fuse-sheen,none)] transition-[border-color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-[var(--accent-mid)] hover:bg-card hover:shadow-[var(--fuse-shadow-soft)] motion-reduce:hover:translate-y-0"
                   onClick={() => download("development", format)}
                   disabled={downloading !== null || fileCount === 0 || !projectDone}
                 >
@@ -385,13 +385,13 @@ export function DeliverablesPanel({
             </CardContent>
           </Card>
 
-          <Card className="rounded-xl border-[var(--border-subtle)]">
+          <Card className="rounded-xl border-[var(--border-subtle)] transition-colors duration-150 hover:border-[var(--border-strong)]">
             <CardHeader className="fuse-card-header p-3">
               <CardTitle className="text-xs font-semibold uppercase tracking-[0.1em] text-foreground">{dict.deliverables.badge}</CardTitle>
               <CardDescription className="text-[11px] text-muted-foreground">{dict.deliverables.badgeHint}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-2 p-3.5">
-              <div className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2">
+              <div className="flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2 shadow-[var(--fuse-sheen,none)]">
                 <label className="flex flex-1 cursor-pointer items-center gap-2 text-xs">
                   <input
                     id="badgePublic"
@@ -424,14 +424,14 @@ export function DeliverablesPanel({
         </div>
 
         <div className="space-y-4">
-          <Card className="rounded-xl border-[var(--border-subtle)]">
+          <Card className="rounded-xl border-[var(--border-subtle)] transition-colors duration-150 hover:border-[var(--border-strong)]">
             <CardHeader className="fuse-card-header p-3">
               <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-foreground">
                 <Rocket className="size-4 text-primary" /> {dict.deliverables.pushGithub}
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3 p-3.5">
-              <div className="grid gap-2 rounded-[10px] border p-3 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+              <div className="grid gap-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 shadow-[var(--fuse-sheen,none)]">
                 <div className="grid gap-2">
                   <Label htmlFor="repo" className="text-xs">{dict.deliverables.repoName}</Label>
                   <Input id="repo" value={repoName} onChange={(e) => setRepoName(e.target.value)} placeholder={dict.deliverables.phRepoName} />
@@ -464,7 +464,7 @@ export function DeliverablesPanel({
                 </div>
               </div>
 
-              <div className="grid gap-2 rounded-[10px] border p-3 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+              <div className="grid gap-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 shadow-[var(--fuse-sheen,none)]">
                 {github?.connected ? (
                   <p className="text-[11px] text-muted-foreground">
                     {dict.deliverables.githubConnectedAs.replace("{username}", github.username ?? "")}
@@ -496,7 +496,7 @@ export function DeliverablesPanel({
             </CardContent>
           </Card>
 
-          <Card className="rounded-xl border-[var(--border-subtle)]">
+          <Card className="rounded-xl border-[var(--border-subtle)] transition-colors duration-150 hover:border-[var(--border-strong)]">
             <CardHeader className="fuse-card-header p-3">
               <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-foreground">
                 <Sparkles className="size-4 text-primary" /> {dict.deliverables.newRevision}

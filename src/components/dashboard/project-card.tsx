@@ -132,7 +132,7 @@ export function ProjectCard({
       <div className="flex flex-1 flex-col gap-3 px-1">
         <div
           data-card-part="gate"
-          className="flex items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sub)]/75 px-3 py-2 text-sm"
+          className="flex items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2 text-sm shadow-[var(--fuse-sheen,none)]"
         >
           <span className="flex size-11 rounded-full shrink-0 items-center justify-center border border-[var(--accent-ring)] bg-card shadow-[var(--fuse-sheen,none)]">
             <Hallmark stage={activeIndex === null ? 5 : ((activeIndex + 1) as 1 | 2 | 3 | 4 | 5)} className="size-4" />
@@ -148,7 +148,7 @@ export function ProjectCard({
           </span>
         </div>
         <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">{p.description}</p>
-        <div className="mt-auto grid grid-cols-[1fr_auto] items-end gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sub)]/85 p-3">
+        <div className="mt-auto grid grid-cols-[1fr_auto] items-end gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 shadow-[var(--fuse-sheen,none)]">
           <GateRail
             compact
             activeStage={p.activeStage}

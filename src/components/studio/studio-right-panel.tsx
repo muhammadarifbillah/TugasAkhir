@@ -204,7 +204,7 @@ function ScoreSection(props: StudioRightPanelProps) {
 
   return (
     <div className="space-y-4">
-      <div className="fuse-instrument card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+      <div className="fuse-instrument card-elevated overflow-hidden rounded-[12px] border border-[var(--border-strong)]/65 bg-card">
         <div className="fuse-card-header flex items-center justify-between gap-2 px-3.5 py-2">
           <span className="text-[11px] font-semibold uppercase tracking-[0.12em]">{dict.studio.score}</span>
           <span className="rounded-md p-0.5 bg-background">
@@ -298,8 +298,8 @@ function ScoreSection(props: StudioRightPanelProps) {
         )}
       </div>
 
-      <div className="card-elevated overflow-hidden rounded-[12px] border bg-card border-[var(--border-subtle)]">
-        <div className="flex flex-wrap items-center justify-between gap-1.5 border-b px-3.5 py-2 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+      <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-strong)]/65 bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3.5 py-2">
           <span className="text-[11px] font-semibold uppercase leading-tight tracking-[0.06em] text-foreground">
             {dict.studio.stageSecurityParams}
           </span>
@@ -317,23 +317,23 @@ function ScoreSection(props: StudioRightPanelProps) {
         </div>
         <div className="space-y-3 p-3.5">
           <div className="grid grid-cols-3 gap-1.5">
-            <div className="rounded-lg border px-1 py-2 text-center border-[var(--border-subtle)] bg-[var(--surface-sub)]">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-1.5 py-2 text-center shadow-[var(--fuse-sheen,none)] transition-colors hover:border-[var(--border-strong)]">
               <div className="truncate text-[10px] font-semibold uppercase tracking-[0.02em] text-muted-foreground">NIST</div>
               <div className="mt-0.5 font-wide text-base tabular-nums text-foreground">
                 {stage.nistTasks.length}
               </div>
             </div>
-            <div className="rounded-lg border px-1 py-2 text-center border-[var(--border-subtle)] bg-[var(--surface-sub)]">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-1.5 py-2 text-center shadow-[var(--fuse-sheen,none)] transition-colors hover:border-[var(--border-strong)]">
               <div className="truncate text-[10px] font-semibold uppercase tracking-[0.02em] text-muted-foreground">ISO</div>
               <div className="mt-0.5 font-wide text-base tabular-nums text-foreground">
                 {stage.isoControls.length}
               </div>
             </div>
-            <div className="rounded-lg border px-1 py-2 text-center border-[var(--border-subtle)] bg-[var(--surface-sub)]">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-1.5 py-2 text-center shadow-[var(--fuse-sheen,none)] transition-colors hover:border-[var(--border-strong)]">
               <div className="truncate text-[10px] font-semibold uppercase tracking-[0.02em] text-muted-foreground">
                 {w.applied}
               </div>
-              <div className="mt-0.5 font-wide text-base tabular-nums text-foreground">
+              <div className="mt-0.5 font-wide text-base tabular-nums text-[var(--accent-ink)]">
                 {appliedCount}/{recommendations.length}
               </div>
             </div>

@@ -31,10 +31,18 @@ function Lipat() {
       </defs>
       <rect x="0" y="0" width="800" height="500" fill="url(#corak-lipat-frame)" />
       <path
+        d="M28 1H772"
+        fill="none"
+        stroke="var(--corak-foil)"
+        strokeOpacity="0.2"
+        strokeWidth="1"
+        vectorEffect="non-scaling-stroke"
+      />
+      <path
         d="M28 24H68M28 24V56M772 24H732M772 24V56"
         fill="none"
         stroke="var(--corak-foil)"
-        strokeOpacity="0.4"
+        strokeOpacity="0.48"
         strokeWidth="1.2"
         vectorEffect="non-scaling-stroke"
       />
@@ -76,18 +84,19 @@ function Pita() {
   return (
     <>
       <defs>
-        <linearGradient id="corak-pita-band" gradientUnits="userSpaceOnUse" x1="620" y1="0" x2="800" y2="320">
-          <stop offset="0" stopColor="var(--corak-accent)" stopOpacity="0.06" />
-          <stop offset="0.55" stopColor="var(--corak-foil)" stopOpacity="0.03" />
+        <linearGradient id="corak-pita-band" gradientUnits="userSpaceOnUse" x1="490" y1="0" x2="800" y2="500">
+          <stop offset="0" stopColor="var(--corak-accent)" stopOpacity="0.14" />
+          <stop offset="0.55" stopColor="var(--corak-foil)" stopOpacity="0.06" />
           <stop offset="1" stopColor="var(--corak-steel)" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d="M620 0L800 320V0Z" fill="url(#corak-pita-band)" />
+      <path d="M490 0L800 500V0Z" fill="url(#corak-pita-band)" />
+      <path d="M610 0L800 340V0Z" fill="var(--corak-accent)" fillOpacity="0.05" />
       <path
-        d="M0 1H800"
+        d="M0 1H800M0 499H800"
         fill="none"
         stroke="var(--corak-foil)"
-        strokeOpacity="0.22"
+        strokeOpacity="0.32"
         strokeWidth="1"
         vectorEffect="non-scaling-stroke"
       />
@@ -128,8 +137,8 @@ function Busa() {
     <>
       <defs>
         <linearGradient id="corak-busa-seal" gradientUnits="userSpaceOnUse" x1="800" y1="500" x2="520" y2="260">
-          <stop offset="0" stopColor="var(--corak-accent)" stopOpacity="0.04" />
-          <stop offset="0.65" stopColor="var(--corak-steel)" stopOpacity="0.015" />
+          <stop offset="0" stopColor="var(--corak-accent)" stopOpacity="0.1" />
+          <stop offset="0.65" stopColor="var(--corak-steel)" stopOpacity="0.035" />
           <stop offset="1" stopColor="var(--corak-accent)" stopOpacity="0" />
         </linearGradient>
       </defs>
@@ -138,7 +147,7 @@ function Busa() {
         d="M610 500A190 190 0 0 1 800 310M690 500A110 110 0 0 1 800 390"
         fill="none"
         stroke="var(--corak-foil)"
-        strokeOpacity="0.16"
+        strokeOpacity="0.26"
         strokeWidth="1"
         vectorEffect="non-scaling-stroke"
       />

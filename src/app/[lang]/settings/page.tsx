@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight, Database, History, ShieldCheck } from "lucide-react";
 import { auth, githubConfigured } from "@/auth";
+import { HeroBannerBackdrop } from "@/components/hero-banner-backdrop";
 import { Corak } from "@/components/landing/corak";
 import { AppearanceCard } from "@/components/settings/appearance-card";
 import { ByokManager } from "@/components/settings/byok-manager";
@@ -98,7 +99,8 @@ export default async function SettingsPage({ params }: SettingsProps) {
             style={{ "--corak-accent": "#02D564", "--corak-foil": "#8DE0B4", "--corak-steel": "#5E6B64" } as React.CSSProperties}
           >
             <Corak variant="lipat" base={false} className="pointer-events-none absolute inset-0 opacity-65" />
-            <div className="relative">
+            <HeroBannerBackdrop variant="settings" />
+            <div className="relative z-10">
               <h1 className="display-type text-2xl text-[#F4F7F5] sm:text-3xl">{dict.settings.title}</h1>
               <p className="mt-1.5 text-sm text-[#A3B0A8]">{dict.settings.aiModelsSubtitle}</p>
             </div>

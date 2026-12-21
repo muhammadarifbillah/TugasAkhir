@@ -73,6 +73,17 @@ describe("SiteFooter", () => {
     for (const item of id.landing.stripItems) expect(html).toContain(item);
   });
 
+  it("authenticated workspace pages use a slim utility footer without landing/stage columns", () => {
+    for (const path of ["/id/dashboard", "/id/settings", "/id/profile", "/id/projects/new"]) {
+      pathname = path;
+      const html = render(true);
+      expect(html, path).toContain('data-footer="workspace"');
+      expect(html, path).not.toContain("data-footer-mark");
+      expect(html, path).not.toContain("/id#tahap");
+      expect(hrefs(html), path).toEqual(["/id/guide", "/id/credits", "/id/dashboard", "/id/settings", "/id/profile"]);
+    }
+  });
+
   it("falls back to the default language for unknown paths and stays hidden in the studio", () => {
     pathname = "/zz/whatever";
     expect(render()).toContain('href="/en/credits"');

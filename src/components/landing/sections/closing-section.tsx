@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
+import { Check, GitBranch, KeyRound, Lock } from "lucide-react";
 
-/** One closing card: the question, the title, one primary action, one anchor and three plain facts. */
+const ROW_ICONS = [KeyRound, Lock, GitBranch] as const;
+
+/** One closing card: solid architectural statement, primary/secondary actions, and a full-bleed ledger split. */
 export function ClosingSection({
   problem,
   title,
@@ -18,25 +20,27 @@ export function ClosingSection({
   secondaryLabel: string;
 }) {
   return (
-    <section id="mulai" className="scroll-mt-0 border-t border-border/30 bg-background py-20 md:py-28">
+    <section id="mulai" className="syn-band-light syn-band-light-wash scroll-mt-0 border-t border-border/30 bg-background py-16 md:py-24">
       <div className="mx-auto max-w-6xl px-6 sm:px-8">
-        <div className="audit-cta audit-frame grid items-center gap-10 overflow-hidden rounded-3xl px-6 py-12 text-foreground sm:px-10 lg:grid-cols-12 lg:px-14 lg:py-16">
-          <div className="lg:col-span-7">
-            <h2 className="max-w-[22ch] font-sans text-[clamp(1.9rem,3.6vw,3rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground">
-              <span className="block text-muted-foreground">{problem}</span>
+        <div className="syn-band-dark audit-cta audit-frame grid overflow-hidden rounded-3xl text-foreground lg:grid-cols-12">
+          <div className="px-7 py-10 sm:px-11 sm:py-12 lg:col-span-7 lg:px-14 lg:py-14">
+            <h2 className="max-w-[20ch] font-sans text-[clamp(1.85rem,3.1vw,2.65rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-foreground">
+              <span className="mb-3 block text-sm font-medium tracking-normal text-muted-foreground sm:text-base">
+                {problem}
+              </span>
               {title}
             </h2>
-            <p className="mt-5 max-w-[50ch] text-base leading-relaxed text-muted-foreground sm:text-lg">{lede}</p>
-            <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
+            <p className="mt-4 max-w-[44ch] text-base leading-relaxed text-muted-foreground">{lede}</p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
                 href={cta.href}
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-fuse-action px-7 py-2.5 text-sm font-semibold text-fuse-action-fg transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-fuse-action px-6 py-3 text-sm font-semibold text-fuse-action-fg shadow-[inset_0_1px_0_rgb(244_247_245/0.3)] transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
               >
                 {cta.label}
               </Link>
               <Link
                 href="#tahap"
-                className="inline-flex min-h-11 items-center justify-center text-sm font-medium text-foreground underline decoration-primary/70 underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-border/50 bg-transparent px-5 py-3 text-sm font-medium text-foreground transition-colors hover:border-border hover:bg-card/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
               >
                 {secondaryLabel}
               </Link>
@@ -44,13 +48,19 @@ export function ClosingSection({
           </div>
 
           {highlights.length > 0 && (
-            <ul className="space-y-3 lg:col-span-5">
-              {highlights.map((h) => (
-                <li key={h} className="flex items-start gap-3 rounded-2xl border border-border/35 bg-card/70 px-5 py-4 text-base text-foreground">
-                  <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-                  <span>{h}</span>
-                </li>
-              ))}
+            <ul className="flex flex-col divide-y divide-border/25 border-t border-border/25 bg-card/45 lg:col-span-5 lg:border-l lg:border-t-0">
+              {highlights.map((h, i) => {
+                const Icon = ROW_ICONS[i] ?? Check;
+                return (
+                  <li
+                    key={h}
+                    className="flex flex-1 items-center gap-4 px-7 py-5 text-[15px] font-medium leading-snug text-foreground transition-colors hover:bg-card/70 sm:px-11 lg:px-10"
+                  >
+                    <Icon className="size-[18px] shrink-0 text-primary" aria-hidden="true" />
+                    <span>{h}</span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

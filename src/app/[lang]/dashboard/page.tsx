@@ -6,13 +6,15 @@ import { Plus } from "lucide-react";
 import { auth } from "@/auth";
 import { DashboardEmpty } from "@/components/dashboard/dashboard-empty";
 import { DashboardStats } from "@/components/dashboard/dashboard-stats";
+import { HeroBannerBackdrop } from "@/components/hero-banner-backdrop";
 import { Corak } from "@/components/landing/corak";
+import { Hallmark } from "@/components/landing/hallmark";
 import { PageTransition } from "@/components/page-transition";
 import { ProjectList } from "@/components/project-list";
 import { Button } from "@/components/ui/button";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
-import { parseDashboardFilter, parseDashboardSort } from "@/lib/dashboard-view";
+import { GATE_CODES, gateRail, parseDashboardFilter, parseDashboardSort } from "@/lib/dashboard-view";
 import { getActiveStageCode, getProjectStack, getScoreInfo, getStageProgress } from "@/lib/project-stats";
 import { cardScreens } from "@/lib/design";
 
@@ -70,6 +72,17 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
     };
   });
 
+  const gateSummary = GATE_CODES.map((code, index) => ({
+    code,
+    n: (index + 1) as 1 | 2 | 3 | 4 | 5,
+    name: dict.stages[code].name,
+    count: cards.filter((c) => {
+      const { activeIndex } = gateRail(c.activeStage, c.stageProgress);
+      const bucket = activeIndex ?? (c.stageProgress.total > 0 ? GATE_CODES.length - 1 : 0);
+      return bucket === index;
+    }).length,
+  }));
+
   return (
     <PageTransition>
       <div className="dashboard-surface mx-auto w-full max-w-7xl px-4 py-6">
@@ -77,21 +90,54 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
           className="fuse-hero-banner mb-5"
           style={{ "--corak-accent": "#02D564", "--corak-foil": "#8DE0B4", "--corak-steel": "#5E6B64" } as React.CSSProperties}
         >
-          <Corak variant="pita" base={false} className="pointer-events-none absolute inset-0 opacity-80" />
-          <div className="relative flex flex-col gap-5 px-6 py-6 md:flex-row md:items-center md:justify-between md:px-8 md:py-7">
-            <div>
+          <Corak variant="pita" base={false} className="pointer-events-none absolute inset-0 opacity-85" />
+          <HeroBannerBackdrop variant="dashboard" />
+          <div className="relative z-10 flex flex-col gap-5 px-6 py-6 md:flex-row md:items-center md:justify-between md:gap-6 md:px-8 md:py-7">
+            <div className="min-w-0">
               <h1 className="font-wide text-2xl tracking-tight text-[#F4F7F5] sm:text-[1.875rem]">{dict.dashboard.title}</h1>
-              <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-[#A3B0A8]">{dict.dashboard.subtitle}</p>
-              <div className="mt-3.5 flex flex-wrap items-center gap-2 text-[11px] font-medium">
-                <span className="rounded-md border border-[#A3B0A8]/22 bg-[#1F2326]/75 px-2.5 py-1 text-[#F4F7F5] tabular-nums">
+              <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[#A3B0A8]">{dict.dashboard.subtitle}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                <span className="font-medium text-[#F4F7F5] tabular-nums">
                   {cards.length} {dict.dashboard.all}
                 </span>
-                <span className="rounded-md border border-[#2AC66A]/30 bg-[#04532B]/45 px-2.5 py-1 text-[#8DE0B4]">
-                  ISO/IEC 27001:2022
+                <span aria-hidden="true" className="text-[#5E6B64]">
+                  ·
                 </span>
+                <span className="font-mono text-[11px] text-[#8DE0B4]">ISO/IEC 27001:2022</span>
               </div>
             </div>
-            <div>
+            {cards.length > 0 && (
+              <ol
+                aria-label={dict.dashboard.gatesLabel}
+                className="hidden shrink-0 items-stretch divide-x divide-[#A3B0A8]/14 overflow-hidden rounded-xl border border-[#A3B0A8]/18 bg-[#070709]/60 xl:flex"
+              >
+                {gateSummary.map((g) => (
+                  <li
+                    key={g.code}
+                    title={`0${g.n} ${g.name}: ${g.count}`}
+                    className={`relative flex items-center gap-2 px-3.5 py-2 ${
+                      g.count > 0 ? "bg-[#04532B]/40 text-[#F4F7F5]" : "text-[#A3B0A8]"
+                    }`}
+                  >
+                    <Hallmark stage={g.n} className="size-3.5 shrink-0" />
+                    <span className="font-mono text-[11px] tracking-tight tabular-nums text-[#A3B0A8]">
+                      0{g.n}
+                    </span>
+                    <span
+                      className={`font-mono text-xs font-semibold tabular-nums ${
+                        g.count > 0 ? "text-[#8DE0B4]" : "text-[#5E6B64]"
+                      }`}
+                    >
+                      {g.count}
+                    </span>
+                    {g.count > 0 && (
+                      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-[#02D564]" />
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+            <div className="shrink-0">
               <Button
                 asChild
                 size="lg"

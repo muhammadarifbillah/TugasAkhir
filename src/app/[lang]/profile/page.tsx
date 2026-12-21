@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { auth } from "@/auth";
+import { HeroBannerBackdrop } from "@/components/hero-banner-backdrop";
+import { Corak } from "@/components/landing/corak";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,8 +47,13 @@ export default async function ProfilePage(props: ProfilePageProps) {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8">
-      <div className="fuse-hero-banner flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-        <div className="flex items-center gap-4">
+      <div
+        className="fuse-hero-banner flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"
+        style={{ "--corak-accent": "#02D564", "--corak-foil": "#8DE0B4", "--corak-steel": "#5E6B64" } as React.CSSProperties}
+      >
+        <Corak variant="lipat" base={false} className="pointer-events-none absolute inset-0 opacity-65" />
+        <HeroBannerBackdrop variant="profile" />
+        <div className="relative z-10 flex items-center gap-4">
           <span
             aria-hidden="true"
             className="font-wide flex size-14 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary text-xl text-primary-foreground shadow-[0_8px_18px_-10px_rgb(7_7_9/0.65)]"
@@ -63,7 +70,7 @@ export default async function ProfilePage(props: ProfilePageProps) {
             <p className="mt-1 text-sm text-[#A3B0A8]">{p.subtitle}</p>
           </div>
         </div>
-        <Button asChild size="sm" className="shrink-0">
+        <Button asChild size="sm" className="relative z-10 shrink-0">
           <Link href={`/${lang}/settings`}>{p.editSettings}</Link>
         </Button>
       </div>

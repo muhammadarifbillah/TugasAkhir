@@ -81,8 +81,8 @@ export function VerdictBoard({ gates, labels }: { gates: readonly LoopGate[]; la
                   aria-controls={`gate-panel-${g.code}`}
                   tabIndex={isSelected ? 0 : -1}
                   onClick={() => setSelected(i)}
-                  className={`flex min-h-14 flex-col items-center gap-2 rounded-2xl px-1 pb-3 text-center transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                    isSelected ? "bg-primary/10 text-foreground" : "text-muted-foreground hover:text-foreground"
+                  className={`flex min-h-14 flex-col items-center gap-2 rounded-2xl px-1 pb-3 text-center transition-[background-color,color,box-shadow] duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                    isSelected ? "bg-primary/10 text-foreground ring-1 ring-inset ring-border/45 shadow-[var(--fuse-sheen,none)]" : "text-muted-foreground hover:bg-card/60 hover:text-foreground"
                   }`}
                 >
                   <span
@@ -128,15 +128,15 @@ export function VerdictBoard({ gates, labels }: { gates: readonly LoopGate[]; la
               <p className="mt-3 text-base leading-relaxed text-muted-foreground">{gate.why}</p>
 
               <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-                <div className="rounded-xl border border-border/30 bg-card p-3.5">
+                <div className="rounded-xl border border-border/45 bg-card p-3.5 shadow-[var(--fuse-sheen,none)] transition-colors hover:border-border/75">
                   <dt className="text-xs text-muted-foreground">{labels.nist}</dt>
                   <dd className="mt-1 font-mono text-xs font-medium text-foreground">{gate.nist.join(", ")}</dd>
                 </div>
-                <div className="rounded-xl border border-border/30 bg-card p-3.5">
+                <div className="rounded-xl border border-border/45 bg-card p-3.5 shadow-[var(--fuse-sheen,none)] transition-colors hover:border-border/75">
                   <dt className="text-xs text-muted-foreground">{labels.iso}</dt>
                   <dd className="mt-1 font-mono text-xs font-medium text-foreground">{gate.iso.join(", ")}</dd>
                 </div>
-                <div className="rounded-xl border border-border/30 bg-card p-3.5 sm:col-span-2">
+                <div className="rounded-xl border border-border/45 bg-card p-3.5 shadow-[var(--fuse-sheen,none)] transition-colors hover:border-border/75 sm:col-span-2">
                   <dt className="text-xs text-muted-foreground">{labels.artifact}</dt>
                   <dd className="mt-1 text-sm text-foreground">{gate.artifact}</dd>
                 </div>

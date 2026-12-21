@@ -50,18 +50,20 @@ export function ProblemSection({
         </div>
 
         <div className="mt-10 grid gap-5 lg:grid-cols-12 lg:items-stretch">
-          <div className="syn-band-dark audit-board-surface flex flex-col justify-between rounded-2xl border border-border/50 p-6 sm:p-7 lg:col-span-5">
+          <div className="syn-band-dark audit-board-surface landing-bento-card flex flex-col justify-between rounded-2xl border border-border/50 p-6 shadow-[var(--fuse-sheen,none)] sm:p-7 lg:col-span-5">
             <div>
               <p className="text-xs font-medium text-muted-foreground">Veracode GenAI 2025</p>
               {/* The sentence below states the same figure in text, so the waffle itself stays decorative. */}
-              <div aria-hidden="true" data-chart="waffle" className="mt-4 grid w-full max-w-[15rem] grid-cols-10 gap-1">
-                {Array.from({ length: 100 }, (_, idx) => (
-                  <span
-                    key={idx}
-                    data-cell={idx < pctNum ? "on" : "off"}
-                    className={`aspect-square rounded-[3px] ${idx < pctNum ? "bg-foreground/85" : "bg-foreground/15"}`}
-                  />
-                ))}
+              <div className="mt-4 w-full max-w-[16rem] rounded-xl border border-border/45 bg-fuse-ink/80 p-3 shadow-[var(--fuse-sheen,none)]">
+                <div aria-hidden="true" data-chart="waffle" className="grid w-full grid-cols-10 gap-1">
+                  {Array.from({ length: 100 }, (_, idx) => (
+                    <span
+                      key={idx}
+                      data-cell={idx < pctNum ? "on" : "off"}
+                      className={`aspect-square rounded-[3px] ${idx < pctNum ? "bg-primary shadow-[0_0_8px_rgb(42_198_106/0.4)]" : "bg-foreground/12 ring-1 ring-inset ring-border/20"}`}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
             <figure className="mt-8">
@@ -103,7 +105,7 @@ export function ProblemSection({
               </thead>
               <tbody className="divide-y divide-border/25">
                 {comparison.rows.map((r) => (
-                  <tr key={r.aspect} className="grid gap-2 px-5 py-4 md:table-row md:px-0 md:py-0">
+                  <tr key={r.aspect} className="grid gap-2 px-5 py-4 transition-colors hover:bg-primary/5 md:table-row md:px-0 md:py-0">
                     <th scope="row" className="text-base font-semibold text-foreground md:px-5 md:py-4 md:align-top md:text-sm">
                       {r.aspect}
                     </th>

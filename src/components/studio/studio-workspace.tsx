@@ -2009,14 +2009,14 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   <li
                     key={s.id}
                     className={cn(
-                      "rounded-[10px] border p-2.5 transition-colors",
+                      "rounded-[10px] border p-2.5 transition-[border-color,background-color,box-shadow] duration-150",
                       s.current
-                        ? "border-l-[3px] bg-card shadow-[var(--fuse-shadow-soft)] border-[var(--accent-ring)] border-l-[var(--accent-mid)] bg-[image:var(--surface-active-gradient)]"
+                        ? "border-l-[3px] bg-card shadow-[var(--fuse-sheen,none),var(--fuse-shadow-soft)] border-[var(--accent-ring)] border-l-[var(--accent-mid)] bg-[image:var(--surface-active-gradient)]"
                         : s.met
-                          ? "border-success/28 bg-card/65 hover:border-success/45"
+                          ? "border-success/35 bg-card/85 shadow-[var(--fuse-sheen,none)] hover:border-success/55 hover:bg-card"
                           : s.locked
-                            ? "opacity-80 border-[var(--border-subtle)] bg-[var(--surface-sub)]"
-                            : "border-[var(--border-subtle)] bg-card/45 hover:border-[var(--border-strong)]",
+                            ? "opacity-80 border-[var(--border-subtle)] bg-[var(--surface-inset)]"
+                            : "border-[var(--border-subtle)] bg-card/70 shadow-[var(--fuse-sheen,none)] hover:border-[var(--border-strong)] hover:bg-card",
                     )}
                     aria-current={s.current ? "step" : undefined}
                   >

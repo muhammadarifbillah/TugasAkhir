@@ -53,7 +53,7 @@ export function StudioSection({
           </div>
         </div>
 
-        <div className="audit-stage mt-10 overflow-hidden rounded-3xl border border-border/35 p-3 sm:p-5">
+        <div className="audit-stage mt-10 overflow-hidden rounded-3xl border border-border/50 p-3 sm:p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div role="tablist" aria-label={title} onKeyDown={onKeyDown} className="flex flex-1 flex-wrap gap-2 rounded-xl border border-border/30 bg-fuse-ink/90 p-1.5">
               {shots.map((s, i) => {
@@ -128,7 +128,7 @@ export function StudioSection({
             {/* The workspace shot is landscape; the two panels preserve full vertical aspect without clipping. */}
             <div className={landscape ? "landing-spotlight lg:col-span-8" : "landing-spotlight lg:col-span-6"}>
               {landscape ? (
-                <div className="overflow-hidden rounded-2xl border border-border/35 bg-fuse-ink">
+                <div className="overflow-hidden rounded-2xl border border-border/55 bg-fuse-ink shadow-[0_24px_48px_-24px_rgb(4_4_6/0.9)] ring-1 ring-border/20">
                   <Image
                     key={`${shot.src}-${surface}`}
                     src={imgSrc}
@@ -140,7 +140,7 @@ export function StudioSection({
                   />
                 </div>
               ) : (
-                <div className="mx-auto w-full max-w-[21rem] overflow-hidden rounded-2xl border border-border/35 bg-fuse-ink">
+                <div className="mx-auto w-full max-w-[21rem] overflow-hidden rounded-2xl border border-border/55 bg-fuse-ink shadow-[0_24px_48px_-24px_rgb(4_4_6/0.9)] ring-1 ring-border/20">
                   <Image
                     key={`${shot.src}-${surface}`}
                     src={imgSrc}

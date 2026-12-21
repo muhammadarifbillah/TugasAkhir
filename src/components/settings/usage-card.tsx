@@ -85,10 +85,10 @@ export function UsageCard({
           ].map((item) => (
             <div
               key={item.key}
-              className={`flex flex-col items-center justify-center rounded-xl border px-4 py-3.5 text-center transition-colors ${
+              className={`flex flex-col items-center justify-center rounded-xl border px-4 py-3.5 text-center shadow-[var(--fuse-sheen,none)] transition-[border-color,background-color,box-shadow] duration-150 ${
                 item.emphasize
-                  ? "border-[var(--accent-mid)]/45 bg-[var(--accent-soft)]/55"
-                  : "border-[var(--border-subtle)] bg-[var(--surface-sub)]/75"
+                  ? "border-[var(--accent-mid)]/55 bg-[var(--accent-soft)]/70 ring-1 ring-inset ring-[var(--accent-ring)]"
+                  : "border-[var(--border-subtle)] bg-[var(--surface-inset)] hover:border-[var(--border-strong)]"
               }`}
             >
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
@@ -106,12 +106,12 @@ export function UsageCard({
         </div>
 
         {rows.length === 0 ? (
-          <p className="rounded-[10px] border border-dashed p-6 text-center text-xs text-muted-foreground border-[var(--border-strong)]">
+          <p className="rounded-[10px] border border-dashed border-[var(--border-strong)] bg-[var(--surface-inset)]/60 p-6 text-center text-xs text-muted-foreground">
             {labels.empty}
           </p>
         ) : (
           <>
-            <div className="space-y-2 rounded-[10px] border p-4 border-[var(--border-strong)] bg-[var(--surface-inset)]">
+            <div className="space-y-2 rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface-inset)] p-4 shadow-[var(--fuse-sheen,none)]">
               <div className="flex flex-wrap items-center justify-end gap-4 text-[11px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-2 rounded-xs bg-primary" aria-hidden="true" />

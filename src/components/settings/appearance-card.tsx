@@ -56,10 +56,10 @@ export function AppearanceCard({ labels }: { labels: AppearanceLabels }) {
                 aria-pressed={active}
                 onClick={() => setWorkspaceSurfacePref(value)}
                 className={cn(
-                  "flex flex-col rounded-xl border p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex flex-col rounded-xl border p-3 text-left transition-[border-color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
-                    ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-ring)]"
-                    : "border-[var(--border-subtle)] bg-[var(--surface-inset)] hover:border-[var(--border-strong)] hover:bg-secondary/50",
+                    ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-ring)] shadow-[0_10px_24px_-16px_var(--fuse-glow)]"
+                    : "border-[var(--border-subtle)] bg-[var(--surface-inset)] shadow-[var(--fuse-sheen,none)] hover:border-[var(--border-strong)] hover:bg-secondary/50 hover:shadow-[var(--fuse-shadow-soft)]",
                 )}
               >
                 {/* Visual mini-preview swatch showing canvas + card + primary pill polarity */}

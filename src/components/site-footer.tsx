@@ -12,11 +12,13 @@ import { cn } from "@/lib/utils";
 
 // The root layout only passes name and label, so the language comes from the path (same as not-found.tsx).
 const DICT = FOOTER_COPY;
+const WORKSPACE_SEGMENTS = new Set(["dashboard", "settings", "profile", "projects"]);
 
 /**
- * Global footer (pattern study: Supabase / Linear / Resend): a brand and trust column, link columns
- * and a legal bar. The landing adds its section anchors and a cropped wordmark; app pages get the
- * compact version. Hidden inside the studio workspace, where the page is a full-height tool surface.
+ * Global footer:
+ * - Studio workspace (`/studio/...`): hidden (`null`) for full-height tool surface.
+ * - Authenticated app pages (`/dashboard`, `/settings`, `/profile`, `/projects`): slim single-row utility footer.
+ * - Landing & public documentation (`/en`, `/id`, `/guide`, `/credits`): modern borderless editorial multi-column footer.
  */
 export function SiteFooter({
   name,
@@ -32,10 +34,68 @@ export function SiteFooter({
 }) {
   const pathname = usePathname();
   if (pathname?.includes("/studio/")) return null;
-  const segment = pathname?.split("/")[1] ?? "";
+  const parts = pathname?.split("/") ?? [];
+  const segment = parts[1] ?? "";
+  const secondSegment = parts[2] ?? "";
   const lang = isLocale(segment) ? segment : defaultLocale;
   const landing = isLandingPath(pathname);
+  const workspace = !landing && WORKSPACE_SEGMENTS.has(secondSegment);
   const d = DICT[lang];
+
+  const accountLinks: [string, string][] = signedIn
+    ? [
+        [primaryCta(lang, true).href, d.nav.dashboard],
+        [`/${lang}/settings`, d.nav.settings],
+        [`/${lang}/profile`, d.nav.profile],
+      ]
+    : [
+        [`/${lang}/login`, d.auth.signInLink],
+        [primaryCta(lang, false).href, d.auth.createAccount],
+      ];
+
+  if (workspace) {
+    const utilityLinks: [string, string][] = [
+      [`/${lang}/guide`, d.footer.guide],
+      [`/${lang}/credits`, d.footer.credits],
+      ...accountLinks,
+    ];
+    return (
+      <footer
+        data-footer="workspace"
+        className="site-footer workspace-footer mt-auto border-t border-[var(--border-subtle)] text-xs text-muted-foreground"
+      >
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <FuseLockup label={name} variant="mark" surface="auto" className="h-4 w-4 shrink-0 text-foreground" />
+            <span className="shrink-0 whitespace-nowrap font-medium text-foreground/90">
+              © {new Date().getFullYear()} {name}
+            </span>
+            <span aria-hidden="true" className="hidden shrink-0 text-border xl:inline">
+              ·
+            </span>
+            <span className="hidden truncate text-muted-foreground xl:inline xl:max-w-[24rem]" title={label}>
+              {label}
+            </span>
+            <span className="sr-only xl:hidden">{label}</span>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-2 sm:flex-nowrap sm:justify-end">
+            <nav aria-label={d.footer.resources} className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:flex-nowrap">
+              {utilityLinks.map(([href, text]) => (
+                <Link
+                  key={href + text}
+                  href={href}
+                  className="footer-link inline-flex min-h-9 items-center whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-7"
+                >
+                  {text}
+                </Link>
+              ))}
+            </nav>
+            <LocaleSwitcher currentLocale={lang} label={d.settings.language} />
+          </div>
+        </div>
+      </footer>
+    );
+  }
 
   const columns: { title: string; links: [string, string][] }[] = [
     ...(landing
@@ -54,12 +114,7 @@ export function SiteFooter({
       : []),
     { title: d.footer.stages, links: Object.values(d.stages).map((s) => [`/${lang}#tahap`, s.name]) },
     { title: d.footer.resources, links: [[`/${lang}/guide`, d.footer.guide], [`/${lang}/credits`, d.footer.credits]] },
-    {
-      title: d.footer.account,
-      links: signedIn
-        ? [[primaryCta(lang, true).href, d.nav.dashboard], [`/${lang}/settings`, d.nav.settings], [`/${lang}/profile`, d.nav.profile]]
-        : [[`/${lang}/login`, d.auth.signInLink], [primaryCta(lang, false).href, d.auth.createAccount]],
-    },
+    { title: d.footer.account, links: accountLinks },
   ];
 
   return (
@@ -80,55 +135,55 @@ export function SiteFooter({
       >
         <div
           className={cn(
-            "grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:gap-x-8",
+            "grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 lg:gap-x-10",
             landing
-              ? "lg:grid-cols-[1.65fr_repeat(4,minmax(0,1fr))]"
-              : "lg:grid-cols-[1.65fr_repeat(3,minmax(0,1fr))]",
+              ? "lg:grid-cols-[1.75fr_repeat(4,minmax(0,1fr))]"
+              : "lg:grid-cols-[1.75fr_repeat(3,minmax(0,1fr))]",
           )}
         >
-          <div className="footer-brand-card col-span-2 rounded-2xl border p-5 sm:col-span-3 sm:p-6 lg:col-span-1">
+          <div className="col-span-2 sm:col-span-3 lg:col-span-1 lg:pr-8">
             <FuseLockup label={name} surface={landing ? "dark" : "auto"} className="h-6 w-auto text-foreground" />
-            <p className="mt-3.5 max-w-sm text-[13px] leading-relaxed">
+            <p className="mt-4 max-w-sm text-[13px] leading-relaxed">
               {landing ? d.app.tagline : label}
             </p>
-            <p className="footer-heading mt-5 text-[11px] font-semibold uppercase tracking-[0.14em]">
-              {d.landing.stripLabel}
-            </p>
-            <ul className="mt-2 flex flex-wrap gap-1.5">
-              {d.landing.stripItems.map((item) => (
-                <li
-                  key={item}
-                  className="footer-badge rounded-md border px-2.5 py-1 text-[11.5px] font-medium"
-                >
-                  {item}
-                </li>
-              ))}
-            </ul>
-            {scanners.length > 0 && (
-              <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="footer-heading font-semibold">{d.landing.gallery.specScanner}:</span>
-                {scanners.map((scanner) => (
-                  <span
-                    key={scanner}
-                    className="footer-scanner-chip rounded-md border px-2 py-0.5 font-mono text-[11px]"
+            <div className="footer-rule mt-5 border-t pt-4">
+              <p className="text-xs font-medium text-muted-foreground">{d.landing.stripLabel}</p>
+              <ul className="mt-2.5 flex flex-wrap gap-1.5">
+                {d.landing.stripItems.map((item) => (
+                  <li
+                    key={item}
+                    className="footer-badge rounded-md border px-2.5 py-1 text-[11.5px] font-medium"
                   >
-                    {scanner}
-                  </span>
+                    {item}
+                  </li>
                 ))}
-              </div>
-            )}
+              </ul>
+              {scanners.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="font-medium text-muted-foreground">{d.landing.gallery.specScanner}:</span>
+                  {scanners.map((scanner) => (
+                    <span
+                      key={scanner}
+                      className="footer-scanner-chip rounded-md border px-2 py-0.5 font-mono text-[11px]"
+                    >
+                      {scanner}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
           {columns.map((col) => (
-            <nav key={col.title} aria-label={col.title} className="pt-1">
-              <h2 className="footer-heading footer-rule border-b pb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em]">
+            <nav key={col.title} aria-label={col.title}>
+              <h2 className="footer-heading text-[13px] font-semibold tracking-[-0.01em]">
                 {col.title}
               </h2>
-              <ul className="mt-3 space-y-0.5">
+              <ul className="mt-3.5 space-y-1 text-[13px]">
                 {col.links.map(([href, text]) => (
                   <li key={text}>
                     <Link
                       href={href}
-                      className="footer-link inline-flex min-h-11 items-center py-1 leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
+                      className="footer-link inline-flex min-h-10 items-center py-0.5 leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-7"
                     >
                       {text}
                     </Link>
@@ -138,7 +193,7 @@ export function SiteFooter({
             </nav>
           ))}
         </div>
-        <div className="footer-bottom-bar mt-10 flex flex-col gap-3 rounded-xl border px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="footer-bottom-bar footer-rule mt-12 flex flex-col gap-3 border-t pt-6 text-xs sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {new Date().getFullYear()} {name}
             {landing && <span className="mt-1 block sm:ml-3 sm:mt-0 sm:inline">{d.app.frameworkNote}</span>}
