@@ -31,8 +31,8 @@ const labels: VerdictBoardLabels = {
   nist: "NIST",
   iso: "ISO",
   artifact: "Artefak",
-  returnLabel: "Aturan revisi",
-  returnNote: "Kembali ke Analisis.",
+  returnLabel: "Kembali ke tahap",
+  returnNote: "Hasil tetap tersimpan.",
 };
 
 describe("landing sections", () => {

@@ -63,14 +63,15 @@ describe("dashboard view", () => {
     for (const code of GATE_CODES) expect(matchesGate(done, code)).toBe(false);
   });
 
-  it("dashboardStats counts in progress (in_progress+draft), completed, in revision", () => {
-    const cards = ["in_progress", "draft", "completed", "in_revision", "in_revision"].map((status) => ({
+  it("dashboardStats counts in progress (in_progress+draft) and completed", () => {
+    const cards = ["in_progress", "draft", "completed"].map((status) => ({
       status,
       score: null,
       scoreSource: null,
     }));
     const s = dashboardStats(cards);
-    expect([s.inProgress, s.completed, s.inRevision]).toEqual([2, 1, 2]);
+    expect([s.inProgress, s.completed]).toEqual([2, 1]);
+    expect(s).not.toHaveProperty("inRevision");
   });
 
   it("dashboardStats averages scanner scores only and returns null when none are scanned", () => {
@@ -131,7 +132,7 @@ describe("dashboard view", () => {
     expect(parseDashboardSort(null)).toBe("updated_desc");
 
     expect(parseDashboardFilter("completed")).toBe("completed");
-    expect(parseDashboardFilter("in_revision")).toBe("in_revision");
+    expect(parseDashboardFilter("in_revision")).toBe("all");
     expect(parseDashboardFilter("unknown")).toBe("all");
     expect(parseDashboardFilter(undefined)).toBe("all");
   });

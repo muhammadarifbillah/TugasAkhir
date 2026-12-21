@@ -21,7 +21,6 @@ const RAIL_LABELS = { gates: en.dashboard.gatesLabel, gateActive: en.dashboard.g
 const NEW_KEYS = [
   "statInProgressHint",
   "statCompletedHint",
-  "statInRevisionHint",
   "statAvgScore",
   "statAvgScoreHint",
   "statNoScans",
@@ -164,7 +163,6 @@ describe("dashboard components", () => {
       "scoreStale",
       "activeStage",
       "stageProgress",
-      "revisionCount",
       "updatedAt",
       "template",
     ])
@@ -245,7 +243,6 @@ describe("dashboard components", () => {
     { status: "in_progress", score: 80, scoreSource: "scanner" },
     { status: "draft", score: 70, scoreSource: "ai" },
     { status: "completed", score: 91, scoreSource: "scanner" },
-    { status: "in_revision", score: null, scoreSource: null },
   ];
   const stats = (cards: typeof STATS_FIXTURE) =>
     renderToStaticMarkup(createElement(DashboardStats, { cards, dict: en as unknown as Dictionary }));
@@ -255,14 +252,13 @@ describe("dashboard components", () => {
     return html.slice(at, next === -1 ? undefined : next);
   };
 
-  it("DashboardStats renders four uniform Heritage telemetry stat cards with dashboardStats numbers", () => {
+  it("DashboardStats renders three uniform Heritage telemetry stat cards with dashboardStats numbers", () => {
     const html = stats(STATS_FIXTURE);
     const s = dashboardStats(STATS_FIXTURE);
-    expect([s.inProgress, s.completed, s.inRevision, s.avgScanScore]).toEqual([2, 1, 1, 86]);
+    expect([s.inProgress, s.completed, s.avgScanScore]).toEqual([2, 1, 86]);
     const expected: [string, number][] = [
       ["inProgress", 2],
       ["completed", 1],
-      ["inRevision", 1],
       ["avgScore", 86],
     ];
     for (const [key, n] of expected) expect(statCard(html, key), key).toMatch(new RegExp(`>${n}<`));
@@ -270,23 +266,23 @@ describe("dashboard components", () => {
       html
         .match(/<span[^>]*aria-hidden="true"[^>]*>/g)
         ?.filter((t) => t.includes("size-8") && t.includes("rounded-lg") && t.includes("bg-[#6AA8FF]/14") && t.includes("text-[#6AA8FF]")),
-    ).toHaveLength(4);
+    ).toHaveLength(3);
+    expect(html).not.toContain('data-stat="inRevision"');
     expect(html).toMatch(new RegExp(`<h2[^>]*class="sr-only"[^>]*>${en.dashboard.statsTitle}</h2>`));
     const none = statCard(stats(STATS_FIXTURE.map((c) => ({ ...c, scoreSource: null }))), "avgScore");
     expect(none).toContain("—");
     expect(none).toContain(en.dashboard.statNoScans);
   });
 
-  it("all four stat cards share two-zone plaque anatomy and unified surface polarity in dashboard.css", () => {
+  it("all three stat cards share two-zone plaque anatomy and unified surface polarity in dashboard.css", () => {
     const html = stats(STATS_FIXTURE);
     for (const s of ["-success", "-warning", "-info"]) expect(html, s).not.toContain(s);
     const hints: Record<string, string> = {
       inProgress: en.dashboard.statInProgressHint,
       completed: en.dashboard.statCompletedHint,
-      inRevision: en.dashboard.statInRevisionHint,
       avgScore: en.dashboard.statAvgScoreHint,
     };
-    for (const key of ["inProgress", "completed", "inRevision", "avgScore"]) {
+    for (const key of ["inProgress", "completed", "avgScore"]) {
       const card = statCard(html, key);
       const chip = card.match(/<span[^>]*aria-hidden="true"[^>]*>/)?.[0] ?? "";
       expect(card, key).toContain('class="dashboard-stat-inner"');
@@ -307,9 +303,10 @@ describe("dashboard components", () => {
   it("the status filter is one dropdown and its options keep the counts", () => {
     const src = read("src/components/project-list.tsx");
     const chips = src.slice(src.indexOf("const filterChips"), src.indexOf("];", src.indexOf("const filterChips")));
-    for (const label of ["dict.dashboard.all", "dict.dashboard.inProgress", "dict.dashboard.completed", "dict.dashboard.inRevision"])
+    for (const label of ["dict.dashboard.all", "dict.dashboard.inProgress", "dict.dashboard.completed"])
       expect(chips, label).toContain(label);
-    expect(chips.match(/counts\./g)).toHaveLength(4);
+    expect(chips).not.toContain("inRevision");
+    expect(chips.match(/counts\./g)).toHaveLength(3);
     const control = src.slice(src.indexOf("<Select value={filter}")).slice(0, 400);
     expect(control).toContain("<SelectValue />");
     expect(control).toContain("filterChips.map");

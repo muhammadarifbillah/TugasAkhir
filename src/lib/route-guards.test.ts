@@ -70,7 +70,7 @@ describe("API route guards", () => {
     expect(routes.length).toBeGreaterThan(20);
     const ids = mutations.map((route) => route.id);
     expect(ids).toContain("projects");
-    expect(ids).toContain("revisions");
+    expect(ids).toContain("github/push");
     expect(ids).toContain("user/github");
   });
 

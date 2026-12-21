@@ -200,7 +200,7 @@ describe("gate loop", () => {
     expect(html).not.toContain('data-loop-lane="back"');
   });
 
-  it("the revision rule sits in a crisp orthogonal return rail without dashed borders", () => {
+  it("the return rule sits in a crisp orthogonal return rail without dashed borders", () => {
     const html = render("id");
     const tags = [...html.matchAll(/<[^>]*data-loop-return[^>]*>/g)].map((m) => m[0]);
     expect(tags.length).toBeGreaterThan(0);
@@ -230,7 +230,7 @@ describe("gate loop", () => {
     expect(html).toContain(escape(fmt(labels.total, { count: 26 })));
   });
 
-  it("the return path is labelled as a revision back to Analysis", () => {
+  it("the return path is labelled as going back to an earlier stage, not as a revision", () => {
     for (const lang of LANGS) {
       const html = render(lang);
       const loop = loopOf(lang);
@@ -240,6 +240,7 @@ describe("gate loop", () => {
     }
     expect(loopOf("id").returnLabel).toContain("Analisis");
     expect(loopOf("en").returnLabel).toContain("Analysis");
+    for (const lang of LANGS) expect(loopOf(lang).returnLabel + loopOf(lang).returnNote).not.toMatch(/revisi|revision/i);
   });
 
   it("the detail panel shows gate 1 controls, its sub-steps and the CSV download", () => {

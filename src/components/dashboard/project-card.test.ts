@@ -24,7 +24,6 @@ const BASE: ProjectCardData = {
   scoreStale: false,
   activeStage: "development",
   stageProgress: { completed: 2, total: 5 },
-  revisionCount: 0,
   updatedAt: "2026-11-24T08:00:00.000Z",
   scannedAt: null,
   template: null,
@@ -37,8 +36,6 @@ const card = (overrides: Partial<ProjectCardData> = {}, extra: Record<string, un
       project: { ...BASE, ...overrides },
       dict: en as unknown as Dictionary,
       lang: "en",
-      revising: false,
-      onRevise: () => {},
       ...extra,
     }),
   );
@@ -68,15 +65,14 @@ describe("ProjectCard", () => {
     expect(card({ template: "e-commerce" })).toContain('data-category="ecommerce"');
   });
 
-  it("completed projects keep the studio link and the revise button; others only the studio link", () => {
+  it("every card has only the studio links, with no revise button", () => {
     const done = card({ status: "completed", activeStage: "handover" });
     expect(done).toContain('href="/en/studio/p1/handover"');
-    expect(done).toMatch(new RegExp(`<button[^>]*class="[^"]*h-11[^"]*"[^>]*>[\\s\\S]*?${en.dashboard.revise}</button>`));
+    expect(done).not.toContain("<button");
     const open = card();
     expect(open).toContain('href="/en/studio/p1/development"');
     const actions = open.slice(open.indexOf("flex flex-wrap justify-end"));
     expect(actions).not.toContain("<button");
-    expect(open).not.toContain(`>${en.dashboard.revise}`);
   });
 
   it("the bezel screen is a 16:10 next/image of the first template's first page: empty alt, lazy, cover-top, no SiteArt", () => {
@@ -139,7 +135,7 @@ describe("ProjectCard", () => {
     expect(frame).toContain('title="Landing"');
     expect(screen).toContain("Toko Kopi");
     expect(screen).toContain("aspect-[16/10]");
-    // It stays once the project moves on (a revision reopens Analysis).
+    // It stays once the project moves on (going back to Analysis reopens it).
     expect(screenImgs(card({ activeStage: "analysis", design }))).toHaveLength(0);
   });
 
@@ -203,7 +199,6 @@ describe("ProjectCard", () => {
   it("status chip and round category icon sit inside the bezel; the screen is aria-hidden", () => {
     const statuses: [string, string][] = [
       ["completed", en.dashboard.statusCompleted],
-      ["in_revision", en.dashboard.statusInRevision],
       ["draft", en.dashboard.statusDraft],
       ["in_progress", en.dashboard.statusInProgress],
     ];
@@ -256,7 +251,7 @@ describe("ProjectCard", () => {
     expect(html).toContain(">91<");
   });
 
-  it("renderTitle wraps the title and old badges stay: stack, version, revision count", () => {
+  it("renderTitle wraps the title and old badges stay: stack, version", () => {
     const html = card(
       {},
       { renderTitle: (t: ReactElement) => createElement("span", { "data-morph": "x" }, t) },
@@ -264,8 +259,6 @@ describe("ProjectCard", () => {
     expect(html).toMatch(/<span data-morph="x"><h3 id="project-p1-title"/);
     expect(html).toContain("#nextjs");
     expect(html).toContain(`${en.dashboard.version}: v1.0`);
-    expect(html).not.toMatch(/<\/svg>\s*7</);
-    expect(card({ revisionCount: 7 })).toMatch(/<\/svg>\s*7</);
   });
 
   it("action buttons are at least 44px tall and the all-done card shows the done label", () => {
