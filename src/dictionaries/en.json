@@ -752,7 +752,19 @@
     "languages": {
       "en": "English",
       "id": "Bahasa Indonesia"
-    }
+    },
+    "templateMarketplace": "Marketplace",
+    "templateMarketplaceDesc": "A marketplace where many sellers open stores, with reviews and payment in one cart.",
+    "templateMarketplaceReq": "A store per seller, product search, combined cart and payment, buyer reviews, order tracking, seller dashboard, payment webhook validation, XSS protection on reviews.",
+    "templateClinic": "Clinic Booking",
+    "templateClinicDesc": "A clinic site with doctor schedules, appointment booking and patient visit history.",
+    "templateClinicReq": "Doctor schedule, rate-limited booking form, visit history only for those entitled to it, service list, location & contact, admin dashboard, health data protection.",
+    "templateCompany": "Company Profile",
+    "templateCompanyDesc": "A company profile site with a service list, portfolio and contact form.",
+    "templateCompanyReq": "Company profile, service list, portfolio, contact form with spam protection, HTTP security headers, up-to-date dependencies.",
+    "templateNews": "News Portal",
+    "templateNewsDesc": "A news portal with sections, article pages and a newsroom panel.",
+    "templateNewsReq": "Articles by section, writer and editor roles, media gallery with upload validation, search, reader comments, XSS protection on article content."
   },
   "auth": {
     "signInTitle": "Welcome back",
@@ -1712,7 +1724,7 @@
       },
       "company": {
         "name": "Company profile",
-        "desc": "A company profile, a list of services and a contact form. The default template for projects without a specific category.",
+        "desc": "A company profile, a list of services and a contact form. Suits a business that wants to be known and easy to reach.",
         "pages": {
           "home": "Home",
           "services": "Services",
@@ -1926,5 +1938,281 @@
     "githubNot": "GitHub not connected",
     "editSettings": "Edit settings",
     "noName": "No name set"
+  },
+  "wizard": {
+    "features": {
+      "marketplace": {
+        "multiSeller": {
+          "name": "Many sellers",
+          "desc": "Each seller opens their own store and manages their products on one site."
+        },
+        "payments": {
+          "name": "Payments",
+          "desc": "Buyers pay for the whole cart in one go, and the money is passed on to each seller."
+        },
+        "reviews": {
+          "name": "Buyer reviews",
+          "desc": "Buyers leave stars and a review after delivery so other buyers can judge the product."
+        },
+        "productSearch": {
+          "name": "Product search",
+          "desc": "Buyers search items across all stores and filter them by category, price or location."
+        },
+        "sellerDashboard": {
+          "name": "Seller dashboard",
+          "desc": "Sellers see incoming orders, stock and their store's sales on one page."
+        },
+        "orderTracking": {
+          "name": "Order tracking",
+          "desc": "Buyers follow an order from paid to packed, shipped and delivered."
+        },
+        "vouchers": {
+          "name": "Vouchers & promos",
+          "desc": "Sellers or the site owner give discounts through voucher codes."
+        }
+      },
+      "ecommerce": {
+        "catalogSearch": {
+          "name": "Catalog search",
+          "desc": "Visitors search products and filter them by category or price."
+        },
+        "cart": {
+          "name": "Shopping cart",
+          "desc": "Buyers collect the products they want before paying."
+        },
+        "checkout": {
+          "name": "Checkout & payment",
+          "desc": "Buyers enter an address, choose how to pay and complete the purchase."
+        },
+        "orders": {
+          "name": "Order history",
+          "desc": "Buyers can look up past orders and their status at any time."
+        },
+        "customerAccount": {
+          "name": "Customer account",
+          "desc": "Customers save their address and details so the next purchase is quicker."
+        },
+        "productAdmin": {
+          "name": "Product & stock admin",
+          "desc": "The store owner adds products, changes prices and watches stock from an admin panel."
+        },
+        "shipping": {
+          "name": "Shipping options",
+          "desc": "Buyers pick a courier and see the shipping cost before paying."
+        },
+        "promoCodes": {
+          "name": "Promo codes",
+          "desc": "Buyers enter a promo code to get a discount at checkout."
+        }
+      },
+      "lms": {
+        "courses": {
+          "name": "Course catalog",
+          "desc": "Prospective students browse the courses with their descriptions and teachers."
+        },
+        "video": {
+          "name": "Video lessons",
+          "desc": "Students watch video lessons chapter by chapter and can pick up where they left off."
+        },
+        "quizzes": {
+          "name": "Quizzes & grades",
+          "desc": "Students take quizzes and see their grade right away."
+        },
+        "enrollment": {
+          "name": "Enrollment",
+          "desc": "Students enroll in or buy a course before they can open its material."
+        },
+        "progress": {
+          "name": "Learning progress",
+          "desc": "Students and teachers see how much of the material has been completed."
+        },
+        "assignments": {
+          "name": "Assignments",
+          "desc": "Students upload their work and teachers return a grade with feedback."
+        },
+        "certificates": {
+          "name": "Certificates",
+          "desc": "Students who finish a course get a certificate they can download."
+        }
+      },
+      "saas": {
+        "tenants": {
+          "name": "Many organisations",
+          "desc": "Each organisation gets its own workspace and only sees its own data."
+        },
+        "roles": {
+          "name": "User roles",
+          "desc": "Admins decide who may view, change or manage what."
+        },
+        "billing": {
+          "name": "Subscription billing",
+          "desc": "Customers choose a plan, pay for the subscription and download their invoices."
+        },
+        "analytics": {
+          "name": "Overview dashboard",
+          "desc": "Users see the key numbers and charts from their data on one screen."
+        },
+        "teamInvites": {
+          "name": "Team invites",
+          "desc": "Admins invite colleagues by email and give them a role."
+        },
+        "auditLog": {
+          "name": "Activity log",
+          "desc": "Admins see who did what and when in their workspace."
+        },
+        "notifications": {
+          "name": "Notifications",
+          "desc": "Users are told in the app or by email when something important happens."
+        }
+      },
+      "clinic": {
+        "schedule": {
+          "name": "Doctor schedule",
+          "desc": "Patients see which doctor is available on which day and at what time."
+        },
+        "appointments": {
+          "name": "Appointment booking",
+          "desc": "Patients book a consultation time online without having to call."
+        },
+        "records": {
+          "name": "Patient visit history",
+          "desc": "Patients and the clinic see earlier visits in one place."
+        },
+        "services": {
+          "name": "Services & departments",
+          "desc": "Visitors see which services and departments the clinic offers."
+        },
+        "locationContact": {
+          "name": "Location & contact",
+          "desc": "Visitors find the clinic's address, map, opening hours and phone number."
+        },
+        "adminDashboard": {
+          "name": "Admin dashboard",
+          "desc": "Clinic staff manage doctor schedules and the appointment list from one panel."
+        },
+        "reminders": {
+          "name": "Appointment reminders",
+          "desc": "Patients get a reminder before their consultation is due."
+        }
+      },
+      "company": {
+        "profile": {
+          "name": "Company profile",
+          "desc": "Visitors read who your company is, its vision and a short history."
+        },
+        "services": {
+          "name": "Service list",
+          "desc": "Visitors see the services or products you offer."
+        },
+        "contactForm": {
+          "name": "Contact form",
+          "desc": "Visitors send a message or request a quote straight from the site."
+        },
+        "portfolio": {
+          "name": "Portfolio",
+          "desc": "Visitors see examples of projects or work you have completed."
+        },
+        "team": {
+          "name": "Our team",
+          "desc": "Visitors meet the people behind the company and their roles."
+        },
+        "testimonials": {
+          "name": "Testimonials",
+          "desc": "Visitors read what earlier customers say about your service."
+        },
+        "blog": {
+          "name": "Blog & news",
+          "desc": "You share company updates and articles with visitors."
+        }
+      },
+      "news": {
+        "articles": {
+          "name": "Articles & sections",
+          "desc": "Readers browse news grouped by section or topic."
+        },
+        "editorRoles": {
+          "name": "Newsroom roles",
+          "desc": "Writers draft stories, then editors review and publish them."
+        },
+        "media": {
+          "name": "Media gallery",
+          "desc": "The newsroom stores photos and videos to use in articles."
+        },
+        "search": {
+          "name": "News search",
+          "desc": "Readers find older articles by keyword or date."
+        },
+        "popular": {
+          "name": "Popular stories",
+          "desc": "Readers see the articles that are being read the most right now."
+        },
+        "comments": {
+          "name": "Reader comments",
+          "desc": "Readers respond to articles, and the newsroom can filter out improper comments."
+        },
+        "newsletter": {
+          "name": "Email newsletter",
+          "desc": "Readers subscribe and receive a news digest by email."
+        }
+      },
+      "api": {
+        "endpoints": {
+          "name": "Endpoint reference",
+          "desc": "Developers see every endpoint with its parameters and a sample response."
+        },
+        "apiKeys": {
+          "name": "API keys",
+          "desc": "Developers create, view and revoke the keys they use to access the API."
+        },
+        "rateLimits": {
+          "name": "Rate limits",
+          "desc": "Developers know how many requests they may send per minute."
+        },
+        "codeExamples": {
+          "name": "Code examples",
+          "desc": "Developers copy sample API calls in several programming languages."
+        },
+        "errorCodes": {
+          "name": "Error codes",
+          "desc": "Developers read what each error code means and how to fix it."
+        },
+        "tryIt": {
+          "name": "Try it out",
+          "desc": "Developers call an endpoint right from the documentation page."
+        },
+        "changelog": {
+          "name": "Changelog",
+          "desc": "Developers see what changed in the API from version to version."
+        }
+      }
+    },
+    "themes": {
+      "glass": {
+        "name": "Glass",
+        "desc": "See-through panels with a frosted blur over a dark background, for a modern, light feel."
+      },
+      "smooth": {
+        "name": "Smooth",
+        "desc": "Large rounded corners and soft shadows, for a friendly look that is easy on the eye."
+      },
+      "minimal": {
+        "name": "Minimal",
+        "desc": "No shadows, thin lines and plenty of white space so the content takes centre stage."
+      },
+      "retro-pixel": {
+        "name": "Retro pixel",
+        "desc": "Square corners, thick outlines and typewriter letters that recall classic games."
+      }
+    },
+    "palettes": {
+      "glass-ocean": "Ocean",
+      "glass-dusk": "Dusk",
+      "smooth-peach": "Peach",
+      "smooth-sage": "Sage",
+      "minimal-paper": "Paper",
+      "minimal-ink": "Ink",
+      "retro-pixel-arcade": "Arcade",
+      "retro-pixel-meadow": "Meadow"
+    }
   }
 }

@@ -35,7 +35,7 @@ export const SITE_CATEGORIES: readonly SiteCategory[] = [
   {
     id: "marketplace",
     shelf: "sell",
-    templates: [],
+    templates: ["marketplace"],
     pages: [{ id: "home" }, { id: "sellerStore" }, { id: "cartCheckout" }],
     features: ["multiSeller", "reviews", "payments"],
     stack: ["Next.js", "PostgreSQL", "Prisma"],
@@ -87,7 +87,7 @@ export const SITE_CATEGORIES: readonly SiteCategory[] = [
   {
     id: "clinic",
     shelf: "business",
-    templates: [],
+    templates: ["clinic"],
     pages: [{ id: "doctors" }, { id: "booking" }, { id: "history" }],
     features: ["schedule", "appointments", "records"],
     stack: ["Next.js", "PostgreSQL", "Tailwind CSS"],
@@ -100,7 +100,7 @@ export const SITE_CATEGORIES: readonly SiteCategory[] = [
   {
     id: "company",
     shelf: "business",
-    templates: ["custom"],
+    templates: ["company"],
     pages: [{ id: "home" }, { id: "services" }, { id: "contact" }],
     features: ["profile", "services", "contactForm"],
     stack: ["Next.js", "Tailwind CSS"],
@@ -113,7 +113,7 @@ export const SITE_CATEGORIES: readonly SiteCategory[] = [
   {
     id: "news",
     shelf: "learn",
-    templates: [],
+    templates: ["news"],
     pages: [{ id: "home" }, { id: "article" }, { id: "editor" }],
     features: ["articles", "editorRoles", "media"],
     stack: ["Next.js", "PostgreSQL", "Prisma"],
@@ -138,9 +138,7 @@ export const SITE_CATEGORIES: readonly SiteCategory[] = [
   },
 ];
 
-const COMPANY = SITE_CATEGORIES.find((c) => c.id === "company")!;
-
-/** Category for a project.template value; unknown, null, undefined and "custom" fall back to company. */
-export function categoryForTemplate(template: string | null | undefined): SiteCategory {
-  return (template && SITE_CATEGORIES.find((c) => c.templates.includes(template))) || COMPANY;
+/** Category for a project.template value; "custom", unknown, null and undefined have none. */
+export function categoryForTemplate(template: string | null | undefined): SiteCategory | null {
+  return (template && SITE_CATEGORIES.find((c) => c.templates.includes(template))) || null;
 }

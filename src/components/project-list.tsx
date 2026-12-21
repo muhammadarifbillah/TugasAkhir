@@ -331,7 +331,7 @@ export function ProjectList({
                         </p>
                       )}
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                        <span>{fmt(dict.dashboard.cardTemplate, { category: dict.categories.items[cat.id].name })}</span>
+                        <span>{fmt(dict.dashboard.cardTemplate, { category: cat ? dict.categories.items[cat.id].name : dict.dashboard.templateCustom })}</span>
                         {p.stack && p.stack !== "TBD" && <Badge variant="secondary">#{p.stack}</Badge>}
                         <Badge variant="outline">{p.version}</Badge>
                         <span className="tabular-nums">{p.updatedAt.slice(0, 10)}</span>

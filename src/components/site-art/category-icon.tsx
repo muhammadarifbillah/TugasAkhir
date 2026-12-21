@@ -1,4 +1,4 @@
-import { Braces, Building2, GraduationCap, LayoutDashboard, Newspaper, ShoppingBag, Stethoscope, Store, type LucideIcon } from "lucide-react";
+import { Braces, Building2, GraduationCap, Layers, LayoutDashboard, Newspaper, ShoppingBag, Stethoscope, Store, type LucideIcon } from "lucide-react";
 import type { CategoryId } from "@/lib/site-categories";
 
 const ICONS: Record<CategoryId, LucideIcon> = {
@@ -12,7 +12,8 @@ const ICONS: Record<CategoryId, LucideIcon> = {
   api: Braces,
 };
 
-export function CategoryIcon({ id, className }: { id: CategoryId; className?: string }) {
-  const Icon = ICONS[id];
+/** `null` is a custom project with no category: a neutral icon. */
+export function CategoryIcon({ id, className }: { id: CategoryId | null; className?: string }) {
+  const Icon = id ? ICONS[id] : Layers;
   return <Icon aria-hidden="true" className={className} />;
 }

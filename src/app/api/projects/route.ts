@@ -10,7 +10,7 @@ import { recommendStackForProject } from "@/lib/ai/recommend-stack";
 import { runInitialAnalysis } from "@/lib/ai/auto-analysis";
 import { createProjectSchema, parseJsonBody } from "@/lib/api-schemas";
 
-const ALLOWED_TEMPLATES = new Set(["custom", "e-commerce", "saas", "rest-api", "lms"]);
+const ALLOWED_TEMPLATES = new Set(["custom", "e-commerce", "saas", "rest-api", "lms", "marketplace", "clinic", "company", "news"]);
 
 /** Languages a generated website / its documentation may be written in. */
 export const OUTPUT_LANGUAGES = [...locales] as readonly string[];

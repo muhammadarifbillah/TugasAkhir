@@ -752,7 +752,19 @@
     "languages": {
       "en": "English",
       "id": "Bahasa Indonesia"
-    }
+    },
+    "templateMarketplace": "Marketplace",
+    "templateMarketplaceDesc": "Marketplace tempat banyak penjual membuka toko, dengan ulasan dan pembayaran dalam satu keranjang.",
+    "templateMarketplaceReq": "Toko per penjual, pencarian produk, keranjang dan pembayaran gabungan, ulasan pembeli, pelacakan pesanan, dasbor penjual, validasi webhook pembayaran, perlindungan XSS pada ulasan.",
+    "templateClinic": "Booking Klinik",
+    "templateClinicDesc": "Situs klinik dengan jadwal dokter, booking janji temu, dan riwayat kunjungan pasien.",
+    "templateClinicReq": "Jadwal dokter, formulir booking dengan pembatasan laju, riwayat kunjungan hanya untuk yang berhak, daftar layanan, lokasi & kontak, dasbor admin, perlindungan data kesehatan.",
+    "templateCompany": "Profil Perusahaan",
+    "templateCompanyDesc": "Situs profil perusahaan dengan daftar layanan, portofolio, dan formulir kontak.",
+    "templateCompanyReq": "Profil perusahaan, daftar layanan, portofolio, formulir kontak dengan perlindungan spam, header keamanan HTTP, dependensi yang selalu diperbarui.",
+    "templateNews": "Portal Berita",
+    "templateNewsDesc": "Portal berita dengan rubrik, halaman artikel, dan panel redaksi.",
+    "templateNewsReq": "Artikel per rubrik, peran penulis dan editor, galeri media dengan validasi unggahan, pencarian, komentar pembaca, perlindungan XSS pada isi artikel."
   },
   "auth": {
     "signInTitle": "Selamat datang kembali",
@@ -1712,7 +1724,7 @@
       },
       "company": {
         "name": "Company profile",
-        "desc": "Profil perusahaan, daftar layanan, dan formulir kontak. Template bawaan untuk proyek tanpa kategori khusus.",
+        "desc": "Profil perusahaan, daftar layanan, dan formulir kontak. Cocok untuk usaha yang ingin dikenal dan mudah dihubungi.",
         "pages": {
           "home": "Beranda",
           "services": "Layanan",
@@ -1926,5 +1938,281 @@
     "githubNot": "GitHub belum terhubung",
     "editSettings": "Ubah pengaturan",
     "noName": "Belum ada nama"
+  },
+  "wizard": {
+    "features": {
+      "marketplace": {
+        "multiSeller": {
+          "name": "Banyak penjual",
+          "desc": "Setiap penjual membuka tokonya sendiri dan mengelola produknya di satu situs."
+        },
+        "payments": {
+          "name": "Pembayaran",
+          "desc": "Pembeli membayar seluruh isi keranjang sekali jalan, lalu uangnya diteruskan ke tiap penjual."
+        },
+        "reviews": {
+          "name": "Ulasan pembeli",
+          "desc": "Pembeli memberi bintang dan ulasan setelah barang diterima agar pembeli lain bisa menilai."
+        },
+        "productSearch": {
+          "name": "Pencarian produk",
+          "desc": "Pembeli mencari barang dari semua toko dan menyaringnya menurut kategori, harga, atau lokasi."
+        },
+        "sellerDashboard": {
+          "name": "Dasbor penjual",
+          "desc": "Penjual melihat pesanan masuk, stok, dan penjualan tokonya dari satu halaman."
+        },
+        "orderTracking": {
+          "name": "Lacak pesanan",
+          "desc": "Pembeli memantau status pesanan dari dibayar, dikemas, dikirim, sampai diterima."
+        },
+        "vouchers": {
+          "name": "Voucher & promo",
+          "desc": "Penjual atau pengelola situs memberi potongan harga lewat kode voucher."
+        }
+      },
+      "ecommerce": {
+        "catalogSearch": {
+          "name": "Pencarian katalog",
+          "desc": "Pengunjung mencari produk dan menyaringnya menurut kategori atau harga."
+        },
+        "cart": {
+          "name": "Keranjang belanja",
+          "desc": "Pembeli mengumpulkan produk yang ingin dibeli sebelum membayar."
+        },
+        "checkout": {
+          "name": "Checkout & pembayaran",
+          "desc": "Pembeli mengisi alamat, memilih cara bayar, dan menyelesaikan pembelian."
+        },
+        "orders": {
+          "name": "Riwayat pesanan",
+          "desc": "Pembeli melihat pesanan lama beserta statusnya kapan saja."
+        },
+        "customerAccount": {
+          "name": "Akun pelanggan",
+          "desc": "Pelanggan menyimpan alamat dan data diri agar belanja berikutnya lebih cepat."
+        },
+        "productAdmin": {
+          "name": "Kelola produk & stok",
+          "desc": "Pemilik toko menambah produk, mengubah harga, dan memantau stok dari panel admin."
+        },
+        "shipping": {
+          "name": "Pilihan pengiriman",
+          "desc": "Pembeli memilih kurir dan melihat ongkos kirim sebelum membayar."
+        },
+        "promoCodes": {
+          "name": "Kode promo",
+          "desc": "Pembeli memasukkan kode promo untuk mendapat potongan harga saat checkout."
+        }
+      },
+      "lms": {
+        "courses": {
+          "name": "Katalog kursus",
+          "desc": "Calon siswa menelusuri daftar kursus beserta deskripsi dan pengajarnya."
+        },
+        "video": {
+          "name": "Pelajaran video",
+          "desc": "Siswa menonton materi video per bab, dan bisa melanjutkan dari bagian terakhir."
+        },
+        "quizzes": {
+          "name": "Kuis & nilai",
+          "desc": "Siswa mengerjakan kuis dan langsung melihat nilainya."
+        },
+        "enrollment": {
+          "name": "Pendaftaran kursus",
+          "desc": "Siswa mendaftar atau membeli kursus sebelum bisa membuka materinya."
+        },
+        "progress": {
+          "name": "Kemajuan belajar",
+          "desc": "Siswa dan pengajar melihat berapa banyak materi yang sudah diselesaikan."
+        },
+        "assignments": {
+          "name": "Tugas & unggahan",
+          "desc": "Siswa mengunggah tugas dan pengajar memberi nilai serta catatan."
+        },
+        "certificates": {
+          "name": "Sertifikat",
+          "desc": "Siswa yang menyelesaikan kursus mendapat sertifikat yang bisa diunduh."
+        }
+      },
+      "saas": {
+        "tenants": {
+          "name": "Banyak organisasi",
+          "desc": "Setiap organisasi punya ruang kerja sendiri dan hanya melihat datanya sendiri."
+        },
+        "roles": {
+          "name": "Peran pengguna",
+          "desc": "Admin menentukan siapa yang boleh melihat, mengubah, atau mengelola apa."
+        },
+        "billing": {
+          "name": "Langganan & tagihan",
+          "desc": "Pelanggan memilih paket, membayar langganan, dan mengunduh tagihannya."
+        },
+        "analytics": {
+          "name": "Dasbor ringkasan",
+          "desc": "Pengguna melihat angka dan grafik penting dari datanya dalam satu layar."
+        },
+        "teamInvites": {
+          "name": "Undang anggota tim",
+          "desc": "Admin mengundang rekan lewat email dan memberi mereka peran."
+        },
+        "auditLog": {
+          "name": "Catatan aktivitas",
+          "desc": "Admin melihat siapa melakukan apa dan kapan di ruang kerjanya."
+        },
+        "notifications": {
+          "name": "Notifikasi",
+          "desc": "Pengguna diberi tahu lewat aplikasi atau email saat ada hal penting."
+        }
+      },
+      "clinic": {
+        "schedule": {
+          "name": "Jadwal dokter",
+          "desc": "Pasien melihat dokter mana yang praktik pada hari dan jam tertentu."
+        },
+        "appointments": {
+          "name": "Booking janji temu",
+          "desc": "Pasien memesan waktu konsultasi secara online tanpa harus menelepon."
+        },
+        "records": {
+          "name": "Riwayat kunjungan",
+          "desc": "Pasien dan klinik melihat catatan kunjungan sebelumnya di satu tempat."
+        },
+        "services": {
+          "name": "Layanan & poliklinik",
+          "desc": "Pengunjung melihat layanan dan poliklinik yang tersedia di klinik."
+        },
+        "locationContact": {
+          "name": "Lokasi & kontak",
+          "desc": "Pengunjung menemukan alamat, peta, jam buka, dan nomor telepon klinik."
+        },
+        "adminDashboard": {
+          "name": "Dasbor admin",
+          "desc": "Petugas klinik mengelola jadwal dokter dan daftar janji temu dari satu panel."
+        },
+        "reminders": {
+          "name": "Pengingat janji",
+          "desc": "Pasien menerima pengingat sebelum jadwal konsultasinya tiba."
+        }
+      },
+      "company": {
+        "profile": {
+          "name": "Profil perusahaan",
+          "desc": "Pengunjung membaca siapa perusahaan Anda, visi, dan sejarah singkatnya."
+        },
+        "services": {
+          "name": "Daftar layanan",
+          "desc": "Pengunjung melihat layanan atau produk yang Anda tawarkan."
+        },
+        "contactForm": {
+          "name": "Formulir kontak",
+          "desc": "Pengunjung mengirim pesan atau permintaan penawaran langsung dari situs."
+        },
+        "portfolio": {
+          "name": "Portofolio",
+          "desc": "Pengunjung melihat contoh proyek atau hasil kerja yang pernah Anda selesaikan."
+        },
+        "team": {
+          "name": "Tim kami",
+          "desc": "Pengunjung mengenal orang-orang di balik perusahaan beserta perannya."
+        },
+        "testimonials": {
+          "name": "Testimoni",
+          "desc": "Pengunjung membaca pendapat pelanggan yang pernah memakai layanan Anda."
+        },
+        "blog": {
+          "name": "Blog & berita",
+          "desc": "Anda membagikan kabar dan artikel terbaru perusahaan kepada pengunjung."
+        }
+      },
+      "news": {
+        "articles": {
+          "name": "Artikel & rubrik",
+          "desc": "Pembaca menelusuri berita yang dikelompokkan per rubrik atau topik."
+        },
+        "editorRoles": {
+          "name": "Peran redaksi",
+          "desc": "Penulis menyusun naskah, lalu editor memeriksa dan menerbitkannya."
+        },
+        "media": {
+          "name": "Galeri media",
+          "desc": "Redaksi menyimpan foto dan video untuk dipakai di artikel."
+        },
+        "search": {
+          "name": "Pencarian berita",
+          "desc": "Pembaca mencari artikel lama menurut kata kunci atau tanggal."
+        },
+        "popular": {
+          "name": "Berita populer",
+          "desc": "Pembaca melihat artikel yang paling banyak dibaca saat ini."
+        },
+        "comments": {
+          "name": "Komentar pembaca",
+          "desc": "Pembaca menanggapi artikel, dan redaksi bisa menyaring komentar yang tidak pantas."
+        },
+        "newsletter": {
+          "name": "Buletin email",
+          "desc": "Pembaca berlangganan dan menerima ringkasan berita lewat email."
+        }
+      },
+      "api": {
+        "endpoints": {
+          "name": "Referensi endpoint",
+          "desc": "Pengembang melihat setiap endpoint beserta parameter dan contoh responsnya."
+        },
+        "apiKeys": {
+          "name": "Kunci API",
+          "desc": "Pengembang membuat, melihat, dan mencabut kunci untuk mengakses API."
+        },
+        "rateLimits": {
+          "name": "Batas permintaan",
+          "desc": "Pengembang tahu berapa banyak permintaan yang boleh dikirim per menit."
+        },
+        "codeExamples": {
+          "name": "Contoh kode",
+          "desc": "Pengembang menyalin contoh pemanggilan API dalam beberapa bahasa pemrograman."
+        },
+        "errorCodes": {
+          "name": "Daftar kode error",
+          "desc": "Pengembang membaca arti setiap kode error dan cara mengatasinya."
+        },
+        "tryIt": {
+          "name": "Coba langsung",
+          "desc": "Pengembang mencoba endpoint langsung dari halaman dokumentasi."
+        },
+        "changelog": {
+          "name": "Catatan perubahan",
+          "desc": "Pengembang melihat perubahan API dari versi ke versi."
+        }
+      }
+    },
+    "themes": {
+      "glass": {
+        "name": "Kaca",
+        "desc": "Panel tembus pandang dengan efek buram di atas latar gelap, kesannya modern dan ringan."
+      },
+      "smooth": {
+        "name": "Lembut",
+        "desc": "Sudut membulat besar dan bayangan halus, kesannya ramah dan nyaman dilihat."
+      },
+      "minimal": {
+        "name": "Minimalis",
+        "desc": "Tanpa bayangan, garis tipis, dan banyak ruang kosong agar isi menjadi pusat perhatian."
+      },
+      "retro-pixel": {
+        "name": "Retro piksel",
+        "desc": "Sudut kotak, garis tebal, dan huruf mesin ketik yang mengingatkan pada gim klasik."
+      }
+    },
+    "palettes": {
+      "glass-ocean": "Samudra",
+      "glass-dusk": "Senja",
+      "smooth-peach": "Persik",
+      "smooth-sage": "Sage",
+      "minimal-paper": "Kertas",
+      "minimal-ink": "Tinta",
+      "retro-pixel-arcade": "Arkade",
+      "retro-pixel-meadow": "Padang"
+    }
   }
 }

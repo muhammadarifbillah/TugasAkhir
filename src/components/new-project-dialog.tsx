@@ -33,6 +33,10 @@ const TEMPLATES = [
   { code: "saas", label: "templateSaas", desc: "templateSaasDesc", req: "templateSaasReq" },
   { code: "rest-api", label: "templateRestApi", desc: "templateRestApiDesc", req: "templateRestApiReq" },
   { code: "lms", label: "templateLms", desc: "templateLmsDesc", req: "templateLmsReq" },
+  { code: "marketplace", label: "templateMarketplace", desc: "templateMarketplaceDesc", req: "templateMarketplaceReq" },
+  { code: "clinic", label: "templateClinic", desc: "templateClinicDesc", req: "templateClinicReq" },
+  { code: "company", label: "templateCompany", desc: "templateCompanyDesc", req: "templateCompanyReq" },
+  { code: "news", label: "templateNews", desc: "templateNewsDesc", req: "templateNewsReq" },
 ] as const;
 
 export function NewProjectDialog({
@@ -191,7 +195,7 @@ export function NewProjectDialog({
                           : "border border-[var(--border-subtle)] bg-card text-muted-foreground group-hover:text-foreground",
                       )}
                     >
-                      <CategoryIcon id={cat.id} className="size-4" />
+                      <CategoryIcon id={cat?.id ?? null} className="size-4" />
                     </span>
                     <span className="min-w-0 flex-1 pr-5">
                       <span className="block text-[13px] font-semibold leading-snug text-foreground">

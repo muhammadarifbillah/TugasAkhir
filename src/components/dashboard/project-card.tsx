@@ -45,9 +45,10 @@ export function ProjectCard({
   return (
     <article className="project-card flex h-full flex-col gap-3" aria-labelledby={titleId}>
       <div data-card-part="bezel" className="project-card-bezel mb-5">
-        <div data-card-part="screen" data-category={category.id} className="project-card-screen relative">
+        <div data-card-part="screen" data-category={category?.id ?? "custom"} className="project-card-screen relative">
           {(p.design?.length ?? 0) > 0 || designReady ? (
-            <ProjectCardArt projectId={p.id} categoryId={category.id} design={p.design} />
+            // Custom has no template of its own; it shows the company screenshot until its Stage 2 design exists.
+            <ProjectCardArt projectId={p.id} categoryId={category?.id ?? "company"} design={p.design} />
           ) : (
             // Nothing generated yet: a blank FUSE sheet in Starlight Cobalt, crisp in both themes.
             <span
@@ -85,7 +86,7 @@ export function ProjectCard({
           aria-hidden="true"
           className="absolute bottom-0 right-5 z-10 flex size-[3.25rem] translate-y-[40%] items-center justify-center rounded-full border shadow-[0_10px_18px_-8px_rgb(9_17_34/0.75)] ring-4 border-[#9FB3D4]/35 bg-[#091122] text-[#6AA8FF] ring-[#111C33]"
         >
-          <CategoryIcon id={category.id} className="size-6" />
+          <CategoryIcon id={category?.id ?? null} className="size-6" />
           <span data-card-part="category-foot" className="absolute left-1/2 top-full h-2 w-5 -translate-x-1/2 rounded-b-md bg-[#5A76A3]" />
         </span>
       </div>
@@ -105,7 +106,7 @@ export function ProjectCard({
         )}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-sub)] px-2 py-0.5 font-medium text-foreground/85">
-            {fmt(dict.dashboard.cardTemplate, { category: dict.categories.items[category.id].name })}
+            {fmt(dict.dashboard.cardTemplate, { category: category ? dict.categories.items[category.id].name : dict.dashboard.templateCustom })}
           </span>
           {p.stack && p.stack !== "TBD" && <Badge variant="secondary">#{p.stack}</Badge>}
           <Badge variant="outline">
