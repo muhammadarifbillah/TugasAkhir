@@ -88,9 +88,9 @@ export function findArtifactProblems(
   return problems;
 }
 
-const ENV_FILE = /^\.env(\..+)?$/;
-const ENV_TEMPLATE = /\.(example|sample|template)$/;
-const SECRET_NAME = /^(id_(rsa|dsa|ecdsa|ed25519)|\.npmrc)$|\.(pem|key|p12|pfx)$/;
+const ENV_FILE = /^\.env(\..+)?$/i;
+const ENV_TEMPLATE = /\.(example|sample|template)$/i;
+const SECRET_NAME = /^(id_(rsa|dsa|ecdsa|ed25519)|\.npmrc)$|\.(pem|key|p12|pfx)$/i;
 
 /** True for credential-bearing files (env files, private keys, .npmrc) that must never leave in an export. */
 export function isSecretPath(path: string): boolean {

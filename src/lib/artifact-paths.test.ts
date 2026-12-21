@@ -11,11 +11,21 @@ describe("isSecretPath", () => {
     "server.pem",
     "cert.key",
     ".npmrc",
+    ".ENV",
+    "ID_RSA",
+    "server.PEM",
   ])("flags %s", (path) => {
     expect(isSecretPath(path)).toBe(true);
   });
 
-  it.each([".env.example", ".env.sample", ".env.template", "src/env.ts", "docs/README.md"])(
+  it.each([
+    ".env.example",
+    ".env.sample",
+    ".env.template",
+    ".ENV.EXAMPLE",
+    "src/env.ts",
+    "docs/README.md",
+  ])(
     "allows %s",
     (path) => {
       expect(isSecretPath(path)).toBe(false);
