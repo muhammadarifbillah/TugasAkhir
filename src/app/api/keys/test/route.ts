@@ -79,7 +79,7 @@ export async function POST(request: Request) {
   }
 
   // Default to the provider's own default model so every provider is tested
-  // against a real, working model (e.g. gemini-flash-latest, claude-3-5-sonnet-latest).
+  // against a real, working model (e.g. gemini-flash-latest, claude-sonnet-5-5).
   const resolvedModelName =
     modelName?.trim() ||
     provider.defaultModel ||

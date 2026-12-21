@@ -25,7 +25,7 @@ const providersEn: Extract<GuideBlock, { kind: "table" }> = {
   rows: [
     ["Google Gemini", "gemini", "gemini-flash-latest", "AIza..."],
     ["OpenAI", "openai", "gpt-4o-mini", "sk-proj-..."],
-    ["Anthropic", "anthropic", "claude-3-5-sonnet-latest", "sk-ant-..."],
+    ["Anthropic", "anthropic", "claude-sonnet-5-5", "sk-ant-..."],
     ["Ollama (local)", "ollama", "llama3.2", "No API key needed"],
     ["OpenRouter", "openrouter", "openrouter/auto", "sk-or-..."],
   ],
@@ -37,7 +37,7 @@ const providersId: Extract<GuideBlock, { kind: "table" }> = {
   rows: [
     ["Google Gemini", "gemini", "gemini-flash-latest", "AIza..."],
     ["OpenAI", "openai", "gpt-4o-mini", "sk-proj-..."],
-    ["Anthropic", "anthropic", "claude-3-5-sonnet-latest", "sk-ant-..."],
+    ["Anthropic", "anthropic", "claude-sonnet-5-5", "sk-ant-..."],
     ["Ollama (lokal)", "ollama", "llama3.2", "Tanpa API key"],
     ["OpenRouter", "openrouter", "openrouter/auto", "sk-or-..."],
   ],
@@ -54,12 +54,12 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           kind: "table",
           head: ["Software", "Versi minimum", "Keterangan"],
           rows: [
-            ["Node.js", "20.x atau lebih baru", "Runtime JavaScript. Cek: node --version"],
+            ["Node.js", "22.x atau lebih baru", "Runtime JavaScript. Cek: node --version"],
             ["npm", "10.x atau lebih baru", "Package manager. Cek: npm --version"],
             [
               "Docker Desktop",
               "Versi terbaru",
-              "Untuk menjalankan PostgreSQL. Unduh di docker.com/products/docker-desktop",
+              "Untuk menjalankan PostgreSQL, serta Scan dan Run proyek hasil (image semgrep/semgrep dan aquasec/trivy). Unduh di docker.com/products/docker-desktop",
             ],
             ["Git", "Versi terbaru", "Version control. Cek: git --version"],
             [
@@ -76,10 +76,10 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       title: "Langkah 1: Buka proyek",
       blocks: [
         { kind: "p", text: "Buka terminal (Command Prompt, PowerShell, atau Terminal) lalu masuk ke direktori proyek:" },
-        { kind: "code", text: "cd fuse" },
+        { kind: "code", text: "cd path/to/project" },
         {
           kind: "note",
-          text: "Jika belum punya salinan, jalankan: git clone <url-repo>, lalu cd ke folder hasil clone.",
+          text: "Ganti path/to/project dengan folder proyek Anda. Jika belum punya salinan, jalankan: git clone <url-repo>, lalu cd ke folder hasil clone.",
         },
       ],
     },
@@ -99,8 +99,8 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       id: "environment",
       title: "Langkah 3: Siapkan berkas .env",
       blocks: [
-        { kind: "p", text: "Buat berkas .env dari template yang sudah ada:" },
-        { kind: "code", text: "copy .env.example .env" },
+        { kind: "p", text: "Buat berkas .env dari template yang sudah ada (pilih sesuai sistem operasi):" },
+        { kind: "code", text: "# Windows\ncopy .env.example .env\n# macOS / Linux\ncp .env.example .env" },
         { kind: "p", text: "Lalu buka .env dan isi bagian-bagian berikut." },
         { kind: "p", text: "3.1 Database URL" },
         { kind: "code", text: 'DATABASE_URL="postgresql://postgres:postgres@localhost:5432/secure_sdlc?schema=public"' },
@@ -153,9 +153,8 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       id: "migrate",
       title: "Langkah 5: Jalankan migrations",
       blocks: [
-        { kind: "p", text: "Migrations membuat semua tabel database sesuai schema Prisma:" },
-        { kind: "code", text: "npm run db:migrate" },
-        { kind: "p", text: "Jika diminta nama migration, ketik: init" },
+        { kind: "p", text: "Buat Prisma Client, lalu jalankan migrations untuk membuat semua tabel database sesuai schema Prisma:" },
+        { kind: "code", text: "npm run db:generate\nnpm run db:migrate" },
         {
           kind: "note",
           text: "Jika muncul error P1001: Can't reach database server, pastikan container PostgreSQL dari Langkah 4 sudah berjalan.",
@@ -193,7 +192,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         { kind: "code", text: "http://localhost:3000" },
         {
           kind: "p",
-          text: "Anda akan diarahkan ke halaman masuk. Tanpa OAuth GitHub, klik tombol “Masuk dengan Akun Dev (lokal)”.",
+          text: "localhost:3000 membuka halaman landing. Masuk dari halaman itu: daftar dan masuk dengan email dan kata sandi, atau dengan GitHub bila OAuth sudah diisi. Tombol “Masuk dengan Akun Dev (lokal)” hanya muncul di luar mode production.",
         },
       ],
     },
@@ -207,12 +206,15 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           items: [
             "Klik tombol “Proyek Baru” di dasbor.",
             "Isi nama proyek (contoh: Toko Online Sederhana).",
-            "Pilih template dari 8 kategori (E-Commerce, SaaS, REST API, LMS, Profil Perusahaan, Berita, Komunitas, Dokumentasi) atau Kustom.",
+            "Pilih template: Kustom, Toko Online / E-Commerce, Dasbor SaaS, Backend REST API, atau Portal Pembelajaran / LMS.",
             "Pilih bahasa konten website (en atau id).",
-            "Klik “Buat proyek”.",
+            "Klik tombol “Proyek Baru” di dalam dialog untuk membuat proyek.",
           ],
         },
-        { kind: "p", text: "Proyek akan dibuat dengan lima tahap SDLC yang sudah siap dikerjakan." },
+        {
+          kind: "p",
+          text: "Proyek dibuat dengan lima tahap SDLC. Anda langsung masuk ke studio Tahap 1, dan analisis Tahap 1 dibuat otomatis di latar belakang.",
+        },
       ],
     },
     {
@@ -223,12 +225,12 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         {
           kind: "steps",
           items: [
-            "Klik nama proyek untuk membuka ringkasan proyek, lalu “Lanjutkan”.",
-            "Anda akan berada di Tahap 1: Analisis & Kebutuhan.",
+            "Setelah proyek dibuat, Anda berada di Tahap 1: Analisis & Kebutuhan. Analisis awal dibuat otomatis; tunggu hingga selesai.",
             "Klik “Mulai Tahap” bila tahap belum dimulai.",
-            "Tulis prompt di panel chat (contoh: “Buatkan analisis untuk e-commerce fashion”).",
-            "Klik “Kirim” atau tekan Enter.",
-            "Tunggu AI merespons (sekitar 15–30 detik).",
+            "Gunakan panel chat untuk menyempurnakan hasil (contoh: “Tambahkan kebutuhan pembayaran dan ringkasan risikonya”).",
+            "Pilih mode chat: Rencana untuk menyusun dan menyetujui rencana, Bangun untuk menjalankan rencana yang sudah disetujui.",
+            "Klik “Kirim” atau tekan Ctrl/⌘ + Enter. Enter saja membuat baris baru.",
+            "Tunggu AI merespons.",
           ],
         },
         { kind: "p", text: "AI akan memberi analisis scope, rekomendasi stack, persyaratan keamanan (NIST/ISO), klasifikasi data, dan rekomendasi keamanan dengan tingkat keparahan." },
@@ -309,6 +311,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             ["npm run dev", "Jalankan aplikasi mode development"],
             ["npm run build", "Build aplikasi untuk production"],
             ["npm run start", "Jalankan aplikasi mode production"],
+            ["npm run db:generate", "Buat Prisma Client dari schema"],
             ["npm run db:migrate", "Jalankan migrations database"],
             ["npm run db:seed", "Seed data awal (provider, tahap, NIST)"],
             ["npm run db:studio", "Buka Prisma Studio (GUI database)"],
@@ -328,22 +331,26 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         { kind: "p", text: "Jalankan berurutan:" },
         {
           kind: "code",
-          text: String.raw`:: 1. Enter the project directory
-cd fuse
-:: 2. Install dependencies
+          text: String.raw`# 1. Enter the project directory
+cd path/to/project
+# 2. Install dependencies
 npm install
-:: 3. Prepare .env
+# 3. Prepare .env: run only the line for your OS
+# Windows
 copy .env.example .env
-:: -> Edit .env: AUTH_SECRET, ENCRYPTION_MASTER_KEY, DEFAULT_AI_API_KEY
-:: 4. Start the database
+# macOS / Linux
+cp .env.example .env
+# -> Edit .env: AUTH_SECRET, ENCRYPTION_MASTER_KEY, DEFAULT_AI_API_KEY
+# 4. Start the database
 docker run --name secure-sdlc-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=secure_sdlc -p 5432:5432 -d postgres:16-alpine
-:: 5. Migrations
+# 5. Prisma Client and migrations
+npm run db:generate
 npm run db:migrate
-:: 6. Seed initial data
+# 6. Seed initial data
 npm run db:seed
-:: 7. Run the app
+# 7. Run the app
 npm run dev
-:: 8. Open http://localhost:3000`,
+# 8. Open http://localhost:3000`,
         },
       ],
     },
@@ -358,12 +365,12 @@ npm run dev
           kind: "table",
           head: ["Software", "Minimum version", "Notes"],
           rows: [
-            ["Node.js", "20.x or newer", "JavaScript runtime. Check: node --version"],
+            ["Node.js", "22.x or newer", "JavaScript runtime. Check: node --version"],
             ["npm", "10.x or newer", "Package manager. Check: npm --version"],
             [
               "Docker Desktop",
               "Latest",
-              "Runs PostgreSQL. Download from docker.com/products/docker-desktop",
+              "Runs PostgreSQL, plus Scan and Run for generated projects (semgrep/semgrep and aquasec/trivy images). Download from docker.com/products/docker-desktop",
             ],
             ["Git", "Latest", "Version control. Check: git --version"],
             [
@@ -380,8 +387,8 @@ npm run dev
       title: "Step 1: Open the project",
       blocks: [
         { kind: "p", text: "Open a terminal (Command Prompt, PowerShell, or Terminal) and enter the project directory:" },
-        { kind: "code", text: "cd fuse" },
-        { kind: "note", text: "If you do not have a copy yet, run: git clone <repo-url>, then cd into the cloned folder." },
+        { kind: "code", text: "cd path/to/project" },
+        { kind: "note", text: "Replace path/to/project with your project folder. If you do not have a copy yet, run: git clone <repo-url>, then cd into the cloned folder." },
       ],
     },
     {
@@ -400,8 +407,8 @@ npm run dev
       id: "environment",
       title: "Step 3: Prepare the .env file",
       blocks: [
-        { kind: "p", text: "Create .env from the existing template:" },
-        { kind: "code", text: "copy .env.example .env" },
+        { kind: "p", text: "Create .env from the existing template (pick the one for your operating system):" },
+        { kind: "code", text: "# Windows\ncopy .env.example .env\n# macOS / Linux\ncp .env.example .env" },
         { kind: "p", text: "Then open .env and fill in the following parts." },
         { kind: "p", text: "3.1 Database URL" },
         { kind: "code", text: 'DATABASE_URL="postgresql://postgres:postgres@localhost:5432/secure_sdlc?schema=public"' },
@@ -454,9 +461,8 @@ npm run dev
       id: "migrate",
       title: "Step 5: Run migrations",
       blocks: [
-        { kind: "p", text: "Migrations create every database table from the Prisma schema:" },
-        { kind: "code", text: "npm run db:migrate" },
-        { kind: "p", text: "If asked for a migration name, type: init" },
+        { kind: "p", text: "Generate the Prisma Client, then run the migrations to create every database table from the Prisma schema:" },
+        { kind: "code", text: "npm run db:generate\nnpm run db:migrate" },
         {
           kind: "note",
           text: "If you see P1001: Can't reach database server, make sure the PostgreSQL container from Step 4 is running.",
@@ -494,7 +500,7 @@ npm run dev
         { kind: "code", text: "http://localhost:3000" },
         {
           kind: "p",
-          text: "You will be redirected to the sign-in page. Without GitHub OAuth, click “Sign in with Dev Account (local)”.",
+          text: "localhost:3000 opens the landing page. Sign in from there: sign up and sign in with email and password, or with GitHub once OAuth is configured. The “Sign in with Dev Account (local)” button only appears outside production mode.",
         },
       ],
     },
@@ -508,12 +514,15 @@ npm run dev
           items: [
             "Click “New Project” on the dashboard.",
             "Enter a project name (for example: Simple Online Store).",
-            "Pick a template from 8 categories (E-Commerce, SaaS, REST API, LMS, Company Profile, News, Community, Documentation) or Custom.",
+            "Pick a template: Custom, E-Commerce Storefront, SaaS Dashboard, REST API Backend, or LMS / Learning Portal.",
             "Pick the website content language (en or id).",
-            "Click “Create project”.",
+            "Click the “New Project” button inside the dialog to create the project.",
           ],
         },
-        { kind: "p", text: "The project is created with five ready-to-work SDLC stages." },
+        {
+          kind: "p",
+          text: "The project is created with five SDLC stages. You land straight in the Stage 1 studio, and the Stage 1 analysis is generated automatically in the background.",
+        },
       ],
     },
     {
@@ -524,12 +533,12 @@ npm run dev
         {
           kind: "steps",
           items: [
-            "Click the project name to open the project overview, then “Continue”.",
-            "You will land in Stage 1: Analysis & Requirements.",
+            "Once the project is created you are in Stage 1: Analysis & Requirements. The first analysis is generated automatically; wait until it finishes.",
             "Click “Start Stage” if the stage has not started.",
-            "Write a prompt in the chat panel (for example: “Analyse an e-commerce fashion store”).",
-            "Click “Send” or press Enter.",
-            "Wait for the AI response (about 15–30 seconds).",
+            "Use the chat panel to refine the result (for example: “Add payment requirements and a risk summary”).",
+            "Pick a chat mode: Plan to draft and approve a plan, Build to execute the approved plan.",
+            "Click “Send” or press Ctrl/⌘ + Enter. Enter alone inserts a new line.",
+            "Wait for the AI response.",
           ],
         },
         { kind: "p", text: "The AI returns scope analysis, stack recommendations, security requirements (NIST/ISO), data classification, and security recommendations with severity levels." },
@@ -610,6 +619,7 @@ npm run dev
             ["npm run dev", "Run the app in development mode"],
             ["npm run build", "Build the app for production"],
             ["npm run start", "Run the app in production mode"],
+            ["npm run db:generate", "Generate the Prisma Client from the schema"],
             ["npm run db:migrate", "Run database migrations"],
             ["npm run db:seed", "Seed initial data (providers, stages, NIST)"],
             ["npm run db:studio", "Open Prisma Studio (database GUI)"],
@@ -629,22 +639,26 @@ npm run dev
         { kind: "p", text: "Run them in sequence:" },
         {
           kind: "code",
-          text: String.raw`:: 1. Enter the project directory
-cd fuse
-:: 2. Install dependencies
+          text: String.raw`# 1. Enter the project directory
+cd path/to/project
+# 2. Install dependencies
 npm install
-:: 3. Prepare .env
+# 3. Prepare .env: run only the line for your OS
+# Windows
 copy .env.example .env
-:: -> Edit .env: AUTH_SECRET, ENCRYPTION_MASTER_KEY, DEFAULT_AI_API_KEY
-:: 4. Start the database
+# macOS / Linux
+cp .env.example .env
+# -> Edit .env: AUTH_SECRET, ENCRYPTION_MASTER_KEY, DEFAULT_AI_API_KEY
+# 4. Start the database
 docker run --name secure-sdlc-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=secure_sdlc -p 5432:5432 -d postgres:16-alpine
-:: 5. Migrations
+# 5. Prisma Client and migrations
+npm run db:generate
 npm run db:migrate
-:: 6. Seed initial data
+# 6. Seed initial data
 npm run db:seed
-:: 7. Run the app
+# 7. Run the app
 npm run dev
-:: 8. Open http://localhost:3000`,
+# 8. Open http://localhost:3000`,
         },
       ],
     },

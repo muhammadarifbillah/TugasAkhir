@@ -148,6 +148,7 @@ async function fetchOpenRouterModels(apiKey: string): Promise<ModelEntry[]> {
 
 function fetchAnthropicModels(): ModelEntry[] {
   return [
+    { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", maxTokens: null },
     { id: "claude-sonnet-4-20250514", name: "Claude Sonnet 4", maxTokens: 8192 },
     { id: "claude-3-5-sonnet-20241022", name: "Claude 3.5 Sonnet", maxTokens: 8192 },
     { id: "claude-3-5-haiku-20241022", name: "Claude 3.5 Haiku", maxTokens: 8192 },
