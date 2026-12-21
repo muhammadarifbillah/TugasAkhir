@@ -129,9 +129,9 @@ export function FixPatchDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectStageId, file: patch.file, content }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as { error?: string; message?: string };
       if (!res.ok) {
-        setError(data.error ?? dict.studio.requestFailed);
+        setError(data.message ?? data.error ?? dict.studio.requestFailed);
         return;
       }
       onApplied(patch.file);

@@ -6,6 +6,7 @@ import { rateLimited } from "@/lib/rate-limit";
 import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
+import { loadStageGuardByCode, stageWriteError } from "@/lib/stage-guard";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { resolveUserModel } from "@/lib/ai/resolve-model";
 import { classifyProviderError, EmptyModelOutputError } from "@/lib/ai/errors";
@@ -95,6 +96,8 @@ export async function POST(request: Request, { params }: RouteProps) {
   if (!project || project.userId !== session.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+  const stageError = stageWriteError(await loadStageGuardByCode(id, "design", session.user.id));
+  if (stageError) return NextResponse.json(stageError.body, { status: stageError.status });
 
   const device = parsed.data.device ?? "desktop";
   if (!mockupDevicesFor(project.targets).includes(device)) {

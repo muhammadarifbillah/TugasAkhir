@@ -6,6 +6,7 @@ import { rateLimited } from "@/lib/rate-limit";
 import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
+import { loadStageGuard, stageWriteError } from "@/lib/stage-guard";
 import type { Prisma } from "@/generated/prisma/client";
 import { findArtifactProblems } from "@/lib/artifact-paths";
 
@@ -51,6 +52,9 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   if (problems.length > 0) {
     return NextResponse.json({ error: "Invalid file(s)", problems }, { status: 400 });
   }
+
+  const stageError = stageWriteError(await loadStageGuard(parsed.data.projectStageId, session.user.id));
+  if (stageError) return NextResponse.json(stageError.body, { status: stageError.status });
 
   const projectStage = await prisma.projectStage.findUnique({
     where: { id: parsed.data.projectStageId },

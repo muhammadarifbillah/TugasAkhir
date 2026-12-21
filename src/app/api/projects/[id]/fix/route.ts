@@ -7,7 +7,7 @@ import { rateLimited } from "@/lib/rate-limit";
 import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
-import { loadStageGuard } from "@/lib/stage-guard";
+import { loadStageGuard, stageWriteError } from "@/lib/stage-guard";
 import { resolveUserModel } from "@/lib/ai/resolve-model";
 import { classifyProviderError } from "@/lib/ai/errors";
 import { recordAiUsage } from "@/lib/ai/usage";
@@ -52,19 +52,8 @@ export async function POST(request: Request, ctx: RouteProps) {
   const { id } = await ctx.params;
 
   const guard = await loadStageGuard(projectStageId, session.user.id);
-  if (!guard) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (guard.blockingStage) {
-    return NextResponse.json(
-      { error: "Complete the previous stage first.", stage: guard.blockingStage },
-      { status: 409 },
-    );
-  }
-  if (guard.completed) {
-    return NextResponse.json(
-      { error: "This stage is completed. Go back to this stage to change it." },
-      { status: 409 },
-    );
-  }
+  const stageError = stageWriteError(guard);
+  if (stageError) return NextResponse.json(stageError.body, { status: stageError.status });
 
   const projectStage = await prisma.projectStage.findUnique({
     where: { id: projectStageId },

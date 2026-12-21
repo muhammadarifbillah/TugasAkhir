@@ -3,7 +3,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { rateLimited } from "@/lib/rate-limit";
 import { parseJsonBody } from "@/lib/http";
-import { loadStageGuard } from "@/lib/stage-guard";
+import { loadStageGuard, stageWriteError } from "@/lib/stage-guard";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { extractJson, parseStageResult, persistStageResult, planResultSchema } from "@/lib/ai/result";
@@ -38,21 +38,8 @@ export async function POST(request: Request) {
   }
 
   const guard = await loadStageGuard(parsed.data.projectStageId, session.user.id);
-  if (!guard) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
-  if (guard.blockingStage) {
-    return NextResponse.json(
-      { error: "Complete the previous stage first.", stage: guard.blockingStage },
-      { status: 409 },
-    );
-  }
-  if (guard.completed) {
-    return NextResponse.json(
-      { error: "Completed stages are locked from re-parsing." },
-      { status: 409 },
-    );
-  }
+  const stageError = stageWriteError(guard);
+  if (stageError) return NextResponse.json(stageError.body, { status: stageError.status });
 
   const projectStage = await prisma.projectStage.findUnique({
     where: { id: parsed.data.projectStageId },

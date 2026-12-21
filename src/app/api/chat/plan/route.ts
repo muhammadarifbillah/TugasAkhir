@@ -6,7 +6,7 @@ import { rateLimited } from "@/lib/rate-limit";
 import { chatPromptSchema, parseJsonBody } from "@/lib/api-schemas";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { scanPromptInjection } from "@/lib/sanitize";
-import { loadStageGuard } from "@/lib/stage-guard";
+import { loadStageGuard, stageWriteError } from "@/lib/stage-guard";
 
 export async function POST(request: Request) {
   const csrfError = await validateCsrfRequest(request, "/api/chat/plan");
@@ -33,19 +33,8 @@ export async function POST(request: Request) {
   }
 
   const guard = await loadStageGuard(body.projectStageId, session.user.id);
-  if (!guard) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (guard.blockingStage) {
-    return NextResponse.json(
-      { error: "Complete the previous stage first.", stage: guard.blockingStage },
-      { status: 409 },
-    );
-  }
-  if (guard.completed) {
-    return NextResponse.json(
-      { error: "This stage is completed. Go back to this stage to change it." },
-      { status: 409 },
-    );
-  }
+  const stageError = stageWriteError(guard);
+  if (stageError) return NextResponse.json(stageError.body, { status: stageError.status });
 
   try {
     const result = await runPlanTurn({

@@ -216,8 +216,8 @@ export function DesignStudioDialog({
         body: JSON.stringify({ designScreens: unique }),
       });
       if (!res.ok) {
-        const data = (await res.json()) as { error?: string };
-        setError(data.error ?? labels.error);
+        const data = (await res.json()) as { error?: string; message?: string };
+        setError(data.message ?? data.error ?? labels.error);
         return false;
       }
       setSaved(unique);
@@ -424,9 +424,9 @@ export function DesignStudioDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ plan: planDraft }),
       });
-      const data = (await res.json()) as { plan?: DesignPlan; error?: string };
+      const data = (await res.json()) as { plan?: DesignPlan; error?: string; message?: string };
       if (!res.ok || !data.plan) {
-        setError(data.error ?? labels.error);
+        setError(data.message ?? data.error ?? labels.error);
         return;
       }
       setPlan(normalizePlan(data.plan));

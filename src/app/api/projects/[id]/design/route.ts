@@ -5,6 +5,7 @@ import { rateLimited } from "@/lib/rate-limit";
 import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
+import { loadStageGuardByCode, stageWriteError } from "@/lib/stage-guard";
 import type { Prisma } from "@/generated/prisma/client";
 import { designScreensSchema, uniqueScreensById, MAX_SCREENS } from "@/lib/design";
 
@@ -41,6 +42,8 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   if (!project || project.userId !== session.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+  const stageError = stageWriteError(await loadStageGuardByCode(id, "design", session.user.id));
+  if (stageError) return NextResponse.json(stageError.body, { status: stageError.status });
 
   await prisma.$transaction(async (tx) => {
     const locked = await tx.$queryRaw<{ id: string; userId: string }[]>`

@@ -127,9 +127,10 @@ export function SecurityScanPanel({
         toolsRun?: string[];
         toolsSkipped?: { tool: string; reason: string }[];
         error?: string;
+        message?: string;
       };
       if (!res.ok) {
-        setError(data.error ?? labels.failed);
+        setError(data.message ?? data.error ?? labels.failed);
         return;
       }
       const nextFindings = data.findings ?? [];

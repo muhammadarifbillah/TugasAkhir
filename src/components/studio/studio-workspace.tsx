@@ -948,7 +948,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       });
       const data = (await res.json()) as ChatResponse & { ok?: boolean };
       if (!res.ok || !data.ok) {
-        setAreaError("chat", data.error ?? dict.studio.requestFailed);
+        setAreaError("chat", data.message ?? data.error ?? dict.studio.requestFailed);
         return;
       }
       applyStageResult(data.result);
@@ -1072,9 +1072,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectStageId: stage.projectStageId, file, content }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as { error?: string; message?: string };
       if (!res.ok) {
-        setAreaError("files", data.error ?? dict.studio.requestFailed);
+        setAreaError("files", data.message ?? data.error ?? dict.studio.requestFailed);
         return;
       }
       setCodeArtifacts((prev) => ({ ...(prev ?? {}), [file]: content }));
@@ -1262,9 +1262,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectStageId: stage.projectStageId, files: payload }),
       });
-      const data = (await res.json()) as { error?: string; problems?: string[] };
+      const data = (await res.json()) as { error?: string; message?: string; problems?: string[] };
       if (!res.ok) {
-        setAreaError("files", data.problems?.join("; ") ?? data.error ?? dict.studio.requestFailed);
+        setAreaError("files", data.problems?.join("; ") ?? data.message ?? data.error ?? dict.studio.requestFailed);
         return;
       }
       setCodeArtifacts((prev) => ({ ...(prev ?? {}), ...payload }));
@@ -1289,9 +1289,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       const res = await csrfFetch(`/api/projects/${project.id}/snapshots/${snapshotId}/restore`, {
         method: "POST",
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as { error?: string; message?: string };
       if (!res.ok) {
-        setAreaError("stage", data.error ?? dict.studio.requestFailed);
+        setAreaError("stage", data.message ?? data.error ?? dict.studio.requestFailed);
         return;
       }
       setDrafts({});

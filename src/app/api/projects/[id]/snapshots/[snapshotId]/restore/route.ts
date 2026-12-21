@@ -4,6 +4,7 @@ import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
+import { loadStageGuard, stageWriteError } from "@/lib/stage-guard";
 import type { Prisma } from "@/generated/prisma/client";
 
 interface RouteProps {
@@ -43,6 +44,9 @@ export async function POST(request: Request, { params }: RouteProps) {
   if (!snapshot || snapshot.projectStage.projectId !== id) {
     return NextResponse.json({ error: "Snapshot not found" }, { status: 404 });
   }
+
+  const stageError = stageWriteError(await loadStageGuard(snapshot.projectStageId, session.user.id));
+  if (stageError) return NextResponse.json(stageError.body, { status: stageError.status });
 
   const artifacts = snapshot.codeArtifacts as Record<string, string>;
 

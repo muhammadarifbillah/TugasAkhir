@@ -7,6 +7,7 @@ import { rateLimited } from "@/lib/rate-limit";
 import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
+import { loadStageGuardByCode, stageWriteError } from "@/lib/stage-guard";
 import { resolveUserModel } from "@/lib/ai/resolve-model";
 import { classifyProviderError, EmptyModelOutputError } from "@/lib/ai/errors";
 import { recordAiUsage } from "@/lib/ai/usage";
@@ -82,6 +83,8 @@ export async function POST(request: Request, { params }: RouteProps) {
   if (!project || project.userId !== session.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+  const stageError = stageWriteError(await loadStageGuardByCode(id, "design", session.user.id));
+  if (stageError) return NextResponse.json(stageError.body, { status: stageError.status });
 
   const spec = (project.globalSpec as Record<string, unknown> | null) ?? {};
   const analysis = (spec.analysis as Record<string, unknown> | null) ?? {};
@@ -193,6 +196,8 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   if (!project || project.userId !== session.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+  const stageError = stageWriteError(await loadStageGuardByCode(id, "design", session.user.id));
+  if (stageError) return NextResponse.json(stageError.body, { status: stageError.status });
 
   const previous = readPlan(project.globalSpec);
   const next = normalizePlan(parsed.data.plan);
