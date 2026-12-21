@@ -268,6 +268,8 @@ model Project {
   template          String? // 'e-commerce' | 'saas' | 'rest-api' | 'lms' | 'custom'
   scopeRequirements String?
   uiPreferences     String? // desired website visual look, colors, pages, references
+  features          Json? // chosen feature ids of the site type (wizard)
+  theme             Json? // chosen { themeId, paletteId } (wizard)
   targets           String[] @default(["web", "mobile"]) // mockup platforms the project needs
   badgePublic       Boolean       @default(false) // user opt-in for the public badge
   githubRepo        String? // connected GitHub repo (canonical html_url)

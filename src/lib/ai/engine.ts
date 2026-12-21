@@ -9,6 +9,8 @@ import { countHandoverDeliverables } from "@/lib/deliverables";
 import { sanitizePrompt } from "@/lib/sanitize";
 import { writeAudit } from "@/lib/audit";
 import { reopenNote } from "@/lib/reopen";
+import { projectBrief } from "@/lib/project-brief";
+import en from "@/dictionaries/en.json";
 import {
   parsePlanResult,
   parseStageResult,
@@ -27,20 +29,30 @@ function composeSystemPrompt(opts: {
   scopeRequirements: string | null;
   uiPreferences: string | null;
   template: string | null;
+  features: unknown;
+  theme: unknown;
   outputLanguage: string;
   globalSpec: Prisma.JsonValue | null;
   latestCode: string | null;
 }): string {
   const def = getStageDefinition(opts.stageCode);
+  const brief = projectBrief(opts, en);
   const context = opts.globalSpec
     ? sanitizePrompt(JSON.stringify(projectContext(opts.globalSpec), null, 2).slice(0, 20000))
     : "None yet.";
 
   const approvedDesign =
     opts.stageCode === "development" ? approvedDesignReference(opts.globalSpec) : null;
-  const uiPreferences = approvedDesign
-    ? `${opts.uiPreferences ?? "Not specified"}\n\n${approvedDesign}`
-    : opts.uiPreferences ?? "Not specified";
+  const visualStage = opts.stageCode === "design" || opts.stageCode === "development";
+  const uiPreferences = [
+    opts.uiPreferences ?? "Not specified",
+    visualStage ? brief : "",
+    approvedDesign ?? "",
+  ].filter(Boolean).join("\n\n");
+  const scopeRequirements = [
+    opts.scopeRequirements ?? "Not specified",
+    opts.stageCode === "analysis" ? brief : "",
+  ].filter(Boolean).join("\n\n");
 
   const prompt = def.systemPromptTemplate
     .replaceAll("{{PROJECT_NAME}}", sanitizePrompt(opts.projectName))
@@ -54,7 +66,7 @@ function composeSystemPrompt(opts: {
     )
     .replaceAll(
       "{{SCOPE_REQUIREMENTS}}",
-      sanitizePrompt(opts.scopeRequirements ?? "Not specified"),
+      sanitizePrompt(scopeRequirements),
     )
     .replaceAll(
       "{{TEMPLATE}}",
@@ -227,6 +239,8 @@ export async function runStageTurn(input: {
     scopeRequirements: project.scopeRequirements,
     uiPreferences: project.uiPreferences,
     template: project.template,
+    features: project.features,
+    theme: project.theme,
     outputLanguage: project.outputLanguage,
     globalSpec: project.globalSpec,
     latestCode,
@@ -304,7 +318,7 @@ export async function runStageTurn(input: {
   let result = parseStageResult(text);
   if (!result) {
     console.warn(
-      `[ai/engine] Stage result did not match the expected schema: ${projectStage.stage.code} — retrying once`,
+      `[ai/engine] Stage result did not match the expected schema: ${projectStage.stage.code} â€” retrying once`,
     );
     const retryText = await correctiveRetry({
       resolved,
@@ -453,6 +467,8 @@ export async function runPlanTurn(input: {
     scopeRequirements: project.scopeRequirements,
     uiPreferences: project.uiPreferences,
     template: project.template,
+    features: project.features,
+    theme: project.theme,
     outputLanguage: project.outputLanguage,
     globalSpec: project.globalSpec,
     latestCode,
@@ -596,6 +612,8 @@ export async function runBuildTurn(input: {
     scopeRequirements: project.scopeRequirements,
     uiPreferences: project.uiPreferences,
     template: project.template,
+    features: project.features,
+    theme: project.theme,
     outputLanguage: project.outputLanguage,
     globalSpec: project.globalSpec,
     latestCode,
@@ -690,7 +708,7 @@ Rules:
   let result = parseStageResult(text);
   if (!result) {
     console.warn(
-      `[ai/engine] Build result did not match the expected schema: ${projectStage.stage.code} — retrying once`,
+      `[ai/engine] Build result did not match the expected schema: ${projectStage.stage.code} â€” retrying once`,
     );
     const retryText = await correctiveRetry({
       resolved,

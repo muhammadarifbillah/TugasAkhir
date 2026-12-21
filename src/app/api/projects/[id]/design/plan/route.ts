@@ -13,6 +13,8 @@ import { classifyProviderError, EmptyModelOutputError } from "@/lib/ai/errors";
 import { recordAiUsage } from "@/lib/ai/usage";
 import { extractJson } from "@/lib/ai/result";
 import { reopenNote } from "@/lib/reopen";
+import { projectBrief } from "@/lib/project-brief";
+import en from "@/dictionaries/en.json";
 import { effectiveDesignPlan, normalizePlan, type DesignPlan } from "@/lib/design";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -109,6 +111,7 @@ export async function POST(request: Request, { params }: RouteProps) {
     `Project: ${project.name}. ${project.description ?? ""}`.trim(),
     project.scopeRequirements ? `Scope/requirements: ${project.scopeRequirements}` : "",
     project.uiPreferences ? `Visual preferences: ${project.uiPreferences}` : "",
+    projectBrief(project, en),
     knownRoles.length > 0
       ? `User roles already identified in Analysis: ${knownRoles.join(", ")}.`
       : "No roles identified yet — infer them from the project.",

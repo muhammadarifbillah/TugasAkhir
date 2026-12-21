@@ -9,6 +9,7 @@ import { locales } from "@/lib/i18n";
 import { recommendStackForProject } from "@/lib/ai/recommend-stack";
 import { runInitialAnalysis } from "@/lib/ai/auto-analysis";
 import { createProjectSchema, parseJsonBody } from "@/lib/api-schemas";
+import { validateProjectChoices } from "@/lib/project-brief";
 
 const ALLOWED_TEMPLATES = new Set(["custom", "e-commerce", "saas", "rest-api", "lms", "marketplace", "clinic", "company", "news"]);
 
@@ -38,6 +39,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid template." }, { status: 400 });
   }
 
+  const choices = validateProjectChoices(body.template ?? "custom", body.features, body.theme);
+  if (!choices.ok) return NextResponse.json({ error: choices.error }, { status: 400 });
+
   const stages = await prisma.stage.findMany({
     where: { code: { in: STAGE_DEFINITIONS.map((s) => s.code) } },
     select: { id: true, code: true, orderIndex: true },
@@ -58,6 +62,8 @@ export async function POST(request: Request) {
         template: body.template ?? "custom",
         scopeRequirements: body.scopeRequirements?.slice(0, 10000) ?? null,
         uiPreferences: body.uiPreferences?.slice(0, 10000) ?? null,
+        features: choices.features ?? undefined,
+        theme: choices.theme ?? undefined,
         outputLanguage:
           body.outputLanguage && OUTPUT_LANGUAGES.includes(body.outputLanguage)
             ? body.outputLanguage

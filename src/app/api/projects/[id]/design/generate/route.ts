@@ -12,6 +12,8 @@ import { resolveUserModel } from "@/lib/ai/resolve-model";
 import { classifyProviderError, EmptyModelOutputError } from "@/lib/ai/errors";
 import { recordAiUsage } from "@/lib/ai/usage";
 import { reopenNote } from "@/lib/reopen";
+import { projectBrief } from "@/lib/project-brief";
+import en from "@/dictionaries/en.json";
 import {
   createScreen,
   hasVisibleContent,
@@ -139,6 +141,7 @@ export async function POST(request: Request, { params }: RouteProps) {
     `- Target the ${device} layout.`,
     `- Project: ${project.name}. ${project.description ?? ""}`.trim(),
     project.uiPreferences ? `- Visual preferences: ${project.uiPreferences}` : "",
+    projectBrief(project, en),
     `- Write all visible copy in this language: ${project.outputLanguage}.`,
     "Make it modern, accessible (semantic tags, good contrast) and visually polished.",
   ].filter(Boolean);

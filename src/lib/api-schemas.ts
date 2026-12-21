@@ -28,6 +28,8 @@ export const createProjectSchema = z.object({
   scopeRequirements: z.string().optional(),
   uiPreferences: z.string().optional(),
   outputLanguage: z.string().optional(),
+  features: z.array(z.string().max(60)).max(20).nullish(),
+  theme: z.object({ themeId: z.string().max(60), paletteId: z.string().max(60) }).nullish(),
 });
 
 export const updateRecommendationSchema = z
