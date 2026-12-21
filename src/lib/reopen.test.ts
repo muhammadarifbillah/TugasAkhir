@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import {
+  reopenMarker,
+  reopenPendingAfterComplete,
+  reopenPlan,
+  type StageRow,
+} from "./reopen";
+
+function rows(statuses: StageRow["status"][]): StageRow[] {
+  const codes = ["analysis", "design", "development", "testing", "handover"];
+  return codes.map((code, i) => ({ id: `ps-${code}`, code, orderIndex: i, status: statuses[i] }));
+}
+
+describe("reopenPlan", () => {
+  it("refuses a completed project", () => {
+    const stages = rows(["completed", "completed", "completed", "completed", "completed"]);
+    expect(reopenPlan("completed", stages, "design")).toEqual({ ok: false, error: "PROJECT_COMPLETED" });
+  });
+
+  it("reopens a completed stage and lists later stages that have progress", () => {
+    const stages = rows(["completed", "completed", "active", "not_started", "not_started"]);
+    const plan = reopenPlan("active", stages, "design");
+    expect(plan.ok).toBe(true);
+    if (!plan.ok) return;
+    expect(plan.target.code).toBe("design");
+    expect(plan.laterToReset.map((s) => s.code)).toEqual(["development"]);
+    expect(plan.noop).toBe(false);
+  });
+
+  it("is a no-op when the target is already active", () => {
+    const stages = rows(["completed", "active", "not_started", "not_started", "not_started"]);
+    const plan = reopenPlan("active", stages, "design");
+    expect(plan.ok && plan.noop).toBe(true);
+  });
+
+  it("refuses a stage that was never completed", () => {
+    const stages = rows(["completed", "completed", "active", "not_started", "not_started"]);
+    expect(reopenPlan("active", stages, "testing")).toEqual({ ok: false, error: "NOT_COMPLETED" });
+  });
+
+  it("reports an unknown stage code", () => {
+    const stages = rows(["completed", "active", "not_started", "not_started", "not_started"]);
+    expect(reopenPlan("active", stages, "nope")).toEqual({ ok: false, error: "NOT_FOUND" });
+  });
+});
+
+describe("reopenMarker", () => {
+  it("adds the reopen marker without touching other keys", () => {
+    const pending = ["development", "testing", "handover"];
+    expect(reopenMarker({ x: 1 }, "design", pending, "2026-12-21T00:00:00Z")).toEqual({
+      x: 1,
+      reopen: { from: "design", pending, at: "2026-12-21T00:00:00Z" },
+    });
+  });
+
+  it("tolerates a missing globalSpec", () => {
+    expect(reopenMarker(null, "design", [], "t")).toEqual({
+      reopen: { from: "design", pending: [], at: "t" },
+    });
+  });
+});
+
+describe("reopenPendingAfterComplete", () => {
+  const spec = { x: 1, reopen: { from: "design", pending: ["development", "testing"], at: "t" } };
+
+  it("removes the completed code from pending", () => {
+    expect(reopenPendingAfterComplete(spec, "development")).toEqual({
+      x: 1,
+      reopen: { from: "design", pending: ["testing"], at: "t" },
+    });
+  });
+
+  it("drops the reopen key once pending is empty", () => {
+    const last = { x: 1, reopen: { from: "design", pending: ["handover"], at: "t" } };
+    expect(reopenPendingAfterComplete(last, "handover")).toEqual({ x: 1 });
+  });
+
+  it("leaves a spec without a marker unchanged", () => {
+    expect(reopenPendingAfterComplete({ x: 1 }, "design")).toEqual({ x: 1 });
+    expect(reopenPendingAfterComplete(null, "design")).toEqual({});
+  });
+});

@@ -8,7 +8,7 @@ describe("admin labels", () => {
   it("has a dictionary label for every audit action in both locales", () => {
     const enActions = en.admin.actions as Record<string, string>;
     const idActions = id.admin.actions as Record<string, string>;
-    expect(AUDIT_ACTIONS).toHaveLength(24);
+    expect(AUDIT_ACTIONS).toHaveLength(25);
     for (const action of AUDIT_ACTIONS) {
       const key = auditActionKey(action);
       expect(enActions[key], action).toBeTruthy();
