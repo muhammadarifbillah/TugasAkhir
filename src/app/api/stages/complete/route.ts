@@ -7,7 +7,7 @@ import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
-import { completionGaps } from "@/lib/stages";
+import { completeRefusal, completionGaps } from "@/lib/stages";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 
 const bodySchema = z.object({
@@ -47,17 +47,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    if (projectStage.status === "completed") {
+    if (completeRefusal(projectStage.status, []) === "ALREADY_COMPLETED") {
       return NextResponse.json(
         { error: "Stage is already completed." },
         { status: 409 },
-      );
-    }
-
-    if (projectStage.status === "not_started") {
-      return NextResponse.json(
-        { error: "Stage has not been started. Run the stage first." },
-        { status: 400 },
       );
     }
 
@@ -71,7 +64,7 @@ export async function POST(request: Request) {
       projectStage.project.globalSpec as Record<string, unknown> | null,
       { recommendationCount: recCount, deliverableCount },
     );
-    if (gaps.length > 0) {
+    if (completeRefusal(projectStage.status, gaps) === "GAPS") {
       return NextResponse.json(
         { error: "Stage requirements are not met.", gaps },
         { status: 422 },
@@ -104,7 +97,12 @@ export async function POST(request: Request) {
     await prisma.$transaction([
       prisma.projectStage.update({
         where: { id: projectStage.id },
-        data: { status: "completed", completedAt: new Date(), completionPercentage: 100 },
+        data: {
+          status: "completed",
+          startedAt: projectStage.startedAt ?? new Date(),
+          completedAt: new Date(),
+          completionPercentage: 100,
+        },
       }),
       prisma.project.update({
         where: { id: projectStage.projectId },

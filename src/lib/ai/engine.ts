@@ -219,7 +219,8 @@ export async function runStageTurn(input: {
   if (projectStage.status === "not_started") {
     await prisma.projectStage.update({
       where: { id: projectStage.id },
-      data: { status: "active", startedAt: new Date() },
+      // A stage reset by "go back" keeps its first start so earlier Handover deliverables still count.
+      data: { status: "active", startedAt: projectStage.startedAt ?? new Date() },
     });
     await writeAudit(input.userId, "START_STAGE", {
       projectId: project.id,
@@ -592,7 +593,8 @@ export async function runBuildTurn(input: {
   if (projectStage.status === "not_started") {
     await prisma.projectStage.update({
       where: { id: projectStage.id },
-      data: { status: "active", startedAt: new Date() },
+      // A stage reset by "go back" keeps its first start so earlier Handover deliverables still count.
+      data: { status: "active", startedAt: projectStage.startedAt ?? new Date() },
     });
     await writeAudit(input.userId, "START_STAGE", {
       projectId: project.id,

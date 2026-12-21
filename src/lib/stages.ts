@@ -550,3 +550,12 @@ export function completionGaps(
 export function stageIsComplete(status: string, gaps: readonly string[]): boolean {
   return status === "completed" && gaps.length === 0;
 }
+
+/**
+ * Why "Complete stage" is refused, or null. Status not_started does not block:
+ * a later stage reset by "go back" keeps its results, so only gaps decide.
+ */
+export function completeRefusal(status: string, gaps: readonly string[]): "ALREADY_COMPLETED" | "GAPS" | null {
+  if (status === "completed") return "ALREADY_COMPLETED";
+  return gaps.length > 0 ? "GAPS" : null;
+}

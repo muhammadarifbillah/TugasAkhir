@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { buildProjectFiles } from "@/lib/export-files";
+import { handoverStartedAt, shouldRecordZip } from "@/lib/deliverables";
 import { rateLimited } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
@@ -45,11 +46,12 @@ export async function GET(request: Request) {
       version: project.currentVersion,
     }, requestIp(request));
 
-    const existing = await prisma.deliverable.findFirst({
+    const last = await prisma.deliverable.findFirst({
       where: { projectId, type: "source_code_zip" },
-      select: { id: true },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
     });
-    if (!existing) {
+    if (shouldRecordZip(last?.createdAt ?? null, await handoverStartedAt(projectId))) {
       await prisma.deliverable.create({
         data: {
           projectId,

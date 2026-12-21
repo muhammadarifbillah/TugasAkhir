@@ -181,7 +181,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "note",
-          text: "Tahap Pengujian & Audit Keamanan baru bisa selesai bila tidak ada temuan kritis atau tinggi yang masih terbuka. Tahap Serah Terima butuh minimal satu hasil akhir yang dibuat sejak tahap itu dimulai: unduhan ZIP atau push ke GitHub. Unduhan SBOM tidak dihitung, dan unduhan ZIP hanya tercatat sekali per proyek (unduhan pertama).",
+          text: "Tahap Pengujian & Audit Keamanan baru bisa selesai bila tidak ada temuan kritis atau tinggi yang masih terbuka. Tahap Serah Terima butuh minimal satu hasil akhir yang dibuat sejak tahap itu dimulai: unduhan ZIP atau push ke GitHub. Unduhan SBOM tidak dihitung, begitu juga unduhan ZIP dari sebelum tahap Serah Terima dimulai: unduh ZIP lagi di tahap ini. Hasil akhir yang sudah tercatat tetap dihitung setelah “Kembali ke tahap ini”.",
         },
       ],
     },
@@ -605,7 +605,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "note",
-          text: "Security Testing & Audit can only be completed when no critical or high finding is still open. Handover needs at least one deliverable made since that stage started: a ZIP download or a GitHub push. SBOM downloads do not count, and a ZIP download is recorded only once per project (the first one).",
+          text: "Security Testing & Audit can only be completed when no critical or high finding is still open. Handover needs at least one deliverable made since that stage started: a ZIP download or a GitHub push. SBOM downloads do not count, and neither does a ZIP downloaded before Handover started: download the ZIP again in this stage. Deliverables already recorded still count after “Go back to this stage”.",
         },
       ],
     },
