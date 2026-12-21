@@ -88,6 +88,8 @@ export interface DesignStudioLabels {
   planPageHelp: string;
   /** Shown instead of the server's message when the stage is locked. */
   stageLocked: string;
+  /** Shown instead of the server's message when an earlier stage must be finished first. */
+  stageBlocked: string;
 }
 
 interface DesignStudioDialogProps {
@@ -166,9 +168,9 @@ export function DesignStudioDialog({
   const failWith = useCallback(
     (data: ApiError) => {
       if (isStageLocked(data)) onStageLockedRef.current?.();
-      setError(apiErrorText(data, labels.stageLocked, labels.error));
+      setError(apiErrorText(data, labels.stageLocked, labels.error, () => labels.stageBlocked));
     },
-    [labels.stageLocked, labels.error],
+    [labels.stageLocked, labels.error, labels.stageBlocked],
   );
 
   const activeRole: DesignPlanRole | null =

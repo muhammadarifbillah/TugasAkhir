@@ -88,7 +88,7 @@ import {
 import { menuKeyNav, tabKeyNav } from "@/components/studio/tab-key-nav";
 import { FixPatchDialog, type FixTarget } from "@/components/studio/fix-patch-dialog";
 import { csrfFetch } from "@/lib/csrf-client";
-import { isStageLocked } from "@/lib/stage-locked";
+import { isOwnStageLock, stageErrorText } from "@/lib/stage-locked";
 import {
   normalizePlan,
   normalizeScreens,
@@ -1048,16 +1048,23 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   }
 
   /**
-   * csrfFetch that turns a STAGE_LOCKED answer into the reopen dialog instead of a dead end,
-   * and swaps the server's English message for the localized read-only note.
+   * csrfFetch that turns a STAGE_LOCKED answer for this stage into the reopen dialog instead of a
+   * dead end, and swaps the server's English STAGE_LOCKED/STAGE_BLOCKED message for a localized one.
    */
   async function stageFetch(url: string, options?: RequestInit) {
     const res = await csrfFetch(url, options);
     if (res.status !== 409) return res;
     const body = (await res.clone().json().catch(() => null)) as { error?: string; stage?: string } | null;
-    if (!isStageLocked(body)) return res;
-    if (!body?.stage || body.stage === stage.code) handleStageLocked();
-    return new Response(JSON.stringify({ ...body, message: w.stageReadOnly }), {
+    const message = stageErrorText(body, stage.code, projectCompleted, {
+      readOnly: w.stageReadOnly,
+      projectLocked: w.projectLocked,
+      otherReadOnly: w.stageReadOnlyOther,
+      blocked: w.stageBlocked,
+      stageNames: dict.stages,
+    });
+    if (message === null) return res;
+    if (isOwnStageLock(body, stage.code)) handleStageLocked();
+    return new Response(JSON.stringify({ ...body, message }), {
       status: res.status,
       headers: res.headers,
     });
@@ -3381,6 +3388,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             pageNoDescription: dict.studio.designPageNoDescription,
             planPageHelp: dict.studio.designPageHelp,
             stageLocked: w.stageReadOnly,
+            // The design routes guard the Design stage, whose only predecessor is Analysis.
+            stageBlocked: fmt(w.stageBlocked, { stage: dict.stages.analysis.name }),
           }}
         />
       )}

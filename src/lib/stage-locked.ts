@@ -1,11 +1,58 @@
 export interface ApiError {
   error?: string;
   message?: string;
+  /** Stage the STAGE_LOCKED / STAGE_BLOCKED answer is about. */
+  stage?: string;
 }
 
-export const isStageLocked = (data: ApiError | null | undefined) => data?.error === "STAGE_LOCKED";
+type StageNames = Record<string, { name?: string }>;
 
-/** Error text for a failed studio call; STAGE_LOCKED shows the localized read-only note, not the server's English message. */
-export function apiErrorText(data: ApiError, lockedText: string, fallback: string): string {
-  return isStageLocked(data) ? lockedText : data.message ?? data.error ?? fallback;
+export const isStageLocked = (data: ApiError | null | undefined) => data?.error === "STAGE_LOCKED";
+export const isStageBlocked = (data: ApiError | null | undefined) => data?.error === "STAGE_BLOCKED";
+
+/** STAGE_LOCKED about the stage on screen (or no stage given), so the reopen dialog applies to it. */
+export const isOwnStageLock = (data: ApiError | null | undefined, stageCode: string) =>
+  isStageLocked(data) && (!data?.stage || data.stage === stageCode);
+
+const stageName = (names: StageNames, code?: string) => (code && names[code]?.name) || code || "";
+
+/** Localized STAGE_BLOCKED text; `{stage}` in the template becomes the name of the stage to finish first. */
+export function stageBlockedText(template: string, names: StageNames) {
+  return (code?: string) => template.replace("{stage}", stageName(names, code));
+}
+
+/** Error text for a failed studio call; STAGE_LOCKED/STAGE_BLOCKED show localized notes, not the server's English message. */
+export function apiErrorText(
+  data: ApiError,
+  lockedText: string,
+  fallback: string,
+  blockedText?: (stage?: string) => string,
+): string {
+  if (isStageLocked(data)) return lockedText;
+  if (blockedText && isStageBlocked(data)) return blockedText(data.stage);
+  return data.message ?? data.error ?? fallback;
+}
+
+export interface StageErrorTexts {
+  readOnly: string;
+  projectLocked: string;
+  /** `{stage}` = name of the other, completed stage. */
+  otherReadOnly: string;
+  /** `{stage}` = name of the stage to finish first. */
+  blocked: string;
+  stageNames: StageNames;
+}
+
+/** Localized text for a STAGE_LOCKED / STAGE_BLOCKED answer seen from `currentStage`; null for other errors. */
+export function stageErrorText(
+  data: ApiError | null | undefined,
+  currentStage: string,
+  projectCompleted: boolean,
+  t: StageErrorTexts,
+): string | null {
+  if (isStageBlocked(data)) return stageBlockedText(t.blocked, t.stageNames)(data?.stage);
+  if (!isStageLocked(data)) return null;
+  if (projectCompleted) return t.projectLocked;
+  if (!isOwnStageLock(data, currentStage)) return t.otherReadOnly.replace("{stage}", stageName(t.stageNames, data?.stage));
+  return t.readOnly;
 }

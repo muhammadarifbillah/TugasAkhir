@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { FileEditor, inferLanguage } from "@/components/studio/code-editor";
 import { csrfFetch } from "@/lib/csrf-client";
-import { apiErrorText, isStageLocked } from "@/lib/stage-locked";
+import { apiErrorText, isStageLocked, stageBlockedText } from "@/lib/stage-locked";
 import type { Dictionary } from "@/lib/i18n";
 
 export interface FixTarget {
@@ -98,7 +98,12 @@ export function FixPatchDialog({
         setError(
           data.error === "NO_MODEL_CONFIGURED"
             ? dict.settings.noModels
-            : apiErrorText(data, dict.workspace.stageReadOnly, dict.studio.fixNoPatch),
+            : apiErrorText(
+                data,
+                dict.workspace.stageReadOnly,
+                dict.studio.fixNoPatch,
+                stageBlockedText(dict.workspace.stageBlocked, dict.stages),
+              ),
         );
         return;
       }
@@ -108,7 +113,7 @@ export function FixPatchDialog({
     return () => {
       cancelled = true;
     };
-  }, [attempt, projectId, projectStageId, target.kind, target.id, dict.studio.fixNoPatch, dict.studio.networkError, dict.settings.noModels, dict.workspace.stageReadOnly]);
+  }, [attempt, projectId, projectStageId, target.kind, target.id, dict.studio.fixNoPatch, dict.studio.networkError, dict.settings.noModels, dict.workspace.stageReadOnly, dict.workspace.stageBlocked, dict.stages]);
 
   useEffect(() => {
     closeRef.current = applying ? null : onClose;
@@ -141,7 +146,14 @@ export function FixPatchDialog({
       const data = (await res.json()) as { error?: string; message?: string };
       if (!res.ok) {
         if (isStageLocked(data)) onStageLockedRef.current?.();
-        setError(apiErrorText(data, dict.workspace.stageReadOnly, dict.studio.requestFailed));
+        setError(
+          apiErrorText(
+            data,
+            dict.workspace.stageReadOnly,
+            dict.studio.requestFailed,
+            stageBlockedText(dict.workspace.stageBlocked, dict.stages),
+          ),
+        );
         return;
       }
       onApplied(patch.file);

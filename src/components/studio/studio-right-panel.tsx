@@ -18,6 +18,7 @@ import { panelTabsFor, type PanelTab } from "@/lib/panel-tabs";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
 import { scoreBadgeVariant, scoreBgClass, type ScoreInfo } from "@/lib/project-stats";
+import { stageBlockedText } from "@/lib/stage-locked";
 import { cn } from "@/lib/utils";
 
 export type { PanelTab };
@@ -396,9 +397,18 @@ function ScoreSection(props: StudioRightPanelProps) {
 function FindingsSection(props: StudioRightPanelProps) {
   const { dict } = props;
   const w = dict.workspace;
+  // The scan route only accepts the Testing stage, so other stages get a pointer instead of a dead button.
+  if (props.stage.code !== "testing") {
+    return (
+      <p className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2.5 text-xs text-muted-foreground">
+        {fmt(w.scanOnlyTesting, { stage: dict.stages.testing.name })}
+      </p>
+    );
+  }
   return (
     <SecurityScanPanel
       projectId={props.projectId}
+      stageCode={props.stage.code}
       hasCode={props.hasCode}
       onOpenFile={(f, line) => props.onOpenFile(f, line)}
       onFixFinding={props.onFixFinding}
@@ -428,6 +438,7 @@ function FindingsSection(props: StudioRightPanelProps) {
         openLocation: w.openLocation,
         dismiss: w.dismiss,
         stageLocked: w.stageReadOnly,
+        stageBlocked: stageBlockedText(w.stageBlocked, dict.stages),
         severityLabel: (s) => levelLabel(s, dict),
       }}
     />

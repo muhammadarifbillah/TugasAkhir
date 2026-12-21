@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { csrfFetch } from "@/lib/csrf-client";
 import { fmt } from "@/lib/format";
 import { scoreBadgeVariant } from "@/lib/project-stats";
-import { apiErrorText, isStageLocked } from "@/lib/stage-locked";
+import { apiErrorText, isOwnStageLock } from "@/lib/stage-locked";
 import { severityRank, severityVariant } from "@/lib/severity";
 
 export interface SecurityScanLabels {
@@ -35,6 +35,8 @@ export interface SecurityScanLabels {
   dismiss: string;
   /** Shown instead of the server's message when the stage is locked. */
   stageLocked: string;
+  /** Localized STAGE_BLOCKED text naming the stage to finish first. */
+  stageBlocked: (stage?: string) => string;
   /** Maps a raw severity ("high") to its localised label. */
   severityLabel: (severity: string) => string;
 }
@@ -69,11 +71,14 @@ export function SecurityScanPanel({
   onFindingsCountChange,
   readOnlyNote,
   onStageLocked,
+  stageCode,
 }: {
   /** Set on a completed stage: the scan and fix actions give way to this note. */
   readOnlyNote?: string | null;
-  /** Called when the server answers STAGE_LOCKED (stale tab). */
+  /** Called when the server answers STAGE_LOCKED for this panel's stage (stale tab). */
   onStageLocked?: () => void;
+  /** Stage the panel is shown on. */
+  stageCode: string;
   projectId: string;
   hasCode: boolean;
   labels: SecurityScanLabels;
@@ -137,10 +142,11 @@ export function SecurityScanPanel({
         toolsSkipped?: { tool: string; reason: string }[];
         error?: string;
         message?: string;
+        stage?: string;
       };
       if (!res.ok) {
-        if (isStageLocked(data)) onStageLocked?.();
-        setError(apiErrorText(data, labels.stageLocked, labels.failed));
+        if (isOwnStageLock(data, stageCode)) onStageLocked?.();
+        setError(apiErrorText(data, labels.stageLocked, labels.failed, labels.stageBlocked));
         return;
       }
       const nextFindings = data.findings ?? [];
