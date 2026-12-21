@@ -523,6 +523,7 @@
       "loginFailed": "Sign-in failed",
       "viewAdmin": "Admin viewed a record",
       "exportData": "Data exported",
+      "reopenStage": "Stage reopened",
       "unknown": "Other action"
     },
     "apply": "Apply",
@@ -1129,6 +1130,7 @@
         "UPDATE_PROJECT": "Project updated",
         "START_STAGE": "Stage started",
         "COMPLETE_STAGE": "Stage completed",
+        "REOPEN_STAGE": "Stage reopened",
         "START_REVISION": "Revision started",
         "RUN_SCAN": "Security scan run",
         "PUSH_GITHUB": "Pushed to GitHub",

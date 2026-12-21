@@ -31,6 +31,7 @@ export const AUDIT_ACTIONS = [
   "LOGIN_FAILED",
   "VIEW_ADMIN",
   "EXPORT_DATA",
+  "REOPEN_STAGE",
 ] as const;
 
 const ACTION_KEYS: Record<string, string> = {
@@ -58,6 +59,7 @@ const ACTION_KEYS: Record<string, string> = {
   LOGIN_FAILED: "loginFailed",
   VIEW_ADMIN: "viewAdmin",
   EXPORT_DATA: "exportData",
+  REOPEN_STAGE: "reopenStage",
 };
 
 export function auditActionKey(action: string): string {

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
+import type { Prisma } from "@/generated/prisma/client";
+import { reopenPendingAfterComplete } from "@/lib/reopen";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
@@ -107,6 +109,10 @@ export async function POST(request: Request) {
         data: {
           currentStageIndex: projectStage.stage.orderIndex,
           status: completedAfter ? "completed" : projectStage.project.status,
+          globalSpec: reopenPendingAfterComplete(
+            projectStage.project.globalSpec,
+            projectStage.stage.code,
+          ) as unknown as Prisma.InputJsonValue,
           updatedAt: new Date(),
         },
       }),

@@ -523,6 +523,7 @@
       "loginFailed": "Gagal masuk",
       "viewAdmin": "Admin membuka data",
       "exportData": "Data diekspor",
+      "reopenStage": "Tahap dibuka kembali",
       "unknown": "Aksi lain"
     },
     "apply": "Terapkan",
@@ -1129,6 +1130,7 @@
         "UPDATE_PROJECT": "Proyek diperbarui",
         "START_STAGE": "Tahap dimulai",
         "COMPLETE_STAGE": "Tahap selesai",
+        "REOPEN_STAGE": "Tahap dibuka kembali",
         "START_REVISION": "Revisi dimulai",
         "RUN_SCAN": "Pemindaian keamanan dijalankan",
         "PUSH_GITHUB": "Didorong ke GitHub",

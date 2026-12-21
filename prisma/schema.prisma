@@ -92,6 +92,7 @@ enum AuditAction {
   LOGIN_FAILED
   VIEW_ADMIN
   EXPORT_DATA
+  REOPEN_STAGE
 }
 
 // ── Identity & BYOK ──────────────────────────────────────────
