@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { m } from "motion/react";
-import { ArrowRight, CheckCheck, CheckCircle2, Eye, Loader2, Wand2 } from "lucide-react";
+import { ArrowRight, CheckCheck, CheckCircle2, Eye, Loader2, Lock, Undo2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
@@ -20,17 +20,21 @@ interface StepRef {
 export function NextActionBar({
   dict,
   stageCompleted,
+  projectCompleted,
   isHandover,
   gaps,
   currentStep,
   nextStage,
   completing,
   onComplete,
+  onReopen,
   onAskAi,
   onViewResult,
 }: {
   dict: Dictionary;
   stageCompleted: boolean;
+  projectCompleted: boolean;
+  onReopen?: () => void;
   isHandover: boolean;
   gaps: StepRef[];
   currentStep: StepRef | null;
@@ -48,13 +52,26 @@ export function NextActionBar({
         <span className="flex items-center gap-1.5 font-medium text-success">
           <CheckCircle2 className="size-4" aria-hidden="true" /> {w.nextActionDone}
         </span>
-        {nextStage && (
-          <Button asChild size="sm" variant="outline" className="h-7 ms-auto border-[var(--border-strong)]">
-            <Link href={nextStage.href} transitionTypes={["nav-forward"]}>
-              {fmt(w.goToNextStage, { stage: nextStage.name })} <ArrowRight className="size-3.5" />
-            </Link>
-          </Button>
-        )}
+        <div className="ms-auto flex flex-wrap items-center gap-1.5">
+          {projectCompleted ? (
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <Lock className="size-3.5" aria-hidden="true" /> {w.projectLocked}
+            </span>
+          ) : (
+            onReopen && (
+              <Button size="sm" variant="outline" className="h-7 border-[var(--border-strong)]" onClick={onReopen}>
+                <Undo2 className="size-3.5" aria-hidden="true" /> {w.reopenStage}
+              </Button>
+            )
+          )}
+          {nextStage && (
+            <Button asChild size="sm" variant="outline" className="h-7 border-[var(--border-strong)]">
+              <Link href={nextStage.href} transitionTypes={["nav-forward"]}>
+                {fmt(w.goToNextStage, { stage: nextStage.name })} <ArrowRight className="size-3.5" />
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
     );
   }

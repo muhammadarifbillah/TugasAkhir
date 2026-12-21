@@ -62,6 +62,7 @@ import { DesignStudioDialog } from "@/components/studio/design-studio-dialog";
 import { FullscreenViewer } from "@/components/studio/fullscreen-viewer";
 import { MermaidDiagram } from "@/components/studio/mermaid-diagram";
 import { NextActionBar } from "@/components/studio/next-action-bar";
+import { ReopenStageDialog } from "@/components/studio/reopen-stage-dialog";
 import { PlanCard, BuildResultCard, type PlanCardLabels } from "@/components/studio/plan-card";
 import { RunWorkspace } from "@/components/studio/run-workspace";
 import type { ScanFinding } from "@/components/studio/security-scan-panel";
@@ -460,6 +461,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     stages.find((s) => s.code === stage.code)?.status ?? "",
     completionGaps,
   );
+  const projectCompleted = project.status === "completed";
 
   // Server-derived data that the client also updates optimistically. Each one
   // resets to the fresh prop after `router.refresh()`.
@@ -505,6 +507,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const [confirmRestore, setConfirmRestore] = useState<SnapshotRow | null>(null);
   const [confirmDeleteDb, setConfirmDeleteDb] = useState(false);
   const [confirmComplete, setConfirmComplete] = useState(false);
+  const [confirmReopen, setConfirmReopen] = useState(false);
+  const [reopening, setReopening] = useState(false);
   const [dbBusy, setDbBusy] = useState(false);
   const [fixingAll, setFixingAll] = useState(false);
   const [fixProgress, setFixProgress] = useState<{ done: number; total: number } | null>(null);
@@ -859,7 +863,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
     try {
       const endpoint = activeMode === "plan" ? "/api/chat/plan" : plan ? "/api/chat/build" : "/api/chat";
-      const res = await csrfFetch(endpoint, {
+      const res = await stageFetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -871,7 +875,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       });
       const data = (await res.json()) as ChatResponse;
       if (!res.ok) {
-        fail(data.message ?? data.error ?? dict.studio.requestFailed);
+        // STAGE_LOCKED already opened the reopen dialog; only hand the prompt back.
+        if (data.error === "STAGE_LOCKED" && !projectCompleted) {
+          setMessages((m) => m.filter((x) => x.id !== userMsg.id));
+          setInput((cur) => (cur.trim() ? cur : prompt));
+        } else {
+          fail(data.message ?? data.error ?? dict.studio.requestFailed);
+        }
         return;
       }
 
@@ -941,7 +951,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     setReparsing(true);
     setAreaError("chat", null);
     try {
-      const res = await csrfFetch("/api/chat/reparse", {
+      const res = await stageFetch("/api/chat/reparse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectStageId: stage.projectStageId }),
@@ -967,7 +977,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     setCompleting(true);
     setAreaError("stage", null);
     try {
-      const res = await csrfFetch("/api/stages/complete", {
+      const res = await stageFetch("/api/stages/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectStageId: stage.projectStageId }),
@@ -992,6 +1002,44 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     }
   }
 
+  async function reopenStage() {
+    setReopening(true);
+    setAreaError("stage", null);
+    try {
+      const res = await csrfFetch("/api/stages/reopen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectStageId: stage.projectStageId }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string; message?: string };
+      if (!res.ok || !data.ok) {
+        setAreaError("stage", data.message ?? w.reopenFailed);
+        return;
+      }
+      // The reopened stage is the one on screen, so a refresh is the navigation.
+      router.refresh();
+    } catch {
+      setAreaError("stage", dict.studio.networkError);
+    } finally {
+      setReopening(false);
+      // Closing on failure too, so the error under the action bar is visible.
+      setConfirmReopen(false);
+    }
+  }
+
+  /** csrfFetch that turns a STAGE_LOCKED answer into the reopen dialog instead of a dead end. */
+  async function stageFetch(url: string, options?: RequestInit) {
+    const res = await csrfFetch(url, options);
+    if (res.status === 409) {
+      const body = (await res.clone().json().catch(() => null)) as { error?: string; stage?: string } | null;
+      if (body?.error === "STAGE_LOCKED" && (!body.stage || body.stage === stage.code)) {
+        if (!projectCompleted) setConfirmReopen(true);
+        router.refresh();
+      }
+    }
+    return res;
+  }
+
   function downloadArtifacts() {
     const link = document.createElement("a");
     link.href = `/api/export/artifacts?projectId=${project.id}`;
@@ -1002,7 +1050,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     const next = !rec.isApplied;
     setAreaError("findings", null);
     try {
-      const res = await csrfFetch(`/api/recommendations/${rec.id}`, {
+      const res = await stageFetch(`/api/recommendations/${rec.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isApplied: next }),
@@ -1021,7 +1069,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   async function generateProcesses() {
     setGeneratingProcesses(true);
     try {
-      const res = await csrfFetch(`/api/projects/${project.id}/processes`, { method: "POST" });
+      const res = await stageFetch(`/api/projects/${project.id}/processes`, { method: "POST" });
       const data = (await res.json()) as { processes?: ProcessPlan[]; error?: string; message?: string };
       if (!res.ok || !data.processes) {
         addToast(
@@ -1044,7 +1092,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   async function saveRecommendationEdit(rec: RecommendationRow, patch: RecommendationEdit) {
     setAreaError("findings", null);
     try {
-      const res = await csrfFetch(`/api/recommendations/${rec.id}`, {
+      const res = await stageFetch(`/api/recommendations/${rec.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
@@ -1067,7 +1115,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     if (!content) return;
     setAreaError("files", null);
     try {
-      const res = await csrfFetch("/api/artifacts/apply", {
+      const res = await stageFetch("/api/artifacts/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectStageId: stage.projectStageId, file, content }),
@@ -1080,7 +1128,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       setCodeArtifacts((prev) => ({ ...(prev ?? {}), [file]: content }));
       // Keep the recommendation in step with what was actually applied.
       if (content !== rec.suggestedCode) {
-        void csrfFetch(`/api/recommendations/${rec.id}`, {
+        void stageFetch(`/api/recommendations/${rec.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ suggestedCode: content }),
@@ -1109,7 +1157,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       return { recommendationId: rec.id, file: rec.filePath, content: rec.suggestedCode };
     }
     try {
-      const res = await csrfFetch(`/api/projects/${project.id}/fix`, {
+      const res = await stageFetch(`/api/projects/${project.id}/fix`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1146,7 +1194,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   async function applyPatches(patches: RecommendationPatch[]): Promise<boolean> {
     if (patches.length === 0) return true;
     try {
-      const res = await csrfFetch(`/api/projects/${project.id}/recommendations/apply`, {
+      const res = await stageFetch(`/api/projects/${project.id}/recommendations/apply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectStageId: stage.projectStageId, items: patches }),
@@ -1257,7 +1305,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     setSavingFiles(true);
     setAreaError("files", null);
     try {
-      const res = await csrfFetch(`/api/projects/${project.id}/artifacts`, {
+      const res = await stageFetch(`/api/projects/${project.id}/artifacts`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectStageId: stage.projectStageId, files: payload }),
@@ -1286,7 +1334,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     setRestoringId(snapshotId);
     setAreaError("stage", null);
     try {
-      const res = await csrfFetch(`/api/projects/${project.id}/snapshots/${snapshotId}/restore`, {
+      const res = await stageFetch(`/api/projects/${project.id}/snapshots/${snapshotId}/restore`, {
         method: "POST",
       });
       const data = (await res.json()) as { error?: string; message?: string };
@@ -1308,7 +1356,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     setDbBusy(true);
     setAreaError("stage", null);
     try {
-      const res = await csrfFetch(`/api/projects/${project.id}/finalize`, {
+      const res = await stageFetch(`/api/projects/${project.id}/finalize`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ finalized: !finalizedAt }),
@@ -1335,7 +1383,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     setDbBusy(true);
     setAreaError("stage", null);
     try {
-      const res = await csrfFetch(`/api/projects/${project.id}/database`, { method: "POST" });
+      const res = await stageFetch(`/api/projects/${project.id}/database`, { method: "POST" });
       const data = (await res.json()) as { error?: string; database?: DatabaseInfo };
       if (!res.ok) {
         setAreaError("stage", data.error ?? dict.studio.requestFailed);
@@ -1356,7 +1404,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     setDbBusy(true);
     setAreaError("stage", null);
     try {
-      const res = await csrfFetch(`/api/projects/${project.id}/database`, { method: "DELETE" });
+      const res = await stageFetch(`/api/projects/${project.id}/database`, { method: "DELETE" });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
         setAreaError("stage", data.error ?? dict.studio.requestFailed);
@@ -1377,7 +1425,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     setSavingLanguage(true);
     setAreaError("stage", null);
     try {
-      const res = await csrfFetch(`/api/projects/${project.id}`, {
+      const res = await stageFetch(`/api/projects/${project.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ outputLanguage: next }),
@@ -1411,7 +1459,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     setSavingTargets(true);
     setAreaError("stage", null);
     try {
-      const res = await csrfFetch(`/api/projects/${project.id}`, {
+      const res = await stageFetch(`/api/projects/${project.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ targets: next }),
@@ -1869,6 +1917,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         <NextActionBar
           dict={dict}
           stageCompleted={stageAlreadyCompleted}
+          projectCompleted={projectCompleted}
+          onReopen={() => setConfirmReopen(true)}
           isHandover={isHandover}
           gaps={completionGaps.map((g) => ({ id: g, label: stepMeta(g).label }))}
           currentStep={currentStep ? { id: currentStep.id, label: stepMeta(currentStep.id).label } : null}
@@ -2259,7 +2309,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   )}
                 </>
               )}
-              {isDesign && (
+              {isDesign && !stageAlreadyCompleted && (
                 <Button size="sm" variant="outline" onClick={() => setShowDesignCanvas(true)}>
                   <Layout className="size-3.5" /> {dict.studio.designStudioOpen}
                   {designScreens.length > 0 && (
@@ -2509,14 +2559,16 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
                     <div className="fuse-card-header flex items-center justify-between gap-2 px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.designStudioTitle}</h3>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 border-[var(--accent-ring)] bg-[var(--surface-inset)] text-[var(--accent-ink)] hover:bg-secondary hover:text-foreground"
-                        onClick={() => setShowDesignCanvas(true)}
-                      >
-                        <Layout className="size-3.5" /> {dict.studio.designStudioOpen}
-                      </Button>
+                      {!stageAlreadyCompleted && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 border-[var(--accent-ring)] bg-[var(--surface-inset)] text-[var(--accent-ink)] hover:bg-secondary hover:text-foreground"
+                          onClick={() => setShowDesignCanvas(true)}
+                        >
+                          <Layout className="size-3.5" /> {dict.studio.designStudioOpen}
+                        </Button>
+                      )}
                     </div>
                     <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
                       {designScreens.map((s) => (
@@ -2987,25 +3039,31 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             )}
           </div>
 
-          <StudioComposer
-            dict={dict}
-            value={input}
-            onChange={(next) => {
-              if (next.length > 0 && !composerExpanded) setComposerExpanded(true);
-              setInput(next);
-            }}
-            onSend={() => void sendPrompt()}
-            loading={loading}
-            mode={chatMode === "build" ? "build" : "plan"}
-            onModeChange={setChatMode}
-            planActions={activePlan ? activePlan.actions.length : null}
-            compact={composerCompact}
-            onExpand={() => {
-              setComposerExpanded(true);
-              focusComposerInput();
-            }}
-            onCollapse={activeCenterTab !== "chat" ? () => setComposerExpanded(false) : undefined}
-          />
+          {stageAlreadyCompleted ? (
+            <p className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--surface-inset)] px-4 py-2.5 text-xs text-muted-foreground">
+              {projectCompleted ? w.projectLocked : w.stageReadOnly}
+            </p>
+          ) : (
+            <StudioComposer
+              dict={dict}
+              value={input}
+              onChange={(next) => {
+                if (next.length > 0 && !composerExpanded) setComposerExpanded(true);
+                setInput(next);
+              }}
+              onSend={() => void sendPrompt()}
+              loading={loading}
+              mode={chatMode === "build" ? "build" : "plan"}
+              onModeChange={setChatMode}
+              planActions={activePlan ? activePlan.actions.length : null}
+              compact={composerCompact}
+              onExpand={() => {
+                setComposerExpanded(true);
+                focusComposerInput();
+              }}
+              onCollapse={activeCenterTab !== "chat" ? () => setComposerExpanded(false) : undefined}
+            />
+          )}
         </section>
 
         {/* Right: security & compliance (column on lg, drawer on md, tab on mobile) */}
@@ -3157,6 +3215,16 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         busy={completing}
         onConfirm={completeStage}
       />
+      <ReopenStageDialog
+        dict={dict}
+        stageName={stageName(stage.code)}
+        laterStageNames={stages.filter((s) => s.orderIndex > stage.orderIndex).map((s) => stageName(s.code))}
+        version={project.version}
+        open={confirmReopen && !projectCompleted}
+        onOpenChange={setConfirmReopen}
+        onConfirm={() => void reopenStage()}
+        busy={reopening}
+      />
       <ConfirmDialog
         open={confirmFixAll}
         onOpenChange={setConfirmFixAll}
@@ -3209,7 +3277,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         }}
       />
 
-      {showDesignCanvas && (
+      {showDesignCanvas && !stageAlreadyCompleted && (
         <DesignStudioDialog
           projectId={project.id}
           savedScreens={designScreens}
