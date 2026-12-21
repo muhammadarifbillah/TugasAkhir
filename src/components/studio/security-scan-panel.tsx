@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { csrfFetch } from "@/lib/csrf-client";
 import { fmt } from "@/lib/format";
 import { scoreBadgeVariant } from "@/lib/project-stats";
+import { apiErrorText, isStageLocked } from "@/lib/stage-locked";
 import { severityRank, severityVariant } from "@/lib/severity";
 
 export interface SecurityScanLabels {
@@ -32,6 +33,8 @@ export interface SecurityScanLabels {
   scanDone: string;
   openLocation: string;
   dismiss: string;
+  /** Shown instead of the server's message when the stage is locked. */
+  stageLocked: string;
   /** Maps a raw severity ("high") to its localised label. */
   severityLabel: (severity: string) => string;
 }
@@ -64,7 +67,13 @@ export function SecurityScanPanel({
   onFixAllWithAi,
   onScanComplete,
   onFindingsCountChange,
+  readOnlyNote,
+  onStageLocked,
 }: {
+  /** Set on a completed stage: the scan and fix actions give way to this note. */
+  readOnlyNote?: string | null;
+  /** Called when the server answers STAGE_LOCKED (stale tab). */
+  onStageLocked?: () => void;
   projectId: string;
   hasCode: boolean;
   labels: SecurityScanLabels;
@@ -130,7 +139,8 @@ export function SecurityScanPanel({
         message?: string;
       };
       if (!res.ok) {
-        setError(data.message ?? data.error ?? labels.failed);
+        if (isStageLocked(data)) onStageLocked?.();
+        setError(apiErrorText(data, labels.stageLocked, labels.failed));
         return;
       }
       const nextFindings = data.findings ?? [];
@@ -188,12 +198,16 @@ export function SecurityScanPanel({
       </div>
       <div className="p-4">
 
-      <Button size="sm" variant="outline" className="w-full" disabled={loading || !hasCode} onClick={run}>
-        {loading ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}
-        {loading ? labels.running : labels.run}
-      </Button>
+      {readOnlyNote ? (
+        <p className="text-[11px] text-muted-foreground">{readOnlyNote}</p>
+      ) : (
+        <Button size="sm" variant="outline" className="w-full" disabled={loading || !hasCode} onClick={run}>
+          {loading ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}
+          {loading ? labels.running : labels.run}
+        </Button>
+      )}
 
-      {onFixAllWithAi && findings.length > 0 && (
+      {!readOnlyNote && onFixAllWithAi && findings.length > 0 && (
         <Button
           size="sm"
           variant="ghost"
@@ -205,7 +219,7 @@ export function SecurityScanPanel({
         </Button>
       )}
 
-      {!hasCode && <p className="mt-2 text-[11px] text-muted-foreground">{labels.needCode}</p>}
+      {!hasCode && !readOnlyNote && <p className="mt-2 text-[11px] text-muted-foreground">{labels.needCode}</p>}
       {error && (
         <InlineAlert className="mt-2" message={error} onDismiss={() => setError(null)} dismissLabel={labels.dismiss} />
       )}
@@ -299,7 +313,7 @@ export function SecurityScanPanel({
                       <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">{location}</p>
                     )
                   )}
-                  {onFixFinding && (
+                  {!readOnlyNote && onFixFinding && (
                     <Button size="sm" variant="ghost" className="mt-1 h-7 px-2 text-[11px]" onClick={() => onFixFinding(f)}>
                       <Wand2 className="size-3" /> {labels.fixWithAi}
                     </Button>

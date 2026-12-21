@@ -25,6 +25,7 @@ import { useToast } from "@/components/ui/toast";
 import { DesignScreen } from "@/components/studio/design-screen";
 import { FullscreenViewer } from "@/components/studio/fullscreen-viewer";
 import { csrfFetch } from "@/lib/csrf-client";
+import { apiErrorText, isStageLocked, type ApiError } from "@/lib/stage-locked";
 import {
   MAX_SCREENS,
   mockupDevicesFor,
@@ -85,6 +86,8 @@ export interface DesignStudioLabels {
   generatePage: string;
   pageNoDescription: string;
   planPageHelp: string;
+  /** Shown instead of the server's message when the stage is locked. */
+  stageLocked: string;
 }
 
 interface DesignStudioDialogProps {
@@ -100,6 +103,8 @@ interface DesignStudioDialogProps {
   onSaved?: () => void;
   /** Called when the AI produced/changed designs, so the studio can flag the UI step. */
   onAiFinished?: (steps: string[]) => void;
+  /** Called when the server answers STAGE_LOCKED (stale tab). */
+  onStageLocked?: () => void;
 }
 
 type Device = DesignScreenType["device"];
@@ -125,6 +130,7 @@ export function DesignStudioDialog({
   onClose,
   onSaved,
   onAiFinished,
+  onStageLocked,
 }: DesignStudioDialogProps) {
   const headingId = useId();
   const { addToast } = useToast();
@@ -153,6 +159,17 @@ export function DesignStudioDialog({
   useEffect(() => {
     onAiFinishedRef.current = onAiFinished;
   }, [onAiFinished]);
+  const onStageLockedRef = useRef(onStageLocked);
+  useEffect(() => {
+    onStageLockedRef.current = onStageLocked;
+  }, [onStageLocked]);
+  const failWith = useCallback(
+    (data: ApiError) => {
+      if (isStageLocked(data)) onStageLockedRef.current?.();
+      setError(apiErrorText(data, labels.stageLocked, labels.error));
+    },
+    [labels.stageLocked, labels.error],
+  );
 
   const activeRole: DesignPlanRole | null =
     plan.roles.find((r) => r.id === activeRoleId) ?? null;
@@ -217,7 +234,7 @@ export function DesignStudioDialog({
       });
       if (!res.ok) {
         const data = (await res.json()) as { error?: string; message?: string };
-        setError(data.message ?? data.error ?? labels.error);
+        failWith(data);
         return false;
       }
       setSaved(unique);
@@ -231,7 +248,7 @@ export function DesignStudioDialog({
         setSaving(false);
       }
     },
-    [projectId, labels.error, labels.saveDone, addToast, onSaved],
+    [projectId, labels.error, labels.saveDone, addToast, onSaved, failWith],
   );
 
   const generate = useCallback(
@@ -268,7 +285,7 @@ export function DesignStudioDialog({
         };
         const list = data.screens ?? (data.screen ? [data.screen] : []);
         if (!res.ok || list.length === 0) {
-          setError(data.message ?? data.error ?? labels.error);
+          failWith(data);
           return;
         }
         onAiFinishedRef.current?.(["ui"]);
@@ -296,7 +313,7 @@ export function DesignStudioDialog({
         setBusyKind(null);
       }
     },
-    [projectId, device, labels.error, labels.generateDone, addToast, saved, persist, plan.version],
+    [projectId, device, labels.error, labels.generateDone, addToast, saved, persist, plan.version, failWith],
   );
 
   const generateAllForRole = useCallback(
@@ -426,7 +443,7 @@ export function DesignStudioDialog({
       });
       const data = (await res.json()) as { plan?: DesignPlan; error?: string; message?: string };
       if (!res.ok || !data.plan) {
-        setError(data.message ?? data.error ?? labels.error);
+        failWith(data);
         return;
       }
       setPlan(normalizePlan(data.plan));
@@ -449,7 +466,7 @@ export function DesignStudioDialog({
       const res = await csrfFetch(`/api/projects/${projectId}/design/plan`, { method: "POST" });
       const data = (await res.json()) as { plan?: DesignPlan; error?: string; message?: string };
       if (!res.ok || !data.plan) {
-        setError(data.message ?? data.error ?? labels.error);
+        failWith(data);
         return;
       }
       const next = normalizePlan(data.plan);

@@ -60,6 +60,10 @@ export interface StudioRightPanelProps {
   onScanComplete: () => void;
   onFindingsCountChange?: (count: number) => void;
   onClose: () => void;
+  /** Set on a completed stage: write actions (scan, fix, apply) give way to this note. */
+  readOnlyNote: string | null;
+  /** Opens the reopen dialog when a nested call still gets STAGE_LOCKED. */
+  onStageLocked: () => void;
 }
 
 export function StudioRightPanel(props: StudioRightPanelProps) {
@@ -162,6 +166,8 @@ export function StudioRightPanel(props: StudioRightPanelProps) {
               fixRequirement: dict.studio.fixRequirement,
             }}
             onOpenFile={(f) => props.onOpenFile(f)}
+            readOnly={props.readOnlyNote != null}
+            onStageLocked={props.onStageLocked}
           />
         )}
       </div>
@@ -393,6 +399,8 @@ function FindingsSection(props: StudioRightPanelProps) {
       onFixAllWithAi={props.onFixAllWithAi}
       onScanComplete={props.onScanComplete}
       onFindingsCountChange={props.onFindingsCountChange}
+      readOnlyNote={props.readOnlyNote}
+      onStageLocked={props.onStageLocked}
       labels={{
         title: dict.studio.scanTitle,
         run: dict.studio.scanRun,
@@ -413,6 +421,7 @@ function FindingsSection(props: StudioRightPanelProps) {
         scanDone: dict.studio.scanDone,
         openLocation: w.openLocation,
         dismiss: w.dismiss,
+        stageLocked: w.stageReadOnly,
         severityLabel: (s) => levelLabel(s, dict),
       }}
     />
@@ -424,11 +433,15 @@ function RecommendationsSection(props: StudioRightPanelProps) {
   const w = dict.workspace;
   // On a code stage every pending advice can be applied: ones with a stored
   // patch are written as-is, the rest get an AI patch on demand.
-  const fixable = isCodeStage
-    ? recommendations.filter((r) => !r.isApplied).length
-    : recommendations.filter((r) => r.suggestedCode && r.filePath && !r.isApplied).length;
+  const readOnly = props.readOnlyNote != null;
+  const fixable = readOnly
+    ? 0
+    : isCodeStage
+      ? recommendations.filter((r) => !r.isApplied).length
+      : recommendations.filter((r) => r.suggestedCode && r.filePath && !r.isApplied).length;
   return (
     <div className="flex flex-col gap-2">
+      {readOnly && <p className="text-[11px] text-muted-foreground">{props.readOnlyNote}</p>}
       {props.error && (
         <InlineAlert message={props.error} onDismiss={props.onDismissError} dismissLabel={w.dismiss} />
       )}
@@ -464,8 +477,8 @@ function RecommendationsSection(props: StudioRightPanelProps) {
             recommendations={recommendations}
             dict={dict}
             onToggleApplied={props.onToggleApplied}
-            onApply={isCodeStage ? props.onApplyRecommendation : undefined}
-            onAutoFix={isCodeStage ? props.onAutoFix : undefined}
+            onApply={isCodeStage && !readOnly ? props.onApplyRecommendation : undefined}
+            onAutoFix={isCodeStage && !readOnly ? props.onAutoFix : undefined}
             onEdit={props.onEditRecommendation}
           />
         </>

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { FileEditor, inferLanguage } from "@/components/studio/code-editor";
 import { csrfFetch } from "@/lib/csrf-client";
+import { apiErrorText, isStageLocked } from "@/lib/stage-locked";
 import type { Dictionary } from "@/lib/i18n";
 
 export interface FixTarget {
@@ -43,6 +44,7 @@ export function FixPatchDialog({
   dict,
   onClose,
   onApplied,
+  onStageLocked,
 }: {
   projectId: string;
   projectStageId: string;
@@ -50,6 +52,8 @@ export function FixPatchDialog({
   dict: Dictionary;
   onClose: () => void;
   onApplied: (file: string) => void;
+  /** Called when the server answers STAGE_LOCKED (stale tab). */
+  onStageLocked?: () => void;
 }) {
   const [patch, setPatch] = useState<Patch | null>(null);
   const [content, setContent] = useState("");
@@ -61,6 +65,10 @@ export function FixPatchDialog({
   // otherwise send (and bill) its own generation request.
   const request = useRef<{ key: string; promise: Promise<FixResponse | null> } | null>(null);
   const closeRef = useRef<(() => void) | null>(null);
+  const onStageLockedRef = useRef(onStageLocked);
+  useEffect(() => {
+    onStageLockedRef.current = onStageLocked;
+  });
 
   useEffect(() => {
     const key = `${projectStageId}:${target.kind}:${target.id}:${attempt}`;
@@ -86,10 +94,11 @@ export function FixPatchDialog({
       }
       const { ok, data } = result;
       if (!ok || !data.file || typeof data.content !== "string") {
+        if (isStageLocked(data)) onStageLockedRef.current?.();
         setError(
           data.error === "NO_MODEL_CONFIGURED"
             ? dict.settings.noModels
-            : data.message ?? data.error ?? dict.studio.fixNoPatch,
+            : apiErrorText(data, dict.workspace.stageReadOnly, dict.studio.fixNoPatch),
         );
         return;
       }
@@ -99,7 +108,7 @@ export function FixPatchDialog({
     return () => {
       cancelled = true;
     };
-  }, [attempt, projectId, projectStageId, target.kind, target.id, dict.studio.fixNoPatch, dict.studio.networkError, dict.settings.noModels]);
+  }, [attempt, projectId, projectStageId, target.kind, target.id, dict.studio.fixNoPatch, dict.studio.networkError, dict.settings.noModels, dict.workspace.stageReadOnly]);
 
   useEffect(() => {
     closeRef.current = applying ? null : onClose;
@@ -131,7 +140,8 @@ export function FixPatchDialog({
       });
       const data = (await res.json()) as { error?: string; message?: string };
       if (!res.ok) {
-        setError(data.message ?? data.error ?? dict.studio.requestFailed);
+        if (isStageLocked(data)) onStageLockedRef.current?.();
+        setError(apiErrorText(data, dict.workspace.stageReadOnly, dict.studio.requestFailed));
         return;
       }
       onApplied(patch.file);

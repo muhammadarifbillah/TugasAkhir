@@ -88,6 +88,7 @@ import {
 import { menuKeyNav, tabKeyNav } from "@/components/studio/tab-key-nav";
 import { FixPatchDialog, type FixTarget } from "@/components/studio/fix-patch-dialog";
 import { csrfFetch } from "@/lib/csrf-client";
+import { isStageLocked } from "@/lib/stage-locked";
 import {
   normalizePlan,
   normalizeScreens,
@@ -1027,17 +1028,25 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     }
   }
 
-  /** csrfFetch that turns a STAGE_LOCKED answer into the reopen dialog instead of a dead end. */
+  function handleStageLocked() {
+    if (!projectCompleted) setConfirmReopen(true);
+    router.refresh();
+  }
+
+  /**
+   * csrfFetch that turns a STAGE_LOCKED answer into the reopen dialog instead of a dead end,
+   * and swaps the server's English message for the localized read-only note.
+   */
   async function stageFetch(url: string, options?: RequestInit) {
     const res = await csrfFetch(url, options);
-    if (res.status === 409) {
-      const body = (await res.clone().json().catch(() => null)) as { error?: string; stage?: string } | null;
-      if (body?.error === "STAGE_LOCKED" && (!body.stage || body.stage === stage.code)) {
-        if (!projectCompleted) setConfirmReopen(true);
-        router.refresh();
-      }
-    }
-    return res;
+    if (res.status !== 409) return res;
+    const body = (await res.clone().json().catch(() => null)) as { error?: string; stage?: string } | null;
+    if (!isStageLocked(body)) return res;
+    if (!body?.stage || body.stage === stage.code) handleStageLocked();
+    return new Response(JSON.stringify({ ...body, message: w.stageReadOnly }), {
+      status: res.status,
+      headers: res.headers,
+    });
   }
 
   function downloadArtifacts() {
@@ -3131,6 +3140,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             onFixAllWithAi={fixAllWithAi}
             onScanComplete={() => router.refresh()}
             onFindingsCountChange={setFindingsCount}
+            readOnlyNote={stageAlreadyCompleted ? (projectCompleted ? w.projectLocked : w.stageReadOnly) : null}
+            onStageLocked={handleStageLocked}
             onClose={() => {
               setPanelOpen(false);
               if (typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches) {
@@ -3148,6 +3159,10 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           target={fixTarget}
           dict={dict}
           onClose={() => setFixTarget(null)}
+          onStageLocked={() => {
+            setFixTarget(null);
+            handleStageLocked();
+          }}
           onApplied={() => {
             setFixTarget(null);
             addToast("success", dict.studio.fixApplied);
@@ -3220,7 +3235,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         stageName={stageName(stage.code)}
         laterStageNames={stages.filter((s) => s.orderIndex > stage.orderIndex).map((s) => stageName(s.code))}
         version={project.version}
-        open={confirmReopen && !projectCompleted}
+        // The full-screen design studio sits above dialogs; reopen shows once it is closed.
+        open={confirmReopen && !projectCompleted && !showDesignCanvas}
         onOpenChange={setConfirmReopen}
         onConfirm={() => void reopenStage()}
         busy={reopening}
@@ -3277,7 +3293,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         }}
       />
 
-      {showDesignCanvas && !stageAlreadyCompleted && (
+      {/* Stays mounted if the stage locks while open, so unsaved drafts survive; the open buttons are hidden. */}
+      {showDesignCanvas && (
         <DesignStudioDialog
           projectId={project.id}
           savedScreens={designScreens}
@@ -3287,6 +3304,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           onClose={() => setShowDesignCanvas(false)}
           onSaved={() => router.refresh()}
           onAiFinished={notifyChangedSteps}
+          onStageLocked={handleStageLocked}
           labels={{
             title: dict.studio.designStudioTitle,
             promptPlaceholder: dict.studio.designPromptPlaceholder,
@@ -3333,6 +3351,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             generatePage: dict.studio.designGeneratePage,
             pageNoDescription: dict.studio.designPageNoDescription,
             planPageHelp: dict.studio.designPageHelp,
+            stageLocked: w.stageReadOnly,
           }}
         />
       )}

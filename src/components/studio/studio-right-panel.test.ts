@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import id from "@/dictionaries/id.json";
@@ -13,7 +13,8 @@ const render = (tab: StudioRightPanelProps["tab"], readOnlyNote: string | null) 
   renderToStaticMarkup(
     createElement(
       ToastProvider,
-      { dismissLabel: "x" },
+      // children arrive as the third argument; the cast only satisfies the required prop type.
+      { dismissLabel: "x" } as ComponentProps<typeof ToastProvider>,
       createElement(StudioRightPanel, {
         dict,
         lang: "id",

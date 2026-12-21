@@ -56,10 +56,10 @@ export function ReopenStageDialog({
           <p>{fmt(w.reopenDialogVersion, { version })}</p>
         </div>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy} autoFocus>
             {w.reopenCancel}
           </Button>
-          <Button onClick={onConfirm} disabled={busy} autoFocus>
+          <Button onClick={onConfirm} disabled={busy}>
             {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Undo2 className="size-4" aria-hidden="true" />}
             {fmt(w.reopenConfirm, { stage: stageName })}
           </Button>

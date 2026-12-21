@@ -55,6 +55,8 @@ export function TraceabilityPanel({
   labels,
   dict,
   onOpenFile,
+  readOnly,
+  onStageLocked,
 }: {
   projectId: string;
   projectStageId: string;
@@ -62,6 +64,9 @@ export function TraceabilityPanel({
   labels: TraceabilityLabels;
   dict: Dictionary;
   onOpenFile?: (file: string) => void;
+  /** Completed stage: hide the fix action. */
+  readOnly?: boolean;
+  onStageLocked?: () => void;
 }) {
   const router = useRouter();
   const [rows, setRows] = useState<TraceRowData[]>([]);
@@ -149,7 +154,7 @@ export function TraceabilityPanel({
                     ))}
                   </div>
                 )}
-                {r.requirementId && (r.status !== "Implemented" || !r.verified) ? (
+                {!readOnly && r.requirementId && (r.status !== "Implemented" || !r.verified) ? (
                   <Button
                     size="sm"
                     variant="ghost"
@@ -184,6 +189,10 @@ export function TraceabilityPanel({
           target={{ kind: "requirement", id: fixTarget.id, title: fixTarget.title }}
           dict={dict}
           onClose={() => setFixTarget(null)}
+          onStageLocked={() => {
+            setFixTarget(null);
+            onStageLocked?.();
+          }}
           onApplied={() => {
             setFixTarget(null);
             setJustFixed(true);
