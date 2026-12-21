@@ -64,17 +64,34 @@ describe("site categories", () => {
     }
   });
 
-  it("every ALLOWED_TEMPLATES value, null, undefined and an unknown value map to a category", () => {
+  it("every ALLOWED_TEMPLATES value but custom maps to one category; custom, null, undefined and unknown map to none", () => {
     const m = read("src/app/api/projects/route.ts").match(/ALLOWED_TEMPLATES = new Set\(\[([^\]]*)\]\)/);
     expect(m).not.toBeNull();
     const templates = [...m![1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
-    expect(templates.length).toBeGreaterThan(0);
-    for (const t of templates) expect(SITE_CATEGORIES.filter((c) => c.templates.includes(t)), t).toHaveLength(1);
-    expect(categoryForTemplate("e-commerce").id).toBe("ecommerce");
-    expect(categoryForTemplate("saas").id).toBe("saas");
-    expect(categoryForTemplate("rest-api").id).toBe("api");
-    expect(categoryForTemplate("lms").id).toBe("lms");
-    for (const t of ["custom", null, undefined, "zzz"]) expect(categoryForTemplate(t).id).toBe("company");
+    expect(templates).toContain("custom");
+    for (const t of ["marketplace", "clinic", "company", "news"]) expect(templates, t).toContain(t);
+    for (const t of templates.filter((x) => x !== "custom")) {
+      expect(SITE_CATEGORIES.filter((c) => c.templates.includes(t)), t).toHaveLength(1);
+      expect(categoryForTemplate(t), t).not.toBeNull();
+    }
+    expect(categoryForTemplate("e-commerce")?.id).toBe("ecommerce");
+    expect(categoryForTemplate("saas")?.id).toBe("saas");
+    expect(categoryForTemplate("rest-api")?.id).toBe("api");
+    expect(categoryForTemplate("lms")?.id).toBe("lms");
+    expect(categoryForTemplate("clinic")?.id).toBe("clinic");
+    expect(categoryForTemplate("marketplace")?.id).toBe("marketplace");
+    expect(categoryForTemplate("company")?.id).toBe("company");
+    expect(categoryForTemplate("news")?.id).toBe("news");
+    for (const t of ["custom", null, undefined, "zzz"]) expect(categoryForTemplate(t), String(t)).toBeNull();
+    // Every category is reachable from a template code.
+    for (const c of SITE_CATEGORIES) expect(c.templates.length, c.id).toBeGreaterThan(0);
+    // ...and every allowed code can be picked in the new-project dialog, with its label in both dictionaries.
+    const dialog = read("src/components/new-project-dialog.tsx");
+    for (const t of templates) expect(dialog, t).toContain(`code: "${t}"`);
+    for (const k of ["templateMarketplace", "templateClinic", "templateCompany", "templateNews"])
+      for (const d of [en, id] as unknown as { dashboard: Record<string, string> }[]) {
+        for (const key of [k, `${k}Desc`, `${k}Req`]) expect(d.dashboard[key]?.trim(), key).toBeTruthy();
+      }
   });
 
   it("id and en dictionaries describe every category, page, feature and check", () => {

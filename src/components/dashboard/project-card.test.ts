@@ -40,8 +40,10 @@ const card = (overrides: Partial<ProjectCardData> = {}, extra: Record<string, un
     }),
   );
 const count = (html: string, s: string) => html.split(s).length - 1;
-const categoryName = (t: string | null) =>
-  (en.categories.items as Record<string, { name: string }>)[categoryForTemplate(t).id].name;
+const categoryName = (t: string | null) => {
+  const c = categoryForTemplate(t);
+  return c ? (en.categories.items as Record<string, { name: string }>)[c.id].name : en.dashboard.templateCustom;
+};
 const screenImgs = (html: string) =>
   [...html.slice(html.indexOf('data-card-part="screen"'), html.indexOf('data-card-part="lip"')).matchAll(/<img[^>]*>/g)].map((m) => m[0]);
 const srcOf = (tag: string) => decodeURIComponent(/ src="([^"]*)"/.exec(tag)![1].replace(/&amp;/g, "&"));
@@ -52,16 +54,22 @@ const tagWith = (html: string, marker: string) => {
 };
 
 describe("ProjectCard", () => {
-  it("maps project.template to the category screenshot: e-commerce, lms, saas, rest-api, custom, null and unknown", () => {
-    for (const t of ["e-commerce", "lms", "saas", "rest-api", "custom", null, "zzz"]) {
+  it("maps project.template to the category screenshot; custom, null and unknown get the neutral Custom label", () => {
+    for (const t of ["e-commerce", "lms", "saas", "rest-api", "marketplace", "clinic", "company", "news"]) {
       const html = card({ template: t });
-      expect(html, String(t)).toContain('data-category="' + categoryForTemplate(t).id + '"');
-      expect(srcOf(screenImgs(html)[0]), String(t)).toContain(SITE_TEMPLATES[categoryForTemplate(t).id][0].pages[0].src);
-      expect(html, String(t)).toContain(fmt(en.dashboard.cardTemplate, { category: categoryName(t) }));
+      const id = categoryForTemplate(t)!.id;
+      expect(html, t).toContain('data-category="' + id + '"');
+      expect(srcOf(screenImgs(html)[0]), t).toContain(SITE_TEMPLATES[id][0].pages[0].src);
+      expect(html, t).toContain(fmt(en.dashboard.cardTemplate, { category: categoryName(t) }));
     }
-    for (const t of [null, "custom", "zzz"]) expect(categoryForTemplate(t).id).toBe("company");
-    expect(card({ template: null })).toContain('data-category="company"');
-    expect(categoryForTemplate("e-commerce").id).toBe("ecommerce");
+    for (const t of [null, "custom", "zzz"]) {
+      expect(categoryForTemplate(t), String(t)).toBeNull();
+      const html = card({ template: t });
+      expect(html, String(t)).toContain('data-category="custom"');
+      expect(html, String(t)).toContain(fmt(en.dashboard.cardTemplate, { category: en.dashboard.templateCustom }));
+      // Custom has no template of its own; until Stage 2 renders its design the screen keeps the company screenshot.
+      expect(srcOf(screenImgs(html)[0]), String(t)).toContain(SITE_TEMPLATES.company[0].pages[0].src);
+    }
     expect(card({ template: "e-commerce" })).toContain('data-category="ecommerce"');
   });
 
