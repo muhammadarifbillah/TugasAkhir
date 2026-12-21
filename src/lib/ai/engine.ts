@@ -318,7 +318,7 @@ export async function runStageTurn(input: {
   let result = parseStageResult(text);
   if (!result) {
     console.warn(
-      `[ai/engine] Stage result did not match the expected schema: ${projectStage.stage.code} â€” retrying once`,
+      `[ai/engine] Stage result did not match the expected schema: ${projectStage.stage.code} — retrying once`,
     );
     const retryText = await correctiveRetry({
       resolved,
@@ -708,7 +708,7 @@ Rules:
   let result = parseStageResult(text);
   if (!result) {
     console.warn(
-      `[ai/engine] Build result did not match the expected schema: ${projectStage.stage.code} â€” retrying once`,
+      `[ai/engine] Build result did not match the expected schema: ${projectStage.stage.code} — retrying once`,
     );
     const retryText = await correctiveRetry({
       resolved,
