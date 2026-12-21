@@ -2,7 +2,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import type { Octokit } from "octokit";
 
-import { openPullRequest, openWorkBranch, pushFiles, resolveTarget } from "./github-push";
+import { openPullRequest, openWorkBranch, pushFiles, pushViaPullRequest, resolveTarget } from "./github-push";
 
 const fail = (status: number, message: string) => Object.assign(new Error(message), { status });
 
@@ -81,8 +81,18 @@ function fakeGitHub(opts: { unavailableReads?: number } = {}) {
       pulls: {
         create: async (params: Record<string, unknown>) => {
           pulls.push(params);
-          return { data: { html_url: "https://github.com/me/old/pull/7" } };
+          return { data: { html_url: `https://github.com/me/old/pull/${6 + pulls.length}` } };
         },
+        list: async ({ owner, repo, base }: { owner: string; repo: string; base?: string }) => ({
+          data: pulls
+            .map((p, i) => ({ p, url: `https://github.com/me/old/pull/${7 + i}` }))
+            .filter(({ p }) => p.owner === owner && p.repo === repo && (!base || p.base === base))
+            .map(({ p, url }) => ({
+              html_url: url,
+              head: { ref: p.head, sha: refs.get(key(owner, repo, `heads/${p.head}`)), repo: { full_name: `${owner}/${repo}` } },
+              base: { ref: p.base },
+            })),
+        }),
       },
     },
   };
@@ -139,6 +149,49 @@ test("openWorkBranch picks the next free name and never deletes a ref", async ()
   assert.equal(gh.refs.get("me/old:heads/fuse/v1.0-2"), "head1");
   assert.equal(gh.refs.get("me/old:heads/fuse/v1.0"), "other");
   assert.equal(gh.calls.includes("deleteRef"), false);
+});
+
+test("repeated pushes reuse the open FUSE branch and its pull request instead of opening new ones", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "head1");
+  const target = { owner: "me", repo: "old", branch: "main", baseSha: "head1" };
+  const fresh: boolean[] = [];
+  const urls: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    urls.push(
+      await pushViaPullRequest(gh.octokit, target, "fuse/v1.0", { title: "t", body: "b" }, async (branch, parent, isFresh) => {
+        fresh.push(isFresh);
+        await pushFiles(gh.octokit, "me", "old", branch, parent, files, `push ${i}`, { keepExisting: true });
+      }),
+    );
+  }
+  assert.deepEqual(fresh, [true, ...Array(11).fill(false)]);
+  assert.equal(gh.pulls.length, 1);
+  assert.ok(urls.every((u) => u === "https://github.com/me/old/pull/7"));
+  assert.deepEqual([...gh.refs.keys()].filter((k) => k.includes("fuse/")), ["me/old:heads/fuse/v1.0"]);
+  // Each later commit builds on the branch head, not on main.
+  assert.deepEqual(gh.parents[0], ["head1"]);
+  assert.deepEqual(gh.parents[1], ["commit2"]);
+  assert.equal(gh.refs.get("me/old:heads/main"), "head1");
+  assert.equal(gh.calls.includes("deleteRef"), false);
+});
+
+test("a branch without an open pull request is left alone and a new branch is opened", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "head1");
+  gh.refs.set("me/old:heads/fuse/v1.0", "orphan");
+  const url = await pushViaPullRequest(
+    gh.octokit,
+    { owner: "me", repo: "old", branch: "main", baseSha: "head1" },
+    "fuse/v1.0",
+    { title: "t", body: "b" },
+    async (branch, parent) => {
+      await pushFiles(gh.octokit, "me", "old", branch, parent, files, "push", { keepExisting: true });
+    },
+  );
+  assert.equal(url, "https://github.com/me/old/pull/7");
+  assert.equal(gh.pulls[0].head, "fuse/v1.0-2");
+  assert.equal(gh.refs.get("me/old:heads/fuse/v1.0"), "orphan");
 });
 
 test("openPullRequest returns the pull request URL", async () => {

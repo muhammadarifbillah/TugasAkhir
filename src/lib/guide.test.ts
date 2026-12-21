@@ -275,8 +275,12 @@ for (const locale of ["id", "en"] as const) {
   });
 
   test(`${locale}: serah terima sesuai rute push`, () => {
-    assert.match(source("src/app/api/github/push/route.ts"), /`fuse\/\$\{project\.currentVersion\}`/);
+    const push = source("src/app/api/github/push/route.ts");
+    assert.match(push, /`fuse\/\$\{project\.currentVersion\}`/);
+    assert.match(push, /pushViaPullRequest\(/);
+    assert.match(push, /if \(!project\.githubRepo\)/);
     const handover = sectionText("handover");
+    assert.equal(handover.split("Pull Request").length - 1, 3, "PR dibuka lalu dipakai ulang");
     for (const needle of ["ZIP", "SBOM", "PDF", "fuse/", "Pull Request", ".env", "repo", "workflow"]) {
       assert.ok(handover.includes(needle), needle);
     }
