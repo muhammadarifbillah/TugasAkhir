@@ -9,7 +9,7 @@ import { StudioRightPanel, type StudioRightPanelProps } from "./studio-right-pan
 const dict = id as unknown as Dictionary;
 const noop = () => {};
 
-const render = (tab: StudioRightPanelProps["tab"], readOnlyNote: string | null) =>
+const render = (tab: StudioRightPanelProps["tab"], readOnlyNote: string | null, stageCode = "testing") =>
   renderToStaticMarkup(
     createElement(
       ToastProvider,
@@ -20,7 +20,7 @@ const render = (tab: StudioRightPanelProps["tab"], readOnlyNote: string | null) 
         lang: "id",
         projectId: "p1",
         projectStageId: "ps1",
-        stage: { code: "development", nistGroups: [], nistTasks: [], isoControls: [] },
+        stage: { code: stageCode, nistGroups: [], nistTasks: [], isoControls: [] },
         secureParams: [],
         scoreInfo: {} as StudioRightPanelProps["scoreInfo"],
         recommendations: [],
@@ -58,5 +58,16 @@ describe("StudioRightPanel on a completed stage", () => {
     const html = render("findings", id.workspace.stageReadOnly);
     expect(html).not.toContain(dict.studio.scanRun);
     expect(html).toContain(id.workspace.stageReadOnly.replace(/"/g, "&quot;"));
+  });
+});
+
+describe("StudioRightPanel outside Pengujian", () => {
+  it("never offers the scan or fix actions and says where they live", () => {
+    for (const code of ["analysis", "design", "development", "handover"]) {
+      const html = render("findings", null, code);
+      expect(html).not.toContain(dict.studio.scanRun);
+      expect(html).not.toContain(dict.workspace.fixAllWithAi);
+      expect(html).toContain(id.workspace.scanOnlyTesting.replace("{stage}", id.stages.testing.name).replace(/&/g, "&amp;"));
+    }
   });
 });
