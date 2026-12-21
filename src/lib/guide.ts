@@ -122,12 +122,9 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         {
           kind: "steps",
           items: [
-            "Jenis: pilih salah satu dari Toko Online / E-Commerce, Marketplace, Dasbor SaaS, Portal Pembelajaran / LMS, Booking Klinik, Profil Perusahaan, Portal Berita, Backend REST API, atau Kustom.",
-            "Untuk jenis selain Kustom, muncul daftar fitur bercentang. Fitur Inti sudah dicentang; tambah atau kurangi sesuai kebutuhan. Catatan “Akan diperiksa” menunjukkan pemeriksaan keamanan untuk tiap fitur. Klik “Setuju” untuk lanjut.",
+            "Jenis: pilih salah satu dari Toko Online / E-Commerce, Marketplace, Dasbor SaaS, Portal Pembelajaran / LMS, Booking Klinik, Profil Perusahaan, Portal Berita, Backend REST API, atau Kustom. Untuk jenis selain Kustom, muncul daftar fitur bercentang: fitur Inti sudah dicentang, tambah atau kurangi sesuai kebutuhan, dan catatan “Akan diperiksa” menunjukkan pemeriksaan keamanan tiap fitur. Klik “Setuju” untuk lanjut.",
             "Tema: pilih tampilan situs (Kaca, Lembut, Minimalis, atau Retro piksel) dan salah satu dari dua palet warnanya. Pratinjau di sebelahnya langsung berubah.",
-            "Detail: isi nama, bahasa konten website, deskripsi, tampilan yang diinginkan, dan kebutuhan. Deskripsi dan kebutuhan terisi otomatis dari jenis yang dipilih.",
-            "GitHub (opsional): tempel personal access token bila belum tersimpan, lalu pilih “Sambungkan sekarang” (repo baru atau URL repo yang sudah ada) atau “Nanti saja”.",
-            "Klik “Proyek Baru” untuk membuat proyek.",
+            "Detail: isi nama, bahasa konten website, deskripsi, tampilan yang diinginkan, dan kebutuhan (deskripsi dan kebutuhan terisi otomatis dari jenis yang dipilih). Di kotak GitHub (opsional), tempel personal access token bila belum tersimpan, lalu pilih “Sambungkan sekarang” (repo baru atau URL repo yang sudah ada) atau “Nanti saja”. Terakhir klik “Proyek Baru”.",
           ],
         },
         {
@@ -158,7 +155,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "Panel kiri berisi sub-langkah tahap; tombol “Minta AI” di tiap sub-langkah menyiapkan prompt untuknya. Panel kanan adalah panel keamanan dengan tab Skor, Temuan, Kepatuhan, dan Keterlacakan.",
+          text: "Panel kiri (Quest) mendaftar sub-langkah tahap; klik satu baris untuk melihat hasilnya. Bilah “Langkah berikutnya” di bawah deretan tahap menampilkan sub-langkah yang sedang dikerjakan dengan tombol “Minta AI”, serta chip untuk sub-langkah lain yang belum terpenuhi. Selama chat masih kosong, chip “Mulai cepat dari sub-langkah” juga menyiapkan prompt. Panel keamanan di kanan berisi tab Skor, Saran, dan Kepatuhan; khusus di tahap Pengujian & Audit Keamanan ada juga tab Temuan dan Keterlacakan.",
         },
       ],
     },
@@ -184,7 +181,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "note",
-          text: "Tahap Pengujian & Audit Keamanan baru bisa selesai bila tidak ada temuan kritis atau tinggi yang masih terbuka. Tahap Serah Terima butuh minimal satu hasil akhir (unduhan atau push ke GitHub).",
+          text: "Tahap Pengujian & Audit Keamanan baru bisa selesai bila tidak ada temuan kritis atau tinggi yang masih terbuka. Tahap Serah Terima butuh minimal satu hasil akhir yang dibuat sejak tahap itu dimulai: unduhan ZIP atau push ke GitHub. Unduhan SBOM tidak dihitung, dan unduhan ZIP hanya tercatat sekali per proyek (unduhan pertama).",
         },
       ],
     },
@@ -218,7 +215,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       blocks: [
         {
           kind: "p",
-          text: "Di tahap Pengujian & Audit Keamanan, buka panel keamanan, tab Temuan, lalu klik “Jalankan pindai keamanan”. FUSE menjalankan Semgrep, Trivy, npm-audit, dan pip-audit di dalam container Docker terhadap kode proyek. Kode harus sudah dihasilkan lebih dulu.",
+          text: "Di tahap Pengujian & Audit Keamanan, buka panel keamanan, tab Temuan, lalu klik “Jalankan pindai keamanan”. FUSE menjalankan Semgrep dan Trivy di dalam container Docker terhadap kode proyek, ditambah npm-audit bila proyeknya Node (package.json) atau pip-audit bila proyeknya Python (requirements.txt). Kode harus sudah dihasilkan lebih dulu.",
         },
         {
           kind: "table",
@@ -247,7 +244,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       blocks: [
         {
           kind: "p",
-          text: "Di tahap Serah Terima & Hasil Akhir, tab Hasil akhir berisi Unduh ZIP (kode sumber), Buku Pengembangan (PDF atau MD), Buku Panduan, Laporan ISO 27001, Matriks Ketertelusuran, dan SBOM (CycloneDX).",
+          text: "Di tahap Serah Terima & Hasil Akhir, tab Hasil akhir menyediakan Unduh ZIP (kode sumber), Unduh SBOM (CycloneDX), dan push ke GitHub; ketiganya bisa dipakai kapan saja di tahap ini selama kode sudah ada. Buku Pengembangan (PDF atau MD), Buku Panduan, Laporan ISO 27001, dan Matriks Ketertelusuran baru terbuka setelah kelima tahap selesai, yaitu setelah “Selesaikan Proyek”.",
         },
         {
           kind: "steps",
@@ -318,7 +315,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             [
               "Belum semua syarat terpenuhi",
               "Masih ada sub-langkah yang belum terpenuhi",
-              "Kerjakan sub-langkah pertama yang belum terpenuhi (“Minta AI”). Di tahap Pengujian, perbaiki temuan kritis/tinggi lalu pindai ulang.",
+              "Kerjakan sub-langkah pertama yang belum terpenuhi lewat “Minta AI” di bilah “Langkah berikutnya”. Di tahap Pengujian, perbaiki temuan kritis/tinggi lalu pindai ulang.",
             ],
             ["NO_MODEL_CONFIGURED (400)", "Belum ada kunci AI", "Tambahkan kunci di Pengaturan."],
           ],
@@ -334,7 +331,11 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           kind: "table",
           head: ["Software", "Versi minimum", "Keterangan"],
           rows: [
-            ["Node.js", "22.x atau lebih baru", "Runtime JavaScript. Cek: node --version"],
+            [
+              "Node.js",
+              "20.19+ atau 22.12+",
+              "Batas Prisma 7 (^20.19, ^22.12, atau ≥24); Next.js sendiri butuh ≥20.9. Untuk menjalankan test (Vitest) pakai 22.12+. Cek: node --version",
+            ],
             ["npm", "10.x atau lebih baru", "Package manager. Cek: npm --version"],
             [
               "Docker Desktop",
@@ -545,12 +546,9 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         {
           kind: "steps",
           items: [
-            "Type: pick one of E-Commerce Storefront, Marketplace, SaaS Dashboard, LMS / Learning Portal, Clinic Booking, Company Profile, News Portal, REST API Backend, or Custom.",
-            "For every type except Custom, a feature list with checkboxes opens. Core features are already ticked; add or remove what you need. The “Will be checked” notes show the security checks for each feature. Click “Agree” to continue.",
+            "Type: pick one of E-Commerce Storefront, Marketplace, SaaS Dashboard, LMS / Learning Portal, Clinic Booking, Company Profile, News Portal, REST API Backend, or Custom. For every type except Custom, a feature list with checkboxes opens: Core features are already ticked, add or remove what you need, and the “Will be checked” notes show the security checks for each feature. Click “Agree” to continue.",
             "Theme: pick the site look (Glass, Smooth, Minimal or Retro pixel) and one of its two colour palettes. The preview next to it updates right away.",
-            "Details: enter the name, website content language, description, desired appearance and requirements. Description and requirements are prefilled from the chosen type.",
-            "GitHub (optional): paste a personal access token if none is saved, then choose “Connect now” (a new repo or the URL of an existing one) or “Later”.",
-            "Click “New Project” to create the project.",
+            "Details: enter the name, website content language, description, desired appearance and requirements (description and requirements are prefilled from the chosen type). In the GitHub box (optional), paste a personal access token if none is saved, then choose “Connect now” (a new repo or the URL of an existing one) or “Later”. Finally click “New Project”.",
           ],
         },
         {
@@ -581,7 +579,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "The left panel lists the stage sub-steps; the “Ask AI” button on each sub-step prepares a prompt for it. The right panel is the security panel with the Score, Findings, Compliance and Traceability tabs.",
+          text: "The left panel (Quests) lists the stage sub-steps; click a row to see its result. The “Next step” bar under the stage row shows the sub-step you are working on with an “Ask AI” button, plus chips for the other unmet sub-steps. While the chat is still empty, the “Quick start prompts” chips also prepare a prompt. The security panel on the right has the Score, Fixes and Compliance tabs; only in Security Testing & Audit does it also have the Findings and Traceability tabs.",
         },
       ],
     },
@@ -607,7 +605,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "note",
-          text: "Security Testing & Audit can only be completed when no critical or high finding is still open. Handover needs at least one deliverable (a download or a GitHub push).",
+          text: "Security Testing & Audit can only be completed when no critical or high finding is still open. Handover needs at least one deliverable made since that stage started: a ZIP download or a GitHub push. SBOM downloads do not count, and a ZIP download is recorded only once per project (the first one).",
         },
       ],
     },
@@ -641,7 +639,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       blocks: [
         {
           kind: "p",
-          text: "In Security Testing & Audit, open the security panel, Findings tab, and click “Run security scan”. FUSE runs Semgrep, Trivy, npm-audit and pip-audit in Docker containers against the project code. The code must be generated first.",
+          text: "In Security Testing & Audit, open the security panel, Findings tab, and click “Run security scan”. FUSE runs Semgrep and Trivy in Docker containers against the project code, plus npm-audit for a Node project (package.json) or pip-audit for a Python project (requirements.txt). The code must be generated first.",
         },
         {
           kind: "table",
@@ -670,7 +668,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       blocks: [
         {
           kind: "p",
-          text: "In Handover & Deliverables, the Deliverables tab holds Download ZIP (source code), the Development Book (PDF or MD), the Manual Book, the ISO 27001 report, the Traceability Matrix and the SBOM (CycloneDX).",
+          text: "In Handover & Deliverables, the Deliverables tab offers Download ZIP (source code), Download SBOM (CycloneDX) and the GitHub push; all three work any time in this stage once code exists. The Development Book (PDF or MD), the Manual Book, the ISO 27001 report and the Traceability Matrix unlock only after all five stages are completed, that is after “Finish Project”.",
         },
         {
           kind: "steps",
@@ -741,7 +739,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             [
               "Not all requirements are met yet",
               "A sub-step is still unmet",
-              "Work on the first unmet sub-step (“Ask AI”). In Testing, fix critical/high findings and rescan.",
+              "Work on the first unmet sub-step with “Ask AI” in the “Next step” bar. In Testing, fix critical/high findings and rescan.",
             ],
             ["NO_MODEL_CONFIGURED (400)", "No AI key yet", "Add a key in Settings."],
           ],
@@ -757,7 +755,11 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           kind: "table",
           head: ["Software", "Minimum version", "Notes"],
           rows: [
-            ["Node.js", "22.x or newer", "JavaScript runtime. Check: node --version"],
+            [
+              "Node.js",
+              "20.19+ or 22.12+",
+              "Prisma 7's range (^20.19, ^22.12 or ≥24); Next.js itself needs ≥20.9. Running the tests (Vitest) needs 22.12+. Check: node --version",
+            ],
             ["npm", "10.x or newer", "Package manager. Check: npm --version"],
             [
               "Docker Desktop",

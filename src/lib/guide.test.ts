@@ -2,6 +2,7 @@ import { test } from "vitest";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { GUIDE, type GuideSection } from "./guide";
+import { panelTabsFor, type PanelTab } from "./panel-tabs";
 import { SITE_THEMES } from "./site-themes";
 
 test("kedua locale punya urutan id bagian yang sama", () => {
@@ -117,8 +118,17 @@ for (const locale of ["id", "en"] as const) {
     for (const section of sections) assert.doesNotMatch(section.title, /^(Langkah|Step)\s+\d/i);
   });
 
-  test(`${locale}: Node 22, Docker untuk Scan/Run, label tombol dari kamus`, () => {
-    assert.match(text, /22\.x/);
+  test(`${locale}: versi Node minimum sesuai engines Prisma/Next/Vitest`, () => {
+    const engines = (pkg: string) => readJson(`node_modules/${pkg}/package.json`).engines.node as string;
+    const prereq = sectionText("prerequisites");
+    for (const range of [engines("prisma"), engines("next"), engines("vitest")]) {
+      const lowest = /(\d+\.\d+)/.exec(range);
+      assert.ok(lowest, range);
+      assert.ok(prereq.includes(lowest[1]), `${range} -> ${lowest[1]}`);
+    }
+  });
+
+  test(`${locale}: Docker untuk Scan/Run, label tombol dari kamus`, () => {
     assert.match(text, /Scan/);
     assert.ok(text.includes(`“${dict.dashboard.newProject}”`));
     assert.ok(text.includes("claude-sonnet-5-5"));
@@ -159,6 +169,45 @@ for (const locale of ["id", "en"] as const) {
     assert.ok(basics.includes(`“${dict.workspace.modeBuild}”`));
   });
 
+  test(`${locale}: wizard tiga langkah = tiga butir, GitHub di Detail`, () => {
+    const steps = sections.find((s) => s.id === "new-project")!.blocks.find((b) => b.kind === "steps");
+    assert.ok(steps && steps.kind === "steps");
+    assert.equal(steps.items.length, 3);
+    assert.ok(steps.items[2].startsWith(dict.wizard.stepDetails));
+    assert.ok(steps.items[2].includes("GitHub"));
+  });
+
+  test(`${locale}: "Minta AI" ada di bilah Langkah berikutnya dan chip mulai cepat`, () => {
+    assert.match(source("src/components/studio/next-action-bar.tsx"), /\{w\.askAiForStep\}/);
+    assert.match(source("src/components/studio/studio-workspace.tsx"), /\{w\.quickStartTitle\}/);
+    const basics = sectionText("studio-basics");
+    assert.ok(basics.includes(`“${dict.workspace.askAiForStep}”`));
+    assert.ok(basics.includes(`“${dict.workspace.nextActionLabel}”`));
+    assert.ok(basics.includes(`“${dict.workspace.quickStartTitle}”`));
+  });
+
+  test(`${locale}: tab panel keamanan sesuai panel-tabs.ts`, () => {
+    const labelKey: Record<PanelTab, string> = {
+      score: "tabScore",
+      findings: "tabFindings",
+      recommendations: "tabRecsShort",
+      compliance: "tabCompliance",
+      traceability: "tabTraceability",
+    };
+    const common = panelTabsFor("analysis");
+    for (const code of ["design", "development", "handover"]) assert.deepEqual(panelTabsFor(code), common, code);
+    const testingOnly = panelTabsFor("testing").filter((t) => !common.includes(t));
+    assert.ok(testingOnly.length > 0);
+    const basics = sectionText("studio-basics");
+    const testingAt = basics.indexOf(dict.stages.testing.name);
+    assert.ok(testingAt > 0);
+    for (const tab of common) {
+      const at = basics.indexOf(dict.workspace[labelKey[tab]]);
+      assert.ok(at >= 0 && at < testingAt, tab);
+    }
+    for (const tab of testingOnly) assert.ok(basics.indexOf(dict.workspace[labelKey[tab]]) > testingAt, tab);
+  });
+
   test(`${locale}: tahap, kunci tahap, dan Kembali ke tahap`, () => {
     const stages = sectionText("stages");
     for (const code of ["analysis", "design", "development", "testing", "handover"]) {
@@ -184,6 +233,44 @@ for (const locale of ["id", "en"] as const) {
     }
     assert.ok(scanCased.includes(`“${dict.workspace.fixWithAi}”`));
     assert.ok(scanCased.includes(`“${dict.studio.scanRun}”`));
+  });
+
+  test(`${locale}: npm-audit/pip-audit hanya untuk manifest yang cocok`, () => {
+    const run = source("src/lib/scanner/run.ts");
+    assert.match(run, /stack\?\.id === "node"[\s\S]{0,120}"npm-audit"/);
+    assert.match(run, /stack\?\.id === "python"[\s\S]{0,120}"pip-audit"/);
+    const scan = sectionText("scan");
+    assert.ok(scan.includes("package.json"));
+    assert.ok(scan.includes("requirements.txt"));
+  });
+
+  test(`${locale}: dokumen serah terima terbuka setelah Selesaikan Proyek, ZIP/SBOM/push kapan saja`, () => {
+    const panel = source("src/components/studio/deliverables-panel.tsx");
+    const gated = [
+      ...new Set([...panel.matchAll(/label: dict\.deliverables\.(\w+),[^\n]*requiresComplete: true/g)].map((m) => m[1])),
+    ];
+    assert.ok(gated.length >= 3);
+    assert.match(panel, /\|\| !projectDone\}/);
+    assert.match(source("src/app/api/export/doc/route.ts"), /every\(\(ps\) => ps\.status === "completed"\)/);
+    const docName = (key: string) => (dict.deliverables[key] as string).replace(/^(Unduh|Download)\s+/, "").toLowerCase();
+    const handover = sectionText("handover").toLowerCase();
+    const sentences = handover.split(/(?<=\.)\s+/);
+    const unlock = sentences.find((s) => s.includes(`“${dict.studio.finishProject.toLowerCase()}”`));
+    assert.ok(unlock, "kalimat syarat Selesaikan Proyek");
+    for (const key of [...gated, "developmentBook"]) assert.ok(unlock.includes(docName(key)), key);
+    for (const key of ["downloadZip", "downloadSbom"]) {
+      assert.ok(!gated.includes(key), key);
+      assert.ok(handover.includes(docName(key)) && !unlock.includes(docName(key)), key);
+    }
+  });
+
+  test(`${locale}: syarat ekspor Serah Terima: ZIP pertama atau push, SBOM tidak`, () => {
+    assert.match(source("src/lib/deliverables.ts"), /createdAt: \{ gte: handover\.startedAt \}/);
+    assert.doesNotMatch(source("src/app/api/export/sbom/route.ts"), /deliverable\.create/);
+    assert.match(source("src/app/api/export/zip/route.ts"), /findFirst\(\{\s*where: \{ projectId, type: "source_code_zip" \}/);
+    assert.match(source("src/app/api/github/push/route.ts"), /deliverable\.create/);
+    const note = sectionText("stages");
+    for (const needle of ["ZIP", "GitHub", "SBOM"]) assert.ok(note.includes(needle), needle);
   });
 
   test(`${locale}: serah terima sesuai rute push`, () => {
@@ -263,9 +350,12 @@ for (const locale of ["id", "en"] as const) {
 
 test("halaman panduan: dua bagian, daftar isi di ponsel, tautan salin", () => {
   const page = source("src/app/[lang]/guide/page.tsx");
+  const toc = source("src/app/[lang]/guide/toc-details.tsx");
   assert.match(page, /dict\.guide\.partUse/);
   assert.match(page, /dict\.guide\.partSetup/);
-  assert.match(page, /<details/);
+  assert.match(page, /<TocDetails/);
+  assert.match(toc, /<details/);
+  assert.match(toc, /closest\("a"\)\) event\.currentTarget\.open = false/);
   assert.match(page, /CopyButton/);
   assert.doesNotMatch(page, /Langkah|Step\\s/);
 });

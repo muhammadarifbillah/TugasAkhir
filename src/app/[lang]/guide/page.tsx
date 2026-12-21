@@ -4,6 +4,7 @@ import { PageTransition } from "@/components/page-transition";
 import { CopyButton } from "@/components/ui/copy-button";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { GUIDE, type GuideBlock, type GuideSection } from "@/lib/guide";
+import { TocDetails } from "./toc-details";
 
 interface GuidePageProps {
   params: Promise<{ lang: string }>;
@@ -118,12 +119,12 @@ export default async function GuidePage(props: GuidePageProps) {
           <p className="mt-2 text-xs text-fuse-mist/85">{dict.guide.note}</p>
         </div>
 
-        <details className="mt-8 rounded-[14px] border bg-card p-4 border-[var(--border-strong)] lg:hidden">
+        <TocDetails className="mt-8 rounded-[14px] border bg-card p-4 border-[var(--border-strong)] lg:hidden">
           <summary className="cursor-pointer text-sm font-semibold">{dict.guide.toc}</summary>
           <nav aria-label={dict.guide.toc} className="mt-3">
             <GuideToc parts={parts} />
           </nav>
-        </details>
+        </TocDetails>
 
         <div className="mt-8 grid gap-10 lg:mt-10 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:items-start">
           <nav aria-label={dict.guide.toc} className="hidden lg:sticky lg:top-20 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
