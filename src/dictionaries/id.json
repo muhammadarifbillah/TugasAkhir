@@ -258,7 +258,7 @@
     "faqHeading": "Cakupan, standar, dan batasan yang jujur.",
     "faqHelp": {
       "title": "Masih ada pertanyaan?",
-      "body": "Panduan menjelaskan cara menjalankan aplikasi dan membuat proyek pertama.",
+      "body": "Panduan menjelaskan lima tahap beserta syarat selesainya, cara kembali ke tahap sebelumnya, cara membaca hasil pindai, serah terima dan push ke GitHub, serta cara menjalankan FUSE secara lokal.",
       "label": "Buka panduan"
     },
     "faqLede": "FUSE menyusun bukti teknis dan pemetaan kontrol di tiap tahap. Audit resmi tetap dilaksanakan oleh auditor eksternal terakreditasi.",
@@ -432,7 +432,8 @@
     "anchorLimits": "FAQ",
     "anchorProblem": "Masalah",
     "anchorStudio": "Studio",
-    "startProject": "Mulai proyek"
+    "startProject": "Mulai proyek",
+    "guide": "Panduan"
   },
   "errors": {
     "title": "Terjadi kesalahan",
@@ -1918,10 +1919,15 @@
     "intro": "Kedua puluh empat contoh template di galeri ini dibuat sendiri oleh FUSE untuk menggambarkan jenis website yang bisa Anda bangun. Semua teksnya berbahasa Indonesia, ilustrasinya digambar dengan CSS, tanpa foto atau kode dari pihak lain."
   },
   "guide": {
-    "title": "Panduan menjalankan aplikasi",
-    "intro": "Langkah demi langkah untuk demonstrasi dan pengujian, dari memasang dependensi sampai menyelesaikan tahap pertama.",
-    "note": "Panduan ini untuk demonstrasi lokal; pemetaan ISO bersifat konsep, bukan sertifikasi.",
-    "home": "Kembali ke beranda"
+    "title": "Panduan FUSE",
+    "intro": "Bagian A menjelaskan cara memakai FUSE, dari masuk sampai serah terima. Bagian B menjelaskan cara menjalankan aplikasi di komputer Anda sendiri.",
+    "note": "Pemetaan ISO di FUSE bersifat konsep, bukan sertifikasi.",
+    "home": "Kembali ke beranda",
+    "partUse": "A. Memakai FUSE",
+    "partSetup": "B. Menjalankan lokal",
+    "toc": "Daftar isi",
+    "copyLink": "Salin tautan bagian ini",
+    "copied": "Tautan disalin"
   },
   "profile": {
     "title": "Profil",

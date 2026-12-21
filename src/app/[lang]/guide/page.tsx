@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageTransition } from "@/components/page-transition";
+import { CopyButton } from "@/components/ui/copy-button";
 import { getDictionary, type Locale } from "@/lib/i18n";
-import { GUIDE, type GuideBlock } from "@/lib/guide";
+import { GUIDE, type GuideBlock, type GuideSection } from "@/lib/guide";
 
 interface GuidePageProps {
   params: Promise<{ lang: string }>;
@@ -71,12 +72,42 @@ function GuideBlockView({ block }: { block: GuideBlock }) {
   }
 }
 
+function GuideToc({ parts }: { parts: { id: string; title: string; sections: GuideSection[] }[] }) {
+  return (
+    <div className="space-y-4">
+      {parts.map((part) => (
+        <div key={part.id}>
+          <a href={`#${part.id}`} className="px-2 text-xs font-semibold text-foreground hover:text-[var(--accent-ink)]">
+            {part.title}
+          </a>
+          <ol className="mt-1.5 space-y-0.5 border-s ps-3.5 text-xs border-border/35">
+            {part.sections.map((section, index) => (
+              <li key={section.id}>
+                <a
+                  href={`#${section.id}`}
+                  className="flex items-baseline gap-2.5 rounded-lg px-2 py-1.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                >
+                  <span className="font-mono tabular-nums text-primary">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="line-clamp-2">{section.title}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default async function GuidePage(props: GuidePageProps) {
   const { lang } = await props.params;
   const dict = await getDictionary(lang as Locale);
   const locale = lang === "id" ? "id" : "en";
   const sections = GUIDE[locale];
-  const displayTitle = (title: string) => title.replace(/^(?:Langkah|Step)\s+\d+:\s*/i, "");
+  const parts = [
+    { id: "part-use", title: dict.guide.partUse, sections: sections.filter((s) => s.part === "use") },
+    { id: "part-setup", title: dict.guide.partSetup, sections: sections.filter((s) => s.part === "setup") },
+  ];
 
   return (
     <PageTransition>
@@ -87,43 +118,52 @@ export default async function GuidePage(props: GuidePageProps) {
           <p className="mt-2 text-xs text-fuse-mist/85">{dict.guide.note}</p>
         </div>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:items-start">
-          <nav aria-label={dict.guide.title} className="hidden lg:sticky lg:top-20 lg:block">
-            <ol className="space-y-1.5 border-s ps-3.5 text-xs border-border/35">
-              {sections.map((section, index) => (
-                <li key={section.id}>
-                  <a
-                    href={`#${section.id}`}
-                    className="flex items-baseline gap-2.5 rounded-lg px-2 py-1.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-                  >
-                    <span className="font-mono tabular-nums text-primary">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span className="line-clamp-2">{displayTitle(section.title)}</span>
-                  </a>
-                </li>
-              ))}
-            </ol>
+        <details className="mt-8 rounded-[14px] border bg-card p-4 border-[var(--border-strong)] lg:hidden">
+          <summary className="cursor-pointer text-sm font-semibold">{dict.guide.toc}</summary>
+          <nav aria-label={dict.guide.toc} className="mt-3">
+            <GuideToc parts={parts} />
+          </nav>
+        </details>
+
+        <div className="mt-8 grid gap-10 lg:mt-10 lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:items-start">
+          <nav aria-label={dict.guide.toc} className="hidden lg:sticky lg:top-20 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+            <GuideToc parts={parts} />
           </nav>
 
-          <div className="min-w-0 space-y-6">
-            {sections.map((section, index) => (
-              <section
-                key={section.id}
-                id={section.id}
-                className="card-elevated scroll-mt-20 overflow-hidden rounded-[14px] border border-border/35 bg-card"
-              >
-                <div className="fuse-card-header flex items-baseline gap-3 px-6 py-3.5">
-                  <span className="font-mono text-xs tabular-nums text-[var(--accent-ink)]" aria-hidden="true">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <h2 className="text-xl font-semibold">{displayTitle(section.title)}</h2>
-                </div>
-                <div className="p-6 pt-3">
-                  {section.blocks.map((block, blockIndex) => (
-                    <GuideBlockView key={blockIndex} block={block} />
-                  ))}
-                </div>
+          <div className="min-w-0 space-y-12">
+            {parts.map((part) => (
+              <section key={part.id} id={part.id} aria-labelledby={`${part.id}-title`} className="scroll-mt-20 space-y-6">
+                <h2 id={`${part.id}-title`} className="display-type border-b pb-3 text-2xl border-[var(--border-strong)]">
+                  {part.title}
+                </h2>
+                {part.sections.map((section, index) => (
+                  <section
+                    key={section.id}
+                    id={section.id}
+                    aria-labelledby={`${section.id}-title`}
+                    className="card-elevated scroll-mt-20 overflow-hidden rounded-[14px] border border-border/35 bg-card"
+                  >
+                    <div className="fuse-card-header flex items-center gap-3 px-6 py-3.5">
+                      <span className="font-mono text-xs tabular-nums text-[var(--accent-ink)]" aria-hidden="true">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <h3 id={`${section.id}-title`} className="text-xl font-semibold">
+                        {section.title}
+                      </h3>
+                      <CopyButton
+                        value={`#${section.id}`}
+                        label={dict.guide.copyLink}
+                        copiedLabel={dict.guide.copied}
+                        className="ms-auto p-1.5"
+                      />
+                    </div>
+                    <div className="p-6 pt-3">
+                      {section.blocks.map((block, blockIndex) => (
+                        <GuideBlockView key={blockIndex} block={block} />
+                      ))}
+                    </div>
+                  </section>
+                ))}
               </section>
             ))}
           </div>

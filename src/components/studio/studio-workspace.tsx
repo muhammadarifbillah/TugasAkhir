@@ -8,6 +8,7 @@ import { ViewTransition, useCallback, useEffect, useMemo, useRef, useState, useS
 import {
   Activity,
   ArrowLeft,
+  BookOpen,
   Bot,
   CheckCheck,
   CheckCircle2,
@@ -1857,6 +1858,15 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   >
                     <Activity className="size-3.5 text-[var(--accent-mid)]" aria-hidden="true" />
                     <span>{w.projectActivity}</span>
+                  </Link>
+                  <Link
+                    href={`/${lang}/guide`}
+                    role="menuitem"
+                    onClick={() => setProjectMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-medium transition-colors hover:bg-muted"
+                  >
+                    <BookOpen className="size-3.5 text-[var(--accent-mid)]" aria-hidden="true" />
+                    <span>{dict.nav.guide}</span>
                   </Link>
                 </div>
               )}

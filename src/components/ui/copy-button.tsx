@@ -31,7 +31,8 @@ export function CopyButton({
       aria-label={copied ? copiedLabel : label}
       onClick={async () => {
         try {
-          await navigator.clipboard.writeText(value);
+          // A "#id" value copies the full link to that anchor on the current page.
+          await navigator.clipboard.writeText(value.startsWith("#") ? new URL(value, location.href).href : value);
           setCopied(true);
           if (timer.current) clearTimeout(timer.current);
           timer.current = setTimeout(() => setCopied(false), 1500);

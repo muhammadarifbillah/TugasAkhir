@@ -258,7 +258,7 @@
     "faqHeading": "Scope, standards, and clear boundaries.",
     "faqHelp": {
       "title": "Still have questions?",
-      "body": "The guide explains how to run the app and create your first project.",
+      "body": "The guide covers the five stages and what completes each one, how to go back to an earlier stage, how to read scan results, handover and the GitHub push, and how to run FUSE locally.",
       "label": "Open the guide"
     },
     "faqLede": "FUSE compiles technical evidence and control mappings at every stage. Formal audits remain the role of accredited external auditors.",
@@ -432,7 +432,8 @@
     "anchorLimits": "FAQ",
     "anchorProblem": "Problem",
     "anchorStudio": "Studio",
-    "startProject": "Start a project"
+    "startProject": "Start a project",
+    "guide": "Guide"
   },
   "errors": {
     "title": "Something went wrong",
@@ -1918,10 +1919,15 @@
     "intro": "The 24 example templates in this gallery were made by FUSE to show the kinds of website you can build. They are Indonesian example templates: all copy is in Indonesian and the illustrations are drawn in CSS, with no photos or code from anyone else."
   },
   "guide": {
-    "title": "How to run the application",
-    "intro": "Step by step for a demo or a test run, from installing dependencies to completing the first stage.",
-    "note": "This guide is for local demos; the ISO mapping is conceptual, not a certification.",
-    "home": "Back to home"
+    "title": "FUSE guide",
+    "intro": "Part A explains how to use FUSE, from signing in to handover. Part B explains how to run the app on your own computer.",
+    "note": "The ISO mapping in FUSE is conceptual, not a certification.",
+    "home": "Back to home",
+    "partUse": "A. Using FUSE",
+    "partSetup": "B. Running locally",
+    "toc": "Contents",
+    "copyLink": "Copy link to this section",
+    "copied": "Link copied"
   },
   "profile": {
     "title": "Profile",

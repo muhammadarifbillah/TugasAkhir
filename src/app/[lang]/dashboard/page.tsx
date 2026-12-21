@@ -2,7 +2,7 @@ import "@/components/dashboard/dashboard.css";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Plus } from "lucide-react";
+import { BookOpen, Plus } from "lucide-react";
 import { auth } from "@/auth";
 import { DashboardEmpty } from "@/components/dashboard/dashboard-empty";
 import { DashboardStats } from "@/components/dashboard/dashboard-stats";
@@ -138,7 +138,13 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
                 ))}
               </ol>
             )}
-            <div className="shrink-0">
+            <div className="flex shrink-0 flex-wrap items-center gap-3">
+              <Link
+                href={`/${lang}/guide`}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-[#93C0FF] underline-offset-4 transition-colors hover:text-[#F4F7FC] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <BookOpen className="size-4" aria-hidden="true" /> {dict.nav.guide}
+              </Link>
               <Button
                 asChild
                 size="lg"

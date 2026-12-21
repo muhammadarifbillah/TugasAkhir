@@ -1,10 +1,12 @@
 /**
- * Isi halaman Panduan (dari `panduan-jalankan-app.docx`).
+ * Isi halaman Panduan: bagian A (`use`) memakai FUSE, bagian B (`setup`)
+ * menjalankan aplikasi secara lokal.
  *
  * Konten ditulis sebagai blok terstruktur, bukan Markdown, supaya halaman tidak
- * butuh parser atau dependensi baru. Setiap locale punya daftar bagian sendiri;
- * `guide.test.ts` menjaga id bagian dan jenis bloknya tetap sama dan memastikan
- * semua blok kode identik di kedua bahasa.
+ * butuh parser atau dependensi baru. Label tombol dikutip persis dari kamus;
+ * `guide.test.ts` mencocokkannya dengan kamus dan kode (jenis situs, tema,
+ * pemindai, pintasan, variabel .env) dan memastikan blok kode identik di
+ * kedua bahasa.
  */
 export type GuideBlock =
   | { kind: "p"; text: string }
@@ -15,6 +17,7 @@ export type GuideBlock =
 
 export interface GuideSection {
   id: string;
+  part: "use" | "setup";
   title: string;
   blocks: GuideBlock[];
 }
@@ -43,13 +46,290 @@ const providersId: Extract<GuideBlock, { kind: "table" }> = {
   ],
 };
 
+const CODE = {
+  clone: "git clone <url-repo>\ncd <folder-repo>\nnpm install",
+  generate: "npm run db:generate",
+  copyEnv: "# Windows\ncopy .env.example .env\n# macOS / Linux\ncp .env.example .env",
+  secrets: "openssl rand -base64 32   # AUTH_SECRET\nopenssl rand -hex 32      # ENCRYPTION_MASTER_KEY",
+  gemini: 'DEFAULT_AI_PROVIDER="gemini"\nDEFAULT_AI_MODEL="gemini-flash-latest"\nDEFAULT_AI_API_KEY="your-api-key-here"',
+  dbCheck: 'docker ps -a --filter "name=secure-sdlc"',
+  dbRun: "docker run --name secure-sdlc-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=secure_sdlc -p 5432:5432 -d postgres:16-alpine",
+  dbStart: "docker start secure-sdlc-db",
+  migrate: "npm run db:migrate\nnpm run db:seed",
+  seedOut: "Seeded 12 providers, 5 stages, 42 NIST SSDF controls.",
+  dev: "npm run dev\n# Ready in http://localhost:3000",
+  resetNext: "# Windows (PowerShell)\nRemove-Item -Recurse -Force .next\n# macOS / Linux\nrm -rf .next\nnpm run dev",
+  all: String.raw`# 1. Get the code and install dependencies
+git clone <url-repo>
+cd <folder-repo>
+npm install
+# 2. Prisma Client
+npm run db:generate
+# 3. .env: run only the line for your OS, then fill it in
+copy .env.example .env
+cp .env.example .env
+# 4. Database (Docker Desktop must be running)
+docker run --name secure-sdlc-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=secure_sdlc -p 5432:5432 -d postgres:16-alpine
+# 5. Migrations and seed
+npm run db:migrate
+npm run db:seed
+# 6. Dev server, then open http://localhost:3000
+npm run dev`,
+};
+
 export const GUIDE: Record<"en" | "id", GuideSection[]> = {
   id: [
     {
+      id: "sign-in",
+      part: "use",
+      title: "Masuk atau daftar",
+      blocks: [
+        {
+          kind: "p",
+          text: "Buka halaman “Masuk” dari landing. Belum punya akun? Pilih “Daftar” untuk membuat akun dengan email dan kata sandi (minimal 8 karakter), lalu masuk dengan akun itu. Tombol “Lanjutkan dengan GitHub” bekerja bila OAuth GitHub sudah diisi di .env.",
+        },
+        {
+          kind: "note",
+          text: "Saat menjalankan lokal, tombol “Masuk dengan Akun Dev (lokal)” muncul di luar mode production sehingga Anda bisa mencoba tanpa mendaftar.",
+        },
+      ],
+    },
+    {
+      id: "ai-key",
+      part: "use",
+      title: "Pasang kunci AI di Pengaturan",
+      blocks: [
+        {
+          kind: "steps",
+          items: [
+            "Buka Pengaturan dari menu atas, lalu bagian “Model AI & Kunci API”.",
+            "Klik “Tambah Kunci API”, pilih penyedia, tempel kunci API Anda, lalu simpan. “Uji koneksi” memastikan kunci bekerja.",
+            "Klik “Tambah model” untuk memilih model dari kunci itu, lalu “Jadikan default” bila perlu.",
+          ],
+        },
+        {
+          kind: "p",
+          text: "Kunci dienkripsi dengan AES-256-GCM dan tidak pernah dikirim ke browser. Tanpa kunci (dan tanpa DEFAULT_AI_API_KEY di server), chat AI di studio tidak bisa dipakai.",
+        },
+      ],
+    },
+    {
+      id: "new-project",
+      part: "use",
+      title: "Membuat proyek baru",
+      blocks: [
+        { kind: "p", text: "Klik “Proyek Baru” di dasbor. Wizard punya tiga langkah: Jenis, Tema, dan Detail." },
+        {
+          kind: "steps",
+          items: [
+            "Jenis: pilih salah satu dari Toko Online / E-Commerce, Marketplace, Dasbor SaaS, Portal Pembelajaran / LMS, Booking Klinik, Profil Perusahaan, Portal Berita, Backend REST API, atau Kustom.",
+            "Untuk jenis selain Kustom, muncul daftar fitur bercentang. Fitur Inti sudah dicentang; tambah atau kurangi sesuai kebutuhan. Catatan “Akan diperiksa” menunjukkan pemeriksaan keamanan untuk tiap fitur. Klik “Setuju” untuk lanjut.",
+            "Tema: pilih tampilan situs (Kaca, Lembut, Minimalis, atau Retro piksel) dan salah satu dari dua palet warnanya. Pratinjau di sebelahnya langsung berubah.",
+            "Detail: isi nama, bahasa konten website, deskripsi, tampilan yang diinginkan, dan kebutuhan. Deskripsi dan kebutuhan terisi otomatis dari jenis yang dipilih.",
+            "GitHub (opsional): tempel personal access token bila belum tersimpan, lalu pilih “Sambungkan sekarang” (repo baru atau URL repo yang sudah ada) atau “Nanti saja”.",
+            "Klik “Proyek Baru” untuk membuat proyek.",
+          ],
+        },
+        {
+          kind: "p",
+          text: "Anda langsung masuk ke studio tahap Analisis & Kebutuhan, dan analisis tahap ini dibuat otomatis. Bila GitHub gagal tersambung, proyek tetap dibuat dan repo bisa disambungkan nanti di tahap Serah Terima.",
+        },
+      ],
+    },
+    {
+      id: "studio-basics",
+      part: "use",
+      title: "Dasar studio",
+      blocks: [
+        {
+          kind: "p",
+          text: "Kotak chat punya dua mode. “Rencana” untuk berdiskusi atau menyusun rencana terstruktur sebelum berkas diubah. “Bangun” untuk menerapkan kode dan hasil tahap dari rencana yang sudah disetujui.",
+        },
+        {
+          kind: "table",
+          head: ["Pintasan", "Fungsi"],
+          rows: [
+            ["Ctrl/⌘ + Enter", "Kirim pesan (Enter saja membuat baris baru)"],
+            ["Ctrl/⌘ + Shift + Enter", "Setujui rencana aktif dan mulai membangun (“Setujui & Bangun”)"],
+            ["Ctrl/⌘ + K", "Buka palet perintah"],
+            ["Alt + 1–5", "Pindah ke tahap 1 sampai 5 yang sudah terbuka (di macOS: Option)"],
+            ["Ctrl/⌘ + S", "Simpan berkas di editor kode (Ctrl/⌘ + Shift + S menyimpan semua)"],
+          ],
+        },
+        {
+          kind: "p",
+          text: "Panel kiri berisi sub-langkah tahap; tombol “Minta AI” di tiap sub-langkah menyiapkan prompt untuknya. Panel kanan adalah panel keamanan dengan tab Skor, Temuan, Kepatuhan, dan Keterlacakan.",
+        },
+      ],
+    },
+    {
+      id: "stages",
+      part: "use",
+      title: "Lima tahap dan syarat selesai",
+      blocks: [
+        {
+          kind: "table",
+          head: ["Tahap", "Isi utama"],
+          rows: [
+            ["1. Analisis & Kebutuhan", "Scope, stack, persyaratan keamanan, klasifikasi data, rekomendasi"],
+            ["2. Desain & Arsitektur", "Desain UI, arsitektur, ancaman STRIDE, diagram, skema database"],
+            ["3. Pengembangan Aman", "Frontend, scaffold, autentikasi, anti-injeksi, pengelolaan rahasia"],
+            ["4. Pengujian & Audit Keamanan", "Pindai keamanan, skor, remediasi temuan"],
+            ["5. Serah Terima & Hasil Akhir", "Buku manual, laporan kepatuhan, checklist rilis, ekspor"],
+          ],
+        },
+        {
+          kind: "p",
+          text: "Sub-langkah berurutan: satu sub-langkah baru terpenuhi bila sub-langkah sebelumnya sudah terpenuhi. Setiap tahap butuh minimal tiga rekomendasi keamanan. Tombol “Selesaikan Tahap” aktif setelah semua sub-langkah terpenuhi; pada tahap terakhir tombolnya “Selesaikan Proyek”.",
+        },
+        {
+          kind: "note",
+          text: "Tahap Pengujian & Audit Keamanan baru bisa selesai bila tidak ada temuan kritis atau tinggi yang masih terbuka. Tahap Serah Terima butuh minimal satu hasil akhir (unduhan atau push ke GitHub).",
+        },
+      ],
+    },
+    {
+      id: "reopen",
+      part: "use",
+      title: "Tahap terkunci dan kembali ke tahap",
+      blocks: [
+        {
+          kind: "p",
+          text: "Tahap yang sudah selesai hanya bisa dilihat. Selama proyek belum selesai, Anda bisa membukanya lagi:",
+        },
+        {
+          kind: "steps",
+          items: [
+            "Buka tahap yang sudah selesai dan klik “Kembali ke tahap ini”.",
+            "Dialog konfirmasi menyebut tahap-tahap sesudahnya yang ikut dibuka ulang dan harus diselesaikan lagi.",
+            "Konfirmasi. Hasil yang sudah ada tidak dihapus dan dipakai sebagai titik awal; versi proyek tetap sama (misalnya v1.0).",
+          ],
+        },
+        {
+          kind: "note",
+          text: "Setelah “Selesaikan Proyek”, proyek selesai dan semua tahap hanya bisa dilihat; tahap tidak bisa dibuka lagi.",
+        },
+      ],
+    },
+    {
+      id: "scan",
+      part: "use",
+      title: "Pemindaian keamanan dan cara membacanya",
+      blocks: [
+        {
+          kind: "p",
+          text: "Di tahap Pengujian & Audit Keamanan, buka panel keamanan, tab Temuan, lalu klik “Jalankan pindai keamanan”. FUSE menjalankan Semgrep, Trivy, npm-audit, dan pip-audit di dalam container Docker terhadap kode proyek. Kode harus sudah dihasilkan lebih dulu.",
+        },
+        {
+          kind: "table",
+          head: ["Tingkat", "Pengurang skor per temuan"],
+          rows: [
+            ["Kritis", "20"],
+            ["Tinggi", "10"],
+            ["Sedang", "4"],
+            ["Rendah", "1"],
+          ],
+        },
+        {
+          kind: "p",
+          text: "Skor dimulai dari 100 dan dikurangi sesuai tabel, minimal 0. Label “Terverifikasi pemindai” berarti skor berasal dari pemindai; “Kedaluwarsa” berarti kode berubah setelah pindai terakhir, jadi jalankan pindai lagi. Saring temuan menurut tingkat atau alat.",
+        },
+        {
+          kind: "p",
+          text: "Klik “Perbaiki dengan AI” pada satu temuan untuk meminta patch, atau perbaiki semua sekaligus. Tinjau perubahannya, lalu pindai ulang sampai tidak ada temuan kritis atau tinggi yang terbuka.",
+        },
+      ],
+    },
+    {
+      id: "handover",
+      part: "use",
+      title: "Serah terima: unduhan dan GitHub",
+      blocks: [
+        {
+          kind: "p",
+          text: "Di tahap Serah Terima & Hasil Akhir, tab Hasil akhir berisi Unduh ZIP (kode sumber), Buku Pengembangan (PDF atau MD), Buku Panduan, Laporan ISO 27001, Matriks Ketertelusuran, dan SBOM (CycloneDX).",
+        },
+        {
+          kind: "steps",
+          items: [
+            "Repo baru: isi nama repositori dan visibilitas, lalu “Push ke GitHub”. Kode dikirim ke cabang utama repo baru itu.",
+            "Repo yang sudah ada atau yang sudah tersambung ke proyek: FUSE membuat cabang fuse/<versi> (misalnya fuse/v1.0) dan membuka Pull Request untuk ditinjau. Cabang utama tidak ditimpa.",
+            "Repo bisa disambungkan saat membuat proyek atau di sini lewat “Sambungkan repo”.",
+          ],
+        },
+        {
+          kind: "note",
+          text: "Berkas rahasia seperti .env, kunci privat, dan .npmrc tidak pernah ikut diekspor. Token classic perlu scope repo + workflow; token fine-grained perlu Contents dan Workflows (read/write), ditambah Administration bila membuat repo baru.",
+        },
+      ],
+    },
+    {
+      id: "game",
+      part: "use",
+      title: "Level, quest, monster, dan lencana",
+      blocks: [
+        {
+          kind: "table",
+          head: ["Istilah", "Artinya di FUSE"],
+          rows: [
+            ["Level 1–5", "Lima tahap proyek"],
+            ["Quest", "Sub-langkah di tiap tahap"],
+            ["Monster", "Temuan pindai yang masih terbuka"],
+            ["Bos", "Temuan kritis dan tinggi"],
+          ],
+        },
+        {
+          kind: "p",
+          text: "Panel Lencana di studio menampilkan empat lencana dari progres nyata, tanpa poin atau XP: Langkah Pertama (tahap pertama selesai), Tanpa Bos (pindai terakhir tanpa temuan kritis atau tinggi), Rilis (kelima tahap selesai), dan Repo Terhubung (kode tersimpan di repositori GitHub).",
+        },
+      ],
+    },
+    {
+      id: "appearance",
+      part: "use",
+      title: "Tampilan terang, gelap, atau sistem",
+      blocks: [
+        {
+          kind: "p",
+          text: "Tombol Tema ruang kerja di header mengganti tampilan Dasbor dan Studio: Gelap, Cerah, atau Sistem (mengikuti perangkat). Tombol Aksesibilitas di sebelahnya mengatur ukuran font dan kontras. Di ponsel keduanya ada di menu.",
+        },
+      ],
+    },
+    {
+      id: "problems",
+      part: "use",
+      title: "Masalah umum saat memakai",
+      blocks: [
+        {
+          kind: "table",
+          head: ["Gejala", "Penyebab", "Solusi"],
+          rows: [
+            ["“Pindai gagal.” atau alat dilewati", "Docker Desktop tidak berjalan", "Nyalakan Docker Desktop, lalu jalankan pindai lagi."],
+            [
+              "Run dan pindai tidak tersedia (RUNNER_MODE=disabled)",
+              "Fitur Run dan Scan dimatikan di server",
+              "Ubah RUNNER_MODE menjadi local-docker di .env dan mulai ulang server.",
+            ],
+            [
+              "GitHub menolak token itu. Tidak ada yang disimpan.",
+              "Token salah, kedaluwarsa, atau kurang scope",
+              "Buat token baru (classic: repo + workflow) dan tempel lagi.",
+            ],
+            [
+              "Belum semua syarat terpenuhi",
+              "Masih ada sub-langkah yang belum terpenuhi",
+              "Kerjakan sub-langkah pertama yang belum terpenuhi (“Minta AI”). Di tahap Pengujian, perbaiki temuan kritis/tinggi lalu pindai ulang.",
+            ],
+            ["NO_MODEL_CONFIGURED (400)", "Belum ada kunci AI", "Tambahkan kunci di Pengaturan."],
+          ],
+        },
+      ],
+    },
+    {
       id: "prerequisites",
+      part: "setup",
       title: "Prasyarat",
       blocks: [
-        { kind: "p", text: "Sebelum menjalankan aplikasi, pastikan komputer Anda memiliki:" },
         {
           kind: "table",
           head: ["Software", "Versi minimum", "Keterangan"],
@@ -59,242 +339,153 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             [
               "Docker Desktop",
               "Versi terbaru",
-              "Untuk menjalankan PostgreSQL, serta Scan dan Run proyek hasil (image semgrep/semgrep dan aquasec/trivy). Unduh di docker.com/products/docker-desktop",
+              "Untuk PostgreSQL, serta Scan dan Run proyek hasil (image semgrep/semgrep dan aquasec/trivy). Unduh di docker.com/products/docker-desktop",
             ],
             ["Git", "Versi terbaru", "Version control. Cek: git --version"],
             [
               "API key AI",
               "-",
-              "12 provider termasuk Gemini, OpenAI, Anthropic, OpenRouter, atau Ollama (opsional untuk demo)",
+              "12 provider termasuk Gemini, OpenAI, Anthropic, OpenRouter, OmniRoute, atau Ollama (opsional untuk demo)",
             ],
           ],
-        },
-      ],
-    },
-    {
-      id: "open-project",
-      title: "Langkah 1: Buka proyek",
-      blocks: [
-        { kind: "p", text: "Buka terminal (Command Prompt, PowerShell, atau Terminal) lalu masuk ke direktori proyek:" },
-        { kind: "code", text: "cd path/to/project" },
-        {
-          kind: "note",
-          text: "Ganti path/to/project dengan folder proyek Anda. Jika belum punya salinan, jalankan: git clone <url-repo>, lalu cd ke folder hasil clone.",
         },
       ],
     },
     {
       id: "install",
-      title: "Langkah 2: Pasang dependensi",
+      part: "setup",
+      title: "Ambil kode dan pasang dependensi",
       blocks: [
-        { kind: "p", text: "Pasang semua package yang dibutuhkan:" },
-        { kind: "code", text: "npm install" },
-        {
-          kind: "p",
-          text: "Proses ini membutuhkan waktu 1–3 menit tergantung kecepatan internet. Tunggu sampai selesai tanpa error.",
-        },
+        { kind: "p", text: "Buka terminal (PowerShell atau Terminal), clone repositori, lalu pasang dependensi:" },
+        { kind: "code", text: CODE.clone },
+        { kind: "p", text: "Proses ini butuh sekitar 1–3 menit tergantung koneksi. Tunggu sampai selesai tanpa error." },
+      ],
+    },
+    {
+      id: "prisma-client",
+      part: "setup",
+      title: "Buat Prisma Client",
+      blocks: [
+        { kind: "p", text: "Buat Prisma Client dari schema (ulangi setiap kali schema berubah):" },
+        { kind: "code", text: CODE.generate },
       ],
     },
     {
       id: "environment",
-      title: "Langkah 3: Siapkan berkas .env",
+      part: "setup",
+      title: "Isi berkas .env",
       blocks: [
-        { kind: "p", text: "Buat berkas .env dari template yang sudah ada (pilih sesuai sistem operasi):" },
-        { kind: "code", text: "# Windows\ncopy .env.example .env\n# macOS / Linux\ncp .env.example .env" },
-        { kind: "p", text: "Lalu buka .env dan isi bagian-bagian berikut." },
-        { kind: "p", text: "3.1 Database URL" },
-        { kind: "code", text: 'DATABASE_URL="postgresql://postgres:postgres@localhost:5432/secure_sdlc?schema=public"' },
-        { kind: "p", text: "3.2 Auth secret" },
-        { kind: "p", text: "Buat AUTH_SECRET dengan perintah:" },
-        { kind: "code", text: "openssl rand -base64 32" },
-        { kind: "code", text: 'AUTH_SECRET="<value-from-the-command-above>"' },
-        { kind: "p", text: "3.3 Encryption master key" },
-        { kind: "p", text: "Buat ENCRYPTION_MASTER_KEY dengan perintah:" },
-        { kind: "code", text: "openssl rand -hex 32" },
-        { kind: "code", text: 'ENCRYPTION_MASTER_KEY="<value-from-the-command-above>"' },
-        { kind: "p", text: "3.4 API key AI" },
-        { kind: "p", text: "Isi API key dari provider AI yang ingin digunakan. Model default juga bisa diganti lewat Pengaturan setelah aplikasi berjalan." },
+        { kind: "p", text: "Salin template (pilih sesuai sistem operasi):" },
+        { kind: "code", text: CODE.copyEnv },
+        { kind: "p", text: "Buat nilai rahasia dengan:" },
+        { kind: "code", text: CODE.secrets },
         {
           kind: "table",
-          head: providersId.head,
-          rows: providersId.rows,
+          head: ["Variabel", "Di lokal", "Isi"],
+          rows: [
+            ["DATABASE_URL", "Wajib", "Nilai bawaan cocok dengan container PostgreSQL di bawah."],
+            ["AUTH_SECRET", "Wajib", "Hasil openssl rand -base64 32."],
+            ["ENCRYPTION_MASTER_KEY", "Wajib", "Hasil openssl rand -hex 32. Mengenkripsi kunci AI dan token GitHub."],
+            ["AUTH_URL", "Kosongkan", "Di server isi URL publik https."],
+            ["APP_URL, NEXTAUTH_URL", "Biarkan", "http://localhost:3000"],
+            ["POSTGRES_PASSWORD", "Tidak dipakai", "Hanya untuk container db di docker-compose.yml (server)."],
+            ["ADMIN_EMAIL", "Opsional", "Email akun admin yang dibuat oleh seed."],
+            ["ADMIN_PASSWORD", "Opsional", "Bila diisi, seed membuat akun admin. Kosong = akun admin dilewati (wajib di production)."],
+            [
+              "AUTH_GITHUB_ID, AUTH_GITHUB_SECRET",
+              "Opsional",
+              "OAuth App GitHub dengan callback <AUTH_URL>/api/auth/callback/github. Kosong = masuk dengan email atau akun dev.",
+            ],
+            [
+              "DEFAULT_AI_PROVIDER, DEFAULT_AI_MODEL, DEFAULT_AI_API_KEY",
+              "Opsional",
+              "Kunci AI bawaan. Setiap pengguna tetap bisa memasang kunci sendiri di Pengaturan.",
+            ],
+            ["RUNNER_MODE", "local-docker", "local-docker menyalakan Run dan Scan (butuh Docker); disabled mematikan keduanya."],
+            [
+              "RUNNER_BIND_HOST, RUNNER_MAX_RUNS_PER_USER, RUNNER_MAX_RUNS_TOTAL, RUN_TTL_MINUTES",
+              "Biarkan",
+              "Batas pratinjau aplikasi hasil (Run), bukan pindai.",
+            ],
+            ["OMNIROUTE_BASE_URL", "Opsional", "Tidak ada di template. Mengganti alamat OmniRoute (bawaan https://router.bullsh.id/v1)."],
+          ],
         },
-        { kind: "p", text: "Contoh isi .env untuk Gemini:" },
-        {
-          kind: "code",
-          text: 'DEFAULT_AI_PROVIDER="gemini"\nDEFAULT_AI_MODEL="gemini-flash-latest"\nDEFAULT_AI_API_KEY="your-api-key-here"',
-        },
-        {
-          kind: "note",
-          text: "Tanpa API key, aplikasi tetap bisa dijalankan, tetapi fitur chat AI tidak akan berfungsi.",
-        },
+        { kind: "p", text: "Pilihan penyedia untuk kunci AI bawaan:" },
+        { kind: "table", head: providersId.head, rows: providersId.rows },
+        { kind: "p", text: "Contoh untuk Gemini:" },
+        { kind: "code", text: CODE.gemini },
       ],
     },
     {
       id: "database",
-      title: "Langkah 4: Jalankan PostgreSQL",
+      part: "setup",
+      title: "Jalankan PostgreSQL",
       blocks: [
-        { kind: "p", text: "Buka Docker Desktop terlebih dahulu, lalu jalankan perintah berikut di terminal." },
-        { kind: "p", text: "Cek apakah container sudah ada:" },
-        { kind: "code", text: 'docker ps -a --filter "name=secure-sdlc"' },
-        { kind: "p", text: "Jika belum ada, buat container baru:" },
-        {
-          kind: "code",
-          text: "docker run --name secure-sdlc-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=secure_sdlc -p 5432:5432 -d postgres:16-alpine",
-        },
-        { kind: "p", text: "Jika sudah ada dengan status Exited, jalankan:" },
-        { kind: "code", text: "docker start secure-sdlc-db" },
-        { kind: "p", text: "Pastikan container berjalan:" },
-        { kind: "code", text: 'docker ps --filter "name=secure-sdlc-db"' },
-        { kind: "note", text: "Status yang benar adalah Up (running) di port 5432." },
+        { kind: "p", text: "Nyalakan Docker Desktop. Cek apakah container sudah ada:" },
+        { kind: "code", text: CODE.dbCheck },
+        { kind: "p", text: "Bila belum ada, buat container:" },
+        { kind: "code", text: CODE.dbRun },
+        { kind: "p", text: "Bila sudah ada dengan status Exited, nyalakan:" },
+        { kind: "code", text: CODE.dbStart },
+        { kind: "note", text: "Status yang benar adalah Up di port 5432." },
       ],
     },
     {
       id: "migrate",
-      title: "Langkah 5: Jalankan migrations",
-      blocks: [
-        { kind: "p", text: "Buat Prisma Client, lalu jalankan migrations untuk membuat semua tabel database sesuai schema Prisma:" },
-        { kind: "code", text: "npm run db:generate\nnpm run db:migrate" },
-        {
-          kind: "note",
-          text: "Jika muncul error P1001: Can't reach database server, pastikan container PostgreSQL dari Langkah 4 sudah berjalan.",
-        },
-      ],
-    },
-    {
-      id: "seed",
-      title: "Langkah 6: Seed data awal",
+      part: "setup",
+      title: "Migrasi dan seed",
       blocks: [
         {
           kind: "p",
-          text: "Seed mengisi database dengan data awal: 12 provider AI, 5 tahap SDLC, 42 tugas NIST SSDF, dan pemetaannya ke kontrol Annex A.",
+          text: "Migrasi membuat semua tabel. Seed mengisi 12 provider AI, 5 tahap SDLC, 42 tugas NIST SSDF beserta pemetaan Annex A, dan akun admin bila ADMIN_PASSWORD diisi.",
         },
-        { kind: "code", text: "npm run db:seed" },
-        { kind: "p", text: "Keluaran yang diharapkan:" },
-        { kind: "code", text: "Seeded 12 providers, 5 stages, 42 NIST SSDF controls." },
+        { kind: "code", text: CODE.migrate },
+        { kind: "p", text: "Keluaran seed yang diharapkan:" },
+        { kind: "code", text: CODE.seedOut },
       ],
     },
     {
       id: "run",
-      title: "Langkah 7: Jalankan aplikasi",
+      part: "setup",
+      title: "Jalankan server dev",
       blocks: [
-        { kind: "p", text: "Jalankan aplikasi dalam mode development:" },
-        { kind: "code", text: "npm run dev" },
-        { kind: "p", text: "Tunggu hingga muncul tulisan:" },
-        { kind: "code", text: "Ready in http://localhost:3000" },
+        { kind: "code", text: CODE.dev },
+        { kind: "p", text: "Buka http://localhost:3000 di browser, lalu lanjutkan dari bagian A." },
       ],
     },
     {
-      id: "open",
-      title: "Langkah 8: Buka aplikasi di browser",
+      id: "build-vs-dev",
+      part: "setup",
+      title: "Jangan build saat dev berjalan",
       blocks: [
-        { kind: "p", text: "Buka browser (Chrome, Edge, atau Firefox) dan akses:" },
-        { kind: "code", text: "http://localhost:3000" },
         {
           kind: "p",
-          text: "localhost:3000 membuka halaman landing. Masuk dari halaman itu: daftar dan masuk dengan email dan kata sandi, atau dengan GitHub bila OAuth sudah diisi. Tombol “Masuk dengan Akun Dev (lokal)” hanya muncul di luar mode production.",
+          text: "npm run build dan npm run dev memakai folder .next yang sama. Menjalankan build saat server dev hidup merusak routing dev, sehingga sebagian halaman membalas 404 padahal ada. Jalankan build produksi di salinan atau worktree lain.",
         },
+        { kind: "p", text: "Bila halaman dev mulai 404: hentikan server dev, hapus .next, lalu jalankan lagi:" },
+        { kind: "code", text: CODE.resetNext },
       ],
     },
     {
-      id: "new-project",
-      title: "Langkah 9: Membuat proyek baru",
-      blocks: [
-        { kind: "p", text: "Setelah masuk, ikuti langkah berikut:" },
-        {
-          kind: "steps",
-          items: [
-            "Klik tombol “Proyek Baru” di dasbor.",
-            "Isi nama proyek (contoh: Toko Online Sederhana).",
-            "Pilih template: Kustom, Toko Online / E-Commerce, Dasbor SaaS, Backend REST API, atau Portal Pembelajaran / LMS.",
-            "Pilih bahasa konten website (en atau id).",
-            "Klik tombol “Proyek Baru” di dalam dialog untuk membuat proyek.",
-          ],
-        },
-        {
-          kind: "p",
-          text: "Proyek dibuat dengan lima tahap SDLC. Anda langsung masuk ke studio Tahap 1, dan analisis Tahap 1 dibuat otomatis di latar belakang.",
-        },
-      ],
-    },
-    {
-      id: "chat",
-      title: "Langkah 10: Chat dengan AI di studio",
-      blocks: [
-        { kind: "p", text: "Setelah proyek dibuat, ikuti langkah berikut:" },
-        {
-          kind: "steps",
-          items: [
-            "Setelah proyek dibuat, Anda berada di Tahap 1: Analisis & Kebutuhan. Analisis awal dibuat otomatis; tunggu hingga selesai.",
-            "Klik “Mulai Tahap” bila tahap belum dimulai.",
-            "Gunakan panel chat untuk menyempurnakan hasil (contoh: “Tambahkan kebutuhan pembayaran dan ringkasan risikonya”).",
-            "Pilih mode chat: Rencana untuk menyusun dan menyetujui rencana, Bangun untuk menjalankan rencana yang sudah disetujui.",
-            "Klik “Kirim” atau tekan Ctrl/⌘ + Enter. Enter saja membuat baris baru.",
-            "Tunggu AI merespons.",
-          ],
-        },
-        { kind: "p", text: "AI akan memberi analisis scope, rekomendasi stack, persyaratan keamanan (NIST/ISO), klasifikasi data, dan rekomendasi keamanan dengan tingkat keparahan." },
-      ],
-    },
-    {
-      id: "complete-stage",
-      title: "Langkah 11: Menyelesaikan tahap",
-      blocks: [
-        { kind: "p", text: "Setelah semua sub-langkah tahap terpenuhi:" },
-        {
-          kind: "steps",
-          items: [
-            "Klik “Selesaikan Tahap” (pada tahap terakhir: “Selesaikan Proyek”).",
-            "Sistem memvalidasi apakah semua sub-langkah sudah terjawab.",
-            "Jika valid, status tahap berubah menjadi Selesai.",
-            "Lanjut ke tahap berikutnya.",
-          ],
-        },
-      ],
-    },
-    {
-      id: "troubleshooting",
-      title: "Pemecahan masalah",
+      id: "setup-problems",
+      part: "setup",
+      title: "Masalah pemasangan",
       blocks: [
         {
           kind: "table",
           head: ["Error", "Penyebab", "Solusi"],
           rows: [
-            [
-              "P1001: Can't reach database server",
-              "PostgreSQL tidak berjalan",
-              "Pastikan container berjalan: docker start secure-sdlc-db",
-            ],
-            [
-              "P2002: Unique constraint failed",
-              "Data sudah ada di database",
-              "Normal bila sudah pernah seed. Tidak perlu dilakukan apa-apa.",
-            ],
-            [
-              "AI request failed (500)",
-              "API key tidak valid atau model salah",
-              "Periksa DEFAULT_AI_API_KEY dan DEFAULT_AI_MODEL di .env",
-            ],
-            [
-              "NO_MODEL_CONFIGURED (400)",
-              "Belum ada API key yang diisi",
-              "Isi DEFAULT_AI_API_KEY di .env atau tambahkan model di Pengaturan.",
-            ],
-            [
-              "Invalid or missing CSRF token (403)",
-              "Cookie CSRF belum terbentuk",
-              "Muat ulang halaman (F5), lalu coba lagi.",
-            ],
+            ["P1001: Can't reach database server", "PostgreSQL tidak berjalan", "Nyalakan container: docker start secure-sdlc-db"],
+            ["P2002: Unique constraint failed", "Data sudah ada di database", "Normal bila sudah pernah seed. Tidak perlu apa-apa."],
+            ["Stage master data not seeded", "Seed belum dijalankan", "Jalankan npm run db:seed."],
+            ["AI request failed (500)", "API key tidak valid atau model salah", "Periksa kunci dan nama model di Pengaturan atau di .env."],
+            ["Invalid or missing CSRF token (403)", "Cookie CSRF belum terbentuk", "Muat ulang halaman (F5), lalu coba lagi."],
             ["Rate limit exceeded (429)", "Terlalu banyak permintaan", "Tunggu 1–2 menit lalu coba lagi."],
-            [
-              "ECONNRESET",
-              "Koneksi ke provider AI terputus",
-              "Periksa koneksi internet. Jika memakai Ollama, pastikan server Ollama berjalan.",
-            ],
+            ["ECONNRESET", "Koneksi ke provider AI terputus", "Periksa internet. Bila memakai Ollama, pastikan server Ollama berjalan."],
             [
               "Port 3000 sudah dipakai",
               "Port dipakai proses lain",
-              "Hentikan prosesnya: netstat -ano | findstr :3000 (Windows) atau lsof -i :3000 (macOS/Linux).",
+              "Cari prosesnya: netstat -ano | findstr :3000 (Windows) atau lsof -i :3000 (macOS/Linux).",
             ],
           ],
         },
@@ -302,65 +493,266 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
     },
     {
       id: "commands",
-      title: "Perintah penting lainnya",
+      part: "setup",
+      title: "Semua perintah dalam satu blok",
       blocks: [
-        {
-          kind: "table",
-          head: ["Perintah", "Fungsi"],
-          rows: [
-            ["npm run dev", "Jalankan aplikasi mode development"],
-            ["npm run build", "Build aplikasi untuk production"],
-            ["npm run start", "Jalankan aplikasi mode production"],
-            ["npm run db:generate", "Buat Prisma Client dari schema"],
-            ["npm run db:migrate", "Jalankan migrations database"],
-            ["npm run db:seed", "Seed data awal (provider, tahap, NIST)"],
-            ["npm run db:studio", "Buka Prisma Studio (GUI database)"],
-            ["npx tsc --noEmit", "Periksa error TypeScript"],
-            ["npm run lint", "Periksa gaya kode"],
-            ["docker ps", "Lihat container yang berjalan"],
-            ["docker start secure-sdlc-db", "Nyalakan container database"],
-            ["docker stop secure-sdlc-db", "Matikan container database"],
-          ],
-        },
-      ],
-    },
-    {
-      id: "summary",
-      title: "Ringkasan semua perintah",
-      blocks: [
-        { kind: "p", text: "Jalankan berurutan:" },
-        {
-          kind: "code",
-          text: String.raw`# 1. Enter the project directory
-cd path/to/project
-# 2. Install dependencies
-npm install
-# 3. Prepare .env: run only the line for your OS
-# Windows
-copy .env.example .env
-# macOS / Linux
-cp .env.example .env
-# -> Edit .env: AUTH_SECRET, ENCRYPTION_MASTER_KEY, DEFAULT_AI_API_KEY
-# 4. Start the database
-docker run --name secure-sdlc-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=secure_sdlc -p 5432:5432 -d postgres:16-alpine
-# 5. Prisma Client and migrations
-npm run db:generate
-npm run db:migrate
-# 6. Seed initial data
-npm run db:seed
-# 7. Run the app
-npm run dev
-# 8. Open http://localhost:3000`,
-        },
+        { kind: "p", text: "Jalankan berurutan. Pada langkah 3 jalankan hanya baris yang sesuai sistem operasi Anda." },
+        { kind: "code", text: CODE.all },
       ],
     },
   ],
   en: [
     {
+      id: "sign-in",
+      part: "use",
+      title: "Sign in or sign up",
+      blocks: [
+        {
+          kind: "p",
+          text: "Open the “Sign in” page from the landing page. No account yet? Choose “Sign up” to create one with email and password (at least 8 characters), then sign in with it. The “Continue with GitHub” button works once GitHub OAuth is set in .env.",
+        },
+        {
+          kind: "note",
+          text: "When running locally, the “Sign in with Dev Account (local)” button appears outside production mode, so you can try FUSE without signing up.",
+        },
+      ],
+    },
+    {
+      id: "ai-key",
+      part: "use",
+      title: "Add an AI key in Settings",
+      blocks: [
+        {
+          kind: "steps",
+          items: [
+            "Open Settings from the top menu, then the “AI Models & API Keys” section.",
+            "Click “Add API Key”, pick a provider, paste your API key, then save. “Test connection” checks that the key works.",
+            "Click “Add model” to pick a model for that key, then “Set as default” if needed.",
+          ],
+        },
+        {
+          kind: "p",
+          text: "Keys are encrypted with AES-256-GCM and never sent to the browser. Without a key (and without DEFAULT_AI_API_KEY on the server), the studio AI chat cannot be used.",
+        },
+      ],
+    },
+    {
+      id: "new-project",
+      part: "use",
+      title: "Create a new project",
+      blocks: [
+        { kind: "p", text: "Click “New Project” on the dashboard. The wizard has three steps: Type, Theme and Details." },
+        {
+          kind: "steps",
+          items: [
+            "Type: pick one of E-Commerce Storefront, Marketplace, SaaS Dashboard, LMS / Learning Portal, Clinic Booking, Company Profile, News Portal, REST API Backend, or Custom.",
+            "For every type except Custom, a feature list with checkboxes opens. Core features are already ticked; add or remove what you need. The “Will be checked” notes show the security checks for each feature. Click “Agree” to continue.",
+            "Theme: pick the site look (Glass, Smooth, Minimal or Retro pixel) and one of its two colour palettes. The preview next to it updates right away.",
+            "Details: enter the name, website content language, description, desired appearance and requirements. Description and requirements are prefilled from the chosen type.",
+            "GitHub (optional): paste a personal access token if none is saved, then choose “Connect now” (a new repo or the URL of an existing one) or “Later”.",
+            "Click “New Project” to create the project.",
+          ],
+        },
+        {
+          kind: "p",
+          text: "You land straight in the Analysis & Requirements studio, and its analysis is generated automatically. If GitHub fails to connect, the project is still created and the repo can be connected later in the Handover stage.",
+        },
+      ],
+    },
+    {
+      id: "studio-basics",
+      part: "use",
+      title: "Studio basics",
+      blocks: [
+        {
+          kind: "p",
+          text: "The chat box has two modes. “Plan” is for discussing or drafting a structured plan before any file changes. “Build” applies code and stage outputs from the approved plan.",
+        },
+        {
+          kind: "table",
+          head: ["Shortcut", "Action"],
+          rows: [
+            ["Ctrl/⌘ + Enter", "Send the message (Enter alone inserts a new line)"],
+            ["Ctrl/⌘ + Shift + Enter", "Approve the active plan and start building (“Approve & Build”)"],
+            ["Ctrl/⌘ + K", "Open the command palette"],
+            ["Alt + 1–5", "Switch to an unlocked stage 1 to 5 (Option on macOS)"],
+            ["Ctrl/⌘ + S", "Save the file in the code editor (Ctrl/⌘ + Shift + S saves all)"],
+          ],
+        },
+        {
+          kind: "p",
+          text: "The left panel lists the stage sub-steps; the “Ask AI” button on each sub-step prepares a prompt for it. The right panel is the security panel with the Score, Findings, Compliance and Traceability tabs.",
+        },
+      ],
+    },
+    {
+      id: "stages",
+      part: "use",
+      title: "The five stages and when they are done",
+      blocks: [
+        {
+          kind: "table",
+          head: ["Stage", "Main content"],
+          rows: [
+            ["1. Analysis & Requirements", "Scope, stack, security requirements, data classification, recommendations"],
+            ["2. Design & Architecture", "UI design, architecture, STRIDE threats, diagrams, database schema"],
+            ["3. Secure Development", "Frontend, scaffold, authentication, anti-injection, secrets handling"],
+            ["4. Security Testing & Audit", "Security scan, score, remediation of findings"],
+            ["5. Handover & Deliverables", "Manual, compliance report, release checklist, export"],
+          ],
+        },
+        {
+          kind: "p",
+          text: "Sub-steps are sequential: a sub-step only counts once the one before it is met. Every stage needs at least three security recommendations. The “Complete Stage” button turns on once every sub-step is met; on the last stage the button is “Finish Project”.",
+        },
+        {
+          kind: "note",
+          text: "Security Testing & Audit can only be completed when no critical or high finding is still open. Handover needs at least one deliverable (a download or a GitHub push).",
+        },
+      ],
+    },
+    {
+      id: "reopen",
+      part: "use",
+      title: "Locked stages and going back",
+      blocks: [
+        {
+          kind: "p",
+          text: "A completed stage is read-only. While the project is not finished you can open it again:",
+        },
+        {
+          kind: "steps",
+          items: [
+            "Open the completed stage and click “Go back to this stage”.",
+            "The confirmation dialog lists the later stages that reopen too and must be completed again.",
+            "Confirm. Existing results are not deleted and become the starting point; the project version stays the same (for example v1.0).",
+          ],
+        },
+        {
+          kind: "note",
+          text: "After “Finish Project” the project is finished and every stage is read-only; stages can no longer be reopened.",
+        },
+      ],
+    },
+    {
+      id: "scan",
+      part: "use",
+      title: "Security scan and how to read it",
+      blocks: [
+        {
+          kind: "p",
+          text: "In Security Testing & Audit, open the security panel, Findings tab, and click “Run security scan”. FUSE runs Semgrep, Trivy, npm-audit and pip-audit in Docker containers against the project code. The code must be generated first.",
+        },
+        {
+          kind: "table",
+          head: ["Severity", "Score deducted per finding"],
+          rows: [
+            ["Critical", "20"],
+            ["High", "10"],
+            ["Medium", "4"],
+            ["Low", "1"],
+          ],
+        },
+        {
+          kind: "p",
+          text: "The score starts at 100 and drops per the table, never below 0. “Verified by scanner” means the score comes from the scanners; “Stale” means the code changed after the last scan, so scan again. Filter findings by severity or tool.",
+        },
+        {
+          kind: "p",
+          text: "Click “Fix with AI” on a finding to request a patch, or fix them all at once. Review the changes, then rescan until no critical or high finding is open.",
+        },
+      ],
+    },
+    {
+      id: "handover",
+      part: "use",
+      title: "Handover: downloads and GitHub",
+      blocks: [
+        {
+          kind: "p",
+          text: "In Handover & Deliverables, the Deliverables tab holds Download ZIP (source code), the Development Book (PDF or MD), the Manual Book, the ISO 27001 report, the Traceability Matrix and the SBOM (CycloneDX).",
+        },
+        {
+          kind: "steps",
+          items: [
+            "New repo: enter the repository name and visibility, then “Push to GitHub”. The code goes to the default branch of that new repo.",
+            "Existing repo, or the repo already connected to the project: FUSE creates the branch fuse/<version> (for example fuse/v1.0) and opens a Pull Request for review. The default branch is never overwritten.",
+            "The repo can be connected when creating the project or here with “Connect repo”.",
+          ],
+        },
+        {
+          kind: "note",
+          text: "Secret files such as .env, private keys and .npmrc are never exported. A classic token needs the repo + workflow scopes; a fine-grained token needs Contents and Workflows (read/write), plus Administration when creating a new repo.",
+        },
+      ],
+    },
+    {
+      id: "game",
+      part: "use",
+      title: "Levels, quests, monsters and badges",
+      blocks: [
+        {
+          kind: "table",
+          head: ["Term", "What it means in FUSE"],
+          rows: [
+            ["Level 1–5", "The five project stages"],
+            ["Quest", "A sub-step in a stage"],
+            ["Monster", "A scan finding that is still open"],
+            ["Boss", "Critical and high findings"],
+          ],
+        },
+        {
+          kind: "p",
+          text: "The Badges panel in the studio shows four badges earned from real progress, with no points or XP: First Step (first stage done), No Boss (latest scan found no critical or high problems), Shipped (all five stages done) and Repo Linked (code saved to a GitHub repository).",
+        },
+      ],
+    },
+    {
+      id: "appearance",
+      part: "use",
+      title: "Light, dark or system appearance",
+      blocks: [
+        {
+          kind: "p",
+          text: "The Workspace theme button in the header switches the Dashboard and Studio look: Dark, Light or System (follows the device). The Accessibility button next to it sets font size and contrast. On phones both are in the menu.",
+        },
+      ],
+    },
+    {
+      id: "problems",
+      part: "use",
+      title: "Common problems while using FUSE",
+      blocks: [
+        {
+          kind: "table",
+          head: ["Symptom", "Cause", "Fix"],
+          rows: [
+            ["“Scan failed.” or tools skipped", "Docker Desktop is not running", "Start Docker Desktop, then run the scan again."],
+            [
+              "Run and scan unavailable (RUNNER_MODE=disabled)",
+              "Run and Scan are turned off on the server",
+              "Set RUNNER_MODE to local-docker in .env and restart the server.",
+            ],
+            [
+              "GitHub rejected that token. Nothing was saved.",
+              "The token is wrong, expired or missing scopes",
+              "Create a new token (classic: repo + workflow) and paste it again.",
+            ],
+            [
+              "Not all requirements are met yet",
+              "A sub-step is still unmet",
+              "Work on the first unmet sub-step (“Ask AI”). In Testing, fix critical/high findings and rescan.",
+            ],
+            ["NO_MODEL_CONFIGURED (400)", "No AI key yet", "Add a key in Settings."],
+          ],
+        },
+      ],
+    },
+    {
       id: "prerequisites",
+      part: "setup",
       title: "Prerequisites",
       blocks: [
-        { kind: "p", text: "Before running the application, make sure the machine has:" },
         {
           kind: "table",
           head: ["Software", "Minimum version", "Notes"],
@@ -376,233 +768,147 @@ npm run dev
             [
               "AI API key",
               "-",
-              "12 providers including Gemini, OpenAI, Anthropic, OpenRouter, or Ollama (optional for a demo)",
+              "12 providers including Gemini, OpenAI, Anthropic, OpenRouter, OmniRoute, or Ollama (optional for a demo)",
             ],
           ],
         },
       ],
     },
     {
-      id: "open-project",
-      title: "Step 1: Open the project",
+      id: "install",
+      part: "setup",
+      title: "Get the code and install dependencies",
       blocks: [
-        { kind: "p", text: "Open a terminal (Command Prompt, PowerShell, or Terminal) and enter the project directory:" },
-        { kind: "code", text: "cd path/to/project" },
-        { kind: "note", text: "Replace path/to/project with your project folder. If you do not have a copy yet, run: git clone <repo-url>, then cd into the cloned folder." },
+        { kind: "p", text: "Open a terminal (PowerShell or Terminal), clone the repository, then install the dependencies:" },
+        { kind: "code", text: CODE.clone },
+        { kind: "p", text: "This takes about 1–3 minutes depending on the connection. Wait until it finishes without errors." },
       ],
     },
     {
-      id: "install",
-      title: "Step 2: Install dependencies",
+      id: "prisma-client",
+      part: "setup",
+      title: "Generate the Prisma Client",
       blocks: [
-        { kind: "p", text: "Install every required package:" },
-        { kind: "code", text: "npm install" },
-        {
-          kind: "p",
-          text: "This takes about 1–3 minutes depending on the connection. Wait until it finishes without errors.",
-        },
+        { kind: "p", text: "Generate the Prisma Client from the schema (repeat whenever the schema changes):" },
+        { kind: "code", text: CODE.generate },
       ],
     },
     {
       id: "environment",
-      title: "Step 3: Prepare the .env file",
+      part: "setup",
+      title: "Fill in the .env file",
       blocks: [
-        { kind: "p", text: "Create .env from the existing template (pick the one for your operating system):" },
-        { kind: "code", text: "# Windows\ncopy .env.example .env\n# macOS / Linux\ncp .env.example .env" },
-        { kind: "p", text: "Then open .env and fill in the following parts." },
-        { kind: "p", text: "3.1 Database URL" },
-        { kind: "code", text: 'DATABASE_URL="postgresql://postgres:postgres@localhost:5432/secure_sdlc?schema=public"' },
-        { kind: "p", text: "3.2 Auth secret" },
-        { kind: "p", text: "Generate AUTH_SECRET with:" },
-        { kind: "code", text: "openssl rand -base64 32" },
-        { kind: "code", text: 'AUTH_SECRET="<value-from-the-command-above>"' },
-        { kind: "p", text: "3.3 Encryption master key" },
-        { kind: "p", text: "Generate ENCRYPTION_MASTER_KEY with:" },
-        { kind: "code", text: "openssl rand -hex 32" },
-        { kind: "code", text: 'ENCRYPTION_MASTER_KEY="<value-from-the-command-above>"' },
-        { kind: "p", text: "3.4 AI API key" },
-        { kind: "p", text: "Fill in the API key of the AI provider you want to use. The default model can also be changed in Settings once the app is running." },
+        { kind: "p", text: "Copy the template (pick the line for your operating system):" },
+        { kind: "code", text: CODE.copyEnv },
+        { kind: "p", text: "Generate the secret values with:" },
+        { kind: "code", text: CODE.secrets },
         {
           kind: "table",
-          head: providersEn.head,
-          rows: providersEn.rows,
+          head: ["Variable", "Locally", "Value"],
+          rows: [
+            ["DATABASE_URL", "Required", "The default matches the PostgreSQL container below."],
+            ["AUTH_SECRET", "Required", "Output of openssl rand -base64 32."],
+            ["ENCRYPTION_MASTER_KEY", "Required", "Output of openssl rand -hex 32. Encrypts AI keys and GitHub tokens."],
+            ["AUTH_URL", "Leave empty", "On a server, the public https URL."],
+            ["APP_URL, NEXTAUTH_URL", "Keep", "http://localhost:3000"],
+            ["POSTGRES_PASSWORD", "Not used", "Only for the db container in docker-compose.yml (server)."],
+            ["ADMIN_EMAIL", "Optional", "Email of the admin account the seed creates."],
+            ["ADMIN_PASSWORD", "Optional", "When set, the seed creates the admin account. Empty = admin account skipped (required in production)."],
+            [
+              "AUTH_GITHUB_ID, AUTH_GITHUB_SECRET",
+              "Optional",
+              "GitHub OAuth App with callback <AUTH_URL>/api/auth/callback/github. Empty = sign in with email or the dev account.",
+            ],
+            [
+              "DEFAULT_AI_PROVIDER, DEFAULT_AI_MODEL, DEFAULT_AI_API_KEY",
+              "Optional",
+              "A built-in AI key. Every user can still add their own key in Settings.",
+            ],
+            ["RUNNER_MODE", "local-docker", "local-docker turns on Run and Scan (needs Docker); disabled turns both off."],
+            [
+              "RUNNER_BIND_HOST, RUNNER_MAX_RUNS_PER_USER, RUNNER_MAX_RUNS_TOTAL, RUN_TTL_MINUTES",
+              "Keep",
+              "Limits for previewing the generated app (Run), not for scans.",
+            ],
+            ["OMNIROUTE_BASE_URL", "Optional", "Not in the template. Overrides the OmniRoute address (default https://router.bullsh.id/v1)."],
+          ],
         },
-        { kind: "p", text: "Example .env for Gemini:" },
-        {
-          kind: "code",
-          text: 'DEFAULT_AI_PROVIDER="gemini"\nDEFAULT_AI_MODEL="gemini-flash-latest"\nDEFAULT_AI_API_KEY="your-api-key-here"',
-        },
-        {
-          kind: "note",
-          text: "Without an API key the app still runs, but the AI chat features will not work.",
-        },
+        { kind: "p", text: "Provider options for the built-in AI key:" },
+        { kind: "table", head: providersEn.head, rows: providersEn.rows },
+        { kind: "p", text: "Example for Gemini:" },
+        { kind: "code", text: CODE.gemini },
       ],
     },
     {
       id: "database",
-      title: "Step 4: Run PostgreSQL",
+      part: "setup",
+      title: "Run PostgreSQL",
       blocks: [
-        { kind: "p", text: "Open Docker Desktop first, then run the following commands in the terminal." },
-        { kind: "p", text: "Check whether the container already exists:" },
-        { kind: "code", text: 'docker ps -a --filter "name=secure-sdlc"' },
+        { kind: "p", text: "Start Docker Desktop. Check whether the container already exists:" },
+        { kind: "code", text: CODE.dbCheck },
         { kind: "p", text: "If it does not exist, create it:" },
-        {
-          kind: "code",
-          text: "docker run --name secure-sdlc-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=secure_sdlc -p 5432:5432 -d postgres:16-alpine",
-        },
+        { kind: "code", text: CODE.dbRun },
         { kind: "p", text: "If it exists with status Exited, start it:" },
-        { kind: "code", text: "docker start secure-sdlc-db" },
-        { kind: "p", text: "Make sure the container is running:" },
-        { kind: "code", text: 'docker ps --filter "name=secure-sdlc-db"' },
-        { kind: "note", text: "The correct status is Up (running) on port 5432." },
+        { kind: "code", text: CODE.dbStart },
+        { kind: "note", text: "The correct status is Up on port 5432." },
       ],
     },
     {
       id: "migrate",
-      title: "Step 5: Run migrations",
-      blocks: [
-        { kind: "p", text: "Generate the Prisma Client, then run the migrations to create every database table from the Prisma schema:" },
-        { kind: "code", text: "npm run db:generate\nnpm run db:migrate" },
-        {
-          kind: "note",
-          text: "If you see P1001: Can't reach database server, make sure the PostgreSQL container from Step 4 is running.",
-        },
-      ],
-    },
-    {
-      id: "seed",
-      title: "Step 6: Seed initial data",
+      part: "setup",
+      title: "Migrate and seed",
       blocks: [
         {
           kind: "p",
-          text: "The seed fills the database with initial data: 12 AI providers, 5 SDLC stages, 42 NIST SSDF tasks, and their Annex A control mapping.",
+          text: "Migrations create every table. The seed adds 12 AI providers, 5 SDLC stages, 42 NIST SSDF tasks with their Annex A mapping, and the admin account when ADMIN_PASSWORD is set.",
         },
-        { kind: "code", text: "npm run db:seed" },
-        { kind: "p", text: "Expected output:" },
-        { kind: "code", text: "Seeded 12 providers, 5 stages, 42 NIST SSDF controls." },
+        { kind: "code", text: CODE.migrate },
+        { kind: "p", text: "Expected seed output:" },
+        { kind: "code", text: CODE.seedOut },
       ],
     },
     {
       id: "run",
-      title: "Step 7: Run the application",
+      part: "setup",
+      title: "Start the dev server",
       blocks: [
-        { kind: "p", text: "Start the app in development mode:" },
-        { kind: "code", text: "npm run dev" },
-        { kind: "p", text: "Wait until it prints:" },
-        { kind: "code", text: "Ready in http://localhost:3000" },
+        { kind: "code", text: CODE.dev },
+        { kind: "p", text: "Open http://localhost:3000 in a browser and continue with part A." },
       ],
     },
     {
-      id: "open",
-      title: "Step 8: Open the app in a browser",
+      id: "build-vs-dev",
+      part: "setup",
+      title: "Do not build while dev is running",
       blocks: [
-        { kind: "p", text: "Open a browser (Chrome, Edge, or Firefox) and go to:" },
-        { kind: "code", text: "http://localhost:3000" },
         {
           kind: "p",
-          text: "localhost:3000 opens the landing page. Sign in from there: sign up and sign in with email and password, or with GitHub once OAuth is configured. The “Sign in with Dev Account (local)” button only appears outside production mode.",
+          text: "npm run build and npm run dev share the same .next folder. Building while the dev server runs breaks dev routing, so some pages answer 404 even though they exist. Run production builds in another clone or worktree.",
         },
+        { kind: "p", text: "If dev pages start returning 404: stop the dev server, delete .next, then start it again:" },
+        { kind: "code", text: CODE.resetNext },
       ],
     },
     {
-      id: "new-project",
-      title: "Step 9: Create a new project",
-      blocks: [
-        { kind: "p", text: "Once signed in, follow these steps:" },
-        {
-          kind: "steps",
-          items: [
-            "Click “New Project” on the dashboard.",
-            "Enter a project name (for example: Simple Online Store).",
-            "Pick a template: Custom, E-Commerce Storefront, SaaS Dashboard, REST API Backend, or LMS / Learning Portal.",
-            "Pick the website content language (en or id).",
-            "Click the “New Project” button inside the dialog to create the project.",
-          ],
-        },
-        {
-          kind: "p",
-          text: "The project is created with five SDLC stages. You land straight in the Stage 1 studio, and the Stage 1 analysis is generated automatically in the background.",
-        },
-      ],
-    },
-    {
-      id: "chat",
-      title: "Step 10: Chat with the AI in the studio",
-      blocks: [
-        { kind: "p", text: "Once the project exists, follow these steps:" },
-        {
-          kind: "steps",
-          items: [
-            "Once the project is created you are in Stage 1: Analysis & Requirements. The first analysis is generated automatically; wait until it finishes.",
-            "Click “Start Stage” if the stage has not started.",
-            "Use the chat panel to refine the result (for example: “Add payment requirements and a risk summary”).",
-            "Pick a chat mode: Plan to draft and approve a plan, Build to execute the approved plan.",
-            "Click “Send” or press Ctrl/⌘ + Enter. Enter alone inserts a new line.",
-            "Wait for the AI response.",
-          ],
-        },
-        { kind: "p", text: "The AI returns scope analysis, stack recommendations, security requirements (NIST/ISO), data classification, and security recommendations with severity levels." },
-      ],
-    },
-    {
-      id: "complete-stage",
-      title: "Step 11: Complete a stage",
-      blocks: [
-        { kind: "p", text: "Once every sub-step of the stage is met:" },
-        {
-          kind: "steps",
-          items: [
-            "Click “Complete Stage” (on the last stage: “Finish Project”).",
-            "The system validates that every sub-step is answered.",
-            "If valid, the stage status becomes Completed.",
-            "Continue to the next stage.",
-          ],
-        },
-      ],
-    },
-    {
-      id: "troubleshooting",
-      title: "Troubleshooting",
+      id: "setup-problems",
+      part: "setup",
+      title: "Setup problems",
       blocks: [
         {
           kind: "table",
           head: ["Error", "Cause", "Fix"],
           rows: [
-            [
-              "P1001: Can't reach database server",
-              "PostgreSQL is not running",
-              "Make sure the container runs: docker start secure-sdlc-db",
-            ],
-            [
-              "P2002: Unique constraint failed",
-              "The data already exists",
-              "Normal after a previous seed. Nothing to do.",
-            ],
-            [
-              "AI request failed (500)",
-              "Invalid API key or wrong model",
-              "Check DEFAULT_AI_API_KEY and DEFAULT_AI_MODEL in .env",
-            ],
-            [
-              "NO_MODEL_CONFIGURED (400)",
-              "No API key is set",
-              "Set DEFAULT_AI_API_KEY in .env or add a model in Settings.",
-            ],
-            [
-              "Invalid or missing CSRF token (403)",
-              "The CSRF cookie is not set yet",
-              "Reload the page (F5), then try again.",
-            ],
+            ["P1001: Can't reach database server", "PostgreSQL is not running", "Start the container: docker start secure-sdlc-db"],
+            ["P2002: Unique constraint failed", "The data already exists", "Normal after a previous seed. Nothing to do."],
+            ["Stage master data not seeded", "The seed has not run", "Run npm run db:seed."],
+            ["AI request failed (500)", "Invalid API key or wrong model", "Check the key and model name in Settings or in .env."],
+            ["Invalid or missing CSRF token (403)", "The CSRF cookie is not set yet", "Reload the page (F5), then try again."],
             ["Rate limit exceeded (429)", "Too many requests", "Wait 1–2 minutes and try again."],
-            [
-              "ECONNRESET",
-              "The connection to the AI provider dropped",
-              "Check the internet connection. With Ollama, make sure the Ollama server is running.",
-            ],
+            ["ECONNRESET", "The connection to the AI provider dropped", "Check the internet connection. With Ollama, make sure the Ollama server is running."],
             [
               "Port 3000 already in use",
               "Another process holds the port",
-              "Stop it: netstat -ano | findstr :3000 (Windows) or lsof -i :3000 (macOS/Linux).",
+              "Find it: netstat -ano | findstr :3000 (Windows) or lsof -i :3000 (macOS/Linux).",
             ],
           ],
         },
@@ -610,56 +916,11 @@ npm run dev
     },
     {
       id: "commands",
-      title: "Other useful commands",
+      part: "setup",
+      title: "Every command in one block",
       blocks: [
-        {
-          kind: "table",
-          head: ["Command", "Purpose"],
-          rows: [
-            ["npm run dev", "Run the app in development mode"],
-            ["npm run build", "Build the app for production"],
-            ["npm run start", "Run the app in production mode"],
-            ["npm run db:generate", "Generate the Prisma Client from the schema"],
-            ["npm run db:migrate", "Run database migrations"],
-            ["npm run db:seed", "Seed initial data (providers, stages, NIST)"],
-            ["npm run db:studio", "Open Prisma Studio (database GUI)"],
-            ["npx tsc --noEmit", "Check TypeScript errors"],
-            ["npm run lint", "Check code style"],
-            ["docker ps", "List running containers"],
-            ["docker start secure-sdlc-db", "Start the database container"],
-            ["docker stop secure-sdlc-db", "Stop the database container"],
-          ],
-        },
-      ],
-    },
-    {
-      id: "summary",
-      title: "All commands in order",
-      blocks: [
-        { kind: "p", text: "Run them in sequence:" },
-        {
-          kind: "code",
-          text: String.raw`# 1. Enter the project directory
-cd path/to/project
-# 2. Install dependencies
-npm install
-# 3. Prepare .env: run only the line for your OS
-# Windows
-copy .env.example .env
-# macOS / Linux
-cp .env.example .env
-# -> Edit .env: AUTH_SECRET, ENCRYPTION_MASTER_KEY, DEFAULT_AI_API_KEY
-# 4. Start the database
-docker run --name secure-sdlc-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=secure_sdlc -p 5432:5432 -d postgres:16-alpine
-# 5. Prisma Client and migrations
-npm run db:generate
-npm run db:migrate
-# 6. Seed initial data
-npm run db:seed
-# 7. Run the app
-npm run dev
-# 8. Open http://localhost:3000`,
-        },
+        { kind: "p", text: "Run them in order. In step 3 run only the line for your operating system." },
+        { kind: "code", text: CODE.all },
       ],
     },
   ],
