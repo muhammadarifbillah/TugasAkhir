@@ -10,6 +10,7 @@ import { SITE_CATEGORIES } from "@/lib/site-categories";
 import { SITE_FEATURES } from "@/lib/site-features";
 import { SITE_THEMES } from "@/lib/site-themes";
 import { FeaturePickerDialog } from "./feature-picker-dialog";
+import { GITHUB_CHOICE_DEFAULT, GithubChoice, type GithubChoiceValue } from "./github-choice";
 import { ThemePicker } from "./theme-picker";
 import { ThemePreview } from "./theme-preview";
 
@@ -98,6 +99,28 @@ describe("ThemePicker and ThemePreview", () => {
     // Colours come from the theme data, not from the component source.
     const src = readFileSync(join(process.cwd(), "src/components/new-project/theme-preview.tsx"), "utf8");
     expect(src).not.toMatch(/#[0-9A-Fa-f]{3,8}\b/);
+  });
+
+  it("the preview transition stops under reduced motion", () => {
+    const html = renderToStaticMarkup(
+      createElement(ThemePreview, { dict, category: "ecommerce", themeId: SITE_THEMES[0].id, paletteId: SITE_THEMES[0].palettes[0].id }),
+    );
+    const transitioned = html.match(/<div[^>]*style="[^"]*transition:[^"]*"[^>]*>/g) ?? [];
+    expect(transitioned.length).toBeGreaterThan(0);
+    for (const tag of transitioned) expect(tag).toContain("motion-reduce:transition-none!");
+  });
+});
+
+describe("GithubChoice", () => {
+  const render = (value: Partial<GithubChoiceValue>) =>
+    renderToStaticMarkup(createElement(GithubChoice, { dict, value: { ...GITHUB_CHOICE_DEFAULT, ...value }, onChange: () => {} }));
+
+  it("says what is missing when Connect now has no repo filled in", () => {
+    expect(render({ mode: "now" })).toContain(esc(en.dashboard.githubRepoEmpty));
+    expect(render({ mode: "now", repoName: "app" })).not.toContain(esc(en.dashboard.githubRepoEmpty));
+    expect(render({ mode: "now", existingRepoUrl: "https://github.com/a/b" })).not.toContain(esc(en.dashboard.githubRepoEmpty));
+    expect(render({ mode: "later" })).not.toContain(esc(en.dashboard.githubRepoEmpty));
+    expect(typeof id.dashboard.githubRepoEmpty).toBe("string");
   });
 });
 

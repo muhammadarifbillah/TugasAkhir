@@ -21,6 +21,20 @@ describe("revision feature is retired", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("the admin project filter no longer offers in_revision", () => {
+    expect(readFileSync("src/app/[lang]/admin/(panel)/projects/page.tsx", "utf8")).not.toContain('value="in_revision"');
+  });
+
+  it("Indonesian copy says Tahap, and the Rilis badge matches status completed", () => {
+    const id = JSON.parse(readFileSync("src/dictionaries/id.json", "utf8"));
+    const en = JSON.parse(readFileSync("src/dictionaries/en.json", "utf8"));
+    const values = (v: unknown): string[] =>
+      typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(values) : [];
+    expect(values(id).filter((s) => /\bstage\b/i.test(s.replace(/\{stage\}/g, "")))).toEqual([]);
+    expect(id.game.badges.shipped.hint).not.toMatch(/final/i);
+    expect(en.game.badges.shipped.hint).not.toMatch(/finished|final/i);
+  });
+
   it("landing copy no longer promises revisions", () => {
     for (const file of ["src/dictionaries/id.json", "src/dictionaries/en.json"]) {
       const text = readFileSync(file, "utf8");

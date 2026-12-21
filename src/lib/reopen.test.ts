@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   reopenMarker,
@@ -58,6 +59,14 @@ describe("reopenMarker", () => {
     expect(reopenMarker(null, "design", [], "t")).toEqual({
       reopen: { from: "design", pending: [], at: "t" },
     });
+  });
+});
+
+describe("reopen route", () => {
+  it("marks as pending only the later stages that had progress and were reset", () => {
+    const route = readFileSync("src/app/api/stages/reopen/route.ts", "utf8");
+    expect(route).toMatch(/const pending = plan\.laterToReset\.map\(\(s\) => s\.code\);/);
+    expect(route).not.toMatch(/rows\.filter\(\(r\) => r\.orderIndex > plan\.target\.orderIndex\)/);
   });
 });
 

@@ -56,6 +56,13 @@ describe("projectBrief", () => {
     for (const page of TEMPLATE_PAGE_IDS.ecommerce) expect(brief).toContain(page);
   });
 
+  it("keeps the site type and starting pages when no feature was picked", () => {
+    const bare = projectBrief({ template: "e-commerce", features: [], theme: null }, en);
+    expect(bare).toContain("Site type: ecommerce.");
+    for (const page of TEMPLATE_PAGE_IDS.ecommerce) expect(bare).toContain(page);
+    expect(bare).not.toContain("Chosen features");
+  });
+
   it("is empty without choices", () => {
     expect(projectBrief({ template: "custom", features: null, theme: null }, en)).toBe("");
     expect(projectBrief({ template: null, features: null, theme: null }, en)).toBe("");
