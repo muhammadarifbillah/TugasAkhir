@@ -68,7 +68,7 @@ export async function POST(request: Request) {
 
   let hasWorkflows = false;
   try {
-    const { project, files } = await buildProjectFiles(projectId, session.user.id);
+    const { project, files, secretsDropped } = await buildProjectFiles(projectId, session.user.id);
     hasWorkflows = Object.keys(files).some((path) => path.startsWith(".github/workflows/"));
     const octokit = new Octokit({ auth: token });
 
@@ -117,7 +117,15 @@ export async function POST(request: Request) {
 
     await writeAudit(session.user.id, "PUSH_GITHUB", { projectId, repo: repoUrl }, requestIp(request));
 
-    return NextResponse.json({ ok: true, repoUrl, owner: target.owner, repo: target.repo });
+    return NextResponse.json({
+      ok: true,
+      repoUrl,
+      owner: target.owner,
+      repo: target.repo,
+      ...(secretsDropped.length > 0 && {
+        warning: `Secret files were not pushed: ${secretsDropped.join(", ")}`,
+      }),
+    });
   } catch (err) {
     console.error("[api/github/push]", err);
     return NextResponse.json(

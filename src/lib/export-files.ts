@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { filterSafeArtifacts } from "@/lib/artifact-paths";
+import { filterExportFiles, filterSafeArtifacts } from "@/lib/artifact-paths";
 import {
   buildComplianceReport,
   buildDevelopmentBook,
@@ -48,7 +48,15 @@ export async function buildProjectFiles(projectId: string, userId: string) {
     );
   }
 
-  const files: Record<string, string> = { ...safeArtifacts };
+  // Secrets must never reach a ZIP or a (possibly public) git repo.
+  const { files: publicArtifacts, secretsDropped } = filterExportFiles(safeArtifacts);
+  if (secretsDropped.length > 0) {
+    console.warn(
+      `[export] Dropped ${secretsDropped.length} secret file(s): ${secretsDropped.join(", ")}`,
+    );
+  }
+
+  const files: Record<string, string> = { ...publicArtifacts };
   files["README.md"] = buildReadme(project);
   files["docs/README.md"] = buildDocsIndex(project);
   files["docs/MANUAL-BOOK.md"] = buildManualBook(project);
@@ -62,5 +70,5 @@ export async function buildProjectFiles(projectId: string, userId: string) {
   files[".github/workflows/security.yml"] = buildSecurityWorkflowYaml();
   files[".env.example"] = files[".env.example"] ?? "# Copy to .env and set your secrets\nDATABASE_URL=postgresql://user:pass@localhost:5432/db\n";
 
-  return { project, files };
+  return { project, files, secretsDropped };
 }

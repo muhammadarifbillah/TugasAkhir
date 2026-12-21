@@ -88,6 +88,31 @@ export function findArtifactProblems(
   return problems;
 }
 
+const ENV_FILE = /^\.env(\..+)?$/;
+const ENV_TEMPLATE = /\.(example|sample|template)$/;
+const SECRET_NAME = /^(id_(rsa|dsa|ecdsa|ed25519)|\.npmrc)$|\.(pem|key|p12|pfx)$/;
+
+/** True for credential-bearing files (env files, private keys, .npmrc) that must never leave in an export. */
+export function isSecretPath(path: string): boolean {
+  const name = path.split("/").pop() ?? "";
+  if (ENV_FILE.test(name)) return !ENV_TEMPLATE.test(name);
+  return SECRET_NAME.test(name);
+}
+
+/** Removes secret files from an export file map and reports which were dropped. */
+export function filterExportFiles(files: Record<string, string>): {
+  files: Record<string, string>;
+  secretsDropped: string[];
+} {
+  const kept: Record<string, string> = {};
+  const secretsDropped: string[] = [];
+  for (const [path, content] of Object.entries(files)) {
+    if (isSecretPath(path)) secretsDropped.push(path);
+    else kept[path] = content;
+  }
+  return { files: kept, secretsDropped };
+}
+
 /**
  * Returns only the safe entries of an artifact map, reporting what was dropped.
  * Used at the export boundary, where failing the whole download would be worse
