@@ -264,10 +264,11 @@ for (const locale of ["id", "en"] as const) {
     }
   });
 
-  test(`${locale}: syarat ekspor Serah Terima: ZIP pertama atau push, SBOM tidak`, () => {
-    assert.match(source("src/lib/deliverables.ts"), /createdAt: \{ gte: handover\.startedAt \}/);
+  test(`${locale}: syarat ekspor Serah Terima: ZIP sejak Serah Terima atau push, SBOM tidak`, () => {
+    assert.match(source("src/lib/deliverables.ts"), /createdAt: \{ gte: startedAt \}/);
     assert.doesNotMatch(source("src/app/api/export/sbom/route.ts"), /deliverable\.create/);
-    assert.match(source("src/app/api/export/zip/route.ts"), /findFirst\(\{\s*where: \{ projectId, type: "source_code_zip" \}/);
+    assert.match(source("src/app/api/export/zip/route.ts"), /shouldRecordZip\(/);
+    assert.ok(sectionText("stages").includes(`“${dict.workspace.reopenStage}”`));
     assert.match(source("src/app/api/github/push/route.ts"), /deliverable\.create/);
     const note = sectionText("stages");
     for (const needle of ["ZIP", "GitHub", "SBOM"]) assert.ok(note.includes(needle), needle);
