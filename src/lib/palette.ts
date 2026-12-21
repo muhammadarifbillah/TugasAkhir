@@ -1,8 +1,9 @@
 /**
- * Unified FUSE Editorial Tactile Studio palette:
- * Matte Obsidian (#090C12), Deep Carbon (#111723), Clean Alabaster (#F7F8FA),
- * Electric Sky-Cobalt (#6AA8FF), Signature Electric Cobalt (#1D4ED8), and
- * calibrated tonal companions.
+ * Unified FUSE Porcelain Citadel & Starlight Cobalt palette:
+ * Light Polarity: Porcelain White (#F4F7FC / #FCFDFF), Periwinkle Wash (#E4EEFC),
+ * Heritage Ink-Navy (#12284C), Slate Cobalt (#3D5478), Royal Cobalt (#1D4ED8).
+ * Dark Polarity: Midnight Ink-Navy (#091122), Starlight Navy (#111C33),
+ * Harbor Cobalt (#1A2947), Porcelain Snow (#F4F7FC), Electric Sky-Cobalt (#6AA8FF).
  */
 export const PALETTE = {
   ink: "#090C12",
@@ -29,26 +30,29 @@ export const PALETTE = {
   brass: "#DFB664",
   bronze: "#85540C",
   champagne: "#F2DCAA",
-  synPitch: "#040406",
-  synCanvas: "#070709",
-  synCard: "#16151A",
-  synSurface: "#1F2326",
-  synBorder: "#5E6B64",
-  synInk: "#F4F7F5",
-  synMuted: "#A3B0A8",
-  synEmerald: "#02D564",
-  synEmeraldMid: "#2AC66A",
-  synMint: "#8DE0B4",
-  synForest: "#04532B",
-  synForestMid: "#0C502D",
-  synForestDeep: "#104E2D",
-  synLightBg: "#F6FAF7",
-  synLightCard: "#FCFEFD",
-  synLightMuted: "#EBF3EE",
-  synLightInk: "#0B140F",
-  synLightSub: "#45554C",
-  synEmeraldDeep: "#047842",
-  synLightBorder: "#65776E",
+  starlightBg: "#091122",
+  starlightCard: "#111C33",
+  starlightElevated: "#1A2947",
+  delftBorder: "#5A76A3",
+  cloudPeriwinkle: "#9FB3D4",
+  porcelainPage: "#F4F7FC",
+  porcelainWorkspace: "#EEF4FC",
+  porcelainCard: "#FCFDFF",
+  periwinkleWash: "#E4EEFC",
+  porcelainIce: "#EDF3FC",
+  icePeriwinkle: "#C9DCF8",
+  delftBlossom: "#7BA7E8",
+  heritageNavy: "#12284C",
+  slateCobalt: "#3D5478",
+  royalCobalt: "#1D4ED8",
+  deepCobalt: "#163A82",
+  cobaltStage: "#1E40AF",
+  cobaltHaze: "#284A85",
+  skyCobalt: "#6AA8FF",
+  iceSky: "#93C0FF",
+  softSkySurface: "#E6F6EF",
+  warmWarnSurface: "#FDF4E3",
+  softDangerSurface: "#FDECEB",
 } as const;
 export type PaletteName = keyof typeof PALETTE;
 

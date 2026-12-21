@@ -250,7 +250,7 @@ export function LiveSecuritySandbox({ lang, scannerSlot }: LiveSecuritySandboxPr
               <button
                 type="button"
                 onClick={applyAll}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-fuse-action px-4 text-xs font-semibold text-fuse-action-fg transition-colors hover:bg-[#2AC66A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-fuse-action px-4 text-xs font-semibold text-fuse-action-fg transition-colors hover:bg-[var(--primary-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
                 <span>{t.applyAll}</span>

@@ -119,26 +119,26 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
 
       <div
         className="fuse-hero-banner mt-4"
-        style={{ "--corak-accent": "#02D564", "--corak-foil": "#8DE0B4", "--corak-steel": "#5E6B64" } as React.CSSProperties}
+        style={{ "--corak-accent": "#6AA8FF", "--corak-foil": "#93C0FF", "--corak-steel": "#5A76A3" } as React.CSSProperties}
       >
         <Corak variant="pita" base={false} className="pointer-events-none absolute inset-0 opacity-65" />
         <div className="relative flex flex-col gap-5 p-6 sm:p-7 md:flex-row md:items-start md:justify-between">
           <div>
-            <h1 className="display-type text-2xl text-[#F4F7F5] sm:text-3xl">{project.name}</h1>
-            <p className="mt-1.5 text-sm text-[#F4F7F5]">{overview.subtitle}</p>
+            <h1 className="display-type text-2xl text-[#F4F7FC] sm:text-3xl">{project.name}</h1>
+            <p className="mt-1.5 text-sm text-[#F4F7FC]">{overview.subtitle}</p>
             {project.description ? (
-              <p className="mt-2 max-w-2xl text-sm text-[#A3B0A8]">{project.description}</p>
+              <p className="mt-2 max-w-2xl text-sm text-[#9FB3D4]">{project.description}</p>
             ) : null}
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#F4F7F5]">
-              <Badge variant="outline" className="border-[#02D564]/50 bg-[#070709]/65 font-mono text-[11px] tabular-nums text-[#8DE0B4]">
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#F4F7FC]">
+              <Badge variant="outline" className="border-[#6AA8FF]/50 bg-[#091122]/65 font-mono text-[11px] tabular-nums text-[#93C0FF]">
                 {project.currentVersion}
               </Badge>
               {projectStack && projectStack !== "TBD" && (
-                <Badge variant="secondary" className="border border-[#A3B0A8]/30 bg-[#1F2326] font-mono text-[11px] text-[#F4F7F5]">
+                <Badge variant="secondary" className="border border-[#9FB3D4]/30 bg-[#1A2947] font-mono text-[11px] text-[#F4F7FC]">
                   {projectStack}
                 </Badge>
               )}
-              <span className="px-1 text-[#A3B0A8] tabular-nums">
+              <span className="px-1 text-[#9FB3D4] tabular-nums">
                 {overview.updated} {project.updatedAt.toLocaleDateString(lang)}
               </span>
             </div>

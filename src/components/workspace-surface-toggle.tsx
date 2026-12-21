@@ -85,7 +85,7 @@ export function WorkspaceSurfaceToggle({
               className={cn(
                 "inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
-                  ? "bg-card text-foreground shadow-[0_1px_2px_rgb(7_7_9/0.1)] ring-1 ring-primary/35"
+                  ? "bg-card text-foreground shadow-[0_1px_2px_rgb(9_17_34/0.12)] ring-1 ring-primary/35"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >

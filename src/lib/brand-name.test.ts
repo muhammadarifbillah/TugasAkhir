@@ -96,7 +96,7 @@ describe("brand name", () => {
     const m = manifest();
     expect(m.short_name).toBe("FUSE");
     expect(m.name?.startsWith("FUSE")).toBe(true);
-    expect(m.theme_color).toBe("#070709");
+    expect(m.theme_color).toBe("#12284C");
   });
 
   it("layout metadata titles, OG wordmark and footer template use the new name", () => {
@@ -123,8 +123,8 @@ describe("brand name", () => {
     expect(html).toContain(`d="${FUSE_LENS_LEFT}"`);
     expect(html).toContain(`d="${FUSE_LENS_RIGHT}"`);
     expect(html).toContain(`d="${FUSE_LENS_CORE}"`);
-    expect(html).toContain("#02D564");
-    for (const legacy of ["#04A2FB", "#8448FC", "#6AA8FF", "#1D4ED8"]) {
+    expect(html).toContain("#1D4ED8");
+    for (const legacy of ["#04A2FB", "#8448FC", "#02D564", "#2AC66A"]) {
       expect(html).not.toContain(legacy);
     }
     // Pure crisp vector without blurry filters, <text>, <rect>, or <linearGradient>.
@@ -182,10 +182,9 @@ describe("brand name", () => {
     expect(icon).toContain(FUSE_LENS_LEFT);
     expect(icon).toContain(FUSE_LENS_RIGHT);
     expect(icon).toContain(FUSE_LENS_CORE);
-    expect(icon).toContain("#02D564");
-    expect(icon).toContain("#2AC66A");
-    expect(icon).toContain("#F4F7F5");
-    expect(icon).not.toMatch(/#(6AA8FF|1D4ED8|BFDBFE|090C12|111723|1A2334|3B4C6B|04A2FB|7c6cf6)\b/i);
+    expect(icon).toContain("#6AA8FF");
+    expect(icon).toContain("#F4F7FC");
+    expect(icon).not.toMatch(/#(02D564|2AC66A|047842|070709|16151A|1F2326|04A2FB|7c6cf6)\b/i);
     expect(read("src/app/opengraph-image.tsx")).toContain("@/components/brand/fuse-geometry");
     expect(read("src/app/global-error.tsx")).toContain("@/components/brand/fuse-geometry");
   });
@@ -232,8 +231,8 @@ describe("brand name", () => {
   it("old favicon.ico is gone and icon.svg stays the FUSE mark", () => {
     expect(existsSync(join(ROOT, "src/app/favicon.ico"))).toBe(false);
     const icon = read("src/app/icon.svg");
-    expect(icon).toContain("#02D564");
-    expect(icon).toContain("#2AC66A");
+    expect(icon).toContain("#6AA8FF");
+    expect(icon).toContain("#F4F7FC");
   });
 
   it("README starts with # FUSE and DEPLOY.md no longer names Saksi", () => {

@@ -1,7 +1,6 @@
 import "./dashboard.css";
 import Link from "next/link";
 import { Activity, ArrowUpRight, CheckCircle2, GitPullRequest, ShieldCheck } from "lucide-react";
-import { Corak } from "@/components/landing/corak";
 import type { Dictionary } from "@/lib/i18n";
 import { dashboardStats } from "@/lib/dashboard-view";
 import { fmt } from "@/lib/format";
@@ -98,7 +97,7 @@ export function DashboardStats({
                 <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
                   <span
                     aria-hidden="true"
-                    className="dashboard-stat-chip flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#2AC66A]/12 text-[#2AC66A] ring-1 ring-inset ring-[#2AC66A]/28 transition-transform duration-200 group-hover:scale-105"
+                    className="dashboard-stat-chip flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#6AA8FF]/14 text-[#6AA8FF] ring-1 ring-inset ring-[#6AA8FF]/30 transition-transform duration-200 group-hover:scale-105"
                   >
                     <Icon className="size-4" />
                   </span>
@@ -114,7 +113,6 @@ export function DashboardStats({
                 )}
               </div>
               <div className="relative flex flex-1 flex-col justify-between px-4 pb-3.5 pt-4 sm:px-5">
-                <Corak variant="busa" base={false} className="pointer-events-none absolute inset-0 opacity-45" />
                 <div className="relative z-10 flex items-baseline justify-between gap-2">
                   <p className="font-wide text-[2.25rem] leading-none tracking-tight tabular-nums text-[var(--accent-ink)] sm:text-[2.6rem]">
                     {value}

@@ -1,17 +1,17 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="bgSquircle" x1="48" y1="24" x2="464" y2="488" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1F2326" />
-      <stop offset="0.5" stop-color="#16151A" />
-      <stop offset="1" stop-color="#070709" />
+      <stop offset="0" stop-color="#1A2947" />
+      <stop offset="0.5" stop-color="#111C33" />
+      <stop offset="1" stop-color="#091122" />
     </linearGradient>
   </defs>
-  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bgSquircle)" stroke="#2AC66A" stroke-opacity="0.55" stroke-width="10" />
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bgSquircle)" stroke="#6AA8FF" stroke-opacity="0.65" stroke-width="10" />
   <g transform="translate(76 76) scale(3.6)">
-    <path d="M 29 10 H 71 V 13 L 61 23 H 39 L 29 13 Z" fill="#F4F7F5" />
-    <path d="M 39 77 H 61 L 71 87 V 90 H 29 V 87 Z" fill="#F4F7F5" />
-    <path d="M 28 24 L 38 34 L 22 50 L 38 66 L 28 76 L 6 54 V 46 Z" fill="#F4F7F5" />
-    <path d="M 72 24 L 62 34 L 78 50 L 62 66 L 72 76 L 94 54 V 46 Z" fill="#F4F7F5" />
-    <path d="M 50 34 L 66 50 L 50 66 L 34 50 Z" fill="#02D564" />
+    <path d="M 29 10 H 71 V 13 L 61 23 H 39 L 29 13 Z" fill="#F4F7FC" />
+    <path d="M 39 77 H 61 L 71 87 V 90 H 29 V 87 Z" fill="#F4F7FC" />
+    <path d="M 28 24 L 38 34 L 22 50 L 38 66 L 28 76 L 6 54 V 46 Z" fill="#F4F7FC" />
+    <path d="M 72 24 L 62 34 L 78 50 L 62 66 L 72 76 L 94 54 V 46 Z" fill="#F4F7FC" />
+    <path d="M 50 34 L 66 50 L 50 66 L 34 50 Z" fill="#6AA8FF" />
   </g>
 </svg>

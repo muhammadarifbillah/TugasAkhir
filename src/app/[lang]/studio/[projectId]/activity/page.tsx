@@ -91,9 +91,9 @@ export default async function ActivityPage(props: ActivityPageProps) {
       </nav>
 
       <div className="fuse-hero-banner mt-4 p-6 sm:p-7">
-        <h1 className="display-type text-2xl text-[#F4F7F5] sm:text-3xl">{activity.title}</h1>
-        <p className="mt-1.5 text-sm text-[#F4F7F5]">{activity.subtitle}</p>
-        <p className="mt-2 text-xs text-[#A3B0A8]">{activity.note}</p>
+        <h1 className="display-type text-2xl text-[#F4F7FC] sm:text-3xl">{activity.title}</h1>
+        <p className="mt-1.5 text-sm text-[#F4F7FC]">{activity.subtitle}</p>
+        <p className="mt-2 text-xs text-[#9FB3D4]">{activity.note}</p>
       </div>
 
       {serializedLogs.length === 0 ? (

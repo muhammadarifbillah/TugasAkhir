@@ -26,7 +26,7 @@ export function GateRail({
             key={s.code}
             data-gate-segment=""
             data-state={s.state}
-            className={`h-2 flex-1 rounded-full ${
+            className={`h-2.5 flex-1 rounded-[3px] ${
               s.state === "active"
                 ? "border-2 bg-transparent"
                 : s.state === "pending"

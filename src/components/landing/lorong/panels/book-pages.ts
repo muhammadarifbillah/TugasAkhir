@@ -10,9 +10,9 @@ export const PAGE_H = 704;
 
 const PAPER = "#ece0c2";
 const INK = "#2a2119";
-const BRASS = "#5e6b64";
-const BRASS_LIGHT = "#8de0b4";
-const EMERALD = "#3fbf8f";
+const BRASS = "#5A76A3";
+const BRASS_LIGHT = "#93C0FF";
+const EMERALD = "#6AA8FF";
 const ROMAN = ["I", "II", "III", "IV", "V"] as const;
 
 function diamond(ctx: Ctx, x: number, y: number, r: number, fill: string) {
@@ -29,7 +29,7 @@ function diamond(ctx: Ctx, x: number, y: number, r: number, fill: string) {
 /** A rule broken by a diamond, the ornament under a heading. */
 function ornament(ctx: Ctx, y: number, width = 180) {
   const cx = PAGE_W / 2;
-  ctx.strokeStyle = "rgba(94,107,100,0.55)";
+  ctx.strokeStyle = "rgba(90,118,163,0.55)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(cx - width / 2, y);
@@ -54,7 +54,7 @@ function paper(ctx: Ctx, spineLeft: boolean) {
     const x = Math.random() * PAGE_W;
     const y = Math.random() * PAGE_H;
     const r = 2 + Math.random() * 14;
-    ctx.fillStyle = Math.random() < 0.5 ? "rgba(94,107,100,0.035)" : "rgba(255,250,232,0.07)";
+    ctx.fillStyle = Math.random() < 0.5 ? "rgba(90,118,163,0.035)" : "rgba(255,250,232,0.07)";
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
@@ -72,21 +72,21 @@ function paper(ctx: Ctx, spineLeft: boolean) {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, PAGE_W, PAGE_H);
   // A tooled frame inside the page.
-  ctx.strokeStyle = "rgba(94,107,100,0.42)";
+  ctx.strokeStyle = "rgba(90,118,163,0.42)";
   ctx.lineWidth = 2;
   ctx.strokeRect(30, 30, PAGE_W - 60, PAGE_H - 60);
-  ctx.strokeStyle = "rgba(94,107,100,0.18)";
+  ctx.strokeStyle = "rgba(90,118,163,0.18)";
   ctx.lineWidth = 1;
   ctx.strokeRect(38, 38, PAGE_W - 76, PAGE_H - 76);
-  diamond(ctx, 38, 38, 4, "rgba(94,107,100,0.45)");
-  diamond(ctx, PAGE_W - 38, 38, 4, "rgba(94,107,100,0.45)");
-  diamond(ctx, 38, PAGE_H - 38, 4, "rgba(94,107,100,0.45)");
-  diamond(ctx, PAGE_W - 38, PAGE_H - 38, 4, "rgba(94,107,100,0.45)");
+  diamond(ctx, 38, 38, 4, "rgba(90,118,163,0.45)");
+  diamond(ctx, PAGE_W - 38, 38, 4, "rgba(90,118,163,0.45)");
+  diamond(ctx, 38, PAGE_H - 38, 4, "rgba(90,118,163,0.45)");
+  diamond(ctx, PAGE_W - 38, PAGE_H - 38, 4, "rgba(90,118,163,0.45)");
 }
 
 function folio(ctx: Ctx, n: number) {
   const y = PAGE_H - 30;
-  diamond(ctx, PAGE_W / 2, y - 6, 13, "rgba(94,107,100,0.28)");
+  diamond(ctx, PAGE_W / 2, y - 6, 13, "rgba(90,118,163,0.28)");
   ctx.textAlign = "center";
   text(ctx, String(n), PAGE_W / 2, y, "rgba(42,33,25,0.75)", 15, 600, SERIF);
   ctx.textAlign = "left";
@@ -124,7 +124,7 @@ function cornerPlate(ctx: Ctx, x: number, y: number, sx: 1 | -1, sy: 1 | -1) {
   ctx.lineTo(C - 6, S - 12);
   ctx.lineTo(12, S - 12);
   ctx.closePath();
-  ctx.strokeStyle = "rgba(4,120,66,0.55)";
+  ctx.strokeStyle = "rgba(29,78,216,0.55)";
   ctx.lineWidth = 1.5;
   ctx.stroke();
   for (const [px, py] of [
@@ -134,11 +134,11 @@ function cornerPlate(ctx: Ctx, x: number, y: number, sx: 1 | -1, sy: 1 | -1) {
   ]) {
     ctx.beginPath();
     ctx.arc(px, py, 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = "#047842";
+    ctx.fillStyle = "#1D4ED8";
     ctx.fill();
     ctx.beginPath();
     ctx.arc(px - 1, py - 1, 2, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(244,247,245,0.85)";
+    ctx.fillStyle = "rgba(244,247,252,0.85)";
     ctx.fill();
   }
   ctx.restore();
@@ -146,7 +146,7 @@ function cornerPlate(ctx: Ctx, x: number, y: number, sx: 1 | -1, sy: 1 | -1) {
 
 /** A leaf-and-curl tooling stroke, mirrored down both sides of the medallion. */
 function filigree(ctx: Ctx, x: number, y: number, dir: 1 | -1) {
-  ctx.strokeStyle = "rgba(141,224,180,0.4)";
+  ctx.strokeStyle = "rgba(147,192,255,0.4)";
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(x, y);
@@ -155,7 +155,7 @@ function filigree(ctx: Ctx, x: number, y: number, dir: 1 | -1) {
   ctx.stroke();
   ctx.beginPath();
   ctx.ellipse(x + dir * 66, y - 40, 16, 7, dir * 0.6, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(141,224,180,0.25)";
+  ctx.fillStyle = "rgba(147,192,255,0.25)";
   ctx.fill();
 }
 
@@ -169,7 +169,7 @@ function setGem(ctx: Ctx, x: number, y: number, r: number) {
   ctx.lineTo(0, r);
   ctx.lineTo(-r, 0);
   ctx.closePath();
-  ctx.fillStyle = "#047842";
+  ctx.fillStyle = "#1D4ED8";
   ctx.fill();
   ctx.beginPath();
   ctx.moveTo(0, -r + 7);
@@ -178,9 +178,9 @@ function setGem(ctx: Ctx, x: number, y: number, r: number) {
   ctx.lineTo(-r + 7, 0);
   ctx.closePath();
   const g = ctx.createRadialGradient(-r * 0.2, -r * 0.25, 2, 0, 0, r);
-  g.addColorStop(0, "#d8fff2");
+  g.addColorStop(0, "#E4EEFC");
   g.addColorStop(0.45, EMERALD);
-  g.addColorStop(1, "#0d5b46");
+  g.addColorStop(1, "#1E40AF");
   ctx.fillStyle = g;
   ctx.fill();
   ctx.restore();
@@ -212,10 +212,10 @@ export function paintCover(ctx: Ctx, def: BookDef) {
   ctx.strokeStyle = "rgba(0,0,0,0.45)";
   ctx.lineWidth = 8;
   ctx.strokeRect(18, 18, PAGE_W - 36, PAGE_H - 36);
-  ctx.strokeStyle = "rgba(141,224,180,0.55)";
+  ctx.strokeStyle = "rgba(147,192,255,0.55)";
   ctx.lineWidth = 2.5;
   ctx.strokeRect(30, 30, PAGE_W - 60, PAGE_H - 60);
-  ctx.strokeStyle = "rgba(141,224,180,0.22)";
+  ctx.strokeStyle = "rgba(147,192,255,0.22)";
   ctx.lineWidth = 1;
   ctx.strokeRect(38, 38, PAGE_W - 76, PAGE_H - 76);
 
@@ -249,7 +249,7 @@ export function paintCover(ctx: Ctx, def: BookDef) {
   ctx.fill();
   ctx.beginPath();
   ctx.arc(cx, cy, 96, 0, Math.PI * 2);
-  ctx.fillStyle = "#181a1c";
+  ctx.fillStyle = "#111C33";
   ctx.fill();
   for (let i = 0; i < 12; i += 1) {
     const a = (i / 12) * Math.PI * 2;
@@ -264,10 +264,10 @@ export function paintCover(ctx: Ctx, def: BookDef) {
   ctx.translate(cx, cy);
   ctx.scale(1, 1.18);
   const stone = ctx.createRadialGradient(-20, -26, 4, 0, 0, 66);
-  stone.addColorStop(0, "#e8fff7");
-  stone.addColorStop(0.35, "#6ce7bc");
-  stone.addColorStop(0.75, "#1d9a74");
-  stone.addColorStop(1, "#0a4f3d");
+  stone.addColorStop(0, "#F4F7FC");
+  stone.addColorStop(0.35, "#93C0FF");
+  stone.addColorStop(0.75, "#1D4ED8");
+  stone.addColorStop(1, "#163A82");
   ctx.beginPath();
   ctx.arc(0, 0, 62, 0, Math.PI * 2);
   ctx.fillStyle = stone;
@@ -280,7 +280,7 @@ export function paintCover(ctx: Ctx, def: BookDef) {
   ctx.restore();
 
   ctx.textAlign = "center";
-  text(ctx, "FUSE · SECURE SDLC", cx, 90, "rgba(244,247,245,0.9)", 15, 600, MONO, 300);
+  text(ctx, "FUSE · SECURE SDLC", cx, 90, "rgba(244,247,252,0.9)", 15, 600, MONO, 300);
   const size = Math.min(64, (64 * 10) / Math.max(10, def.title[0].length));
   text(ctx, def.title[0], cx, 462, "#f3e9d2", size, 700, SERIF, PAGE_W - 150);
   text(ctx, def.title[1], cx, 524, "#f3e9d2", size, 700, SERIF, PAGE_W - 150);
@@ -289,15 +289,15 @@ export function paintCover(ctx: Ctx, def: BookDef) {
   // File kind on a brass tag, so six similar covers stay tellable apart.
   const tagW = 92;
   const tagH = 34;
-  ctx.fillStyle = "rgba(141,224,180,0.16)";
-  ctx.strokeStyle = "rgba(141,224,180,0.75)";
+  ctx.fillStyle = "rgba(147,192,255,0.16)";
+  ctx.strokeStyle = "rgba(147,192,255,0.75)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.roundRect(cx - tagW / 2, 612, tagW, tagH, 6);
   ctx.fill();
   ctx.stroke();
   text(ctx, def.kind, cx, 636, BRASS_LIGHT, 17, 700, MONO, tagW - 18);
-  text(ctx, def.file, cx, 676, "rgba(141,224,180,0.72)", 13, 500, MONO, 260);
+  text(ctx, def.file, cx, 676, "rgba(147,192,255,0.72)", 13, 500, MONO, 260);
   ctx.textAlign = "left";
 }
 
@@ -312,7 +312,7 @@ export function paintContents(ctx: Ctx, def: BookDef) {
     text(ctx, ch.title, 116, y, INK, 23, 600, SERIF, 250);
     ctx.textAlign = "left";
     const tw = Math.min(250, ctx.measureText(ch.title).width);
-    ctx.strokeStyle = "rgba(94,107,100,0.35)";
+    ctx.strokeStyle = "rgba(90,118,163,0.35)";
     ctx.lineWidth = 2;
     ctx.setLineDash([2, 5]);
     ctx.beginPath();
@@ -337,8 +337,8 @@ export function paintChapter(ctx: Ctx, def: BookDef, index: number) {
   // A faint watermark, so a page with few lines still reads as a grimoire.
   ctx.save();
   ctx.globalAlpha = 0.06;
-  diamond(ctx, PAGE_W / 2, 430, 150, "#5e6b64");
-  ctx.strokeStyle = "#5e6b64";
+  diamond(ctx, PAGE_W / 2, 430, 150, "#5A76A3");
+  ctx.strokeStyle = "#5A76A3";
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(PAGE_W / 2, 430, 176, 0, Math.PI * 2);
@@ -363,12 +363,12 @@ export function paintColophon(ctx: Ctx, def: BookDef) {
   // A wax-seal style stamp, drawn rather than a bitmap.
   const cx = PAGE_W / 2;
   const cy = 566;
-  ctx.strokeStyle = "rgba(94,107,100,0.65)";
+  ctx.strokeStyle = "rgba(90,118,163,0.65)";
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(cx, cy, 44, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.strokeStyle = "rgba(94,107,100,0.3)";
+  ctx.strokeStyle = "rgba(90,118,163,0.3)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(cx, cy, 36, 0, Math.PI * 2);
@@ -376,7 +376,7 @@ export function paintColophon(ctx: Ctx, def: BookDef) {
   diamond(ctx, cx, cy, 16, EMERALD);
   for (let i = 0; i < 8; i += 1) {
     const a = (i / 8) * Math.PI * 2;
-    diamond(ctx, cx + Math.cos(a) * 30, cy + Math.sin(a) * 30, 3.5, "rgba(94,107,100,0.65)");
+    diamond(ctx, cx + Math.cos(a) * 30, cy + Math.sin(a) * 30, 3.5, "rgba(90,118,163,0.65)");
   }
   folio(ctx, 7);
 }
@@ -386,7 +386,7 @@ export function paintEndpaper(ctx: Ctx) {
   ctx.fillStyle = "#ddcdab";
   ctx.fillRect(0, 0, PAGE_W, PAGE_H);
   for (let i = 0; i < 26; i += 1) {
-    ctx.strokeStyle = i % 3 === 0 ? "rgba(47,111,94,0.16)" : "rgba(94,107,100,0.14)";
+    ctx.strokeStyle = i % 3 === 0 ? "rgba(29,78,216,0.16)" : "rgba(90,118,163,0.14)";
     ctx.lineWidth = 1 + Math.random() * 3;
     ctx.beginPath();
     const y = Math.random() * PAGE_H;
@@ -402,23 +402,23 @@ export function paintEndpaper(ctx: Ctx) {
   // A bookplate, so the inside cover reads as an endpaper rather than a blank leaf.
   const cx = PAGE_W / 2;
   const cy = PAGE_H / 2;
-  ctx.strokeStyle = "rgba(94,107,100,0.35)";
+  ctx.strokeStyle = "rgba(90,118,163,0.35)";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.ellipse(cx, cy, 118, 158, 0, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.strokeStyle = "rgba(94,107,100,0.18)";
+  ctx.strokeStyle = "rgba(90,118,163,0.18)";
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.ellipse(cx, cy, 106, 146, 0, 0, Math.PI * 2);
   ctx.stroke();
-  diamond(ctx, cx, cy, 34, "rgba(94,107,100,0.22)");
-  diamond(ctx, cx, cy, 18, "rgba(47,111,94,0.35)");
+  diamond(ctx, cx, cy, 34, "rgba(90,118,163,0.22)");
+  diamond(ctx, cx, cy, 18, "rgba(29,78,216,0.35)");
 }
 
 /** Outside back board, shared: dark leather with a brass border. */
 export function paintBack(ctx: Ctx) {
-  ctx.fillStyle = "#1c1e21";
+  ctx.fillStyle = "#1A2947";
   ctx.fillRect(0, 0, PAGE_W, PAGE_H);
   const g = ctx.createLinearGradient(0, 0, PAGE_W, PAGE_H);
   g.addColorStop(0, "rgba(255,255,255,0.08)");
@@ -426,10 +426,10 @@ export function paintBack(ctx: Ctx) {
   g.addColorStop(1, "rgba(0,0,0,0.4)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, PAGE_W, PAGE_H);
-  ctx.strokeStyle = "rgba(94,107,100,0.5)";
+  ctx.strokeStyle = "rgba(90,118,163,0.5)";
   ctx.lineWidth = 2;
   ctx.strokeRect(32, 32, PAGE_W - 64, PAGE_H - 64);
-  diamond(ctx, PAGE_W / 2, PAGE_H / 2, 26, "rgba(94,107,100,0.35)");
+  diamond(ctx, PAGE_W / 2, PAGE_H / 2, 26, "rgba(90,118,163,0.35)");
 }
 
 /** The cut page edges: a stack of leaves seen from the side. */

@@ -98,7 +98,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "manual",
     file: DELIVERABLE_FILES[0].file,
     kind: DELIVERABLE_FILES[0].kind,
-    tint: "#070709",
+    tint: "#091122",
     title: ["Manual", "Book"],
     chapters: MANUAL_CHAPTERS,
     notes: ["Built automatically from", "the project data.", "", "Not a formal certification;", "see the ISO report (concept)."],
@@ -107,7 +107,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "iso",
     file: DELIVERABLE_FILES[1].file,
     kind: DELIVERABLE_FILES[1].kind,
-    tint: "#16151a",
+    tint: "#111C33",
     title: ["ISO 27001", "Report"],
     chapters: [
       { title: "Executive Summary", lines: ["5-stage secure SDLC", `Security score ${SCORE_AFTER}/100`, "NIST SSDF → ISO Annex A"] },
@@ -125,7 +125,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "matrix",
     file: DELIVERABLE_FILES[2].file,
     kind: DELIVERABLE_FILES[2].kind,
-    tint: "#047842",
+    tint: "#1D4ED8",
     title: ["Traceability", "Matrix"],
     chapters: [
       { title: "Summary", lines: [`${REQUIREMENT_IDS.length} requirements`, `${REQUIREMENT_IDS.length} implemented`, "0 gaps · 0 issues"] },
@@ -140,7 +140,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "source",
     file: DELIVERABLE_FILES[3].file,
     kind: DELIVERABLE_FILES[3].kind,
-    tint: "#45554C",
+    tint: "#3D5478",
     title: ["Source", "Code"],
     chapters: [
       { title: "What's Inside", lines: [DELIVERABLE_FILES[3].file, "app/ · prisma/", `${CODE_FILES.length} required files`] },
@@ -155,7 +155,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "repo",
     file: DELIVERABLE_FILES[4].file,
     kind: DELIVERABLE_FILES[4].kind,
-    tint: "#1F2326",
+    tint: "#1A2947",
     title: ["GitHub", "Repo"],
     chapters: [
       { title: "Commits per Stage", lines: ["1 Analysis", "2 Design", "3 Development", "4 Testing", "5 Handover"] },
@@ -170,7 +170,7 @@ export const BOOKS: readonly BookDef[] = [
     id: "badge",
     file: DELIVERABLE_FILES[5].file,
     kind: DELIVERABLE_FILES[5].kind,
-    tint: "#65776E",
+    tint: "#5A76A3",
     title: ["Public", "Badge"],
     chapters: [
       { title: "The Score", lines: [`${SCORE_AFTER} / 100`, "FUSE · SSDF", "from the latest scan"] },

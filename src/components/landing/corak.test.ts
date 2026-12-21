@@ -53,10 +53,10 @@ describe("Corak", () => {
     expect(noBase).toContain("corak-lipat-frame");
   });
 
-  it("is applied to the dashboard FUSE cards, not a demo block", () => {
+  it("is applied to the dashboard hero banner and blank card art, without KPI card spirals", () => {
     const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
     expect(read("src/app/[lang]/dashboard/page.tsx")).toContain('<Corak variant="pita"');
-    expect(read("src/components/dashboard/dashboard-stats.tsx")).toContain('<Corak variant="busa"');
+    expect(read("src/components/dashboard/dashboard-stats.tsx")).not.toContain('<Corak variant="busa"');
     expect(read("src/components/dashboard/project-card.tsx")).toContain('<Corak variant="serpih"');
     expect(read("src/app/[lang]/page.tsx")).not.toContain("CorakShowcase");
   });

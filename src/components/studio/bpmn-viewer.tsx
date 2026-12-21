@@ -34,7 +34,7 @@ export function BpmnViewer({ xml, height = 260 }: { xml: string; height?: number
   return (
     <div
       style={{ height }}
-      className="relative w-full overflow-hidden rounded-lg border border-[#5E6B64]/28 bg-[#F4F7F5] text-[#16151a]"
+      className="relative w-full overflow-hidden rounded-lg border border-[#5A76A3]/30 bg-[#F4F7FC] text-[#12284C]"
     >
       <div ref={ref} className="h-full w-full" />
       {hasError && (

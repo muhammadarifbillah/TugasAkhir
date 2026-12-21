@@ -115,8 +115,8 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
     const rig = new THREE.Group();
     scene.add(rig);
 
-    const baseMat = new THREE.MeshStandardMaterial({ color: 0x070709, roughness: 0.42, metalness: 0.55 });
-    const deckMat = new THREE.MeshStandardMaterial({ color: 0x16151a, roughness: 0.36, metalness: 0.48 });
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x091122, roughness: 0.42, metalness: 0.55 });
+    const deckMat = new THREE.MeshStandardMaterial({ color: 0x111c33, roughness: 0.36, metalness: 0.48 });
     const foilMat = new THREE.MeshStandardMaterial({
       color: 0xd8a66c,
       emissive: 0x000000,
@@ -252,20 +252,20 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
   return (
     <div
       data-scanner-3d=""
-      className="overflow-hidden rounded-xl border border-[#A3B0A8]/22 bg-[#16151A] text-[#F4F7F5]"
+      className="overflow-hidden rounded-xl border border-[#9FB3D4]/22 bg-[#111C33] text-[#F4F7FC]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#A3B0A8]/15 px-4 py-3">
-        <span className="text-xs font-semibold text-[#F4F7F5]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#9FB3D4]/15 px-4 py-3">
+        <span className="text-xs font-semibold text-[#F4F7FC]">
           {copy.page.dioramaLabel}
         </span>
-        <span className="font-mono text-xs text-[#A3B0A8]">
+        <span className="font-mono text-xs text-[#9FB3D4]">
           {beat.nist} / {beat.iso}
         </span>
       </div>
 
       <div
         ref={wrapRef}
-        className="relative aspect-[16/11] w-full overflow-hidden bg-[radial-gradient(88%_78%_at_50%_44%,#242629_0%,#16151A_52%,#070709_100%)]"
+        className="relative aspect-[16/11] w-full overflow-hidden bg-[radial-gradient(88%_78%_at_50%_44%,#1A2947_0%,#111C33_52%,#091122_100%)]"
       >
         <canvas
           ref={canvasRef}
@@ -295,12 +295,12 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
             dragRef.current = null;
           }}
         />
-        <p className="pointer-events-none absolute bottom-3 left-4 right-4 text-center text-xs text-[#A3B0A8]/90">
+        <p className="pointer-events-none absolute bottom-3 left-4 right-4 text-center text-xs text-[#9FB3D4]/90">
           {copy.page.dioramaHint}
         </p>
       </div>
 
-      <div className="border-t border-[#A3B0A8]/15 bg-[#1F2326] p-3">
+      <div className="border-t border-[#9FB3D4]/15 bg-[#1A2947] p-3">
         <div
           className="grid grid-cols-2 gap-2 sm:grid-cols-4"
           role="group"
@@ -318,13 +318,13 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
                   userSpunRef.current = false;
                   setActive(idx);
                 }}
-                className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#02D564] ${
+                className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#6AA8FF] ${
                   selected
-                    ? "border-[#02D564] bg-[#02D564] font-semibold text-[#040406]"
-                    : "border-[#A3B0A8]/18 bg-[#16151A]/85 text-[#F4F7F5] hover:border-[#A3B0A8]/45 hover:bg-[#16151A]"
+                    ? "border-[#6AA8FF] bg-[#6AA8FF] font-semibold text-[#091122]"
+                    : "border-[#9FB3D4]/18 bg-[#111C33]/85 text-[#F4F7FC] hover:border-[#9FB3D4]/45 hover:bg-[#111C33]"
                 }`}
               >
-                <span className={`font-mono text-[11px] font-bold ${selected ? "text-[#040406]" : "text-[#A3B0A8]"}`}>
+                <span className={`font-mono text-[11px] font-bold ${selected ? "text-[#091122]" : "text-[#9FB3D4]"}`}>
                   0{idx + 1}
                 </span>
                 <span className="truncate">{b.title}</span>
@@ -332,9 +332,9 @@ export function SecurityScanner3D({ lang }: { lang: string }) {
             );
           })}
         </div>
-        <div className="mt-3 rounded-lg border border-[#A3B0A8]/18 bg-[#16151A]/92 px-4 py-3">
-          <p className="text-sm font-semibold text-[#F4F7F5]">{sideCopy.title}</p>
-          <p className="mt-1 text-xs leading-relaxed text-[#A3B0A8]">{sideCopy.note}</p>
+        <div className="mt-3 rounded-lg border border-[#9FB3D4]/18 bg-[#111C33]/92 px-4 py-3">
+          <p className="text-sm font-semibold text-[#F4F7FC]">{sideCopy.title}</p>
+          <p className="mt-1 text-xs leading-relaxed text-[#9FB3D4]">{sideCopy.note}</p>
         </div>
       </div>
     </div>

@@ -44,7 +44,7 @@ export function FuseLockup({
       ? FUSE_ACCENT_DARK
       : surface === "light"
         ? FUSE_ACCENT_LIGHT
-        : "var(--fuse-accent-key, #02D564)";
+        : "var(--fuse-accent-key, #1D4ED8)";
 
   let viewWidth = FUSE_LOCKUP_WIDTH;
   let viewHeight = FUSE_CAP;

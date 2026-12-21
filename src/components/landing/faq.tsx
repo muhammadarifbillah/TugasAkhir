@@ -1,7 +1,7 @@
 /** Classic Stripe/Linear-style hairline-divided editorial FAQ using native <details> semantics. */
 export function Faq({ items, defaultOpen }: { items: { q: string; a: string }[]; defaultOpen?: number }) {
   return (
-    <div className="divide-y divide-border/30 border-y border-border/30">
+    <div className="divide-y divide-border/35 rounded-2xl border-2 border-border/55 bg-card px-5 shadow-[var(--fuse-shadow-soft)] sm:px-6">
       {items.map((item, i) => (
         <details key={item.q} open={i === defaultOpen} className="faq-item group">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 py-5 text-left text-base font-medium text-foreground transition-colors hover:text-fuse-action focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">

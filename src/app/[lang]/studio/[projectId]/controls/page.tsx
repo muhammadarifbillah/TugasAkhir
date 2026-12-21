@@ -74,10 +74,10 @@ export default async function ControlsPage(props: ControlsPageProps) {
       </nav>
 
       <div className="fuse-hero-banner mt-4 p-6 sm:p-7">
-        <h1 className="display-type text-2xl text-[#F4F7F5] sm:text-3xl">{controlsDict.title}</h1>
-        <p className="mt-1.5 text-sm text-[#F4F7F5]">{controlsDict.subtitle}</p>
-        <p className="mt-2 text-xs text-[#A3B0A8]">{controlsDict.note}</p>
-        <p className="mt-1 text-[11px] text-[#8DE0B4]">{controlsDict.readinessHint}</p>
+        <h1 className="display-type text-2xl text-[#F4F7FC] sm:text-3xl">{controlsDict.title}</h1>
+        <p className="mt-1.5 text-sm text-[#F4F7FC]">{controlsDict.subtitle}</p>
+        <p className="mt-2 text-xs text-[#9FB3D4]">{controlsDict.note}</p>
+        <p className="mt-1 text-[11px] text-[#93C0FF]">{controlsDict.readinessHint}</p>
       </div>
 
       <ControlsBoard secureControls={serializedSecure} otherRows={serializedOthers} labels={controlsDict} />

@@ -26,7 +26,7 @@ export function StudioSection({
   surfaceLabels?: StudioSurfaceLabels;
 }) {
   const [selected, setSelected] = useState(0);
-  const [surface, setSurface] = useState<"dark" | "light">("dark");
+  const [surface, setSurface] = useState<"dark" | "light">("light");
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const shot = shots[selected] ?? shots[0];
   if (!shot) return null;
@@ -53,9 +53,9 @@ export function StudioSection({
           </div>
         </div>
 
-        <div className="audit-stage mt-10 overflow-hidden rounded-3xl border border-border/50 p-3 sm:p-5">
+        <div className="audit-stage mt-10 overflow-hidden rounded-3xl border-2 border-border/55 p-3 sm:p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div role="tablist" aria-label={title} onKeyDown={onKeyDown} className="flex flex-1 flex-wrap gap-2 rounded-xl border border-border/30 bg-fuse-ink/90 p-1.5">
+            <div role="tablist" aria-label={title} onKeyDown={onKeyDown} className="flex flex-1 flex-wrap gap-2 rounded-xl border border-border/45 bg-card p-1.5 shadow-[var(--fuse-shadow-soft)]">
               {shots.map((s, i) => {
                 const isSelected = i === selected;
                 return (
@@ -72,7 +72,7 @@ export function StudioSection({
                     tabIndex={isSelected ? 0 : -1}
                     onClick={() => setSelected(i)}
                     className={`min-h-11 flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                      isSelected ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                      isSelected ? "bg-primary text-primary-foreground shadow-[var(--fuse-shadow-soft)]" : "text-muted-foreground hover:bg-secondary/75 hover:text-foreground"
                     }`}
                   >
                     {s.caption}
@@ -84,29 +84,29 @@ export function StudioSection({
             <div
               role="group"
               aria-label={surfaceLabels.label}
-              className="inline-flex shrink-0 self-start rounded-xl border border-border/30 bg-fuse-ink/90 p-1.5 lg:self-auto"
+              className="inline-flex shrink-0 self-start rounded-xl border border-border/45 bg-card p-1.5 shadow-[var(--fuse-shadow-soft)] lg:self-auto"
             >
-              <button
-                type="button"
-                aria-pressed={surface === "dark"}
-                onClick={() => setSurface("dark")}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                  surface === "dark" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Moon className="size-3.5" aria-hidden="true" />
-                <span>{surfaceLabels.dark}</span>
-              </button>
               <button
                 type="button"
                 aria-pressed={surface === "light"}
                 onClick={() => setSurface("light")}
                 className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                  surface === "light" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                  surface === "light" ? "bg-primary text-primary-foreground shadow-[var(--fuse-shadow-soft)]" : "text-muted-foreground hover:bg-secondary/75 hover:text-foreground"
                 }`}
               >
                 <Sun className="size-3.5" aria-hidden="true" />
                 <span>{surfaceLabels.light}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={surface === "dark"}
+                onClick={() => setSurface("dark")}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                  surface === "dark" ? "bg-primary text-primary-foreground shadow-[var(--fuse-shadow-soft)]" : "text-muted-foreground hover:bg-secondary/75 hover:text-foreground"
+                }`}
+              >
+                <Moon className="size-3.5" aria-hidden="true" />
+                <span>{surfaceLabels.dark}</span>
               </button>
             </div>
           </div>
@@ -115,7 +115,7 @@ export function StudioSection({
             <div className={landscape ? "lg:col-span-4 lg:px-2" : "lg:col-span-6 lg:px-4"}>
               {shot.detail && <p className="text-base leading-relaxed text-foreground">{shot.detail}</p>}
               {shot.highlights && shot.highlights.length > 0 && (
-                <ul className="mt-5 space-y-2.5 border-t border-border/25 pt-4">
+                <ul className="mt-5 space-y-2.5 border-t border-border/35 pt-4">
                   {shot.highlights.map((item) => (
                     <li key={item} className="flex items-start gap-2 text-base leading-snug text-muted-foreground sm:text-sm">
                       <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -128,7 +128,7 @@ export function StudioSection({
             {/* The workspace shot is landscape; the two panels preserve full vertical aspect without clipping. */}
             <div className={landscape ? "landing-spotlight lg:col-span-8" : "landing-spotlight lg:col-span-6"}>
               {landscape ? (
-                <div className="overflow-hidden rounded-2xl border border-border/55 bg-fuse-ink shadow-[0_24px_48px_-24px_rgb(4_4_6/0.9)] ring-1 ring-border/20">
+                <div className="overflow-hidden rounded-2xl border-2 border-border/60 bg-card shadow-[var(--fuse-shadow-soft)]">
                   <Image
                     key={`${shot.src}-${surface}`}
                     src={imgSrc}
@@ -140,7 +140,7 @@ export function StudioSection({
                   />
                 </div>
               ) : (
-                <div className="mx-auto w-full max-w-[21rem] overflow-hidden rounded-2xl border border-border/55 bg-fuse-ink shadow-[0_24px_48px_-24px_rgb(4_4_6/0.9)] ring-1 ring-border/20">
+                <div className="mx-auto w-full max-w-[21rem] overflow-hidden rounded-2xl border-2 border-border/60 bg-card shadow-[var(--fuse-shadow-soft)]">
                   <Image
                     key={`${shot.src}-${surface}`}
                     src={imgSrc}

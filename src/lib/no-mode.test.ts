@@ -38,18 +38,18 @@ describe("no colour mode", () => {
     expect(hits).toEqual([]);
   });
 
-  it("the app uses the landing palette: no cobalt left outside exported artefacts", () => {
-    // Generated documents (PDF, ISO kit), the OG card, the 3D lab and the palette table keep their own colours.
-    const EXEMPT = /^src\/(components\/landing\/|app\/\[lang\]\/lab\/|app\/opengraph-image|lib\/pdf|lib\/palette\.ts|components\/iso\/)/;
-    const COBALT = /#(6AA8FF|1D4ED8|BFDBFE|090C12|111723|1A2334|3B4C6B|B8C4D9|6E7C94|ECEEF3|FCFCFA|F7F8FA)(?![0-9A-Fa-f])/i;
-    const hits = sources("src").filter((f) => !EXEMPT.test(f) && COBALT.test(read(f)));
+  it("the app uses the Porcelain Citadel & Starlight Cobalt palette: no retired emerald tokens left", () => {
+    // Generated documents, the OG card, and PDF exports use the updated Cobalt tokens cleanly.
+    const EXEMPT = /^src\/(components\/iso\/|lib\/palette\.ts)/;
+    const RETIRED_EMERALD = /#(02D564|2AC66A|8DE0B4|04532B|0C502D|104E2D|047842|F6FAF7|FCFEFD|EBF3EE|0B140F|45554C|5E6B64|65776E|A3B0A8|F4F7F5|070709|040406|16151A|1F2326)(?![0-9A-Fa-f])/i;
+    const hits = sources("src").filter((f) => !EXEMPT.test(f) && RETIRED_EMERALD.test(read(f)));
     expect(hits).toEqual([]);
   });
 
   it("no light-mode surface hides under a dark gradient in the same class list", () => {
     // Left behind when dark:bg-[gradient] replaced a light bg colour: harmless until the gradient is dropped
     // (high-contrast mode removes background images), then light text lands on a light surface.
-    const LIGHT_BG = /(?<![\w-])bg-\[#(F4F7F5|FCFEFD|F6FAF7|FAF8F4|FFFFFF)\](?!\/)/i;
+    const LIGHT_BG = /(?<![\w-])bg-\[#(F4F7FC|FCFDFF|EEF4FC|E4EEFC|FAF8F4|FFFFFF)\](?!\/)/i;
     const hits = sources("src")
       .filter((f) => f.endsWith(".tsx") && !f.startsWith("src/components/landing/"))
       .flatMap((f) =>

@@ -34,7 +34,7 @@ export function ClosingSection({
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
                 href={cta.href}
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-fuse-action px-6 py-3 text-sm font-semibold text-fuse-action-fg shadow-[inset_0_1px_0_rgb(244_247_245/0.3)] transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-fuse-action px-6 py-3 text-sm font-semibold text-fuse-action-fg shadow-[inset_0_1px_0_rgb(244_247_252/0.3)] transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
               >
                 {cta.label}
               </Link>

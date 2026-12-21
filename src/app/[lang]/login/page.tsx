@@ -30,36 +30,36 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
     <div className="mx-auto flex w-full max-w-5xl items-center px-4 py-10 md:py-16">
       <div className="grid w-full overflow-hidden rounded-[16px] border bg-card shadow-[var(--fuse-shadow-soft)] border-[var(--border-strong)] lg:grid-cols-[1.06fr_1fr]">
         {/* Left Deep Night Blue heritage portal */}
-        <section className="fuse-sapphire-chamber relative border-0 border-b border-[#A3B0A8]/28 p-2.5 lg:border-b-0 lg:border-r lg:border-[#A3B0A8]/32">
-          <div className="relative flex h-full flex-col justify-between gap-8 overflow-hidden rounded-[10px] border border-[#A3B0A8]/32 bg-[#16151a] px-7 py-8 md:px-9">
+        <section className="fuse-sapphire-chamber relative border-0 border-b border-[#9FB3D4]/28 p-2.5 lg:border-b-0 lg:border-r lg:border-[#9FB3D4]/32">
+          <div className="relative flex h-full flex-col justify-between gap-8 overflow-hidden rounded-[10px] border border-[#9FB3D4]/32 bg-[#111C33] px-7 py-8 md:px-9">
             <Corak variant="serpih" base={false} className="pointer-events-none absolute inset-0 opacity-20" />
 
             <div className="relative">
-              <FuseLockup label={dict.app.name} surface="dark" className="h-7 w-auto text-[#F4F7F5]" />
-              <h1 className="font-sans mt-6 text-3xl font-semibold tracking-[-0.025em] text-[#F4F7F5] sm:text-4xl">{dict.auth.signInTitle}</h1>
-              <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#F4F7F5]/88">{dict.auth.signInSubtitle}</p>
+              <FuseLockup label={dict.app.name} surface="dark" className="h-7 w-auto text-[#F4F7FC]" />
+              <h1 className="font-sans mt-6 text-3xl font-semibold tracking-[-0.025em] text-[#F4F7FC] sm:text-4xl">{dict.auth.signInTitle}</h1>
+              <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#F4F7FC]/88">{dict.auth.signInSubtitle}</p>
             </div>
 
             <div className="relative space-y-4">
               <div className="space-y-1">
-                <p className="flex items-center gap-2 text-sm font-semibold text-[#F4F7F5]">
-                  <KeyRound className="size-4 text-[#2AC66A]" aria-hidden="true" />
+                <p className="flex items-center gap-2 text-sm font-semibold text-[#F4F7FC]">
+                  <KeyRound className="size-4 text-[#6AA8FF]" aria-hidden="true" />
                   {dict.auth.byokTitle}
                 </p>
-                <p className="text-xs leading-relaxed text-[#F4F7F5]/82">{dict.auth.byokSubtitle}</p>
+                <p className="text-xs leading-relaxed text-[#F4F7FC]/82">{dict.auth.byokSubtitle}</p>
               </div>
 
               <div className="grid grid-cols-1 gap-2.5 text-center text-xs sm:grid-cols-3">
-                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#A3B0A8]/26 bg-[#070709]/48 p-3 text-[#F4F7F5]">
-                  <ShieldCheck className="size-5 text-[#A3B0A8]" aria-hidden="true" />
+                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#9FB3D4]/26 bg-[#091122]/48 p-3 text-[#F4F7FC]">
+                  <ShieldCheck className="size-5 text-[#9FB3D4]" aria-hidden="true" />
                   <span>{dict.auth.featEncryption}</span>
                 </div>
-                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#A3B0A8]/26 bg-[#070709]/48 p-3 text-[#F4F7F5]">
-                  <Workflow className="size-5 text-[#A3B0A8]" aria-hidden="true" />
+                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#9FB3D4]/26 bg-[#091122]/48 p-3 text-[#F4F7FC]">
+                  <Workflow className="size-5 text-[#9FB3D4]" aria-hidden="true" />
                   <span>{dict.auth.featEngine}</span>
                 </div>
-                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#A3B0A8]/26 bg-[#070709]/48 p-3 text-[#F4F7F5]">
-                  <GithubIcon className="size-5 text-[#A3B0A8]" />
+                <div className="flex flex-col items-center gap-1.5 rounded-xl border border-[#9FB3D4]/26 bg-[#091122]/48 p-3 text-[#F4F7FC]">
+                  <GithubIcon className="size-5 text-[#9FB3D4]" />
                   <span>{dict.auth.featPush}</span>
                 </div>
               </div>

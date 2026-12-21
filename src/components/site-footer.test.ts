@@ -44,7 +44,7 @@ describe("SiteFooter", () => {
     for (const s of Object.values(id.stages)) expect(html).toContain(s.name.replace(/&/g, "&amp;"));
   });
 
-  it("landing: trust column (standards from the strip, scanners from the caller), legal bar, language switch and wordmark", () => {
+  it("landing: trust column (standards from the strip, scanners from the caller), legal bar, language switch and Blue Heritage panorama", () => {
     pathname = "/id";
     const html = render();
     for (const item of id.landing.stripItems) expect(html).toContain(item);
@@ -52,7 +52,9 @@ describe("SiteFooter", () => {
     expect(html).toContain(`© ${new Date().getFullYear()} FUSE`);
     expect(html).toContain(id.app.frameworkNote);
     expect(html).toContain(`aria-label="${id.settings.language}"`);
-    expect(html).toMatch(/<svg[^>]*aria-hidden="true"[^>]*data-footer-mark/);
+    expect(html).toContain('data-footer-panorama=""');
+    expect(html).toContain("footer-panorama.png");
+    expect(html).toContain('alt=""');
   });
 
   it("a signed-in member's account column points into the app, on the landing and in the app", () => {
@@ -64,11 +66,11 @@ describe("SiteFooter", () => {
     }
   });
 
-  it("app pages get the compact professional footer: no landing anchors, no wordmark", () => {
+  it("app pages get the compact professional footer: no landing anchors, no panorama", () => {
     pathname = "/id/guide";
     const html = render();
     expect(html).toContain('data-footer="app"');
-    expect(html).not.toContain("data-footer-mark");
+    expect(html).not.toContain("data-footer-panorama");
     expect(hrefs(html)).toEqual([...STAGES, "/id/guide", "/id/credits", "/id/login", "/id/register"]);
     for (const item of id.landing.stripItems) expect(html).toContain(item);
   });
@@ -78,7 +80,7 @@ describe("SiteFooter", () => {
       pathname = path;
       const html = render(true);
       expect(html, path).toContain('data-footer="workspace"');
-      expect(html, path).not.toContain("data-footer-mark");
+      expect(html, path).not.toContain("data-footer-panorama");
       expect(html, path).not.toContain("/id#tahap");
       expect(hrefs(html), path).toEqual(["/id/guide", "/id/credits", "/id/dashboard", "/id/settings", "/id/profile"]);
     }

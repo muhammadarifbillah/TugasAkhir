@@ -8,10 +8,10 @@ export default function DashboardLoading() {
       <div className="fuse-hero-banner mb-6 px-6 py-6 md:px-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="space-y-2">
-            <Skeleton className="h-8 w-52 bg-[#F4F7F5]/20" />
-            <Skeleton className="h-4 w-80 max-w-full bg-[#F4F7F5]/15" />
+            <Skeleton className="h-8 w-52 bg-[#F4F7FC]/20" />
+            <Skeleton className="h-4 w-80 max-w-full bg-[#F4F7FC]/15" />
           </div>
-          <Skeleton className="h-11 w-40 rounded-lg bg-[#02D564]/35" />
+          <Skeleton className="h-11 w-40 rounded-lg bg-[#6AA8FF]/35" />
         </div>
       </div>
 

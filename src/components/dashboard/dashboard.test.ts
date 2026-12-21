@@ -269,7 +269,7 @@ describe("dashboard components", () => {
     expect(
       html
         .match(/<span[^>]*aria-hidden="true"[^>]*>/g)
-        ?.filter((t) => t.includes("size-8") && t.includes("rounded-lg") && t.includes("bg-[#2AC66A]/12") && t.includes("text-[#2AC66A]")),
+        ?.filter((t) => t.includes("size-8") && t.includes("rounded-lg") && t.includes("bg-[#6AA8FF]/14") && t.includes("text-[#6AA8FF]")),
     ).toHaveLength(4);
     expect(html).toMatch(new RegExp(`<h2[^>]*class="sr-only"[^>]*>${en.dashboard.statsTitle}</h2>`));
     const none = statCard(stats(STATS_FIXTURE.map((c) => ({ ...c, scoreSource: null }))), "avgScore");
@@ -290,8 +290,8 @@ describe("dashboard components", () => {
       const card = statCard(html, key);
       const chip = card.match(/<span[^>]*aria-hidden="true"[^>]*>/)?.[0] ?? "";
       expect(card, key).toContain('class="dashboard-stat-inner"');
-      // Tinted chip: emerald stays an accent, not a solid block on every card.
-      for (const k of ["bg-[#2AC66A]/12", "text-[#2AC66A]"]) expect(chip, key).toContain(k);
+      // Tinted chip: cobalt stays an accent, not a solid block on every card.
+      for (const k of ["bg-[#6AA8FF]/14", "text-[#6AA8FF]"]) expect(chip, key).toContain(k);
       const chipIdx = card.indexOf('aria-hidden="true"');
       const numIdx = card.indexOf("font-wide");
       const hintIdx = card.indexOf(hints[key]);

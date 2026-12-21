@@ -48,8 +48,8 @@ export function createStruktur(width: number, height: number, lang: Lang): Struk
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 100);
 
-  scene.add(new THREE.HemisphereLight(0xf4f7f5, 0x16151a, 1.15));
-  const sun = new THREE.DirectionalLight(0xf4f7f5, 0.9);
+  scene.add(new THREE.HemisphereLight(0xf4f7fc, 0x111c33, 1.15));
+  const sun = new THREE.DirectionalLight(0xf4f7fc, 0.9);
   sun.position.set(4, 8, 6);
   scene.add(sun);
 
@@ -63,7 +63,7 @@ export function createStruktur(width: number, height: number, lang: Lang): Struk
     const mesh = new THREE.Mesh(
       geometry,
       new THREE.MeshStandardMaterial({
-        color: slab ? C.surface : p.shape === "cyl" ? 0x1f2326 : 0x45554c,
+        color: slab ? C.surface : p.shape === "cyl" ? 0x1a2947 : 0x3d5478,
         roughness: 0.58,
         metalness: p.shape === "cyl" ? 0.28 : 0.12,
         toneMapped: true,
@@ -112,7 +112,7 @@ export function createStruktur(width: number, height: number, lang: Lang): Struk
   // Trust boundary between the browser and server layers.
   const planeGeometry = new THREE.PlaneGeometry(6.4, 3.6);
   const planeMaterial = new THREE.MeshBasicMaterial({
-    color: 0x5e6b64,
+    color: 0x5a76a3,
     transparent: true,
     opacity: 0,
     side: THREE.DoubleSide,

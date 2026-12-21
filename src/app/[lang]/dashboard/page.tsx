@@ -88,50 +88,50 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
       <div className="dashboard-surface mx-auto w-full max-w-7xl px-4 py-6">
         <div
           className="fuse-hero-banner mb-5"
-          style={{ "--corak-accent": "#02D564", "--corak-foil": "#8DE0B4", "--corak-steel": "#5E6B64" } as React.CSSProperties}
+          style={{ "--corak-accent": "#6AA8FF", "--corak-foil": "#93C0FF", "--corak-steel": "#5A76A3" } as React.CSSProperties}
         >
           <Corak variant="pita" base={false} className="pointer-events-none absolute inset-0 opacity-85" />
           <HeroBannerBackdrop variant="dashboard" />
           <div className="relative z-10 flex flex-col gap-5 px-6 py-6 md:flex-row md:items-center md:justify-between md:gap-6 md:px-8 md:py-7">
             <div className="min-w-0">
-              <h1 className="font-wide text-2xl tracking-tight text-[#F4F7F5] sm:text-[1.875rem]">{dict.dashboard.title}</h1>
-              <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[#A3B0A8]">{dict.dashboard.subtitle}</p>
+              <h1 className="font-wide text-2xl tracking-tight text-[#F4F7FC] sm:text-[1.875rem]">{dict.dashboard.title}</h1>
+              <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[#9FB3D4]">{dict.dashboard.subtitle}</p>
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                <span className="font-medium text-[#F4F7F5] tabular-nums">
+                <span className="font-medium text-[#F4F7FC] tabular-nums">
                   {cards.length} {dict.dashboard.all}
                 </span>
-                <span aria-hidden="true" className="text-[#5E6B64]">
+                <span aria-hidden="true" className="text-[#5A76A3]">
                   ·
                 </span>
-                <span className="font-mono text-[11px] text-[#8DE0B4]">ISO/IEC 27001:2022</span>
+                <span className="font-mono text-[11px] text-[#93C0FF]">ISO/IEC 27001:2022</span>
               </div>
             </div>
             {cards.length > 0 && (
               <ol
                 aria-label={dict.dashboard.gatesLabel}
-                className="hidden shrink-0 items-stretch divide-x divide-[#A3B0A8]/14 overflow-hidden rounded-xl border border-[#A3B0A8]/18 bg-[#070709]/60 xl:flex"
+                className="hidden shrink-0 items-stretch divide-x divide-[#9FB3D4]/14 overflow-hidden rounded-xl border border-[#9FB3D4]/18 bg-[#091122]/60 xl:flex"
               >
                 {gateSummary.map((g) => (
                   <li
                     key={g.code}
                     title={`0${g.n} ${g.name}: ${g.count}`}
                     className={`relative flex items-center gap-2 px-3.5 py-2 ${
-                      g.count > 0 ? "bg-[#04532B]/40 text-[#F4F7F5]" : "text-[#A3B0A8]"
+                      g.count > 0 ? "bg-[#1E40AF]/40 text-[#F4F7FC]" : "text-[#9FB3D4]"
                     }`}
                   >
                     <Hallmark stage={g.n} className="size-3.5 shrink-0" />
-                    <span className="font-mono text-[11px] tracking-tight tabular-nums text-[#A3B0A8]">
+                    <span className="font-mono text-[11px] tracking-tight tabular-nums text-[#9FB3D4]">
                       0{g.n}
                     </span>
                     <span
                       className={`font-mono text-xs font-semibold tabular-nums ${
-                        g.count > 0 ? "text-[#8DE0B4]" : "text-[#5E6B64]"
+                        g.count > 0 ? "text-[#93C0FF]" : "text-[#5A76A3]"
                       }`}
                     >
                       {g.count}
                     </span>
                     {g.count > 0 && (
-                      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-[#02D564]" />
+                      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-[#6AA8FF]" />
                     )}
                   </li>
                 ))}
@@ -141,7 +141,7 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
               <Button
                 asChild
                 size="lg"
-                className="shrink-0 px-6 font-semibold shadow-[inset_0_1px_0_rgb(244_247_245/0.35),0_12px_28px_-12px_rgb(2_213_100/0.55)]"
+                className="shrink-0 px-6 font-semibold shadow-[inset_0_1px_0_rgb(244_247_252/0.35),0_12px_28px_-12px_rgb(106_168_255/0.45)]"
               >
                 <Link href={`/${lang}/projects/new`}>
                   <Plus /> {dict.dashboard.newProject}

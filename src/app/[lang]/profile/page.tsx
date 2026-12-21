@@ -49,25 +49,25 @@ export default async function ProfilePage(props: ProfilePageProps) {
     <div className="mx-auto w-full max-w-4xl px-4 py-8">
       <div
         className="fuse-hero-banner flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"
-        style={{ "--corak-accent": "#02D564", "--corak-foil": "#8DE0B4", "--corak-steel": "#5E6B64" } as React.CSSProperties}
+        style={{ "--corak-accent": "#6AA8FF", "--corak-foil": "#93C0FF", "--corak-steel": "#5A76A3" } as React.CSSProperties}
       >
         <Corak variant="lipat" base={false} className="pointer-events-none absolute inset-0 opacity-65" />
         <HeroBannerBackdrop variant="profile" />
         <div className="relative z-10 flex items-center gap-4">
           <span
             aria-hidden="true"
-            className="font-wide flex size-14 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary text-xl text-primary-foreground shadow-[0_8px_18px_-10px_rgb(7_7_9/0.65)]"
+            className="font-wide flex size-14 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary text-xl text-primary-foreground shadow-[0_8px_18px_-10px_rgb(9_17_34/0.65)]"
           >
             {monogram}
           </span>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="display-type text-2xl text-[#F4F7F5]">{p.title}</h1>
-              <Badge variant="outline" className="border-[#02D564]/50 bg-[#16151a]/85 font-mono text-[11px] uppercase tracking-wider text-[#8DE0B4]">
+              <h1 className="display-type text-2xl text-[#F4F7FC]">{p.title}</h1>
+              <Badge variant="outline" className="border-[#6AA8FF]/50 bg-[#111C33]/85 font-mono text-[11px] uppercase tracking-wider text-[#93C0FF]">
                 {user.role}
               </Badge>
             </div>
-            <p className="mt-1 text-sm text-[#A3B0A8]">{p.subtitle}</p>
+            <p className="mt-1 text-sm text-[#9FB3D4]">{p.subtitle}</p>
           </div>
         </div>
         <Button asChild size="sm" className="relative z-10 shrink-0">

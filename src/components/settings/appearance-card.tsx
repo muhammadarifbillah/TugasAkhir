@@ -20,7 +20,7 @@ export interface AppearanceLabels {
   systemDesc: string;
 }
 
-/** Settings card for choosing Dark (Obsidian Atelier), Light (Forest-Alabaster), or System polarity. */
+/** Settings card for choosing Dark (Starlight Cobalt), Light (Porcelain Citadel), or System polarity. */
 export function AppearanceCard({ labels }: { labels: AppearanceLabels }) {
   const pref = useWorkspaceSurfacePref();
   const resolved = useResolvedWorkspaceSurface();
@@ -68,39 +68,39 @@ export function AppearanceCard({ labels }: { labels: AppearanceLabels }) {
                   className={cn(
                     "mb-3 flex h-14 w-full overflow-hidden rounded-lg border",
                     value === "dark"
-                      ? "border-[#5E6B64]/50 bg-[#070709]"
+                      ? "border-[#5A76A3]/55 bg-[#091122]"
                       : value === "light"
-                        ? "border-[#65776E]/35 bg-[#EFF5F1]"
+                        ? "border-[#5A76A3]/40 bg-[#EEF4FC]"
                         : "border-[var(--border-strong)] bg-background",
                   )}
                 >
                   {value === "dark" && (
                     <div className="flex h-full w-full items-center gap-2 p-2">
-                      <span className="h-full w-5 rounded bg-[#16151A] border border-[#5E6B64]/40" />
-                      <div className="flex flex-1 flex-col gap-1.5 rounded bg-[#16151A] p-1.5 border border-[#5E6B64]/35">
-                        <span className="h-1.5 w-10 rounded-full bg-[#F4F7F5]/75" />
-                        <span className="h-1.5 w-6 rounded-full bg-[#02D564]" />
+                      <span className="h-full w-5 rounded bg-[#111C33] border border-[#5A76A3]/45" />
+                      <div className="flex flex-1 flex-col gap-1.5 rounded bg-[#111C33] p-1.5 border border-[#5A76A3]/40">
+                        <span className="h-1.5 w-10 rounded-full bg-[#F4F7FC]/75" />
+                        <span className="h-1.5 w-6 rounded-full bg-[#6AA8FF]" />
                       </div>
                     </div>
                   )}
                   {value === "light" && (
                     <div className="flex h-full w-full items-center gap-2 p-2">
-                      <span className="h-full w-5 rounded bg-[#0C502D]" />
-                      <div className="flex flex-1 flex-col gap-1.5 rounded bg-[#FCFEFD] p-1.5 border border-[#65776E]/30">
-                        <span className="h-1.5 w-10 rounded-full bg-[#0B140F]/80" />
-                        <span className="h-1.5 w-6 rounded-full bg-[#047842]" />
+                      <span className="h-full w-5 rounded bg-[#12284C]" />
+                      <div className="flex flex-1 flex-col gap-1.5 rounded bg-[#FCFDFF] p-1.5 border border-[#12284C]/25">
+                        <span className="h-1.5 w-10 rounded-full bg-[#12284C]/80" />
+                        <span className="h-1.5 w-6 rounded-full bg-[#1D4ED8]" />
                       </div>
                     </div>
                   )}
                   {value === "system" && (
                     <div className="grid h-full w-full grid-cols-2">
-                      <div className="flex flex-col justify-center gap-1 bg-[#070709] p-2">
-                        <span className="h-1.5 w-7 rounded-full bg-[#F4F7F5]/70" />
-                        <span className="h-1.5 w-4 rounded-full bg-[#02D564]" />
+                      <div className="flex flex-col justify-center gap-1 bg-[#091122] p-2">
+                        <span className="h-1.5 w-7 rounded-full bg-[#F4F7FC]/70" />
+                        <span className="h-1.5 w-4 rounded-full bg-[#6AA8FF]" />
                       </div>
-                      <div className="flex flex-col justify-center gap-1 bg-[#EFF5F1] p-2 border-l border-[#65776E]/35">
-                        <span className="h-1.5 w-7 rounded-full bg-[#0B140F]/75" />
-                        <span className="h-1.5 w-4 rounded-full bg-[#047842]" />
+                      <div className="flex flex-col justify-center gap-1 bg-[#EEF4FC] p-2 border-l border-[#5A76A3]/35">
+                        <span className="h-1.5 w-7 rounded-full bg-[#12284C]/80" />
+                        <span className="h-1.5 w-4 rounded-full bg-[#1D4ED8]" />
                       </div>
                     </div>
                   )}

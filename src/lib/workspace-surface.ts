@@ -5,11 +5,11 @@ export const SURFACE_EVENT = "fuse-workspace-surface-change";
 export type WorkspaceSurfacePref = "dark" | "light" | "system";
 export type ResolvedWorkspaceSurface = "dark" | "light";
 
-/** Parses cookie/storage values, falling back safely to dark Obsidian Atelier. */
+/** Parses cookie/storage values, falling back safely to light Porcelain Citadel. */
 export function parseWorkspaceSurfacePref(
   raw: string | null | undefined,
 ): WorkspaceSurfacePref {
-  return raw === "light" || raw === "dark" || raw === "system" ? raw : "dark";
+  return raw === "light" || raw === "dark" || raw === "system" ? raw : "light";
 }
 
 /** Resolves a stored preference against the OS light preference. */
@@ -42,11 +42,11 @@ export function applyWorkspaceSurface(
 
 /** Reads the current workspace surface preference from localStorage. */
 export function readWorkspaceSurfacePref(): WorkspaceSurfacePref {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "light";
   try {
     return parseWorkspaceSurfacePref(window.localStorage.getItem(SURFACE_STORAGE_KEY));
   } catch {
-    return "dark";
+    return "light";
   }
 }
 

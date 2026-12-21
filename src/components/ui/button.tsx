@@ -8,9 +8,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground active:translate-y-px shadow-[inset_0_1px_0_rgb(244_247_245/0.28),0_8px_20px_-10px_var(--fuse-glow)] hover:bg-[var(--primary-hover)]",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border border-[var(--border-strong)] bg-[var(--surface-inset)] text-foreground hover:border-primary/65 hover:bg-secondary/85",
+        default: "bg-primary text-primary-foreground border border-[var(--accent-ink)]/25 shadow-[0_2px_0_var(--fuse-btn-edge,rgb(18_40_76/0.28))] active:translate-y-[2px] active:shadow-none hover:bg-[var(--primary-hover)]",
+        destructive: "bg-destructive text-destructive-foreground shadow-[0_2px_0_rgb(18_40_76/0.22)] active:translate-y-[2px] active:shadow-none hover:bg-destructive/90",
+        outline: "border-[1.5px] border-[var(--border-strong)] bg-[var(--surface-inset)] text-foreground hover:border-primary/70 hover:bg-secondary/85",
         secondary: "border border-[var(--border-subtle)] bg-secondary text-secondary-foreground hover:border-[var(--border-strong)] hover:bg-accent",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         success: "bg-success text-success-foreground hover:opacity-90",

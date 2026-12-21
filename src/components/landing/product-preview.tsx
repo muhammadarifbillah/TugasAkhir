@@ -118,17 +118,17 @@ function WindowChrome({
   ];
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#A3B0A8]/14 bg-[#070709] px-4 py-2.5">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#9FB3D4]/18 bg-[#091122] px-4 py-2.5">
       <div className="flex min-w-0 items-center gap-2.5">
-        <span className="shrink-0 text-xs font-semibold text-[#2AC66A]">{figure}</span>
-        <span className="truncate font-mono text-xs text-[#A3B0A8]">{route}</span>
+        <span className="shrink-0 text-xs font-semibold text-[#6AA8FF]">{figure}</span>
+        <span className="truncate font-mono text-xs text-[#9FB3D4]">{route}</span>
       </div>
 
       {hasDark && (
         <div
           role="group"
           aria-label={isEn ? "Studio preview theme mode" : "Mode tema pratinjau studio"}
-          className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#A3B0A8]/18 bg-[#16151A] p-0.5"
+          className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#9FB3D4]/22 bg-[#111C33] p-0.5"
         >
           {modeOptions.map(({ id, label, Icon }) => {
             const active = viewMode === id;
@@ -138,8 +138,8 @@ function WindowChrome({
                 type="button"
                 onClick={() => onViewMode(id)}
                 aria-pressed={active}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564] ${
-                  active ? "bg-[#02D564] text-[#070709]" : "text-[#A3B0A8] hover:text-[#F4F7F5]"
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6AA8FF] ${
+                  active ? "bg-[#6AA8FF] text-[#091122]" : "text-[#9FB3D4] hover:text-[#F4F7FC]"
                 }`}
               >
                 <Icon className="size-3 shrink-0" aria-hidden="true" />
@@ -271,9 +271,9 @@ export function ProductPreview({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="overflow-hidden rounded-xl border border-[#A3B0A8]/18 bg-[#16151A] text-[#F4F7F5] shadow-[0_24px_56px_-28px_rgb(4_4_6/0.88)]">
+      <div className="overflow-hidden rounded-xl border border-[#9FB3D4]/22 bg-[#111C33] text-[#F4F7FC] shadow-[0_24px_56px_-28px_rgb(9_17_34/0.88)]">
         {/* Screen Switcher Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#A3B0A8]/14 bg-[#070709] px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#9FB3D4]/18 bg-[#091122] px-4 py-3 sm:px-6">
           <div
             role="tablist"
             aria-label={shots.map((s) => s.caption).join(", ")}
@@ -294,15 +294,15 @@ export function ProductPreview({
                   aria-controls={`studio-panel-${i}`}
                   onClick={() => handleSelectTab(i)}
                   onKeyDown={(e) => handleTabKeyDown(e, i)}
-                  className={`relative z-0 min-h-10 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564] ${
-                    isSelected ? "font-semibold text-[#070709]" : "text-[#A3B0A8] hover:text-[#F4F7F5]"
+                  className={`relative z-0 min-h-10 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6AA8FF] ${
+                    isSelected ? "font-semibold text-[#091122]" : "text-[#9FB3D4] hover:text-[#F4F7FC]"
                   }`}
                 >
                   {isSelected && (
                     <m.span
                       layoutId="studio-tab-pill"
                       transition={{ type: "spring", bounce: 0.16, duration: 0.36 }}
-                      className="absolute inset-0 -z-10 rounded-lg bg-[#02D564]"
+                      className="absolute inset-0 -z-10 rounded-lg bg-[#6AA8FF]"
                       aria-hidden="true"
                     />
                   )}
@@ -313,7 +313,7 @@ export function ProductPreview({
           </div>
 
           {current && (
-            <span className="hidden text-xs font-medium text-[#2AC66A] sm:inline">
+            <span className="hidden text-xs font-medium text-[#6AA8FF] sm:inline">
               {figureLabels[active] ?? ""}
             </span>
           )}
@@ -355,7 +355,7 @@ export function ProductPreview({
                         }}
                         onPointerUp={() => setDraggingSplit(false)}
                         onPointerLeave={() => setDraggingSplit(false)}
-                        className="relative aspect-[1440/842] w-full cursor-ew-resize select-none overflow-hidden bg-[#070709]"
+                        className="relative aspect-[1440/842] w-full cursor-ew-resize select-none overflow-hidden bg-[#091122]"
                       >
                         <Image
                           src={s.darkSrc}
@@ -377,19 +377,19 @@ export function ProductPreview({
                           />
                         </div>
 
-                        <span className="pointer-events-none absolute bottom-3 left-3 rounded-md border border-[#5E6B64]/28 bg-[#FCFEFD] px-2.5 py-1 text-xs font-medium text-[#070709]">
+                        <span className="pointer-events-none absolute bottom-3 left-3 rounded-md border border-[#5A76A3]/35 bg-[#FCFDFF] px-2.5 py-1 text-xs font-medium text-[#12284C]">
                           {t.lightTag} ({splitPct}%)
                         </span>
-                        <span className="pointer-events-none absolute bottom-3 right-3 rounded-md border border-[#02D564]/40 bg-[#070709] px-2.5 py-1 text-xs font-medium text-[#F4F7F5]">
+                        <span className="pointer-events-none absolute bottom-3 right-3 rounded-md border border-[#6AA8FF]/45 bg-[#091122] px-2.5 py-1 text-xs font-medium text-[#F4F7FC]">
                           {t.darkTag} ({100 - splitPct}%)
                         </span>
 
                         <div
                           aria-hidden="true"
                           style={{ left: `${splitPct}%` }}
-                          className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-[#02D564]"
+                          className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-[#6AA8FF]"
                         >
-                          <div className="absolute left-1/2 top-1/2 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#02D564] bg-[#070709] text-[#F4F7F5] shadow-[0_6px_18px_rgb(4_4_6/0.45)]">
+                          <div className="absolute left-1/2 top-1/2 flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#6AA8FF] bg-[#091122] text-[#F4F7FC] shadow-[0_6px_18px_rgb(9_17_34/0.45)]">
                             <MoveHorizontal className="size-4" aria-hidden="true" />
                           </div>
                         </div>
@@ -411,7 +411,7 @@ export function ProductPreview({
                         {/* Highlight outline over the inspected Studio column */}
                         <div
                           aria-hidden="true"
-                          className={`pointer-events-none absolute hidden rounded-lg border-2 border-[#02D564] bg-[#02D564]/10 transition-all duration-200 sm:block ${activeSpot.boxClass}`}
+                          className={`pointer-events-none absolute hidden rounded-lg border-2 border-[#6AA8FF] bg-[#6AA8FF]/10 transition-all duration-200 sm:block ${activeSpot.boxClass}`}
                         />
 
                         {WORKSPACE_HOTSPOTS.map((spot, idx) => {
@@ -424,13 +424,13 @@ export function ProductPreview({
                               aria-pressed={isSpotActive}
                               aria-label={isEn ? spot.titleEn : spot.titleId}
                               style={{ left: spot.pinX, top: spot.pinY }}
-                              className="group absolute z-10 hidden min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564] sm:inline-flex"
+                              className="group absolute z-10 hidden min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6AA8FF] sm:inline-flex"
                             >
                               <span
                                 className={`inline-flex size-7 items-center justify-center rounded-full border text-xs font-semibold tabular-nums transition-transform duration-150 group-hover:scale-110 ${
                                   isSpotActive
-                                    ? "shadow-[0_6px_16px_rgb(4_4_6/0.35)] border-[#070709] bg-[#02D564] text-[#070709]"
-                                    : "shadow-[0_4px_12px_rgb(4_4_6/0.2)] border-[#A3B0A8]/50 bg-[#070709] text-[#F4F7F5]"
+                                    ? "shadow-[0_6px_16px_rgb(9_17_34/0.35)] border-[#091122] bg-[#6AA8FF] text-[#091122]"
+                                    : "shadow-[0_4px_12px_rgb(9_17_34/0.2)] border-[#9FB3D4]/50 bg-[#091122] text-[#F4F7FC]"
                                 }`}
                               >
                                 {idx + 1}
@@ -442,7 +442,7 @@ export function ProductPreview({
                     )}
 
                     {/* Synchronized 3-column Studio annotation strip */}
-                    <div className="grid divide-y divide-[#A3B0A8]/14 border-t border-[#A3B0A8]/14 bg-[#070709] md:grid-cols-3 md:divide-x md:divide-y-0">
+                    <div className="grid divide-y divide-[#9FB3D4]/18 border-t border-[#9FB3D4]/18 bg-[#091122] md:grid-cols-3 md:divide-x md:divide-y-0">
                       {WORKSPACE_HOTSPOTS.map((spot, idx) => {
                         const isSpotActive = !isSplit && hotspotIdx === idx;
                         return (
@@ -453,17 +453,17 @@ export function ProductPreview({
                               if (isSplit) setViewMode("auto");
                               setHotspotIdx(idx);
                             }}
-                            className={`flex min-h-11 flex-col gap-1 border-t-2 px-5 py-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#02D564] ${
-                              isSpotActive ? "border-[#02D564] bg-[#1F2326]" : "border-[transparent] hover:bg-[#16151A]"
+                            className={`flex min-h-11 flex-col gap-1 border-t-2 px-5 py-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#6AA8FF] ${
+                              isSpotActive ? "border-[#6AA8FF] bg-[#1A2947]" : "border-[transparent] hover:bg-[#111C33]"
                             }`}
                           >
-                            <span className={`text-xs font-semibold ${isSpotActive ? "text-[#2AC66A]" : "text-[#A3B0A8]"}`}>
+                            <span className={`text-xs font-semibold ${isSpotActive ? "text-[#93C0FF]" : "text-[#9FB3D4]"}`}>
                               {isEn ? spot.codeEn : spot.codeId}
                             </span>
-                            <span className="text-sm font-semibold text-[#F4F7F5]">
+                            <span className="text-sm font-semibold text-[#F4F7FC]">
                               {isEn ? spot.titleEn : spot.titleId}
                             </span>
-                            <span className="text-xs leading-relaxed text-[#A3B0A8]">
+                            <span className="text-xs leading-relaxed text-[#9FB3D4]">
                               {isEn ? spot.bodyEn : spot.bodyId}
                             </span>
                           </button>
@@ -472,8 +472,8 @@ export function ProductPreview({
                     </div>
                   </div>
                 ) : (
-                  <div className="grid divide-y divide-[#A3B0A8]/12 md:grid-cols-12 md:divide-x md:divide-y-0">
-                    <div className="overflow-hidden bg-[#070709] md:col-span-6">
+                  <div className="grid divide-y divide-[#9FB3D4]/16 md:grid-cols-12 md:divide-x md:divide-y-0">
+                    <div className="overflow-hidden bg-[#091122] md:col-span-6">
                       <WindowChrome
                         figure={figureLabels[i] ?? ""}
                         route={STUDIO_ROUTES[i] ?? s.caption}
@@ -490,40 +490,40 @@ export function ProductPreview({
 
                     <div className="space-y-5 p-6 sm:p-8 md:col-span-6">
                       <div>
-                        <p className="text-xs font-semibold text-[#2AC66A]">{figureLabels[i]}</p>
-                        <h3 className="mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-[#F4F7F5]">{s.caption}</h3>
-                        <p className="mt-2 max-w-[54ch] text-sm leading-relaxed text-[#A3B0A8]">{s.alt}</p>
+                        <p className="text-xs font-semibold text-[#93C0FF]">{figureLabels[i]}</p>
+                        <h3 className="mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-[#F4F7FC]">{s.caption}</h3>
+                        <p className="mt-2 max-w-[54ch] text-sm leading-relaxed text-[#9FB3D4]">{s.alt}</p>
                       </div>
 
                       {i === 1 && (
-                        <div className="rounded-lg border border-[#A3B0A8]/16 bg-[#070709] p-5">
-                          <p className="text-xs font-semibold text-[#2AC66A]">{t.weightsTitle}</p>
+                        <div className="rounded-lg border border-[#9FB3D4]/18 bg-[#091122] p-5">
+                          <p className="text-xs font-semibold text-[#93C0FF]">{t.weightsTitle}</p>
                           <div className="mt-4 space-y-3">
                             {weightsList.map((w) => (
                               <div key={w.key} className="space-y-1">
                                 <div className="flex items-baseline justify-between gap-2 text-xs">
-                                  <span className="font-medium text-[#A3B0A8]">{w.label}</span>
-                                  <span className="font-mono font-semibold tabular-nums text-[#F4F7F5]">{w.value}</span>
+                                  <span className="font-medium text-[#9FB3D4]">{w.label}</span>
+                                  <span className="font-mono font-semibold tabular-nums text-[#F4F7FC]">{w.value}</span>
                                 </div>
-                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1F2326]">
-                                  <div className="h-full rounded-full bg-[#02D564]" style={{ width: `${w.pct}%` }} />
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1A2947]">
+                                  <div className="h-full rounded-full bg-[#6AA8FF]" style={{ width: `${w.pct}%` }} />
                                 </div>
                               </div>
                             ))}
                           </div>
-                          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#A3B0A8]/14 pt-3 text-xs text-[#A3B0A8]">
+                          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#9FB3D4]/18 pt-3 text-xs text-[#9FB3D4]">
                             <span>
                               {t.scannersLabel}: {SCAN_TOOLS.join(", ")}
                             </span>
-                            <span className="font-semibold text-[#2AC66A]">{t.gateRule}</span>
+                            <span className="font-semibold text-[#93C0FF]">{t.gateRule}</span>
                           </div>
                         </div>
                       )}
 
                       {i === 2 && (
-                        <div className="rounded-lg border border-[#A3B0A8]/16 bg-[#070709] p-5">
-                          <p className="text-xs font-semibold text-[#2AC66A]">{t.crosswalkTitle}</p>
-                          <p className="mt-1 text-xs text-[#A3B0A8]">{t.crosswalkHint}</p>
+                        <div className="rounded-lg border border-[#9FB3D4]/18 bg-[#091122] p-5">
+                          <p className="text-xs font-semibold text-[#93C0FF]">{t.crosswalkTitle}</p>
+                          <p className="mt-1 text-xs text-[#9FB3D4]">{t.crosswalkHint}</p>
 
                           <div className="mt-3 flex flex-wrap gap-1.5">
                             {GATE_MAPPING.map((g, gIdx) => {
@@ -533,10 +533,10 @@ export function ProductPreview({
                                   key={g.nist}
                                   type="button"
                                   onClick={() => setCrosswalkIdx(gIdx)}
-                                  className={`min-h-10 rounded-lg border px-2.5 font-mono text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564] ${
+                                  className={`min-h-10 rounded-lg border px-2.5 font-mono text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6AA8FF] ${
                                     isMapped
-                                      ? "border-[#02D564] bg-[#02D564] text-[#070709]"
-                                      : "border-[#A3B0A8]/18 bg-[#16151A] text-[#F4F7F5] hover:border-[#02D564]"
+                                      ? "border-[#6AA8FF] bg-[#6AA8FF] text-[#091122]"
+                                      : "border-[#9FB3D4]/22 bg-[#111C33] text-[#F4F7FC] hover:border-[#6AA8FF]"
                                   }`}
                                 >
                                   {g.nist}
@@ -545,20 +545,20 @@ export function ProductPreview({
                             })}
                           </div>
 
-                          <dl className="mt-4 divide-y divide-[#A3B0A8]/12 border-t border-[#A3B0A8]/12 text-xs">
+                          <dl className="mt-4 divide-y divide-[#9FB3D4]/16 border-t border-[#9FB3D4]/16 text-xs">
                             <div className="flex items-baseline justify-between gap-3 py-2.5">
-                              <dt className="text-[#A3B0A8]">{t.stageLabel}</dt>
-                              <dd className="font-semibold text-[#F4F7F5]">
+                              <dt className="text-[#9FB3D4]">{t.stageLabel}</dt>
+                              <dd className="font-semibold text-[#F4F7FC]">
                                 {crosswalkIdx + 1}. {stageNames[crosswalkIdx]}
                               </dd>
                             </div>
                             <div className="flex items-baseline justify-between gap-3 py-2.5">
-                              <dt className="text-[#A3B0A8]">{t.isoLabel}</dt>
-                              <dd className="font-mono font-semibold text-[#2AC66A]">{activeMapping.iso.join(", ")}</dd>
+                              <dt className="text-[#9FB3D4]">{t.isoLabel}</dt>
+                              <dd className="font-mono font-semibold text-[#93C0FF]">{activeMapping.iso.join(", ")}</dd>
                             </div>
                             <div className="flex items-baseline justify-between gap-3 py-2.5">
-                              <dt className="text-[#A3B0A8]">{t.scopeLabel}</dt>
-                              <dd className="text-[#A3B0A8]">{t.scopeValue}</dd>
+                              <dt className="text-[#9FB3D4]">{t.scopeLabel}</dt>
+                              <dd className="text-[#9FB3D4]">{t.scopeValue}</dd>
                             </div>
                           </dl>
                         </div>
@@ -572,9 +572,9 @@ export function ProductPreview({
         </div>
 
         {current && (
-          <div className="flex flex-col gap-1 border-t border-[#A3B0A8]/14 bg-[#070709] px-5 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:px-6">
-            <span className="text-xs font-medium text-[#2AC66A]">{figureLabels[active] ?? ""}</span>
-            <p className="text-sm text-[#A3B0A8]">{current.alt}</p>
+          <div className="flex flex-col gap-1 border-t border-[#9FB3D4]/18 bg-[#091122] px-5 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:px-6">
+            <span className="text-xs font-medium text-[#93C0FF]">{figureLabels[active] ?? ""}</span>
+            <p className="text-sm text-[#9FB3D4]">{current.alt}</p>
           </div>
         )}
       </div>

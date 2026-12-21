@@ -17,16 +17,16 @@ export function KeyFacts({ title, lede, facts }: { title: string; lede?: string;
             </p>
           )}
         </div>
-        <ul className="grid grid-cols-2 gap-6 border-y border-border/30 py-6 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-border/25 sm:py-0 lg:col-span-8">
+        <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 lg:col-span-8">
           {facts.map((f) => (
             <li
               key={f.label}
-              className="flex flex-col justify-between sm:px-5 sm:py-5 sm:first:pl-0 sm:last:pr-0"
+              className="flex flex-col justify-between rounded-xl border border-border/55 bg-background/45 p-4 shadow-[var(--fuse-shadow-soft)]"
             >
               <p className="font-sans text-[clamp(2rem,3.4vw,2.75rem)] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground">
                 {f.value}
               </p>
-              <p className="mt-2 text-xs leading-snug text-muted-foreground sm:text-sm">{f.label}</p>
+              <p className="mt-2.5 text-xs leading-snug text-muted-foreground sm:text-sm">{f.label}</p>
             </li>
           ))}
         </ul>

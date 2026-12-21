@@ -10,7 +10,7 @@ interface HeroBannerBackdropProps {
 
 /**
  * Quiet architectural backdrop for `.fuse-hero-banner` surfaces:
- * restrained anodized diagonal planes, top-right emerald light falloff,
+ * restrained Starlight Cobalt diagonal planes, top-right Sky-Cobalt light falloff,
  * and calm left scrim for high-contrast foreground typography.
  */
 export function HeroBannerBackdrop({ variant = "dashboard", className }: HeroBannerBackdropProps) {
@@ -30,23 +30,23 @@ export function HeroBannerBackdrop({ variant = "dashboard", className }: HeroBan
       >
         <defs>
           <radialGradient id={glowId} cx="980" cy="0" r="420" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#02D564" stopOpacity="0.11" />
-            <stop offset="0.5" stopColor="#04532B" stopOpacity="0.06" />
-            <stop offset="1" stopColor="#070709" stopOpacity="0" />
+            <stop offset="0" stopColor="#6AA8FF" stopOpacity="0.16" />
+            <stop offset="0.5" stopColor="#1D4ED8" stopOpacity="0.09" />
+            <stop offset="1" stopColor="#091122" stopOpacity="0" />
           </radialGradient>
           <linearGradient id={scrimId} x1="0" y1="0" x2="680" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#040406" stopOpacity="0.88" />
-            <stop offset="0.55" stopColor="#070709" stopOpacity="0.54" />
-            <stop offset="1" stopColor="#070709" stopOpacity="0" />
+            <stop offset="0" stopColor="#091122" stopOpacity="0.88" />
+            <stop offset="0.55" stopColor="#091122" stopOpacity="0.54" />
+            <stop offset="1" stopColor="#091122" stopOpacity="0" />
           </linearGradient>
         </defs>
 
         {/* Quiet top-right radial falloff */}
         <rect x="0" y="0" width="1200" height="220" fill={`url(#${glowId})`} />
 
-        {/* Layered anodized diagonal surface planes */}
-        <path d="M 760 0 L 1200 0 L 1200 220 L 900 220 Z" fill="#1F2326" fillOpacity="0.38" />
-        <path d="M 940 0 L 1200 0 L 1200 220 L 1060 220 Z" fill="#04532B" fillOpacity="0.18" />
+        {/* Layered Starlight Cobalt diagonal surface planes */}
+        <path d="M 760 0 L 1200 0 L 1200 220 L 900 220 Z" fill="#1A2947" fillOpacity="0.44" />
+        <path d="M 940 0 L 1200 0 L 1200 220 L 1060 220 Z" fill="#1D4ED8" fillOpacity="0.22" />
 
         {/* Single razor-thin diagonal specular crease + soft top hairline */}
         <line
@@ -54,8 +54,8 @@ export function HeroBannerBackdrop({ variant = "dashboard", className }: HeroBan
           y1="0"
           x2="900"
           y2="220"
-          stroke="#8DE0B4"
-          strokeOpacity="0.18"
+          stroke="#93C0FF"
+          strokeOpacity="0.22"
           strokeWidth="1"
         />
         <line
@@ -63,8 +63,8 @@ export function HeroBannerBackdrop({ variant = "dashboard", className }: HeroBan
           y1="1"
           x2="1200"
           y2="1"
-          stroke="#8DE0B4"
-          strokeOpacity="0.14"
+          stroke="#93C0FF"
+          strokeOpacity="0.18"
           strokeWidth="1"
         />
 
@@ -73,10 +73,10 @@ export function HeroBannerBackdrop({ variant = "dashboard", className }: HeroBan
           <g transform="translate(1045 36) scale(1.45)" className="hidden md:block">
             <path
               d={FUSE_LENS_CORE}
-              fill="#02D564"
-              fillOpacity="0.08"
-              stroke="#8DE0B4"
-              strokeOpacity="0.16"
+              fill="#6AA8FF"
+              fillOpacity="0.12"
+              stroke="#93C0FF"
+              strokeOpacity="0.22"
               strokeWidth="0.9"
             />
           </g>

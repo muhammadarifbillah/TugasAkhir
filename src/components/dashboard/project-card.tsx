@@ -54,20 +54,20 @@ export function ProjectCard({
           {(p.design?.length ?? 0) > 0 || designReady ? (
             <ProjectCardArt projectId={p.id} categoryId={category.id} design={p.design} />
           ) : (
-            // Nothing generated yet: a blank FUSE sheet in Obsidian Sapphire Satin, crisp in both themes.
+            // Nothing generated yet: a blank FUSE sheet in Starlight Cobalt, crisp in both themes.
             <span
               aria-hidden="true"
-              className="relative flex aspect-[16/10] w-full flex-col items-center justify-center overflow-hidden text-[#F4F7F5] bg-[#070709]"
+              className="relative flex aspect-[16/10] w-full flex-col items-center justify-center overflow-hidden text-[#F4F7FC] bg-[#091122]"
               style={
                 {
-                  "--corak-ink": "#070709",
-                  "--corak-deep": "#16151a",
-                  "--corak-steel": "#5E6B64",
-                  "--corak-steel-deep": "#1F2326",
-                  "--corak-mist": "#A3B0A8",
-                  "--corak-accent": "#2AC66A",
-                  "--corak-foil": "#8DE0B4",
-                  "--corak-bronze": "#2AC66A",
+                  "--corak-ink": "#091122",
+                  "--corak-deep": "#111C33",
+                  "--corak-steel": "#5A76A3",
+                  "--corak-steel-deep": "#1A2947",
+                  "--corak-mist": "#9FB3D4",
+                  "--corak-accent": "#6AA8FF",
+                  "--corak-foil": "#93C0FF",
+                  "--corak-bronze": "#6AA8FF",
                 } as React.CSSProperties
               }
             >
@@ -82,16 +82,16 @@ export function ProjectCard({
           ))}
         </div>
         {/* Straddles the bezel's top edge (half outside the frame) so it never covers the screen. */}
-        <span data-card-part="status" data-chip-edge="top" className="absolute left-4 top-0 z-10 -translate-y-1/2 rounded-md p-0.5 ring-1 shadow-[0_3px_8px_-2px_rgb(7_7_9/0.45)] bg-[#070709] ring-[#A3B0A8]/35">
+        <span data-card-part="status" data-chip-edge="top" className="absolute left-4 top-0 z-10 -translate-y-1/2 rounded-md p-0.5 ring-1 shadow-[0_3px_8px_-2px_rgb(9_17_34/0.45)] bg-[#091122] ring-[#9FB3D4]/35">
           <Badge variant={status.variant}>{status.text}</Badge>
         </span>
         <span
           data-card-part="category"
           aria-hidden="true"
-          className="absolute bottom-0 right-5 z-10 flex size-[3.25rem] translate-y-[40%] items-center justify-center rounded-full border shadow-[0_10px_18px_-8px_rgb(7_7_9/0.75)] ring-4 border-[#A3B0A8]/35 bg-[#070709] text-[#2AC66A] ring-[#16151a]"
+          className="absolute bottom-0 right-5 z-10 flex size-[3.25rem] translate-y-[40%] items-center justify-center rounded-full border shadow-[0_10px_18px_-8px_rgb(9_17_34/0.75)] ring-4 border-[#9FB3D4]/35 bg-[#091122] text-[#6AA8FF] ring-[#111C33]"
         >
           <CategoryIcon id={category.id} className="size-6" />
-          <span data-card-part="category-foot" className="absolute left-1/2 top-full h-2 w-5 -translate-x-1/2 rounded-b-md bg-[#5E6B64]" />
+          <span data-card-part="category-foot" className="absolute left-1/2 top-full h-2 w-5 -translate-x-1/2 rounded-b-md bg-[#5A76A3]" />
         </span>
       </div>
 
@@ -192,7 +192,7 @@ export function ProjectCard({
             asChild
             size="sm"
             variant="default"
-            className="h-11 shadow-[inset_0_1px_0_rgb(244_247_245/0.28)]"
+            className="h-11 shadow-[inset_0_1px_0_rgb(244_247_252/0.28)]"
           >
             <Link href={`/${lang}/studio/${p.id}/${p.activeStage}`} transitionTypes={["nav-forward"]}>
               {dict.dashboard.openStudio} <ArrowRight className="size-3" />

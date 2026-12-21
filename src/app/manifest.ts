@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "An AI website studio with five server-enforced stages. Every stage is mapped to ISO/IEC 27001:2022, with NIST SP 800-218 as a supplement.",
     start_url: "/en",
     display: "standalone",
-    background_color: "#070709",
-    theme_color: "#070709",
+    background_color: "#F4F7FC",
+    theme_color: "#12284C",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
       { src: "/brand/fuse-icon-192.png", sizes: "192x192", type: "image/png" },

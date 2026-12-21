@@ -54,7 +54,9 @@ export function VerdictBoard({ gates, labels }: { gates: readonly LoopGate[]; la
       <div className="mt-6">
         {/* One stepper row: a connector runs behind the five gates; names show from md, phones keep number + status. */}
         <div className="relative">
-          <span data-connector aria-hidden="true" className="pointer-events-none absolute inset-x-[10%] top-7 h-px bg-border/60" />
+          <span data-connector aria-hidden="true" className="pointer-events-none absolute inset-x-[10%] top-7 h-1 overflow-hidden rounded-full bg-border/35">
+            <span className="block h-full w-3/5 bg-primary" />
+          </span>
           <div
             role="tablist"
             aria-orientation="horizontal"
@@ -111,7 +113,7 @@ export function VerdictBoard({ gates, labels }: { gates: readonly LoopGate[]; la
           id={`gate-panel-${gate.code}`}
           aria-labelledby={`gate-tab-${gate.code}`}
           aria-live="polite"
-          className="syn-card-paper mt-6 grid gap-6 rounded-2xl border border-border/40 p-6 sm:p-7"
+          className="syn-card-paper mt-6 grid gap-6 rounded-2xl border-2 border-border/55 p-6 sm:p-7"
         >
           <div className="flex flex-col justify-between">
             <div>

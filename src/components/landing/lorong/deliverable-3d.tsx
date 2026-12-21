@@ -12,14 +12,14 @@ export interface DeliverableVaultItem {
   file: string;
 }
 
-const COVER_HEX = [0x16151a, 0x1f2326, 0x45554c, 0x047842, 0x16151a, 0x070709] as const;
+const COVER_HEX = [0x111c33, 0x1a2947, 0x3d5478, 0x1D4ED8, 0x111c33, 0x091122] as const;
 const SWATCH_CLASS = [
-  "bg-[#16151a]",
-  "bg-[#2AC66A]",
-  "bg-[#45554C]",
-  "bg-[#047842]",
-  "bg-[#1F2326]",
-  "bg-[#070709]",
+  "bg-[#111C33]",
+  "bg-[#6AA8FF]",
+  "bg-[#3D5478]",
+  "bg-[#1D4ED8]",
+  "bg-[#1A2947]",
+  "bg-[#091122]",
 ] as const;
 
 function makeCoverTexture(item: DeliverableVaultItem, tintHex: number): THREE.CanvasTexture {
@@ -33,9 +33,9 @@ function makeCoverTexture(item: DeliverableVaultItem, tintHex: number): THREE.Ca
 
     // Diagonal satin ribbon sheen across cover
     const grad = ctx.createLinearGradient(0, 0, 384, 360);
-    grad.addColorStop(0, "rgba(141, 224, 180, 0.14)");
-    grad.addColorStop(0.48, "rgba(163, 176, 168, 0.08)");
-    grad.addColorStop(1, "rgba(7, 7, 9, 0)");
+    grad.addColorStop(0, "rgba(147, 192, 255, 0.14)");
+    grad.addColorStop(0.48, "rgba(159, 179, 212, 0.08)");
+    grad.addColorStop(1, "rgba(9, 17, 34, 0)");
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(0, 48);
@@ -46,21 +46,21 @@ function makeCoverTexture(item: DeliverableVaultItem, tintHex: number): THREE.Ca
     ctx.fill();
 
     // Precision outer hairline frame
-    ctx.strokeStyle = "rgba(42, 198, 106, 0.58)";
+    ctx.strokeStyle = "rgba(106, 168, 255, 0.58)";
     ctx.lineWidth = 4;
     ctx.strokeRect(24, 24, 336, 464);
 
-    ctx.strokeStyle = "rgba(163, 176, 168, 0.28)";
+    ctx.strokeStyle = "rgba(159, 179, 212, 0.28)";
     ctx.lineWidth = 1.5;
     ctx.strokeRect(34, 34, 316, 444);
 
     // Index & format badge
-    ctx.fillStyle = "#2AC66A";
+    ctx.fillStyle = "#6AA8FF";
     ctx.font = "700 22px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.fillText(`${item.indexLabel} / ${item.kind}`, 48, 78);
 
     // Central FUSE geometric seal
-    ctx.strokeStyle = "#8DE0B4";
+    ctx.strokeStyle = "#93C0FF";
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(192, 214, 52, 0, Math.PI * 2);
@@ -92,9 +92,9 @@ function makeCoverTexture(item: DeliverableVaultItem, tintHex: number): THREE.Ca
     if (line) ctx.fillText(line, 48, y);
 
     // Lower plinth rule + filename
-    ctx.fillStyle = "rgba(42, 198, 106, 0.45)";
+    ctx.fillStyle = "rgba(106, 168, 255, 0.45)";
     ctx.fillRect(48, 418, 288, 2);
-    ctx.fillStyle = "#A3B0A8";
+    ctx.fillStyle = "#9FB3D4";
     ctx.font = "600 17px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.fillText(item.file, 48, 452, 288);
   }
@@ -199,18 +199,18 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
     camera.position.set(0, 2.35, 6.65);
     camera.lookAt(0, 0.72, 0);
 
-    scene.add(new THREE.AmbientLight(0xa3b0a8, 0.8));
+    scene.add(new THREE.AmbientLight(0x9fb3d4, 0.8));
 
     const spot = new THREE.SpotLight(0xfcfcfa, 38, 22, Math.PI / 4, 0.5, 1.2);
     spot.position.set(2.4, 6.8, 5.4);
     spot.target.position.set(0, 0.8, 1.4);
     scene.add(spot, spot.target);
 
-    const cobaltPoint = new THREE.PointLight(0x2ac66a, 7.5, 14, 1.4);
+    const cobaltPoint = new THREE.PointLight(0x6aa8ff, 7.5, 14, 1.4);
     cobaltPoint.position.set(0, 1.6, 0);
     scene.add(cobaltPoint);
 
-    const rim = new THREE.DirectionalLight(0x65776e, 1.65);
+    const rim = new THREE.DirectionalLight(0x5a76a3, 1.65);
     rim.position.set(-4, 3, -4);
     scene.add(rim);
 
@@ -220,29 +220,29 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
     // Hexagonal Prussian-Obsidian pedestal
     const hexBase = new THREE.Mesh(
       new THREE.CylinderGeometry(2.48, 2.68, 0.24, 6),
-      new THREE.MeshStandardMaterial({ color: 0x16151a, roughness: 0.38, metalness: 0.62 }),
+      new THREE.MeshStandardMaterial({ color: 0x111c33, roughness: 0.38, metalness: 0.62 }),
     );
     hexBase.position.y = -0.22;
     root.add(hexBase);
 
     const innerDeck = new THREE.Mesh(
       new THREE.CylinderGeometry(2.18, 2.28, 0.1, 48),
-      new THREE.MeshStandardMaterial({ color: 0x1f2326, roughness: 0.34, metalness: 0.5 }),
+      new THREE.MeshStandardMaterial({ color: 0x1a2947, roughness: 0.34, metalness: 0.5 }),
     );
     innerDeck.position.y = -0.06;
     root.add(innerDeck);
 
     const brassTrimMat = new THREE.MeshStandardMaterial({
-      color: 0x2ac66a,
-      emissive: 0x047842,
+      color: 0x6aa8ff,
+      emissive: 0x1D4ED8,
       emissiveIntensity: 0.2,
       roughness: 0.26,
       metalness: 0.86,
     });
 
     const foilMat = new THREE.MeshStandardMaterial({
-      color: 0x2ac66a,
-      emissive: 0x047842,
+      color: 0x6aa8ff,
+      emissive: 0x1D4ED8,
       emissiveIntensity: 0.24,
       roughness: 0.24,
       metalness: 0.88,
@@ -256,7 +256,7 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
     // Central floating FUSE security crystal + brushed collar
     const pillar = new THREE.Mesh(
       new THREE.CylinderGeometry(0.24, 0.34, 0.42, 32),
-      new THREE.MeshStandardMaterial({ color: 0x1f2326, roughness: 0.35, metalness: 0.65 }),
+      new THREE.MeshStandardMaterial({ color: 0x1a2947, roughness: 0.35, metalness: 0.65 }),
     );
     pillar.position.y = 0.2;
     root.add(pillar);
@@ -267,7 +267,7 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
 
     const gyroRing = new THREE.Mesh(
       new THREE.TorusGeometry(0.56, 0.014, 12, 64),
-      new THREE.MeshStandardMaterial({ color: 0x8de0b4, roughness: 0.25, metalness: 0.85 }),
+      new THREE.MeshStandardMaterial({ color: 0x93c0ff, roughness: 0.25, metalness: 0.85 }),
     );
     gyroRing.position.y = 0.92;
     root.add(gyroRing);
@@ -404,16 +404,16 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
   }, [items, armed]);
 
   return (
-    <div className="relative overflow-hidden rounded-xl border lg:grid lg:grid-cols-12 lg:items-stretch lg:divide-x lg:divide-[#45554C]/14 border-[#2AC66A]/28 bg-[#070709] divide-[#A3B0A8]/14 shadow-[0_18px_44px_-24px_rgb(9_12_18/0.85)]">
+    <div className="relative overflow-hidden rounded-xl border lg:grid lg:grid-cols-12 lg:items-stretch lg:divide-x lg:divide-[#3D5478]/14 border-[#6AA8FF]/28 bg-[#091122] divide-[#9FB3D4]/14 shadow-[0_18px_44px_-24px_rgb(9_12_18/0.85)]">
       <div
         data-deliverable-3d=""
-        className="flex flex-col bg-[#16151A] text-[#FCFCFA] lg:col-span-7"
+        className="flex flex-col bg-[#111C33] text-[#FCFCFA] lg:col-span-7"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2AC66A]/18 px-5 py-3.5">
-          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#2AC66A]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#6AA8FF]/18 px-5 py-3.5">
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6AA8FF]">
             {copy.page.vaultKicker}
           </span>
-          <span className="font-mono text-[11px] tracking-[0.06em] text-[#A3B0A8]">
+          <span className="font-mono text-[11px] tracking-[0.06em] text-[#9FB3D4]">
             {items[selected]?.indexLabel} / {String(items.length).padStart(2, "0")} | {items[selected]?.file}
           </span>
         </div>
@@ -443,13 +443,13 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
               dragRef.current = null;
             }}
           />
-          <p className="pointer-events-none absolute bottom-3 left-4 right-4 text-center font-mono text-[11px] uppercase tracking-[0.12em] text-[#A3B0A8]/90">
+          <p className="pointer-events-none absolute bottom-3 left-4 right-4 text-center font-mono text-[11px] uppercase tracking-[0.12em] text-[#9FB3D4]/90">
             {copy.page.vaultHint}
           </p>
         </div>
       </div>
 
-      <ol className="flex flex-col divide-y border-t lg:col-span-5 lg:border-t-0 divide-[#A3B0A8]/14 border-[#A3B0A8]/14">
+      <ol className="flex flex-col divide-y border-t lg:col-span-5 lg:border-t-0 divide-[#9FB3D4]/14 border-[#9FB3D4]/14">
         {items.map((item, i) => {
           const isSelected = selected === i;
           return (
@@ -458,16 +458,16 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => selectIndex(i, true)}
-                className={`flex min-h-11 w-full items-center justify-between gap-4 border-l-2 px-5 py-3.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#2AC66A] ${
+                className={`flex min-h-11 w-full items-center justify-between gap-4 border-l-2 px-5 py-3.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#6AA8FF] ${
                   isSelected
-                    ? "border-[#2AC66A] bg-[#16151a] text-[#FCFCFA]"
-                    : "border-[transparent] bg-[#070709] text-[#FCFCFA] hover:bg-[#16151a]/70"
+                    ? "border-[#6AA8FF] bg-[#111C33] text-[#FCFCFA]"
+                    : "border-[transparent] bg-[#091122] text-[#FCFCFA] hover:bg-[#111C33]/70"
                 }`}
               >
                 <div className="flex min-w-0 items-baseline gap-3">
                   <span
                     className={`shrink-0 font-mono text-xs font-bold tabular-nums ${
-                      isSelected ? "text-[#2AC66A]" : "text-[#A3B0A8]"
+                      isSelected ? "text-[#6AA8FF]" : "text-[#9FB3D4]"
                     }`}
                   >
                     {item.indexLabel}
@@ -476,7 +476,7 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
                     <p className="truncate text-sm font-semibold">{item.title}</p>
                     <p
                       className={`mt-0.5 truncate font-mono text-[11px] ${
-                        isSelected ? "text-[#2AC66A]" : "text-[#A3B0A8]"
+                        isSelected ? "text-[#6AA8FF]" : "text-[#9FB3D4]"
                       }`}
                     >
                       {item.file}
@@ -487,14 +487,14 @@ export function DeliverableCarousel3D({ lang, items }: { lang: string; items: De
                   <span
                     aria-hidden="true"
                     className={`h-1.5 w-4 rounded-full ring-1 ${
-                      isSelected ? "ring-[#2AC66A]/65" : "ring-[#A3B0A8]/30"
+                      isSelected ? "ring-[#6AA8FF]/65" : "ring-[#9FB3D4]/30"
                     } ${SWATCH_CLASS[i % SWATCH_CLASS.length]}`}
                   />
                   <span
                     className={`rounded border px-2 py-0.5 font-mono text-[11px] font-semibold ${
                       isSelected
-                        ? "border-[#2AC66A]/45 bg-[#1F2326] text-[#8DE0B4]"
-                        : "border-[#A3B0A8]/20 bg-[#16151a] text-[#A3B0A8]"
+                        ? "border-[#6AA8FF]/45 bg-[#1A2947] text-[#93C0FF]"
+                        : "border-[#9FB3D4]/20 bg-[#111C33] text-[#9FB3D4]"
                     }`}
                   >
                     {item.kind}

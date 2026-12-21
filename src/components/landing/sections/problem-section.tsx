@@ -50,17 +50,22 @@ export function ProblemSection({
         </div>
 
         <div className="mt-10 grid gap-5 lg:grid-cols-12 lg:items-stretch">
-          <div className="syn-band-dark audit-board-surface landing-bento-card flex flex-col justify-between rounded-2xl border border-border/50 p-6 shadow-[var(--fuse-sheen,none)] sm:p-7 lg:col-span-5">
+          <div className="syn-surface-light landing-bento-card flex flex-col justify-between rounded-2xl border-2 border-border/60 p-6 sm:p-7 lg:col-span-5">
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Veracode GenAI 2025</p>
+              <div className="flex items-center justify-between gap-2 border-b border-border/35 pb-3">
+                <p className="text-xs font-semibold text-foreground">Veracode GenAI 2025</p>
+                <span className="rounded-md border border-border/45 bg-secondary px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-primary">
+                  {pctNum}/100
+                </span>
+              </div>
               {/* The sentence below states the same figure in text, so the waffle itself stays decorative. */}
-              <div className="mt-4 w-full max-w-[16rem] rounded-xl border border-border/45 bg-fuse-ink/80 p-3 shadow-[var(--fuse-sheen,none)]">
+              <div className="mt-5 w-full max-w-[16rem] rounded-xl border-2 border-border/45 bg-secondary/75 p-3">
                 <div aria-hidden="true" data-chart="waffle" className="grid w-full grid-cols-10 gap-1">
                   {Array.from({ length: 100 }, (_, idx) => (
                     <span
                       key={idx}
                       data-cell={idx < pctNum ? "on" : "off"}
-                      className={`aspect-square rounded-[3px] ${idx < pctNum ? "bg-primary shadow-[0_0_8px_rgb(42_198_106/0.4)]" : "bg-foreground/12 ring-1 ring-inset ring-border/20"}`}
+                      className={`aspect-square rounded-[3px] ${idx < pctNum ? "bg-primary ring-1 ring-inset ring-primary" : "bg-card ring-1 ring-inset ring-border/40"}`}
                     />
                   ))}
                 </div>
@@ -70,7 +75,7 @@ export function ProblemSection({
               <blockquote className="text-xl font-medium leading-snug text-foreground sm:text-2xl">
                 {statParts.map((part, idx) =>
                   /^\d+%$/.test(part) ? (
-                    <strong key={idx} className="font-bold text-foreground tabular-nums">
+                    <strong key={idx} className="font-bold text-primary tabular-nums">
                       {part}
                     </strong>
                   ) : (
@@ -78,12 +83,12 @@ export function ProblemSection({
                   ),
                 )}
               </blockquote>
-              <figcaption className="mt-4 text-xs text-foreground/85">
+              <figcaption className="mt-4 text-xs text-muted-foreground">
                 <a
                   href={sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline decoration-foreground/45 underline-offset-4 transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="underline decoration-border underline-offset-4 transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {source}
                   <span className="sr-only"> {newTab}</span>
@@ -93,19 +98,19 @@ export function ProblemSection({
           </div>
 
           {/* Phones stack each row; the small column labels stand in for the hidden header row. */}
-          <div className="syn-surface-dark overflow-hidden rounded-2xl border border-border/35 lg:col-span-7">
+          <div className="syn-surface-light overflow-hidden rounded-2xl border-2 border-border/60 lg:col-span-7">
             <table className="w-full border-collapse text-left">
               <caption className="sr-only">{comparison.caption}</caption>
-              <thead className="hidden md:table-header-group">
-                <tr className="border-b border-border/30 text-sm">
-                  <th scope="col" className="px-5 py-4 font-medium text-muted-foreground">{comparison.columns[0]}</th>
+              <thead className="hidden bg-secondary/80 md:table-header-group">
+                <tr className="border-b-2 border-border/45 text-sm">
+                  <th scope="col" className="px-5 py-4 font-semibold text-foreground">{comparison.columns[0]}</th>
                   <th scope="col" data-col="without" className="px-5 py-4 font-medium text-muted-foreground">{comparison.columns[1]}</th>
-                  <th scope="col" data-col="fuse" className="border-t-2 border-primary bg-primary/10 px-5 py-4 font-semibold text-primary">{comparison.columns[2]}</th>
+                  <th scope="col" data-col="fuse" className="border-t-2 border-primary bg-primary/12 px-5 py-4 font-semibold text-primary">{comparison.columns[2]}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/25">
+              <tbody className="divide-y divide-border/30">
                 {comparison.rows.map((r) => (
-                  <tr key={r.aspect} className="grid gap-2 px-5 py-4 transition-colors hover:bg-primary/5 md:table-row md:px-0 md:py-0">
+                  <tr key={r.aspect} className="grid gap-2 px-5 py-4 transition-colors hover:bg-secondary/45 md:table-row md:px-0 md:py-0">
                     <th scope="row" className="text-base font-semibold text-foreground md:px-5 md:py-4 md:align-top md:text-sm">
                       {r.aspect}
                     </th>

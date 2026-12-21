@@ -21,25 +21,25 @@ export default function GlobalError({
       <head>
         <style>{`
           :root {
-            --ge-bg: #070709;
-            --ge-card: #16151a;
-            --ge-border: rgba(42, 198, 106, 0.28);
-            --ge-ink: #F4F7F5;
-            --ge-muted: #A3B0A8;
-            --ge-btn-bg: #02D564;
-            --ge-btn-ink: #040406;
-            --ge-accent: #02D564;
+            --ge-bg: #091122;
+            --ge-card: #111C33;
+            --ge-border: rgba(106, 168, 255, 0.34);
+            --ge-ink: #F4F7FC;
+            --ge-muted: #9FB3D4;
+            --ge-btn-bg: #6AA8FF;
+            --ge-btn-ink: #091122;
+            --ge-accent: #6AA8FF;
           }
           @media (prefers-color-scheme: light) {
             :root {
-              --ge-bg: #EFF5F1;
-              --ge-card: #FCFEFD;
-              --ge-border: rgba(101, 119, 110, 0.28);
-              --ge-ink: #0B140F;
-              --ge-muted: #45554C;
-              --ge-btn-bg: #047842;
-              --ge-btn-ink: #FCFEFD;
-              --ge-accent: #047842;
+              --ge-bg: #EEF4FC;
+              --ge-card: #FCFDFF;
+              --ge-border: rgba(18, 40, 76, 0.28);
+              --ge-ink: #12284C;
+              --ge-muted: #3D5478;
+              --ge-btn-bg: #1D4ED8;
+              --ge-btn-ink: #FCFDFF;
+              --ge-accent: #1D4ED8;
             }
           }
           .ge-body {
@@ -68,13 +68,13 @@ export default function GlobalError({
             flex-direction: column;
             align-items: center;
             gap: 12px;
-            box-shadow: 0 24px 48px -28px rgba(7, 7, 9, 0.45);
+            box-shadow: 0 24px 48px -28px rgba(9, 17, 34, 0.45);
           }
           .ge-ramp {
             position: absolute;
             inset: 0 0 auto 0;
             height: 2px;
-            background: linear-gradient(90deg, #16151a, #047842 45%, #02D564 85%, #8DE0B4);
+            background: linear-gradient(90deg, #111C33, #1D4ED8 45%, #6AA8FF 85%, #93C0FF);
           }
           .ge-btn {
             margin-top: 8px;

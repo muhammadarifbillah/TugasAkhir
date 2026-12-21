@@ -17,12 +17,12 @@ export const BOARD_BOT = 584;
 
 /** Unified Obsidian Cobalt film palette. */
 export const C = {
-  base: "#070709",
-  surface: "#16151a",
-  slate: "#45554C",
-  mist: "#A3B0A8",
+  base: "#091122",
+  surface: "#111C33",
+  slate: "#3D5478",
+  mist: "#9FB3D4",
   paper: PRINT_INK,
-  crimson: "#2AC66A",
+  crimson: "#6AA8FF",
 } as const;
 
 export const clamp = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);

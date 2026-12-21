@@ -11,11 +11,11 @@ describe("parseWorkspaceSurfacePref", () => {
     expect(parseWorkspaceSurfacePref("system")).toBe("system");
   });
 
-  it("defaults invalid or missing values safely to dark", () => {
-    expect(parseWorkspaceSurfacePref(undefined)).toBe("dark");
-    expect(parseWorkspaceSurfacePref(null)).toBe("dark");
-    expect(parseWorkspaceSurfacePref("")).toBe("dark");
-    expect(parseWorkspaceSurfacePref("sepia")).toBe("dark");
+  it("defaults invalid or missing values safely to light Porcelain Citadel", () => {
+    expect(parseWorkspaceSurfacePref(undefined)).toBe("light");
+    expect(parseWorkspaceSurfacePref(null)).toBe("light");
+    expect(parseWorkspaceSurfacePref("")).toBe("light");
+    expect(parseWorkspaceSurfacePref("sepia")).toBe("light");
   });
 });
 

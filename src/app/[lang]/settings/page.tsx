@@ -95,14 +95,14 @@ export default async function SettingsPage({ params }: SettingsProps) {
       <div className="fuse-framed-shell mb-6">
         <div className="fuse-framed-inner">
           <div
-            className="fuse-hero-banner rounded-none border-0 border-b border-[#A3B0A8]/18 px-6 py-6 md:px-8"
-            style={{ "--corak-accent": "#02D564", "--corak-foil": "#8DE0B4", "--corak-steel": "#5E6B64" } as React.CSSProperties}
+            className="fuse-hero-banner rounded-none border-0 border-b border-[#9FB3D4]/18 px-6 py-6 md:px-8"
+            style={{ "--corak-accent": "#6AA8FF", "--corak-foil": "#93C0FF", "--corak-steel": "#5A76A3" } as React.CSSProperties}
           >
             <Corak variant="lipat" base={false} className="pointer-events-none absolute inset-0 opacity-65" />
             <HeroBannerBackdrop variant="settings" />
             <div className="relative z-10">
-              <h1 className="display-type text-2xl text-[#F4F7F5] sm:text-3xl">{dict.settings.title}</h1>
-              <p className="mt-1.5 text-sm text-[#A3B0A8]">{dict.settings.aiModelsSubtitle}</p>
+              <h1 className="display-type text-2xl text-[#F4F7FC] sm:text-3xl">{dict.settings.title}</h1>
+              <p className="mt-1.5 text-sm text-[#9FB3D4]">{dict.settings.aiModelsSubtitle}</p>
             </div>
           </div>
           <div className="satin-plinth grid gap-2.5 p-4 sm:grid-cols-3">

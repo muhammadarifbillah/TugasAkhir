@@ -92,21 +92,21 @@ export function ProjectCardArt({
           // Native select: its chosen label renders on the server (Radix's Value does not).
           <div
             data-card-part="screen-picker"
-            className="absolute right-2 top-2 z-10 flex max-w-[70%] items-center rounded-md border border-[#A3B0A8]/25 bg-[#070709] shadow-[0_2px_6px_-2px_rgb(7_7_9/0.5)]"
+            className="absolute right-2 top-2 z-10 flex max-w-[70%] items-center rounded-md border border-[#9FB3D4]/25 bg-[#091122] shadow-[0_2px_6px_-2px_rgb(9_17_34/0.5)]"
           >
             <select
               aria-label="Halaman desain"
               value={screen.id}
               onChange={(e) => pickDesign(e.target.value)}
-              className="h-7 min-w-0 cursor-pointer appearance-none truncate rounded-md bg-transparent py-0 pl-2 pr-6 text-[10px] font-medium text-[#F4F7F5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4F7F5]"
+              className="h-7 min-w-0 cursor-pointer appearance-none truncate rounded-md bg-transparent py-0 pl-2 pr-6 text-[10px] font-medium text-[#F4F7FC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4F7FC]"
             >
               {designs.map((s) => (
-                <option key={s.id} value={s.id} className="bg-[#16151A] text-[#F4F7F5]">
+                <option key={s.id} value={s.id} className="bg-[#111C33] text-[#F4F7FC]">
                   {s.name}
                 </option>
               ))}
             </select>
-            <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-1 size-3 text-[#F4F7F5]" />
+            <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-1 size-3 text-[#F4F7FC]" />
           </div>
         )}
       </>
@@ -132,7 +132,7 @@ export function ProjectCardArt({
           data-card-part="page-picker"
           role="group"
           aria-label="Halaman"
-          className="absolute right-2 top-2 z-10 flex gap-0.5 rounded-md border border-[#A3B0A8]/25 bg-[#070709] p-0.5 text-[10px] font-medium shadow-[0_2px_6px_-2px_rgb(7_7_9/0.5)]"
+          className="absolute right-2 top-2 z-10 flex gap-0.5 rounded-md border border-[#9FB3D4]/25 bg-[#091122] p-0.5 text-[10px] font-medium shadow-[0_2px_6px_-2px_rgb(9_17_34/0.5)]"
         >
           {pages.map((p) => (
             <button
@@ -143,7 +143,7 @@ export function ProjectCardArt({
               onClick={() => pick(p.id)}
               className={cn(
                 "rounded px-1.5 py-0.5",
-                p.id === page.id ? "bg-[#F4F7F5] text-[#070709]" : "text-[#F4F7F5] hover:bg-[#16151a]",
+                p.id === page.id ? "bg-[#F4F7FC] text-[#091122]" : "text-[#F4F7FC] hover:bg-[#111C33]",
               )}
             >
               {p.id === pages[0].id ? "Landing" : "Dasbor"}

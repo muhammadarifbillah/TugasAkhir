@@ -160,10 +160,10 @@ describe("ProjectCard", () => {
     expect(options[0]).toContain(">Landing<");
     expect(options[1]).toContain('value="scr_cart"');
     expect(options[1]).toContain(">Cart<");
-    // The app is dark (color-scheme: dark), so the native list is dark too; options pin graphite + ink.
+    // The dark option pins Starlight Navy + Porcelain Snow.
     for (const o of options) {
-      expect(o).toContain("bg-[#16151A]");
-      expect(o).toContain("text-[#F4F7F5]");
+      expect(o).toContain("bg-[#111C33]");
+      expect(o).toContain("text-[#F4F7FC]");
     }
     // The default frame is the first (home) design, not the second one.
     expect(tagWith(screen, "<iframe")).toContain("home page");
@@ -276,21 +276,20 @@ describe("ProjectCard", () => {
     expect(done).toContain(en.dashboard.gatesAllDone);
   });
 
-  it("card background is two-toned, extending to the title Warm Gold divider with solid #E0C58E outer border", () => {
+  it("card background is two-toned, extending to the title divider with tactile Starlight border", () => {
     const css = readFileSync(join(process.cwd(), "src/components/dashboard/dashboard.css"), "utf8");
     const block = (re: RegExp) => css.match(re)?.[0] ?? "";
     const before = block(/^\.project-card-bezel::before \{[^}]*\}/m);
     expect(before).toContain("calc(100% + 3rem)");
     expect(before).toContain("z-index: -1");
-    expect(before).toContain("border-bottom: 1px solid rgb(94 107 100 / 0.6)");
-    // One card set: there is no light override any more.
+    expect(before).toContain("border-bottom: 1px solid rgb(90 118 163 / 0.55)");
     const card = block(/^\.project-card \{[^}]*\}/m);
-    // Neutral line at rest; it turns emerald on hover/focus (see the media rule).
-    expect(card).toContain("border: 1px solid rgb(94 107 100 / 0.6)");
-    expect(css).toMatch(/\.project-card:hover, \.project-card:focus-within \{ border-color: rgb\(42 198 106/);
+    // Delft border at rest; turns sky-cobalt on hover/focus.
+    expect(card).toContain("border: 1.5px solid rgb(90 118 163 / 0.58)");
+    expect(css).toMatch(/\.project-card:hover, \.project-card:focus-within \{ border-color: rgb\(106 168 255/);
     expect(css).not.toContain(".dark");
     expect(card).toContain("isolation: isolate");
-    for (const hex of ["#1F2326", "#16151a", "#070709"]) expect(card, hex).toContain(hex);
+    for (const hex of ["#1A2947", "#111C33", "#091122"]) expect(card, hex).toContain(hex);
     expect(css).not.toMatch(/^\.dark \.project-card \{/m);
   });
 

@@ -24,9 +24,9 @@ export interface ProofArtifact {
   simAction?: ProofSimAction;
 }
 
-const GOLD = 0x2ac66a;
+const GOLD = 0x6aa8ff;
 const EMERALD = 0x5fbf8f;
-const SKY = 0xa3b0a8;
+const SKY = 0x9fb3d4;
 
 const ID_PROOFS: Record<string, ProofArtifact> = {
   "s1-brief-console": {
@@ -187,7 +187,7 @@ const ID_PROOFS: Record<string, ProofArtifact> = {
   "s2-token-foundry": {
     sourceLabel: "src/styles/tokens.css",
     lines: [
-      { text: "--brand-obsidian: #070709; --brand-emerald: #2AC66A;", tone: "code" },
+      { text: "--brand-obsidian: #091122; --brand-emerald: #6AA8FF;", tone: "code" },
       { text: "--surface-alabaster: #F7F8FA; --contrast-aa: 7.4;", tone: "accent" },
       { text: "Viewports verified: Desktop | Tablet | Mobile", tone: "ok" },
       { text: "WCAG AA Contrast Gate: 100% PASS", tone: "ok" },
@@ -693,7 +693,7 @@ const EN_PROOFS: Record<string, ProofArtifact> = {
   "s2-token-foundry": {
     sourceLabel: "src/styles/tokens.css",
     lines: [
-      { text: "--brand-obsidian: #070709; --brand-emerald: #2AC66A;", tone: "code" },
+      { text: "--brand-obsidian: #091122; --brand-emerald: #6AA8FF;", tone: "code" },
       { text: "--surface-alabaster: #F7F8FA; --contrast-aa: 7.4;", tone: "accent" },
       { text: "Viewports verified: Desktop | Tablet | Mobile", tone: "ok" },
       { text: "WCAG AA Contrast Gate: 100% PASS", tone: "ok" },

@@ -1,5 +1,5 @@
-/** The five gate tones: graphite rising to the landing's emerald, one step per gate. */
-export const TEMPER = [0x5e6b64, 0xa3b0a8, 0x8de0b4, 0x2ac66a, 0x02d564] as const;
+/** The five gate tones: Delft slate rising to vibrant Sky Cobalt, one step per gate. */
+export const TEMPER = [0x3d5478, 0x5a76a3, 0x7ba7e8, 0x1d4ed8, 0x6aa8ff] as const;
 /** The same five gates in °C, straight from the temper table. */
 export const TEMPER_C = [205, 260, 282, 310, 371] as const;
 
@@ -16,16 +16,16 @@ export const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 
 /** Corridor palette: the landing's graphite surfaces and emerald accent, plus scan severities. */
 export const C = {
-  navy: "#070709",
-  deep: "#16151A",
-  steel: "#45554C",
-  mist: "#A3B0A8",
+  navy: "#091122",
+  deep: "#111C33",
+  steel: "#3D5478",
+  mist: "#9FB3D4",
   snow: "#F3F1EB",
-  accent: "#2AC66A",
-  ink: "#070709",
+  accent: "#6AA8FF",
+  ink: "#091122",
   critical: "#e5484d",
   high: "#f0883e",
   medium: "#d9b45e",
-  low: "#A3B0A8",
+  low: "#9FB3D4",
   ok: "#5fbf8f",
 } as const;

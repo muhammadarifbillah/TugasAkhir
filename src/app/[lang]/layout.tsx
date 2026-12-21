@@ -90,7 +90,7 @@ export default async function RootLayout({ children, params }: LangLayoutProps) 
   const dict = await getDictionary(lang);
   const cookieStore = await cookies();
   const surfacePref = parseWorkspaceSurfacePref(cookieStore.get(SURFACE_COOKIE)?.value);
-  const initialSurface = surfacePref === "light" ? "light" : "dark";
+  const initialSurface = surfacePref === "dark" ? "dark" : "light";
   // Read once (auth() hits the database) and shared by the header and the footer; the admin instance has no chrome.
   const session = adminOnly ? null : await auth();
 

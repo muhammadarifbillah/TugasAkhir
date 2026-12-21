@@ -31,17 +31,17 @@ const styles = StyleSheet.create({
   },
   kicker: { fontSize: 8, letterSpacing: 2, color: "#3B4C6B", marginBottom: 10 },
   coverBanner: {
-    backgroundColor: "#070709",
+    backgroundColor: "#12284C",
     paddingVertical: 14,
     paddingHorizontal: 16,
     marginBottom: 14,
     borderBottomWidth: 2,
-    borderBottomColor: "#02D564",
+    borderBottomColor: "#6AA8FF",
   },
   coverBrandRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
-  coverBannerKicker: { fontSize: 8.5, letterSpacing: 2, color: "#02D564" },
-  coverTitle: { fontSize: 22, fontWeight: 700, color: "#F4F7F5", marginBottom: 3 },
-  coverSubtitle: { fontSize: 12, color: "#8DE0B4" },
+  coverBannerKicker: { fontSize: 8.5, letterSpacing: 2, color: "#6AA8FF" },
+  coverTitle: { fontSize: 22, fontWeight: 700, color: "#F4F7FC", marginBottom: 3 },
+  coverSubtitle: { fontSize: 12, color: "#93C0FF" },
   title: { fontSize: 20, fontWeight: 700, color: "#111723", marginBottom: 4 },
   subtitle: { fontSize: 10, color: "#3B4C6B", marginBottom: 10 },
   ramp: { flexDirection: "row", height: 3, marginBottom: 14 },
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   note: { marginTop: 14, fontSize: 8.5, color: "#3B4C6B", fontStyle: "italic" },
 });
 
-const RAMP = ["#5E6B64", "#1F2326", "#04532B", "#047842", "#02D564"];
+const RAMP = ["#5A76A3", "#3D5478", "#163A82", "#1D4ED8", "#6AA8FF"];
 
 /** The five-stage forge ramp, the same mark the web header carries. */
 function StageRamp() {
@@ -128,10 +128,10 @@ function Cover({
       <View style={styles.coverBanner}>
         <View style={styles.coverBrandRow}>
           <Svg width={28} height={28} viewBox="0 0 100 100">
-            <Path d={FUSE_LENS_TOP} fill="#F4F7F5" />
-            <Path d={FUSE_LENS_BOTTOM} fill="#F4F7F5" />
-            <Path d={FUSE_LENS_LEFT} fill="#F4F7F5" />
-            <Path d={FUSE_LENS_RIGHT} fill="#F4F7F5" />
+            <Path d={FUSE_LENS_TOP} fill="#F4F7FC" />
+            <Path d={FUSE_LENS_BOTTOM} fill="#F4F7FC" />
+            <Path d={FUSE_LENS_LEFT} fill="#F4F7FC" />
+            <Path d={FUSE_LENS_RIGHT} fill="#F4F7FC" />
             <Path d={FUSE_LENS_CORE} fill={FUSE_ACCENT_DARK} />
           </Svg>
           <Text style={styles.coverBannerKicker}>FUSE · SECURE SDLC EVIDENCE REPORT</Text>

@@ -192,7 +192,7 @@ export function DesignScreen({
           sandbox={interactive ? "allow-scripts" : ""}
           loading="lazy"
           style={{ width: w, height: h }}
-          className={cn("border-0 bg-[#F4F7F5]", className)}
+          className={cn("border-0 bg-[#FCFDFF]", className)}
         />
       </div>
     );
@@ -201,7 +201,7 @@ export function DesignScreen({
   return (
     <div
       ref={containerRef}
-      className={cn("relative overflow-hidden bg-[#070709]", className)}
+      className={cn("relative overflow-hidden bg-[#091122]", className)}
       style={{ height: fill ? "100%" : viewportHeight }}
     >
       <iframe
@@ -215,7 +215,7 @@ export function DesignScreen({
           transform: `translate(${left}px, ${top}px) scale(${scale})`,
           transformOrigin: "top left",
         }}
-        className="pointer-events-none border-0 bg-[#F4F7F5]"
+        className="pointer-events-none border-0 bg-[#FCFDFF]"
       />
     </div>
   );

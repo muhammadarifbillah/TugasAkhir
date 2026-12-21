@@ -15,11 +15,11 @@ export const contentType = "image/png";
 
 // Evidence-dossier OG image: paper ground, ink type, five gate verdicts.
 const GATES = [
-  { name: "Analysis", status: "Passed", color: "#047842", mark: "M5 12.5 10 17.5 19 7.5" },
-  { name: "Design", status: "Passed", color: "#047842", mark: "M5 12.5 10 17.5 19 7.5" },
-  { name: "Development", status: "Passed", color: "#047842", mark: "M5 12.5 10 17.5 19 7.5" },
-  { name: "Testing", status: "Failed", color: "#9F1D2C", mark: "M6 6 18 18M18 6 6 18" },
-  { name: "Handover", status: "Locked", color: "#8A5600", mark: "M8 11V8a4 4 0 0 1 8 0v3M6 11h12v9H6Z" },
+  { name: "Analysis", status: "Passed", color: "#146348", mark: "M5 12.5 10 17.5 19 7.5" },
+  { name: "Design", status: "Passed", color: "#146348", mark: "M5 12.5 10 17.5 19 7.5" },
+  { name: "Development", status: "Passed", color: "#146348", mark: "M5 12.5 10 17.5 19 7.5" },
+  { name: "Testing", status: "Failed", color: "#B42318", mark: "M6 6 18 18M18 6 6 18" },
+  { name: "Handover", status: "Locked", color: "#85540C", mark: "M8 11V8a4 4 0 0 1 8 0v3M6 11h12v9H6Z" },
 ];
 
 export default function OpengraphImage() {
@@ -33,23 +33,23 @@ export default function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px 72px",
-          background: "#F9FAF8",
-          color: "#0B140F",
+          background: "#F4F7FC",
+          color: "#12284C",
           fontFamily: "sans-serif",
         }}
       >
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <svg width="48" height="48" viewBox="0 0 100 100">
-              <path d={FUSE_LENS_TOP} fill="#0B140F" />
-              <path d={FUSE_LENS_BOTTOM} fill="#0B140F" />
-              <path d={FUSE_LENS_LEFT} fill="#0B140F" />
-              <path d={FUSE_LENS_RIGHT} fill="#0B140F" />
+              <path d={FUSE_LENS_TOP} fill="#12284C" />
+              <path d={FUSE_LENS_BOTTOM} fill="#12284C" />
+              <path d={FUSE_LENS_LEFT} fill="#12284C" />
+              <path d={FUSE_LENS_RIGHT} fill="#12284C" />
               <path d={FUSE_LENS_CORE} fill={FUSE_ACCENT_LIGHT} />
             </svg>
             <svg width="115" height="48" viewBox="0 0 240 100">
               {WORD_FUSE.map((d, index) => (
-                <path key={index} d={d} fill="#0B140F" />
+                <path key={index} d={d} fill="#12284C" />
               ))}
             </svg>
           </div>
@@ -67,12 +67,12 @@ export default function OpengraphImage() {
                 flexDirection: "column",
                 flex: 1,
                 padding: "18px 16px",
-                background: "#FCFEFD",
-                border: "2px solid #D4DDD7",
+                background: "#FCFDFF",
+                border: "2px solid #C9DCF8",
                 borderRadius: 14,
               }}
             >
-              <div style={{ fontSize: 22, fontWeight: 700, color: "#0B140F" }}>{g.name}</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: "#12284C" }}>{g.name}</div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
                 <svg width="24" height="24" viewBox="0 0 24 24">
                   <path d={g.mark} fill="none" stroke={g.color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -83,7 +83,7 @@ export default function OpengraphImage() {
           ))}
         </div>
 
-        <div style={{ fontSize: 21, color: "#45554C", borderTop: "1px solid #D4DDD7", paddingTop: 16, display: "flex" }}>
+        <div style={{ fontSize: 21, color: "#3D5478", borderTop: "1px solid #C9DCF8", paddingTop: 16, display: "flex" }}>
           Mapped to NIST SP 800-218 and ISO/IEC 27001:2022 Annex A
         </div>
       </div>

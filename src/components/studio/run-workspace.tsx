@@ -301,7 +301,7 @@ export function RunWorkspace({
           key={iframeKey}
           src={appUrl}
           title={labels.appPreview}
-          className="h-full w-full rounded-md border border-border/25 bg-[#F4F7F5]"
+          className="h-full w-full rounded-md border border-border/25 bg-[#FCFDFF]"
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
         />
       </div>

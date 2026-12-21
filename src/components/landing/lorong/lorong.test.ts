@@ -318,13 +318,13 @@ describe("Lorong Bukti: lighting & HUD readability", () => {
     expect(lum(PRINT_INK)).toBeLessThanOrEqual(0.78);
   });
 
-  it("uses solid dark graphite surfaces on HUD overlays instead of backdrop-blur", () => {
+  it("uses solid Starlight Navy surfaces on HUD overlays instead of backdrop-blur", () => {
     for (const file of ["src/components/landing/lorong/lorong-suite.tsx", "src/components/landing/lorong/minimap.tsx"]) {
       const uiSource = source(file);
       expect(uiSource, file).not.toContain("backdrop-blur");
       expect(uiSource, file).not.toContain("backdrop-filter");
-      // Landing graphite (#070709 page, #16151A card) replaced the old navy HUD tones.
-      const opacities = [...uiSource.matchAll(/bg-\[#(?:070709|16151A)\]\/(\d+)/gi)].map((m) => Number(m[1]));
+      // Starlight Cobalt (#091122 canvas, #111C33 card) replaced the old graphite HUD tones.
+      const opacities = [...uiSource.matchAll(/bg-\[#(?:091122|111C33)\]\/(\d+)/gi)].map((m) => Number(m[1]));
       if (file.endsWith("lorong-suite.tsx")) expect(opacities.length).toBeGreaterThan(5);
       for (const o of opacities) expect(o, file).toBeGreaterThanOrEqual(85);
     }

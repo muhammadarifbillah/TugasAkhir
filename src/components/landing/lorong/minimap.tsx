@@ -72,12 +72,12 @@ export function LorongMiniMap({
   return (
     <div className="pointer-events-auto flex flex-col-reverse items-end gap-2">
       {open && (
-        <div className="w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-[#A3B0A8]/22 bg-[#16151A]/94 p-3 shadow-[0_18px_42px_rgba(0,0,0,0.48)]">
-          <div className="flex items-center justify-between gap-2 border-b border-[#A3B0A8]/15 pb-2">
-            <span className="whitespace-nowrap font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F4F7F5]">
+        <div className="w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-[#9FB3D4]/22 bg-[#111C33]/94 p-3 shadow-[0_18px_42px_rgba(0,0,0,0.48)]">
+          <div className="flex items-center justify-between gap-2 border-b border-[#9FB3D4]/15 pb-2">
+            <span className="whitespace-nowrap font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F4F7FC]">
               {mapLabel}
             </span>
-            <span className="whitespace-nowrap font-mono text-[11px] tracking-[0.06em] text-[#A3B0A8]">
+            <span className="whitespace-nowrap font-mono text-[11px] tracking-[0.06em] text-[#9FB3D4]">
               {sealsText}
             </span>
           </div>
@@ -86,13 +86,13 @@ export function LorongMiniMap({
             <svg
               aria-hidden="true"
               viewBox="0 0 88 220"
-              className="h-44 w-[70px] shrink-0 rounded-xl border border-[#A3B0A8]/18 bg-[#1F2326]/90"
+              className="h-44 w-[70px] shrink-0 rounded-xl border border-[#9FB3D4]/18 bg-[#1A2947]/90"
             >
               {/* Corridor walls */}
-              <rect x="10" y="10" width="68" height="200" rx="4" fill="none" stroke="#A3B0A8" strokeOpacity="0.22" strokeWidth="1" />
+              <rect x="10" y="10" width="68" height="200" rx="4" fill="none" stroke="#9FB3D4" strokeOpacity="0.22" strokeWidth="1" />
               {/* Dual fiber optic river lines */}
-              <line x1="41" y1="16" x2="41" y2="204" stroke="#D8A66C" strokeOpacity="0.55" strokeWidth="1.5" />
-              <line x1="47" y1="16" x2="47" y2="204" stroke="#2AC66A" strokeOpacity="0.55" strokeWidth="1.5" />
+              <line x1="41" y1="16" x2="41" y2="204" stroke="#93C0FF" strokeOpacity="0.6" strokeWidth="1.5" />
+              <line x1="47" y1="16" x2="47" y2="204" stroke="#6AA8FF" strokeOpacity="0.55" strokeWidth="1.5" />
 
               {/* Stage bays 01..05 */}
               {STATION_Z.map((sz, i) => {
@@ -106,7 +106,7 @@ export function LorongMiniMap({
                       y1={y}
                       x2="74"
                       y2={y}
-                      stroke={sealed ? "#2AC66A" : active ? "#F4F7F5" : "#A3B0A8"}
+                      stroke={sealed ? "#6AA8FF" : active ? "#F4F7FC" : "#9FB3D4"}
                       strokeOpacity={sealed || active ? 0.55 : 0.2}
                       strokeDasharray={sealed ? undefined : "2 2"}
                       strokeWidth="1"
@@ -117,7 +117,7 @@ export function LorongMiniMap({
                       width="10"
                       height="12"
                       rx="2"
-                      fill={sealed ? "#2AC66A" : "#D8A66C"}
+                      fill={sealed ? "#6AA8FF" : "#93C0FF"}
                       fillOpacity={active ? 0.55 : 0.25}
                     />
                     <rect
@@ -126,15 +126,15 @@ export function LorongMiniMap({
                       width="10"
                       height="12"
                       rx="2"
-                      fill={sealed ? "#2AC66A" : "#5FBF8F"}
+                      fill={sealed ? "#6AA8FF" : "#5FBF8F"}
                       fillOpacity={active ? 0.55 : 0.25}
                     />
                     <circle
                       cx="44"
                       cy={y}
                       r={sealed || active ? 3.2 : 2.3}
-                      fill={sealed ? "#2AC66A" : active ? "#02D564" : "#1F2326"}
-                      stroke={sealed ? "#8DE0B4" : "#A3B0A8"}
+                      fill={sealed ? "#6AA8FF" : active ? "#6AA8FF" : "#1A2947"}
+                      stroke={sealed ? "#93C0FF" : "#9FB3D4"}
                       strokeWidth="1.2"
                     />
                   </g>
@@ -143,8 +143,8 @@ export function LorongMiniMap({
 
               {/* Visitor live reticle + gaze wedge */}
               <g ref={arrowRef} transform={`translate(44, ${zToSvgY(0).toFixed(1)})`}>
-                <path d="M 0 -2 L -8 -16 A 16 16 0 0 1 8 -16 Z" fill="#F4F7F5" fillOpacity="0.22" />
-                <polygon points="0,-6 4,4 0,2 -4,4" fill="#F4F7F5" stroke="#16151A" strokeWidth="1" />
+                <path d="M 0 -2 L -8 -16 A 16 16 0 0 1 8 -16 Z" fill="#F4F7FC" fillOpacity="0.22" />
+                <polygon points="0,-6 4,4 0,2 -4,4" fill="#F4F7FC" stroke="#111C33" strokeWidth="1" />
               </g>
             </svg>
 
@@ -160,14 +160,14 @@ export function LorongMiniMap({
                     onClick={() => onJumpStage(i)}
                     aria-current={active ? "step" : undefined}
                     title={`${num} ${b.title}`}
-                    className={`flex min-h-8 items-center justify-between gap-1.5 rounded-lg border px-2 py-1 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#02D564] ${
+                    className={`flex min-h-8 items-center justify-between gap-1.5 rounded-lg border px-2 py-1 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6AA8FF] ${
                       active
-                        ? "border-[#A3B0A8]/50 bg-[#1F2326] text-[#F4F7F5]"
-                        : "border-[#A3B0A8]/15 bg-[#16151A]/92 text-[#A3B0A8] hover:border-[#A3B0A8]/40 hover:text-[#F4F7F5]"
+                        ? "border-[#9FB3D4]/50 bg-[#1A2947] text-[#F4F7FC]"
+                        : "border-[#9FB3D4]/15 bg-[#111C33]/92 text-[#9FB3D4] hover:border-[#9FB3D4]/40 hover:text-[#F4F7FC]"
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
-                      <span className={`shrink-0 font-mono text-[11px] font-semibold ${active ? "text-[#2AC66A]" : "text-[#A3B0A8]/85"}`}>
+                      <span className={`shrink-0 font-mono text-[11px] font-semibold ${active ? "text-[#6AA8FF]" : "text-[#9FB3D4]/85"}`}>
                         {num}
                       </span>
                       <span className="truncate font-sans text-[11px] font-medium leading-tight">{b.title}</span>
@@ -175,13 +175,13 @@ export function LorongMiniMap({
                     <span
                       aria-hidden="true"
                       className={`inline-block size-2 shrink-0 rounded-full ${
-                        sealed ? "bg-[#2AC66A]" : active ? "bg-[#02D564]" : "bg-[#A3B0A8]/30"
+                        sealed ? "bg-[#6AA8FF]" : active ? "bg-[#6AA8FF]" : "bg-[#9FB3D4]/30"
                       }`}
                     />
                   </button>
                 );
               })}
-              <p className="mt-1 text-right font-mono text-[11px] text-[#A3B0A8]/85">
+              <p className="mt-1 text-right font-mono text-[11px] text-[#9FB3D4]/85">
                 {visitedCount}/{totalCount}
               </p>
             </nav>
@@ -195,14 +195,14 @@ export function LorongMiniMap({
         aria-expanded={open}
         aria-label={mapLabel}
         onClick={onToggle}
-        className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#A3B0A8]/25 bg-[#16151A]/94 px-3.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F4F7F5] shadow-[0_8px_24px_rgba(0,0,0,0.4)] transition-colors hover:border-[#A3B0A8]/55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#02D564]"
+        className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#9FB3D4]/25 bg-[#111C33]/94 px-3.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F4F7FC] shadow-[0_8px_24px_rgba(0,0,0,0.4)] transition-colors hover:border-[#9FB3D4]/55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6AA8FF]"
       >
-        <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5 text-[#2AC66A]" fill="none" stroke="currentColor" strokeWidth="1.4">
+        <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5 text-[#6AA8FF]" fill="none" stroke="currentColor" strokeWidth="1.4">
           <rect x="2" y="2.5" width="12" height="11" rx="2" />
           <path d="M5.5 2.5v11M10.5 2.5v11M2 8h12" />
         </svg>
         <span className="hidden sm:inline">{mapLabel}</span>
-        <span className="rounded-full bg-[#1F2326] px-2 py-0.5 text-[11px] text-[#8DE0B4]">{sealsText}</span>
+        <span className="rounded-full bg-[#1A2947] px-2 py-0.5 text-[11px] text-[#93C0FF]">{sealsText}</span>
       </button>
     </div>
   );

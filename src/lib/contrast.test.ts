@@ -66,9 +66,9 @@ function cssRules(): { ctx: string[]; selector: string; body: string }[] {
 }
 
 describe("stage colours as text", () => {
-  // One palette, no colour mode: every token lives in the single :root block.
+  // Starlight Cobalt :root dark palette paired with Porcelain Citadel light workspace & landing tokens.
   const ROOT = block(":root {");
-  const SURFACES = [PALETTE.synCanvas, PALETTE.synCard, PALETTE.synSurface];
+  const SURFACES = [PALETTE.starlightBg, PALETTE.starlightCard, PALETTE.starlightElevated];
 
   it.each(SURFACES)("every stage colour is AA on %s", (bg) => {
     for (const fg of STAGE_HEX) expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
@@ -78,16 +78,15 @@ describe("stage colours as text", () => {
     STAGE_HEX.forEach((hex, i) => expect(ROOT).toContain(`--stage-${i + 1}: ${hex};`));
   });
 
-  it(":root follows the landing's graphite + emerald role map", () => {
+  it(":root follows the Starlight Cobalt role map", () => {
     expectRoles(ROOT, {
-      synCanvas: ["--background", "--fuse-ink", "--corak-ink"],
-      synInk: ["--foreground", "--card-foreground", "--popover-foreground", "--secondary-foreground", "--accent-foreground", "--fuse-snow"],
-      synCard: ["--card", "--popover", "--fuse-deep"],
-      synSurface: ["--secondary", "--muted", "--accent", "--fuse-harbor"],
-      synMuted: ["--muted-foreground", "--info", "--fuse-mist"],
-      synBorder: ["--border", "--input", "--fuse-steel"],
-      synEmerald: ["--primary", "--ring", "--fuse-btn-bg", "--fuse-action"],
-      synPitch: ["--primary-foreground", "--fuse-btn-fg", "--fuse-action-fg"],
+      starlightBg: ["--background", "--fuse-ink", "--corak-ink", "--primary-foreground", "--fuse-btn-fg", "--fuse-action-fg"],
+      porcelainPage: ["--foreground", "--card-foreground", "--popover-foreground", "--secondary-foreground", "--accent-foreground", "--fuse-snow"],
+      starlightCard: ["--card", "--popover", "--fuse-deep"],
+      starlightElevated: ["--secondary", "--muted", "--accent", "--fuse-harbor"],
+      cloudPeriwinkle: ["--muted-foreground", "--info", "--fuse-mist"],
+      delftBorder: ["--border", "--input", "--fuse-steel"],
+      skyCobalt: ["--primary", "--ring", "--fuse-btn-bg", "--fuse-action"],
     });
   });
 
@@ -107,7 +106,7 @@ describe("stage colours as text", () => {
 
   it("status, action and brass tokens are AA on page and card", () => {
     expectAA(ROOT, ["--success", "--warning", "--danger", "--fuse-action", "--fuse-brass"], ["--background", "--card"]);
-    for (const bg of [PALETTE.synCard, PALETTE.synSurface])
+    for (const bg of [PALETTE.starlightCard, PALETTE.starlightElevated])
       for (const fg of ["--success", "--warning", "--danger"])
         expect(contrastRatio(token(ROOT, fg), bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
   });
@@ -123,20 +122,20 @@ describe("stage colours as text", () => {
       expect(contrastRatio(token(ROOT, fg), token(ROOT, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("high-contrast overrides (OS and header toggle) reach 7:1 with an emerald line", () => {
+  it("high-contrast overrides (OS and header toggle) reach 7:1 with a sky-cobalt line", () => {
     const hc = cssRules().filter(
       (r) =>
         (r.ctx.includes("@media (prefers-contrast: more)") && r.selector === ":root") || r.selector === 'html[data-contrast="high"]',
     );
     expect(hc).toHaveLength(2);
     for (const r of hc) {
-      expect(token(r.body, "--muted-foreground").toUpperCase()).toBe(PALETTE.synInk);
-      expect(token(r.body, "--border").toUpperCase()).toBe(PALETTE.synEmerald);
+      expect(token(r.body, "--muted-foreground").toUpperCase()).toBe(PALETTE.porcelainPage);
+      expect(token(r.body, "--border").toUpperCase()).toBe(PALETTE.skyCobalt);
     }
-    for (const bg of ["--background", "--muted"]) expect(contrastRatio(PALETTE.synInk, token(ROOT, bg)), bg).toBeGreaterThanOrEqual(7);
+    for (const bg of ["--background", "--muted"]) expect(contrastRatio(PALETTE.porcelainPage, token(ROOT, bg)), bg).toBeGreaterThanOrEqual(7);
   });
 
-  it("no violet clay colours remain in globals.css", () => {
+  it("no violet clay or retired emerald colours remain in globals.css", () => {
     const lower = css.toLowerCase();
     for (const banned of [
       "#7c3aed",
@@ -148,6 +147,10 @@ describe("stage colours as text", () => {
       "rgba(139, 92, 246",
       "rgba(167, 139, 250",
       "rgba(120, 110, 255",
+      "#02d564",
+      "#2ac66a",
+      "#047842",
+      "#070709",
     ])
       expect(lower, banned).not.toContain(banned);
   });
@@ -156,7 +159,7 @@ describe("stage colours as text", () => {
     expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 1);
   });
 
-  it("Synapse landing uses one art-directed palette across dark and editorial-light bands with WCAG AA contrast", () => {
+  it("Porcelain Citadel landing uses one art-directed palette across light and dark-navy bands with WCAG AA contrast", () => {
     expect(css).not.toContain("html:not(.dark) .landing-audit");
     expect(css).not.toContain("html:not(.dark):has(.landing-audit)");
     const synBase = block(".landing-audit {");
@@ -168,12 +171,12 @@ describe("stage colours as text", () => {
       expect(contrastRatio(token(body, "--primary-foreground"), token(body, "--primary")), "primary button").toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(token(body, "--fuse-action-fg"), token(body, "--fuse-action")), "action button").toBeGreaterThanOrEqual(4.5);
     }
-    for (const bg of [PALETTE.synForest, PALETTE.synForestMid, PALETTE.synForestDeep]) {
-      expect(contrastRatio(PALETTE.synInk, bg), `synInk on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    for (const bg of [PALETTE.heritageNavy, PALETTE.deepCobalt, PALETTE.cobaltStage]) {
+      expect(contrastRatio(PALETTE.porcelainPage, bg), `porcelainPage on ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it("Hybrid Forest-Alabaster light workspace tokens meet WCAG AA and 7:1 high-contrast", () => {
+  it("Porcelain Citadel light workspace tokens meet WCAG AA and 7:1 high-contrast", () => {
     const lightBody =
       cssRules().find(
         (r) => r.ctx.length === 0 && r.selector === 'html[data-workspace-surface="light"]:not(:has(.landing))',
@@ -205,13 +208,13 @@ describe("stage colours as text", () => {
         r.selector === 'html[data-workspace-surface="light"]:not(:has(.landing))',
     );
     expect(osLightHc).toHaveLength(1);
-    expect(token(osLightHc[0].body, "--muted-foreground").toUpperCase()).toBe("#0B140F");
-    expect(token(osLightHc[0].body, "--border").toUpperCase()).toBe("#04532B");
+    expect(token(osLightHc[0].body, "--muted-foreground").toUpperCase()).toBe("#12284C");
+    expect(token(osLightHc[0].body, "--border").toUpperCase()).toBe("#12284C");
 
     const lightHc = block('html[data-workspace-surface="light"][data-contrast="high"]:not(:has(.landing)) {');
     expect(lightHc).not.toBe("");
-    expect(token(lightHc, "--muted-foreground").toUpperCase()).toBe("#0B140F");
-    expect(token(lightHc, "--border").toUpperCase()).toBe("#04532B");
+    expect(token(lightHc, "--muted-foreground").toUpperCase()).toBe("#12284C");
+    expect(token(lightHc, "--border").toUpperCase()).toBe("#12284C");
     for (const bg of ["--background", "--card", "--secondary"]) {
       expect(contrastRatio(token(lightHc, "--muted-foreground"), token(lightBody, bg)), `hc muted on ${bg}`).toBeGreaterThanOrEqual(7);
     }
@@ -222,7 +225,7 @@ describe("stage colours as text", () => {
     const heroLight = block('html[data-workspace-surface="light"]:not(:has(.landing)) .fuse-hero-banner {');
     expect(heroLight).not.toBe("");
     for (const fg of ["--foreground", "--muted-foreground", "--fuse-snow", "--fuse-mist", "--accent-ink"]) {
-      expect(contrastRatio(token(heroLight, fg), "#070709"), `hero ${fg} on #070709`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(token(heroLight, fg), "#091122"), `hero ${fg} on #091122`).toBeGreaterThanOrEqual(4.5);
     }
     expect(contrastRatio(token(heroLight, "--primary-foreground"), token(heroLight, "--primary")), "hero primary button").toBeGreaterThanOrEqual(4.5);
   });

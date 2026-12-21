@@ -9,8 +9,8 @@ export const FUSE_LENS_LEFT = "M 28 24 L 38 34 L 22 50 L 38 66 L 28 76 L 6 54 V 
 export const FUSE_LENS_RIGHT = "M 72 24 L 62 34 L 78 50 L 62 66 L 72 76 L 94 54 V 46 Z";
 export const FUSE_LENS_CORE = "M 50 34 L 66 50 L 50 66 L 34 50 Z";
 
-export const FUSE_ACCENT_DARK = "#02D564";
-export const FUSE_ACCENT_LIGHT = "#047842";
+export const FUSE_ACCENT_DARK = "#6AA8FF";
+export const FUSE_ACCENT_LIGHT = "#1D4ED8";
 
 /**
  * Refined Neo-Grotesque geometric wordmark "FUSE"

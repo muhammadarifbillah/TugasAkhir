@@ -113,7 +113,7 @@ export function createFiberRiverMaterial(options?: {
       uRush: { value: 0 },
       uSurge: { value: 0 },
       uLeftColor: { value: new THREE.Color(options?.leftColor ?? 0xd8a66c) },
-      uRightColor: { value: new THREE.Color(options?.rightColor ?? 0x2ac66a) },
+      uRightColor: { value: new THREE.Color(options?.rightColor ?? 0x6aa8ff) },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -192,7 +192,7 @@ export function createHoverBeaconMaterial(): HoverBeaconMaterial {
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
-      uColor: { value: new THREE.Color(0x2ac66a) },
+      uColor: { value: new THREE.Color(0x6aa8ff) },
       uIntensity: { value: 0 },
     },
     vertexShader: /* glsl */ `
@@ -261,7 +261,7 @@ export function createGateWaveMaterial(options?: { color?: number }): GateWaveMa
       uTime: { value: 0 },
       uTrigger: { value: 0 },
       uSealed: { value: 0 },
-      uColor: { value: new THREE.Color(options?.color ?? 0x2ac66a) },
+      uColor: { value: new THREE.Color(options?.color ?? 0x6aa8ff) },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;

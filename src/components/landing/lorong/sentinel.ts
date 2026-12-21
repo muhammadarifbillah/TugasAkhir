@@ -33,7 +33,7 @@ export function createSentinelDrone(scene: THREE.Scene): SentinelDrone {
   group.position.set(2.35, 3.65, 16.5);
   group.userData.sentinelDrone = true;
 
-  const hullMat = new THREE.MeshStandardMaterial({ color: 0x16151a, metalness: 0.62, roughness: 0.32 });
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0x111c33, metalness: 0.62, roughness: 0.32 });
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x36383b, metalness: 0.56, roughness: 0.3 });
   const brassMat = new THREE.MeshStandardMaterial({ color: 0xb2b5b8, metalness: 0.72, roughness: 0.26 });
 
@@ -82,7 +82,7 @@ export function createSentinelDrone(scene: THREE.Scene): SentinelDrone {
   eyeBezel.position.set(0, 0.01, 0.15);
   eyeBezel.userData.noShadowCast = true;
   staticParts.push(eyeBezel);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x8de0b4, toneMapped: false });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x93c0ff, toneMapped: false });
   const eyeCore = new THREE.Mesh(new THREE.CircleGeometry(0.068, 16), eyeMat);
   eyeCore.position.set(0, 0.01, 0.155);
   eyeCore.userData.noShadowCast = true;
@@ -124,7 +124,7 @@ export function createSentinelDrone(scene: THREE.Scene): SentinelDrone {
   group.add(droneLight);
 
   const hoverHaloMat = new THREE.MeshBasicMaterial({
-    color: 0x2ac66a,
+    color: 0x6aa8ff,
     transparent: true,
     opacity: 0.45,
     side: THREE.DoubleSide,
@@ -143,7 +143,7 @@ export function createSentinelDrone(scene: THREE.Scene): SentinelDrone {
   coneGeo.translate(0, -0.5, 0);
   coneGeo.rotateX(-Math.PI / 2);
   const scanMat = new THREE.MeshBasicMaterial({
-    color: 0x2ac66a,
+    color: 0x6aa8ff,
     transparent: true,
     opacity: 0.14,
     side: THREE.DoubleSide,
@@ -231,11 +231,11 @@ export function createSentinelDrone(scene: THREE.Scene): SentinelDrone {
     },
     update(time, dt, state) {
       const bob = state.still ? 0 : Math.sin(time * 2.15) * 0.095;
-      const roleHex = state.targetRole === "action" ? 0x2ac66a : 0x5fbf8f;
+      const roleHex = state.targetRole === "action" ? 0x6aa8ff : 0x5fbf8f;
       const speedFactor = Math.min(1, state.rush ?? 0);
-      eyeMat.color.setHex(state.targetPos ? roleHex : 0x8de0b4);
-      hoverHaloMat.color.setHex(state.targetPos ? roleHex : 0x2ac66a);
-      droneLight.color.setHex(state.targetPos ? roleHex : 0x2ac66a);
+      eyeMat.color.setHex(state.targetPos ? roleHex : 0x93c0ff);
+      hoverHaloMat.color.setHex(state.targetPos ? roleHex : 0x6aa8ff);
+      droneLight.color.setHex(state.targetPos ? roleHex : 0x6aa8ff);
       const baseLight = state.entered ? (state.targetPos ? 4.1 : 3.2) : 2.6;
       const pulseBoost = pulseRemaining > 0 ? (pulseRemaining / 1.35) * 2.0 : 0;
       const waveLight = state.activeMotion ? 0.25 * Math.sin(time * 3.1) : 0;

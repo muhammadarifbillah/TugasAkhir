@@ -19,14 +19,14 @@ export function StandardsStrip({
       </p>
       <ul
         aria-hidden="true"
-        className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-2.5 px-6 py-5 sm:px-8"
+        className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-2.5 px-6 py-4 sm:px-8"
       >
         {all.map((item) => (
           <li
             key={item}
-            className="inline-flex items-center gap-2.5 whitespace-nowrap font-sans text-xs font-medium tracking-[0.02em] text-muted-foreground sm:text-sm"
+            className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-border/55 bg-card px-3 py-1 font-sans text-xs font-semibold tracking-[0.01em] text-foreground shadow-[var(--fuse-shadow-soft)] sm:text-sm"
           >
-            <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground/45" aria-hidden="true" />
+            <span className="size-2 shrink-0 rotate-45 rounded-[2px] bg-primary" aria-hidden="true" />
             <span>{item}</span>
           </li>
         ))}

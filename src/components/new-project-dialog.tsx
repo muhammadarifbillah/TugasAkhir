@@ -167,7 +167,7 @@ export function NewProjectDialog({
                       className={cn(
                         "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors",
                         active
-                          ? "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(244_247_245/0.3)]"
+                          ? "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(244_247_252/0.3)]"
                           : "border border-[var(--border-subtle)] bg-card text-muted-foreground group-hover:text-foreground",
                       )}
                     >

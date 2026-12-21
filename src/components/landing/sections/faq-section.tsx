@@ -41,7 +41,7 @@ export function FaqSection({
             </p>
           )}
           {scope.length > 0 && (
-            <dl className="mt-6 divide-y divide-border/30 border-y border-border/30">
+            <dl className="mt-6 divide-y divide-border/35 rounded-2xl border-2 border-border/50 bg-card px-4 shadow-[var(--fuse-shadow-soft)]">
               {scope.map((s) => (
                 <div key={s.label} className="py-3">
                   <dt className="text-xs font-medium text-muted-foreground">{s.label}</dt>
@@ -51,7 +51,7 @@ export function FaqSection({
             </dl>
           )}
           {help && (
-            <div className="mt-6 rounded-2xl border border-border/35 bg-card p-5">
+            <div className="mt-5 rounded-2xl border-2 border-border/50 bg-card p-5 shadow-[var(--fuse-shadow-soft)]">
               <p className="text-base font-semibold text-foreground">{help.title}</p>
               <p className="mt-1.5 text-base leading-relaxed text-muted-foreground sm:text-sm">{help.body}</p>
               <Link
