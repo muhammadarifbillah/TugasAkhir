@@ -1,6 +1,6 @@
 import "./dashboard.css";
 import Link from "next/link";
-import { ArrowRight, GitPullRequest, RefreshCw } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { ProjectCardData } from "@/components/project-list";
 import { Hallmark } from "@/components/landing/hallmark";
 import { Corak } from "@/components/landing/corak";
@@ -18,7 +18,6 @@ import { ScoreBlock } from "./score-block";
 
 function statusBadge(status: string, d: Dictionary["dashboard"]) {
   if (status === "completed") return { variant: "success" as const, text: d.statusCompleted };
-  if (status === "in_revision") return { variant: "warning" as const, text: d.statusInRevision };
   if (status === "draft") return { variant: "muted" as const, text: d.statusDraft };
   return { variant: "default" as const, text: d.statusInProgress };
 }
@@ -28,15 +27,11 @@ export function ProjectCard({
   project: p,
   dict,
   lang,
-  revising,
-  onRevise,
   renderTitle = (t) => t,
 }: {
   project: ProjectCardData;
   dict: Dictionary;
   lang: string;
-  revising: boolean;
-  onRevise: () => void;
   renderTitle?: (title: React.ReactElement) => React.ReactNode;
 }) {
   const category = categoryForTemplate(p.template);
@@ -116,11 +111,6 @@ export function ProjectCard({
           <Badge variant="outline">
             {dict.dashboard.version}: {p.version}
           </Badge>
-          {p.revisionCount > 0 && (
-            <Badge variant="outline">
-              <GitPullRequest className="size-3" /> {p.revisionCount}
-            </Badge>
-          )}
           <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
             {fmt(dict.dashboard.updatedLabel, { date: p.updatedAt.slice(0, 10) })}
           </span>
@@ -176,18 +166,6 @@ export function ProjectCard({
               {dict.dashboard.overviewLink}
             </Link>
           </Button>
-          {p.status === "completed" && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-11 text-foreground border-[var(--border-strong)] bg-transparent hover:border-primary/70 hover:bg-secondary"
-              onClick={onRevise}
-              disabled={revising}
-            >
-              <RefreshCw className={`size-3 ${revising ? "animate-spin" : ""}`} />
-              {dict.dashboard.revise}
-            </Button>
-          )}
           <Button
             asChild
             size="sm"

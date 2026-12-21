@@ -51,7 +51,7 @@ export async function POST(request: Request) {
   }
   if (guard.completed) {
     return NextResponse.json(
-      { error: "This stage is completed. Start a revision to change it." },
+      { error: "This stage is completed. Go back to this stage to change it." },
       { status: 409 },
     );
   }

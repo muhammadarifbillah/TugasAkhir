@@ -4,14 +4,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ViewTransition, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, m } from "motion/react";
-import { ArrowRight, FolderGit2, LayoutGrid, List, RefreshCw, RotateCcw, Search } from "lucide-react";
+import { ArrowRight, FolderGit2, LayoutGrid, List, RotateCcw, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Dictionary } from "@/lib/i18n";
-import { csrfFetch } from "@/lib/csrf-client";
 import {
   GATE_CODES,
   dashboardViewStore,
@@ -51,7 +50,6 @@ export interface ProjectCardData {
   scoreStale: boolean;
   activeStage: string;
   stageProgress: { completed: number; total: number };
-  revisionCount: number;
   updatedAt: string;
   scannedAt: string | null;
   template: string | null;
@@ -63,7 +61,6 @@ type FilterKey = DashboardFilterKey;
 
 function statusBadgeInfo(status: string, d: Dictionary["dashboard"]) {
   if (status === "completed") return { variant: "success" as const, text: d.statusCompleted };
-  if (status === "in_revision") return { variant: "warning" as const, text: d.statusInRevision };
   if (status === "draft") return { variant: "muted" as const, text: d.statusDraft };
   return { variant: "default" as const, text: d.statusInProgress };
 }
@@ -98,8 +95,6 @@ export function ProjectList({
     dashboardViewStore.getSnapshot,
     dashboardViewStore.getServerSnapshot,
   );
-  const [revisingId, setRevisingId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   // Input (ui/input) does not forward refs, so the ref sits on its wrapper.
   const searchRef = useRef<HTMLDivElement>(null);
@@ -132,36 +127,11 @@ export function ProjectList({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  async function revise(p: ProjectCardData) {
-    setRevisingId(p.id);
-    setError(null);
-    try {
-      const res = await csrfFetch("/api/revisions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId: p.id, summary: dict.dashboard.revisionSummary.replace("{name}", p.name) }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (res.ok) {
-        router.push(`/${lang}/studio/${p.id}/analysis`);
-        router.refresh();
-      } else {
-        // Previously only logged to the console, so the user saw nothing happen.
-        setError(data.error ?? dict.studio.requestFailed);
-      }
-    } catch {
-      setError(dict.studio.networkError);
-    } finally {
-      setRevisingId(null);
-    }
-  }
-
   const counts = useMemo(
     () => ({
       all: projects.length,
       in_progress: projects.filter((p) => p.status === "in_progress" || p.status === "draft").length,
       completed: projects.filter((p) => p.status === "completed").length,
-      in_revision: projects.filter((p) => p.status === "in_revision").length,
     }),
     [projects],
   );
@@ -171,7 +141,6 @@ export function ProjectList({
       if (filter !== "all") {
         if (filter === "in_progress" && !(p.status === "in_progress" || p.status === "draft")) return false;
         if (filter === "completed" && p.status !== "completed") return false;
-        if (filter === "in_revision" && p.status !== "in_revision") return false;
       }
       if (query && !`${p.name} ${p.stack} ${p.description ?? ""}`.toLowerCase().includes(query.toLowerCase())) {
         return false;
@@ -188,7 +157,6 @@ export function ProjectList({
     { key: "all", label: `${dict.dashboard.all} (${counts.all})` },
     { key: "in_progress", label: `${dict.dashboard.inProgress} (${counts.in_progress})` },
     { key: "completed", label: `${dict.dashboard.completed} (${counts.completed})` },
-    { key: "in_revision", label: `${dict.dashboard.inRevision} (${counts.in_revision})` },
   ];
 
   const sortOptions: { key: DashboardSortKey; label: string }[] = [
@@ -311,15 +279,6 @@ export function ProjectList({
         </p>
       )}
 
-      {error && (
-        <p
-          role="alert"
-          className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {error}
-        </p>
-      )}
-
       {filtered.length === 0 ? (
         <EmptyState
           icon={FolderGit2}
@@ -413,17 +372,6 @@ export function ProjectList({
                             {dict.dashboard.overviewLink}
                           </Link>
                         </Button>
-                        {p.status === "completed" && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => revise(p)}
-                            disabled={revisingId === p.id}
-                          >
-                            <RefreshCw className={`size-3 ${revisingId === p.id ? "animate-spin" : ""}`} />
-                            {dict.dashboard.revise}
-                          </Button>
-                        )}
                         <Button asChild size="sm">
                           <Link href={`/${lang}/studio/${p.id}/${p.activeStage}`}>
                             {dict.dashboard.openStudio} <ArrowRight className="size-3" />
@@ -453,8 +401,6 @@ export function ProjectList({
                   project={p}
                   dict={dict}
                   lang={lang}
-                  revising={revisingId === p.id}
-                  onRevise={() => revise(p)}
                   renderTitle={(t) => (
                     <ViewTransition name={`project-title-${p.id}`} share="morph" default="none">
                       {t}

@@ -1,6 +1,6 @@
 import "./dashboard.css";
 import Link from "next/link";
-import { Activity, ArrowUpRight, CheckCircle2, GitPullRequest, ShieldCheck } from "lucide-react";
+import { Activity, ArrowUpRight, CheckCircle2, ShieldCheck } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n";
 import { dashboardStats } from "@/lib/dashboard-view";
 import { fmt } from "@/lib/format";
@@ -54,21 +54,6 @@ export function DashboardStats({
         : undefined,
     },
     {
-      key: "inRevision",
-      Icon: GitPullRequest,
-      label: dict.dashboard.inRevision,
-      value: s.inRevision,
-      ticks: countTicks(s.inRevision),
-      unitMeta: cards.length > 0 ? `${share(s.inRevision)}%` : null,
-      hint: dict.dashboard.statInRevisionHint,
-      isActive: activeStatus === "in_revision",
-      href: lang
-        ? activeStatus === "in_revision"
-          ? `/${lang}/dashboard`
-          : `/${lang}/dashboard?status=in_revision`
-        : undefined,
-    },
-    {
       key: "avgScore",
       Icon: ShieldCheck,
       label: dict.dashboard.statAvgScore,
@@ -89,7 +74,7 @@ export function DashboardStats({
       <h2 id="dashboard-stats-title" className="sr-only">
         {dict.dashboard.statsTitle}
       </h2>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {items.map(({ key, Icon, label, value, ticks, unitMeta, hint, isActive, href }) => {
           const cardInner = (
             <div className="dashboard-stat-inner">

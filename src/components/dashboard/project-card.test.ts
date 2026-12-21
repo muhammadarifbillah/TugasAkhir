@@ -68,7 +68,7 @@ describe("ProjectCard", () => {
   it("every card has only the studio links, with no revise button", () => {
     const done = card({ status: "completed", activeStage: "handover" });
     expect(done).toContain('href="/en/studio/p1/handover"');
-    expect(done).not.toContain("<button");
+    expect(done.slice(done.indexOf("flex flex-wrap justify-end"))).not.toContain("<button");
     const open = card();
     expect(open).toContain('href="/en/studio/p1/development"');
     const actions = open.slice(open.indexOf("flex flex-wrap justify-end"));
@@ -264,8 +264,6 @@ describe("ProjectCard", () => {
   it("action buttons are at least 44px tall and the all-done card shows the done label", () => {
     const done = card({ status: "completed", activeStage: "handover", stageProgress: { completed: 5, total: 5 } });
     expect(tagWith(done, 'href="/en/studio/p1/')).toContain("h-11");
-    const actions = done.slice(done.indexOf("flex flex-wrap justify-end"));
-    expect(tagWith(actions, "<button")).toContain("h-11");
     expect(done).toContain(en.dashboard.gatesAllDone);
   });
 

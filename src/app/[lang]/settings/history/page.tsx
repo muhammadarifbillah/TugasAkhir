@@ -48,16 +48,6 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
           },
         },
       },
-      revisions: {
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          version: true,
-          revisionSummary: true,
-          status: true,
-          createdAt: true,
-        },
-      },
     },
   });
 
@@ -92,11 +82,9 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
             const status =
               project.status === "completed"
                 ? { variant: "success" as const, text: dict.dashboard.statusCompleted }
-                : project.status === "in_revision"
-                  ? { variant: "warning" as const, text: dict.dashboard.statusInRevision }
-                  : project.status === "draft"
-                    ? { variant: "muted" as const, text: dict.dashboard.statusDraft }
-                    : { variant: "default" as const, text: dict.dashboard.statusInProgress };
+                : project.status === "draft"
+                  ? { variant: "muted" as const, text: dict.dashboard.statusDraft }
+                  : { variant: "default" as const, text: dict.dashboard.statusInProgress };
             const done = project.projectStages.filter((s) => s.status === "completed").length;
             const sessions = project.projectStages
               .flatMap((stage) => stage.chats.map((chat) => ({ chat, stage })))
@@ -153,29 +141,6 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
                         </li>
                       ))}
                     </ul>
-                  </div>
-
-                  <div className="satin-foil-rule w-full" aria-hidden="true" />
-
-                  <div>
-                    <p className="mb-1.5 text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                      {dict.history.revisions}
-                    </p>
-                    {project.revisions.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">{dict.history.noRevisions}</p>
-                    ) : (
-                      <ul className="space-y-1.5">
-                        {project.revisions.map((revision) => (
-                          <li key={revision.id} className="flex items-center gap-2 text-xs">
-                            <Badge variant="outline" className="font-mono text-[11px] tabular-nums">{revision.version}</Badge>
-                            <span className="min-w-0 truncate">{revision.revisionSummary}</span>
-                            <span className="ms-auto shrink-0 tabular-nums text-muted-foreground">
-                              {date(revision.createdAt)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
                   </div>
 
                   <div className="satin-foil-rule w-full" aria-hidden="true" />

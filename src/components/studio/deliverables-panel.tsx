@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Check,
@@ -10,10 +9,8 @@ import {
   ExternalLink,
   FileText,
   GitBranch,
-  GitPullRequest,
   Loader2,
   Rocket,
-  Sparkles,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,7 +18,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -40,7 +36,6 @@ export function DeliverablesPanel({
   projectId,
   version,
   codeArtifacts,
-  latestRevision,
   badgePublic,
   projectStatus,
   completedStages,
@@ -51,13 +46,6 @@ export function DeliverablesPanel({
   projectId: string;
   version: string;
   codeArtifacts: Record<string, string> | null;
-  latestRevision: {
-    id: string;
-    version: string;
-    revisionSummary: string;
-    githubPrUrl: string | null;
-    status: string;
-  } | null;
   badgePublic: boolean;
   projectStatus: string;
   completedStages: number;
@@ -65,7 +53,6 @@ export function DeliverablesPanel({
   dict: Dictionary;
   lang: string;
 }) {
-  const router = useRouter();
   const [repoName, setRepoName] = useState("");
   const [existingRepoUrl, setExistingRepoUrl] = useState("");
   const [visibility, setVisibility] = useState<"private" | "public">("private");
@@ -75,14 +62,6 @@ export function DeliverablesPanel({
   const [downloading, setDownloading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [github, setGithub] = useState<{ connected: boolean; username: string | null } | null>(null);
-
-  const [revSummary, setRevSummary] = useState("");
-  const [startingRevision, setStartingRevision] = useState(false);
-  const [revisionPr, setRevisionPr] = useState<string | null>(null);
-  const [revisionGithubWarning, setRevisionGithubWarning] = useState<string | null>(null);
-
-  const [revisionStatus, setRevisionStatus] = useState(latestRevision?.status ?? null);
-  const [updatingRevision, setUpdatingRevision] = useState(false);
 
   const [badgeCopied, setBadgeCopied] = useState(false);
   const [badgeOn, setBadgeOn] = useState(badgePublic);
@@ -154,63 +133,6 @@ export function DeliverablesPanel({
       setError(dict.deliverables.errPush);
     } finally {
       setPushing(false);
-    }
-  }
-
-  async function startRevision() {
-    setStartingRevision(true);
-    setError(null);
-    setRevisionPr(null);
-    setRevisionGithubWarning(null);
-    try {
-      const res = await csrfFetch("/api/revisions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId, summary: revSummary.trim() }),
-      });
-      const data = (await res.json()) as {
-        prUrl?: string;
-        nextVersion?: string;
-        error?: string;
-        githubWarning?: string | null;
-      };
-      if (!res.ok) {
-        setError(data.error ?? dict.deliverables.errStartRevision);
-        return;
-      }
-      setRevisionPr(data.prUrl ?? null);
-      if (data.githubWarning) setRevisionGithubWarning(data.githubWarning);
-      setRevSummary("");
-      if (!data.prUrl && !data.githubWarning) {
-        router.push(`/${lang}/studio/${projectId}/analysis`);
-      }
-    } catch {
-      setError(dict.deliverables.errStartRevision);
-    } finally {
-      setStartingRevision(false);
-    }
-  }
-
-  async function updateRevision(status: "merged" | "cancelled") {
-    if (!latestRevision) return;
-    setUpdatingRevision(true);
-    setError(null);
-    try {
-      const res = await csrfFetch(`/api/revisions/${latestRevision.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
-      if (!res.ok) {
-        setError(data.error ?? dict.deliverables.errUpdateRevision);
-        return;
-      }
-      setRevisionStatus(status);
-    } catch {
-      setError(dict.deliverables.errUpdateRevision);
-    } finally {
-      setUpdatingRevision(false);
     }
   }
 
@@ -492,82 +414,6 @@ export function DeliverablesPanel({
               <Button onClick={push} disabled={pushing || (!existingRepoUrl.trim() && !repoName.trim())} className="w-full">
                 {pushing ? <Loader2 className="animate-spin" /> : <GitBranch className="size-4" />}
                 {dict.deliverables.push}
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-xl border-[var(--border-subtle)] transition-colors duration-150 hover:border-[var(--border-strong)]">
-            <CardHeader className="fuse-card-header p-3">
-              <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-foreground">
-                <Sparkles className="size-4 text-primary" /> {dict.deliverables.newRevision}
-              </CardTitle>
-              <CardDescription className="text-[11px] text-muted-foreground">{dict.deliverables.revisionSummary}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3 p-3.5">
-              <Textarea
-                id="revSummary"
-                name="revSummary"
-                aria-label={dict.deliverables.revisionSummary}
-                value={revSummary}
-                onChange={(e) => setRevSummary(e.target.value)}
-                placeholder={dict.deliverables.phRevSummary}
-                rows={2}
-                className="resize-none text-xs"
-              />
-              {revisionPr && (
-                <a
-                  href={revisionPr}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-md border bg-success/10 px-3 py-2 text-xs text-success underline underline-offset-2"
-                >
-                  <GitPullRequest className="size-3.5" /> {revisionPr} <ExternalLink className="size-3" />
-                </a>
-              )}
-              {revisionGithubWarning && (
-                <p className="flex items-start gap-2 rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-xs text-warning">
-                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                  {revisionGithubWarning}
-                </p>
-              )}
-              {(revisionPr || revisionGithubWarning) && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => router.push(`/${lang}/studio/${projectId}/analysis`)}
-                >
-                  {dict.stages.analysis.name}
-                </Button>
-              )}
-
-              {latestRevision && revisionStatus && (
-                <div className="rounded-md border bg-muted/30 p-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium">{latestRevision.version}</span>
-                    <Badge variant={revisionStatus === "merged" ? "success" : revisionStatus === "cancelled" ? "muted" : "warning"}>
-                      {revisionStatus === "merged" ? dict.deliverables.merged : revisionStatus === "cancelled" ? dict.deliverables.cancelled : dict.deliverables.inProgressRev}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">{latestRevision.revisionSummary}</p>
-                  {revisionStatus === "in_progress" && (
-                    <div className="mt-2 flex gap-2">
-                      <Button size="sm" variant="outline" className="flex-1" onClick={() => updateRevision("merged")} disabled={updatingRevision}>
-                        {updatingRevision ? <Loader2 className="animate-spin" /> : <Check className="size-3.5 text-success" />}
-                        {dict.deliverables.mergeRevision}
-                      </Button>
-                      <Button size="sm" variant="outline" className="flex-1" onClick={() => updateRevision("cancelled")} disabled={updatingRevision}>
-                        {dict.deliverables.cancelRevision}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <Button onClick={startRevision} disabled={startingRevision || !revSummary.trim()} variant="secondary" className="w-full">
-                {startingRevision ? <Loader2 className="animate-spin" /> : <GitPullRequest className="size-4" />}
-                {dict.deliverables.startRevision}
               </Button>
             </CardContent>
           </Card>

@@ -30,7 +30,6 @@ export function dashboardStats(cards: { status: string; score: number | null; sc
   return {
     inProgress: cards.filter((c) => c.status === "in_progress" || c.status === "draft").length,
     completed: cards.filter((c) => c.status === "completed").length,
-    inRevision: cards.filter((c) => c.status === "in_revision").length,
     avgScanScore: scanned.length ? Math.round(scanned.reduce((sum, c) => sum + c.score!, 0) / scanned.length) : null,
     scannedCount: scanned.length,
   };
@@ -61,7 +60,7 @@ export function scoreSourceText(
 }
 
 export type DashboardSortKey = "updated_desc" | "score_asc" | "score_desc" | "name_asc";
-export type DashboardFilterKey = "all" | "in_progress" | "completed" | "in_revision";
+export type DashboardFilterKey = "all" | "in_progress" | "completed";
 export type DashboardViewMode = "grid" | "list";
 
 export const DASHBOARD_VIEW_STORAGE_KEY = "fuse.dashboard.viewMode";
@@ -132,7 +131,7 @@ export function parseDashboardSort(raw?: string | null): DashboardSortKey {
 }
 
 export function parseDashboardFilter(raw?: string | null): DashboardFilterKey {
-  if (raw === "in_progress" || raw === "completed" || raw === "in_revision" || raw === "all") {
+  if (raw === "in_progress" || raw === "completed" || raw === "all") {
     return raw;
   }
   return "all";

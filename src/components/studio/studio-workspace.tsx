@@ -19,7 +19,6 @@ import {
   FileCode2,
   FolderOpen,
   GitBranch,
-  GitPullRequestArrow,
   Globe,
   Languages,
   Layout,
@@ -145,14 +144,6 @@ interface StudioStageDef {
   id: number;
 }
 
-interface LatestRevision {
-  id: string;
-  version: string;
-  revisionSummary: string;
-  githubPrUrl: string | null;
-  status: string;
-}
-
 interface MessageRow {
   id: string;
   role: string;
@@ -206,7 +197,6 @@ export interface StudioWorkspaceProps {
   codeArtifacts: Record<string, string> | null;
   scoreInfo: ScoreInfo;
   initialFindingsCount?: number;
-  latestRevision: LatestRevision | null;
   designDiagrams: string[];
   /** Business processes from the design stage, rendered as BPMN when present. */
   designProcesses: ProcessPlan[];
@@ -453,7 +443,7 @@ export function StudioWorkspace(props: StudioWorkspaceProps) {
 }
 
 function StudioWorkspaceInner(props: StudioWorkspaceProps) {
-  const { dict, lang, project, stage, stages, latestRevision, scoreInfo, completionGaps } = props;
+  const { dict, lang, project, stage, stages, scoreInfo, completionGaps } = props;
   const w = dict.workspace;
   const router = useRouter();
   const { addToast } = useToast();
@@ -2343,11 +2333,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     )}
                 </div>
               )}
-              {project.status === "in_revision" && (
-                <Badge variant="warning">
-                  <GitPullRequestArrow className="size-3" /> {dict.studio.revisionBadge}
-                </Badge>
-              )}
             </div>
           </div>
 
@@ -2681,7 +2666,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   projectId={project.id}
                   version={project.version}
                   codeArtifacts={codeArtifacts}
-                  latestRevision={latestRevision}
                   badgePublic={project.badgePublic}
                   projectStatus={project.status}
                   completedStages={stages.filter((s) => s.complete).length}

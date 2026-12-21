@@ -23,10 +23,7 @@ export default async function StudioPage(props: StudioPageProps) {
   const session = await auth();
   if (!session?.user?.id) redirect(`/${lang}/login`);
 
-  const project = await prisma.project.findUnique({
-    where: { id: projectId },
-    include: { revisions: { orderBy: { createdAt: "desc" } } },
-  });
+  const project = await prisma.project.findUnique({ where: { id: projectId } });
   if (!project || project.userId !== session.user.id) notFound();
 
   const stages = await prisma.projectStage.findMany({
@@ -206,9 +203,6 @@ export default async function StudioPage(props: StudioPageProps) {
         codeArtifacts={codeArtifacts}
         scoreInfo={scoreInfo}
         initialFindingsCount={findingsCount}
-        latestRevision={
-          project.revisions.find((r) => r.status === "in_progress") ?? project.revisions[0] ?? null
-        }
         designDiagrams={(design?.mermaid as string[] | undefined) ?? []}
         designProcesses={processSchema.array().safeParse(design?.processes).data ?? []}
         designArchitecture={(design?.architecture as string[] | undefined) ?? []}

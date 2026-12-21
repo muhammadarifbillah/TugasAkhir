@@ -37,7 +37,6 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
     where: { userId: session.user.id },
     include: {
       projectStages: { include: { stage: { select: { code: true, orderIndex: true } } } },
-      revisions: { select: { id: true } },
     },
     orderBy: { updatedAt: "desc" },
   });
@@ -61,7 +60,6 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
           p.projectStages.map((ps) => ({ status: ps.status, code: ps.stage.code, orderIndex: ps.stage.orderIndex })),
         ) ?? "analysis",
       stageProgress: getStageProgress(p),
-      revisionCount: p.revisions.length,
       updatedAt: p.updatedAt.toISOString(),
       template: p.template,
       /** The Stage 2 design, once generated; the card shows it instead of a template. */

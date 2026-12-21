@@ -128,8 +128,8 @@ export function GateLoop({
   const simCopy = isEn
     ? {
         simulateBtn: "Simulate blocking finding in Stage 4",
-        clearBtn: "Clear revision trace",
-        bannerTag: "Revision loop trace · Stage 4 to Stage 1",
+        clearBtn: "Clear return trace",
+        bannerTag: "Gate return trace · Stage 4 to Stage 1",
         bannerTitle: "Handover blocked by Critical finding in Testing",
         bannerBody:
           "Server-side gate logic locks Stage 5 (Handover) and re-opens Stage 1 (Analysis & Requirements) so scope and security controls are updated before rebuilding.",
@@ -139,8 +139,8 @@ export function GateLoop({
       }
     : {
         simulateBtn: "Simulasikan temuan pemblokir di Tahap 4",
-        clearBtn: "Hapus simulasi revisi",
-        bannerTag: "Jejak revisi gerbang · Tahap 4 kembali ke Tahap 1",
+        clearBtn: "Hapus jejak kembali",
+        bannerTag: "Jejak kembali gerbang · Tahap 4 kembali ke Tahap 1",
         bannerTitle: "Serah terima terkunci akibat temuan Kritis pada Pengujian",
         bannerBody:
           "Logika gerbang server mengunci Tahap 5 (Serah Terima) dan mengembalikan alur ke Tahap 1 (Analisis & Kebutuhan) agar cakupan serta kontrol keamanan diperbarui sebelum dibangun ulang.",
