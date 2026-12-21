@@ -1,0 +1,61 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import id from "@/dictionaries/id.json";
+import { ToastProvider } from "@/components/ui/toast";
+import type { Dictionary } from "@/lib/i18n";
+import { StudioRightPanel, type StudioRightPanelProps } from "./studio-right-panel";
+
+const dict = id as unknown as Dictionary;
+const noop = () => {};
+
+const render = (tab: StudioRightPanelProps["tab"], readOnlyNote: string | null) =>
+  renderToStaticMarkup(
+    createElement(
+      ToastProvider,
+      { dismissLabel: "x" },
+      createElement(StudioRightPanel, {
+        dict,
+        lang: "id",
+        projectId: "p1",
+        projectStageId: "ps1",
+        stage: { code: "development", nistGroups: [], nistTasks: [], isoControls: [] },
+        secureParams: [],
+        scoreInfo: {} as StudioRightPanelProps["scoreInfo"],
+        recommendations: [],
+        hasCode: true,
+        isCodeStage: true,
+        tab,
+        onTabChange: noop,
+        error: null,
+        onDismissError: noop,
+        onToggleApplied: noop,
+        onApplyRecommendation: async () => true,
+        onAutoFix: noop,
+        onEditRecommendation: noop,
+        onFixAll: noop,
+        fixingAll: false,
+        fixProgress: null,
+        onOpenFile: noop,
+        onFixFinding: noop,
+        onFixAllWithAi: noop,
+        onScanComplete: noop,
+        onClose: noop,
+        readOnlyNote,
+        onStageLocked: noop,
+      }),
+    ),
+  );
+
+describe("StudioRightPanel on a completed stage", () => {
+  it("offers the scan while the stage is open", () => {
+    const html = render("findings", null);
+    expect(html).toContain(dict.studio.scanRun);
+  });
+
+  it("hides the scan and shows the read-only note once the stage is completed", () => {
+    const html = render("findings", id.workspace.stageReadOnly);
+    expect(html).not.toContain(dict.studio.scanRun);
+    expect(html).toContain(id.workspace.stageReadOnly.replace(/"/g, "&quot;"));
+  });
+});
