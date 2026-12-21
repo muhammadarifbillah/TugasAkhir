@@ -539,6 +539,7 @@ export function buildSecurityWorkflowYaml(paths: string[]): string {
     "",
   ].join("\n");
 }
+
 export function buildReadme(project: ProjectWithData): string {
   const score = getProjectScore(project);
   return [

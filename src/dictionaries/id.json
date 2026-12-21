@@ -1350,7 +1350,7 @@
     "githubPat": "Personal Access Token (opsional)",
     "existingRepo": "Atau push ke repositori yang sudah ada (URL)",
     "existingRepoHint": "Biarkan kosong untuk membuat repositori baru dengan nama di atas.",
-    "githubPatHint": "Belum terhubung OAuth GitHub? Tempelkan PAT fine-grained atau classic dengan scope \"repo\". PAT dienkripsi sebelum disimpan.",
+    "githubPatHint": "Belum terhubung OAuth GitHub? Tempelkan PAT classic dengan scope repo + workflow, atau PAT fine-grained dengan Contents + Workflows (read/write); tambahkan Administration (read/write) hanya bila membuat repositori baru. PAT dienkripsi sebelum disimpan.",
     "badge": "Lencana status proyek",
     "badgeHint": "Tempelkan lencana ini ke README Anda untuk menampilkan pipeline keamanan FUSE.",
     "badgeCopied": "Lencana tersalin!",

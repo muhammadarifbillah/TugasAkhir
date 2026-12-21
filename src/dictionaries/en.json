@@ -1350,7 +1350,7 @@
     "githubPat": "Personal Access Token (optional)",
     "existingRepo": "Or push to an existing repo (URL)",
     "existingRepoHint": "Leave empty to create a new repository with the name above.",
-    "githubPatHint": "No GitHub OAuth connected? Paste a classic PAT with repo + workflow scopes, or a fine-grained PAT with Contents + Workflows (read/write). It is encrypted before storage.",
+    "githubPatHint": "No GitHub OAuth connected? Paste a classic PAT with repo + workflow scopes, or a fine-grained PAT with Contents + Workflows (read/write); add Administration (read/write) only when creating a new repository. It is encrypted before storage.",
     "badge": "Project status badge",
     "badgeHint": "Paste this badge into your README to show the FUSE security pipeline.",
     "badgeCopied": "Badge copied!",
