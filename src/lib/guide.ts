@@ -250,8 +250,8 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           kind: "steps",
           items: [
             "Repo baru: isi nama repositori dan visibilitas, lalu “Push ke GitHub”. Kode dikirim ke cabang utama repo baru itu.",
-            "Repo yang sudah ada atau yang sudah tersambung ke proyek: FUSE membuat cabang fuse/<versi> (misalnya fuse/v1.0) dan membuka Pull Request untuk ditinjau. Cabang utama tidak ditimpa.",
-            "Repo bisa disambungkan saat membuat proyek atau di sini lewat “Sambungkan repo”.",
+            "Repo yang sudah ada atau yang sudah tersambung ke proyek: FUSE membuat cabang fuse/<versi> (misalnya fuse/v1.0) dan membuka Pull Request untuk ditinjau. Selama Pull Request itu masih terbuka, push berikutnya menambah commit ke cabang dan Pull Request yang sama. Cabang utama tidak ditimpa.",
+            "Repo bisa disambungkan saat membuat proyek atau di sini lewat “Sambungkan repo”. Bila belum ada, repo dari push pertama (repo baru atau URL repo yang ada) otomatis tersimpan sebagai repo proyek.",
           ],
         },
         {
@@ -674,8 +674,8 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           kind: "steps",
           items: [
             "New repo: enter the repository name and visibility, then “Push to GitHub”. The code goes to the default branch of that new repo.",
-            "Existing repo, or the repo already connected to the project: FUSE creates the branch fuse/<version> (for example fuse/v1.0) and opens a Pull Request for review. The default branch is never overwritten.",
-            "The repo can be connected when creating the project or here with “Connect repo”.",
+            "Existing repo, or the repo already connected to the project: FUSE creates the branch fuse/<version> (for example fuse/v1.0) and opens a Pull Request for review. While that Pull Request is open, later pushes add commits to the same branch and Pull Request. The default branch is never overwritten.",
+            "The repo can be connected when creating the project or here with “Connect repo”. If none is connected yet, the repo of the first push (a new repo or the URL of an existing one) is saved as the project repo.",
           ],
         },
         {

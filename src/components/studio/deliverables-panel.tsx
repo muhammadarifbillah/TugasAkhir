@@ -171,8 +171,8 @@ export function DeliverablesPanel({
         );
       } else if (data.repoUrl) {
         setPushed({ repoUrl: data.repoUrl, prUrl: data.prUrl });
-        // The server saves a repo it just created; mirror that so the next push opens a PR.
-        if (!connectedRepo && !usingExisting) setConnectedRepo(data.repoUrl);
+        // The server saves the first pushed repo (new or typed); mirror that so the next push goes through its PR.
+        if (!connectedRepo) setConnectedRepo(data.repoUrl);
       }
     } catch {
       setError(dict.deliverables.errPush);

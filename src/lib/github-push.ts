@@ -125,6 +125,45 @@ export async function openWorkBranch(
   throw new Error(`Could not create a work branch named ${name}: names up to ${name}-10 are taken.`);
 }
 
+/** The open pull request from a FUSE work branch (<name> or <name>-N) of this repo into base, if any. */
+export async function findOpenWorkBranch(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  base: string,
+  name: string,
+): Promise<{ branch: string; sha: string; prUrl: string } | null> {
+  const pulls = await octokit.rest.pulls.list({ owner, repo, state: "open", base, per_page: 100 });
+  const ours = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(-\\d+)?$`);
+  const pr = pulls.data.find(
+    (p) => p.head.repo?.full_name?.toLowerCase() === `${owner}/${repo}`.toLowerCase() && ours.test(p.head.ref),
+  );
+  return pr ? { branch: pr.head.ref, sha: pr.head.sha, prUrl: pr.html_url } : null;
+}
+
+/**
+ * Pushes to an existing repo through a pull request: on top of the open FUSE
+ * work branch when there is one (its PR is kept), otherwise on a new branch
+ * with a new PR. `commit` receives the branch, its parent and whether it is new.
+ */
+export async function pushViaPullRequest(
+  octokit: Octokit,
+  target: { owner: string; repo: string; branch: string; baseSha: string },
+  name: string,
+  pr: { title: string; body: string },
+  commit: (branch: string, parent: string, fresh: boolean) => Promise<unknown>,
+): Promise<string> {
+  const { owner, repo } = target;
+  const open = await findOpenWorkBranch(octokit, owner, repo, target.branch, name);
+  if (open) {
+    await commit(open.branch, open.sha, false);
+    return open.prUrl;
+  }
+  const branch = await openWorkBranch(octokit, owner, repo, { branch: target.branch, sha: target.baseSha }, name);
+  await commit(branch, target.baseSha, true);
+  return openPullRequest(octokit, owner, repo, branch, target.branch, pr.title, pr.body);
+}
+
 export async function openPullRequest(
   octokit: Octokit,
   owner: string,
