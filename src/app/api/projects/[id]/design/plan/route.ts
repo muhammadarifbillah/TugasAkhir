@@ -12,6 +12,7 @@ import { resolveUserModel } from "@/lib/ai/resolve-model";
 import { classifyProviderError, EmptyModelOutputError } from "@/lib/ai/errors";
 import { recordAiUsage } from "@/lib/ai/usage";
 import { extractJson } from "@/lib/ai/result";
+import { reopenNote } from "@/lib/reopen";
 import { effectiveDesignPlan, normalizePlan, type DesignPlan } from "@/lib/design";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -93,12 +94,16 @@ export async function POST(request: Request, { params }: RouteProps) {
   const uiDesign = Array.isArray(design.uiDesign) ? (design.uiDesign as string[]) : [];
   const previous = readPlan(project.globalSpec);
 
+  const note = reopenNote(project.globalSpec, "design");
   const system = [
     "You are a senior UX architect. Produce a design plan that groups the website's UI pages BY USER ROLE.",
     'Return ONLY a JSON object of the exact shape {"roles":[{"name":"Guest","description":"...","pages":[{"name":"Landing","description":"...","route":"/"}]}]} — no prose, no markdown fences.',
     "Prefer the roles already identified in Analysis. Include a public/guest role ONLY if the website has pages reachable without authentication; otherwise omit it. Each role must list the concrete pages it needs.",
     "Use short English names for roles and pages. Keep it focused (<= 80 roles, <= 80 pages each).",
-  ].join("\n");
+    note ?? "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   const prompt = [
     `Project: ${project.name}. ${project.description ?? ""}`.trim(),

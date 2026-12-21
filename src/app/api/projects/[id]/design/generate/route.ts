@@ -11,6 +11,7 @@ import { requestIp, writeAudit } from "@/lib/audit";
 import { resolveUserModel } from "@/lib/ai/resolve-model";
 import { classifyProviderError, EmptyModelOutputError } from "@/lib/ai/errors";
 import { recordAiUsage } from "@/lib/ai/usage";
+import { reopenNote } from "@/lib/reopen";
 import {
   createScreen,
   hasVisibleContent,
@@ -162,7 +163,7 @@ export async function POST(request: Request, { params }: RouteProps) {
         ...baseRules,
       ].join("\n");
 
-  const system = isMulti
+  const baseSystem = isMulti
     ? multiSystem
     : [
         "You are a senior UI designer. Produce ONE high-fidelity website screen as a single self-contained HTML document.",
@@ -170,6 +171,8 @@ export async function POST(request: Request, { params }: RouteProps) {
         "- Output ONLY the HTML (no prose, no markdown fences).",
         ...baseRules,
       ].join("\n");
+  const note = reopenNote(project.globalSpec, "design");
+  const system = note ? `${baseSystem}\n\n${note}` : baseSystem;
 
   const userPrompt = currentHtml
     ? `Here is the current screen HTML:\n\n${currentHtml}\n\nApply this change and return the full updated HTML:\n${parsed.data.prompt}`

@@ -33,6 +33,15 @@ export function reopenMarker(
   return { ...asRecord(globalSpec), reopen: { from, pending, at } };
 }
 
+/** Prompt note for a stage still waiting after an earlier stage was reopened; null otherwise. */
+export function reopenNote(globalSpec: unknown, stageCode: string): string | null {
+  const marker = asRecord(asRecord(globalSpec).reopen);
+  if (typeof marker.from !== "string" || !Array.isArray(marker.pending)) return null;
+  if (!marker.pending.includes(stageCode)) return null;
+  return `=== EARLIER STAGE CHANGED ===
+The earlier stage "${marker.from}" was reopened and changed after this stage had progress. The existing results of this stage are your starting point: adjust them to match the updated "${marker.from}" stage instead of starting over, and keep everything that is still valid.`;
+}
+
 /** Drops a finished stage from the pending list; the marker disappears once nothing is pending. */
 export function reopenPendingAfterComplete(globalSpec: unknown, completedCode: string): Record<string, unknown> {
   const { reopen, ...rest } = asRecord(globalSpec);

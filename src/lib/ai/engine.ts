@@ -8,6 +8,7 @@ import { completionGaps, getStageDefinition, stepsTouchedByResult } from "@/lib/
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { sanitizePrompt } from "@/lib/sanitize";
 import { writeAudit } from "@/lib/audit";
+import { reopenNote } from "@/lib/reopen";
 import {
   parsePlanResult,
   parseStageResult,
@@ -62,7 +63,7 @@ function composeSystemPrompt(opts: {
 
   // Clarifying questions are opt-in and structured so the UI can render them as
   // choices instead of burying them in prose.
-  return `${prompt}
+  const full = `${prompt}
 
 === CLARIFICATION ===
 Ask a question ONLY when a missing answer would materially change the deliverable.
@@ -77,6 +78,9 @@ When you do, put ONE question in the stage_result JSON with this exact shape:
 Rules: 2-4 options, exactly one with "recommended": true, and the recommended
 option must be the one you would choose. Never ask more than one question per
 turn. If a reasonable assumption is enough, clearly state it and omit "choices".`;
+
+  const note = reopenNote(opts.globalSpec, opts.stageCode);
+  return note ? `${full}\n\n${note}` : full;
 }
 
 function summarizeCodeArtifacts(artifacts: Record<string, string> | null): string | null {
