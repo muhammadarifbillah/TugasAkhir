@@ -462,7 +462,19 @@ export function buildTraceabilityMatrix(input: {
   ].join("\n");
 }
 
-export function buildSecurityWorkflowYaml(): string {
+// Third-party actions are pinned to full commit SHAs (tag in the trailing comment).
+const ACTION_CHECKOUT = "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"; // v4.2.2
+const ACTION_SETUP_NODE = "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020"; // v4.4.0
+const ACTION_SETUP_PYTHON = "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065"; // v5.6.0
+const ACTION_UPLOAD_SARIF = "github/codeql-action/upload-sarif@ce28f5bb42b7a9f2c824e633a3f6ee835bab6858"; // v3.29.0
+const ACTION_TRIVY = "aquasecurity/trivy-action@76071ef0d7ec797419534a183b498b4d6366cf37"; // 0.31.0
+
+/** `paths` are the project's exported files: dependency audits run only for ecosystems that are present. */
+export function buildSecurityWorkflowYaml(paths: string[]): string {
+  const has = (...names: string[]) => paths.some((p) => names.includes(p));
+  const node = has("package.json");
+  const python = has("requirements.txt", "pyproject.toml");
+
   return [
     "name: FUSE Security Pipeline",
     "on:",
@@ -470,29 +482,63 @@ export function buildSecurityWorkflowYaml(): string {
     "    branches: [main, master]",
     "  pull_request:",
     "",
+    "permissions:",
+    "  contents: read",
+    "  security-events: write",
+    "",
     "jobs:",
     "  security:",
     "    runs-on: ubuntu-latest",
     "    steps:",
-    "      - uses: actions/checkout@v4",
-    "      - name: Run security scanner (npm audit)",
+    `      - uses: ${ACTION_CHECKOUT} # v4.2.2`,
+    ...(node
+      ? [
+          `      - uses: ${ACTION_SETUP_NODE} # v4.4.0`,
+          "        with:",
+          "          node-version: 22",
+          "      - name: Dependency audit (npm audit)",
+          "        run: |",
+          "          npm install --package-lock-only --ignore-scripts",
+          "          npm audit --omit=dev",
+        ]
+      : []),
+    ...(python
+      ? [
+          `      - uses: ${ACTION_SETUP_PYTHON} # v5.6.0`,
+          "        with:",
+          "          python-version: '3.12'",
+          "      - name: Dependency audit (pip-audit)",
+          "        run: |",
+          "          pip install pip-audit",
+          has("requirements.txt")
+            ? "          pip-audit -r requirements.txt"
+            : "          pip-audit .",
+        ]
+      : []),
+    "      - name: Run Semgrep",
     "        run: |",
-    "          npm audit --omit=dev || true",
+    '          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep \\',
+    "            semgrep scan --config auto --sarif --output semgrep.sarif",
     "      - name: Run Trivy scanner",
-    "        uses: aquasecurity/trivy-action@master",
+    `        uses: ${ACTION_TRIVY} # 0.31.0`,
     "        with:",
     "          scan-type: 'fs'",
     "          scan-ref: '.'",
     "          format: 'sarif'",
     "          output: 'trivy-results.sarif'",
-    "      - name: Upload SARIF to GitHub Security tab",
-    "        uses: github/codeql-action/upload-sarif@v3",
+    "      - name: Upload Trivy SARIF to GitHub Security tab",
+    `        uses: ${ACTION_UPLOAD_SARIF} # v3.29.0`,
     "        with:",
     "          sarif_file: 'trivy-results.sarif'",
+    "          category: trivy",
+    "      - name: Upload Semgrep SARIF to GitHub Security tab",
+    `        uses: ${ACTION_UPLOAD_SARIF} # v3.29.0`,
+    "        with:",
+    "          sarif_file: 'semgrep.sarif'",
+    "          category: semgrep",
     "",
   ].join("\n");
 }
-
 export function buildReadme(project: ProjectWithData): string {
   const score = getProjectScore(project);
   return [

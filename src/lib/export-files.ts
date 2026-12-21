@@ -67,7 +67,7 @@ export async function buildProjectFiles(projectId: string, userId: string) {
     requirements: project.requirements,
   });
   files["docs/DEVELOPMENT-BOOK.md"] = buildDevelopmentBook(project);
-  files[".github/workflows/security.yml"] = buildSecurityWorkflowYaml();
+  files[".github/workflows/security.yml"] = buildSecurityWorkflowYaml(Object.keys(publicArtifacts));
   files[".env.example"] = files[".env.example"] ?? "# Copy to .env and set your secrets\nDATABASE_URL=postgresql://user:pass@localhost:5432/db\n";
 
   return { project, files, secretsDropped };

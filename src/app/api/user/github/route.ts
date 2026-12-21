@@ -82,14 +82,21 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
   }
 
-  await prisma.user.update({
-    where: { id: session.user.id },
-    data: {
-      githubAccessTokenEncrypted: null,
-      githubUsername: null,
-      githubAvatarUrl: null,
-    },
-  });
+  // Accounts rows written before tokens stopped being stored may still hold one.
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: session.user.id },
+      data: {
+        githubAccessTokenEncrypted: null,
+        githubUsername: null,
+        githubAvatarUrl: null,
+      },
+    }),
+    prisma.account.updateMany({
+      where: { userId: session.user.id, provider: "github" },
+      data: { access_token: null, refresh_token: null, id_token: null },
+    }),
+  ]);
 
   await writeAudit(session.user.id, "UPDATE_PROJECT", { action: "disconnect_github" }, requestIp(request));
 

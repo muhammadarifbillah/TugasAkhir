@@ -8,6 +8,7 @@ import { encryptSecret } from "@/lib/crypto";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimitedAny } from "@/lib/rate-limit";
 import { isSessionVersionValid } from "@/lib/session-version";
+import { withoutStoredTokens } from "@/lib/token-less-adapter";
 import type { NextAuthConfig } from "next-auth";
 
 // Legacy dev-account email: changing it orphans the existing dev user's projects.
@@ -34,7 +35,7 @@ export const isAuthMisconfigured =
   process.env.NODE_ENV === "production" && !githubConfigured;
 
 export const authConfig = {
-  adapter: PrismaAdapter(prisma),
+  adapter: withoutStoredTokens(PrismaAdapter(prisma)),
   session: { strategy: "jwt" },
   providers: [
     ...(githubConfigured
@@ -43,7 +44,7 @@ export const authConfig = {
             clientId: process.env.AUTH_GITHUB_ID,
             clientSecret: process.env.AUTH_GITHUB_SECRET,
             authorization: {
-              params: { scope: "read:user user:email repo" },
+              params: { scope: "read:user user:email repo workflow" },
             },
             profile(profile) {
               return {
