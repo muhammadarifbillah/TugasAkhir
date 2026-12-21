@@ -66,20 +66,21 @@ export async function pushFiles(
   baseSha: string | null,
   files: Record<string, string>,
   message: string,
+  opts: { keepExisting?: boolean } = {},
 ): Promise<string> {
-  const treeItems = await Promise.all(
-    Object.entries(files).map(async ([path, content]) => {
-      const blob = await octokit.rest.git.createBlob({
-        owner,
-        repo,
-        content: Buffer.from(content, "utf8").toString("base64"),
-        encoding: "base64",
-      });
-      return { path, sha: blob.data.sha, mode: "100644" as const, type: "blob" as const };
-    }),
-  );
+  const treeItems = Object.entries(files).map(([path, content]) => ({
+    path,
+    mode: "100644" as const,
+    type: "blob" as const,
+    content,
+  }));
 
-  const tree = await octokit.rest.git.createTree({ owner, repo, tree: treeItems });
+  // With base_tree the new tree only adds/overwrites these paths; the owner's other files stay.
+  let baseTree: string | undefined;
+  if (opts.keepExisting && baseSha) {
+    baseTree = (await octokit.rest.git.getCommit({ owner, repo, commit_sha: baseSha })).data.tree.sha;
+  }
+  const tree = await octokit.rest.git.createTree({ owner, repo, tree: treeItems, base_tree: baseTree });
   const commit = await octokit.rest.git.createCommit({
     owner,
     repo,
@@ -90,4 +91,37 @@ export async function pushFiles(
   const sha = commit.data.sha;
   await octokit.rest.git.updateRef({ owner, repo, ref: `heads/${branch}`, sha });
   return sha;
+}
+
+/** Creates refs/heads/<name>, trying <name>-2 … <name>-10 when taken; never touches an existing ref. */
+export async function openWorkBranch(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  base: { branch: string; sha: string },
+  name: string,
+): Promise<string> {
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    const candidate = attempt === 1 ? name : `${name}-${attempt}`;
+    try {
+      await octokit.rest.git.createRef({ owner, repo, ref: `refs/heads/${candidate}`, sha: base.sha });
+      return candidate;
+    } catch (err) {
+      if ((err as { status?: unknown }).status !== 422) throw err;
+    }
+  }
+  throw new Error(`Could not create a work branch named ${name}: names up to ${name}-10 are taken.`);
+}
+
+export async function openPullRequest(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  head: string,
+  base: string,
+  title: string,
+  body: string,
+): Promise<string> {
+  const pr = await octokit.rest.pulls.create({ owner, repo, head, base, title, body });
+  return pr.data.html_url;
 }

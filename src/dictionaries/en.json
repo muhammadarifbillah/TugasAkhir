@@ -1350,6 +1350,7 @@
     "githubConnectedAs": "Connected as {username}",
     "githubNotConnected": "GitHub is not connected.",
     "githubManage": "Manage in settings",
+    "prOpened": "Pull request opened for review",
     "errPush": "Push failed.",
     "phRepoName": "my-secure-website",
     "phExistingRepo": "https://github.com/owner/repo",

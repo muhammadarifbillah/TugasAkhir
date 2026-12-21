@@ -58,7 +58,7 @@ export function DeliverablesPanel({
   const [visibility, setVisibility] = useState<"private" | "public">("private");
   const [commitMessage, setCommitMessage] = useState("");
   const [pushing, setPushing] = useState(false);
-  const [pushed, setPushed] = useState<{ repoUrl: string } | null>(null);
+  const [pushed, setPushed] = useState<{ repoUrl: string; prUrl?: string } | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [github, setGithub] = useState<{ connected: boolean; username: string | null } | null>(null);
@@ -120,14 +120,14 @@ export function DeliverablesPanel({
           existingRepoUrl: usingExisting ? existingRepoUrl.trim() : undefined,
         }),
       });
-      const data = (await res.json()) as { repoUrl?: string; error?: string };
+      const data = (await res.json()) as { repoUrl?: string; prUrl?: string; error?: string };
       if (!res.ok) {
         setError(
           data.error ??
             dict.deliverables.errPushPat,
         );
       } else if (data.repoUrl) {
-        setPushed({ repoUrl: data.repoUrl });
+        setPushed({ repoUrl: data.repoUrl, prUrl: data.prUrl });
       }
     } catch {
       setError(dict.deliverables.errPush);
@@ -403,10 +403,17 @@ export function DeliverablesPanel({
 
               {pushed && (
                 <div className="flex items-center gap-2 rounded-md border bg-success/10 px-3 py-2 text-xs text-success">
-                  <Check className="size-4" />
-                  <a href={pushed.repoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2">
-                    {pushed.repoUrl} <ExternalLink className="size-3" />
-                  </a>
+                  <Check className="size-4 shrink-0" />
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <a href={pushed.repoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2">
+                      {pushed.repoUrl} <ExternalLink className="size-3" />
+                    </a>
+                    {pushed.prUrl && (
+                      <a href={pushed.prUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2">
+                        {dict.deliverables.prOpened}: {pushed.prUrl} <ExternalLink className="size-3" />
+                      </a>
+                    )}
+                  </div>
                 </div>
               )}
               {error && <InlineAlert message={error} onDismiss={() => setError(null)} />}
