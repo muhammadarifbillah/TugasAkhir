@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       include: { project: true, stage: true },
     });
     if (!projectStage || projectStage.project.userId !== session.user.id) {
-      return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+      return NextResponse.json({ error: "NOT_FOUND", message: "Not found" }, { status: 404 });
     }
 
     const siblings = await prisma.projectStage.findMany({
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     const plan = reopenPlan(projectStage.project.status, rows, projectStage.stage.code);
     if (!plan.ok) {
       if (plan.error === "NOT_FOUND") {
-        return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+        return NextResponse.json({ error: "NOT_FOUND", message: "Not found" }, { status: 404 });
       }
       return NextResponse.json(
         { error: plan.error, message: reopenMessages[plan.error] },

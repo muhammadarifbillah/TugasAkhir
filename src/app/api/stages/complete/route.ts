@@ -98,6 +98,8 @@ export async function POST(request: Request) {
       select: { id: true },
     });
     const completedAfter = allStages.length === siblings.length + 1;
+    const hasReopenMarker =
+      !!(projectStage.project.globalSpec as Record<string, unknown> | null)?.reopen;
 
     await prisma.$transaction([
       prisma.projectStage.update({
@@ -109,10 +111,14 @@ export async function POST(request: Request) {
         data: {
           currentStageIndex: projectStage.stage.orderIndex,
           status: completedAfter ? "completed" : projectStage.project.status,
-          globalSpec: reopenPendingAfterComplete(
-            projectStage.project.globalSpec,
-            projectStage.stage.code,
-          ) as unknown as Prisma.InputJsonValue,
+          ...(hasReopenMarker
+            ? {
+                globalSpec: reopenPendingAfterComplete(
+                  projectStage.project.globalSpec,
+                  projectStage.stage.code,
+                ) as unknown as Prisma.InputJsonValue,
+              }
+            : {}),
           updatedAt: new Date(),
         },
       }),
