@@ -1,8 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Loader2, Rocket } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Loader2, Rocket } from "lucide-react";
+import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
 import {
   GITHUB_CHOICE_DEFAULT,
   GithubChoice,
@@ -10,6 +12,8 @@ import {
   connectProjectRepo,
   wantsGithubConnect,
 } from "@/components/new-project/github-choice";
+import { ThemePicker, type ThemeValue } from "@/components/new-project/theme-picker";
+import { ThemePreview } from "@/components/new-project/theme-preview";
 import { CategoryIcon } from "@/components/site-art/category-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,21 +27,26 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { csrfFetch } from "@/lib/csrf-client";
+import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
 import { categoryForTemplate } from "@/lib/site-categories";
+import { SITE_TEMPLATES } from "@/lib/site-templates";
+import { SITE_THEMES } from "@/lib/site-themes";
 import { cn } from "@/lib/utils";
 
 const TEMPLATES = [
-  { code: "custom", label: "templateCustom", desc: null, req: null },
   { code: "e-commerce", label: "templateEcommerce", desc: "templateEcommerceDesc", req: "templateEcommerceReq" },
-  { code: "saas", label: "templateSaas", desc: "templateSaasDesc", req: "templateSaasReq" },
-  { code: "rest-api", label: "templateRestApi", desc: "templateRestApiDesc", req: "templateRestApiReq" },
-  { code: "lms", label: "templateLms", desc: "templateLmsDesc", req: "templateLmsReq" },
   { code: "marketplace", label: "templateMarketplace", desc: "templateMarketplaceDesc", req: "templateMarketplaceReq" },
+  { code: "saas", label: "templateSaas", desc: "templateSaasDesc", req: "templateSaasReq" },
+  { code: "lms", label: "templateLms", desc: "templateLmsDesc", req: "templateLmsReq" },
   { code: "clinic", label: "templateClinic", desc: "templateClinicDesc", req: "templateClinicReq" },
   { code: "company", label: "templateCompany", desc: "templateCompanyDesc", req: "templateCompanyReq" },
   { code: "news", label: "templateNews", desc: "templateNewsDesc", req: "templateNewsReq" },
+  { code: "rest-api", label: "templateRestApi", desc: "templateRestApiDesc", req: "templateRestApiReq" },
+  { code: "custom", label: "templateCustom", desc: null, req: null },
 ] as const;
+
+type Step = 1 | 2 | 3;
 
 export function NewProjectDialog({
   dict,
@@ -49,9 +58,15 @@ export function NewProjectDialog({
   preferredLanguage: string;
 }) {
   const router = useRouter();
+  const [step, setStep] = useState<Step>(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [template, setTemplate] = useState("custom");
+  const [template, setTemplate] = useState<string | null>(null);
+  const [features, setFeatures] = useState<string[] | null>(null);
+  /** Template code whose feature pop-up is open; the type only changes on Setuju. */
+  const [pendingCode, setPendingCode] = useState<string | null>(null);
+  const [theme, setTheme] = useState<ThemeValue>({ themeId: SITE_THEMES[0].id, paletteId: SITE_THEMES[0].palettes[0].id });
+  const [name, setName] = useState("");
   const [outputLanguage, setOutputLanguage] = useState(preferredLanguage === "id" ? "id" : "en");
   const [description, setDescription] = useState("");
   const [requirements, setRequirements] = useState("");
@@ -59,19 +74,40 @@ export function NewProjectDialog({
   const [pat, setPat] = useState("");
   const [githubChoice, setGithubChoice] = useState<GithubChoiceValue>(GITHUB_CHOICE_DEFAULT);
   const [githubWarning, setGithubWarning] = useState<{ projectId: string; message: string } | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
 
-  function changeTemplate(code: string) {
-    setTemplate(code);
-    const preset = TEMPLATES.find((t) => t.code === code);
-    setDescription(preset?.desc ? dict.dashboard[preset.desc] : "");
-    setRequirements(preset?.req ? dict.dashboard[preset.req] : "");
+  // Keyboard and screen-reader users land on the new step's heading, not on <body>.
+  useEffect(() => {
+    if (moved.current) headingRef.current?.focus();
+  }, [step]);
+
+  function go(next: Step) {
+    moved.current = true;
     setError(null);
+    setStep(next);
+  }
+
+  function chooseTemplate(code: string, picked: string[] | null) {
+    // Re-picking the same type keeps what the user already typed.
+    if (code !== template) {
+      const preset = TEMPLATES.find((t) => t.code === code);
+      setDescription(preset?.desc ? dict.dashboard[preset.desc] : "");
+      setRequirements(preset?.req ? dict.dashboard[preset.req] : "");
+    }
+    setTemplate(code);
+    setFeatures(picked);
+    go(2);
+  }
+
+  function pickCard(code: string) {
+    if (categoryForTemplate(code)) setPendingCode(code);
+    else chooseTemplate("custom", null);
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    // Read the form before any await: React clears e.currentTarget once the handler yields.
-    const form = new FormData(e.currentTarget);
+    if (!template) return;
     setLoading(true);
     setError(null);
 
@@ -101,12 +137,14 @@ export function NewProjectDialog({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: form.get("name"),
-          description: description.trim() || form.get("description"),
+          name,
+          description: description.trim(),
           template,
-          scopeRequirements: requirements.trim() || form.get("scopeRequirements"),
+          scopeRequirements: requirements.trim(),
           uiPreferences: uiPreferences.trim(),
           outputLanguage,
+          features: template === "custom" ? null : features,
+          theme,
         }),
       });
       const data = (await res.json()) as { project?: { id: string }; error?: string };
@@ -133,173 +171,246 @@ export function NewProjectDialog({
     }
   }
 
+  const stepNames = [dict.wizard.stepType, dict.wizard.stepTheme, dict.wizard.stepDetails];
+  const headings = [dict.wizard.typeTitle, dict.wizard.themeTitle, dict.wizard.stepDetails];
+  const category = categoryForTemplate(template);
+  const pendingCategory = categoryForTemplate(pendingCode)?.id ?? null;
+
   return (
     <div className="fuse-framed-shell">
       <div className="fuse-framed-inner p-6 sm:p-8">
         <form onSubmit={onSubmit} className="flex flex-col gap-6">
-          <div className="grid gap-4 sm:grid-cols-[1.35fr_1fr] sm:items-start">
-            <div className="grid gap-2">
-              <Label htmlFor="name">{dict.dashboard.name}</Label>
-              <Input id="name" name="name" required maxLength={120} placeholder={dict.dashboard.phName} />
-            </div>
-
-            <div className="grid gap-2">
-              <Label htmlFor="outputLanguage">{dict.dashboard.contentLanguage}</Label>
-              <Select name="outputLanguage" value={outputLanguage} onValueChange={setOutputLanguage}>
-                <SelectTrigger id="outputLanguage">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(dict.dashboard.languages).map(([code, label]) => (
-                    <SelectItem key={code} value={code}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs leading-relaxed text-muted-foreground">{dict.dashboard.contentLanguageHint}</p>
-            </div>
-          </div>
-
-          <div className="grid gap-2.5">
-            <Label id="template-group-label">{dict.dashboard.template}</Label>
-            <input type="hidden" name="template" value={template} />
-            <div
-              role="radiogroup"
-              aria-labelledby="template-group-label"
-              className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
-            >
-              {TEMPLATES.map((t) => {
-                const active = template === t.code;
-                const cat = categoryForTemplate(t.code);
-                return (
-                  <button
-                    key={t.code}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => changeTemplate(t.code)}
+          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" aria-label={fmt(dict.wizard.steps, { n: step })}>
+            {stepNames.map((label, i) => {
+              const n = (i + 1) as Step;
+              const current = n === step;
+              return (
+                <li key={label} className="flex items-center gap-2" aria-current={current ? "step" : undefined}>
+                  {i > 0 && <span aria-hidden="true" className="text-muted-foreground">·</span>}
+                  <span
                     className={cn(
-                      "group relative flex items-start gap-3 rounded-xl border p-3.5 text-left transition-[border-color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      t.code === "custom" && "sm:col-span-2",
-                      active
-                        ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-ring)] shadow-[0_10px_24px_-16px_var(--fuse-glow)]"
-                        : "border-[var(--border-subtle)] bg-[var(--surface-inset)] shadow-[var(--fuse-sheen,none)] hover:border-[var(--border-strong)] hover:bg-secondary/65 hover:shadow-[var(--fuse-shadow-soft)]",
+                      "flex items-center gap-1.5 rounded-md px-2 py-1 font-medium",
+                      current ? "bg-[var(--accent-soft)] text-foreground ring-1 ring-inset ring-[var(--accent-ring)]" : "text-muted-foreground",
                     )}
                   >
-                    <span
+                    <span className="font-mono tabular-nums">{n}</span> {label}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+
+          <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold leading-snug focus:outline-none">
+            {headings[step - 1]}
+          </h2>
+
+          {step === 1 && (
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {TEMPLATES.map((t) => {
+                  const active = template === t.code;
+                  const cat = categoryForTemplate(t.code);
+                  return (
+                    <button
+                      key={t.code}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => pickCard(t.code)}
                       className={cn(
-                        "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors",
+                        "group flex flex-col overflow-hidden rounded-xl border text-left transition-[border-color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         active
-                          ? "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(244_247_252/0.3)]"
-                          : "border border-[var(--border-subtle)] bg-card text-muted-foreground group-hover:text-foreground",
+                          ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-ring)] shadow-[0_10px_24px_-16px_var(--fuse-glow)]"
+                          : "border-[var(--border-subtle)] bg-[var(--surface-inset)] shadow-[var(--fuse-sheen,none)] hover:border-[var(--border-strong)] hover:shadow-[var(--fuse-shadow-soft)]",
                       )}
                     >
-                      <CategoryIcon id={cat?.id ?? null} className="size-4" />
-                    </span>
-                    <span className="min-w-0 flex-1 pr-5">
-                      <span className="block text-[13px] font-semibold leading-snug text-foreground">
-                        {dict.dashboard[t.label]}
+                      <span aria-hidden="true" className="relative block aspect-[16/10] w-full overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--surface-sub)]">
+                        {cat ? (
+                          <Image
+                            src={SITE_TEMPLATES[cat.id][0].pages[0].thumb}
+                            alt=""
+                            fill
+                            sizes="(min-width:1024px) 14rem, (min-width:640px) 40vw, 92vw"
+                            draggable={false}
+                            className="object-cover object-top"
+                          />
+                        ) : (
+                          <span className="flex h-full items-center justify-center text-muted-foreground">
+                            <CategoryIcon id={null} className="size-8" />
+                          </span>
+                        )}
                       </span>
-                      <span className="mt-0.5 block line-clamp-2 text-[11.5px] leading-relaxed text-muted-foreground">
-                        {t.desc ? dict.dashboard[t.desc] : dict.dashboard.phDescription}
+                      <span className="block p-3">
+                        <span className="block text-[13px] font-semibold leading-snug text-foreground">{dict.dashboard[t.label]}</span>
+                        <span className="mt-0.5 block line-clamp-2 text-[11.5px] leading-relaxed text-muted-foreground">
+                          {t.desc ? dict.dashboard[t.desc] : dict.dashboard.phDescription}
+                        </span>
                       </span>
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute right-3.5 top-3.5 flex size-4 items-center justify-center rounded-full border transition-colors",
-                        active ? "border-[var(--accent-mid)]" : "border-[var(--border-strong)]",
-                      )}
-                    >
-                      {active && <span className="size-2 rounded-full bg-primary" />}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="grid gap-2 border-t border-[var(--border-subtle)] pt-5">
-            <Label htmlFor="description">{dict.dashboard.description}</Label>
-            <Textarea
-              id="description"
-              name="description"
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={dict.dashboard.phDescription}
-            />
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="uiPreferences">{dict.dashboard.uiPreferences}</Label>
-            <Textarea
-              id="uiPreferences"
-              name="uiPreferences"
-              rows={2}
-              value={uiPreferences}
-              onChange={(e) => setUiPreferences(e.target.value)}
-              placeholder={dict.dashboard.phUiPreferences}
-            />
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="scopeRequirements">{dict.dashboard.requirements}</Label>
-            <Textarea
-              id="scopeRequirements"
-              name="scopeRequirements"
-              rows={4}
-              value={requirements}
-              onChange={(e) => setRequirements(e.target.value)}
-              placeholder={dict.dashboard.phRequirements}
-            />
-          </div>
-
-          <div className="grid gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sub)]/60 p-4">
-            <p className="text-xs font-semibold">{dict.dashboard.githubConnectTitle}</p>
-            <Input
-              id="githubPat"
-              type="password"
-              autoComplete="off"
-              value={pat}
-              onChange={(e) => setPat(e.target.value)}
-              aria-label={dict.dashboard.githubPat}
-            />
-            <p className="text-[11px] text-muted-foreground">{dict.dashboard.githubPatHint}</p>
-            <div className="border-t border-[var(--border-subtle)] pt-3">
-              <GithubChoice dict={dict} value={githubChoice} onChange={setGithubChoice} />
-            </div>
-          </div>
-
-          {error && (
-            <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              {error}
-            </p>
+                    </button>
+                  );
+                })}
+              </div>
+              {template && (
+                <div className="flex justify-end">
+                  <Button type="button" onClick={() => go(2)}>
+                    {dict.wizard.next} <ArrowRight className="size-4" aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
+            </>
           )}
 
-          {githubWarning ? (
-            <div className="grid gap-3">
-              <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
-                {githubWarning.message}
-              </p>
-              <Button
-                type="button"
-                size="lg"
-                className="w-full"
-                onClick={() => router.push(`/${lang}/studio/${githubWarning.projectId}/analysis`)}
-              >
-                {dict.dashboard.githubRepoContinue}
-              </Button>
-            </div>
-          ) : (
-            <Button type="submit" disabled={loading} size="lg" className="w-full">
-              {loading ? <Loader2 className="animate-spin" /> : <Rocket className="size-4" aria-hidden="true" />}
-              {dict.dashboard.newProject}
-            </Button>
+          {step === 2 && (
+            <>
+              <div className="grid gap-5 lg:grid-cols-[1fr_1fr] lg:items-start">
+                <ThemePicker dict={dict} value={theme} onChange={setTheme} />
+                <ThemePreview dict={dict} category={category?.id ?? null} themeId={theme.themeId} paletteId={theme.paletteId} />
+              </div>
+              <div className="flex justify-between gap-2">
+                <Button type="button" variant="ghost" onClick={() => go(1)}>
+                  <ArrowLeft className="size-4" aria-hidden="true" /> {dict.wizard.back}
+                </Button>
+                <Button type="button" onClick={() => go(3)}>
+                  {dict.wizard.next} <ArrowRight className="size-4" aria-hidden="true" />
+                </Button>
+              </div>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              <div className="grid gap-4 sm:grid-cols-[1.35fr_1fr] sm:items-start">
+                <div className="grid gap-2">
+                  <Label htmlFor="name">{dict.dashboard.name}</Label>
+                  <Input
+                    id="name"
+                    name="name"
+                    required
+                    maxLength={120}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={dict.dashboard.phName}
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label htmlFor="outputLanguage">{dict.dashboard.contentLanguage}</Label>
+                  <Select name="outputLanguage" value={outputLanguage} onValueChange={setOutputLanguage}>
+                    <SelectTrigger id="outputLanguage">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(dict.dashboard.languages).map(([code, label]) => (
+                        <SelectItem key={code} value={code}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{dict.dashboard.contentLanguageHint}</p>
+                </div>
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="description">{dict.dashboard.description}</Label>
+                <Textarea
+                  id="description"
+                  name="description"
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder={dict.dashboard.phDescription}
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="uiPreferences">{dict.dashboard.uiPreferences}</Label>
+                <Textarea
+                  id="uiPreferences"
+                  name="uiPreferences"
+                  rows={2}
+                  value={uiPreferences}
+                  onChange={(e) => setUiPreferences(e.target.value)}
+                  placeholder={dict.dashboard.phUiPreferences}
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="scopeRequirements">{dict.dashboard.requirements}</Label>
+                <Textarea
+                  id="scopeRequirements"
+                  name="scopeRequirements"
+                  rows={4}
+                  value={requirements}
+                  onChange={(e) => setRequirements(e.target.value)}
+                  placeholder={dict.dashboard.phRequirements}
+                />
+              </div>
+
+              <div className="grid gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sub)]/60 p-4">
+                <p className="text-xs font-semibold">{dict.dashboard.githubConnectTitle}</p>
+                <Input
+                  id="githubPat"
+                  type="password"
+                  autoComplete="off"
+                  value={pat}
+                  onChange={(e) => setPat(e.target.value)}
+                  aria-label={dict.dashboard.githubPat}
+                />
+                <p className="text-[11px] text-muted-foreground">{dict.dashboard.githubPatHint}</p>
+                <div className="border-t border-[var(--border-subtle)] pt-3">
+                  <GithubChoice dict={dict} value={githubChoice} onChange={setGithubChoice} />
+                </div>
+              </div>
+
+              {error && (
+                <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                  {error}
+                </p>
+              )}
+
+              {githubWarning ? (
+                <div className="grid gap-3">
+                  <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
+                    {githubWarning.message}
+                  </p>
+                  <Button
+                    type="button"
+                    size="lg"
+                    className="w-full"
+                    onClick={() => router.push(`/${lang}/studio/${githubWarning.projectId}/analysis`)}
+                  >
+                    {dict.dashboard.githubRepoContinue}
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+                  <Button type="button" variant="ghost" size="lg" onClick={() => go(2)} disabled={loading}>
+                    <ArrowLeft className="size-4" aria-hidden="true" /> {dict.wizard.back}
+                  </Button>
+                  <Button type="submit" disabled={loading} size="lg" className="sm:min-w-48">
+                    {loading ? <Loader2 className="animate-spin" /> : <Rocket className="size-4" aria-hidden="true" />}
+                    {dict.dashboard.newProject}
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </form>
       </div>
+
+      <FeaturePickerDialog
+        dict={dict}
+        category={pendingCategory}
+        initial={pendingCode === template ? features : null}
+        open={pendingCode !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingCode(null);
+        }}
+        onAgree={(ids) => {
+          if (pendingCode) chooseTemplate(pendingCode, ids);
+          setPendingCode(null);
+        }}
+      />
     </div>
   );
 }

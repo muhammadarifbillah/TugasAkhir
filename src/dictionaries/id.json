@@ -2213,6 +2213,22 @@
       "minimal-ink": "Tinta",
       "retro-pixel-arcade": "Arkade",
       "retro-pixel-meadow": "Padang"
-    }
+    },
+    "stepType": "Jenis",
+    "stepTheme": "Tema",
+    "stepDetails": "Detail",
+    "steps": "Langkah {n} dari 3",
+    "back": "Kembali",
+    "next": "Lanjut",
+    "cancel": "Batal",
+    "agree": "Setuju",
+    "willCheck": "Akan diperiksa:",
+    "core": "Inti",
+    "typeTitle": "Situs apa yang ingin Anda buat?",
+    "featuresTitle": "Fitur {category}",
+    "featuresHint": "Fitur inti sudah dicentang. Tambah atau kurangi sesuai kebutuhan; FUSE memeriksa keamanan tiap fitur.",
+    "themeTitle": "Pilih tampilan situs Anda",
+    "paletteLabel": "Palet warna",
+    "previewLabel": "Pratinjau: {theme}, palet {palette}"
   }
 }

@@ -37,8 +37,6 @@ export function ProjectCard({
   const category = categoryForTemplate(p.template);
   const status = statusBadge(p.status, dict.dashboard);
   const { activeIndex } = gateRail(p.activeStage, p.stageProgress);
-  /** Stage 2 is where the first page is generated; before that the card is a blank FUSE sheet. */
-  const designReady = activeIndex !== 0;
   const stageNames = GATE_CODES.map((code) => dict.stages[code].name);
   const titleId = `project-${p.id}-title`;
 
@@ -46,11 +44,10 @@ export function ProjectCard({
     <article className="project-card flex h-full flex-col gap-3" aria-labelledby={titleId}>
       <div data-card-part="bezel" className="project-card-bezel mb-5">
         <div data-card-part="screen" data-category={category?.id ?? "custom"} className="project-card-screen relative">
-          {(p.design?.length ?? 0) > 0 || designReady ? (
-            // Custom has no template of its own; it shows the company screenshot until its Stage 2 design exists.
-            <ProjectCardArt projectId={p.id} categoryId={category?.id ?? "company"} design={p.design} />
+          {p.design && p.design.length > 0 ? (
+            <ProjectCardArt projectId={p.id} design={p.design} />
           ) : (
-            // Nothing generated yet: a blank FUSE sheet in Starlight Cobalt, crisp in both themes.
+            // The project has no design of its own yet: a blank FUSE sheet in Starlight Cobalt, never a borrowed template.
             <span
               aria-hidden="true"
               className="relative flex aspect-[16/10] w-full flex-col items-center justify-center overflow-hidden text-[#F4F7FC] bg-[#091122]"

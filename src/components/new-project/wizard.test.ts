@@ -109,8 +109,8 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toContain("FeaturePickerDialog");
     expect(src).toContain("ThemePicker");
     expect(src).toContain("GithubChoice");
-    expect(src).toMatch(/features:/);
-    expect(src).toMatch(/theme:/);
+    expect(src).toMatch(/^\s*features:/m);
+    expect(src).toMatch(/^\s*theme[,:]/m);
   });
 
   it("every type card maps to its category's first template code", () => {

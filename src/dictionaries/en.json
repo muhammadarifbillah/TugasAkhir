@@ -2213,6 +2213,22 @@
       "minimal-ink": "Ink",
       "retro-pixel-arcade": "Arcade",
       "retro-pixel-meadow": "Meadow"
-    }
+    },
+    "stepType": "Type",
+    "stepTheme": "Theme",
+    "stepDetails": "Details",
+    "steps": "Step {n} of 3",
+    "back": "Back",
+    "next": "Next",
+    "cancel": "Cancel",
+    "agree": "Agree",
+    "willCheck": "Will be checked:",
+    "core": "Core",
+    "typeTitle": "What kind of site are you building?",
+    "featuresTitle": "{category} features",
+    "featuresHint": "Core features are already ticked. Add or remove what you need; FUSE checks the security of each one.",
+    "themeTitle": "Choose the look of your site",
+    "paletteLabel": "Colour palette",
+    "previewLabel": "Preview: {theme}, {palette} palette"
   }
 }
