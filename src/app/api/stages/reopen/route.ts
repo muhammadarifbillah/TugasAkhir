@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     }
 
     const reset = { status: "not_started", completedAt: null, completionPercentage: 0 } as const;
-    const pending = rows.filter((r) => r.orderIndex > plan.target.orderIndex).map((r) => r.code);
+    const pending = plan.laterToReset.map((s) => s.code);
     const spec = reopenMarker(
       projectStage.project.globalSpec,
       plan.target.code,

@@ -71,7 +71,7 @@ export function ThemePreview({
         style={{ background: p.bg, color: p.ink, fontFamily: t.font, ...textureOf(theme, p) }}
       >
         <div className="flex flex-col gap-3 p-3">
-          <div className="flex items-center justify-between px-3 py-2" style={panel}>
+          <div className="flex items-center justify-between px-3 py-2 motion-reduce:transition-none!" style={panel}>
             <span style={bar("22%", p.ink, 8)} />
             <span className="flex gap-2">
               <span style={bar("28px")} />
@@ -80,7 +80,7 @@ export function ThemePreview({
             </span>
           </div>
 
-          <div className="flex items-center gap-3 p-4" style={panel}>
+          <div className="flex items-center gap-3 p-4 motion-reduce:transition-none!" style={panel}>
             <div className="flex flex-1 flex-col gap-2">
               <span style={bar("80%", p.ink, 10)} />
               <span style={bar("60%", p.ink, 10)} />
@@ -103,7 +103,7 @@ export function ThemePreview({
 
           <div className="grid grid-cols-3 gap-2">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="flex flex-col gap-1.5 p-2" style={panel}>
+              <div key={i} className="flex flex-col gap-1.5 p-2 motion-reduce:transition-none!" style={panel}>
                 {media && <div className="aspect-[4/3] w-full" style={{ background: p.muted, opacity: 0.3, borderRadius: t.radius }} />}
                 <span style={bar("80%", p.ink)} />
                 <span style={bar("55%")} />

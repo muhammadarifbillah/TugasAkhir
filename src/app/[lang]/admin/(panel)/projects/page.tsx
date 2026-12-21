@@ -57,7 +57,6 @@ export default async function AdminProjectsPage({ params, searchParams }: PagePr
             <option value="draft">{dict.dashboard.statusDraft}</option>
             <option value="in_progress">{dict.dashboard.statusInProgress}</option>
             <option value="completed">{dict.dashboard.statusCompleted}</option>
-            <option value="in_revision">{dict.dashboard.statusInRevision}</option>
           </select>
         </FilterField>
         <FilterField label={dict.dashboard.securityScore}>

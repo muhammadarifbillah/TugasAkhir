@@ -688,6 +688,7 @@
     "githubRepoExisting": "Existing repository URL",
     "githubRepoNew": "Or a new repository name",
     "githubRepoHint": "Fill in one. Needs a saved GitHub token.",
+    "githubRepoEmpty": "No repo filled in yet. Enter an existing repo URL or a new repo name; if both stay empty, the project is created without a repo.",
     "githubRepoVisibility": "New repository visibility",
     "githubRepoPrivate": "Private",
     "githubRepoPublic": "Public",
@@ -2255,7 +2256,7 @@
     "badges": {
       "firstStage": { "name": "First Step", "hint": "You finished your first stage." },
       "noBoss": { "name": "No Boss", "hint": "The latest scan found no critical or high problems." },
-      "shipped": { "name": "Shipped", "hint": "All five stages are done and the project is finished." },
+      "shipped": { "name": "Shipped", "hint": "All stages are done." },
       "repoLinked": { "name": "Repo Linked", "hint": "Your code is saved to a GitHub repository." }
     }
   }

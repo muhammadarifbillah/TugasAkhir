@@ -688,6 +688,7 @@
     "githubRepoExisting": "URL repositori yang sudah ada",
     "githubRepoNew": "Atau nama repositori baru",
     "githubRepoHint": "Isi salah satu. Butuh token GitHub yang tersimpan.",
+    "githubRepoEmpty": "Belum ada repo yang diisi. Isi URL repo yang sudah ada atau nama repo baru; bila tetap kosong, proyek dibuat tanpa repo.",
     "githubRepoVisibility": "Visibilitas repositori baru",
     "githubRepoPrivate": "Privat",
     "githubRepoPublic": "Publik",
@@ -1425,7 +1426,7 @@
     "askAiForStep": "Minta AI",
     "stepPrompt": "Selesaikan sub-langkah \"{step}\": {detail}",
     "confirmCompleteTitle": "Selesaikan {stage}?",
-    "confirmCompleteDesc": "Stage akan ditandai selesai dan Anda akan lanjut ke {next}.",
+    "confirmCompleteDesc": "Tahap akan ditandai selesai dan Anda akan lanjut ke {next}.",
     "confirmFinishDesc": "Proyek akan ditandai selesai.",
     "stageCompletedToast": "{stage} selesai",
     "completeFailedGaps": "Belum semua syarat terpenuhi: {gaps}",
@@ -1479,7 +1480,7 @@
     "tabOverview": "Ringkasan",
     "tabVisual": "Visual",
     "tabRaw": "Data mentah",
-    "noResult": "Belum ada hasil. Jalankan stage terlebih dahulu.",
+    "noResult": "Belum ada hasil. Jalankan tahap ini terlebih dahulu.",
     "recsCount": "{count} rekomendasi keamanan tersedia.",
     "scopeTitle": "Ringkasan scope proyek",
     "scopeDesc": "Ringkasan proyek dan scope",
@@ -1532,7 +1533,7 @@
     "bandFair": "Cukup",
     "bandPoor": "Perlu perbaikan",
     "scoreBasis": "Berdasarkan {total} temuan: {critical} kritis, {high} tinggi, {medium} sedang, {low} rendah.",
-    "noFindingsYet": "Belum ada temuan untuk stage ini.",
+    "noFindingsYet": "Belum ada temuan untuk tahap ini.",
     "remediationTitle": "Remediasi",
     "filesFixed": "{count} file diperbaiki.",
     "codeFilesTitle": "File kode",
@@ -1589,7 +1590,7 @@
     "palettePlaceholder": "Ketik perintah atau cari...",
     "paletteEmpty": "Tidak ada perintah yang cocok.",
     "paletteHint": "Ctrl/⌘ + K",
-    "cmdGoStage": "Buka stage: {stage}",
+    "cmdGoStage": "Buka tahap: {stage}",
     "cmdFocusChat": "Fokus ke prompt",
     "cmdShowWorkspace": "Tampilkan hasil & editor",
     "cmdShowChat": "Tampilkan chat",
@@ -1604,7 +1605,7 @@
     "composerExpand": "Buka kotak prompt...",
     "composerCollapse": "Ciutkan kotak prompt",
     "planModeHint": "Diskusi atau buat rencana terstruktur sebelum mengubah berkas",
-    "buildModeHint": "Terapkan kode dan hasil stage dari rencana aktif",
+    "buildModeHint": "Terapkan kode dan hasil tahap dari rencana aktif",
     "filterFiles": "Cari file...",
     "filesCount": "{count} berkas",
     "tabRecsShort": "Saran",
@@ -1620,7 +1621,7 @@
     "resizeStepsPanel": "Geser untuk mengubah lebar panel sub-langkah (klik ganda untuk reset)",
     "resizeSecurityPanel": "Geser untuk mengubah lebar panel keamanan (klik ganda untuk reset)",
     "cmdResetPanes": "Reset lebar panel studio",
-    "shortcutsHint": "Alt+1–5 pindah stage · Ctrl/⌘+K perintah"
+    "shortcutsHint": "Alt+1–5 pindah tahap · Ctrl/⌘+K perintah"
   },
   "categories": {
     "galleryLabel": "Contoh template buatan FUSE, bukan situs klien",
@@ -2255,7 +2256,7 @@
     "badges": {
       "firstStage": { "name": "Langkah Pertama", "hint": "Anda menyelesaikan tahap pertama." },
       "noBoss": { "name": "Tanpa Bos", "hint": "Pemindaian terakhir tidak menemukan masalah kritis atau tinggi." },
-      "shipped": { "name": "Rilis", "hint": "Kelima tahap selesai dan proyek sudah final." },
+      "shipped": { "name": "Rilis", "hint": "Semua tahap selesai." },
       "repoLinked": { "name": "Repo Terhubung", "hint": "Kode Anda tersimpan di repositori GitHub." }
     }
   }

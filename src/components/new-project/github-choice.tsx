@@ -134,6 +134,11 @@ export function GithubChoice({
             </div>
           </div>
           <p className="text-[11px] text-muted-foreground">{dict.dashboard.githubRepoHint}</p>
+          {!wantsGithubConnect(value) && (
+            <p role="status" className="text-[11px] font-medium text-warning">
+              {dict.dashboard.githubRepoEmpty}
+            </p>
+          )}
         </div>
       )}
     </div>

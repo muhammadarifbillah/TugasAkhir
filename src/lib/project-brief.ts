@@ -50,9 +50,9 @@ export function projectBrief(
       (f): f is string => typeof f === "string" && valid.has(f),
     );
     const names = ids.map((id) => wizard.features[category.id]?.[id]?.name ?? id);
-    if (names.length > 0) {
-      lines.push(`Site type: ${category.id}.`, `Chosen features: ${names.join(", ")}.`, `Starting pages: ${TEMPLATE_PAGE_IDS[category.id].join(", ")}.`);
-    }
+    lines.push(`Site type: ${category.id}.`);
+    if (names.length > 0) lines.push(`Chosen features: ${names.join(", ")}.`);
+    lines.push(`Starting pages: ${TEMPLATE_PAGE_IDS[category.id].join(", ")}.`);
   }
 
   const t = p.theme as { themeId?: unknown; paletteId?: unknown } | null;
