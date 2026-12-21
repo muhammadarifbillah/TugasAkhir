@@ -1,7 +1,8 @@
 import { test } from "vitest";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { GUIDE } from "./guide";
+import { GUIDE, type GuideSection } from "./guide";
+import { SITE_THEMES } from "./site-themes";
 
 test("kedua locale punya urutan id bagian yang sama", () => {
   assert.deepEqual(
@@ -10,19 +11,58 @@ test("kedua locale punya urutan id bagian yang sama", () => {
   );
 });
 
-test("kedua locale punya jenis blok yang sama per bagian", () => {
+test("kedua locale punya jenis blok dan bagian (part) yang sama per bagian", () => {
   assert.deepEqual(
-    GUIDE.en.map((section) => section.blocks.map((block) => block.kind)),
-    GUIDE.id.map((section) => section.blocks.map((block) => block.kind)),
+    GUIDE.en.map((section) => [section.part, ...section.blocks.map((block) => block.kind)]),
+    GUIDE.id.map((section) => [section.part, ...section.blocks.map((block) => block.kind)]),
   );
 });
 
 test("semua blok kode identik di kedua locale", () => {
-  const codesOf = (sections: typeof GUIDE.en) =>
+  const codesOf = (sections: GuideSection[]) =>
     sections.flatMap((section) =>
       section.blocks.flatMap((block) => (block.kind === "code" ? [block.text] : [])),
     );
   assert.deepEqual(codesOf(GUIDE.en), codesOf(GUIDE.id));
+});
+
+test("dua bagian berurutan: semua 'use' sebelum semua 'setup'", () => {
+  for (const sections of [GUIDE.id, GUIDE.en]) {
+    const parts = sections.map((section) => section.part);
+    for (const part of parts) assert.ok(part === "use" || part === "setup", String(part));
+    const firstSetup = parts.indexOf("setup");
+    assert.ok(firstSetup > 0, "bagian A dan B sama-sama ada");
+    assert.ok(parts.slice(firstSetup).every((part) => part === "setup"));
+  }
+});
+
+test("urutan bagian sesuai brief", () => {
+  assert.deepEqual(
+    GUIDE.id.map((section) => section.id),
+    [
+      "sign-in",
+      "ai-key",
+      "new-project",
+      "studio-basics",
+      "stages",
+      "reopen",
+      "scan",
+      "handover",
+      "game",
+      "appearance",
+      "problems",
+      "prerequisites",
+      "install",
+      "prisma-client",
+      "environment",
+      "database",
+      "migrate",
+      "run",
+      "build-vs-dev",
+      "setup-problems",
+      "commands",
+    ],
+  );
 });
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
@@ -30,8 +70,9 @@ const dicts = {
   id: readJson("src/dictionaries/id.json"),
   en: readJson("src/dictionaries/en.json"),
 };
+const source = (path: string) => readFileSync(path, "utf8");
 
-const flatten = (sections: typeof GUIDE.en) =>
+const flatten = (sections: GuideSection[]) =>
   sections
     .flatMap((section) => [
       section.title,
@@ -49,8 +90,14 @@ const flatten = (sections: typeof GUIDE.en) =>
     .join("\n");
 
 for (const locale of ["id", "en"] as const) {
-  const text = flatten(GUIDE[locale]);
+  const sections = GUIDE[locale];
+  const text = flatten(sections);
   const dict = dicts[locale];
+  const sectionText = (id: string) => {
+    const section = sections.find((s) => s.id === id);
+    assert.ok(section, `bagian ${id} ada`);
+    return flatten([section]);
+  };
 
   test(`${locale}: tidak ada klaim yang tidak sesuai aplikasi`, () => {
     for (const stale of [
@@ -60,37 +107,176 @@ for (const locale of ["id", "en"] as const) {
       /::/,
       /claude-3-5-sonnet-latest/,
       /(ketik|type): init/,
+      /revisi|revision/i,
     ]) {
       assert.doesNotMatch(text, stale);
     }
   });
 
-  test(`${locale}: Node 22, Docker untuk Scan/Run, Ctrl+Enter, label tombol dari kamus`, () => {
+  test(`${locale}: judul tanpa penomoran Langkah/Step`, () => {
+    for (const section of sections) assert.doesNotMatch(section.title, /^(Langkah|Step)\s+\d/i);
+  });
+
+  test(`${locale}: Node 22, Docker untuk Scan/Run, label tombol dari kamus`, () => {
     assert.match(text, /22\.x/);
     assert.match(text, /Scan/);
-    assert.match(text, /Ctrl/);
-    assert.match(text, /Enter/);
     assert.ok(text.includes(`“${dict.dashboard.newProject}”`));
     assert.ok(text.includes("claude-sonnet-5-5"));
     assert.ok(text.includes("npm run db:generate"));
   });
 
-  test(`${locale}: daftar template sama dengan dialog Proyek Baru`, () => {
-    for (const key of [
-      "templateCustom",
-      "templateEcommerce",
-      "templateSaas",
-      "templateRestApi",
-      "templateLms",
-    ]) {
-      assert.ok(text.includes(dict.dashboard[key]), key);
+  test(`${locale}: semua jenis situs di dialog Proyek Baru tercantum`, () => {
+    const keys = [...source("src/components/new-project-dialog.tsx").matchAll(/label: "(template\w+)"/g)].map((m) => m[1]);
+    assert.equal(keys.length, 9);
+    assert.ok(keys.includes("templateCustom"));
+    const newProject = sectionText("new-project");
+    for (const key of keys) assert.ok(newProject.includes(dict.dashboard[key]), key);
+    assert.ok(newProject.includes(dict.wizard.willCheck.replace(/:$/, "")));
+    assert.ok(newProject.includes(`“${dict.wizard.agree}”`));
+    assert.ok(newProject.includes(`“${dict.dashboard.githubRepoNow}”`));
+    assert.ok(newProject.includes(`“${dict.dashboard.githubRepoLater}”`));
+  });
+
+  test(`${locale}: semua tema situs tercantum`, () => {
+    const newProject = sectionText("new-project");
+    for (const theme of SITE_THEMES) assert.ok(newProject.includes(dict.wizard.themes[theme.id].name), theme.id);
+  });
+
+  test(`${locale}: pintasan studio sesuai kode`, () => {
+    const workspace = source("src/components/studio/studio-workspace.tsx");
+    const editor = source("src/components/studio/code-workspace.tsx");
+    const composer = source("src/components/studio/studio-composer.tsx");
+    assert.match(composer, /e\.key === "Enter" && \(e\.metaKey \|\| e\.ctrlKey\)/);
+    assert.match(workspace, /mod && e\.shiftKey && e\.key === "Enter"/);
+    assert.match(workspace, /e\.key\.toLowerCase\(\) === "k"/);
+    assert.match(workspace, /e\.altKey && !mod && \/\^Digit/);
+    assert.match(editor, /e\.key\.toLowerCase\(\) !== "s"/);
+    const basics = sectionText("studio-basics");
+    for (const shortcut of ["Ctrl/⌘ + Enter", "Ctrl/⌘ + Shift + Enter", "Ctrl/⌘ + K", "Alt + 1–5", "Ctrl/⌘ + S"]) {
+      assert.ok(basics.includes(shortcut), shortcut);
+    }
+    assert.ok(basics.includes(`“${dict.workspace.modePlan}”`));
+    assert.ok(basics.includes(`“${dict.workspace.modeBuild}”`));
+  });
+
+  test(`${locale}: tahap, kunci tahap, dan Kembali ke tahap`, () => {
+    const stages = sectionText("stages");
+    for (const code of ["analysis", "design", "development", "testing", "handover"]) {
+      assert.ok(stages.includes(dict.stages[code].name), code);
+    }
+    assert.ok(stages.includes(`“${dict.studio.completeStage}”`));
+    assert.ok(stages.includes(`“${dict.studio.finishProject}”`));
+    const reopen = sectionText("reopen");
+    assert.ok(reopen.includes(`“${dict.workspace.reopenStage}”`));
+    assert.ok(reopen.includes("v1.0"));
+  });
+
+  test(`${locale}: scan menyebut semua pemindai di ScannerTool`, () => {
+    const union = /export type ScannerTool = ([^;]+);/.exec(source("src/lib/scanner/run.ts"));
+    assert.ok(union);
+    const tools = [...union[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(tools.length >= 4);
+    const scan = sectionText("scan").toLowerCase();
+    for (const tool of tools) assert.ok(scan.includes(tool), tool);
+    const scanCased = sectionText("scan");
+    for (const key of ["levelCritical", "levelHigh", "levelMedium", "levelLow"]) {
+      assert.ok(scanCased.includes(dict.workspace[key]), key);
+    }
+    assert.ok(scanCased.includes(`“${dict.workspace.fixWithAi}”`));
+    assert.ok(scanCased.includes(`“${dict.studio.scanRun}”`));
+  });
+
+  test(`${locale}: serah terima sesuai rute push`, () => {
+    assert.match(source("src/app/api/github/push/route.ts"), /`fuse\/\$\{project\.currentVersion\}`/);
+    const handover = sectionText("handover");
+    for (const needle of ["ZIP", "SBOM", "PDF", "fuse/", "Pull Request", ".env", "repo", "workflow"]) {
+      assert.ok(handover.includes(needle), needle);
     }
   });
 
-  test(`${locale}: faqHelp.body tidak menjanjikan bagian yang belum ada`, () => {
-    assert.doesNotMatch(dict.landing.faqHelp.body, /pindai|scan|sub-langkah|sub-step/i);
+  test(`${locale}: level, quest, monster, lencana dari kamus`, () => {
+    const game = sectionText("game");
+    for (const id of ["firstStage", "noBoss", "shipped", "repoLinked"]) {
+      assert.ok(game.includes(dict.game.badges[id].name), id);
+    }
+    assert.ok(game.includes(dict.game.badgesTitle));
+  });
+
+  test(`${locale}: tampilan terang/gelap/sistem dari kamus`, () => {
+    const appearance = sectionText("appearance");
+    for (const key of ["themeTitle", "themeDark", "themeLight", "themeSystem"]) {
+      assert.ok(appearance.includes(dict.settings[key]), key);
+    }
+    assert.ok(appearance.includes(dict.a11y.title));
+  });
+
+  test(`${locale}: masalah umum mencakup Docker, RUNNER_MODE, token GitHub, tahap`, () => {
+    const problems = sectionText("problems");
+    assert.ok(problems.includes("Docker"));
+    assert.ok(problems.includes("RUNNER_MODE=disabled"));
+    assert.ok(problems.includes(dict.dashboard.githubPatInvalid));
+    assert.ok(problems.includes(dict.workspace.completeFailedGaps.split(":")[0]));
+  });
+
+  test(`${locale}: .env lengkap sesuai .env.example`, () => {
+    const keys = [...source(".env.example").matchAll(/^([A-Z_]+)=/gm)].map((m) => m[1]);
+    assert.ok(keys.length > 10);
+    const env = sectionText("environment");
+    for (const key of [...keys, "OMNIROUTE_BASE_URL"]) assert.ok(env.includes(key), key);
+  });
+
+  test(`${locale}: satu blok perintah, tanpa tabel perintah duplikat`, () => {
+    assert.equal(sections.filter((s) => s.id === "commands").length, 1);
+    assert.ok(!sections.some((s) => s.id === "summary"));
+    const commands = sections.find((s) => s.id === "commands")!;
+    assert.deepEqual(
+      commands.blocks.filter((b) => b.kind !== "p").map((b) => b.kind),
+      ["code"],
+    );
+    assert.ok(sectionText("build-vs-dev").includes(".next"));
+  });
+
+  test(`${locale}: faqHelp.body hanya menyebut topik yang ada bagiannya`, () => {
+    const body: string = dict.landing.faqHelp.body;
+    const ids = new Set(sections.map((s) => s.id));
+    const topics: [RegExp, string][] = [
+      [/pindai|scan/i, "scan"],
+      [/tahap|stage/i, "stages"],
+      [/kembali ke tahap|go back/i, "reopen"],
+      [/serah terima|handover/i, "handover"],
+      [/github/i, "handover"],
+      [/lokal|local/i, "environment"],
+    ];
+    assert.match(body, topics[0][0]);
+    assert.match(body, topics[1][0]);
+    for (const [pattern, id] of topics) if (pattern.test(body)) assert.ok(ids.has(id), id);
+    assert.doesNotMatch(body, /revisi|revision|komunitas|community/i);
+  });
+
+  test(`${locale}: teks halaman panduan dan tautan Panduan ada di kamus`, () => {
+    for (const key of ["partUse", "partSetup", "toc", "copyLink", "copied"]) {
+      assert.equal(typeof dict.guide[key], "string", key);
+    }
+    assert.equal(typeof dict.nav.guide, "string");
   });
 }
+
+test("halaman panduan: dua bagian, daftar isi di ponsel, tautan salin", () => {
+  const page = source("src/app/[lang]/guide/page.tsx");
+  assert.match(page, /dict\.guide\.partUse/);
+  assert.match(page, /dict\.guide\.partSetup/);
+  assert.match(page, /<details/);
+  assert.match(page, /CopyButton/);
+  assert.doesNotMatch(page, /Langkah|Step\\s/);
+});
+
+test("studio dan dasbor menautkan ke panduan", () => {
+  for (const path of ["src/components/studio/studio-workspace.tsx", "src/app/[lang]/dashboard/page.tsx"]) {
+    const code = source(path);
+    assert.ok(code.includes("/${lang}/guide"), path);
+    assert.ok(code.includes("dict.nav.guide"), path);
+  }
+});
 
 test("model default Anthropic di seed bukan model lama", () => {
   const seed = readFileSync("prisma/seed.ts", "utf8");
