@@ -21,6 +21,18 @@ test("chatPromptSchema rejects blank and oversized prompts", async () => {
   assert.ok(ok.ok && ok.data.prompt === " hi ");
 });
 
+test("createProjectSchema takes optional features and theme", async () => {
+  const ok = await parseJsonBody(
+    req(JSON.stringify({ name: "A", features: ["cart"], theme: { themeId: "glass", paletteId: "glass-ocean" } })),
+    createProjectSchema,
+  );
+  assert.equal(ok.ok, true);
+  assert.equal((await parseJsonBody(req(JSON.stringify({ name: "A", features: null, theme: null })), createProjectSchema)).ok, true);
+  const many = Array.from({ length: 21 }, (_, i) => `f${i}`);
+  assert.equal((await parseJsonBody(req(JSON.stringify({ name: "A", features: many })), createProjectSchema)).ok, false);
+  assert.equal((await parseJsonBody(req(JSON.stringify({ name: "A", theme: { themeId: "glass" } })), createProjectSchema)).ok, false);
+});
+
 test("createKeySchema and createProjectSchema enforce required fields", async () => {
   assert.equal((await parseJsonBody(req(JSON.stringify({ providerCode: "openai" })), createKeySchema)).ok, false);
   assert.equal((await parseJsonBody(req(JSON.stringify({ name: "   " })), createProjectSchema)).ok, false);
