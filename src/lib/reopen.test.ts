@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   reopenMarker,
+  reopenNote,
   reopenPendingAfterComplete,
   reopenPlan,
   type StageRow,
@@ -57,6 +58,28 @@ describe("reopenMarker", () => {
     expect(reopenMarker(null, "design", [], "t")).toEqual({
       reopen: { from: "design", pending: [], at: "t" },
     });
+  });
+});
+
+describe("reopenNote", () => {
+  const spec = {
+    reopen: { from: "design", pending: ["development", "testing", "handover"], at: "t" },
+  };
+
+  it("tells a pending stage which earlier stage changed and to adjust", () => {
+    const note = reopenNote(spec, "development");
+    expect(note).toContain("design");
+    expect(note).toContain("adjust");
+  });
+
+  it("is null for the reopened stage itself", () => {
+    expect(reopenNote(spec, "design")).toBeNull();
+  });
+
+  it("is null without a marker or for a stage that is not pending", () => {
+    expect(reopenNote({ x: 1 }, "development")).toBeNull();
+    expect(reopenNote(null, "development")).toBeNull();
+    expect(reopenNote(spec, "analysis")).toBeNull();
   });
 });
 
