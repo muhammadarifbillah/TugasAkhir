@@ -7,7 +7,7 @@ import { navDirection } from "@/lib/nav-direction";
 import type { StudioStageLink, StudioStageLinkInput } from "@/lib/studio-layout";
 import { cn } from "@/lib/utils";
 
-/** Level stepper: "LV n · short name" on screen, the full stage name and sub-step progress in title; progress also as sr-only text. */
+/** Level stepper: "LV n · short name" on screen, the full stage name in title, sub-step progress as sr-only text. */
 export function StageStepper({
   dict,
   links,
@@ -27,7 +27,8 @@ export function StageStepper({
           const level = fmt(dict.game.levelShort, { n: s.orderIndex + 1 });
           const label = `${level} · ${stageDict?.short ?? s.code}`;
           const progress = s.progress ? ` · ${s.progress.met}/${s.progress.total} · ${s.progress.percent}%` : "";
-          const fullLabel = `${level} · ${stageDict?.name ?? s.code}${progress}`;
+          // Progress lives in the sr-only text only, so screen readers do not hear it again from the title.
+          const fullLabel = `${level} · ${stageDict?.name ?? s.code}`;
           const linkClass = cn(
             "flex shrink-0 items-center gap-1 whitespace-nowrap px-1.5 py-1 text-[11px] font-medium transition-colors 2xl:px-2",
             s.active

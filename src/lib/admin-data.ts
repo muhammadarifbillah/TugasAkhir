@@ -368,7 +368,7 @@ export async function userDetail(id: string, days: number): Promise<AdminUserDet
              (SELECT count(*) FROM project_stages ps WHERE ps."projectId" = p.id)::int AS stages,
              (SELECT count(*) FROM project_stages ps
                WHERE ps."projectId" = p.id AND ps.status = 'completed')::int AS completed,
-             (SELECT s.name
+             (SELECT s.code
                FROM project_stages ps
                JOIN stages s ON s.id = ps."stageId"
                WHERE ps."projectId" = p.id AND ps.status <> 'completed'
@@ -497,7 +497,7 @@ export async function adminProjectRows(
              (SELECT count(*) FROM project_stages ps WHERE ps."projectId" = p.id)::int AS stages,
              (SELECT count(*) FROM project_stages ps
                WHERE ps."projectId" = p.id AND ps.status = 'completed')::int AS completed,
-             (SELECT s.name
+             (SELECT s.code
                FROM project_stages ps
                JOIN stages s ON s.id = ps."stageId"
                WHERE ps."projectId" = p.id AND ps.status <> 'completed'

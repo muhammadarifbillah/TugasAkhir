@@ -25,7 +25,9 @@ interface StudioPageProps {
 export async function generateMetadata({ params }: StudioPageProps): Promise<Metadata> {
   const { lang, projectId, stage } = await params;
   const dict = await getDictionary(lang as Locale);
-  const stageName = (dict.stages as Record<string, { name: string }>)[stage]?.name;
+  const stageName = Object.hasOwn(dict.stages, stage)
+    ? (dict.stages as Record<string, { name: string }>)[stage].name
+    : undefined;
   return { title: pageTitle(dict.app.name, await ownedProjectName(projectId), stageName) };
 }
 

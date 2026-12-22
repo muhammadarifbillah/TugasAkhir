@@ -20,6 +20,7 @@ export default async function AdminUserDetailPage({
 }) {
   const { lang, id } = await params;
   const dict = await getDictionary(lang as Locale);
+  const stageName = (code: string) => (dict.stages as Record<string, { name: string }>)[code]?.name ?? code;
   const sp = (await searchParams) ?? {};
   const query = parseAdminParams(sp, { sorts: ["joined"], defaultSort: "joined" });
   const detail = await userDetail(id, query.days);
@@ -180,7 +181,7 @@ export default async function AdminUserDetailPage({
                     </td>
                     <td className="text-muted-foreground">
                       {project.completed}/{project.stages}
-                      {project.activeStage && ` · ${project.activeStage}`}
+                      {project.activeStage && ` · ${stageName(project.activeStage)}`}
                     </td>
                     <td className={`tabular-nums font-medium ${scoreColorClass(project.score)}`}>
                       {project.score ?? dict.admin.scoreNone}

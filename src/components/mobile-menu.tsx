@@ -209,6 +209,8 @@ export function MobileMenu({
                   </Link>
                 ))}
 
+              {/* From md the header itself shows language, theme, accessibility and the account. */}
+              <div className="md:hidden">
               <div className="my-2 border-t border-[var(--border-subtle)]" />
 
               <div className="flex items-center justify-between gap-2 px-3 py-1">
@@ -232,7 +234,7 @@ export function MobileMenu({
 
               <div className="satin-foil-rule my-2 w-full" aria-hidden="true" />
 
-              {isLoggedIn ? (
+              {isLoggedIn && (
                 <>
                   <div className="flex items-center gap-2 px-3 py-1">
                     {userImage ? (
@@ -266,14 +268,17 @@ export function MobileMenu({
                     </Button>
                   </form>
                 </>
-              ) : (
-                <div className="mx-3 flex flex-col gap-2">
+              )}
+              </div>
+
+              {!isLoggedIn && (
+                <div className="mx-3 flex flex-col gap-2 md:mt-2">
                   <Button asChild size="sm">
                     <Link href={primaryCta(lang, false).href} onClick={() => setOpen(false)}>
                       {labels.startProject}
                     </Link>
                   </Button>
-                  <Button asChild size="sm" variant="outline">
+                  <Button asChild size="sm" variant="outline" className="md:hidden">
                     <Link href={`/${lang}/login`} onClick={() => setOpen(false)}>
                       {labels.signIn}
                     </Link>

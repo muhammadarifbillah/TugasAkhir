@@ -20,6 +20,7 @@ interface PageProps {
 export default async function AdminProjectsPage({ params, searchParams }: PageProps) {
   const { lang } = await params;
   const dict = await getDictionary(lang as Locale);
+  const stageName = (code: string) => (dict.stages as Record<string, { name: string }>)[code]?.name ?? code;
   const sp = (await searchParams) ?? {};
 
   const query = parseAdminParams(sp, {
@@ -161,8 +162,8 @@ export default async function AdminProjectsPage({ params, searchParams }: PagePr
                         {project.completed}/{project.stages}
                       </span>
                       {project.activeStage && (
-                        <p className="truncate text-[11px]" title={project.activeStage}>
-                          {project.activeStage}
+                        <p className="truncate text-[11px]" title={stageName(project.activeStage)}>
+                          {stageName(project.activeStage)}
                         </p>
                       )}
                     </td>

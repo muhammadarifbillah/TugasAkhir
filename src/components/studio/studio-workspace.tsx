@@ -2153,7 +2153,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                             : s.current
                               ? "border-[var(--accent-ring)] bg-[var(--accent-soft)] text-[var(--accent-ink)] hover:border-[var(--accent-mid)]"
                               : s.locked
-                                ? "border-[var(--border-subtle)] bg-[var(--surface-sub)] text-muted-foreground/55 hover:text-muted-foreground"
+                                ? "border-[var(--border-subtle)] bg-[var(--surface-sub)] text-muted-foreground hover:text-foreground"
                                 : "border-[var(--border-subtle)] bg-[var(--surface-inset)] text-muted-foreground hover:border-[var(--accent-mid)] hover:text-[var(--accent-ink)]",
                         )}
                         title={
@@ -2183,6 +2183,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                       )}
                     >
                       {meta.label}
+                      {s.locked && <span className="sr-only"> ({dict.studio.overview.locked})</span>}
                     </p>
                     {s.current && (
                       <span className="mt-1 inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold border-[var(--accent-ring)] bg-[var(--accent-soft)] text-[var(--accent-ink)]">
