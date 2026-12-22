@@ -49,7 +49,6 @@ const providersId: Extract<GuideBlock, { kind: "table" }> = {
 const CODE = {
   clone: "git clone <url-repo>\ncd <folder-repo>\nnpm install",
   generate: "npm run db:generate",
-  copyEnv: "# Windows\ncopy .env.example .env\n# macOS / Linux\ncp .env.example .env",
   secrets: "openssl rand -base64 32   # AUTH_SECRET\nopenssl rand -hex 32      # ENCRYPTION_MASTER_KEY",
   gemini: 'DEFAULT_AI_PROVIDER="gemini"\nDEFAULT_AI_MODEL="gemini-flash-latest"\nDEFAULT_AI_API_KEY="your-api-key-here"',
   dbCheck: 'docker ps -a --filter "name=secure-sdlc"',
@@ -58,24 +57,38 @@ const CODE = {
   migrate: "npm run db:migrate\nnpm run db:seed",
   seedOut: "Seeded 12 providers, 5 stages, 42 NIST SSDF controls.",
   dev: "npm run dev\n# Ready in http://localhost:3000",
-  resetNext: "# Windows (PowerShell)\nRemove-Item -Recurse -Force .next\n# macOS / Linux\nrm -rf .next\nnpm run dev",
-  all: String.raw`# 1. Get the code and install dependencies
+};
+
+const allFor = (copyEnv: string) => `# 1. Get the code and install dependencies
 git clone <url-repo>
 cd <folder-repo>
 npm install
 # 2. Prisma Client
 npm run db:generate
-# 3. .env: run only the line for your OS, then fill it in
-copy .env.example .env
-cp .env.example .env
+# 3. .env: copy the template, then fill it in
+${copyEnv} .env.example .env
 # 4. Database (Docker Desktop must be running)
-docker run --name secure-sdlc-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=secure_sdlc -p 5432:5432 -d postgres:16-alpine
+${CODE.dbRun}
 # 5. Migrations and seed
 npm run db:migrate
 npm run db:seed
 # 6. Dev server, then open http://localhost:3000
-npm run dev`,
-};
+npm run dev`;
+
+const WINDOWS = "Windows (PowerShell)";
+const UNIX = "macOS / Linux";
+
+// Satu blok per OS, isinya jalan dari atas ke bawah tanpa diedit; label sama di kedua bahasa.
+const perOs = (windows: string, unix: string): GuideBlock[] => [
+  { kind: "p", text: WINDOWS },
+  { kind: "code", text: windows },
+  { kind: "p", text: UNIX },
+  { kind: "code", text: unix },
+];
+
+const copyEnv = perOs("copy .env.example .env", "cp .env.example .env");
+const resetNext = perOs("Remove-Item -Recurse -Force .next\nnpm run dev", "rm -rf .next\nnpm run dev");
+const allCommands = perOs(allFor("copy"), allFor("cp"));
 
 export const GUIDE: Record<"en" | "id", GuideSection[]> = {
   id: [
@@ -376,8 +389,8 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       part: "setup",
       title: "Isi berkas .env",
       blocks: [
-        { kind: "p", text: "Salin template (pilih sesuai sistem operasi):" },
-        { kind: "code", text: CODE.copyEnv },
+        { kind: "p", text: "Salin template (pilih blok sesuai sistem operasi):" },
+        ...copyEnv,
         { kind: "p", text: "Buat nilai rahasia dengan:" },
         { kind: "code", text: CODE.secrets },
         {
@@ -464,7 +477,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           text: "npm run build dan npm run dev memakai folder .next yang sama. Menjalankan build saat server dev hidup merusak routing dev, sehingga sebagian halaman membalas 404 padahal ada. Jalankan build produksi di salinan atau worktree lain.",
         },
         { kind: "p", text: "Bila halaman dev mulai 404: hentikan server dev, hapus .next, lalu jalankan lagi:" },
-        { kind: "code", text: CODE.resetNext },
+        ...resetNext,
       ],
     },
     {
@@ -497,8 +510,8 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       part: "setup",
       title: "Semua perintah dalam satu blok",
       blocks: [
-        { kind: "p", text: "Jalankan berurutan. Pada langkah 3 jalankan hanya baris yang sesuai sistem operasi Anda." },
-        { kind: "code", text: CODE.all },
+        { kind: "p", text: "Jalankan berurutan dari atas ke bawah, di blok untuk sistem operasi Anda." },
+        ...allCommands,
       ],
     },
   ],
@@ -800,8 +813,8 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       part: "setup",
       title: "Fill in the .env file",
       blocks: [
-        { kind: "p", text: "Copy the template (pick the line for your operating system):" },
-        { kind: "code", text: CODE.copyEnv },
+        { kind: "p", text: "Copy the template (pick the block for your operating system):" },
+        ...copyEnv,
         { kind: "p", text: "Generate the secret values with:" },
         { kind: "code", text: CODE.secrets },
         {
@@ -888,7 +901,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           text: "npm run build and npm run dev share the same .next folder. Building while the dev server runs breaks dev routing, so some pages answer 404 even though they exist. Run production builds in another clone or worktree.",
         },
         { kind: "p", text: "If dev pages start returning 404: stop the dev server, delete .next, then start it again:" },
-        { kind: "code", text: CODE.resetNext },
+        ...resetNext,
       ],
     },
     {
@@ -921,8 +934,8 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       part: "setup",
       title: "Every command in one block",
       blocks: [
-        { kind: "p", text: "Run them in order. In step 3 run only the line for your operating system." },
-        { kind: "code", text: CODE.all },
+        { kind: "p", text: "Run them in order, top to bottom, in the block for your operating system." },
+        ...allCommands,
       ],
     },
   ],
