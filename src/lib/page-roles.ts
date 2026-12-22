@@ -23,7 +23,7 @@ export const PAGE_ROLES: Record<CategoryId, Record<string, PageRole>> = {
   restaurant: { home: "home", menu: "list", reservation: "form", gallery: "list", contact: "form" },
   hotel: { home: "home", rooms: "list", room_detail: "detail", booking: "form", confirmation: "summary", login: "form" },
   event: { home: "home", events: "list", event_detail: "detail", checkout: "form", ticket: "summary", login: "form" },
-  nonprofit: { home: "home", programs: "list", donate: "form", reports: "list", about: "home", contact: "form" },
+  nonprofit: { home: "home", programs: "list", donate: "form", reports: "list", about: "longform", contact: "form" },
   community: { home: "home", forum: "list", thread: "longform", members: "list", login: "form" },
   jobs: { home: "home", jobs: "list", job_detail: "detail", apply: "form", dashboard: "dashboard", login: "form" },
   school: { home: "home", about: "longform", admissions: "longform", announcements: "list", contact: "form" },

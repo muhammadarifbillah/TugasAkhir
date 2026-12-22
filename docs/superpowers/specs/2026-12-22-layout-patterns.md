@@ -137,8 +137,7 @@ This is a product decision, not taken from a source.
 
 ## Page roles that are judgement calls
 - cart, confirmation and ticket use summary (controller ruling, fix round 1).
-- admissions (school) and About pages of company, portfolio, blog and school use longform (controller ruling). The nonprofit
-  "about" page was not in the ruling and stays home; it is open for the owner.
+- admissions (school) and the About pages of company, portfolio, blog, school and nonprofit use longform (controller rulings, fix rounds 1 and 2).
 - forum topic (community thread) uses longform; api/docs "intro" uses home; author pages use detail.
 - SaaS: all starting pages are fixed (panels and login), so no style is offered and none is recommended.
 
