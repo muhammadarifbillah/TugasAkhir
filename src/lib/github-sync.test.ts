@@ -107,3 +107,8 @@ test("auto-save never records a deliverable and the stage route schedules it wit
   assert.match(route, /import \{[^}]*\bafter\b[^}]*\} from "next\/server"/);
   assert.match(route, /after\(\(\) => runStageSync\(/);
 });
+
+test("a manual push replays the stage history only when the repo has no stage commits yet", () => {
+  const push = readFileSync("src/app/api/github/push/route.ts", "utf8");
+  assert.match(push, /fresh && !sync\.branch \? await replay\(branch, parent\) : parent/);
+});

@@ -364,7 +364,7 @@ test("auto-save continues the recorded branch on top of its current head, even w
   noForce(gh);
 });
 
-test("a recorded branch whose pull request was merged is left alone; a new stamped branch gets the history", async () => {
+test("a recorded branch whose pull request was merged is left alone; a new stamped branch starts without replaying history", async () => {
   const gh = fakeGitHub();
   gh.refs.set("me/old:heads/main", "merged-head");
   gh.refs.set("me/old:heads/fuse/v1.0", "old-tip");
@@ -372,10 +372,19 @@ test("a recorded branch whose pull request was merged is left alone; a new stamp
   const out = await autoCommit(gh, { branch: "fuse/v1.0" }, [{ message: "stage/1-analysis: analysis snapshot", files }]);
   assert.equal(out.branch, "fuse/v1.0-20261222-1430");
   assert.equal(gh.refs.get("me/old:heads/fuse/v1.0"), "old-tip");
-  assert.deepEqual(gh.parents[0], ["merged-head"]);
-  assert.equal(gh.parents.length, 2, "history commit, then the stage commit");
+  // The merged history is already on main; replaying old snapshots would only add reverting commits.
+  assert.deepEqual(gh.parents, [["merged-head"]]);
   assert.equal(gh.pulls.length, 1);
   noForce(gh);
+});
+
+test("the first auto-save for a repo replays the earlier stages before the stage commit (connected late)", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "head1");
+  const out = await autoCommit(gh, {}, [{ message: "stage/1-analysis: analysis snapshot", files }]);
+  assert.equal(out.branch, "fuse/v1.0");
+  assert.equal(gh.parents.length, 2, "history commit, then the stage commit");
+  assert.deepEqual(gh.parents[0], ["head1"]);
 });
 
 test("a recorded branch that no longer exists is replaced by a new work branch from the default branch", async () => {
