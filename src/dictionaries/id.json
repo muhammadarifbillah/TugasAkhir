@@ -3085,20 +3085,125 @@
         "name": "Minimalis",
         "desc": "Tanpa bayangan, garis tipis, dan banyak ruang kosong agar isi menjadi pusat perhatian."
       },
+      "neumorphic": {
+        "name": "Neumorfik",
+        "desc": "Panel timbul lembut sewarna latar, dengan garis tepi jelas pada tombol dan isian."
+      },
+      "aurora": {
+        "name": "Aurora",
+        "desc": "Gradasi warna lembut di latar halaman dan panel bersudut bulat besar di atasnya."
+      },
+      "corporate": {
+        "name": "Korporat",
+        "desc": "Bersih dan resmi: sudut kecil, bayangan tipis, warna biru atau abu yang tenang."
+      },
+      "editorial": {
+        "name": "Majalah",
+        "desc": "Judul serif besar, garis tipis, dan sudut kotak seperti majalah cetak."
+      },
+      "swiss": {
+        "name": "Swiss",
+        "desc": "Huruf tegas di atas grid ketat, blok warna polos, tanpa hiasan."
+      },
+      "academic": {
+        "name": "Akademik",
+        "desc": "Serif klasik ala buku, warna kalem, dan garis tepi halus untuk bacaan panjang."
+      },
+      "brutalist": {
+        "name": "Brutalis",
+        "desc": "Garis hitam tebal, bayangan keras bergeser, huruf tebal, dan kontras mencolok."
+      },
+      "clay": {
+        "name": "Clay",
+        "desc": "Bentuk sangat bulat dan menggembung yang tampak lembut dan tiga dimensi, warna pastel."
+      },
+      "memphis": {
+        "name": "Ceria (Memphis)",
+        "desc": "Bentuk geometris riang, sudut membulat, garis tepi tegas, dan warna-warni cerah."
+      },
+      "organic": {
+        "name": "Organik",
+        "desc": "Warna alam, sudut sangat bulat, dan bentuk gumpalan lembut di latar."
+      },
       "retro-pixel": {
         "name": "Retro piksel",
         "desc": "Sudut kotak, garis tebal, dan huruf mesin ketik yang mengingatkan pada gim klasik."
+      },
+      "terminal": {
+        "name": "Terminal",
+        "desc": "Huruf monospace, garis putus-putus, dan garis pindai ala konsol. Cocok untuk API dan dokumentasi."
+      },
+      "neon": {
+        "name": "Neon",
+        "desc": "Latar gelap dengan garis tepi dan cahaya aksen yang menyala."
+      },
+      "luxury": {
+        "name": "Mewah",
+        "desc": "Gelap dan elegan: huruf serif anggun, garis tipis bernuansa emas, dan bayangan dalam."
       }
     },
+    "themeGroupsLabel": "Saring tema per kelompok",
+    "themeGroups": {
+      "recommended": "Disarankan",
+      "all": "Semua",
+      "modern": "Modern",
+      "professional": "Profesional",
+      "expressive": "Ekspresif",
+      "dark": "Gelap & teknis"
+    },
+    "themeCount": "Tema ditampilkan: {n}",
     "palettes": {
       "glass-ocean": "Samudra",
       "glass-dusk": "Senja",
+      "glass-midnight": "Tengah malam",
       "smooth-peach": "Persik",
       "smooth-sage": "Hijau sage",
+      "smooth-sky": "Langit",
       "minimal-paper": "Kertas",
       "minimal-ink": "Tinta",
+      "minimal-sand": "Pasir",
+      "neumorphic-cloud": "Awan",
+      "neumorphic-sand": "Pasir",
+      "neumorphic-mint": "Mint",
+      "aurora-borealis": "Cahaya utara",
+      "aurora-pastel": "Pastel",
+      "aurora-sunrise": "Fajar",
+      "corporate-navy": "Biru dongker",
+      "corporate-slate": "Batu tulis",
+      "corporate-night": "Malam",
+      "editorial-newsprint": "Kertas koran",
+      "editorial-noir": "Noir",
+      "editorial-indigo": "Nila",
+      "swiss-red": "Merah",
+      "swiss-mono": "Hitam",
+      "swiss-yellow": "Kuning",
+      "academic-ivory": "Gading",
+      "academic-navy": "Biru dongker",
+      "academic-forest": "Hutan",
+      "brutalist-concrete": "Beton",
+      "brutalist-acid": "Asam",
+      "brutalist-pink": "Merah muda",
+      "clay-bubblegum": "Permen karet",
+      "clay-sky": "Langit",
+      "clay-lemon": "Lemon",
+      "memphis-pop": "Pop",
+      "memphis-mint": "Mint",
+      "memphis-night": "Malam",
+      "organic-forest": "Hutan",
+      "organic-terracotta": "Terakota",
+      "organic-river": "Sungai",
       "retro-pixel-arcade": "Arkade",
-      "retro-pixel-meadow": "Padang"
+      "retro-pixel-meadow": "Padang",
+      "retro-pixel-console": "Konsol",
+      "terminal-green": "Hijau",
+      "terminal-amber": "Kuning tua",
+      "terminal-paper": "Kertas",
+      "neon-cyber": "Siber",
+      "neon-magenta": "Magenta",
+      "neon-lime": "Limau",
+      "luxury-gold": "Emas",
+      "luxury-burgundy": "Merah anggur",
+      "luxury-pearl": "Mutiara"
     },
     "stepType": "Jenis",
     "stepTheme": "Tema",
@@ -3137,6 +3242,7 @@
     "layoutAiPick": "dipilih AI",
     "layoutFixed": "(baku)",
     "layoutPreviewLabel": "Tata letak: {style}. {pages}.",
+    "layoutPreviewFixed": "{pages}.",
     "layouts": {
       "auto": { "name": "Biarkan AI memilih", "desc": "AI memilih pola untuk tiap halaman." },
       "visual": { "name": "Visual (galeri)", "desc": "Gambar besar dan grid galeri." },
@@ -3150,7 +3256,7 @@
       "fixed": {
         "longform": "satu kolom lebar baca nyaman (area konten)",
         "form": "formulir satu kolom",
-        "summary": "satu kolom sempit: item dan total atau rincian konfirmasi, tanpa isian tambahan",
+        "summary": "satu kolom sempit: item dan total atau rincian konfirmasi, tanpa isian tambahan kecuali kode promo bila fitur itu dipilih",
         "dashboard": "sidebar + konten"
       }
     },

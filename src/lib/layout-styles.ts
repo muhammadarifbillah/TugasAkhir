@@ -28,6 +28,11 @@ export function recommendedLayout(category: CategoryId): LayoutId | null {
   return (Object.keys(RECOMMENDED_LAYOUT) as Exclude<LayoutId, "auto">[]).find((l) => RECOMMENDED_LAYOUT[l].includes(category)) ?? "auto";
 }
 
+/** The style to store: auto when every page of the type is fixed, so a style picked for another type is dropped. */
+export function submittedLayout(category: CategoryId | null, layout: LayoutId): LayoutId {
+  return category && !hasFlexiblePages(category) ? "auto" : layout;
+}
+
 /** "<style|fixed>.<role>", or null for a flexible role the AI picks under auto. */
 export function patternKey(role: PageRole, layout: LayoutId): string | null {
   if (FIXED_ROLES.includes(role)) return `fixed.${role}`;
@@ -61,5 +66,5 @@ export function layoutBrief(category: CategoryId | null, layout: LayoutId, dictE
       : layout === "auto"
         ? "Pages (layout style auto: you pick the patterns; home/list/detail are page roles, not patterns)"
         : `Pages (layout style ${layout})`;
-  return `${head}: ${body}.\nLayout precedence: the user's own described look wins over the layout style; fixed patterns always apply.`;
+  return `${head}: ${body}.\nLayout precedence: the user's own described look wins over the layout style; fixed patterns always apply, and a described look may restyle a fixed page but never removes its purpose.`;
 }

@@ -125,12 +125,14 @@ export function projectBrief(
   const found = t && typeof t.themeId === "string" && typeof t.paletteId === "string" ? findTheme(t.themeId, t.paletteId) : null;
   if (found) {
     const { theme, palette } = found;
-    const k = theme.tokens;
+    const k = Object.fromEntries(Object.entries(theme.tokens).map(([key, v]) => [key, v.replaceAll("var(--accent)", palette.accent)]));
+    const font = theme.googleFont ? `${k.font} (optional web font from Google Fonts: ${theme.googleFont})` : k.font;
     lines.push(
       `Visual theme: ${wizard.themes[theme.id]?.name ?? theme.id}, palette ${wizard.palettes[palette.id] ?? palette.id}. Apply it consistently.`,
-      `Style rules: border radius ${k.radius}; shadow ${k.shadow}; border ${k.border}; backdrop blur ${k.blur}; font ${k.font}; texture ${k.texture}; motion ${k.motion}.`,
+      `Style rules: border radius ${k.radius}; shadow ${k.shadow}; border ${k.border}; backdrop blur ${k.blur}; font ${font}; texture ${k.texture}; motion ${k.motion}.`,
       `Palette: background ${palette.bg}, surface ${palette.surface}, text ${palette.ink}, muted text ${palette.muted}, accent ${palette.accent}, text on accent ${palette.accentInk}.`,
     );
+    if (theme.note) lines.push(theme.note);
   }
   return lines.join("\n");
 }

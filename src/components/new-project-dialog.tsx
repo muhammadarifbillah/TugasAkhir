@@ -35,10 +35,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { csrfFetch } from "@/lib/csrf-client";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
-import type { LayoutId } from "@/lib/layout-styles";
+import { submittedLayout, type LayoutId } from "@/lib/layout-styles";
 import { SHELF_ORDER, categoryForTemplate, type ShelfId } from "@/lib/site-categories";
 import { templatesFor } from "@/lib/site-templates";
-import { SITE_THEMES } from "@/lib/site-themes";
+import { SITE_THEMES, themeForType } from "@/lib/site-themes";
 import { cn } from "@/lib/utils";
 
 // Grouped by shelf (SHELF_ORDER), Custom last.
@@ -87,6 +87,7 @@ export function NewProjectDialog({
   const [replaceAsk, setReplaceAsk] = useState<string | null>(null);
   const [githubWarned, setGithubWarned] = useState(false);
   const [theme, setTheme] = useState<ThemeValue>({ themeId: SITE_THEMES[0].id, paletteId: SITE_THEMES[0].palettes[0].id });
+  const [themePicked, setThemePicked] = useState(false);
   const [layoutId, setLayoutId] = useState<LayoutId>("auto");
   const [name, setName] = useState("");
   const [outputLanguage, setOutputLanguage] = useState(preferredLanguage === "id" ? "id" : "en");
@@ -138,6 +139,8 @@ export function NewProjectDialog({
     );
     setTemplate(code);
     setFeatures(picked);
+    // Follow the type until the user picks a theme; an explicit choice is never overridden.
+    if (!themePicked) setTheme(themeForType(categoryForTemplate(code)?.id ?? null));
     if (action === "ask") {
       // Never overwrite typed text silently: stay on step 1 and ask inline.
       setReplaceAsk(code);
@@ -196,7 +199,7 @@ export function NewProjectDialog({
           uiPreferences: uiPreferences.trim(),
           outputLanguage,
           features: template === "custom" ? null : features,
-          theme: { ...theme, layoutId },
+          theme: { ...theme, layoutId: submittedLayout(category?.id ?? null, layoutId) },
         }),
       });
       const data = (await res.json()) as { project?: { id: string }; error?: string };
@@ -415,7 +418,15 @@ export function NewProjectDialog({
                   />
                 }
               >
-                <ThemePicker dict={dict} value={theme} onChange={setTheme} />
+                <ThemePicker
+                  dict={dict}
+                  category={category?.id ?? null}
+                  value={theme}
+                  onChange={(v) => {
+                    setThemePicked(true);
+                    setTheme(v);
+                  }}
+                />
                 <LayoutPicker dict={dict} category={category?.id ?? null} value={layoutId} onChange={setLayoutId} />
               </StepColumns>
               <div className="flex justify-between gap-2">

@@ -253,7 +253,7 @@ describe("ThemePicker and ThemePreview", () => {
   });
 
   it("each card shows the look itself: an aria-hidden swatch drawn from the theme's tokens and palette", () => {
-    const html = themePicker(dict, null);
+    const html = themePicker(dict, null, "minimal", "minimal-paper");
     const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
     for (const t of SITE_THEMES) {
       const card = cardOf(html, t.id);

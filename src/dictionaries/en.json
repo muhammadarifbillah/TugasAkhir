@@ -3085,20 +3085,125 @@
         "name": "Minimal",
         "desc": "No shadows, thin lines and plenty of white space so the content takes centre stage."
       },
+      "neumorphic": {
+        "name": "Neumorphic",
+        "desc": "Soft raised panels in the colour of the background, with a clear outline on buttons and fields."
+      },
+      "aurora": {
+        "name": "Aurora",
+        "desc": "A soft colour gradient behind the page and large rounded panels on top."
+      },
+      "corporate": {
+        "name": "Corporate",
+        "desc": "Clean and businesslike: small corners, light shadows and calm blue or grey."
+      },
+      "editorial": {
+        "name": "Magazine",
+        "desc": "Large serif headings, thin rules and square corners, like a printed magazine."
+      },
+      "swiss": {
+        "name": "Swiss",
+        "desc": "Bold type on a strict grid, solid colour blocks and no decoration."
+      },
+      "academic": {
+        "name": "Academic",
+        "desc": "Classic book serif, quiet colours and fine borders for long reading."
+      },
+      "brutalist": {
+        "name": "Brutalist",
+        "desc": "Thick black outlines, hard offset shadows, heavy letters and loud contrast."
+      },
+      "clay": {
+        "name": "Clay",
+        "desc": "Very rounded, puffy shapes that look soft and three-dimensional, in pastel colours."
+      },
+      "memphis": {
+        "name": "Playful (Memphis)",
+        "desc": "Cheerful geometric shapes, rounded corners, bold outlines and bright colours."
+      },
+      "organic": {
+        "name": "Organic",
+        "desc": "Colours from nature, very round corners and soft blob shapes in the background."
+      },
       "retro-pixel": {
         "name": "Retro pixel",
         "desc": "Square corners, thick outlines and typewriter letters that recall classic games."
+      },
+      "terminal": {
+        "name": "Terminal",
+        "desc": "Monospace letters, dashed outlines and scan lines, like a console. Suits APIs and docs."
+      },
+      "neon": {
+        "name": "Neon",
+        "desc": "A dark background with glowing accent outlines and light."
+      },
+      "luxury": {
+        "name": "Luxury",
+        "desc": "Dark and refined: elegant serif type, fine gold-toned lines and deep shadows."
       }
     },
+    "themeGroupsLabel": "Filter themes by group",
+    "themeGroups": {
+      "recommended": "Recommended",
+      "all": "All",
+      "modern": "Modern",
+      "professional": "Professional",
+      "expressive": "Expressive",
+      "dark": "Dark & technical"
+    },
+    "themeCount": "Themes shown: {n}",
     "palettes": {
       "glass-ocean": "Ocean",
       "glass-dusk": "Dusk",
+      "glass-midnight": "Midnight",
       "smooth-peach": "Peach",
       "smooth-sage": "Sage",
+      "smooth-sky": "Sky",
       "minimal-paper": "Paper",
       "minimal-ink": "Ink",
+      "minimal-sand": "Sand",
+      "neumorphic-cloud": "Cloud",
+      "neumorphic-sand": "Sand",
+      "neumorphic-mint": "Mint",
+      "aurora-borealis": "Northern lights",
+      "aurora-pastel": "Pastel",
+      "aurora-sunrise": "Sunrise",
+      "corporate-navy": "Navy",
+      "corporate-slate": "Slate",
+      "corporate-night": "Night",
+      "editorial-newsprint": "Newsprint",
+      "editorial-noir": "Noir",
+      "editorial-indigo": "Indigo",
+      "swiss-red": "Red",
+      "swiss-mono": "Black",
+      "swiss-yellow": "Yellow",
+      "academic-ivory": "Ivory",
+      "academic-navy": "Navy",
+      "academic-forest": "Forest",
+      "brutalist-concrete": "Concrete",
+      "brutalist-acid": "Acid",
+      "brutalist-pink": "Pink",
+      "clay-bubblegum": "Bubblegum",
+      "clay-sky": "Sky",
+      "clay-lemon": "Lemon",
+      "memphis-pop": "Pop",
+      "memphis-mint": "Mint",
+      "memphis-night": "Night",
+      "organic-forest": "Forest",
+      "organic-terracotta": "Terracotta",
+      "organic-river": "River",
       "retro-pixel-arcade": "Arcade",
-      "retro-pixel-meadow": "Meadow"
+      "retro-pixel-meadow": "Meadow",
+      "retro-pixel-console": "Console",
+      "terminal-green": "Green",
+      "terminal-amber": "Amber",
+      "terminal-paper": "Paper",
+      "neon-cyber": "Cyber",
+      "neon-magenta": "Magenta",
+      "neon-lime": "Lime",
+      "luxury-gold": "Gold",
+      "luxury-burgundy": "Burgundy",
+      "luxury-pearl": "Pearl"
     },
     "stepType": "Type",
     "stepTheme": "Theme",
@@ -3137,6 +3242,7 @@
     "layoutAiPick": "chosen by the AI",
     "layoutFixed": "(fixed)",
     "layoutPreviewLabel": "Layout: {style}. {pages}.",
+    "layoutPreviewFixed": "{pages}.",
     "layouts": {
       "auto": { "name": "Let the AI choose", "desc": "The AI picks a pattern for each page." },
       "visual": { "name": "Visual (gallery)", "desc": "Large images and gallery grids." },
@@ -3150,7 +3256,7 @@
       "fixed": {
         "longform": "single readable column (content area)",
         "form": "single-column form",
-        "summary": "single narrow column: items and totals or confirmation details, no extra form fields",
+        "summary": "single narrow column: items and totals or confirmation details, no extra form fields except a promo code when that feature was chosen",
         "dashboard": "sidebar + content"
       }
     },
