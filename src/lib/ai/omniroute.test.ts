@@ -27,8 +27,11 @@ describe("single source of the OmniRoute address", () => {
     });
   }
 
-  it("seed imports it relatively, since tsx runs it outside Next", () => {
-    expect(readFileSync("prisma/seed.ts", "utf8")).toMatch(/from "\.\.\/src\/lib\/ai\/omniroute"/);
+  it("seed imports the helper relatively (tsx runs it outside Next) and calls it for the omniroute row", () => {
+    const seed = readFileSync("prisma/seed.ts", "utf8");
+    expect(seed).toMatch(/import \{ omnirouteBaseUrl \} from "\.\.\/src\/lib\/ai\/omniroute"/);
+    expect(seed).toMatch(/code: "omniroute".*baseUrl: omnirouteBaseUrl\(\)/);
+    expect(seed.indexOf('import "dotenv/config"')).toBeLessThan(seed.indexOf("omnirouteBaseUrl()"));
   });
 });
 

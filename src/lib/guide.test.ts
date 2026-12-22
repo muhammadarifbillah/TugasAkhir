@@ -341,6 +341,20 @@ for (const locale of ["id", "en"] as const) {
     assert.ok(labels.includes("Windows (PowerShell)") && labels.includes("macOS / Linux"));
   });
 
+  test(`${locale}: OMNIROUTE_BASE_URL berlaku lewat seed, ringkasan menyebut placeholder`, () => {
+    const row = sections
+      .find((s) => s.id === "environment")!
+      .blocks.flatMap((b) => (b.kind === "table" ? b.rows : []))
+      .find((r) => r[0] === "OMNIROUTE_BASE_URL");
+    assert.ok(row);
+    assert.match(row[2], /db:seed/);
+    const commands = sections.find((s) => s.id === "commands")!;
+    const intro = commands.blocks.find((b) => b.kind === "p");
+    assert.ok(intro && intro.kind === "p");
+    assert.match(intro.text, /<url-repo>/);
+    assert.match(intro.text, /<folder-repo>/);
+  });
+
   test(`${locale}: tidak ada blok kode yang mencampur perintah Windows dan macOS/Linux`, () => {
     for (const section of sections) {
       for (const block of section.blocks) {
