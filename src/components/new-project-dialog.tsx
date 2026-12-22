@@ -100,6 +100,7 @@ export function NewProjectDialog({
   const [requirements, setRequirements] = useState("");
   const [uiPreferences, setUiPreferences] = useState("");
   const [pat, setPat] = useState("");
+  const [githubStatus, setGithubStatus] = useState<{ connected: boolean; username: string | null } | null>(null);
   const [githubChoice, setGithubChoice] = useState<GithubChoiceValue>(GITHUB_CHOICE_DEFAULT);
   const [githubWarning, setGithubWarning] = useState<{ projectId: string; message: string } | null>(null);
   const [typeQuery, setTypeQuery] = useState("");
@@ -120,6 +121,21 @@ export function NewProjectDialog({
   useEffect(() => {
     if (moved.current) headingRef.current?.focus();
   }, [step]);
+
+  // The GitHub box says whether a token is already stored, by the same rule as Settings.
+  useEffect(() => {
+    if (step !== 3 || githubStatus) return;
+    let cancelled = false;
+    fetch("/api/user/github")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { connected?: boolean; username?: string | null } | null) => {
+        if (!cancelled && data) setGithubStatus({ connected: Boolean(data.connected), username: data.username ?? null });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [step, githubStatus]);
 
   // Bring the panel's start (title and primary button) into view, scrolling only as far as needed.
   useEffect(() => {
@@ -618,6 +634,15 @@ export function NewProjectDialog({
 
               <div className="grid gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sub)]/60 p-4">
                 <p className="text-xs font-semibold">{dict.dashboard.githubConnectTitle}</p>
+                {githubStatus?.connected ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    {dict.deliverables.githubConnectedAs.replace("{username}", githubStatus.username ?? "")}
+                  </p>
+                ) : githubStatus?.username ? (
+                  <p className="text-[11px] text-warning">
+                    {dict.deliverables.githubNeedsToken.replace("{username}", githubStatus.username)}
+                  </p>
+                ) : null}
                 <Input
                   id="githubPat"
                   type="password"

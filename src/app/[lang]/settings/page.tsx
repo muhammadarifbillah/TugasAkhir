@@ -10,6 +10,7 @@ import { UsageCard } from "@/components/settings/usage-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { GithubIcon } from "@/components/ui/github-icon";
+import { githubConnection } from "@/lib/github-connection";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
 
@@ -46,9 +47,10 @@ export default async function SettingsPage({ params }: SettingsProps) {
     }),
     prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { githubUsername: true, githubAvatarUrl: true },
+      select: { githubUsername: true, githubAvatarUrl: true, githubAccessTokenEncrypted: true },
     }),
   ]);
+  const github = githubConnection(user);
 
   // Token usage is aggregated in SQL — never load every message into memory.
   // Chat usage lives in Message.promptMeta; Design Studio and stack picks live
@@ -154,43 +156,33 @@ export default async function SettingsPage({ params }: SettingsProps) {
               <GithubIcon className="size-4 text-primary" /> {dict.settings.githubTitle}
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-4 text-sm">
-            {user?.githubUsername ? (
-              <>
-                <div className="flex items-center gap-3">
-                  {user.githubAvatarUrl && (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={user.githubAvatarUrl}
-                      alt=""
-                      className="size-9 rounded-full border border-border/30 object-cover"
-                    />
-                  )}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="success">{dict.settings.githubConnected}</Badge>
-                    <span className="font-mono text-xs text-foreground">@{user.githubUsername}</span>
-                  </div>
-                </div>
-                <GithubActions
-                  dict={dict}
-                  lang={lang}
-                  connected
-                  oauthAvailable={githubConfigured}
-                />
-              </>
+          <CardContent className="flex flex-col gap-4 pt-4 text-sm">
+            {github.state === "none" ? (
+              <p className="text-xs text-muted-foreground">{dict.settings.githubNotLinked}</p>
             ) : (
-              <div className="flex w-full flex-wrap items-center justify-between gap-3">
-                {githubConfigured && (
-                  <p className="text-xs text-muted-foreground">{dict.settings.githubNotLinked}</p>
+              <div className="flex flex-wrap items-center gap-3">
+                {user?.githubAvatarUrl && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={user.githubAvatarUrl}
+                    alt=""
+                    className="size-9 rounded-full border border-border/30 object-cover"
+                  />
                 )}
-                <GithubActions
-                  dict={dict}
-                  lang={lang}
-                  connected={false}
-                  oauthAvailable={githubConfigured}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  {github.state === "connected" ? (
+                    <Badge variant="success">{dict.settings.githubConnected}</Badge>
+                  ) : (
+                    <Badge variant="warning">{dict.settings.githubNeedsToken}</Badge>
+                  )}
+                  {github.username && <span className="font-mono text-xs text-foreground">@{github.username}</span>}
+                </div>
+                {github.state === "needsToken" && (
+                  <p className="w-full text-xs text-muted-foreground">{dict.settings.githubNeedsTokenDesc}</p>
+                )}
               </div>
             )}
+            <GithubActions dict={dict} lang={lang} state={github.state} oauthAvailable={githubConfigured} />
           </CardContent>
         </Card>
 

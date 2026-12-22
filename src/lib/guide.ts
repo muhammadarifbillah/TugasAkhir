@@ -278,7 +278,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "note",
-          text: "Berkas rahasia seperti .env, kunci privat, dan .npmrc tidak pernah ikut diekspor. Token classic perlu scope repo + workflow; token fine-grained perlu Contents dan Workflows (read/write), ditambah Administration bila membuat repo baru.",
+          text: "Berkas rahasia seperti .env, kunci privat, dan .npmrc tidak pernah ikut diekspor. Token classic perlu scope repo + workflow; token fine-grained perlu Contents, Workflows, dan Pull requests (read/write), ditambah Administration bila membuat repo baru. Token disimpan di Pengaturan, bagian GitHub.",
         },
       ],
     },
@@ -715,7 +715,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "note",
-          text: "Secret files such as .env, private keys and .npmrc are never exported. A classic token needs the repo + workflow scopes; a fine-grained token needs Contents and Workflows (read/write), plus Administration when creating a new repo.",
+          text: "Secret files such as .env, private keys and .npmrc are never exported. A classic token needs the repo + workflow scopes; a fine-grained token needs Contents, Workflows and Pull requests (read/write), plus Administration when creating a new repo. The token is saved in Settings, GitHub section.",
         },
       ],
     },

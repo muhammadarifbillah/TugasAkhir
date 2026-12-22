@@ -4,6 +4,8 @@ import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { githubPatSchema, parseJsonBody } from "@/lib/api-schemas";
 import { encryptSecret } from "@/lib/crypto";
+import { githubConnection } from "@/lib/github-connection";
+import { patCheckErrorCode } from "@/lib/github-push-error";
 import { prisma } from "@/lib/prisma";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { rateLimited } from "@/lib/rate-limit";
@@ -17,14 +19,10 @@ export async function GET() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { githubUsername: true, githubAvatarUrl: true },
+    select: { githubUsername: true, githubAvatarUrl: true, githubAccessTokenEncrypted: true },
   });
 
-  return NextResponse.json({
-    connected: Boolean(user?.githubUsername),
-    username: user?.githubUsername ?? null,
-    avatarUrl: user?.githubAvatarUrl ?? null,
-  });
+  return NextResponse.json({ ...githubConnection(user), avatarUrl: user?.githubAvatarUrl ?? null });
 }
 
 /** Stores a Personal Access Token after GitHub confirms it. */
@@ -50,8 +48,11 @@ export async function POST(request: Request) {
     const me = await new Octokit({ auth: parsed.data.pat }).rest.users.getAuthenticated();
     login = me.data.login;
     avatarUrl = me.data.avatar_url;
-  } catch {
-    return NextResponse.json({ error: "Invalid GitHub token." }, { status: 400 });
+  } catch (err) {
+    const code = patCheckErrorCode(err);
+    return code === "TOKEN_INVALID"
+      ? NextResponse.json({ error: "Invalid GitHub token.", code }, { status: 400 })
+      : NextResponse.json({ error: "GitHub could not be reached.", code }, { status: 502 });
   }
 
   await prisma.user.update({

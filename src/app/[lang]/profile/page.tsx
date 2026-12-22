@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GithubIcon } from "@/components/ui/github-icon";
+import { githubConnection } from "@/lib/github-connection";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
 
@@ -27,12 +28,14 @@ export default async function ProfilePage(props: ProfilePageProps) {
       email: true,
       username: true,
       githubUsername: true,
+      githubAccessTokenEncrypted: true,
       role: true,
       createdAt: true,
       _count: { select: { projects: true, apiKeys: true } },
     },
   });
   if (!user) notFound();
+  const github = githubConnection(user);
 
   const p = dict.profile;
   const fields = [
@@ -110,15 +113,15 @@ export default async function ProfilePage(props: ProfilePageProps) {
                 {p.github}
               </CardTitle>
               <span className="rounded-md p-0.5 bg-background">
-                <Badge variant={user.githubUsername ? "success" : "muted"}>
-                  {user.githubUsername ? p.githubLinked : p.githubNot}
+                <Badge variant={github.state === "connected" ? "success" : github.state === "needsToken" ? "warning" : "muted"}>
+                  {github.state === "connected" ? p.githubLinked : github.state === "needsToken" ? dict.settings.githubNeedsToken : p.githubNot}
                 </Badge>
               </span>
             </CardHeader>
             <CardContent className="flex items-center justify-between gap-2 pt-4">
-              {user.githubUsername ? (
+              {github.username ? (
                 <p className="truncate font-mono text-xs text-primary">
-                  @{user.githubUsername}
+                  @{github.username}
                 </p>
               ) : (
                 <p className="text-xs text-muted-foreground">{p.githubNot}</p>

@@ -15,7 +15,7 @@ export function githubPushError(err: unknown, opts?: { hasWorkflows?: boolean; c
     if (opts?.hasWorkflows) {
       // GitHub answers 403 with an empty body for workflow writes, so the missing
       // permission cannot be read from the response.
-      return "GitHub denied write access. A fine-grained token needs Contents: Read and write and Workflows: Read and write to push .github/workflows/.";
+      return "GitHub denied write access. A fine-grained token needs Contents: Read and write, Workflows: Read and write and Pull requests: Read and write to push .github/workflows/ and open the pull request.";
     }
     return "GitHub denied write access to this repository. Check the token scope and repository permissions.";
   }
@@ -25,6 +25,12 @@ export function githubPushError(err: unknown, opts?: { hasWorkflows?: boolean; c
 /** A stable code the panel maps to its own dictionary text; GitHub answers 404 for a private repo the token lost. */
 export function githubPushErrorCode(err: unknown): "REPO_NOT_FOUND" | undefined {
   return (err as { status?: unknown } | null)?.status === 404 ? "REPO_NOT_FOUND" : undefined;
+}
+
+/** Why a pasted token could not be checked: GitHub refused it, or GitHub could not be reached at all. */
+export function patCheckErrorCode(err: unknown): "TOKEN_INVALID" | "GITHUB_UNREACHABLE" {
+  const status = (err as { status?: unknown } | null)?.status;
+  return typeof status === "number" && status >= 400 && status < 500 ? "TOKEN_INVALID" : "GITHUB_UNREACHABLE";
 }
 
 /** Dictionary text for a connect-route error code; null means the API text is shown. */

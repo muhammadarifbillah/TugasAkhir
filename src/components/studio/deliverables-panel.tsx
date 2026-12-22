@@ -469,7 +469,9 @@ export function DeliverablesPanel({
                   </p>
                 ) : (
                   <p className="text-[11px] text-muted-foreground">
-                    {dict.deliverables.githubNotConnected}{" "}
+                    {github?.username
+                      ? dict.deliverables.githubNeedsToken.replace("{username}", github.username)
+                      : dict.deliverables.githubNotConnected}{" "}
                     <a href={`/${lang}/settings`} className="underline underline-offset-2">
                       {dict.deliverables.githubManage}
                     </a>

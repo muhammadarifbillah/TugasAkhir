@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     }
   } else {
     return NextResponse.json(
-      { error: "GitHub account not linked and no Personal Access Token provided. Paste a PAT in the panel below: classic needs repo + workflow scopes; fine-grained needs Contents + Workflows (read/write)." },
+      { error: "GitHub account not linked and no Personal Access Token provided. Paste a PAT in the panel below: classic needs repo + workflow scopes; fine-grained needs Contents + Workflows + Pull requests (read/write)." },
       { status: 400 },
     );
   }
