@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
+  DISCONNECT_PATCH,
   autoSaveDecision,
+  connectAutoPreset,
   mergeGithubSync,
   parseGithubSync,
   stageCommitMessage,
@@ -109,11 +111,52 @@ test("syncForRepo: the stored state only counts for its own repo; elsewhere only
   assert.deepEqual(syncForRepo({ auto: true, branch: "fuse/v1.0" }, REPO), { auto: true, branch: "fuse/v1.0" });
 });
 
+test("disconnecting means stop: the answer is dropped, repo and branch stay so the history continues", () => {
+  for (const auto of [true, false]) {
+    const out = mergeGithubSync({ auto, repo: REPO, branch: "fuse/v1.0" }, DISCONNECT_PATCH(REPO), REPO);
+    assert.deepEqual(out, { repo: REPO, branch: "fuse/v1.0" });
+    // Pushing to the same repo again by URL asks again instead of silently resuming.
+    assert.equal(autoSaveDecision({ githubRepo: REPO, hasToken: true, sync: syncForRepo(out, REPO) }), "ask");
+    // The connect checkbox starts ticked under the notice.
+    assert.equal(connectAutoPreset(syncForRepo(out, null)), true);
+  }
+});
+
+test("connectAutoPreset: off stays off, nothing stored or yes is ticked", () => {
+  assert.equal(connectAutoPreset({}), true);
+  assert.equal(connectAutoPreset({ auto: true }), true);
+  assert.equal(connectAutoPreset({ auto: false }), false);
+});
+
+test("the panel takes the stored state after a disconnect and after a toggle; both switch instances follow it", () => {
+  const panel = readFileSync("src/components/studio/deliverables-panel.tsx", "utf8");
+  assert.match(panel, /setSync\(data\?\.githubSync \?\? \{\}\);\s*setConnectAuto\(connectAutoPreset\(data\?\.githubSync \?\? \{\}\)\)/);
+  assert.match(panel, /useState\(connectAutoPreset\(githubSync\)\)/);
+  assert.match(panel, /onChange=\{setSync\}/);
+  const status = readFileSync("src/components/studio/github-sync-status.tsx", "utf8");
+  assert.match(status, /onChange\?\.\(\{ \.\.\.sync, auto: next \}\);\s*router\.refresh\(\);/);
+  const studio = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
+  assert.match(studio, /key=\{`\$\{project\.githubRepo\}\|\$\{String\(project\.githubSync\.auto\)\}`\}/);
+  const route = readFileSync("src/app/api/projects/[id]/github/route.ts", "utf8");
+  assert.match(route, /githubSync: syncForRepo\(parseGithubSync\(stored\?\.githubSync\), null\)/);
+  assert.match(route, /DISCONNECT_PATCH\(project\.githubRepo\)/);
+});
+
+test("PATCH and DELETE refuse with REPO_CHANGED when the repo changed meanwhile (0 rows), localized in the UI", () => {
+  for (const file of ["src/app/api/projects/[id]/github/route.ts", "src/app/api/projects/[id]/github/sync/route.ts"]) {
+    const src = readFileSync(file, "utf8");
+    assert.match(src, /=== 0\)[\s\S]{0,200}code: "REPO_CHANGED"[\s\S]{0,40}status: 409/, file);
+  }
+  for (const file of ["src/components/studio/deliverables-panel.tsx", "src/components/studio/github-sync-status.tsx"]) {
+    assert.match(readFileSync(file, "utf8"), /REPO_CHANGED[\s\S]{0,80}syncRepoChanged/, file);
+  }
+});
+
 test("disconnect A, manual push to B, complete a stage: the project is asked, nothing is pushed", () => {
   const other = "https://github.com/me/other";
   let stored: unknown = { auto: true, repo: REPO, branch: "fuse/v1.0" };
   // Disconnect keeps the state tied to A (repo key written, githubRepo becomes NULL).
-  stored = mergeGithubSync(stored, { resetFor: REPO, set: { repo: REPO } }, REPO);
+  stored = mergeGithubSync(stored, DISCONNECT_PATCH(REPO), REPO);
   // The first manual push records B and its branch; it asks nothing, so it writes no `auto`.
   stored = mergeGithubSync(stored, { resetFor: other, set: { repo: other, branch: "fuse/v1.0" } }, null);
   const sync = syncForRepo(parseGithubSync(stored), other);
@@ -141,7 +184,9 @@ test("the SQL mirrors the merge rules: missing repo = current githubRepo, true d
   const job = readFileSync("src/lib/github-sync-job.ts", "utf8");
   assert.match(job, /COALESCE\(\$\{OBJECT_OR_EMPTY\}->>'repo', "githubRepo"\)/);
   assert.match(job, /- 'auto'\) \|\| \(CASE WHEN \$\{OBJECT_OR_EMPTY\}->'auto' = 'false'::jsonb/);
-  assert.match(job, /"updatedAt" = now\(\)/);
+  assert.match(job, /"updatedAt" = now\(\) AT TIME ZONE 'UTC'/);
+  // patch.drop removes keys in the same statement (the disconnect drops the answer).
+  assert.match(job, /patch\.drop/);
   assert.match(job, /"githubRepo" IS NULL OR "githubRepo" = /);
   const schema = readFileSync("prisma/schema.prisma", "utf8");
   assert.doesNotMatch(schema.match(/githubSync\s+Json\?.*$/m)?.[0] ?? "", /sha/);
