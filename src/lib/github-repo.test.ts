@@ -36,7 +36,8 @@ test("connect route guards CSRF, auth, the push rate limit, ownership and a miss
 test("push route reuses the saved project repo and saves the first pushed one, new or typed", () => {
   const src = read("src/app/api/github/push/route.ts");
   assert.match(src, /project\.githubRepo/);
-  assert.match(src, /if \(!project\.githubRepo \|\| sameRepo\) \{\s*await prisma\.project\.update\(\{\s*where: \{ id: projectId \},\s*data: \{\s*githubRepo: project\.githubRepo \?\? target\.repoUrl,/);
+  assert.match(src, /if \(!project\.githubRepo \|\| sameRepo\) \{\s*await patchGithubSync\(/);
+  assert.match(src, /sameRepo \? \{ whenRepo: repoUrl \} : \{ githubRepo: repoUrl \}/);
   assert.doesNotMatch(src, /if \(target\.created\)/);
   const panel = read("src/components/studio/deliverables-panel.tsx");
   assert.match(panel, /if \(!connectedRepo\) setConnectedRepo\(data\.repoUrl\)/);

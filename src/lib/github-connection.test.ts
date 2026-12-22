@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { githubConnection } from "./github-connection";
+import en from "@/dictionaries/en.json";
+import id from "@/dictionaries/id.json";
+import type { Dictionary } from "@/lib/i18n";
+import { PAT_ERROR_CODES, githubConnection, patErrorText } from "./github-connection";
 import { patCheckErrorCode } from "./github-push-error";
 
 test("connected means an encrypted token is stored", () => {
@@ -37,13 +40,31 @@ test("the result never carries the token or its length", () => {
   assert.equal(JSON.stringify(out).includes("secret-cipher"), false);
 });
 
-test("a rejected token and an unreachable GitHub get different codes", () => {
+test("a rejected token, GitHub's own limits and an unreachable GitHub get different codes", () => {
   const err = (status?: number) => Object.assign(new Error("x"), status ? { status } : {});
   assert.equal(patCheckErrorCode(err(401)), "TOKEN_INVALID");
-  assert.equal(patCheckErrorCode(err(403)), "TOKEN_INVALID");
+  assert.equal(patCheckErrorCode(err(404)), "TOKEN_INVALID");
+  assert.equal(patCheckErrorCode(err(403)), "GITHUB_LIMITED");
+  assert.equal(patCheckErrorCode(err(429)), "GITHUB_LIMITED");
   assert.equal(patCheckErrorCode(err()), "GITHUB_UNREACHABLE");
   assert.equal(patCheckErrorCode(err(502)), "GITHUB_UNREACHABLE");
   assert.equal(patCheckErrorCode(new TypeError("fetch failed")), "GITHUB_UNREACHABLE");
+});
+
+test("every token-check code has its own localized sentence, used by Settings and the wizard", () => {
+  for (const dict of [en, id] as unknown as Dictionary[]) {
+    const texts = PAT_ERROR_CODES.map((code) => patErrorText(code, dict));
+    assert.equal(new Set(texts).size, texts.length);
+    for (const t of texts) assert.ok(t && t.length > 10);
+    assert.equal(patErrorText("SOMETHING_ELSE", dict), dict.studio.requestFailed);
+  }
+  const route = readFileSync("src/app/api/user/github/route.ts", "utf8");
+  for (const code of ["TOKEN_TOO_SHORT", "RATE_LIMITED"]) assert.match(route, new RegExp(`code: "${code}"`));
+  for (const file of ["src/components/settings/github-actions.tsx", "src/components/new-project-dialog.tsx"]) {
+    const src = readFileSync(file, "utf8");
+    assert.match(src, /patErrorText\(/, file);
+    assert.match(src, /autoComplete="new-password"/, file);
+  }
 });
 
 test("settings, profile and GET /api/user/github derive the state from the shared helper", () => {

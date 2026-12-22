@@ -3,12 +3,14 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   autoSaveDecision,
+  mergeGithubSync,
   parseGithubSync,
-  resetSyncForRepo,
   stageCommitMessage,
   withProjectLock,
 } from "./github-sync";
-import { syncErrorCode } from "./github-push-error";
+import { githubErrorLogLine, githubPushError, syncErrorCode } from "./github-push-error";
+
+const REPO = "https://github.com/me/app";
 
 test("parseGithubSync keeps valid fields and drops unknown or broken ones", () => {
   assert.deepEqual(parseGithubSync(null), {});
@@ -17,6 +19,7 @@ test("parseGithubSync keeps valid fields and drops unknown or broken ones", () =
   assert.deepEqual(
     parseGithubSync({
       auto: false,
+      repo: REPO,
       branch: "fuse/v1.0",
       sha: "abc123",
       last: { stage: "design", at: "2026-12-22T10:00:00.000Z", ok: true, commitUrl: "https://github.com/me/app/commit/abc123" },
@@ -24,8 +27,8 @@ test("parseGithubSync keeps valid fields and drops unknown or broken ones", () =
     }),
     {
       auto: false,
+      repo: REPO,
       branch: "fuse/v1.0",
-      sha: "abc123",
       last: { stage: "design", at: "2026-12-22T10:00:00.000Z", ok: true, commitUrl: "https://github.com/me/app/commit/abc123" },
     },
   );
@@ -40,15 +43,15 @@ test("a commit link is only kept when it points at github.com", () => {
   assert.equal(parseGithubSync({ last }).last?.ok, true);
 });
 
-test("autoSaveDecision: repo first, then the per-project switch, then the token", () => {
-  const repo = "https://github.com/me/app";
-  assert.equal(autoSaveDecision({ githubRepo: null, hasToken: true, sync: {} }), "no_repo");
-  assert.equal(autoSaveDecision({ githubRepo: repo, hasToken: true, sync: { auto: false } }), "off");
-  assert.equal(autoSaveDecision({ githubRepo: repo, hasToken: false, sync: { auto: false } }), "off");
-  assert.equal(autoSaveDecision({ githubRepo: repo, hasToken: false, sync: {} }), "no_token");
-  // On by default once a repo is connected.
-  assert.equal(autoSaveDecision({ githubRepo: repo, hasToken: true, sync: {} }), "push");
-  assert.equal(autoSaveDecision({ githubRepo: repo, hasToken: true, sync: { auto: true } }), "push");
+test("autoSaveDecision pushes only after an explicit yes; a project that never answered is asked", () => {
+  assert.equal(autoSaveDecision({ githubRepo: null, hasToken: true, sync: { auto: true } }), "no_repo");
+  // Projects that connected a repo before auto-save existed have no answer: nothing is pushed.
+  assert.equal(autoSaveDecision({ githubRepo: REPO, hasToken: true, sync: {} }), "ask");
+  assert.equal(autoSaveDecision({ githubRepo: REPO, hasToken: false, sync: {} }), "ask");
+  assert.equal(autoSaveDecision({ githubRepo: REPO, hasToken: true, sync: { auto: false } }), "off");
+  assert.equal(autoSaveDecision({ githubRepo: REPO, hasToken: false, sync: { auto: false } }), "off");
+  assert.equal(autoSaveDecision({ githubRepo: REPO, hasToken: false, sync: { auto: true } }), "no_token");
+  assert.equal(autoSaveDecision({ githubRepo: REPO, hasToken: true, sync: { auto: true } }), "push");
 });
 
 test("stage commit messages follow stage/<n>-<code>", () => {
@@ -56,11 +59,60 @@ test("stage commit messages follow stage/<n>-<code>", () => {
   assert.equal(stageCommitMessage({ code: "testing", orderIndex: 3 }), "stage/4-testing: testing completed");
 });
 
-test("connecting another repo forgets the old branch but keeps an explicit off switch", () => {
-  const old = { auto: false, branch: "fuse/v1.0", sha: "s", last: { stage: "design", at: "t", ok: true } };
-  assert.deepEqual(resetSyncForRepo(old), { auto: false });
-  assert.deepEqual(resetSyncForRepo({ auto: true, branch: "fuse/v1.0" }), {});
-  assert.deepEqual(resetSyncForRepo({}), {});
+// mergeGithubSync is the TypeScript twin of the SQL in patchGithubSync (github-sync-job.ts).
+test("mergeGithubSync: each writer changes only its own keys", () => {
+  const last = { stage: "design", at: "t", ok: true };
+  const cur = { auto: false, repo: REPO, branch: "fuse/v1.0", last };
+  // The job writes branch/last; the user's switch survives.
+  assert.deepEqual(mergeGithubSync(cur, { set: { branch: "fuse/v1.0-x", last: { ...last, stage: "testing" } } }), {
+    auto: false,
+    repo: REPO,
+    branch: "fuse/v1.0-x",
+    last: { ...last, stage: "testing" },
+  });
+  // The switch writes auto; the job's branch/last survive.
+  assert.deepEqual(mergeGithubSync(cur, { set: { auto: true } }), { ...cur, auto: true });
+  // A non-object old value counts as empty.
+  assert.deepEqual(mergeGithubSync("old", { set: { auto: true } }), { auto: true });
+  assert.deepEqual(mergeGithubSync(null, { set: {} }), {});
+});
+
+test("mergeGithubSync: another repo forgets branch and last, keeps an explicit off; the same repo keeps them", () => {
+  const cur = { auto: false, repo: REPO, branch: "fuse/v1.0", last: { stage: "design", at: "t", ok: true } };
+  const other = "https://github.com/me/other";
+  assert.deepEqual(mergeGithubSync(cur, { resetFor: other, set: { repo: other } }), { auto: false, repo: other });
+  assert.deepEqual(mergeGithubSync(cur, { resetFor: REPO, set: { repo: REPO } }), cur);
+  // Rows from before `repo` was stored are reset once.
+  assert.deepEqual(mergeGithubSync({ branch: "fuse/v1.0" }, { resetFor: REPO, set: { repo: REPO } }), { repo: REPO });
+});
+
+test("no writer reads githubSync and writes the whole column back", () => {
+  for (const file of [
+    "src/lib/github-sync-job.ts",
+    "src/app/api/github/push/route.ts",
+    "src/app/api/projects/[id]/github/route.ts",
+    "src/app/api/projects/[id]/github/sync/route.ts",
+  ]) {
+    const src = readFileSync(file, "utf8");
+    assert.doesNotMatch(src, /githubSync:(?!\s*true\b)/, file);
+  }
+  const job = readFileSync("src/lib/github-sync-job.ts", "utf8");
+  assert.match(job, /\$executeRaw`/);
+  assert.match(job, /AND "githubRepo" = \$\{/);
+});
+
+test("crashes and GitHub errors are logged without the error object or GitHub's response body", () => {
+  const err = Object.assign(new Error("Bad credentials token=ghp_secret"), {
+    status: 401,
+    response: { data: { message: "body with secrets" } },
+  });
+  const line = githubErrorLogLine(err);
+  assert.match(line, /status=401/);
+  assert.match(line, /code=AUTH/);
+  assert.doesNotMatch(line, /secret|Bad credentials/);
+  for (const file of ["src/app/api/github/push/route.ts", "src/app/api/projects/[id]/github/route.ts"]) {
+    assert.doesNotMatch(readFileSync(file, "utf8"), /console\.\w+\([^)]*,\s*err\)/, file);
+  }
 });
 
 test("withProjectLock runs one job per project at a time, in order, and a failure does not block the next", async () => {
@@ -105,10 +157,24 @@ test("auto-save never records a deliverable and the stage route schedules it wit
   assert.match(job, /withProjectLock\(/);
   const route = readFileSync("src/app/api/stages/complete/route.ts", "utf8");
   assert.match(route, /import \{[^}]*\bafter\b[^}]*\} from "next\/server"/);
-  assert.match(route, /after\(\(\) => runStageSync\(/);
+  assert.match(route, /after\(\(\) =>\s*runStageSync\([^)]*\)\.catch\(/);
+  assert.match(route, /githubErrorLogLine\(err\)/);
+  // An interrupted job must show as unfinished, never as the previous success.
+  assert.match(job, /code: "PENDING"/);
 });
 
 test("a manual push replays the stage history only when the repo has no stage commits yet", () => {
   const push = readFileSync("src/app/api/github/push/route.ts", "utf8");
-  assert.match(push, /fresh && !sync\.branch \? await replay\(branch, parent\) : parent/);
+  assert.match(push, /fresh && !sync\.branch && !\(await hasStageCommits\(/);
+  // The recorded branch path skips unchanged trees and retries a moved head once, like auto-save.
+  assert.match(push, /commitOnBranch\(/);
+});
+
+test("a 403 is explained as a missing permission, an organisation rule or a rate limit", () => {
+  const err = Object.assign(new Error("Forbidden"), { status: 403 });
+  for (const text of [githubPushError(err), githubPushError(err, { hasWorkflows: true })]) {
+    assert.match(text, /permission/i);
+    assert.match(text, /organi[sz]ation/i);
+    assert.match(text, /rate limit/i);
+  }
 });

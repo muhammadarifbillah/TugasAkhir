@@ -10,7 +10,7 @@ import {
   pushViaPullRequest,
   resolveTarget,
 } from "./github-push";
-import { commitStage, openOrReusePullRequest, usableRecordedBranch, type GithubSync } from "./github-sync";
+import { commitOnBranch, commitStage, openOrReusePullRequest, usableRecordedBranch, type GithubSync } from "./github-sync";
 import { syncErrorCode } from "./github-push-error";
 
 const fail = (status: number, message: string) => Object.assign(new Error(message), { status });
@@ -27,6 +27,10 @@ function fakeGitHub(opts: { unavailableReads?: number } = {}) {
   const pulls: Record<string, unknown>[] = [];
   const updates: Record<string, unknown>[] = [];
   const commitParents = new Map<string, string[]>();
+  /** basehead → compare status, when it should differ from the ahead/identical default. */
+  const compare = new Map<string, string>();
+  /** Commit messages of the default branch, newest first. */
+  const baseLog: string[] = [];
   let unavailable = 0;
   let n = 0;
   const key = (owner: string, repo: string, ref: string) => `${owner}/${repo}:${ref}`;
@@ -51,6 +55,12 @@ function fakeGitHub(opts: { unavailableReads?: number } = {}) {
         get: async ({ owner, repo }: { owner: string; repo: string }) => ({
           data: { default_branch: "main", html_url: `https://github.com/${owner}/${repo}` },
         }),
+        compareCommitsWithBasehead: async ({ owner, repo, basehead }: { owner: string; repo: string; basehead: string }) => {
+          const [base, head] = basehead.split("...");
+          const same = refs.get(key(owner, repo, `heads/${base}`)) === refs.get(key(owner, repo, `heads/${head}`));
+          return { data: { status: compare.get(basehead) ?? (same ? "identical" : "ahead") } };
+        },
+        listCommits: async () => ({ data: baseLog.map((message) => ({ commit: { message } })) }),
       },
       git: {
         getRef: async ({ owner, repo, ref }: { owner: string; repo: string; ref: string }) => {
@@ -117,14 +127,14 @@ function fakeGitHub(opts: { unavailableReads?: number } = {}) {
             .map(({ p, url }) => ({
               html_url: url,
               merged_at: p.merged_at ?? null,
-              head: { ref: p.head, sha: refs.get(key(owner, repo, `heads/${p.head}`)), repo: { full_name: `${owner}/${repo}` } },
+              head: { ref: p.head, sha: p.head_sha ?? refs.get(key(owner, repo, `heads/${p.head}`)), repo: { full_name: `${owner}/${repo}` } },
               base: { ref: p.base },
             })),
         }),
       },
     },
   };
-  return { octokit: octokit as unknown as Octokit, refs, parents, calls, trees, pulls, updates };
+  return { octokit: octokit as unknown as Octokit, refs, parents, calls, trees, pulls, updates, compare, baseLog };
 }
 
 const files = { "index.html": "<h1>hi</h1>", "README.md": "# app" };
@@ -339,9 +349,14 @@ test("openPullRequest returns the pull request URL", async () => {
 
 const repoOld = { owner: "me", repo: "old" };
 const stageFiles = { "index.html": "<h1>stage</h1>" };
-const autoCommit = (gh: ReturnType<typeof fakeGitHub>, sync: GithubSync, history?: { message: string; files: Record<string, string> }[]) =>
+const autoCommit = (
+  gh: ReturnType<typeof fakeGitHub>,
+  sync: GithubSync,
+  history?: { message: string; files: Record<string, string> }[],
+  name = "fuse/v1.0",
+) =>
   commitStage(gh.octokit, repoOld, sync, {
-    name: "fuse/v1.0",
+    name,
     files: stageFiles,
     message: "stage/2-design: design completed",
     history: async () => history ?? [],
@@ -353,7 +368,7 @@ test("auto-save continues the recorded branch on top of its current head, even w
   const gh = fakeGitHub();
   gh.refs.set("me/old:heads/main", "head1");
   gh.refs.set("me/old:heads/fuse/v1.0", "user-push");
-  const out = await autoCommit(gh, { branch: "fuse/v1.0", sha: "our-last" }, [{ message: "old", files }]);
+  const out = await autoCommit(gh, { branch: "fuse/v1.0" }, [{ message: "old", files }]);
   assert.equal(out.branch, "fuse/v1.0");
   assert.equal(out.committed, true);
   assert.deepEqual(gh.parents, [["user-push"]]);
@@ -368,7 +383,7 @@ test("a recorded branch whose pull request was merged is left alone; a new stamp
   const gh = fakeGitHub();
   gh.refs.set("me/old:heads/main", "merged-head");
   gh.refs.set("me/old:heads/fuse/v1.0", "old-tip");
-  gh.pulls.push({ owner: "me", repo: "old", head: "fuse/v1.0", base: "main", state: "closed", merged_at: "2026-12-20T00:00:00Z" });
+  gh.pulls.push({ owner: "me", repo: "old", head: "fuse/v1.0", head_sha: "old-tip", base: "main", state: "closed", merged_at: "2026-12-20T00:00:00Z" });
   const out = await autoCommit(gh, { branch: "fuse/v1.0" }, [{ message: "stage/1-analysis: analysis snapshot", files }]);
   assert.equal(out.branch, "fuse/v1.0-20261222-1430");
   assert.equal(gh.refs.get("me/old:heads/fuse/v1.0"), "old-tip");
@@ -376,6 +391,37 @@ test("a recorded branch whose pull request was merged is left alone; a new stamp
   assert.deepEqual(gh.parents, [["merged-head"]]);
   assert.equal(gh.pulls.length, 1);
   noForce(gh);
+});
+
+test("after a merge whose branch GitHub deleted, the plain name is not reused (an old merged PR would mark it merged)", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "merged-head");
+  gh.pulls.push({ owner: "me", repo: "old", head: "fuse/v1.0", head_sha: "old-tip", base: "main", state: "closed", merged_at: "2026-12-20T00:00:00Z" });
+  const out = await autoCommit(gh, { branch: "fuse/v1.0" });
+  assert.equal(out.branch, "fuse/v1.0-20261222-1430");
+  assert.equal(gh.refs.has("me/old:heads/fuse/v1.0"), false);
+});
+
+test("a branch merged locally into the default branch (compare: behind or identical) is not continued", async () => {
+  for (const status of ["behind", "identical"]) {
+    const gh = fakeGitHub();
+    gh.refs.set("me/old:heads/main", "merged-head");
+    gh.refs.set("me/old:heads/fuse/v1.0", "old-tip");
+    gh.compare.set("main...fuse/v1.0", status);
+    const out = await autoCommit(gh, { branch: "fuse/v1.0" });
+    assert.equal(out.branch, "fuse/v1.0-20261222-1430", status);
+    assert.equal(gh.refs.get("me/old:heads/fuse/v1.0"), "old-tip", status);
+  }
+});
+
+test("a merged pull request from an older tip of the same branch name does not stop a branch that moved on", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "head1");
+  gh.refs.set("me/old:heads/fuse/v1.0", "new-tip");
+  gh.pulls.push({ owner: "me", repo: "old", head: "fuse/v1.0", head_sha: "ancient", base: "main", state: "closed", merged_at: "2026-01-01T00:00:00Z" });
+  const out = await autoCommit(gh, { branch: "fuse/v1.0" });
+  assert.equal(out.branch, "fuse/v1.0");
+  assert.deepEqual(gh.parents, [["new-tip"]]);
 });
 
 test("the first auto-save for a repo replays the earlier stages before the stage commit (connected late)", async () => {
@@ -387,13 +433,64 @@ test("the first auto-save for a repo replays the earlier stages before the stage
   assert.deepEqual(gh.parents[0], ["head1"]);
 });
 
-test("a recorded branch that no longer exists is replaced by a new work branch from the default branch", async () => {
+test("no replay when the default branch already carries stage commits (e.g. merged before the repo was reconnected)", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "head1");
+  gh.baseLog.push("Merge pull request #7", "stage/3-development: development completed");
+  await autoCommit(gh, {}, [{ message: "stage/1-analysis: analysis snapshot", files }]);
+  assert.deepEqual(gh.parents, [["head1"]]);
+});
+
+test("a recorded branch that no longer exists is replaced by a new stamped work branch from the default branch", async () => {
   const gh = fakeGitHub();
   gh.refs.set("me/old:heads/main", "head1");
   const out = await autoCommit(gh, { branch: "fuse/v1.0" });
-  assert.equal(out.branch, "fuse/v1.0");
+  assert.equal(out.branch, "fuse/v1.0-20261222-1430");
   assert.deepEqual(gh.parents, [["head1"]]);
   assert.equal(gh.refs.get("me/old:heads/main"), "head1");
+});
+
+test("a new version starts its own branch; the previous version's branch is left alone", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "head1");
+  gh.refs.set("me/old:heads/fuse/v1.0", "v10-tip");
+  const out = await autoCommit(gh, { branch: "fuse/v1.0" }, [], "fuse/v1.1");
+  assert.equal(out.branch, "fuse/v1.1");
+  assert.deepEqual(gh.parents, [["head1"]]);
+  assert.equal(gh.refs.get("me/old:heads/fuse/v1.0"), "v10-tip");
+});
+
+test("a new branch whose first save changes nothing is removed again and not recorded", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "head1");
+  gh.octokit.rest.git.createTree = (async (p: { base_tree?: string }) => ({ data: { sha: p.base_tree } })) as unknown as typeof gh.octokit.rest.git.createTree;
+  const out = await autoCommit(gh, {});
+  assert.deepEqual(out, { branch: null, sha: null, committed: false });
+  assert.equal(gh.refs.has("me/old:heads/fuse/v1.0"), false);
+});
+
+test("commitOnBranch (manual push on the recorded branch) skips unchanged trees and retries a moved head once", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/fuse/v1.0", "tip");
+  const create = gh.octokit.rest.git.createCommit;
+  let raced = false;
+  gh.octokit.rest.git.createCommit = (async (p: Parameters<typeof create>[0]) => {
+    if (!raced) {
+      raced = true;
+      gh.refs.set("me/old:heads/fuse/v1.0", "someone-else");
+    }
+    return create(p);
+  }) as typeof create;
+  const sha = await commitOnBranch(gh.octokit, "me", "old", "fuse/v1.0", "tip", files, "push");
+  assert.deepEqual(gh.parents, [["tip"], ["someone-else"]]);
+  assert.equal(gh.refs.get("me/old:heads/fuse/v1.0"), sha);
+  noForce(gh);
+
+  const same = fakeGitHub();
+  same.refs.set("me/old:heads/fuse/v1.0", "tip");
+  same.octokit.rest.git.createTree = (async (p: { base_tree?: string }) => ({ data: { sha: p.base_tree } })) as unknown as typeof same.octokit.rest.git.createTree;
+  assert.equal(await commitOnBranch(same.octokit, "me", "old", "fuse/v1.0", "tip", files, "push"), "tip");
+  assert.equal(same.parents.length, 0);
 });
 
 test("auto-save never writes to the default branch, even when it was recorded", async () => {
@@ -482,14 +579,18 @@ test("manual push: openOrReusePullRequest reuses the open pull request of the br
   assert.equal(gh.pulls.length, 1);
 });
 
-test("usableRecordedBranch only returns an existing, unmerged, non-default branch", async () => {
+test("usableRecordedBranch only returns an existing, unmerged, non-default branch of this version", async () => {
   const gh = fakeGitHub();
   gh.refs.set("me/old:heads/main", "head1");
   gh.refs.set("me/old:heads/fuse/v1.0", "tip");
-  assert.deepEqual(await usableRecordedBranch(gh.octokit, "me", "old", { branch: "fuse/v1.0" }, "main"), { branch: "fuse/v1.0", head: "tip" });
-  assert.equal(await usableRecordedBranch(gh.octokit, "me", "old", {}, "main"), null);
-  assert.equal(await usableRecordedBranch(gh.octokit, "me", "old", { branch: "main" }, "main"), null);
-  assert.equal(await usableRecordedBranch(gh.octokit, "me", "old", { branch: "fuse/gone" }, "main"), null);
-  gh.pulls.push({ owner: "me", repo: "old", head: "fuse/v1.0", base: "main", state: "closed", merged_at: "2026-12-20T00:00:00Z" });
-  assert.equal(await usableRecordedBranch(gh.octokit, "me", "old", { branch: "fuse/v1.0" }, "main"), null);
+  gh.refs.set("me/old:heads/fuse/v1.0-20261222-1430", "tip2");
+  const usable = (sync: GithubSync, name = "fuse/v1.0") => usableRecordedBranch(gh.octokit, "me", "old", sync, "main", name);
+  assert.deepEqual(await usable({ branch: "fuse/v1.0" }), { branch: "fuse/v1.0", head: "tip" });
+  assert.deepEqual(await usable({ branch: "fuse/v1.0-20261222-1430" }), { branch: "fuse/v1.0-20261222-1430", head: "tip2" });
+  assert.equal(await usable({}), null);
+  assert.equal(await usable({ branch: "main" }), null);
+  assert.equal(await usable({ branch: "fuse/gone" }), null);
+  assert.equal(await usable({ branch: "fuse/v1.0" }, "fuse/v1.1"), null);
+  gh.pulls.push({ owner: "me", repo: "old", head: "fuse/v1.0", head_sha: "tip", base: "main", state: "closed", merged_at: "2026-12-20T00:00:00Z" });
+  assert.equal(await usable({ branch: "fuse/v1.0" }), null);
 });

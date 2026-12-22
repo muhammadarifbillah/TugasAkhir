@@ -10,25 +10,46 @@ import { GithubSyncStatus } from "./github-sync-status";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh: () => {} }) }));
 
-const render = (sync: GithubSync, onlyFailure = false, dict = en as unknown as Dictionary) =>
+const REPO = "https://github.com/me/app";
+const render = (sync: GithubSync, compact = false, dict = en as unknown as Dictionary) =>
   renderToStaticMarkup(
-    createElement(GithubSyncStatus, { projectId: "p1", sync, stageLabel: (c: string) => `Stage ${c}`, dict, onlyFailure }),
+    createElement(GithubSyncStatus, { projectId: "p1", repo: REPO, sync, stageLabel: (c: string) => `Stage ${c}`, dict, compact }),
   );
 const at = "2026-12-22T10:00:00.000Z";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
+const checkbox = (html: string) => html.match(/<input[^>]*type="checkbox"[^>]*>/)?.[0] ?? "";
 
 describe("GithubSyncStatus", () => {
-  it("renders nothing before the first auto-save", () => {
-    expect(render({})).toBe("");
+  it("asks a project that never answered, in every stage, and shows no switch until then", () => {
+    for (const compact of [true, false]) {
+      const html = render({}, compact);
+      expect(html).toContain(esc(en.deliverables.syncOfferTitle.replace("{repo}", "me/app")));
+      expect(html).toContain(`>${esc(en.deliverables.syncOfferYes)}<`);
+      expect(html).toContain(`>${esc(en.deliverables.syncOfferNo)}<`);
+      expect(checkbox(html)).toBe("");
+    }
+  });
+
+  it("shows the off switch in every stage once answered", () => {
+    expect(checkbox(render({ auto: true }, true))).toContain("checked");
+    expect(checkbox(render({ auto: false }, true))).not.toContain("checked");
+    expect(render({ auto: true }, true)).toContain(esc(en.deliverables.autoSaveLabel));
   });
 
   it("explains a failure in the user's language and offers to try again", () => {
     for (const [dict, d] of [[en, "en"], [id, "id"]] as const) {
-      const html = render({ last: { stage: "design", at, ok: false, code: "AUTH" } }, false, dict as unknown as Dictionary);
+      const html = render({ auto: true, last: { stage: "design", at, ok: false, code: "AUTH" } }, true, dict as unknown as Dictionary);
       expect(html, d).toContain(esc(dict.deliverables.syncReasons.AUTH));
       expect(html, d).toContain(esc(dict.deliverables.syncRetry));
       expect(html, d).toContain("Stage design");
     }
+  });
+
+  it("shows an interrupted save as unfinished, not as a failure or as the previous success", () => {
+    const html = render({ auto: true, last: { stage: "design", at, ok: false, code: "PENDING" } }, true);
+    expect(html).toContain(esc(en.deliverables.syncPending.replace("{stage}", "Stage design")));
+    expect(html).toContain(esc(en.deliverables.syncRetry));
+    expect(html).not.toContain(esc(en.deliverables.syncFailed.replace("{stage}", "Stage design")));
   });
 
   it("has a sentence for every code the job can record, and falls back for unknown ones", () => {
@@ -36,20 +57,37 @@ describe("GithubSyncStatus", () => {
       expect(en.deliverables.syncReasons[code], code).toBeTruthy();
       expect(id.deliverables.syncReasons[code], code).toBeTruthy();
     }
-    expect(render({ last: { stage: "design", at, ok: false, code: "SOMETHING_NEW" } })).toContain(esc(en.deliverables.syncReasons.FAILED));
+    expect(render({ auto: true, last: { stage: "design", at, ok: false, code: "SOMETHING_NEW" } })).toContain(
+      esc(en.deliverables.syncReasons.FAILED),
+    );
   });
 
-  it("links the commit after a successful save and says so when nothing changed", () => {
-    const ok = render({ branch: "fuse/v1.0", last: { stage: "design", at, ok: true, commitUrl: "https://github.com/me/app/commit/abc" } });
+  it("links the commit after a successful save and says so when nothing changed; compact hides successes", () => {
+    const ok = render({ auto: true, branch: "fuse/v1.0", last: { stage: "design", at, ok: true, commitUrl: "https://github.com/me/app/commit/abc" } });
     expect(ok).toContain('href="https://github.com/me/app/commit/abc"');
     expect(ok).toContain("fuse/v1.0");
-    const same = render({ branch: "fuse/v1.0", last: { stage: "design", at, ok: true } });
+    const same = render({ auto: true, branch: "fuse/v1.0", last: { stage: "design", at, ok: true } });
     expect(same).not.toContain("<a ");
     expect(same).toContain("fuse/v1.0");
+    expect(render({ auto: true, branch: "fuse/v1.0", last: { stage: "design", at, ok: true } }, true)).not.toContain("fuse/v1.0");
   });
 
-  it("near the stage confirmation only failures are shown", () => {
-    expect(render({ branch: "fuse/v1.0", last: { stage: "design", at, ok: true } }, true)).toBe("");
-    expect(render({ last: { stage: "design", at, ok: false, code: "TIMEOUT" } }, true)).toContain(esc(en.deliverables.syncReasons.TIMEOUT));
+  it("the notices name the paths FUSE writes, say commits in a public repo are visible to everyone, and that the switch is in every stage", () => {
+    for (const dict of [en, id]) {
+      const d = dict.deliverables;
+      for (const text of [d.autoSaveDesc, d.syncOfferDesc, d.autoSaveConnectNote, dict.dashboard.githubRepoHint]) {
+        expect(text).toContain(".github/workflows/security.yml");
+        expect(text).toContain("docs/");
+        expect(text).toMatch(/publi[ck]/i);
+      }
+    }
+    expect(en.dashboard.githubRepoHint).not.toMatch(/turn it off in the Handover stage/);
+    expect(id.dashboard.githubRepoHint).not.toMatch(/dimatikan di Tahap Serah Terima/);
+  });
+
+  it("never claims FUSE overwrites nothing", () => {
+    expect(id.deliverables.syncReasons.CONFLICT).not.toMatch(/tanpa menimpa apa pun/);
+    expect(id.deliverables.syncReasons.CONFLICT).toContain("tanpa menghapus berkas Anda atau menulis ulang riwayat");
+    expect(en.deliverables.syncReasons.CONFLICT).toContain("without deleting your files or rewriting history");
   });
 });

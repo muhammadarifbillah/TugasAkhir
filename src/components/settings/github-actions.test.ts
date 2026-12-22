@@ -19,7 +19,7 @@ describe("GithubActions", () => {
       const html = render(state);
       const input = html.match(/<input[^>]*>/)?.[0] ?? "";
       expect(input, state).toContain('type="password"');
-      expect(input, state).toContain('autoComplete="off"');
+      expect(input, state).toContain('autoComplete="new-password"');
       const idAttr = input.match(/id="([^"]+)"/)?.[1];
       expect(html, state).toContain(`for="${idAttr}"`);
       expect(html, state).toContain(esc(en.settings.githubPatLabel));
