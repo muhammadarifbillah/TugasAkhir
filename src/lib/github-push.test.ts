@@ -10,7 +10,15 @@ import {
   pushViaPullRequest,
   resolveTarget,
 } from "./github-push";
-import { commitOnBranch, commitStage, openOrReusePullRequest, usableRecordedBranch, type GithubSync } from "./github-sync";
+import {
+  commitOnBranch,
+  commitStage,
+  mergedWorkBranchExists,
+  openOrReusePullRequest,
+  usableRecordedBranch,
+  type GithubSync,
+} from "./github-sync";
+import { readFileSync } from "node:fs";
 import { syncErrorCode } from "./github-push-error";
 
 const fail = (status: number, message: string) => Object.assign(new Error(message), { status });
@@ -422,6 +430,45 @@ test("a merged pull request from an older tip of the same branch name does not s
   const out = await autoCommit(gh, { branch: "fuse/v1.0" });
   assert.equal(out.branch, "fuse/v1.0");
   assert.deepEqual(gh.parents, [["new-tip"]]);
+});
+
+test("auto-save without a recorded branch still skips the plain name once a FUSE PR of this version was merged", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "merged-head");
+  gh.pulls.push({ owner: "me", repo: "old", head: "fuse/v1.0", head_sha: "x", base: "main", state: "closed", merged_at: "2026-12-20T00:00:00Z" });
+  const out = await autoCommit(gh, {});
+  assert.equal(out.branch, "fuse/v1.0-20261222-1430");
+});
+
+test("mergedWorkBranchExists: only a merged PR from a branch of this version in this repo counts", async () => {
+  const gh = fakeGitHub();
+  const closed = (head: string, merged: boolean) =>
+    gh.pulls.push({ owner: "me", repo: "old", head, base: "main", state: "closed", merged_at: merged ? "2026-12-20T00:00:00Z" : null });
+  closed("fuse/v1.0", false);
+  closed("fuse/v1.0-feature", true);
+  closed("fuse/v1.1", true);
+  assert.equal(await mergedWorkBranchExists(gh.octokit, "me", "old", "main", "fuse/v1.0"), false);
+  closed("fuse/v1.0-20261220-0900", true);
+  assert.equal(await mergedWorkBranchExists(gh.octokit, "me", "old", "main", "fuse/v1.0"), true);
+});
+
+test("manual push: pushViaPullRequest with stampedOnly opens the stamped name even when the plain one is free", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "head1");
+  await pushViaPullRequest(
+    gh.octokit,
+    { owner: "me", repo: "old", branch: "main", baseSha: "head1" },
+    "fuse/v1.0",
+    { title: "t", body: "b" },
+    (branch, parent) => pushFiles(gh.octokit, "me", "old", branch, parent, files, "push", { keepExisting: true }),
+    NOW,
+    true,
+  );
+  assert.equal(gh.pulls[0].head, "fuse/v1.0-20261222-1430");
+  assert.equal(gh.refs.has("me/old:heads/fuse/v1.0"), false);
+  const route = readFileSync("src/app/api/github/push/route.ts", "utf8");
+  assert.match(route, /needsStampedName\(/);
+  assert.match(route, /new Date\(\),\s*stampedOnly,/);
 });
 
 test("the first auto-save for a repo replays the earlier stages before the stage commit (connected late)", async () => {

@@ -37,8 +37,8 @@ test("push route reuses the saved project repo and saves the first pushed one, n
   const src = read("src/app/api/github/push/route.ts");
   assert.match(src, /project\.githubRepo/);
   assert.match(src, /if \(!project\.githubRepo \|\| sameRepo\) \{\s*await patchGithubSync\(/);
-  assert.match(src, /sameRepo \? \{ whenRepo: repoUrl \} : \{ githubRepo: repoUrl \}/);
+  assert.match(src, /sameRepo \? \{ whenRepo: repoUrl \} : \{ githubRepo: repoUrl, onlyIfUnset: true \}/);
   assert.doesNotMatch(src, /if \(target\.created\)/);
   const panel = read("src/components/studio/deliverables-panel.tsx");
-  assert.match(panel, /if \(!connectedRepo\) setConnectedRepo\(data\.repoUrl\)/);
+  assert.match(panel, /if \(data\.githubRepo !== undefined\) setConnectedRepo\(data\.githubRepo\)/);
 });

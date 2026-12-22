@@ -6,6 +6,7 @@ import {
   mergeGithubSync,
   parseGithubSync,
   stageCommitMessage,
+  syncForRepo,
   withProjectLock,
 } from "./github-sync";
 import { githubErrorLogLine, githubPushError, syncErrorCode } from "./github-push-error";
@@ -80,10 +81,70 @@ test("mergeGithubSync: each writer changes only its own keys", () => {
 test("mergeGithubSync: another repo forgets branch and last, keeps an explicit off; the same repo keeps them", () => {
   const cur = { auto: false, repo: REPO, branch: "fuse/v1.0", last: { stage: "design", at: "t", ok: true } };
   const other = "https://github.com/me/other";
-  assert.deepEqual(mergeGithubSync(cur, { resetFor: other, set: { repo: other } }), { auto: false, repo: other });
-  assert.deepEqual(mergeGithubSync(cur, { resetFor: REPO, set: { repo: REPO } }), cur);
-  // Rows from before `repo` was stored are reset once.
-  assert.deepEqual(mergeGithubSync({ branch: "fuse/v1.0" }, { resetFor: REPO, set: { repo: REPO } }), { repo: REPO });
+  assert.deepEqual(mergeGithubSync(cur, { resetFor: other, set: { repo: other } }, REPO), { auto: false, repo: other });
+  assert.deepEqual(mergeGithubSync(cur, { resetFor: REPO, set: { repo: REPO } }, REPO), cur);
+});
+
+test("mergeGithubSync: a yes for one repo never carries over to another repo", () => {
+  const other = "https://github.com/me/other";
+  const yes = { auto: true, repo: REPO, branch: "fuse/v1.0" };
+  assert.deepEqual(mergeGithubSync(yes, { resetFor: other, set: { repo: other } }, null), { repo: other });
+  // The connecting screen's own answer still wins.
+  assert.deepEqual(mergeGithubSync(yes, { resetFor: other, set: { repo: other, auto: true } }, null), { repo: other, auto: true });
+});
+
+test("mergeGithubSync: a row without `repo` belongs to the project's current repo, so its branch is kept", () => {
+  const old = { auto: true, branch: "fuse/v1.0" };
+  assert.deepEqual(mergeGithubSync(old, { resetFor: REPO, set: { repo: REPO } }, REPO), { ...old, repo: REPO });
+  assert.deepEqual(mergeGithubSync(old, { resetFor: REPO, set: { repo: REPO } }, null), { repo: REPO });
+});
+
+test("syncForRepo: the stored state only counts for its own repo; elsewhere only an explicit off survives", () => {
+  const other = "https://github.com/me/other";
+  const s = { auto: true, repo: REPO, branch: "fuse/v1.0", last: { stage: "design", at: "t", ok: true } };
+  assert.deepEqual(syncForRepo(s, REPO), s);
+  assert.deepEqual(syncForRepo(s, other), {});
+  assert.deepEqual(syncForRepo({ ...s, auto: false }, other), { auto: false });
+  // No repo key: treated as the project's repo.
+  assert.deepEqual(syncForRepo({ auto: true, branch: "fuse/v1.0" }, REPO), { auto: true, branch: "fuse/v1.0" });
+});
+
+test("disconnect A, manual push to B, complete a stage: the project is asked, nothing is pushed", () => {
+  const other = "https://github.com/me/other";
+  let stored: unknown = { auto: true, repo: REPO, branch: "fuse/v1.0" };
+  // Disconnect keeps the state tied to A (repo key written, githubRepo becomes NULL).
+  stored = mergeGithubSync(stored, { resetFor: REPO, set: { repo: REPO } }, REPO);
+  // The first manual push records B and its branch; it asks nothing, so it writes no `auto`.
+  stored = mergeGithubSync(stored, { resetFor: other, set: { repo: other, branch: "fuse/v1.0" } }, null);
+  const sync = syncForRepo(parseGithubSync(stored), other);
+  assert.equal(autoSaveDecision({ githubRepo: other, hasToken: true, sync }), "ask");
+});
+
+test("Try again only runs for a project that answered; an explicit off still allows the one clicked retry", () => {
+  assert.equal(autoSaveDecision({ githubRepo: REPO, hasToken: true, sync: {}, retry: true }), "ask");
+  assert.equal(autoSaveDecision({ githubRepo: REPO, hasToken: true, sync: { auto: false }, retry: true }), "push");
+  const route = readFileSync("src/app/api/projects/[id]/github/sync/route.ts", "utf8");
+  assert.match(route, /code: "NOT_ANSWERED"/);
+});
+
+test("routes hand the stored, repo-aware sync state back to the panel; the panel never assumes a value", () => {
+  for (const file of ["src/app/api/projects/[id]/github/route.ts", "src/app/api/github/push/route.ts"]) {
+    assert.match(readFileSync(file, "utf8"), /githubSync: syncForRepo\(/, file);
+  }
+  const panel = readFileSync("src/components/studio/deliverables-panel.tsx", "utf8");
+  assert.doesNotMatch(panel, /\{ auto: true \}/);
+  const page = readFileSync("src/app/[lang]/studio/[projectId]/[stage]/page.tsx", "utf8");
+  assert.match(page, /githubSync: syncForRepo\(parseGithubSync\(project\.githubSync\), project\.githubRepo\)/);
+});
+
+test("the SQL mirrors the merge rules: missing repo = current githubRepo, true dropped on a repo change, updatedAt bumped", () => {
+  const job = readFileSync("src/lib/github-sync-job.ts", "utf8");
+  assert.match(job, /COALESCE\(\$\{OBJECT_OR_EMPTY\}->>'repo', "githubRepo"\)/);
+  assert.match(job, /- 'auto'\) \|\| \(CASE WHEN \$\{OBJECT_OR_EMPTY\}->'auto' = 'false'::jsonb/);
+  assert.match(job, /"updatedAt" = now\(\)/);
+  assert.match(job, /"githubRepo" IS NULL OR "githubRepo" = /);
+  const schema = readFileSync("prisma/schema.prisma", "utf8");
+  assert.doesNotMatch(schema.match(/githubSync\s+Json\?.*$/m)?.[0] ?? "", /sha/);
 });
 
 test("no writer reads githubSync and writes the whole column back", () => {
@@ -94,7 +155,8 @@ test("no writer reads githubSync and writes the whole column back", () => {
     "src/app/api/projects/[id]/github/sync/route.ts",
   ]) {
     const src = readFileSync(file, "utf8");
-    assert.doesNotMatch(src, /githubSync:(?!\s*true\b)/, file);
+    // Allowed: selecting the column and returning the repo-aware state in a response.
+    assert.doesNotMatch(src, /githubSync:(?!\s*true\b|\s*syncForRepo\()/, file);
   }
   const job = readFileSync("src/lib/github-sync-job.ts", "utf8");
   assert.match(job, /\$executeRaw`/);
