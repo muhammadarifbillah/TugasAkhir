@@ -52,7 +52,7 @@ const tagWith = (html: string, marker: string) => {
 
 describe("ProjectCard", () => {
   it("maps project.template to the category label; custom, null and unknown get the neutral Custom label", () => {
-    for (const t of ["e-commerce", "lms", "saas", "rest-api", "marketplace", "clinic", "company", "news", "school", "docs", "nonprofit"]) {
+    for (const t of ["e-commerce", "lms", "saas", "rest-api", "marketplace", "clinic", "company", "news", "blog", "jobs", "portfolio"]) {
       const html = card({ template: t });
       const id = categoryForTemplate(t)!.id;
       expect(html, t).toContain('data-category="' + id + '"');

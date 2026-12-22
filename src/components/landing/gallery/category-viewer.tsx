@@ -10,8 +10,8 @@ import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
-import { SITE_CATEGORIES, type SiteCategory } from "@/lib/site-categories";
-import { SITE_TEMPLATES } from "@/lib/site-templates";
+import type { SiteCategory } from "@/lib/site-categories";
+import { PHOTO_CATEGORIES, templatesFor } from "@/lib/site-templates";
 import { EASE } from "../motion";
 import { keyToAction, tabKey, type ViewerAction, type ViewerState } from "./gallery-logic";
 
@@ -71,7 +71,7 @@ export function ViewerBody({
   const panelId = `${tabsId}-panel`;
   const item = labels.items[category.id] as unknown as Item;
   const names = TEMPLATE_COPY[lang] ?? TEMPLATE_COPY.en;
-  const templates = SITE_TEMPLATES[category.id];
+  const templates = templatesFor(category.id);
   const tpl = templates[template];
   const pageNames = tpl.pages.map((p) => names.templatePages[p.id]);
   const specs = [
@@ -311,7 +311,7 @@ export function CategoryViewer({
   copy: Copy;
   onClosed: () => void;
 }) {
-  const category = SITE_CATEGORIES.find((c) => c.id === state.open);
+  const category = PHOTO_CATEGORIES.find((c) => c.id === state.open);
   const toShelf = useRef(false);
   const onSeeAll = () => {
     toShelf.current = true;

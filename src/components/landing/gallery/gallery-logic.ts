@@ -1,10 +1,10 @@
 import type { Dictionary } from "@/lib/i18n";
-import type { CategoryId, ShelfId, SiteCategory } from "@/lib/site-categories";
-import { SITE_TEMPLATES } from "@/lib/site-templates";
+import { SHELF_ORDER, type CategoryId, type ShelfId, type SiteCategory } from "@/lib/site-categories";
+import { templatesFor } from "@/lib/site-templates";
 
 export interface ViewerState {
   open: CategoryId | null;
-  /** Index into SITE_TEMPLATES[open] (0-2). */
+  /** Index into templatesFor(open) (0-2). */
   template: number;
   /** Index into the active template's pages. */
   page: number;
@@ -31,8 +31,10 @@ export function viewerReducer(s: ViewerState, a: ViewerAction): ViewerState {
     case "close":
       return VIEWER_INITIAL;
   }
-  if (s.open === null) return s;
-  const n = SITE_TEMPLATES[s.open][s.template].pages.length;
+  // Only photographed categories are opened (hero wall and shelf list PHOTO_CATEGORIES).
+  const tpl = s.open === null ? undefined : templatesFor(s.open)[s.template];
+  if (!tpl) return s;
+  const n = tpl.pages.length;
   switch (a.type) {
     case "template":
       return a.index === s.template ? s : { ...s, template: a.index, page: 0, dir: a.index > s.template ? 1 : -1 };
@@ -70,8 +72,6 @@ export function concaveTilt(dx: number, halfWidth: number): number {
   if (!(halfWidth > 0) || !Number.isFinite(dx)) return 0;
   return CONCAVE_MAX * Math.max(-1, Math.min(1, dx / halfWidth));
 }
-
-export const SHELF_ORDER: readonly ShelfId[] = ["sell", "learn", "business", "tech"];
 
 /** Categories grouped by shelf in SHELF_ORDER; empty shelves are dropped, input order kept. */
 export function groupByShelf(cats: readonly SiteCategory[]): { shelf: ShelfId; items: SiteCategory[] }[] {

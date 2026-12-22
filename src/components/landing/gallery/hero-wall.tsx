@@ -5,8 +5,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CategoryIcon } from "@/components/site-art/category-icon";
 import { fmt } from "@/lib/format";
-import { SITE_CATEGORIES } from "@/lib/site-categories";
-import { SITE_TEMPLATES } from "@/lib/site-templates";
+import { PHOTO_CATEGORIES, templatesFor } from "@/lib/site-templates";
 import { useAmbientMotion } from "../use-ambient-motion";
 import { concaveTilt } from "./gallery-logic";
 import { useGallery } from "./gallery-provider";
@@ -74,9 +73,9 @@ export function HeroWall() {
 
   // The marquee needs two identical sets; the second is hidden from AT and focus, and only shown where the row moves.
   const set = (clone: boolean) =>
-    SITE_CATEGORIES.map((c, i) => {
+    PHOTO_CATEGORIES.map((c, i) => {
       const name = (labels.items[c.id] as { name: string }).name;
-      const list = SITE_TEMPLATES[c.id];
+      const list = templatesFor(c.id);
       const image = list[0].pages[0].src;
       const hot = !clone && i < 3;
       return (

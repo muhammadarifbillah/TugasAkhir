@@ -6,8 +6,8 @@ import { useId, useState } from "react";
 import { CategoryIcon } from "@/components/site-art/category-icon";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
-import { SITE_CATEGORIES, type ShelfId, type SiteCategory } from "@/lib/site-categories";
-import { SITE_TEMPLATES } from "@/lib/site-templates";
+import type { ShelfId, SiteCategory } from "@/lib/site-categories";
+import { PHOTO_CATEGORIES, templatesFor } from "@/lib/site-templates";
 import { groupByShelf, searchCategories, visibleCategories } from "./gallery-logic";
 import { useGallery } from "./gallery-provider";
 
@@ -32,12 +32,12 @@ export function TemplateShelf({ copy }: { copy: Copy }) {
   const [shelf, setShelf] = useState<ShelfId | null>(null);
   const [query, setQuery] = useState("");
   const searchId = useId();
-  const results = searchCategories(SITE_CATEGORIES, query, gallery.labels);
+  const results = searchCategories(PHOTO_CATEGORIES, query, gallery.labels);
   const visible = visibleCategories(results, view, shelf);
 
   const book = (c: SiteCategory, wide = false) => {
     const name = (gallery.labels.items[c.id] as { name: string }).name;
-    const tone = TONE_ORDER[SITE_CATEGORIES.indexOf(c) % TONE_ORDER.length];
+    const tone = TONE_ORDER[PHOTO_CATEGORIES.indexOf(c) % TONE_ORDER.length];
     return (
       <li key={c.id} className={wide ? "" : "shrink-0 snap-start"}>
         <button
@@ -56,7 +56,7 @@ export function TemplateShelf({ copy }: { copy: Copy }) {
               className={`absolute inset-y-0 left-0 right-1 flex flex-col items-center justify-end gap-1.5 overflow-hidden rounded-l-sm rounded-r-md pb-3 pl-3.5 pr-1.5 pt-3 ${COVER_TONES[tone].cover}`}
             >
               <Image
-                src={SITE_TEMPLATES[c.id][0].mobile}
+                src={templatesFor(c.id)[0].mobile}
                 alt=""
                 fill
                 sizes="(min-width:640px) 7rem, 6rem"

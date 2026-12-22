@@ -747,11 +747,11 @@
     "overviewLink": "Ringkasan",
     "showingCount": "Menampilkan {shown} dari {total} proyek",
     "filterByStat": "Filter proyek: {label}",
-    "templateEcommerceDesc": "Toko online dengan katalog produk, keranjang, checkout, dan manajemen pesanan.",
+    "templateEcommerceDesc": "Toko online milik satu penjual dengan katalog produk, keranjang, checkout, dan manajemen pesanan.",
     "templateEcommerceReq": "Katalog produk publik, akun pelanggan, keranjang + checkout pembayaran, manajemen pesanan admin, riwayat pesanan, penanganan data pembayaran (kesadaran PCI), perlindungan CSRF dan injeksi.",
     "templateSaasDesc": "Dasbor SaaS multi-tenant dengan penagihan dan akses berbasis peran.",
     "templateSaasReq": "Isolasi tenant, peran pengguna (admin/anggota), dasbor dengan metrik, berlangganan, endpoint API dengan pembatasan laju, pencatatan audit tindakan sensitif.",
-    "templateRestApiDesc": "Backend REST API dengan autentikasi, pembatasan laju, dan akses data aman.",
+    "templateRestApiDesc": "Backend REST API tanpa tampilan, dipakai aplikasi lain, dengan autentikasi, pembatasan laju, dan akses data aman.",
     "templateRestApiReq": "Autentikasi JWT atau OAuth2, kontrol akses berbasis peran, validasi input, pembatasan laju, respons error terstruktur, akses data aman SQLi/XSS, dokumentasi API.",
     "templateLmsDesc": "Portal belajar dengan kursus, pelajaran, pendaftaran, dan pelacakan kemajuan.",
     "templateLmsReq": "Peran instruktur dan pelajar, manajemen kursus & pelajaran, alur pendaftaran, pelacakan kemajuan, unggah file dengan validasi tipe/ukuran, perlindungan PII untuk data pelajar.",
@@ -769,8 +769,38 @@
     "templateCompanyDesc": "Situs profil perusahaan dengan daftar layanan, portofolio, dan formulir kontak.",
     "templateCompanyReq": "Profil perusahaan, daftar layanan, portofolio, formulir kontak dengan perlindungan spam, header keamanan HTTP, dependensi yang selalu diperbarui.",
     "templateNews": "Portal Berita",
-    "templateNewsDesc": "Portal berita dengan rubrik, halaman artikel, dan panel redaksi.",
-    "templateNewsReq": "Artikel per rubrik, peran penulis dan editor, galeri media dengan validasi unggahan, pencarian, komentar pembaca, perlindungan XSS pada isi artikel."
+    "templateNewsDesc": "Portal berita untuk redaksi dengan banyak penulis dan editor: rubrik, halaman artikel, dan panel redaksi.",
+    "templateNewsReq": "Artikel per rubrik, peran penulis dan editor, galeri media dengan validasi unggahan, pencarian, komentar pembaca, perlindungan XSS pada isi artikel.",
+    "templatePortfolio": "Portofolio Pribadi",
+    "templatePortfolioDesc": "Situs satu orang untuk memamerkan karya, riwayat singkat, dan cara menghubungi Anda.",
+    "templatePortfolioReq": "Galeri proyek dengan studi kasus, halaman tentang saya, CV yang bisa diunduh, formulir kontak dengan perlindungan spam, sematan pihak ketiga yang aman, data pribadi tidak terpapar ke bot.",
+    "templateBlog": "Blog",
+    "templateBlogDesc": "Blog pribadi atau tim kecil: tulisan dengan kategori dan komentar pembaca, tanpa alur redaksi.",
+    "templateBlogReq": "Tulisan dengan kategori dan tag, komentar pembaca dengan perlindungan XSS dan spam, login penulis yang kuat, unggah gambar dengan validasi tipe dan ukuran, umpan RSS, pencarian.",
+    "templateRestaurant": "Restoran & Kafe",
+    "templateRestaurantDesc": "Situs restoran atau kafe dengan menu, reservasi meja, lokasi, dan jam buka.",
+    "templateRestaurantReq": "Menu dengan harga yang hanya bisa diubah staf, formulir reservasi dengan pembatasan laju, lokasi & jam buka, pesan antar opsional, perlindungan data tamu.",
+    "templateHotel": "Hotel & Penginapan",
+    "templateHotelDesc": "Situs hotel, vila, atau guest house dengan daftar kamar, cek ketersediaan, dan booking kamar.",
+    "templateHotelReq": "Daftar kamar dan fasilitas, cek ketersediaan per tanggal tanpa pemesanan ganda, booking dan akun tamu yang hanya melihat pesanannya sendiri, check-in online, perlindungan data identitas tamu.",
+    "templateEvent": "Acara & Tiket",
+    "templateEventDesc": "Situs acara, seminar, atau konser dengan jadwal, penjualan tiket, dan check-in pakai kode QR.",
+    "templateEventReq": "Daftar acara dan rundown, penjualan tiket sesuai kuota, pendaftaran peserta, tiket QR yang tidak bisa dipalsukan atau dipakai dua kali, pengingat acara, perlindungan data peserta.",
+    "templateNonprofit": "Nirlaba & Donasi",
+    "templateNonprofitDesc": "Situs yayasan atau organisasi nirlaba dengan program, donasi online, dan laporan keuangan terbuka.",
+    "templateNonprofitReq": "Halaman program, donasi online dengan nominal yang divalidasi di server, laporan penggunaan dana yang hanya bisa diubah pengurus, pendaftaran relawan, pilihan donasi anonim, perlindungan data donatur.",
+    "templateCommunity": "Komunitas & Forum",
+    "templateCommunityDesc": "Forum tempat anggota membuka topik, saling membalas, dan dijaga moderator.",
+    "templateCommunityReq": "Forum per topik, profil anggota, peran moderator, reaksi dan notifikasi, pesan pribadi, perlindungan XSS pada postingan, data anggota tidak terpapar.",
+    "templateJobs": "Lowongan Kerja",
+    "templateJobsDesc": "Papan lowongan tempat perusahaan memasang lowongan dan pelamar mengirim lamaran beserta CV.",
+    "templateJobsReq": "Daftar dan pencarian lowongan, lamaran dengan unggah CV yang divalidasi, CV hanya bisa dibuka perusahaan pemasang lowongan, dasbor perusahaan, notifikasi lowongan, perlindungan data pelamar.",
+    "templateSchool": "Sekolah & Kampus",
+    "templateSchoolDesc": "Profil sekolah atau kampus dengan pengumuman dan pendaftaran siswa baru (PPDB), bukan kelas online.",
+    "templateSchoolReq": "Profil sekolah, pendaftaran siswa baru (PPDB) dengan unggah berkas yang divalidasi, data pendaftar hanya untuk panitia, pengumuman, daftar guru, kalender akademik, perlindungan data anak.",
+    "templateDocs": "Dokumentasi & Basis Pengetahuan",
+    "templateDocsDesc": "Situs panduan dan artikel bantuan untuk dibaca orang, dengan navigasi dan pencarian; bukan backend API.",
+    "templateDocsReq": "Artikel panduan dalam Markdown dengan perlindungan XSS, navigasi samping, pencarian yang tidak membocorkan halaman internal, ruang dokumen privat, versi dokumen, umpan balik pembaca."
   },
   "auth": {
     "signInTitle": "Selamat datang kembali",
@@ -1678,9 +1708,11 @@
     "galleryLabel": "Contoh template buatan FUSE, bukan situs klien",
     "shelves": {
       "sell": "Jualan online",
-      "learn": "Belajar & komunitas",
-      "business": "Bisnis & layanan",
-      "tech": "Teknis"
+      "learn": "Pendidikan",
+      "business": "Bisnis & profil",
+      "tech": "Teknis",
+      "community": "Komunitas & konten",
+      "service": "Layanan & reservasi"
     },
     "items": {
       "marketplace": {
@@ -1833,6 +1865,196 @@
           "tokenAuth": "Diperiksa cara token autentikasi dibuat, dikirim, dan dicabut.",
           "rateLimit": "Dipetakan batas permintaan per kunci untuk mencegah penyalahgunaan.",
           "inputValidation": "Diperiksa apakah setiap input endpoint divalidasi di server."
+        }
+      },
+      "portfolio": {
+        "name": "Portofolio pribadi",
+        "desc": "Situs satu orang untuk memamerkan karya dan riwayat singkat. Cocok untuk desainer, fotografer, atau pekerja lepas.",
+        "pages": {
+          "home": "Beranda",
+          "projects": "Karya",
+          "contact": "Kontak"
+        },
+        "features": {
+          "projects": "Galeri karya",
+          "about": "Tentang saya",
+          "contactForm": "Formulir kontak"
+        },
+        "checks": {
+          "personalData": "Diperiksa apakah email dan nomor telepon pribadi tidak mudah dipanen bot.",
+          "contactSpam": "Diperiksa apakah formulir kontak bisa dipakai untuk spam.",
+          "embedSafety": "Diperiksa apakah sematan pihak ketiga (video, desain) tidak bisa menyisipkan skrip."
+        }
+      },
+      "blog": {
+        "name": "Blog",
+        "desc": "Tulisan pribadi atau tim kecil dengan kategori dan komentar pembaca. Lebih sederhana dari portal berita: tanpa alur redaksi.",
+        "pages": {
+          "home": "Beranda",
+          "post": "Tulisan",
+          "archive": "Arsip"
+        },
+        "features": {
+          "posts": "Tulisan",
+          "tags": "Kategori & tag",
+          "comments": "Komentar pembaca"
+        },
+        "checks": {
+          "authorLogin": "Diperiksa apakah login penulis tahan tebakan kata sandi.",
+          "commentXss": "Diperiksa apakah komentar pembaca bisa menyisipkan skrip (XSS tersimpan).",
+          "imageUpload": "Diperiksa jenis dan ukuran gambar yang boleh diunggah ke tulisan."
+        }
+      },
+      "restaurant": {
+        "name": "Restoran & kafe",
+        "desc": "Menu, reservasi meja, lokasi, dan jam buka. Tamu tahu apa yang disajikan dan bisa memesan tempat.",
+        "pages": {
+          "menu": "Menu",
+          "reservation": "Reservasi",
+          "location": "Lokasi"
+        },
+        "features": {
+          "menu": "Menu & harga",
+          "reservations": "Reservasi meja",
+          "locationHours": "Lokasi & jam buka"
+        },
+        "checks": {
+          "guestData": "Diperiksa apakah nama, nomor telepon, dan alamat tamu disimpan seperlunya dan terlindung.",
+          "menuAdmin": "Diperiksa apakah hanya staf yang bisa mengubah menu, harga, dan promo.",
+          "reservationSpam": "Diperiksa apakah formulir reservasi bisa dibanjiri pesanan palsu."
+        }
+      },
+      "hotel": {
+        "name": "Hotel & penginapan",
+        "desc": "Daftar kamar, cek ketersediaan, dan booking kamar. Tamu memesan langsung tanpa lewat telepon.",
+        "pages": {
+          "rooms": "Kamar",
+          "booking": "Booking",
+          "myBookings": "Pesanan saya"
+        },
+        "features": {
+          "rooms": "Daftar kamar",
+          "availability": "Cek ketersediaan",
+          "booking": "Booking kamar"
+        },
+        "checks": {
+          "guestIdData": "Diperiksa apakah data identitas tamu (KTP atau paspor) disimpan seperlunya dan terlindung.",
+          "bookingAccess": "Diperiksa apakah tamu hanya bisa melihat pesanannya sendiri.",
+          "doubleBooking": "Diperiksa apakah dua tamu tidak bisa memesan kamar yang sama pada malam yang sama."
+        }
+      },
+      "event": {
+        "name": "Acara & tiket",
+        "desc": "Jadwal acara, penjualan tiket, dan check-in di lokasi. Cocok untuk seminar, konser, atau lomba.",
+        "pages": {
+          "events": "Daftar acara",
+          "eventDetail": "Detail acara",
+          "myTickets": "Tiket saya"
+        },
+        "features": {
+          "eventList": "Daftar acara",
+          "ticketing": "Penjualan tiket",
+          "schedule": "Jadwal & rundown"
+        },
+        "checks": {
+          "attendeeData": "Diperiksa apakah data peserta disimpan seperlunya dan tidak bisa dilihat peserta lain.",
+          "ticketForgery": "Dipetakan ancaman tiket palsu atau tiket yang dipakai dua kali saat check-in.",
+          "quotaRace": "Diperiksa apakah tiket tidak terjual melebihi kuota saat banyak orang membeli bersamaan."
+        }
+      },
+      "nonprofit": {
+        "name": "Nirlaba & donasi",
+        "desc": "Program yayasan, donasi online, dan laporan dana yang terbuka. Donatur tahu ke mana uangnya dipakai.",
+        "pages": {
+          "programs": "Program",
+          "donate": "Donasi",
+          "reports": "Laporan"
+        },
+        "features": {
+          "programs": "Program kegiatan",
+          "donations": "Donasi online",
+          "transparency": "Laporan dana"
+        },
+        "checks": {
+          "supporterData": "Diperiksa apakah data donatur dan relawan terlindung, termasuk pilihan donasi anonim.",
+          "reportAccess": "Diperiksa apakah hanya pengurus yang bisa mengubah laporan dana.",
+          "donationAmount": "Diperiksa apakah nominal donasi tidak bisa diubah antara formulir dan pembayaran."
+        }
+      },
+      "community": {
+        "name": "Komunitas & forum",
+        "desc": "Forum tempat anggota membuka topik dan saling membalas. Moderator menjaga diskusi tetap sehat.",
+        "pages": {
+          "forum": "Forum",
+          "thread": "Topik",
+          "members": "Anggota"
+        },
+        "features": {
+          "forum": "Forum diskusi",
+          "profiles": "Profil anggota",
+          "moderation": "Moderasi"
+        },
+        "checks": {
+          "memberData": "Diperiksa apakah email dan data anggota tidak terlihat oleh anggota lain.",
+          "moderatorRole": "Diperiksa apakah hanya moderator yang bisa menyembunyikan postingan atau memblokir anggota.",
+          "postXss": "Diperiksa apakah postingan dan balasan bisa menyisipkan skrip (XSS tersimpan)."
+        }
+      },
+      "jobs": {
+        "name": "Lowongan kerja",
+        "desc": "Perusahaan memasang lowongan, pelamar mencari dan mengirim lamaran beserta CV.",
+        "pages": {
+          "jobs": "Lowongan",
+          "jobDetail": "Detail lowongan",
+          "apply": "Lamar"
+        },
+        "features": {
+          "jobList": "Daftar lowongan",
+          "jobSearch": "Pencarian lowongan",
+          "applications": "Lamaran online"
+        },
+        "checks": {
+          "applicantData": "Diperiksa apakah data pribadi pelamar disimpan seperlunya dan terlindung.",
+          "cvAccess": "Diperiksa apakah CV pelamar hanya bisa dibuka perusahaan yang memasang lowongan.",
+          "cvFile": "Diperiksa jenis dan ukuran berkas CV yang boleh diunggah."
+        }
+      },
+      "school": {
+        "name": "Sekolah & kampus",
+        "desc": "Profil sekolah atau kampus, pengumuman, dan pendaftaran siswa baru (PPDB). Untuk kelas online, pilih Portal pembelajaran.",
+        "pages": {
+          "home": "Beranda",
+          "admissions": "Pendaftaran (PPDB)",
+          "announcements": "Pengumuman"
+        },
+        "features": {
+          "schoolProfile": "Profil sekolah",
+          "admissions": "Pendaftaran siswa baru",
+          "announcements": "Pengumuman"
+        },
+        "checks": {
+          "studentData": "Diperiksa apakah data calon siswa dan orang tua disimpan seperlunya dan terlindung.",
+          "committeeAccess": "Diperiksa apakah hanya panitia yang bisa melihat pendaftar dan mengubah statusnya.",
+          "docUpload": "Diperiksa jenis dan ukuran berkas pendaftaran yang boleh diunggah dan siapa yang bisa membukanya."
+        }
+      },
+      "docs": {
+        "name": "Dokumentasi & basis pengetahuan",
+        "desc": "Panduan dan artikel bantuan yang mudah dicari, untuk dibaca orang. Berbeda dari Backend REST API yang melayani aplikasi.",
+        "pages": {
+          "start": "Mulai",
+          "article": "Artikel",
+          "search": "Pencarian"
+        },
+        "features": {
+          "articles": "Artikel panduan",
+          "docSearch": "Pencarian dokumen",
+          "navigation": "Navigasi samping"
+        },
+        "checks": {
+          "privateDocs": "Diperiksa apakah halaman internal hanya bisa dibuka orang yang berhak.",
+          "markdownXss": "Diperiksa apakah isi Markdown bisa menyisipkan skrip saat ditampilkan.",
+          "searchLeak": "Diperiksa apakah hasil pencarian tidak menampilkan potongan halaman internal."
         }
       }
     }
@@ -2245,6 +2467,314 @@
           "name": "Catatan perubahan",
           "desc": "Pengembang melihat perubahan API dari versi ke versi."
         }
+      },
+      "portfolio": {
+        "projects": {
+          "name": "Galeri karya",
+          "desc": "Pengunjung melihat karya terbaik Anda dalam galeri yang rapi."
+        },
+        "about": {
+          "name": "Tentang saya",
+          "desc": "Pengunjung membaca siapa Anda, keahlian, dan pengalaman singkat Anda."
+        },
+        "contactForm": {
+          "name": "Formulir kontak",
+          "desc": "Calon klien mengirim pesan atau tawaran kerja langsung dari situs."
+        },
+        "caseStudies": {
+          "name": "Studi kasus",
+          "desc": "Tiap karya punya cerita: masalah, proses, dan hasilnya, lengkap dengan gambar atau video."
+        },
+        "resume": {
+          "name": "CV unduhan",
+          "desc": "Pengunjung mengunduh CV Anda dalam bentuk PDF."
+        },
+        "testimonials": {
+          "name": "Testimoni",
+          "desc": "Pengunjung membaca pendapat klien yang pernah bekerja dengan Anda."
+        },
+        "socialLinks": {
+          "name": "Tautan media sosial",
+          "desc": "Pengunjung menemukan akun media sosial dan profil profesional Anda."
+        }
+      },
+      "blog": {
+        "posts": {
+          "name": "Tulisan",
+          "desc": "Anda menulis, menyimpan draf, dan menerbitkan tulisan dari panel penulis."
+        },
+        "tags": {
+          "name": "Kategori & tag",
+          "desc": "Pembaca menelusuri tulisan per kategori atau tag."
+        },
+        "comments": {
+          "name": "Komentar pembaca",
+          "desc": "Pembaca menanggapi tulisan, dan Anda bisa menyembunyikan komentar yang tidak pantas."
+        },
+        "postImages": {
+          "name": "Gambar tulisan",
+          "desc": "Anda menyisipkan gambar ke dalam tulisan dan sebagai sampul."
+        },
+        "authorPage": {
+          "name": "Halaman penulis",
+          "desc": "Pembaca melihat profil penulis beserta semua tulisannya."
+        },
+        "search": {
+          "name": "Pencarian",
+          "desc": "Pembaca mencari tulisan lewat kata kunci."
+        },
+        "rssFeed": {
+          "name": "Umpan RSS",
+          "desc": "Pembaca mengikuti tulisan baru lewat aplikasi pembaca RSS."
+        },
+        "newsletter": {
+          "name": "Buletin email",
+          "desc": "Pembaca berlangganan dan menerima tulisan terbaru lewat email."
+        }
+      },
+      "restaurant": {
+        "menu": {
+          "name": "Menu & harga",
+          "desc": "Tamu melihat menu per kategori lengkap dengan foto dan harga."
+        },
+        "reservations": {
+          "name": "Reservasi meja",
+          "desc": "Tamu memilih tanggal, jam, dan jumlah orang lalu memesan meja."
+        },
+        "locationHours": {
+          "name": "Lokasi & jam buka",
+          "desc": "Tamu menemukan alamat, peta, dan jam buka restoran."
+        },
+        "onlineOrder": {
+          "name": "Pesan antar",
+          "desc": "Tamu memesan makanan untuk diambil atau diantar ke alamatnya."
+        },
+        "gallery": {
+          "name": "Galeri suasana",
+          "desc": "Tamu melihat foto ruangan dan hidangan sebelum datang."
+        },
+        "reviews": {
+          "name": "Ulasan tamu",
+          "desc": "Tamu membaca pendapat pengunjung lain tentang makanan dan layanan."
+        },
+        "promos": {
+          "name": "Promo",
+          "desc": "Anda menampilkan promo atau paket spesial untuk periode tertentu."
+        }
+      },
+      "hotel": {
+        "rooms": {
+          "name": "Daftar kamar",
+          "desc": "Tamu membandingkan tipe kamar, foto, fasilitas, dan harga per malam."
+        },
+        "availability": {
+          "name": "Cek ketersediaan",
+          "desc": "Tamu memilih tanggal menginap dan langsung melihat kamar yang masih kosong."
+        },
+        "booking": {
+          "name": "Booking kamar",
+          "desc": "Tamu memesan kamar untuk tanggal pilihannya dan menerima konfirmasi."
+        },
+        "guestAccount": {
+          "name": "Akun tamu",
+          "desc": "Tamu melihat, mengubah, atau membatalkan pesanannya sendiri."
+        },
+        "onlineCheckIn": {
+          "name": "Check-in online",
+          "desc": "Tamu mengisi data dan mengunggah identitas sebelum tiba agar check-in lebih cepat."
+        },
+        "payments": {
+          "name": "Pembayaran",
+          "desc": "Tamu membayar uang muka atau lunas saat memesan."
+        },
+        "facilities": {
+          "name": "Fasilitas",
+          "desc": "Tamu melihat fasilitas seperti kolam renang, restoran, atau ruang rapat."
+        },
+        "reviews": {
+          "name": "Ulasan tamu",
+          "desc": "Tamu membaca pendapat orang yang pernah menginap."
+        }
+      },
+      "event": {
+        "eventList": {
+          "name": "Daftar acara",
+          "desc": "Pengunjung melihat acara yang akan datang beserta tanggal dan tempatnya."
+        },
+        "ticketing": {
+          "name": "Penjualan tiket",
+          "desc": "Pengunjung memilih jenis tiket, membayar, dan menerima tiket elektronik."
+        },
+        "schedule": {
+          "name": "Jadwal & rundown",
+          "desc": "Peserta melihat susunan acara per jam dan per panggung."
+        },
+        "registration": {
+          "name": "Pendaftaran peserta",
+          "desc": "Peserta mengisi data diri untuk acara gratis atau berbayar."
+        },
+        "qrCheckIn": {
+          "name": "Check-in kode QR",
+          "desc": "Panitia memindai kode QR tiket di pintu masuk."
+        },
+        "speakers": {
+          "name": "Pembicara",
+          "desc": "Pengunjung mengenal pembicara atau pengisi acara beserta profil singkatnya."
+        },
+        "reminders": {
+          "name": "Pengingat acara",
+          "desc": "Peserta menerima email pengingat menjelang acara dimulai."
+        }
+      },
+      "nonprofit": {
+        "programs": {
+          "name": "Program kegiatan",
+          "desc": "Pengunjung membaca program yang sedang dan sudah dijalankan organisasi."
+        },
+        "donations": {
+          "name": "Donasi online",
+          "desc": "Donatur memilih nominal dan membayar donasi langsung dari situs."
+        },
+        "transparency": {
+          "name": "Laporan dana",
+          "desc": "Pengurus menerbitkan laporan penerimaan dan penggunaan dana untuk publik."
+        },
+        "campaigns": {
+          "name": "Kampanye galang dana",
+          "desc": "Anda membuka kampanye dengan target dana dan progres yang terlihat."
+        },
+        "volunteers": {
+          "name": "Pendaftaran relawan",
+          "desc": "Relawan mendaftar dan memilih kegiatan yang ingin diikuti."
+        },
+        "donorWall": {
+          "name": "Daftar donatur",
+          "desc": "Donatur yang bersedia ditampilkan namanya, sedangkan yang memilih anonim tetap tersembunyi."
+        },
+        "newsletter": {
+          "name": "Kabar email",
+          "desc": "Pendukung menerima kabar kegiatan terbaru lewat email."
+        }
+      },
+      "community": {
+        "forum": {
+          "name": "Forum diskusi",
+          "desc": "Anggota membuka topik per kategori dan saling membalas."
+        },
+        "profiles": {
+          "name": "Profil anggota",
+          "desc": "Anggota punya profil dengan foto, bio, dan riwayat postingan."
+        },
+        "moderation": {
+          "name": "Moderasi",
+          "desc": "Moderator menyembunyikan postingan, menangani laporan, dan memblokir anggota yang melanggar."
+        },
+        "reactions": {
+          "name": "Reaksi",
+          "desc": "Anggota memberi suka atau reaksi pada postingan."
+        },
+        "search": {
+          "name": "Pencarian",
+          "desc": "Anggota mencari topik dan balasan lewat kata kunci."
+        },
+        "notifications": {
+          "name": "Notifikasi",
+          "desc": "Anggota diberi tahu saat topiknya dibalas atau namanya disebut."
+        },
+        "directMessages": {
+          "name": "Pesan pribadi",
+          "desc": "Anggota saling mengirim pesan yang hanya terlihat oleh keduanya."
+        }
+      },
+      "jobs": {
+        "jobList": {
+          "name": "Daftar lowongan",
+          "desc": "Pelamar melihat lowongan terbaru beserta posisi, lokasi, dan gaji bila dicantumkan."
+        },
+        "jobSearch": {
+          "name": "Pencarian lowongan",
+          "desc": "Pelamar mencari lowongan dan menyaringnya per bidang, lokasi, atau jenis kerja."
+        },
+        "applications": {
+          "name": "Lamaran online",
+          "desc": "Pelamar mengirim lamaran langsung dari halaman lowongan."
+        },
+        "cvUpload": {
+          "name": "Unggah CV",
+          "desc": "Pelamar mengunggah CV dan berkas pendukung saat melamar."
+        },
+        "employerDashboard": {
+          "name": "Dasbor perusahaan",
+          "desc": "Perusahaan memasang lowongan dan meninjau pelamar di satu halaman."
+        },
+        "jobAlerts": {
+          "name": "Notifikasi lowongan",
+          "desc": "Pelamar menerima email saat ada lowongan yang cocok."
+        },
+        "companyProfiles": {
+          "name": "Profil perusahaan",
+          "desc": "Pelamar membaca profil perusahaan dan semua lowongannya."
+        }
+      },
+      "school": {
+        "schoolProfile": {
+          "name": "Profil sekolah",
+          "desc": "Pengunjung membaca visi, sejarah, akreditasi, dan fasilitas sekolah."
+        },
+        "admissions": {
+          "name": "Pendaftaran siswa baru",
+          "desc": "Calon siswa mendaftar online pada masa PPDB dan memantau statusnya."
+        },
+        "announcements": {
+          "name": "Pengumuman",
+          "desc": "Sekolah menerbitkan pengumuman dan berita kegiatan untuk siswa dan orang tua."
+        },
+        "admissionDocs": {
+          "name": "Unggah berkas",
+          "desc": "Calon siswa mengunggah berkas seperti akta kelahiran atau rapor saat mendaftar."
+        },
+        "teachers": {
+          "name": "Daftar guru",
+          "desc": "Pengunjung mengenal guru dan staf beserta mata pelajarannya."
+        },
+        "calendar": {
+          "name": "Kalender akademik",
+          "desc": "Siswa dan orang tua melihat jadwal ujian, libur, dan kegiatan sekolah."
+        },
+        "gallery": {
+          "name": "Galeri kegiatan",
+          "desc": "Pengunjung melihat foto kegiatan dan prestasi sekolah."
+        }
+      },
+      "docs": {
+        "articles": {
+          "name": "Artikel panduan",
+          "desc": "Penulis menyusun panduan dalam Markdown dan pembaca membacanya dengan rapi."
+        },
+        "docSearch": {
+          "name": "Pencarian dokumen",
+          "desc": "Pembaca menemukan jawaban lewat kata kunci di seluruh dokumen."
+        },
+        "navigation": {
+          "name": "Navigasi samping",
+          "desc": "Pembaca berpindah antar bab lewat daftar isi di samping halaman."
+        },
+        "privateSpaces": {
+          "name": "Dokumen privat",
+          "desc": "Sebagian halaman hanya bisa dibuka tim atau pelanggan yang login."
+        },
+        "versions": {
+          "name": "Versi dokumen",
+          "desc": "Pembaca memilih dokumen sesuai versi produk yang dipakainya."
+        },
+        "codeBlocks": {
+          "name": "Blok kode",
+          "desc": "Contoh kode tampil berwarna dan bisa disalin dengan satu klik."
+        },
+        "feedback": {
+          "name": "Umpan balik",
+          "desc": "Pembaca menandai apakah sebuah artikel membantu."
+        }
       }
     },
     "themes": {
@@ -2290,6 +2820,14 @@
     "willCheck": "Akan diperiksa:",
     "core": "Inti",
     "typeTitle": "Situs apa yang ingin Anda buat?",
+    "typeSearchLabel": "Cari jenis situs",
+    "typeSearchPlaceholder": "Cari jenis situs, misalnya toko, sekolah, atau forum",
+    "typeShelvesLabel": "Saring per kelompok",
+    "typeShelfAll": "Semua",
+    "typeCount": "Jenis situs tampil: {n}",
+    "typeEmpty": "Tidak ada jenis situs yang cocok dengan “{q}”. Anda tetap bisa memilih Kustom.",
+    "typeClear": "Hapus pencarian & saringan",
+    "typeSelectedHidden": "Pilihan Anda tetap {name}, meski tersembunyi oleh saringan.",
     "featuresTitle": "Fitur {category}",
     "featuresHint": "Fitur inti sudah dicentang. Tambah atau kurangi sesuai kebutuhan; FUSE memeriksa keamanan tiap fitur.",
     "themeTitle": "Pilih tampilan situs Anda",
@@ -2311,10 +2849,22 @@
     "earned": "Didapat",
     "locked": "Belum didapat",
     "badges": {
-      "firstStage": { "name": "Langkah Pertama", "hint": "Anda menyelesaikan tahap pertama." },
-      "noBoss": { "name": "Tanpa kritis-tinggi", "hint": "Pemindaian terakhir tidak menemukan masalah kritis atau tinggi." },
-      "shipped": { "name": "Rilis", "hint": "Semua tahap selesai." },
-      "repoLinked": { "name": "Repo Terhubung", "hint": "Kode Anda tersimpan di repositori GitHub." }
+      "firstStage": {
+        "name": "Langkah Pertama",
+        "hint": "Anda menyelesaikan tahap pertama."
+      },
+      "noBoss": {
+        "name": "Tanpa kritis-tinggi",
+        "hint": "Pemindaian terakhir tidak menemukan masalah kritis atau tinggi."
+      },
+      "shipped": {
+        "name": "Rilis",
+        "hint": "Semua tahap selesai."
+      },
+      "repoLinked": {
+        "name": "Repo Terhubung",
+        "hint": "Kode Anda tersimpan di repositori GitHub."
+      }
     }
   }
 }

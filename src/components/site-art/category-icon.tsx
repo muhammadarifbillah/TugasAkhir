@@ -1,4 +1,25 @@
-import { Braces, Building2, GraduationCap, Layers, LayoutDashboard, Newspaper, ShoppingBag, Stethoscope, Store, type LucideIcon } from "lucide-react";
+import {
+  BedDouble,
+  BookOpen,
+  Braces,
+  Briefcase,
+  Building2,
+  GraduationCap,
+  HandHeart,
+  Layers,
+  LayoutDashboard,
+  MessagesSquare,
+  Newspaper,
+  Palette,
+  PenLine,
+  School,
+  ShoppingBag,
+  Stethoscope,
+  Store,
+  Ticket,
+  UtensilsCrossed,
+  type LucideIcon,
+} from "lucide-react";
 import type { CategoryId } from "@/lib/site-categories";
 
 const ICONS: Record<CategoryId, LucideIcon> = {
@@ -10,6 +31,16 @@ const ICONS: Record<CategoryId, LucideIcon> = {
   company: Building2,
   news: Newspaper,
   api: Braces,
+  portfolio: Palette,
+  blog: PenLine,
+  restaurant: UtensilsCrossed,
+  hotel: BedDouble,
+  event: Ticket,
+  nonprofit: HandHeart,
+  community: MessagesSquare,
+  jobs: Briefcase,
+  school: School,
+  docs: BookOpen,
 };
 
 /** `null` is a custom project with no category: a neutral icon. */

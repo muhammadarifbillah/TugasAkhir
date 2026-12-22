@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Loader2, Rocket } from "lucide-react";
 import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
 import {
@@ -16,6 +16,8 @@ import {
 import { templateChangeAction } from "@/components/new-project/preset";
 import { ThemePicker, type ThemeValue } from "@/components/new-project/theme-picker";
 import { ThemePreview } from "@/components/new-project/theme-preview";
+import { filterTypeCards } from "@/components/new-project/type-filter";
+import { TypeSkeleton } from "@/components/new-project/type-skeleton";
 import { CategoryIcon } from "@/components/site-art/category-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,20 +33,31 @@ import { Textarea } from "@/components/ui/textarea";
 import { csrfFetch } from "@/lib/csrf-client";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
-import { categoryForTemplate } from "@/lib/site-categories";
-import { SITE_TEMPLATES } from "@/lib/site-templates";
+import { SHELF_ORDER, categoryForTemplate, type ShelfId } from "@/lib/site-categories";
+import { templatesFor } from "@/lib/site-templates";
 import { SITE_THEMES } from "@/lib/site-themes";
 import { cn } from "@/lib/utils";
 
+// Grouped by shelf (SHELF_ORDER), Custom last.
 const TEMPLATES = [
   { code: "e-commerce", label: "templateEcommerce", desc: "templateEcommerceDesc", req: "templateEcommerceReq" },
   { code: "marketplace", label: "templateMarketplace", desc: "templateMarketplaceDesc", req: "templateMarketplaceReq" },
-  { code: "saas", label: "templateSaas", desc: "templateSaasDesc", req: "templateSaasReq" },
   { code: "lms", label: "templateLms", desc: "templateLmsDesc", req: "templateLmsReq" },
-  { code: "clinic", label: "templateClinic", desc: "templateClinicDesc", req: "templateClinicReq" },
+  { code: "school", label: "templateSchool", desc: "templateSchoolDesc", req: "templateSchoolReq" },
+  { code: "saas", label: "templateSaas", desc: "templateSaasDesc", req: "templateSaasReq" },
   { code: "company", label: "templateCompany", desc: "templateCompanyDesc", req: "templateCompanyReq" },
-  { code: "news", label: "templateNews", desc: "templateNewsDesc", req: "templateNewsReq" },
+  { code: "portfolio", label: "templatePortfolio", desc: "templatePortfolioDesc", req: "templatePortfolioReq" },
   { code: "rest-api", label: "templateRestApi", desc: "templateRestApiDesc", req: "templateRestApiReq" },
+  { code: "docs", label: "templateDocs", desc: "templateDocsDesc", req: "templateDocsReq" },
+  { code: "news", label: "templateNews", desc: "templateNewsDesc", req: "templateNewsReq" },
+  { code: "blog", label: "templateBlog", desc: "templateBlogDesc", req: "templateBlogReq" },
+  { code: "community", label: "templateCommunity", desc: "templateCommunityDesc", req: "templateCommunityReq" },
+  { code: "nonprofit", label: "templateNonprofit", desc: "templateNonprofitDesc", req: "templateNonprofitReq" },
+  { code: "jobs", label: "templateJobs", desc: "templateJobsDesc", req: "templateJobsReq" },
+  { code: "clinic", label: "templateClinic", desc: "templateClinicDesc", req: "templateClinicReq" },
+  { code: "restaurant", label: "templateRestaurant", desc: "templateRestaurantDesc", req: "templateRestaurantReq" },
+  { code: "hotel", label: "templateHotel", desc: "templateHotelDesc", req: "templateHotelReq" },
+  { code: "event", label: "templateEvent", desc: "templateEventDesc", req: "templateEventReq" },
   { code: "custom", label: "templateCustom", desc: null, req: null },
 ] as const;
 
@@ -79,6 +92,9 @@ export function NewProjectDialog({
   const [pat, setPat] = useState("");
   const [githubChoice, setGithubChoice] = useState<GithubChoiceValue>(GITHUB_CHOICE_DEFAULT);
   const [githubWarning, setGithubWarning] = useState<{ projectId: string; message: string } | null>(null);
+  const [typeQuery, setTypeQuery] = useState("");
+  const [typeShelf, setTypeShelf] = useState<ShelfId | null>(null);
+  const typeSearchId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
@@ -207,6 +223,15 @@ export function NewProjectDialog({
   const headings = [dict.wizard.typeTitle, dict.wizard.themeTitle, dict.wizard.stepDetails];
   const category = categoryForTemplate(template);
   const pendingCategory = categoryForTemplate(pendingCode)?.id ?? null;
+  const visibleTypes = filterTypeCards(TEMPLATES, typeShelf, typeQuery, (t) => `${dict.dashboard[t.label]} ${t.desc ? dict.dashboard[t.desc] : ""}`);
+  const typeMatches = visibleTypes.filter((t) => t.code !== "custom").length;
+  const hiddenPick = template && !visibleTypes.some((t) => t.code === template) ? TEMPLATES.find((t) => t.code === template) : undefined;
+  const clearTypeFilter = () => {
+    setTypeQuery("");
+    setTypeShelf(null);
+    // The clear button unmounts; keep focus in the search box instead of dropping it on <body>.
+    document.getElementById(typeSearchId)?.focus();
+  };
 
   return (
     <div className="fuse-framed-shell">
@@ -238,14 +263,55 @@ export function NewProjectDialog({
 
           {step === 1 && (
             <>
+              <div className="grid gap-3">
+                <label htmlFor={typeSearchId} className="sr-only">
+                  {dict.wizard.typeSearchLabel}
+                </label>
+                <Input
+                  type="search"
+                  id={typeSearchId}
+                  value={typeQuery}
+                  onChange={(e) => setTypeQuery(e.target.value)}
+                  placeholder={dict.wizard.typeSearchPlaceholder}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div role="group" aria-label={dict.wizard.typeShelvesLabel} className="flex flex-wrap gap-1.5">
+                    {[null, ...SHELF_ORDER].map((s) => (
+                      <button
+                        key={s ?? "all"}
+                        type="button"
+                        aria-pressed={typeShelf === s}
+                        onClick={() => setTypeShelf(s)}
+                        className="min-h-9 rounded-full border border-[var(--border-subtle)] px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-[var(--border-strong)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none aria-pressed:border-[var(--accent-mid)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-foreground"
+                      >
+                        {s ? dict.categories.shelves[s] : dict.wizard.typeShelfAll}
+                      </button>
+                    ))}
+                  </div>
+                  <p aria-live="polite" className="text-xs text-muted-foreground">{fmt(dict.wizard.typeCount, { n: typeMatches })}</p>
+                </div>
+                {hiddenPick && (
+                  <p className="text-xs text-muted-foreground">{fmt(dict.wizard.typeSelectedHidden, { name: dict.dashboard[hiddenPick.label] })}</p>
+                )}
+                {typeMatches === 0 && (
+                  <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-[var(--border-strong)] px-4 py-3">
+                    <p className="text-sm text-muted-foreground">{fmt(dict.wizard.typeEmpty, { q: typeQuery.trim() })}</p>
+                    <Button type="button" variant="outline" size="sm" onClick={clearTypeFilter}>
+                      {dict.wizard.typeClear}
+                    </Button>
+                  </div>
+                )}
+              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {TEMPLATES.map((t) => {
+                {visibleTypes.map((t) => {
                   const active = template === t.code;
                   const cat = categoryForTemplate(t.code);
+                  const photo = cat ? templatesFor(cat.id)[0] : undefined;
                   return (
                     <button
                       key={t.code}
                       type="button"
+                      data-type-card={t.code}
                       aria-pressed={active}
                       onClick={() => pickCard(t.code)}
                       className={cn(
@@ -256,15 +322,17 @@ export function NewProjectDialog({
                       )}
                     >
                       <span aria-hidden="true" className="relative block aspect-[16/10] w-full overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--surface-sub)]">
-                        {cat ? (
+                        {photo ? (
                           <Image
-                            src={SITE_TEMPLATES[cat.id][0].pages[0].thumb}
+                            src={photo.pages[0].thumb}
                             alt=""
                             fill
                             sizes="(min-width:1024px) 14rem, (min-width:640px) 40vw, 92vw"
                             draggable={false}
                             className="object-cover object-top"
                           />
+                        ) : cat ? (
+                          <TypeSkeleton category={cat.id} />
                         ) : (
                           <span className="flex h-full items-center justify-center text-muted-foreground">
                             <CategoryIcon id={null} className="size-8" />

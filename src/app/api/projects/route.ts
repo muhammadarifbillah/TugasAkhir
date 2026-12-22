@@ -11,7 +11,7 @@ import { runInitialAnalysis } from "@/lib/ai/auto-analysis";
 import { createProjectSchema, parseJsonBody } from "@/lib/api-schemas";
 import { validateProjectChoices } from "@/lib/project-brief";
 
-const ALLOWED_TEMPLATES = new Set(["custom", "e-commerce", "saas", "rest-api", "lms", "marketplace", "clinic", "company", "news"]);
+const ALLOWED_TEMPLATES = new Set(["custom", "e-commerce", "saas", "rest-api", "lms", "marketplace", "clinic", "company", "news", "portfolio", "blog", "restaurant", "hotel", "event", "nonprofit", "community", "jobs", "school", "docs"]);
 
 /** Languages a generated website / its documentation may be written in. */
 export const OUTPUT_LANGUAGES = [...locales] as readonly string[];

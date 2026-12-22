@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { PageTransition } from "@/components/page-transition";
 import { CategoryIcon } from "@/components/site-art/category-icon";
 import { getDictionary } from "@/lib/i18n";
-import { SITE_CATEGORIES } from "@/lib/site-categories";
-import { SITE_TEMPLATES } from "@/lib/site-templates";
+import { PHOTO_CATEGORIES, templatesFor } from "@/lib/site-templates";
 
 interface CreditsPageProps {
   params: Promise<{ lang: string }>;
@@ -29,7 +28,7 @@ export default async function CreditsPage({ params }: CreditsPageProps) {
           <p className="mt-4 max-w-prose text-fuse-mist">{dict.credits.intro}</p>
         </div>
         <div className="mt-10 grid gap-6 md:grid-cols-2">
-          {SITE_CATEGORIES.map((cat, index) => (
+          {PHOTO_CATEGORIES.map((cat, index) => (
             <section
               key={cat.id}
               data-credit-group={cat.id}
@@ -48,7 +47,7 @@ export default async function CreditsPage({ params }: CreditsPageProps) {
                 <h2 className="text-lg font-semibold">{dict.categories.items[cat.id].name}</h2>
               </div>
               <ul className="space-y-2 p-5">
-                {SITE_TEMPLATES[cat.id].map((t) => (
+                {templatesFor(cat.id).map((t) => (
                   <li
                     key={t.slug}
                     data-credit-item={t.slug}

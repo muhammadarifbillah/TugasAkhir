@@ -747,11 +747,11 @@
     "overviewLink": "Overview",
     "showingCount": "Showing {shown} of {total} projects",
     "filterByStat": "Filter projects: {label}",
-    "templateEcommerceDesc": "An online store with product catalog, cart, checkout, and order management.",
+    "templateEcommerceDesc": "A single-seller online store with product catalog, cart, checkout, and order management.",
     "templateEcommerceReq": "Public product catalog, customer accounts, cart + checkout with payment, admin order management, order history, payment data handling (PCI awareness), CSRF and injection protection.",
     "templateSaasDesc": "A multi-tenant SaaS dashboard with billing and role-based access.",
     "templateSaasReq": "Tenant isolation, user roles (admin/member), dashboard with metrics, subscription billing, API endpoints with rate limiting, audit logging of sensitive actions.",
-    "templateRestApiDesc": "A REST API backend with auth, rate limiting, and secure data access.",
+    "templateRestApiDesc": "A REST API backend with no screens, used by other apps, with auth, rate limiting, and secure data access.",
     "templateRestApiReq": "JWT or OAuth2 authentication, role-based access control, input validation, rate limiting, structured error responses, SQL-injection/XSS-safe data access, API documentation.",
     "templateLmsDesc": "A learning portal with courses, lessons, enrollments, and progress tracking.",
     "templateLmsReq": "Instructor and learner roles, course & lesson management, enrollment flow, progress tracking, file upload with type/size validation, PII protection for learner data.",
@@ -769,8 +769,38 @@
     "templateCompanyDesc": "A company profile site with a service list, portfolio and contact form.",
     "templateCompanyReq": "Company profile, service list, portfolio, contact form with spam protection, HTTP security headers, up-to-date dependencies.",
     "templateNews": "News Portal",
-    "templateNewsDesc": "A news portal with sections, article pages and a newsroom panel.",
-    "templateNewsReq": "Articles by section, writer and editor roles, media gallery with upload validation, search, reader comments, XSS protection on article content."
+    "templateNewsDesc": "A news portal for a newsroom with many writers and editors: sections, article pages and a newsroom panel.",
+    "templateNewsReq": "Articles by section, writer and editor roles, media gallery with upload validation, search, reader comments, XSS protection on article content.",
+    "templatePortfolio": "Personal Portfolio",
+    "templatePortfolioDesc": "A one-person site to show your work, a short background and how to reach you.",
+    "templatePortfolioReq": "Project gallery with case studies, about-me page, downloadable CV, contact form with spam protection, safe third-party embeds, personal contact details hidden from bots.",
+    "templateBlog": "Blog",
+    "templateBlogDesc": "A personal or small-team blog: posts with categories and reader comments, without a newsroom workflow.",
+    "templateBlogReq": "Posts with categories and tags, reader comments with XSS and spam protection, strong author login, image upload with type and size validation, RSS feed, search.",
+    "templateRestaurant": "Restaurant & Café",
+    "templateRestaurantDesc": "A restaurant or café site with the menu, table reservations, location and opening hours.",
+    "templateRestaurantReq": "Menu with prices only staff can change, reservation form with rate limiting, location and opening hours, optional order-ahead, guest data protection.",
+    "templateHotel": "Hotel & Lodging",
+    "templateHotelDesc": "A hotel, villa or guest house site with a room list, availability check and room booking.",
+    "templateHotelReq": "Room types and facilities, availability by date without double booking, booking and guest accounts that only see their own bookings, online check-in, guest ID data protection.",
+    "templateEvent": "Events & Tickets",
+    "templateEventDesc": "A site for events, seminars or concerts with a schedule, ticket sales and QR code check-in.",
+    "templateEventReq": "Event list and rundown, ticket sales within the quota, attendee registration, QR tickets that cannot be forged or used twice, event reminders, attendee data protection.",
+    "templateNonprofit": "Nonprofit & Donations",
+    "templateNonprofitDesc": "A foundation or nonprofit site with programs, online donations and open financial reports.",
+    "templateNonprofitReq": "Program pages, online donations with the amount validated on the server, fund reports only the board can change, volunteer sign-up, anonymous donation option, donor data protection.",
+    "templateCommunity": "Community & Forum",
+    "templateCommunityDesc": "A forum where members start topics, reply to each other and moderators keep order.",
+    "templateCommunityReq": "Forum by topic, member profiles, moderator role, reactions and notifications, private messages, XSS protection on posts, member data kept private.",
+    "templateJobs": "Job Board",
+    "templateJobsDesc": "A job board where companies post openings and applicants apply with their CV.",
+    "templateJobsReq": "Job list and search, applications with validated CV upload, CVs only visible to the company that posted the job, employer dashboard, job alerts, applicant data protection.",
+    "templateSchool": "School & Campus",
+    "templateSchoolDesc": "A school or campus profile with announcements and new-student admissions (PPDB), not online classes.",
+    "templateSchoolReq": "School profile, new-student admissions (PPDB) with validated document upload, applicant data only for the admissions committee, announcements, teacher list, academic calendar, child data protection.",
+    "templateDocs": "Docs & Knowledge Base",
+    "templateDocsDesc": "Guides and help articles for people to read, with navigation and search; not an API backend.",
+    "templateDocsReq": "Markdown guide articles with XSS protection, sidebar navigation, search that does not leak internal pages, private doc spaces, doc versions, reader feedback."
   },
   "auth": {
     "signInTitle": "Welcome back",
@@ -1678,9 +1708,11 @@
     "galleryLabel": "Example templates made by FUSE, not client sites",
     "shelves": {
       "sell": "Selling online",
-      "learn": "Learning & community",
-      "business": "Business & services",
-      "tech": "Technical"
+      "learn": "Education",
+      "business": "Business & profiles",
+      "tech": "Technical",
+      "community": "Community & content",
+      "service": "Services & bookings"
     },
     "items": {
       "marketplace": {
@@ -1833,6 +1865,196 @@
           "tokenAuth": "Checks how auth tokens are issued, sent and revoked.",
           "rateLimit": "Maps per-key request limits to prevent abuse.",
           "inputValidation": "Checks whether every endpoint input is validated on the server."
+        }
+      },
+      "portfolio": {
+        "name": "Personal portfolio",
+        "desc": "A one-person site to show your work and a short background. Suits designers, photographers and freelancers.",
+        "pages": {
+          "home": "Home",
+          "projects": "Work",
+          "contact": "Contact"
+        },
+        "features": {
+          "projects": "Work gallery",
+          "about": "About me",
+          "contactForm": "Contact form"
+        },
+        "checks": {
+          "personalData": "Checks whether your personal email and phone number are easy for bots to harvest.",
+          "contactSpam": "Checks whether the contact form can be abused for spam.",
+          "embedSafety": "Checks whether third-party embeds (video, design) can inject scripts."
+        }
+      },
+      "blog": {
+        "name": "Blog",
+        "desc": "Posts by one person or a small team, with categories and reader comments. Simpler than a news portal: no newsroom workflow.",
+        "pages": {
+          "home": "Home",
+          "post": "Post",
+          "archive": "Archive"
+        },
+        "features": {
+          "posts": "Posts",
+          "tags": "Categories & tags",
+          "comments": "Reader comments"
+        },
+        "checks": {
+          "authorLogin": "Checks whether the author login resists password guessing.",
+          "commentXss": "Checks whether reader comments can inject scripts (stored XSS).",
+          "imageUpload": "Checks which image types and sizes may be uploaded to posts."
+        }
+      },
+      "restaurant": {
+        "name": "Restaurant & café",
+        "desc": "Menu, table reservations, location and opening hours. Guests see what is served and can book a table.",
+        "pages": {
+          "menu": "Menu",
+          "reservation": "Reservation",
+          "location": "Location"
+        },
+        "features": {
+          "menu": "Menu & prices",
+          "reservations": "Table reservations",
+          "locationHours": "Location & hours"
+        },
+        "checks": {
+          "guestData": "Checks whether guest names, phone numbers and addresses are kept only as needed and protected.",
+          "menuAdmin": "Checks whether only staff can change the menu, prices and promos.",
+          "reservationSpam": "Checks whether the reservation form can be flooded with fake bookings."
+        }
+      },
+      "hotel": {
+        "name": "Hotel & lodging",
+        "desc": "Room list, availability check and room booking. Guests book directly without a phone call.",
+        "pages": {
+          "rooms": "Rooms",
+          "booking": "Booking",
+          "myBookings": "My bookings"
+        },
+        "features": {
+          "rooms": "Room list",
+          "availability": "Availability check",
+          "booking": "Room booking"
+        },
+        "checks": {
+          "guestIdData": "Checks whether guest ID data (ID card or passport) is kept only as needed and protected.",
+          "bookingAccess": "Checks whether guests can only see their own bookings.",
+          "doubleBooking": "Checks whether two guests cannot book the same room for the same night."
+        }
+      },
+      "event": {
+        "name": "Events & tickets",
+        "desc": "Event schedule, ticket sales and on-site check-in. Suits seminars, concerts and competitions.",
+        "pages": {
+          "events": "Events",
+          "eventDetail": "Event details",
+          "myTickets": "My tickets"
+        },
+        "features": {
+          "eventList": "Event list",
+          "ticketing": "Ticket sales",
+          "schedule": "Schedule & rundown"
+        },
+        "checks": {
+          "attendeeData": "Checks whether attendee data is kept only as needed and hidden from other attendees.",
+          "ticketForgery": "Maps the threat of forged tickets or tickets used twice at check-in.",
+          "quotaRace": "Checks whether tickets cannot be oversold when many people buy at once."
+        }
+      },
+      "nonprofit": {
+        "name": "Nonprofit & donations",
+        "desc": "Foundation programs, online donations and open fund reports. Donors see where their money goes.",
+        "pages": {
+          "programs": "Programs",
+          "donate": "Donate",
+          "reports": "Reports"
+        },
+        "features": {
+          "programs": "Programs",
+          "donations": "Online donations",
+          "transparency": "Fund reports"
+        },
+        "checks": {
+          "supporterData": "Checks whether donor and volunteer data is protected, including the anonymous donation option.",
+          "reportAccess": "Checks whether only the board can change the fund reports.",
+          "donationAmount": "Checks whether the donation amount cannot be changed between the form and the payment."
+        }
+      },
+      "community": {
+        "name": "Community & forum",
+        "desc": "A forum where members start topics and reply to each other. Moderators keep the discussion healthy.",
+        "pages": {
+          "forum": "Forum",
+          "thread": "Topic",
+          "members": "Members"
+        },
+        "features": {
+          "forum": "Discussion forum",
+          "profiles": "Member profiles",
+          "moderation": "Moderation"
+        },
+        "checks": {
+          "memberData": "Checks whether member emails and details stay hidden from other members.",
+          "moderatorRole": "Checks whether only moderators can hide posts or ban members.",
+          "postXss": "Checks whether posts and replies can inject scripts (stored XSS)."
+        }
+      },
+      "jobs": {
+        "name": "Job board",
+        "desc": "Companies post openings; applicants search them and apply with their CV.",
+        "pages": {
+          "jobs": "Jobs",
+          "jobDetail": "Job details",
+          "apply": "Apply"
+        },
+        "features": {
+          "jobList": "Job list",
+          "jobSearch": "Job search",
+          "applications": "Online applications"
+        },
+        "checks": {
+          "applicantData": "Checks whether applicants' personal data is kept only as needed and protected.",
+          "cvAccess": "Checks whether an applicant's CV can only be opened by the company that posted the job.",
+          "cvFile": "Checks which CV file types and sizes may be uploaded."
+        }
+      },
+      "school": {
+        "name": "School & campus",
+        "desc": "School or campus profile, announcements and new-student admissions (PPDB). For online classes, pick the learning portal.",
+        "pages": {
+          "home": "Home",
+          "admissions": "Admissions (PPDB)",
+          "announcements": "Announcements"
+        },
+        "features": {
+          "schoolProfile": "School profile",
+          "admissions": "New-student admissions",
+          "announcements": "Announcements"
+        },
+        "checks": {
+          "studentData": "Checks whether applicant and parent data is kept only as needed and protected.",
+          "committeeAccess": "Checks whether only the admissions committee can see applicants and change their status.",
+          "docUpload": "Checks which admission files may be uploaded and who can open them."
+        }
+      },
+      "docs": {
+        "name": "Docs & knowledge base",
+        "desc": "Searchable guides and help articles for people to read. Unlike the REST API backend, which serves apps.",
+        "pages": {
+          "start": "Get started",
+          "article": "Article",
+          "search": "Search"
+        },
+        "features": {
+          "articles": "Guide articles",
+          "docSearch": "Doc search",
+          "navigation": "Sidebar navigation"
+        },
+        "checks": {
+          "privateDocs": "Checks whether internal pages can only be opened by people allowed to see them.",
+          "markdownXss": "Checks whether Markdown content can inject scripts when rendered.",
+          "searchLeak": "Checks whether search results show no snippets of internal pages."
         }
       }
     }
@@ -2245,6 +2467,314 @@
           "name": "Changelog",
           "desc": "Developers see what changed in the API from version to version."
         }
+      },
+      "portfolio": {
+        "projects": {
+          "name": "Work gallery",
+          "desc": "Visitors browse your best work in a tidy gallery."
+        },
+        "about": {
+          "name": "About me",
+          "desc": "Visitors read who you are, your skills and a short background."
+        },
+        "contactForm": {
+          "name": "Contact form",
+          "desc": "Prospective clients send a message or job offer straight from the site."
+        },
+        "caseStudies": {
+          "name": "Case studies",
+          "desc": "Each project tells its story: the problem, the process and the result, with images or video."
+        },
+        "resume": {
+          "name": "Downloadable CV",
+          "desc": "Visitors download your CV as a PDF."
+        },
+        "testimonials": {
+          "name": "Testimonials",
+          "desc": "Visitors read what past clients say about working with you."
+        },
+        "socialLinks": {
+          "name": "Social links",
+          "desc": "Visitors find your social media and professional profiles."
+        }
+      },
+      "blog": {
+        "posts": {
+          "name": "Posts",
+          "desc": "You write, save drafts and publish posts from the author panel."
+        },
+        "tags": {
+          "name": "Categories & tags",
+          "desc": "Readers browse posts by category or tag."
+        },
+        "comments": {
+          "name": "Reader comments",
+          "desc": "Readers respond to posts, and you can hide comments that are out of line."
+        },
+        "postImages": {
+          "name": "Post images",
+          "desc": "You add images inside posts and as cover pictures."
+        },
+        "authorPage": {
+          "name": "Author page",
+          "desc": "Readers see an author's profile with all of their posts."
+        },
+        "search": {
+          "name": "Search",
+          "desc": "Readers find posts by keyword."
+        },
+        "rssFeed": {
+          "name": "RSS feed",
+          "desc": "Readers follow new posts in their RSS reader app."
+        },
+        "newsletter": {
+          "name": "Email newsletter",
+          "desc": "Readers subscribe and get the latest posts by email."
+        }
+      },
+      "restaurant": {
+        "menu": {
+          "name": "Menu & prices",
+          "desc": "Guests see the menu by category with photos and prices."
+        },
+        "reservations": {
+          "name": "Table reservations",
+          "desc": "Guests pick a date, time and party size and book a table."
+        },
+        "locationHours": {
+          "name": "Location & hours",
+          "desc": "Guests find the address, a map and the opening hours."
+        },
+        "onlineOrder": {
+          "name": "Order ahead",
+          "desc": "Guests order food for pickup or delivery to their address."
+        },
+        "gallery": {
+          "name": "Photo gallery",
+          "desc": "Guests see photos of the room and the dishes before they come."
+        },
+        "reviews": {
+          "name": "Guest reviews",
+          "desc": "Guests read what other diners say about the food and service."
+        },
+        "promos": {
+          "name": "Promos",
+          "desc": "You show promos or special set menus for a limited period."
+        }
+      },
+      "hotel": {
+        "rooms": {
+          "name": "Room list",
+          "desc": "Guests compare room types, photos, facilities and nightly prices."
+        },
+        "availability": {
+          "name": "Availability check",
+          "desc": "Guests pick their dates and see right away which rooms are free."
+        },
+        "booking": {
+          "name": "Room booking",
+          "desc": "Guests book a room for their dates and receive a confirmation."
+        },
+        "guestAccount": {
+          "name": "Guest account",
+          "desc": "Guests view, change or cancel their own bookings."
+        },
+        "onlineCheckIn": {
+          "name": "Online check-in",
+          "desc": "Guests fill in their details and upload an ID before arrival for a faster check-in."
+        },
+        "payments": {
+          "name": "Payments",
+          "desc": "Guests pay a deposit or the full amount when booking."
+        },
+        "facilities": {
+          "name": "Facilities",
+          "desc": "Guests see facilities such as the pool, restaurant or meeting rooms."
+        },
+        "reviews": {
+          "name": "Guest reviews",
+          "desc": "Guests read what past visitors say about their stay."
+        }
+      },
+      "event": {
+        "eventList": {
+          "name": "Event list",
+          "desc": "Visitors see upcoming events with their date and venue."
+        },
+        "ticketing": {
+          "name": "Ticket sales",
+          "desc": "Visitors choose a ticket type, pay and receive an e-ticket."
+        },
+        "schedule": {
+          "name": "Schedule & rundown",
+          "desc": "Attendees see the programme by hour and by stage."
+        },
+        "registration": {
+          "name": "Attendee registration",
+          "desc": "Attendees fill in their details for free or paid events."
+        },
+        "qrCheckIn": {
+          "name": "QR check-in",
+          "desc": "Staff scan the ticket's QR code at the entrance."
+        },
+        "speakers": {
+          "name": "Speakers",
+          "desc": "Visitors meet the speakers or performers through short profiles."
+        },
+        "reminders": {
+          "name": "Event reminders",
+          "desc": "Attendees get a reminder email shortly before the event starts."
+        }
+      },
+      "nonprofit": {
+        "programs": {
+          "name": "Programs",
+          "desc": "Visitors read about the organisation's current and past programs."
+        },
+        "donations": {
+          "name": "Online donations",
+          "desc": "Donors choose an amount and donate straight from the site."
+        },
+        "transparency": {
+          "name": "Fund reports",
+          "desc": "The board publishes reports of funds received and spent for everyone to see."
+        },
+        "campaigns": {
+          "name": "Fundraising campaigns",
+          "desc": "You open a campaign with a funding goal and visible progress."
+        },
+        "volunteers": {
+          "name": "Volunteer sign-up",
+          "desc": "Volunteers sign up and choose the activities they want to join."
+        },
+        "donorWall": {
+          "name": "Donor wall",
+          "desc": "Donors who agree are listed by name, while anonymous donors stay hidden."
+        },
+        "newsletter": {
+          "name": "Email updates",
+          "desc": "Supporters get the latest news about the work by email."
+        }
+      },
+      "community": {
+        "forum": {
+          "name": "Discussion forum",
+          "desc": "Members start topics by category and reply to each other."
+        },
+        "profiles": {
+          "name": "Member profiles",
+          "desc": "Members have a profile with a photo, bio and post history."
+        },
+        "moderation": {
+          "name": "Moderation",
+          "desc": "Moderators hide posts, handle reports and ban members who break the rules."
+        },
+        "reactions": {
+          "name": "Reactions",
+          "desc": "Members like or react to posts."
+        },
+        "search": {
+          "name": "Search",
+          "desc": "Members find topics and replies by keyword."
+        },
+        "notifications": {
+          "name": "Notifications",
+          "desc": "Members are told when their topic gets a reply or they are mentioned."
+        },
+        "directMessages": {
+          "name": "Private messages",
+          "desc": "Members send each other messages only the two of them can see."
+        }
+      },
+      "jobs": {
+        "jobList": {
+          "name": "Job list",
+          "desc": "Applicants see the latest openings with position, location and pay when given."
+        },
+        "jobSearch": {
+          "name": "Job search",
+          "desc": "Applicants search openings and filter them by field, location or job type."
+        },
+        "applications": {
+          "name": "Online applications",
+          "desc": "Applicants apply straight from the job page."
+        },
+        "cvUpload": {
+          "name": "CV upload",
+          "desc": "Applicants upload their CV and supporting files when they apply."
+        },
+        "employerDashboard": {
+          "name": "Employer dashboard",
+          "desc": "Companies post openings and review applicants on one page."
+        },
+        "jobAlerts": {
+          "name": "Job alerts",
+          "desc": "Applicants get an email when a matching opening appears."
+        },
+        "companyProfiles": {
+          "name": "Company profiles",
+          "desc": "Applicants read a company's profile and all of its openings."
+        }
+      },
+      "school": {
+        "schoolProfile": {
+          "name": "School profile",
+          "desc": "Visitors read the school's vision, history, accreditation and facilities."
+        },
+        "admissions": {
+          "name": "New-student admissions",
+          "desc": "Prospective students register online during the PPDB period and track their status."
+        },
+        "announcements": {
+          "name": "Announcements",
+          "desc": "The school publishes announcements and activity news for students and parents."
+        },
+        "admissionDocs": {
+          "name": "Document upload",
+          "desc": "Prospective students upload files such as a birth certificate or report card when they register."
+        },
+        "teachers": {
+          "name": "Teacher list",
+          "desc": "Visitors meet the teachers and staff and the subjects they teach."
+        },
+        "calendar": {
+          "name": "Academic calendar",
+          "desc": "Students and parents see exam dates, holidays and school activities."
+        },
+        "gallery": {
+          "name": "Activity gallery",
+          "desc": "Visitors see photos of school activities and achievements."
+        }
+      },
+      "docs": {
+        "articles": {
+          "name": "Guide articles",
+          "desc": "Writers author guides in Markdown and readers get a clean reading page."
+        },
+        "docSearch": {
+          "name": "Doc search",
+          "desc": "Readers find answers by keyword across all the docs."
+        },
+        "navigation": {
+          "name": "Sidebar navigation",
+          "desc": "Readers move between chapters through a table of contents beside the page."
+        },
+        "privateSpaces": {
+          "name": "Private docs",
+          "desc": "Some pages open only for the team or customers who sign in."
+        },
+        "versions": {
+          "name": "Doc versions",
+          "desc": "Readers pick the docs that match the product version they use."
+        },
+        "codeBlocks": {
+          "name": "Code blocks",
+          "desc": "Code samples are highlighted and copy with one click."
+        },
+        "feedback": {
+          "name": "Feedback",
+          "desc": "Readers mark whether an article helped."
+        }
       }
     },
     "themes": {
@@ -2290,6 +2820,14 @@
     "willCheck": "Will be checked:",
     "core": "Core",
     "typeTitle": "What kind of site are you building?",
+    "typeSearchLabel": "Search site types",
+    "typeSearchPlaceholder": "Search site types, e.g. shop, school or forum",
+    "typeShelvesLabel": "Filter by group",
+    "typeShelfAll": "All",
+    "typeCount": "Site types shown: {n}",
+    "typeEmpty": "No site type matches “{q}”. You can still pick Custom.",
+    "typeClear": "Clear search & filter",
+    "typeSelectedHidden": "Your pick is still {name}, even though the filter hides it.",
     "featuresTitle": "{category} features",
     "featuresHint": "Core features are already ticked. Add or remove what you need; FUSE checks the security of each one.",
     "themeTitle": "Choose the look of your site",
@@ -2311,10 +2849,22 @@
     "earned": "Earned",
     "locked": "Not earned yet",
     "badges": {
-      "firstStage": { "name": "First Step", "hint": "You finished your first stage." },
-      "noBoss": { "name": "No critical-high", "hint": "The latest scan found no critical or high problems." },
-      "shipped": { "name": "Shipped", "hint": "All stages are done." },
-      "repoLinked": { "name": "Repo Linked", "hint": "Your code is saved to a GitHub repository." }
+      "firstStage": {
+        "name": "First Step",
+        "hint": "You finished your first stage."
+      },
+      "noBoss": {
+        "name": "No critical-high",
+        "hint": "The latest scan found no critical or high problems."
+      },
+      "shipped": {
+        "name": "Shipped",
+        "hint": "All stages are done."
+      },
+      "repoLinked": {
+        "name": "Repo Linked",
+        "hint": "Your code is saved to a GitHub repository."
+      }
     }
   }
 }
