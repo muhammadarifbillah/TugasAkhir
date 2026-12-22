@@ -67,6 +67,13 @@ describe("ProjectCard", () => {
     expect(card({ template: "e-commerce" })).toContain('data-category="ecommerce"');
   });
 
+  it("shows the active stage's sub-step progress in the gate pill", () => {
+    const gate = (html: string) => html.slice(html.indexOf('data-card-part="gate"'), html.indexOf('data-card-part="game"'));
+    expect(gate(card({ activeStagePercent: 67 }))).toContain(fmt(en.dashboard.stagePercent, { percent: 67 }));
+    expect(gate(card({ activeStagePercent: 0 }))).toContain(fmt(en.dashboard.stagePercent, { percent: 0 }));
+    expect(gate(card())).not.toContain("%");
+  });
+
   it("every card has only the studio links, with no revise button", () => {
     const done = card({ status: "completed", activeStage: "handover" });
     expect(done).toContain('href="/en/studio/p1/handover"');

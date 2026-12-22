@@ -60,6 +60,19 @@ describe("StageStepper labels", () => {
     expect(html).toContain(`${id.studio.lockHint}: </span>${fmt(id.game.levelShort, { n: 3 })} · ${id.stages.development.short}`);
   });
 
+  it("adds the sub-step progress to the title, keeping the visible text as the accessible name", () => {
+    const links = buildStudioStageLinks(
+      stagesWith(() => false).map((s) => ({ ...s, progress: { met: 4, total: 6, percent: 67 } })),
+      "analysis",
+      "id",
+      "p1",
+    );
+    const html = renderToStaticMarkup(createElement(StageStepper, { dict: id as unknown as Dictionary, links, currentOrderIndex: 0 }));
+    const lv = fmt(id.game.levelShort, { n: 1 });
+    expect(html).toContain(`title="${escapeHtml(`${lv} · ${id.stages.analysis.name} · 4/6 · 67%`)}"`);
+    expect(html).not.toContain("aria-label=\"LV");
+  });
+
   it("short names are shorter than the full names", () => {
     for (const d of [id, en]) for (const code of CODES) expect(d.stages[code].short.length).toBeLessThan(d.stages[code].name.length);
   });
