@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
@@ -10,9 +11,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { fmt } from "@/lib/format";
+import { pageTitle } from "@/lib/page-title";
 
 interface HistoryPageProps {
   params: Promise<{ lang: string }>;
+}
+
+export async function generateMetadata({ params }: HistoryPageProps): Promise<Metadata> {
+  const { lang } = await params;
+  const dict = await getDictionary(lang as Locale);
+  return { title: pageTitle(dict.app.name, dict.history.title) };
 }
 
 /** Read-only view of every project and its stage/session history. */
@@ -37,7 +45,7 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
           id: true,
           status: true,
           completedAt: true,
-          stage: { select: { code: true, name: true } },
+          stage: { select: { code: true } },
           chats: {
             orderBy: { createdAt: "desc" },
             select: {
@@ -52,6 +60,7 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
     },
   });
 
+  const stageName = (code: string) => (dict.stages as Record<string, { name: string }>)[code]?.name ?? code;
   const date = (value: Date) =>
     new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" }).format(value);
 
@@ -125,7 +134,7 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
                             href={`/${lang}/studio/${project.id}/${stage.stage.code}`}
                             className="truncate font-medium hover:text-primary hover:underline"
                           >
-                            {stage.stage.name}
+                            {stageName(stage.stage.code)}
                           </Link>
                           {stage.completedAt && (
                             <span className="ms-auto shrink-0 tabular-nums text-muted-foreground">
@@ -153,7 +162,7 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
                               href={`/${lang}/studio/${project.id}/${stage.stage.code}`}
                               className="truncate font-medium hover:text-primary hover:underline"
                             >
-                              {stage.stage.name}
+                              {stageName(stage.stage.code)}
                             </Link>
                             <span className="shrink-0 tabular-nums text-muted-foreground">
                               {fmt(dict.history.messageCount, { count: chat._count.messages })}

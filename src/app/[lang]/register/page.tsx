@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { KeyRound, ShieldCheck, Workflow } from "lucide-react";
@@ -8,9 +9,16 @@ import { RegisterForm } from "@/components/auth/register-form";
 import { FuseLockup } from "@/components/brand/fuse-lockup";
 import { Corak } from "@/components/landing/corak";
 import { getDictionary } from "@/lib/i18n";
+import { pageTitle } from "@/lib/page-title";
 
 interface RegisterPageProps {
   params: Promise<{ lang: string }>;
+}
+
+export async function generateMetadata({ params }: RegisterPageProps): Promise<Metadata> {
+  const { lang } = await params;
+  const dict = await getDictionary(lang);
+  return { title: pageTitle(dict.app.name, dict.auth.createAccount) };
 }
 
 export default async function RegisterPage({ params }: RegisterPageProps) {
@@ -36,7 +44,8 @@ export default async function RegisterPage({ params }: RegisterPageProps) {
               <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#F4F7FC]/88">{dict.auth.registerSubtitle}</p>
             </div>
 
-            <div className="relative space-y-4">
+            {/* Phones: logo, title and one line only, so the form starts on the first screen. */}
+            <div className="relative hidden space-y-4 md:block">
               <div className="space-y-1">
                 <p className="flex items-center gap-2 text-sm font-semibold text-[#F4F7FC]">
                   <KeyRound className="size-4 text-[#6AA8FF]" aria-hidden="true" />

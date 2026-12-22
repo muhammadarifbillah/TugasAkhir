@@ -645,13 +645,13 @@ export function NewProjectDialog({
                     {dict.deliverables.githubNeedsToken.replace("{username}", githubStatus.username)}
                   </p>
                 ) : null}
+                <Label htmlFor="githubPat" className="text-xs">{dict.dashboard.githubPat}</Label>
                 <Input
                   id="githubPat"
                   type="password"
                   autoComplete="new-password"
                   value={pat}
                   onChange={(e) => setPat(e.target.value)}
-                  aria-label={dict.dashboard.githubPat}
                 />
                 <p className="text-[11px] text-muted-foreground">{dict.dashboard.githubPatHint}</p>
                 <div className="border-t border-[var(--border-subtle)] pt-3">

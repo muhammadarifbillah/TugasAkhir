@@ -119,7 +119,7 @@ export default async function GuidePage(props: GuidePageProps) {
         </PixelPageHead>
 
         <TocDetails className="mt-8 rounded-[14px] border bg-card p-4 border-[var(--border-strong)] lg:hidden">
-          <summary className="cursor-pointer text-sm font-semibold">{dict.guide.toc}</summary>
+          <summary className="-my-0.5 min-h-6 cursor-pointer py-0.5 text-sm font-semibold">{dict.guide.toc}</summary>
           <nav aria-label={dict.guide.toc} className="mt-3">
             <GuideToc parts={parts} />
           </nav>

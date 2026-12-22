@@ -125,7 +125,7 @@ export function GithubActions({
             href={TOKEN_PAGE}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex w-fit items-center gap-1 text-xs font-medium text-foreground underline underline-offset-2 hover:no-underline"
+            className="-my-1 inline-flex min-h-6 w-fit items-center gap-1 text-xs font-medium text-foreground underline underline-offset-2 hover:no-underline"
           >
             {s.githubPatCreate} <ExternalLink className="size-3" aria-hidden="true" />
           </a>

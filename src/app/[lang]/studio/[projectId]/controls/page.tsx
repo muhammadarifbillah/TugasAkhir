@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
+import { pageTitle } from "@/lib/page-title";
+import { ownedProjectName } from "@/lib/project-title";
 import { buildTraceabilityRows } from "@/lib/docs";
 import { buildControlMap, controlReadiness } from "@/lib/control-map";
 import { SECURE_DEVELOPMENT_CONTROLS } from "@/lib/iso-controls";
@@ -14,6 +17,12 @@ import {
 
 interface ControlsPageProps {
   params: Promise<{ lang: string; projectId: string }>;
+}
+
+export async function generateMetadata({ params }: ControlsPageProps): Promise<Metadata> {
+  const { lang, projectId } = await params;
+  const dict = await getDictionary(lang as Locale);
+  return { title: pageTitle(dict.app.name, await ownedProjectName(projectId), dict.studio.controls.title) };
 }
 
 export default async function ControlsPage(props: ControlsPageProps) {

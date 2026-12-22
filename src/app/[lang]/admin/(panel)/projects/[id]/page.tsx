@@ -47,6 +47,8 @@ export default async function AdminProjectDetailPage({
       : status === "in_progress"
         ? dict.dashboard.statusInProgress
         : humanize(status);
+  const stageName = (stage: { code: string; name: string }) =>
+    (dict.stages as Record<string, { name: string }>)[stage.code]?.name ?? stage.name;
 
   return (
     <div className="space-y-6">
@@ -152,14 +154,14 @@ export default async function AdminProjectDetailPage({
           <tbody>
             {stages.map((stage) => (
               <tr key={stage.code}>
-                <td className="font-medium">{stage.name}</td>
+                <td className="font-medium">{stageName(stage)}</td>
                 <td className="text-muted-foreground">{stageStatusLabel(stage.status)}</td>
                 <td className="w-56">
                   <div className="flex items-center gap-2">
                     <Progress
                       className="flex-1"
                       value={stage.percentage}
-                      aria-label={`${stage.name} ${stage.percentage}%`}
+                      aria-label={`${stageName(stage)} ${stage.percentage}%`}
                     />
                     <span className="w-9 text-end text-xs tabular-nums text-muted-foreground">
                       {stage.percentage}%

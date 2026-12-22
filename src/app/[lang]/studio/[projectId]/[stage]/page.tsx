@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { auth } from "@/auth";
@@ -5,6 +6,8 @@ import { PageTransition } from "@/components/page-transition";
 import { StudioWorkspace } from "@/components/studio/studio-workspace";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
+import { pageTitle } from "@/lib/page-title";
+import { ownedProjectName } from "@/lib/project-title";
 import { STAGE_DEFINITIONS, completionGaps, progressFromGaps, stageIsComplete } from "@/lib/stages";
 import { effectiveDesignPlan } from "@/lib/design";
 import { processSchema } from "@/lib/bpmn";
@@ -16,6 +19,13 @@ import { parseGithubSync, syncForRepo } from "@/lib/github-sync";
 
 interface StudioPageProps {
   params: Promise<{ lang: string; projectId: string; stage: string }>;
+}
+
+export async function generateMetadata({ params }: StudioPageProps): Promise<Metadata> {
+  const { lang, projectId, stage } = await params;
+  const dict = await getDictionary(lang as Locale);
+  const stageName = (dict.stages as Record<string, { name: string }>)[stage]?.name;
+  return { title: pageTitle(dict.app.name, await ownedProjectName(projectId), stageName) };
 }
 
 export default async function StudioPage(props: StudioPageProps) {

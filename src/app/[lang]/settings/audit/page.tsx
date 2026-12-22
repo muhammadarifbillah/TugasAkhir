@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -8,9 +9,16 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
+import { pageTitle } from "@/lib/page-title";
 
 interface AuditPageProps {
   params: Promise<{ lang: string }>;
+}
+
+export async function generateMetadata({ params }: AuditPageProps): Promise<Metadata> {
+  const { lang } = await params;
+  const dict = await getDictionary(lang as Locale);
+  return { title: pageTitle(dict.app.name, dict.audit.title) };
 }
 
 export default async function AuditPage({ params }: AuditPageProps) {

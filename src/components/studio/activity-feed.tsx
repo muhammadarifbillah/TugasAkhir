@@ -138,19 +138,19 @@ export function ActivityFeed({
                         href={d.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-sub)] px-2 py-0.5 font-mono text-[11px] text-foreground transition-colors hover:border-[var(--accent-mid)] hover:text-primary"
+                        className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-sub)] px-2 py-0.5 font-mono text-[11px] text-foreground transition-colors hover:border-[var(--accent-mid)] hover:text-primary"
                       >
                         <span className="text-muted-foreground">{d.key}:</span>
-                        <span>{d.value}</span>
+                        <span className="min-w-0 break-all">{d.value}</span>
                         <ExternalLink className="size-3 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />
                       </a>
                     ) : (
                       <span
                         key={`${d.key}-${d.value}`}
-                        className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-sub)] px-2 py-0.5 font-mono text-[11px] text-foreground"
+                        className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-sub)] px-2 py-0.5 font-mono text-[11px] text-foreground"
                       >
                         <span className="text-muted-foreground">{d.key}:</span>
-                        <span>{d.value}</span>
+                        <span className="min-w-0 break-all">{d.value}</span>
                       </span>
                     ),
                   )}

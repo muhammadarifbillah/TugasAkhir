@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -8,12 +9,19 @@ import { Hallmark } from "@/components/landing/hallmark";
 import { NewProjectDialog } from "@/components/new-project-dialog";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, getWizardHelp, type Locale } from "@/lib/i18n";
+import { pageTitle } from "@/lib/page-title";
 
 interface NewProjectProps {
   params: Promise<{ lang: string }>;
 }
 
 const GATE_ORDER = ["analysis", "design", "development", "testing", "handover"] as const;
+
+export async function generateMetadata({ params }: NewProjectProps): Promise<Metadata> {
+  const { lang } = await params;
+  const dict = await getDictionary(lang as Locale);
+  return { title: pageTitle(dict.app.name, dict.dashboard.newProject) };
+}
 
 export default async function NewProjectPage({ params }: NewProjectProps) {
   const { lang } = await params;

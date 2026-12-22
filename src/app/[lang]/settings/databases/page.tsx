@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -7,9 +8,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DatabaseList, type DatabaseRow } from "@/components/settings/database-list";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
+import { pageTitle } from "@/lib/page-title";
 
 interface DatabasesPageProps {
   params: Promise<{ lang: string }>;
+}
+
+export async function generateMetadata({ params }: DatabasesPageProps): Promise<Metadata> {
+  const { lang } = await params;
+  const dict = await getDictionary(lang as Locale);
+  return { title: pageTitle(dict.app.name, dict.databases.title) };
 }
 
 export default async function DatabasesPage({ params }: DatabasesPageProps) {

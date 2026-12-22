@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
@@ -10,9 +11,16 @@ import { GithubIcon } from "@/components/ui/github-icon";
 import { githubConnection } from "@/lib/github-connection";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
+import { pageTitle } from "@/lib/page-title";
 
 interface ProfilePageProps {
   params: Promise<{ lang: string }>;
+}
+
+export async function generateMetadata({ params }: ProfilePageProps): Promise<Metadata> {
+  const { lang } = await params;
+  const dict = await getDictionary(lang as Locale);
+  return { title: pageTitle(dict.app.name, dict.profile.title) };
 }
 
 export default async function ProfilePage(props: ProfilePageProps) {

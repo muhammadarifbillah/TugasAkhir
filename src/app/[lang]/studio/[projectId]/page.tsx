@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
@@ -9,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
+import { pageTitle } from "@/lib/page-title";
+import { ownedProjectName } from "@/lib/project-title";
 import { buildTraceabilityRows } from "@/lib/docs";
 import { scoreSourceText } from "@/lib/dashboard-view";
 import { activeStageCode, overviewRows } from "@/lib/project-overview";
@@ -18,6 +21,12 @@ import { completionGaps } from "@/lib/stages";
 
 interface ProjectOverviewPageProps {
   params: Promise<{ lang: string; projectId: string }>;
+}
+
+export async function generateMetadata({ params }: ProjectOverviewPageProps): Promise<Metadata> {
+  const { lang, projectId } = await params;
+  const dict = await getDictionary(lang as Locale);
+  return { title: pageTitle(dict.app.name, await ownedProjectName(projectId), dict.studio.overview.title) };
 }
 
 export default async function ProjectOverviewPage(props: ProjectOverviewPageProps) {
@@ -110,7 +119,7 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
       <nav className="inline-flex items-center gap-2 rounded-full border bg-card px-3.5 py-1 text-xs text-muted-foreground border-[var(--border-strong)]">
-        <Link href={`/${lang}/dashboard`} className="hover:text-foreground">
+        <Link href={`/${lang}/dashboard`} className="-my-1 inline-flex min-h-6 items-center hover:text-foreground">
           {overview.back}
         </Link>
         <span aria-hidden="true">/</span>
@@ -197,7 +206,7 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
             </dl>
             <Link
               href={`/${lang}/studio/${projectId}/controls`}
-              className="mt-3 inline-flex text-xs font-medium text-primary hover:underline"
+              className="-mb-1 mt-2 inline-flex min-h-6 items-center text-xs font-medium text-primary hover:underline"
             >
               {overview.controlMap}
             </Link>

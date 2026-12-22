@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { PixelEmpty } from "@/components/pixel/pixel-empty";
+import { PixelPageHead } from "@/components/pixel/pixel-page-head";
 import {
   ActivityFeed,
   type ActivityDetailItem,
@@ -9,9 +11,17 @@ import {
 } from "@/components/studio/activity-feed";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
+import { pageTitle } from "@/lib/page-title";
+import { ownedProjectName } from "@/lib/project-title";
 
 interface ActivityPageProps {
   params: Promise<{ lang: string; projectId: string }>;
+}
+
+export async function generateMetadata({ params }: ActivityPageProps): Promise<Metadata> {
+  const { lang, projectId } = await params;
+  const dict = await getDictionary(lang as Locale);
+  return { title: pageTitle(dict.app.name, await ownedProjectName(projectId), dict.studio.activity.title) };
 }
 
 const MAX_DETAIL_KEYS = 4;
@@ -82,17 +92,17 @@ export default async function ActivityPage(props: ActivityPageProps) {
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
       <nav className="inline-flex items-center gap-2 rounded-full border bg-card px-3.5 py-1 text-xs text-muted-foreground border-[var(--border-strong)]">
-        <Link href={`/${lang}/studio/${projectId}`} className="hover:text-foreground">
+        <Link href={`/${lang}/studio/${projectId}`} className="-my-1 inline-flex min-h-6 items-center hover:text-foreground">
           {activity.back}
         </Link>
         <span aria-hidden="true">/</span>
         <span className="truncate font-medium text-foreground">{activity.title}</span>
       </nav>
 
-      <div className="fuse-hero-banner mt-4 p-6 sm:p-7">
-        <h1 className="display-type text-2xl text-[#F4F7FC] sm:text-3xl">{activity.title}</h1>
-        <p className="mt-1.5 text-sm text-[#F4F7FC]">{activity.subtitle}</p>
-        <p className="mt-2 text-xs text-[#9FB3D4]">{activity.note}</p>
+      <div className="mt-4">
+        <PixelPageHead bar={project.name} title={activity.title} lede={activity.subtitle} icon="scanner">
+          <p className="mt-2 text-xs text-muted-foreground">{activity.note}</p>
+        </PixelPageHead>
       </div>
 
       {serializedLogs.length === 0 ? (

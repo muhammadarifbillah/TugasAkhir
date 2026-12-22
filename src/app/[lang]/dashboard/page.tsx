@@ -1,4 +1,5 @@
 import "@/components/dashboard/dashboard.css";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -14,6 +15,7 @@ import { ProjectList } from "@/components/project-list";
 import { Button } from "@/components/ui/button";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
+import { pageTitle } from "@/lib/page-title";
 import { GATE_CODES, gateRail, parseDashboardFilter, parseDashboardSort } from "@/lib/dashboard-view";
 import { getActiveStageCode, getProjectStack, getScoreInfo, getStageProgress } from "@/lib/project-stats";
 import { cardScreens } from "@/lib/design";
@@ -24,6 +26,12 @@ import { stageProgress } from "@/lib/stages";
 interface DashboardProps {
   params: Promise<{ lang: string }>;
   searchParams?: Promise<{ status?: string; sort?: string }>;
+}
+
+export async function generateMetadata({ params }: DashboardProps): Promise<Metadata> {
+  const { lang } = await params;
+  const dict = await getDictionary(lang as Locale);
+  return { title: pageTitle(dict.app.name, dict.dashboard.title) };
 }
 
 export default async function DashboardPage({ params, searchParams }: DashboardProps) {
@@ -168,7 +176,7 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
                     </span>
                     <span
                       className={`font-mono text-xs font-semibold tabular-nums ${
-                        g.count > 0 ? "text-[#93C0FF]" : "text-[#5A76A3]"
+                        g.count > 0 ? "text-[#93C0FF]" : "text-[#9FB3D4]"
                       }`}
                     >
                       {g.count}

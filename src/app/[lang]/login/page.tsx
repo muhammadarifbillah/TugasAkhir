@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { KeyRound, ShieldCheck, Workflow } from "lucide-react";
@@ -8,10 +9,17 @@ import { FuseLockup } from "@/components/brand/fuse-lockup";
 import { Corak } from "@/components/landing/corak";
 import { LoginForm } from "@/components/auth/login-form";
 import { getDictionary } from "@/lib/i18n";
+import { pageTitle } from "@/lib/page-title";
 
 interface LoginPageProps {
   params: Promise<{ lang: string }>;
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export async function generateMetadata({ params }: LoginPageProps): Promise<Metadata> {
+  const { lang } = await params;
+  const dict = await getDictionary(lang);
+  return { title: pageTitle(dict.app.name, dict.auth.signInLink) };
 }
 
 export default async function LoginPage({ params, searchParams }: LoginPageProps) {
@@ -40,7 +48,8 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
               <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#F4F7FC]/88">{dict.auth.signInSubtitle}</p>
             </div>
 
-            <div className="relative space-y-4">
+            {/* Phones: logo, title and one line only, so the form starts on the first screen. */}
+            <div className="relative hidden space-y-4 md:block">
               <div className="space-y-1">
                 <p className="flex items-center gap-2 text-sm font-semibold text-[#F4F7FC]">
                   <KeyRound className="size-4 text-[#6AA8FF]" aria-hidden="true" />
