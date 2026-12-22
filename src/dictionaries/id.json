@@ -699,6 +699,7 @@
     "githubRepoContinue": "Lanjut ke proyek",
     "phUiPreferences": "Jelaskan tata letak yang diinginkan, palet warna, halaman wajib (beranda, login, dasbor, dll), gaya visual, referensi situs...",
     "templateCustom": "Kustom",
+    "templateCustomCard": "Mulai dari brief kosong dan jelaskan sendiri situs Anda, tanpa daftar fitur bawaan.",
     "templateEcommerce": "Toko Online / E-Commerce",
     "templateSaas": "Dasbor SaaS",
     "templateRestApi": "Backend REST API",
@@ -1735,7 +1736,7 @@
         }
       },
       "ecommerce": {
-        "name": "Toko online",
+        "name": "Toko online / e-commerce",
         "desc": "Satu toko dengan katalog, detail produk, dan checkout. Cocok untuk usaha yang menjual produknya sendiri.",
         "pages": {
           "catalog": "Katalog",
@@ -1754,7 +1755,7 @@
         }
       },
       "lms": {
-        "name": "Kursus online",
+        "name": "Portal pembelajaran / LMS",
         "desc": "Katalog kursus, ruang belajar berisi video, dan kuis. Pengajar mengelola materi, peserta mengikuti dari mana saja.",
         "pages": {
           "courses": "Katalog kursus",
@@ -1773,7 +1774,7 @@
         }
       },
       "saas": {
-        "name": "Dashboard SaaS",
+        "name": "Dasbor SaaS",
         "desc": "Aplikasi berlangganan dengan ringkasan, tim, dan tagihan. Tiap organisasi hanya melihat datanya sendiri.",
         "pages": {
           "overview": "Ringkasan",
@@ -1811,7 +1812,7 @@
         }
       },
       "company": {
-        "name": "Company profile",
+        "name": "Profil perusahaan",
         "desc": "Profil perusahaan, daftar layanan, dan formulir kontak. Cocok untuk usaha yang ingin dikenal dan mudah dihubungi.",
         "pages": {
           "home": "Beranda",
@@ -1849,8 +1850,8 @@
         }
       },
       "api": {
-        "name": "Dokumentasi REST API",
-        "desc": "Referensi endpoint, contoh kode, dan pengelolaan kunci API. Pengembang lain bisa mulai memakai API dengan cepat.",
+        "name": "Backend REST API",
+        "desc": "Backend tanpa tampilan yang dipanggil aplikasi lain: endpoint, kunci API, dan pembatasan laju. Dilengkapi referensi dan contoh kode untuk pengembang.",
         "pages": {
           "reference": "Referensi endpoint",
           "examples": "Contoh kode",
@@ -2021,7 +2022,7 @@
       },
       "school": {
         "name": "Sekolah & kampus",
-        "desc": "Profil sekolah atau kampus, pengumuman, dan pendaftaran siswa baru (PPDB). Untuk kelas online, pilih Portal pembelajaran.",
+        "desc": "Profil sekolah atau kampus, pengumuman, dan pendaftaran siswa baru (PPDB). Untuk kelas online, pilih Portal pembelajaran / LMS.",
         "pages": {
           "home": "Beranda",
           "admissions": "Pendaftaran (PPDB)",
@@ -2826,6 +2827,8 @@
     "typeShelfAll": "Semua",
     "typeCount": "Jenis situs tampil: {n}",
     "typeEmpty": "Tidak ada jenis situs yang cocok dengan “{q}”. Anda tetap bisa memilih Kustom.",
+    "typeEmptyShelf": "Tidak ada jenis situs yang cocok dengan “{q}” di kelompok {shelf}, tetapi ada di kelompok lain.",
+    "typeSearchAllShelves": "Cari di semua kelompok",
     "typeClear": "Hapus pencarian & saringan",
     "typeSelectedHidden": "Pilihan Anda tetap {name}, meski tersembunyi oleh saringan.",
     "featuresTitle": "Fitur {category}",

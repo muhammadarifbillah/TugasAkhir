@@ -14,6 +14,9 @@ const textIn = (d: typeof en) => (card: { code: string }) => {
   return item ? `${item.name} ${item.desc}` : "Custom";
 };
 const codes = (list: { code: string }[]) => list.map((c) => c.code);
+/** The text the wizard hands to the filter for a card. */
+const cardText = (t: (typeof TEMPLATES)[number], d: Dictionary) =>
+  typeSearchText(t.code, d.dashboard[t.label], t.desc ? d.dashboard[t.desc] : "", d);
 
 describe("filterTypeCards", () => {
   it("returns every card, in order, when nothing is filtered", () => {
@@ -39,22 +42,23 @@ describe("filterTypeCards", () => {
     for (const d of [en, id] as unknown as Dictionary[]) {
       const examples = d.wizard.typeSearchPlaceholder.split(/, (?:misalnya|e\.g\.) /)[1];
       expect(examples, d.wizard.typeSearchPlaceholder).toBeDefined();
-      const words = examples.split(/,\s*|\s+(?:atau|or)\s+/).map((w) => w.trim()).filter(Boolean);
+      const words = examples.split(/,\s*(?:atau\s+|or\s+)?|\s+(?:atau|or)\s+/).map((w) => w.trim()).filter(Boolean);
       expect(words.length).toBeGreaterThanOrEqual(3);
       for (const w of words) {
-        const found = filterTypeCards(TEMPLATES, null, w, (t) => typeSearchText(t, d)).filter((t) => t.code !== "custom");
+        const found = filterTypeCards(TEMPLATES, null, w, (t) => cardText(t, d)).filter((t) => t.code !== "custom");
         expect(found.length, w).toBeGreaterThan(0);
       }
     }
   });
 
   it("the wizard search also matches page names and core feature names", () => {
-    const find = (d: typeof en, q: string) => codes(filterTypeCards(TEMPLATES, null, q, (t) => typeSearchText(t, d as unknown as Dictionary)));
+    const find = (d: typeof en, q: string) => codes(filterTypeCards(TEMPLATES, null, q, (t) => cardText(t, d as unknown as Dictionary)));
     expect(find(en, "cart")).toContain("e-commerce");
     expect(find(id, "reservasi")).toContain("restaurant");
     expect(find(id, "donasi")).toContain("nonprofit");
-    // Non-core features stay out of the search text (Custom has none).
-    expect(typeSearchText(TEMPLATES.find((t) => t.code === "custom")!, en as unknown as Dictionary)).toBe(en.dashboard.templateCustom);
+    // Non-core features stay out of the search text: "vouchers" is a non-core marketplace feature.
+    expect(find(en, "vouchers")).toEqual(["custom"]);
+    expect(typeSearchText("custom", "Custom", "", en as unknown as Dictionary)).toBe("Custom");
   });
 
   it("says whether a shelf hides matches that exist on other shelves", () => {

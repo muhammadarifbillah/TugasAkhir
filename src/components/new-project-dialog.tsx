@@ -16,7 +16,7 @@ import {
 import { templateChangeAction } from "@/components/new-project/preset";
 import { ThemePicker, type ThemeValue } from "@/components/new-project/theme-picker";
 import { ThemePreview } from "@/components/new-project/theme-preview";
-import { filterTypeCards } from "@/components/new-project/type-filter";
+import { filterTypeCards, noMatchReason, typeSearchText } from "@/components/new-project/type-filter";
 import { TypeSkeleton } from "@/components/new-project/type-skeleton";
 import { CategoryIcon } from "@/components/site-art/category-icon";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ import { SITE_THEMES } from "@/lib/site-themes";
 import { cn } from "@/lib/utils";
 
 // Grouped by shelf (SHELF_ORDER), Custom last.
-const TEMPLATES = [
+export const TEMPLATES = [
   { code: "e-commerce", label: "templateEcommerce", desc: "templateEcommerceDesc", req: "templateEcommerceReq" },
   { code: "marketplace", label: "templateMarketplace", desc: "templateMarketplaceDesc", req: "templateMarketplaceReq" },
   { code: "lms", label: "templateLms", desc: "templateLmsDesc", req: "templateLmsReq" },
@@ -223,8 +223,10 @@ export function NewProjectDialog({
   const headings = [dict.wizard.typeTitle, dict.wizard.themeTitle, dict.wizard.stepDetails];
   const category = categoryForTemplate(template);
   const pendingCategory = categoryForTemplate(pendingCode)?.id ?? null;
-  const visibleTypes = filterTypeCards(TEMPLATES, typeShelf, typeQuery, (t) => `${dict.dashboard[t.label]} ${t.desc ? dict.dashboard[t.desc] : ""}`);
+  const typeText = (t: (typeof TEMPLATES)[number]) => typeSearchText(t.code, dict.dashboard[t.label], t.desc ? dict.dashboard[t.desc] : "", dict);
+  const visibleTypes = filterTypeCards(TEMPLATES, typeShelf, typeQuery, typeText);
   const typeMatches = visibleTypes.filter((t) => t.code !== "custom").length;
+  const missReason = noMatchReason(TEMPLATES, typeShelf, typeQuery, typeText);
   const hiddenPick = template && !visibleTypes.some((t) => t.code === template) ? TEMPLATES.find((t) => t.code === template) : undefined;
   const clearTypeFilter = () => {
     setTypeQuery("");
@@ -289,16 +291,27 @@ export function NewProjectDialog({
                     ))}
                   </div>
                   <p aria-live="polite" className="text-xs text-muted-foreground">{fmt(dict.wizard.typeCount, { n: typeMatches })}</p>
+                  {/* Always mounted (and kept in the layout) so a pick hidden by the filter is announced. */}
+                  <p aria-live="polite" className="basis-full text-xs text-muted-foreground">
+                    {hiddenPick ? fmt(dict.wizard.typeSelectedHidden, { name: dict.dashboard[hiddenPick.label] }) : ""}
+                  </p>
                 </div>
-                {hiddenPick && (
-                  <p className="text-xs text-muted-foreground">{fmt(dict.wizard.typeSelectedHidden, { name: dict.dashboard[hiddenPick.label] })}</p>
-                )}
-                {typeMatches === 0 && (
+                {missReason && (
                   <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-[var(--border-strong)] px-4 py-3">
-                    <p className="text-sm text-muted-foreground">{fmt(dict.wizard.typeEmpty, { q: typeQuery.trim() })}</p>
-                    <Button type="button" variant="outline" size="sm" onClick={clearTypeFilter}>
-                      {dict.wizard.typeClear}
-                    </Button>
+                    <p className="text-sm text-muted-foreground">
+                      {missReason === "otherShelves" && typeShelf
+                        ? fmt(dict.wizard.typeEmptyShelf, { q: typeQuery.trim(), shelf: dict.categories.shelves[typeShelf] })
+                        : fmt(dict.wizard.typeEmpty, { q: typeQuery.trim() })}
+                    </p>
+                    {missReason === "otherShelves" ? (
+                      <Button type="button" variant="outline" size="sm" onClick={() => setTypeShelf(null)}>
+                        {dict.wizard.typeSearchAllShelves}
+                      </Button>
+                    ) : (
+                      <Button type="button" variant="outline" size="sm" onClick={clearTypeFilter}>
+                        {dict.wizard.typeClear}
+                      </Button>
+                    )}
                   </div>
                 )}
               </div>
@@ -342,7 +355,7 @@ export function NewProjectDialog({
                       <span className="block p-3">
                         <span className="block text-[13px] font-semibold leading-snug text-foreground">{dict.dashboard[t.label]}</span>
                         <span className="mt-0.5 block line-clamp-2 text-[11.5px] leading-relaxed text-muted-foreground">
-                          {t.desc ? dict.dashboard[t.desc] : dict.dashboard.phDescription}
+                          {t.desc ? dict.dashboard[t.desc] : dict.dashboard.templateCustomCard}
                         </span>
                       </span>
                     </button>

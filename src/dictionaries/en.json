@@ -699,6 +699,7 @@
     "githubRepoContinue": "Continue to project",
     "phUiPreferences": "Describe desired layout, color palette, required pages (home, login, dashboard, etc.), visual style, site references...",
     "templateCustom": "Custom",
+    "templateCustomCard": "Start from an empty brief and describe your own site, with no preset feature list.",
     "templateEcommerce": "E-Commerce Storefront",
     "templateSaas": "SaaS Dashboard",
     "templateRestApi": "REST API Backend",
@@ -796,7 +797,7 @@
     "templateJobsDesc": "A job board where companies post openings and applicants apply with their CV.",
     "templateJobsReq": "Job list and search, applications with validated CV upload, CVs only visible to the company that posted the job, employer dashboard, job alerts, applicant data protection.",
     "templateSchool": "School & Campus",
-    "templateSchoolDesc": "A school or campus profile with announcements and new-student admissions (PPDB), not online classes.",
+    "templateSchoolDesc": "A school or campus profile with announcements and new-student admissions (PPDB, Indonesia's yearly school intake), not online classes.",
     "templateSchoolReq": "School profile, new-student admissions (PPDB) with validated document upload, applicant data only for the admissions committee, announcements, teacher list, academic calendar, child data protection.",
     "templateDocs": "Docs & Knowledge Base",
     "templateDocsDesc": "Guides and help articles for people to read, with navigation and search; not an API backend.",
@@ -1735,7 +1736,7 @@
         }
       },
       "ecommerce": {
-        "name": "Online store",
+        "name": "E-commerce storefront",
         "desc": "One store with a catalog, product pages and checkout. Suits a business selling its own products.",
         "pages": {
           "catalog": "Catalog",
@@ -1754,7 +1755,7 @@
         }
       },
       "lms": {
-        "name": "Online course",
+        "name": "LMS / learning portal",
         "desc": "A course catalog, a classroom with video and quizzes. Teachers manage material, students follow from anywhere.",
         "pages": {
           "courses": "Course catalog",
@@ -1849,8 +1850,8 @@
         }
       },
       "api": {
-        "name": "REST API docs",
-        "desc": "Endpoint reference, code examples and API key management. Other developers can start using the API quickly.",
+        "name": "REST API backend",
+        "desc": "A backend with no screens that other apps call: endpoints, API keys and rate limits. It comes with a reference and code examples for developers.",
         "pages": {
           "reference": "Endpoint reference",
           "examples": "Code examples",
@@ -1940,7 +1941,7 @@
         "checks": {
           "guestIdData": "Checks whether guest ID data (ID card or passport) is kept only as needed and protected.",
           "bookingAccess": "Checks whether guests can only see their own bookings.",
-          "doubleBooking": "Checks whether two guests cannot book the same room for the same night."
+          "doubleBooking": "Checks that two guests can't book the same room for the same night."
         }
       },
       "event": {
@@ -1959,7 +1960,7 @@
         "checks": {
           "attendeeData": "Checks whether attendee data is kept only as needed and hidden from other attendees.",
           "ticketForgery": "Maps the threat of forged tickets or tickets used twice at check-in.",
-          "quotaRace": "Checks whether tickets cannot be oversold when many people buy at once."
+          "quotaRace": "Checks that tickets can't be oversold when many people buy at once."
         }
       },
       "nonprofit": {
@@ -1978,7 +1979,7 @@
         "checks": {
           "supporterData": "Checks whether donor and volunteer data is protected, including the anonymous donation option.",
           "reportAccess": "Checks whether only the board can change the fund reports.",
-          "donationAmount": "Checks whether the donation amount cannot be changed between the form and the payment."
+          "donationAmount": "Checks that the donation amount can't be changed between the form and the payment."
         }
       },
       "community": {
@@ -2021,7 +2022,7 @@
       },
       "school": {
         "name": "School & campus",
-        "desc": "School or campus profile, announcements and new-student admissions (PPDB). For online classes, pick the learning portal.",
+        "desc": "School or campus profile, announcements and new-student admissions (PPDB, Indonesia's yearly school intake). For online classes, pick LMS / learning portal.",
         "pages": {
           "home": "Home",
           "admissions": "Admissions (PPDB)",
@@ -2054,7 +2055,7 @@
         "checks": {
           "privateDocs": "Checks whether internal pages can only be opened by people allowed to see them.",
           "markdownXss": "Checks whether Markdown content can inject scripts when rendered.",
-          "searchLeak": "Checks whether search results show no snippets of internal pages."
+          "searchLeak": "Checks that search results show no snippets of internal pages."
         }
       }
     }
@@ -2723,7 +2724,7 @@
         },
         "admissions": {
           "name": "New-student admissions",
-          "desc": "Prospective students register online during the PPDB period and track their status."
+          "desc": "Prospective students register online during the admission period (PPDB) and track their status."
         },
         "announcements": {
           "name": "Announcements",
@@ -2821,11 +2822,13 @@
     "core": "Core",
     "typeTitle": "What kind of site are you building?",
     "typeSearchLabel": "Search site types",
-    "typeSearchPlaceholder": "Search site types, e.g. shop, school or forum",
+    "typeSearchPlaceholder": "Search site types, e.g. store, school or forum",
     "typeShelvesLabel": "Filter by group",
     "typeShelfAll": "All",
     "typeCount": "Site types shown: {n}",
     "typeEmpty": "No site type matches “{q}”. You can still pick Custom.",
+    "typeEmptyShelf": "No site type in {shelf} matches “{q}”, but other groups have matches.",
+    "typeSearchAllShelves": "Search all groups",
     "typeClear": "Clear search & filter",
     "typeSelectedHidden": "Your pick is still {name}, even though the filter hides it.",
     "featuresTitle": "{category} features",

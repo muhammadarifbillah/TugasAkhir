@@ -62,7 +62,7 @@ export const SITE_CATEGORIES: readonly SiteCategory[] = [
     checks: [
       { id: "orderAccess", stage: "design", nist: "PW.1.2", iso: "A.5.15" },
       { id: "paymentWebhook", stage: "development", nist: "PW.5.1", iso: "A.8.28" },
-      { id: "reviewXss", stage: "testing", nist: "RV.1.1", iso: "A.8.29" },
+      { id: "reviewXss", stage: "testing", nist: "RV.1.2", iso: "A.8.29" },
     ],
   },
   {
@@ -88,7 +88,7 @@ export const SITE_CATEGORIES: readonly SiteCategory[] = [
     checks: [
       { id: "paidContent", stage: "design", nist: "PW.1.2", iso: "A.5.15" },
       { id: "quizIntegrity", stage: "development", nist: "PW.5.1", iso: "A.8.28" },
-      { id: "fileUpload", stage: "testing", nist: "RV.1.1", iso: "A.8.29" },
+      { id: "fileUpload", stage: "testing", nist: "RV.1.2", iso: "A.8.29" },
     ],
   },
   {
@@ -140,7 +140,7 @@ export const SITE_CATEGORIES: readonly SiteCategory[] = [
     checks: [
       { id: "contentXss", stage: "development", nist: "PW.5.1", iso: "A.8.28" },
       { id: "editorRole", stage: "design", nist: "PW.1.2", iso: "A.5.15" },
-      { id: "imageUpload", stage: "testing", nist: "RV.1.1", iso: "A.8.29" },
+      { id: "imageUpload", stage: "testing", nist: "RV.1.2", iso: "A.8.29" },
     ],
   },
   {
@@ -166,7 +166,7 @@ export const SITE_CATEGORIES: readonly SiteCategory[] = [
     checks: [
       { id: "personalData", stage: "analysis", nist: "PO.1.2", iso: "A.5.34" },
       { id: "contactSpam", stage: "development", nist: "PW.5.1", iso: "A.8.28" },
-      { id: "embedSafety", stage: "testing", nist: "RV.1.1", iso: "A.8.29" },
+      { id: "embedSafety", stage: "testing", nist: "RV.1.2", iso: "A.8.29" },
     ],
   },
   {
@@ -179,7 +179,7 @@ export const SITE_CATEGORIES: readonly SiteCategory[] = [
     checks: [
       { id: "authorLogin", stage: "design", nist: "PW.1.2", iso: "A.8.5" },
       { id: "commentXss", stage: "development", nist: "PW.5.1", iso: "A.8.28" },
-      { id: "imageUpload", stage: "testing", nist: "RV.1.1", iso: "A.8.29" },
+      { id: "imageUpload", stage: "testing", nist: "RV.1.2", iso: "A.8.29" },
     ],
   },
   {
@@ -257,7 +257,7 @@ export const SITE_CATEGORIES: readonly SiteCategory[] = [
     checks: [
       { id: "applicantData", stage: "analysis", nist: "PO.1.2", iso: "A.5.34" },
       { id: "cvAccess", stage: "design", nist: "PW.1.2", iso: "A.5.15" },
-      { id: "cvFile", stage: "testing", nist: "RV.1.1", iso: "A.8.29" },
+      { id: "cvFile", stage: "testing", nist: "RV.1.2", iso: "A.8.29" },
     ],
   },
   {
@@ -270,7 +270,7 @@ export const SITE_CATEGORIES: readonly SiteCategory[] = [
     checks: [
       { id: "studentData", stage: "analysis", nist: "PO.1.2", iso: "A.5.34" },
       { id: "committeeAccess", stage: "design", nist: "PW.1.2", iso: "A.5.15" },
-      { id: "docUpload", stage: "testing", nist: "RV.1.1", iso: "A.8.29" },
+      { id: "docUpload", stage: "testing", nist: "RV.1.2", iso: "A.8.29" },
     ],
   },
   {
@@ -283,7 +283,7 @@ export const SITE_CATEGORIES: readonly SiteCategory[] = [
     checks: [
       { id: "privateDocs", stage: "design", nist: "PW.1.2", iso: "A.5.15" },
       { id: "markdownXss", stage: "development", nist: "PW.5.1", iso: "A.8.28" },
-      { id: "searchLeak", stage: "testing", nist: "RV.1.1", iso: "A.8.29" },
+      { id: "searchLeak", stage: "testing", nist: "RV.1.2", iso: "A.8.29" },
     ],
   },
 ];
