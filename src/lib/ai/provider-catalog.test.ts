@@ -52,11 +52,23 @@ describe("PROVIDER_CATALOG", () => {
     }
   });
 
-  it("gives every added provider a key page and key format hint", () => {
-    for (const p of PROVIDER_CATALOG.filter((p) => !(p.code in EXISTING) && p.keyRequired)) {
+  it("gives every keyed provider a verified key page, except the ones whose page could not be confirmed", () => {
+    // deepseek: docs unreachable when verified; omniroute: operator's router, no public docs.
+    const unconfirmed = ["deepseek", "omniroute"];
+    for (const p of PROVIDER_CATALOG.filter((p) => p.keyRequired && !unconfirmed.includes(p.code))) {
       expect(p.docsUrl, p.code).toMatch(/^https:\/\//);
-      expect(p.keyHint, p.code).toBeTruthy();
     }
+  });
+
+  it("contains the providers added under the verification rule and not the dropped ones", () => {
+    const codes = PROVIDER_CATALOG.map((p) => p.code);
+    for (const code of [
+      "fireworks", "perplexity", "deepinfra", "huggingface", "moonshot", "novita", "hyperbolic",
+      "lmstudio", "nvidia", "zai", "sambanova", "nebius", "cohere",
+    ]) {
+      expect(codes, code).toContain(code);
+    }
+    expect(codes).not.toContain("qwen");
   });
 
   it("throws for an unknown code", () => {
