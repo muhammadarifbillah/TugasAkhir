@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { EndpointBlockedError } from "./errors";
-import { assertSafeEndpoint, checkEndpointUrl, guardedFetch, isPublicAddress } from "./endpoint-guard";
+import { MAX_RESPONSE_BYTES, assertSafeEndpoint, checkEndpointUrl, guardedFetch, isPublicAddress } from "./endpoint-guard";
 
 const resolveTo = (...addresses: string[]) => async () => addresses;
 
@@ -38,7 +38,20 @@ describe("isPublicAddress", () => {
     expect(isPublicAddress(ip)).toBe(false);
   });
 
-  it.each(["2001:4860:4860::8888", "2606:4700:4700::1111", "64:ff9b::808:808"])("allows public IPv6 %s", (ip) => {
+  it.each([
+    "192.0.0.8", "198.18.0.1", "198.19.255.255", "192.0.2.10", "198.51.100.7", "203.0.113.200",
+  ])("blocks special-purpose IPv4 %s", (ip) => {
+    expect(isPublicAddress(ip)).toBe(false);
+  });
+
+  it.each([
+    "2002:c0a8:101::1", "2002:808:808::1", "2001:0:4136:e378::1", "64:ff9b:1::a00:1", "64:ff9b:1:ffff::808:808",
+    "::ffff:0:808:808", "::ffff:0:a00:1", "100::1", "100::ffff:ffff:ffff:ffff", "2001:db8::1", "2001:db8:ffff::1",
+  ])("blocks special-purpose IPv6 %s", (ip) => {
+    expect(isPublicAddress(ip)).toBe(false);
+  });
+
+  it.each(["2001:4860:4860::8888", "2606:4700:4700::1111", "64:ff9b::808:808", "100:0:0:1::1"])("allows public IPv6 %s", (ip) => {
     expect(isPublicAddress(ip)).toBe(true);
   });
 
@@ -118,6 +131,15 @@ describe("assertSafeEndpoint", () => {
     expect(await reason(assertSafeEndpoint("http://llm.example.com/v1", { allowLocal: true, resolve: resolveTo("93.184.216.34") }))).toBe("not_https");
   });
 
+  it("still blocks link-local (cloud metadata) with the opt-in", async () => {
+    for (const ip of ["169.254.169.254", "fe80::1", "::ffff:169.254.169.254", "64:ff9b::a9fe:a9fe"]) {
+      expect(await reason(assertSafeEndpoint("https://meta.example.com/v1", { allowLocal: true, resolve: resolveTo(ip) })), ip).toBe(
+        "blocked_address",
+      );
+    }
+    expect(await reason(assertSafeEndpoint("https://169.254.169.254/latest", { allowLocal: true }))).toBe("blocked_address");
+  });
+
   it("reads ALLOW_LOCAL_AI_ENDPOINTS when allowLocal is not given, default off", async () => {
     const previous = process.env.ALLOW_LOCAL_AI_ENDPOINTS;
     try {
@@ -145,6 +167,48 @@ describe("guardedFetch", () => {
     const f = guardedFetch({ allowLocal: false, resolve: resolveTo("127.0.0.1"), fetchImpl });
     expect(await reason(f("https://rebind.example.com/v1/models"))).toBe("blocked_address");
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("passes a small body through chunk by chunk", async () => {
+    const enc = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(enc.encode("data: a\n\n"));
+        c.enqueue(enc.encode("data: b\n\n"));
+        c.close();
+      },
+    });
+    const fetchImpl = vi.fn(async () => new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } }));
+    const f = guardedFetch({ allowLocal: false, resolve: resolveTo("93.184.216.34"), fetchImpl });
+    const res = await f("https://llm.example.com/v1/chat/completions");
+    expect(res.headers.get("content-type")).toBe("text/event-stream");
+    const reader = res.body!.getReader();
+    expect(new TextDecoder().decode((await reader.read()).value)).toBe("data: a\n\n");
+    expect(new TextDecoder().decode((await reader.read()).value)).toBe("data: b\n\n");
+    expect((await reader.read()).done).toBe(true);
+  });
+
+  it(`fails a body past ${MAX_RESPONSE_BYTES} bytes without buffering it first`, async () => {
+    const chunk = new Uint8Array(1024 * 1024);
+    let pulled = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        pulled++;
+        if (pulled > 20) c.close();
+        else c.enqueue(chunk);
+      },
+    });
+    const fetchImpl = vi.fn(async () => new Response(body, { status: 200 }));
+    const f = guardedFetch({ allowLocal: false, resolve: resolveTo("93.184.216.34"), fetchImpl });
+    const res = await f("https://llm.example.com/v1/models");
+    await expect(res.text()).rejects.toThrow(EndpointBlockedError);
+    expect(pulled).toBeLessThan(20);
+  });
+
+  it("refuses a declared Content-Length past the cap before reading", async () => {
+    const fetchImpl = vi.fn(async () => new Response("x", { status: 200, headers: { "content-length": String(MAX_RESPONSE_BYTES + 1) } }));
+    const f = guardedFetch({ allowLocal: false, resolve: resolveTo("93.184.216.34"), fetchImpl });
+    expect(await reason(f("https://llm.example.com/v1/models"))).toBe("too_large");
   });
 
   it("treats a redirect as a failure", async () => {

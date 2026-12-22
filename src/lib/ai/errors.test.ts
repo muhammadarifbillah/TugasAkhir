@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import {
+  aiErrorLogLine,
   classifyProviderError,
   EmptyModelOutputError,
   EndpointBlockedError,
@@ -89,13 +90,78 @@ test("classifies a blocked region before the generic 403 rule", () => {
   assert.equal(classifyProviderError(apiError(400, '{"error":{"message":"User location is not supported for the API use."}}'))?.code, "AI_REGION");
 });
 
-test("classifies an unreachable or wrong base URL", () => {
-  assert.equal(classifyProviderError(apiError(404, "<html>Not Found</html>"))?.code, "AI_BASE_URL");
+test("classifies an unreachable or wrong base URL (custom endpoint)", () => {
+  const custom = { customEndpoint: true };
+  assert.equal(classifyProviderError(apiError(404, "<html>Not Found</html>"), custom)?.code, "AI_BASE_URL");
   assert.equal(
-    classifyProviderError(apiError(undefined, "", "Cannot connect to API: getaddrinfo ENOTFOUND llm.example.com"))?.code,
+    classifyProviderError(apiError(undefined, "", "Cannot connect to API: getaddrinfo ENOTFOUND llm.example.com"), custom)?.code,
     "AI_BASE_URL",
   );
-  assert.equal(classifyProviderError(Object.assign(new Error("bad json"), { name: "AI_JSONParseError" }))?.code, "AI_BASE_URL");
+  assert.equal(classifyProviderError(Object.assign(new Error("bad json"), { name: "AI_JSONParseError" }), custom)?.code, "AI_BASE_URL");
+});
+
+test("a built-in provider's 404 or unreachable address gets a neutral reason, not 'check the base URL'", () => {
+  assert.equal(classifyProviderError(apiError(404, "<html>Not Found</html>"))?.code, "AI_ENDPOINT");
+  assert.equal(
+    classifyProviderError(apiError(undefined, "", "Cannot connect to API: getaddrinfo ENOTFOUND api.example.com"))?.code,
+    "AI_ENDPOINT",
+  );
+});
+
+test("an HTML 404 whose navigation says 'Models' is not a model problem", () => {
+  const html = '<html><nav><a href="/models">Models</a><a href="/pricing">Pricing</a></nav><h1>404 Not Found</h1></html>';
+  assert.equal(classifyProviderError(apiError(404, html), { customEndpoint: true })?.code, "AI_BASE_URL");
+  assert.equal(classifyProviderError(apiError(404, html))?.code, "AI_ENDPOINT");
+});
+
+test("a JSON 404 that echoes a path containing /models is not a model problem", () => {
+  for (const body of [
+    '{"detail":"Not Found: /v1/models/chat/completions"}',
+    '{"message":"Route POST:/api/models/chat/completions not found","error":"Not Found","statusCode":404}',
+  ]) {
+    assert.equal(classifyProviderError(apiError(404, body), { customEndpoint: true })?.code, "AI_BASE_URL", body);
+  }
+});
+
+test("only a real unknown-model answer says the key works but the model is gone", () => {
+  for (const body of [
+    '{"error":{"message":"The model `gpt-x` does not exist or you do not have access to it.","type":"invalid_request_error","code":"model_not_found"}}',
+    '{"type":"error","error":{"type":"not_found_error","message":"model: claude-old"}}',
+    '[{"error":{"code":404,"message":"models/gemini-old is not found for API version v1main.","status":"NOT_FOUND"}}]',
+    '{"error":{"message":"Unknown model: foo/bar"}}',
+  ]) {
+    assert.equal(classifyProviderError(apiError(404, body))?.code, "AI_MODEL", body);
+  }
+});
+
+test("other model-related 400s are not 'model not available'", () => {
+  for (const body of [
+    '{"error":{"message":"Unsupported parameter: \'max_tokens\' is not supported with this model. Use \'max_completion_tokens\' instead."}}',
+    '{"error":{"message":"This model\'s maximum context length is 128000 tokens. However, your messages resulted in 130000 tokens.","code":"context_length_exceeded"}}',
+  ]) {
+    assert.notEqual(classifyProviderError(apiError(400, body))?.code, "AI_MODEL", body);
+  }
+});
+
+test("an invalid URL has its own reason", () => {
+  assert.equal(classifyProviderError(new EndpointBlockedError("invalid_url"))?.code, "AI_INVALID_URL");
+  assert.equal(classifyProviderError(new EndpointBlockedError("too_large"))?.code, "AI_TOO_LARGE");
+});
+
+test("the log line carries only name, status and our code: no body, URL or provider message", () => {
+  const err = Object.assign(new Error("evil <script> from provider"), {
+    name: "AI_APICallError",
+    statusCode: 404,
+    url: "https://secret-host.internal/v1/chat/completions",
+    responseBody: '{"error":"attacker text"}',
+    requestBodyValues: { messages: [{ content: "user prompt" }] },
+  });
+  const line = aiErrorLogLine(err, { customEndpoint: true });
+  assert.match(line, /AI_APICallError/);
+  assert.match(line, /404/);
+  assert.match(line, /AI_BASE_URL/);
+  for (const leak of ["evil", "secret-host", "attacker", "user prompt"]) assert.doesNotMatch(line, new RegExp(leak));
+  assert.doesNotMatch(aiErrorLogLine(new Error("db password=hunter2")), /hunter2/);
 });
 
 test("classifies a blocked endpoint, also when wrapped, without leaking the address", () => {
@@ -111,8 +177,16 @@ test("classifies a blocked endpoint, also when wrapped, without leaking the addr
 test("every classifier reason has a sentence in both languages", () => {
   for (const d of [en, id]) {
     const reasons = (d.settings as unknown as { reasons: Record<string, string> }).reasons;
-    for (const code of [...PROVIDER_ERROR_CODES, "AI_UNKNOWN", "MODEL_REQUIRED", ...BASE_URL_RULE_ERRORS]) {
+    for (const code of [...PROVIDER_ERROR_CODES, "AI_UNKNOWN", "MODEL_REQUIRED", "API_KEY_REQUIRED", ...BASE_URL_RULE_ERRORS]) {
       assert.ok(reasons?.[code]?.trim(), code);
+    }
+  }
+  for (const [code, text] of Object.entries((id.settings as unknown as { reasons: Record<string, string> }).reasons)) {
+    assert.doesNotMatch(text, /\bprovider\b/i, `id ${code} says "provider" instead of "penyedia"`);
+  }
+  for (const d of [en, id]) {
+    for (const [code, text] of Object.entries((d.settings as unknown as { reasons: Record<string, string> }).reasons)) {
+      assert.doesNotMatch(text, /https|#fragment|redirect|pengalihan|endpoint/i, `${code} uses technical jargon`);
     }
   }
   assert.notEqual(

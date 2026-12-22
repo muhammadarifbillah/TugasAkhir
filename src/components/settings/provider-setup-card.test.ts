@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -37,7 +38,11 @@ describe("ProviderSetupCard", () => {
       expect(links(html), code).toEqual([]);
       expect(html, code).toContain(en.settings.setupStepDashboard.replace("{provider}", getProvider(code).name));
       expect(html, code).not.toContain(en.settings.keyFormatExample.split("{hint}")[0]);
+      // "create a key" and "copy it" are one step when there is no page to open first.
+      expect(html.match(/<li>/g), code).toHaveLength(2);
+      expect(html, code).not.toContain(en.settings.setupStepCopy);
     }
+    expect(card("groq").match(/<li>/g)).toHaveLength(3);
   });
 
   it("shows no key example when the provider documents none", () => {
@@ -58,6 +63,16 @@ describe("ProviderSetupCard", () => {
     const html = card("ollama");
     expect(html).toContain(en.settings.setupKeyless);
     expect(html).not.toContain('id="keyBaseUrl"');
+    // Local means the machine or server FUSE runs on, not the visitor's own computer.
+    expect(en.settings.setupKeyless).toMatch(/where FUSE runs/);
+    expect(id.settings.setupKeyless).toMatch(/tempat FUSE berjalan/);
+  });
+
+  it("does not mark the API key as required for keyless providers (form agrees with the server)", () => {
+    const source = readFileSync("src/components/settings/byok-manager.tsx", "utf8");
+    const keyInput = source.match(/<Input id="apiKey"[\s\S]*?\/>/)?.[0] ?? "";
+    expect(keyInput).toContain("required={keyEntry?.keyRequired !== false}");
+    expect(keyInput).not.toMatch(/\srequired\s/);
   });
 
   it("renders in Indonesian", () => {

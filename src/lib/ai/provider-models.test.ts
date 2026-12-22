@@ -58,6 +58,16 @@ describe("fetchOpenAICompatibleModels", () => {
     expect(vi.mocked(fetch).mock.calls[0][0]).toBe("https://router.example/v1/models");
   });
 
+  it("keeps only string ids of reasonable length, at most 1000", async () => {
+    const many = Array.from({ length: 1500 }, (_, i) => ({ id: `m-${i}` }));
+    const fetchImpl = vi.fn(async () =>
+      json({ data: [{ id: 42 }, { id: "" }, { id: "x".repeat(201) }, null, { name: "no id" }, { id: "ok" }, ...many] }),
+    );
+    const models = await fetchOpenAICompatibleModels("sk", "https://llm.example.com/v1", fetchImpl);
+    expect(models).toHaveLength(1000);
+    expect(models[0].id).toBe("ok");
+  });
+
   it("sends no Authorization header to a keyless local server", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ data: [{ id: "ibm/granite-4-micro" }] })));
     const models = await fetchOpenAICompatibleModels(undefined, "http://localhost:1234/v1");

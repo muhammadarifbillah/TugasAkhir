@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseUrlChangeError, baseUrlInputError, requestBaseUrl } from "./key-base-url";
+import { apiKeyInputError, baseUrlChangeError, baseUrlInputError, requestBaseUrl } from "./key-base-url";
 
 describe("baseUrlInputError (save key / connection test)", () => {
   it("requires a base URL for the custom provider", () => {
@@ -40,6 +40,17 @@ describe("baseUrlChangeError (edit key)", () => {
     expect(baseUrlChangeError({ providerCode: "openai", storedBaseUrl: null, nextBaseUrl: stored, apiKey: "sk" })).toBe(
       "BASE_URL_NOT_ALLOWED",
     );
+  });
+});
+
+describe("apiKeyInputError", () => {
+  it("requires a key for keyed providers (and unknown codes) only", () => {
+    expect(apiKeyInputError("openai", "")).toBe("API_KEY_REQUIRED");
+    expect(apiKeyInputError("openai", "  ")).toBe("API_KEY_REQUIRED");
+    expect(apiKeyInputError("nope", "")).toBe("API_KEY_REQUIRED");
+    expect(apiKeyInputError("openai", "sk-x")).toBeNull();
+    expect(apiKeyInputError("ollama", "")).toBeNull();
+    expect(apiKeyInputError("lmstudio", "")).toBeNull();
   });
 });
 
