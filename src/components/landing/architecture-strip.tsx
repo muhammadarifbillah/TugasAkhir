@@ -25,10 +25,14 @@ const PROVIDER_META = {
   DeepInfra: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
   "Hugging Face": { cat: "router" as const, id: "Router", en: "Router" },
   Moonshot: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
-  Qwen: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
   Novita: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
   Hyperbolic: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
   "LM Studio": { cat: "local" as const, id: "Lokal", en: "Local" },
+  NVIDIA: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
+  "Z.ai": { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
+  SambaNova: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
+  Nebius: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
+  Cohere: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
 } as const satisfies Record<
   (typeof AI_PROVIDERS)[number],
   { cat: Exclude<ProviderCategory, "all">; id: string; en: string }

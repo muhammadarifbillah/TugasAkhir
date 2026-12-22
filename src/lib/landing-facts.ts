@@ -24,10 +24,14 @@ export const AI_PROVIDERS = [
   "DeepInfra",
   "Hugging Face",
   "Moonshot",
-  "Qwen",
   "Novita",
   "Hyperbolic",
   "LM Studio",
+  "NVIDIA",
+  "Z.ai",
+  "SambaNova",
+  "Nebius",
+  "Cohere",
 ] as const;
 
 export { SCORE_WEIGHTS };
