@@ -203,6 +203,18 @@ test("security workflow never swallows scanner failures and runs Semgrep", () =>
   assert.match(yaml, /semgrep/);
 });
 
+test("security workflow runs both scanners and both SARIF uploads even after an earlier step fails", () => {
+  const yaml = buildSecurityWorkflowYaml(["package.json"]);
+  for (const step of [
+    "Run Semgrep",
+    "Run Trivy scanner",
+    "Upload Trivy SARIF to GitHub Security tab",
+    "Upload Semgrep SARIF to GitHub Security tab",
+  ]) {
+    assert.ok(yaml.includes(`      - name: ${step}\n        if: always()\n`), step);
+  }
+});
+
 test("security workflow adds npm audit and pip-audit only when the manifests exist", () => {
   const none = buildSecurityWorkflowYaml(["src/index.ts"]);
   assert.doesNotMatch(none, /npm audit/);

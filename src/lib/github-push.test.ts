@@ -2,7 +2,14 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import type { Octokit } from "octokit";
 
-import { openPullRequest, openWorkBranch, pushFiles, pushViaPullRequest, resolveTarget } from "./github-push";
+import {
+  findOpenWorkBranch,
+  openPullRequest,
+  openWorkBranch,
+  pushFiles,
+  pushViaPullRequest,
+  resolveTarget,
+} from "./github-push";
 
 const fail = (status: number, message: string) => Object.assign(new Error(message), { status });
 
@@ -54,8 +61,9 @@ function fakeGitHub(opts: { unavailableReads?: number } = {}) {
           refs.set(key(owner, repo, ref.replace(/^refs\//, "")), sha);
           return { data: {} };
         },
-        deleteRef: async () => {
+        deleteRef: async ({ owner, repo, ref }: { owner: string; repo: string; ref: string }) => {
           calls.push("deleteRef");
+          refs.delete(key(owner, repo, ref));
           return { data: {} };
         },
         createBlob: async ({ owner, repo }: { owner: string; repo: string }) => {
@@ -141,14 +149,98 @@ test("pushFiles with keepExisting builds on the tree of the base commit", async 
   assert.equal(gh.trees.at(-1)?.base_tree, "tree-of-head1");
 });
 
-test("openWorkBranch picks the next free name and never deletes a ref", async () => {
+const NOW = new Date("2026-12-22T14:30:45Z");
+
+test("openWorkBranch uses fuse/<version> while it is free", async () => {
+  const gh = fakeGitHub();
+  const name = await openWorkBranch(gh.octokit, "me", "old", { branch: "main", sha: "head1" }, "fuse/v1.0", NOW);
+  assert.equal(name, "fuse/v1.0");
+  assert.equal(gh.refs.get("me/old:heads/fuse/v1.0"), "head1");
+});
+
+test("openWorkBranch stamps the UTC time when the name is taken and never deletes a ref", async () => {
   const gh = fakeGitHub();
   gh.refs.set("me/old:heads/fuse/v1.0", "other");
-  const name = await openWorkBranch(gh.octokit, "me", "old", { branch: "main", sha: "head1" }, "fuse/v1.0");
-  assert.equal(name, "fuse/v1.0-2");
-  assert.equal(gh.refs.get("me/old:heads/fuse/v1.0-2"), "head1");
+  const name = await openWorkBranch(gh.octokit, "me", "old", { branch: "main", sha: "head1" }, "fuse/v1.0", NOW);
+  assert.equal(name, "fuse/v1.0-20261222-1430");
+  assert.equal(gh.refs.get("me/old:heads/fuse/v1.0-20261222-1430"), "head1");
   assert.equal(gh.refs.get("me/old:heads/fuse/v1.0"), "other");
   assert.equal(gh.calls.includes("deleteRef"), false);
+});
+
+test("openWorkBranch adds -N only for the same stamp, with no cap at 10", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/fuse/v1.0", "other");
+  gh.refs.set("me/old:heads/fuse/v1.0-20261222-1430", "other");
+  for (let i = 2; i <= 11; i++) gh.refs.set(`me/old:heads/fuse/v1.0-20261222-1430-${i}`, "other");
+  const name = await openWorkBranch(gh.octokit, "me", "old", { branch: "main", sha: "head1" }, "fuse/v1.0", NOW);
+  assert.equal(name, "fuse/v1.0-20261222-1430-12");
+});
+
+test("findOpenWorkBranch recognises stamped FUSE branches but not look-alike user branches", async () => {
+  const gh = fakeGitHub();
+  const open = (head: string) => {
+    gh.refs.set(`me/old:heads/${head}`, `sha-${head}`);
+    return gh.octokit.rest.pulls.create({ owner: "me", repo: "old", head, base: "main", title: "t", body: "b" });
+  };
+  await open("fuse/v1.0-my-feature");
+  await open("fuse/v1.01");
+  assert.equal(await findOpenWorkBranch(gh.octokit, "me", "old", "main", "fuse/v1.0"), null);
+  await open("fuse/v1.0-20261222-1430-2");
+  assert.deepEqual(await findOpenWorkBranch(gh.octokit, "me", "old", "main", "fuse/v1.0"), {
+    branch: "fuse/v1.0-20261222-1430-2",
+    sha: "sha-fuse/v1.0-20261222-1430-2",
+    prUrl: "https://github.com/me/old/pull/9",
+  });
+});
+
+const failingPush = (gh: ReturnType<typeof fakeGitHub>, withCommit: boolean) =>
+  pushViaPullRequest(
+    gh.octokit,
+    { owner: "me", repo: "old", branch: "main", baseSha: "head1" },
+    "fuse/v1.0",
+    { title: "t", body: "b" },
+    async (branch, parent) => {
+      if (withCommit) await pushFiles(gh.octokit, "me", "old", branch, parent, files, "push", { keepExisting: true });
+      throw new Error("push broke");
+    },
+    NOW,
+  );
+
+test("a failed push deletes the work branch it created while it is still empty", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "head1");
+  await assert.rejects(failingPush(gh, false), /push broke/);
+  assert.equal(gh.refs.has("me/old:heads/fuse/v1.0"), false);
+  assert.equal(gh.pulls.length, 0);
+});
+
+test("a failed push keeps a work branch that already has commits", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "head1");
+  await assert.rejects(failingPush(gh, true), /push broke/);
+  assert.ok(gh.refs.get("me/old:heads/fuse/v1.0")?.startsWith("commit"));
+  assert.equal(gh.calls.includes("deleteRef"), false);
+});
+
+test("a failed push never deletes the reused branch of an open FUSE pull request", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "head1");
+  gh.refs.set("me/old:heads/fuse/v1.0", "head1");
+  await gh.octokit.rest.pulls.create({ owner: "me", repo: "old", head: "fuse/v1.0", base: "main", title: "t", body: "b" });
+  await assert.rejects(failingPush(gh, false), /push broke/);
+  assert.equal(gh.refs.get("me/old:heads/fuse/v1.0"), "head1");
+  assert.equal(gh.calls.includes("deleteRef"), false);
+});
+
+test("a failing cleanup does not hide the original push error", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "head1");
+  gh.octokit.rest.git.deleteRef = (async () => {
+    throw fail(403, "Forbidden");
+  }) as unknown as typeof gh.octokit.rest.git.deleteRef;
+  await assert.rejects(failingPush(gh, false), /push broke/);
+  assert.equal(gh.refs.get("me/old:heads/fuse/v1.0"), "head1");
 });
 
 test("repeated pushes reuse the open FUSE branch and its pull request instead of opening new ones", async () => {
@@ -188,9 +280,10 @@ test("a branch without an open pull request is left alone and a new branch is op
     async (branch, parent) => {
       await pushFiles(gh.octokit, "me", "old", branch, parent, files, "push", { keepExisting: true });
     },
+    NOW,
   );
   assert.equal(url, "https://github.com/me/old/pull/7");
-  assert.equal(gh.pulls[0].head, "fuse/v1.0-2");
+  assert.equal(gh.pulls[0].head, "fuse/v1.0-20261222-1430");
   assert.equal(gh.refs.get("me/old:heads/fuse/v1.0"), "orphan");
 });
 

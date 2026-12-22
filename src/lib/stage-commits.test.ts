@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { stageCommits } from "./stage-commits";
 
 const at = (day: number) => new Date(Date.UTC(2026, 0, day));
@@ -31,5 +33,10 @@ describe("stageCommits", () => {
       },
     ]);
     expect(commits).toEqual([{ message: "stage/3-development: development snapshot", files: { "ok.ts": "1" } }]);
+  });
+
+  it("is fed only the newest snapshot of each stage by the push route", () => {
+    const route = readFileSync(join(process.cwd(), "src/app/api/github/push/route.ts"), "utf8");
+    expect(route).toMatch(/distinct: \["projectStageId"\],\s*orderBy: \{ createdAt: "desc" \}/);
   });
 });
