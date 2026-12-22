@@ -16,9 +16,13 @@ export const isOwnStageLock = (data: ApiError | null | undefined, stageCode: str
 
 const stageName = (names: StageNames, code?: string) => (code && names[code]?.name) || code || "";
 
-/** Localized STAGE_BLOCKED text; `{stage}` in the template becomes the name of the stage to finish first. */
-export function stageBlockedText(template: string, names: StageNames) {
-  return (code?: string) => template.replace("{stage}", stageName(names, code));
+/**
+ * Localized STAGE_BLOCKED text; `{stage}` in the template becomes the name of the stage to finish first.
+ * With `fallback`, a missing or unknown code yields that generic text instead of an empty or raw code.
+ */
+export function stageBlockedText(template: string, names: StageNames, fallback?: string) {
+  return (code?: string) =>
+    fallback !== undefined && !(code && names[code]?.name) ? fallback : template.replace("{stage}", stageName(names, code));
 }
 
 /** Error text for a failed studio call; STAGE_LOCKED/STAGE_BLOCKED show localized notes, not the server's English message. */

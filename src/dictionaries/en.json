@@ -1422,6 +1422,7 @@
     "stageReadOnly": "This stage is finished and read-only. Choose \"Go back to this stage\" to change it.",
     "stageReadOnlyOther": "The {stage} stage is finished and read-only. Open that stage and choose \"Go back to this stage\" to change it.",
     "stageBlocked": "Finish the {stage} stage before changing this one.",
+    "stageBlockedUnknown": "Finish the previous stage before changing this one.",
     "scanOnlyTesting": "Security scans and finding fixes are only available in the {stage} stage.",
     "reopenDialogTitle": "Go back to {stage}?",
     "reopenDialogBody": "{stage} is opened again so you can change it.",

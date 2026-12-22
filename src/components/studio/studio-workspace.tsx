@@ -89,7 +89,7 @@ import {
 import { menuKeyNav, tabKeyNav } from "@/components/studio/tab-key-nav";
 import { FixPatchDialog, type FixTarget } from "@/components/studio/fix-patch-dialog";
 import { csrfFetch } from "@/lib/csrf-client";
-import { isOwnStageLock, stageErrorText } from "@/lib/stage-locked";
+import { isOwnStageLock, stageBlockedText, stageErrorText } from "@/lib/stage-locked";
 import {
   normalizePlan,
   normalizeScreens,
@@ -3370,8 +3370,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             pageNoDescription: dict.studio.designPageNoDescription,
             planPageHelp: dict.studio.designPageHelp,
             stageLocked: w.stageReadOnly,
-            // The design routes guard the Design stage, whose only predecessor is Analysis.
-            stageBlocked: fmt(w.stageBlocked, { stage: dict.stages.analysis.name }),
+            stageBlocked: stageBlockedText(w.stageBlocked, dict.stages, w.stageBlockedUnknown),
           }}
         />
       )}

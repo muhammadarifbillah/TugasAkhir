@@ -12,6 +12,7 @@ import { resolveUserModel } from "@/lib/ai/resolve-model";
 import { classifyProviderError } from "@/lib/ai/errors";
 import { recordAiUsage } from "@/lib/ai/usage";
 import { buildFixPrompt, fixTargetFile, parseFixPatch } from "@/lib/fix-prompt";
+import { reopenNote } from "@/lib/reopen";
 
 const bodySchema = z.object({
   projectStageId: z.string().min(1),
@@ -57,7 +58,10 @@ export async function POST(request: Request, ctx: RouteProps) {
 
   const projectStage = await prisma.projectStage.findUnique({
     where: { id: projectStageId },
-    include: { project: { select: { id: true, userId: true, globalSpec: true } } },
+    include: {
+      stage: { select: { code: true } },
+      project: { select: { id: true, userId: true, globalSpec: true } },
+    },
   });
   if (
     !projectStage ||
@@ -120,7 +124,10 @@ export async function POST(request: Request, ctx: RouteProps) {
     );
   }
 
-  const prompt = buildFixPrompt({ kind, title, detail, filePath, line, artifacts });
+  const note = reopenNote(projectStage.project.globalSpec, projectStage.stage.code);
+  const prompt = [buildFixPrompt({ kind, title, detail, filePath, line, artifacts }), note]
+    .filter(Boolean)
+    .join("\n\n");
 
   try {
     const resolved = await resolveUserModel(session.user.id);

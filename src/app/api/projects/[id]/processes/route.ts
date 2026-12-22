@@ -10,6 +10,7 @@ import { resolveUserModel } from "@/lib/ai/resolve-model";
 import { classifyProviderError } from "@/lib/ai/errors";
 import { recordAiUsage } from "@/lib/ai/usage";
 import { buildProcessesPrompt, parseProcesses } from "@/lib/ai/processes";
+import { reopenNote } from "@/lib/reopen";
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -55,17 +56,23 @@ export async function POST(request: Request, ctx: RouteProps) {
     return NextResponse.json({ error: "Run the analysis stage first." }, { status: 400 });
   }
 
-  const prompt = buildProcessesPrompt({
-    name: project.name,
-    description: project.description,
-    outputLanguage: project.outputLanguage,
-    analysisSummary: summary || null,
-    securityRequirements: asStrings(analysis.securityRequirements),
-    roles: plan.roles.map((r) => r.name),
-    pagesByRole: plan.roles
-      .filter((r) => r.pages.length > 0)
-      .map((r) => ({ role: r.name, pages: r.pages.map((p) => p.name) })),
-  });
+  const note = reopenNote(project.globalSpec, "design");
+  const prompt = [
+    buildProcessesPrompt({
+      name: project.name,
+      description: project.description,
+      outputLanguage: project.outputLanguage,
+      analysisSummary: summary || null,
+      securityRequirements: asStrings(analysis.securityRequirements),
+      roles: plan.roles.map((r) => r.name),
+      pagesByRole: plan.roles
+        .filter((r) => r.pages.length > 0)
+        .map((r) => ({ role: r.name, pages: r.pages.map((p) => p.name) })),
+    }),
+    note,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 
   try {
     const resolved = await resolveUserModel(userId);

@@ -493,10 +493,10 @@ function RecommendationsSection(props: StudioRightPanelProps) {
           <RecommendationList
             recommendations={recommendations}
             dict={dict}
-            onToggleApplied={props.onToggleApplied}
+            onToggleApplied={readOnly ? undefined : props.onToggleApplied}
             onApply={isCodeStage && !readOnly ? props.onApplyRecommendation : undefined}
             onAutoFix={isCodeStage && !readOnly ? props.onAutoFix : undefined}
-            onEdit={props.onEditRecommendation}
+            onEdit={readOnly ? undefined : props.onEditRecommendation}
           />
         </>
       )}

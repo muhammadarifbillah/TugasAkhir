@@ -1422,6 +1422,7 @@
     "stageReadOnly": "Tahap ini sudah selesai dan hanya bisa dilihat. Pilih \"Kembali ke tahap ini\" untuk mengubahnya.",
     "stageReadOnlyOther": "Tahap {stage} sudah selesai dan hanya bisa dilihat. Buka tahap itu lalu pilih \"Kembali ke tahap ini\" untuk mengubahnya.",
     "stageBlocked": "Selesaikan dulu tahap {stage} sebelum mengubah tahap ini.",
+    "stageBlockedUnknown": "Selesaikan dulu tahap sebelumnya sebelum mengubah tahap ini.",
     "scanOnlyTesting": "Pindai keamanan dan perbaikan temuan hanya tersedia di tahap {stage}.",
     "reopenDialogTitle": "Kembali ke tahap {stage}?",
     "reopenDialogBody": "Tahap {stage} dibuka lagi supaya bisa diubah.",
