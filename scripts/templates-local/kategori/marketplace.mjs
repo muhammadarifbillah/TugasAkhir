@@ -64,7 +64,7 @@ ${items.map((p, i) => `<div class="row" style="margin-top:14px"><div style="widt
 </div><div>${summary}<a class="btn block" style="margin-top:18px">Lanjut ke pembayaran</a></div></div></div></div></main>`),
     checkout: shell(ctx, "Beranda", `<main class="sec"><div class="wrap"><h2>Pembayaran</h2><div class="side" style="margin-top:18px"><div class="stack">
 <div class="card"><h3>Alamat pengiriman</h3><p style="margin-top:8px"><b>Rina Wulandari</b> · 0812-3456-7890</p><p class="muted small">Jl. Kemang Raya No. 18, Mampang Prapatan, Jakarta Selatan 12730</p></div>
-<div class="card"><h3>Metode pembayaran</h3>${["Transfer virtual account BCA", "QRIS", "Dompet digital", "Bayar di tempat"].map((m, i) => `<div class="row card" style="margin-top:10px;padding:14px;${i === 1 ? "border-color:var(--accent)" : ""}"><span class="dot" style="opacity:${i === 1 ? 1 : 0.2}"></span>${m}</div>`).join("")}</div>
+<div class="card"><h3>Metode pembayaran</h3>${["Transfer virtual account bank", "QRIS", "Dompet digital", "Bayar di tempat"].map((m, i) => `<div class="row card" style="margin-top:10px;padding:14px;${i === 1 ? "border-color:var(--accent)" : ""}"><span class="dot" style="opacity:${i === 1 ? 1 : 0.2}"></span>${m}</div>`).join("")}</div>
 <div class="card"><h3>Pengiriman</h3><p class="muted small" style="margin-top:6px">Reguler 2–4 hari · ${rp(24000)}</p></div>
 </div><div>${summary}<a class="btn block" style="margin-top:18px">Bayar ${rp(726000)}</a></div></div></div></div></main>`),
     seller: shell(ctx, "Toko Pilihan", `<section class="hero"><div class="wrap sec row" style="gap:24px"><span class="avatar lg"></span><div style="flex:1"><span class="chip">Toko pilihan</span>

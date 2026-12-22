@@ -1,58 +1,149 @@
 // Shared building blocks for the FUSE example templates: themes, base CSS, navigation, footer, CSS illustrations.
 // Every page is static HTML with no external images or fonts; illustrations are CSS gradients and shapes.
 
-const PALETTE_CLEAN = {
-  bg: "#F6FAFD", surface: "#FFFFFF", ink: "#0A1931", muted: "#3D5878", accent: "#1A3D63", accentInk: "#F6FAFD",
-  line: "#B3CFE5", soft: "#E4EEF6", hero: "linear-gradient(160deg,#F6FAFD 0%,#DCE9F4 55%,#B3CFE5 100%)", heroInk: "#0A1931",
-  art: ["#1A3D63", "#4A7FA7", "#B3CFE5", "#0A1931"],
-};
-const PALETTE_DARK = {
-  bg: "#0A1931", surface: "#11274A", ink: "#F6FAFD", muted: "#B3CFE5", accent: "#B3CFE5", accentInk: "#0A1931",
-  line: "#25456F", soft: "#163257", hero: "linear-gradient(160deg,#1A3D63 0%,#0A1931 100%)", heroInk: "#F6FAFD",
-  art: ["#4A7FA7", "#B3CFE5", "#1A3D63", "#F6FAFD"],
-};
-
-/** Hero mood colours of the first template per category (they match the FUSE hero). */
-const MOOD = {
-  marketplace: { bg: "#F1F7EC", ink: "#16301C", muted: "#4F6B55", accent: "#2E7D3A", line: "#CFE3C6", soft: "#E1F0D6",
-    hero: "linear-gradient(165deg,#CDE9B0 0%,#7DB957 45%,#2E6B33 100%)", heroInk: "#FFFFFF", art: ["#2E7D3A", "#8BC46A", "#E9D77A", "#5E9E4A"] },
-  ecommerce: { bg: "#EEF5FA", ink: "#0B2A40", muted: "#4A6478", accent: "#0E5E8E", line: "#C6DCEA", soft: "#DCEBF5",
-    hero: "linear-gradient(170deg,#A6D8F0 0%,#2F86B8 50%,#0B3D63 100%)", heroInk: "#FFFFFF", art: ["#0E5E8E", "#5FB0DA", "#F2D9A4", "#0B3D63"] },
-  lms: { bg: "#FAFDFE", ink: "#12313A", muted: "#557079", accent: "#2B7488", line: "#D5E8EC", soft: "#EAF5F7",
-    hero: "repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 14px,rgba(255,255,255,0) 14px 40px),linear-gradient(180deg,#FFFFFF 0%,#E3F2F5 45%,#AFD6DF 100%)",
-    heroInk: "#12313A", art: ["#2B7488", "#8CC7D3", "#DDEFF2", "#5C9AA8"] },
-  saas: { bg: "#FFF6EF", ink: "#2A1A12", muted: "#7A5A48", accent: "#D9622B", line: "#F1D6C4", soft: "#FCE6D6",
-    hero: "linear-gradient(160deg,#FFC46B 0%,#F08A3C 45%,#9C3A1E 100%)", heroInk: "#FFFFFF", art: ["#D9622B", "#F6A65A", "#FFD9A0", "#9C3A1E"] },
-  clinic: { bg: "#EAF3F6", ink: "#062636", muted: "#44606C", accent: "#0F6E84", line: "#C3DDE4", soft: "#D6EAF0",
-    hero: "linear-gradient(170deg,#1C7C93 0%,#0B4A63 50%,#04202F 100%)", heroInk: "#FFFFFF", art: ["#0F6E84", "#57B3C6", "#BFE4EC", "#063A4E"] },
-  company: { bg: "#FBF2EC", ink: "#2E140D", muted: "#7A4B3C", accent: "#B23A22", line: "#EED3C6", soft: "#F7E0D3",
-    hero: "linear-gradient(165deg,#F2B36B 0%,#D0632F 45%,#7E2414 100%)", heroInk: "#FFFFFF", art: ["#B23A22", "#E58A4E", "#F3CF94", "#6E2A1A"] },
-  news: { bg: "#F7F2FA", ink: "#23133A", muted: "#64507A", accent: "#6A3FA0", line: "#E1D3EC", soft: "#ECE0F4",
-    hero: "linear-gradient(160deg,#F6B7C6 0%,#B27ACB 45%,#3E2470 100%)", heroInk: "#FFFFFF", art: ["#6A3FA0", "#D98FB0", "#F3C9D6", "#3E2470"] },
-  api: { bg: "#FBFDFF", ink: "#10233A", muted: "#50657D", accent: "#3769A3", line: "#DCE7F2", soft: "#EEF4FA",
-    hero: "linear-gradient(180deg,#FFFFFF 0%,#E8F1FA 55%,#C9DCEF 100%)", heroInk: "#10233A", art: ["#3769A3", "#9DBEE0", "#E3EDF7", "#1D3F66"] },
+/** Windows family first, then the Linux (fontconfig) look-alike Playwright's Chromium finds, then the generic family. */
+export const FONTS = {
+  grotesk: 'Arial,"Liberation Sans","Helvetica Neue",Helvetica,sans-serif',
+  humanist: '"Trebuchet MS","DejaVu Sans",sans-serif',
+  verdana: 'Verdana,"DejaVu Sans",sans-serif',
+  tahoma: 'Tahoma,"DejaVu Sans Condensed","DejaVu Sans",sans-serif',
+  corbel: 'Corbel,Carlito,"DejaVu Sans",sans-serif',
+  candara: 'Candara,Carlito,"DejaVu Sans",sans-serif',
+  narrow: '"Arial Narrow","Liberation Sans Narrow","DejaVu Sans Condensed",sans-serif',
+  franklin: '"Franklin Gothic Medium","Liberation Sans",Arial,sans-serif',
+  georgia: 'Georgia,"DejaVu Serif",serif',
+  palatino: '"Palatino Linotype",Palatino,P052,"URW Palladio L",serif',
+  cambria: 'Cambria,Caladea,"Liberation Serif",serif',
+  bookman: '"Bookman Old Style","URW Bookman","TeX Gyre Bonum",serif',
+  garamond: 'Garamond,"EB Garamond","Liberation Serif",serif',
+  constantia: 'Constantia,"DejaVu Serif",serif',
+  mono: 'Consolas,"Liberation Mono","DejaVu Sans Mono",monospace',
 };
 
-export const VARIANTS = ["mood", "clean", "dark"];
+const LIGHT = { surface: "#FFFFFF", accentInk: "#FFFFFF", up: "#2F7D5B", down: "#B0413E", code: "#14181F", nav: "line", body: "grotesk", weight: 700, track: "-.01em", upper: false };
+const DARK = { ...LIGHT, up: "#7FD3A0", down: "#FF9A8F" };
+const light = (t) => ({ ...LIGHT, navBg: t.surface ?? LIGHT.surface, navInk: t.ink, ...t });
+const dark = (t) => ({ ...DARK, navBg: t.surface, navInk: t.ink, ...t });
 
-export function themeFor(category, variant) {
-  if (variant === "clean") return PALETTE_CLEAN;
-  if (variant === "dark") return PALETTE_DARK;
-  return { surface: "#FFFFFF", accentInk: "#FFFFFF", ...MOOD[category] };
-}
+/**
+ * One theme per template (slug). The first template of a category keeps the hero mood of the FUSE landing page.
+ * nav: line (bar with a hairline), solid (filled bar), rule (accent top rule, small capitals), center (stacked, centred).
+ * hero.stops are checked for contrast against heroInk (src/lib/template-themes.test.ts).
+ */
+export const THEMES = {
+  "pasar-padang": light({ bg: "#F1F7EC", ink: "#16301C", muted: "#4F6B55", accent: "#2E7D3A", line: "#CFE3C6", soft: "#E1F0D6",
+    hero: { angle: 165, stops: ["#3F7F35", "#2E6B33", "#1F4B25"] }, heroInk: "#FFFFFF", art: ["#2E7D3A", "#8BC46A", "#E9D77A", "#5E9E4A"],
+    radius: "16px", btn: "999px", head: "humanist" }),
+  "lapak-terang": light({ bg: "#FFFBEA", ink: "#2B2205", muted: "#6B5A1E", accent: "#8A5A00", line: "#F0E2A8", soft: "#FFF1BF",
+    hero: { angle: 180, stops: ["#FFF6CC", "#FFE68A"] }, heroInk: "#2B2205", art: ["#E0A526", "#F6CF5E", "#FFF1BF", "#8A5A00"],
+    radius: "10px", btn: "8px", head: "grotesk", nav: "rule" }),
+  "bursa-malam": dark({ bg: "#1E1016", surface: "#2A1820", ink: "#FBEFE6", muted: "#D9BFB0", accent: "#FFB454", accentInk: "#2A1405",
+    line: "#4A2B36", soft: "#3A2029", hero: { angle: 160, stops: ["#3A1A26", "#1E1016"] }, heroInk: "#FBEFE6",
+    art: ["#FFB454", "#E2674A", "#7A2E3E", "#F6D7A8"], radius: "4px", btn: "4px", head: "palatino", nav: "solid", navBg: "#140A0E" }),
+
+  "toko-bahari": light({ bg: "#EEF5FA", ink: "#0B2A40", muted: "#4A6478", accent: "#0E5E8E", line: "#C6DCEA", soft: "#DCEBF5",
+    hero: { angle: 170, stops: ["#1F6E9E", "#145985", "#0B3D63"] }, heroInk: "#FFFFFF", art: ["#0E5E8E", "#5FB0DA", "#F2D9A4", "#0B3D63"],
+    radius: "16px", btn: "999px", head: "grotesk" }),
+  "butik-putih": light({ bg: "#FBF8F5", ink: "#1F1A17", muted: "#6A5F57", accent: "#8C3B4A", line: "#E8DFD8", soft: "#F4ECE6",
+    hero: { angle: 180, stops: ["#FBF8F5", "#F1E6DE"] }, heroInk: "#1F1A17", art: ["#D9B8A8", "#EFD9CC", "#F7EEE8", "#8C3B4A"],
+    radius: "0px", btn: "0px", head: "garamond", body: "corbel", weight: 600, track: "0", nav: "center" }),
+  "galeri-arang": dark({ bg: "#161616", surface: "#202020", ink: "#F4F1EA", muted: "#BDB6A8", accent: "#D4B26A", accentInk: "#1A1408",
+    line: "#3A3A3A", soft: "#2C2C2C", hero: { angle: 150, stops: ["#2A2A2A", "#161616"] }, heroInk: "#F4F1EA",
+    art: ["#D4B26A", "#8C8C8C", "#4A4A4A", "#EFE3C2"], radius: "2px", btn: "2px", head: "narrow", upper: true, track: ".03em", nav: "rule" }),
+
+  "akademi-curug": light({ bg: "#FAFDFE", ink: "#12313A", muted: "#557079", accent: "#2B7488", line: "#D5E8EC", soft: "#EAF5F7",
+    hero: { angle: 180, stops: ["#FFFFFF", "#E3F2F5", "#AFD6DF"],
+      pattern: "repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 14px,rgba(255,255,255,0) 14px 40px)" },
+    heroInk: "#12313A", art: ["#2B7488", "#8CC7D3", "#DDEFF2", "#5C9AA8"], radius: "16px", btn: "999px", head: "humanist", body: "humanist" }),
+  "kelas-terang": light({ bg: "#F6F7FF", ink: "#161A3D", muted: "#545A85", accent: "#3B45C4", line: "#D9DCF5", soft: "#E8EAFC",
+    hero: { angle: 135, stops: ["#E8EAFC", "#C9CEF7"] }, heroInk: "#161A3D", art: ["#3B45C4", "#8C93EA", "#FFD37A", "#C9CEF7"],
+    radius: "12px", btn: "10px", head: "verdana", track: "-.02em", nav: "solid", navBg: "#3B45C4", navInk: "#FFFFFF" }),
+  "pustaka-malam": dark({ bg: "#0F1A14", surface: "#16241C", ink: "#F1EDE0", muted: "#B9C4B4", accent: "#E3C77B", accentInk: "#1A1607",
+    line: "#2C4033", soft: "#1E3127", hero: { angle: 170, stops: ["#1E3127", "#0F1A14"] }, heroInk: "#F1EDE0",
+    art: ["#E3C77B", "#5E8C6A", "#2C4033", "#C9D8B6"], radius: "6px", btn: "4px", head: "bookman", weight: 600, track: "0", nav: "rule" }),
+
+  "dasbor-senja": light({ bg: "#FFF6EF", ink: "#2A1A12", muted: "#7A5A48", accent: "#B4471A", line: "#F1D6C4", soft: "#FCE6D6",
+    hero: { angle: 160, stops: ["#FFE2B8", "#FFC88A", "#F7A866"] }, heroInk: "#2A1A12", art: ["#D9622B", "#F6A65A", "#FFD9A0", "#9C3A1E"],
+    radius: "16px", btn: "999px", head: "grotesk" }),
+  "panel-jernih": light({ bg: "#F5F7F9", ink: "#1A2129", muted: "#56606B", accent: "#B0306A", line: "#DDE2E8", soft: "#ECEFF3",
+    hero: { angle: 135, stops: ["#FFFFFF", "#F6E1EB"] }, heroInk: "#1A2129", art: ["#B0306A", "#E895B9", "#ECEFF3", "#56606B"],
+    radius: "8px", btn: "6px", head: "tahoma", body: "tahoma", nav: "rule" }),
+  "konsol-malam": dark({ bg: "#0B1416", surface: "#112023", ink: "#E6F4F1", muted: "#9FBDB8", accent: "#5EE0C8", accentInk: "#06221D",
+    line: "#22393D", soft: "#183034", hero: { angle: 150, stops: ["#163A3F", "#0B1416"] }, heroInk: "#E6F4F1",
+    art: ["#5EE0C8", "#2E8C82", "#1D4A4E", "#C8F2EA"], radius: "4px", btn: "4px", head: "mono", track: "0", nav: "solid", navBg: "#071012" }),
+
+  "klinik-samudra": light({ bg: "#EAF3F6", ink: "#062636", muted: "#44606C", accent: "#0F6E84", line: "#C3DDE4", soft: "#D6EAF0",
+    hero: { angle: 170, stops: ["#1C7C93", "#0B4A63", "#04202F"] }, heroInk: "#FFFFFF", art: ["#0F6E84", "#57B3C6", "#BFE4EC", "#063A4E"],
+    radius: "16px", btn: "999px", head: "grotesk" }),
+  "klinik-sehati": light({ bg: "#FFF7F8", ink: "#2E0F17", muted: "#73505A", accent: "#C02650", line: "#F3D5DC", soft: "#FDE7EC",
+    hero: { angle: 180, stops: ["#FFF1F4", "#FBD3DD"] }, heroInk: "#2E0F17", art: ["#C02650", "#F48FA8", "#FDE7EC", "#7A1A33"],
+    radius: "24px", btn: "999px", head: "candara", body: "candara", nav: "center" }),
+  "klinik-nirmala": light({ bg: "#F9F8FC", ink: "#1E1A2E", muted: "#5A5570", accent: "#5B3E8C", line: "#E2DDEF", soft: "#EFEBF7",
+    hero: { angle: 180, stops: ["#FFFFFF", "#EFEBF7"] }, heroInk: "#1E1A2E", art: ["#5B3E8C", "#A99BD1", "#EFEBF7", "#2F2350"],
+    radius: "6px", btn: "6px", head: "cambria", track: "0", nav: "rule" }),
+
+  "studio-savana": light({ bg: "#FBF2EC", ink: "#2E140D", muted: "#7A4B3C", accent: "#B23A22", line: "#EED3C6", soft: "#F7E0D3",
+    hero: { angle: 165, stops: ["#B5512A", "#A33A1E", "#7E2414"] }, heroInk: "#FFFFFF", art: ["#B23A22", "#E58A4E", "#F3CF94", "#6E2A1A"],
+    radius: "16px", btn: "999px", head: "grotesk" }),
+  "karya-lapang": light({ bg: "#F4F3EE", ink: "#22221C", muted: "#5E5D52", accent: "#5A6B1F", line: "#DEDCD0", soft: "#EAE8DE",
+    hero: { angle: 180, stops: ["#F4F3EE", "#E3E0D2"] }, heroInk: "#22221C", art: ["#5A6B1F", "#A9B57A", "#E3E0D2", "#3A3A30"],
+    radius: "0px", btn: "0px", head: "narrow", upper: true, track: ".02em", nav: "rule" }),
+  "biro-arang": dark({ bg: "#14161A", surface: "#1C1F24", ink: "#F2F2EE", muted: "#B3B6BC", accent: "#E8FF5A", accentInk: "#14161A",
+    line: "#33373E", soft: "#262A30", hero: { angle: 160, stops: ["#262A30", "#14161A"] }, heroInk: "#F2F2EE",
+    art: ["#E8FF5A", "#7B8190", "#3A3F48", "#F2F2EE"], radius: "2px", btn: "999px", head: "franklin", track: "-.02em", nav: "solid", navBg: "#0C0D10" }),
+
+  "kabar-fajar": light({ bg: "#F7F2FA", ink: "#23133A", muted: "#64507A", accent: "#6A3FA0", line: "#E1D3EC", soft: "#ECE0F4",
+    hero: { angle: 160, stops: ["#FBE3EA", "#E9D3F0", "#D8C2EC"] }, heroInk: "#23133A", art: ["#6A3FA0", "#D98FB0", "#F3C9D6", "#3E2470"],
+    radius: "12px", btn: "999px", head: "georgia", weight: 600, track: "0" }),
+  "warta-terang": light({ bg: "#FCFCFA", ink: "#1A1A1A", muted: "#595959", accent: "#B3122E", line: "#E2E2DC", soft: "#F1F1EC",
+    hero: { angle: 180, stops: ["#FCFCFA", "#F1F1EC"] }, heroInk: "#1A1A1A", art: ["#B3122E", "#E07A5F", "#F1F1EC", "#3D3D3D"],
+    radius: "0px", btn: "2px", head: "franklin", nav: "rule" }),
+  "harian-senyap": dark({ bg: "#1B1712", surface: "#24201A", ink: "#EFE8DC", muted: "#BFB4A2", accent: "#E39B6B", accentInk: "#24140A",
+    line: "#3D362C", soft: "#2E2921", hero: { angle: 170, stops: ["#2E2921", "#1B1712"] }, heroInk: "#EFE8DC",
+    art: ["#E39B6B", "#8C7A62", "#4A4136", "#EFE8DC"], radius: "4px", btn: "4px", head: "constantia", body: "georgia", weight: 600, track: "0", nav: "solid", navBg: "#120F0B" }),
+
+  "dok-salju": light({ bg: "#FBFDFF", ink: "#10233A", muted: "#50657D", accent: "#3769A3", line: "#DCE7F2", soft: "#EEF4FA",
+    hero: { angle: 180, stops: ["#FFFFFF", "#E8F1FA", "#C9DCEF"] }, heroInk: "#10233A", art: ["#3769A3", "#9DBEE0", "#E3EDF7", "#1D3F66"],
+    radius: "12px", btn: "8px", head: "grotesk", code: "#13243A" }),
+  "referensi-jernih": light({ bg: "#F7FBFB", ink: "#0F2326", muted: "#4C6366", accent: "#00727F", line: "#D3E5E7", soft: "#E6F2F3",
+    hero: { angle: 180, stops: ["#FFFFFF", "#E6F2F3"] }, heroInk: "#0F2326", art: ["#00727F", "#7FC4CB", "#E6F2F3", "#0F2326"],
+    radius: "4px", btn: "4px", head: "verdana", body: "verdana", track: "-.02em", nav: "rule", code: "#0F2326" }),
+  "terminal-malam": dark({ bg: "#120E1A", surface: "#1A1526", ink: "#EDE8F6", muted: "#B6AECB", accent: "#FFB86B", accentInk: "#2A1606",
+    line: "#332A47", soft: "#241D35", hero: { angle: 160, stops: ["#2A2140", "#120E1A"] }, heroInk: "#EDE8F6",
+    art: ["#FFB86B", "#7E6BB0", "#3A2F55", "#EDE8F6"], radius: "0px", btn: "2px", head: "mono", track: "0", nav: "solid", navBg: "#0B0812", code: "#0B0812" }),
+};
+
+/** Colours that do not change per theme, as [label, text, background]: status tags and HTTP method badges. */
+export const FIXED_PAIRS = [
+  ["ok", "#1E5E3F", "#DDF1E6"], ["warn", "#7A4C12", "#FBEBD3"], ["bad", "#7A2321", "#F6DADA"],
+  ["get", "#FFFFFF", "#2F7D5B"], ["post", "#FFFFFF", "#2E64A8"], ["del", "#FFFFFF", "#B0413E"], ["put", "#FFFFFF", "#8F5E1E"],
+];
 
 export const rp = (n) => `Rp ${n.toLocaleString("id-ID")}`;
 
-function css(t, variant) {
-  const serif = variant === "dark";
-  const r = variant === "dark" ? "3px" : variant === "clean" ? "10px" : "16px";
+const NAV_CSS = {
+  line: "",
+  solid: `.nav{background:var(--nav-bg);color:var(--nav-ink);border-bottom-color:var(--nav-bg)}.nav .links,.nav .muted,.nav .links a.on{color:var(--nav-ink)}
+.nav .links a.on{box-shadow:inset 0 -2px 0 var(--nav-ink)}.nav .btn{background:var(--nav-ink);color:var(--nav-bg);border-color:var(--nav-ink)}
+.nav .btn.ghost{background:transparent;color:var(--nav-ink);border-color:var(--nav-ink)}.nav .logo:after{background:var(--nav-bg)}
+.topbar{background:var(--nav-bg);color:var(--nav-ink)}.topbar .btn{background:var(--nav-ink);color:var(--nav-bg);border-color:var(--nav-ink)}`,
+  rule: `.nav,.masthead{border-top:4px solid var(--accent)}.nav{border-bottom:2px solid var(--ink)}.nav .links,.rubrik{font-size:12px!important;letter-spacing:.1em;text-transform:uppercase}
+.rubrik{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}.sidebar a.on{background:transparent;box-shadow:inset 3px 0 0 var(--accent);border-radius:0}`,
+  center: `.nav .wrap{flex-wrap:wrap;justify-content:center;height:auto;row-gap:10px;padding-top:16px;padding-bottom:12px}
+.nav .brand{flex-basis:100%;justify-content:center;font-size:22px;letter-spacing:.04em}.nav .links{flex:none}`,
+};
+
+function css(t) {
+  const r = t.radius;
+  const hero = `${t.hero.pattern ? `${t.hero.pattern},` : ""}linear-gradient(${t.hero.angle}deg,${t.hero.stops.join(",")})`;
   return `
 :root{--bg:${t.bg};--surface:${t.surface};--ink:${t.ink};--muted:${t.muted};--accent:${t.accent};--accent-ink:${t.accentInk};
---line:${t.line};--soft:${t.soft};--hero:${t.hero};--hero-ink:${t.heroInk};--a0:${t.art[0]};--a1:${t.art[1]};--a2:${t.art[2]};--a3:${t.art[3]};--r:${r}}
+--line:${t.line};--soft:${t.soft};--hero:${hero};--hero-ink:${t.heroInk};--a0:${t.art[0]};--a1:${t.art[1]};--a2:${t.art[2]};--a3:${t.art[3]};--r:${r};
+--nav-bg:${t.navBg};--nav-ink:${t.navInk};--up:${t.up};--down:${t.down};--code:${t.code};--fh:${FONTS[t.head]};--fm:${FONTS.mono}}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scrollbar-width:none}::-webkit-scrollbar{display:none}
-body{background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-h1,h2,h3,h4{font-family:${serif ? 'Georgia,"Times New Roman",serif' : '"Segoe UI",system-ui,sans-serif'};font-weight:${serif ? 600 : 700};line-height:1.15;letter-spacing:${serif ? "0" : "-.01em"}}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 ${FONTS[t.body]};-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--fh);font-weight:${t.weight};line-height:1.15;letter-spacing:${t.track}${t.upper ? ";text-transform:uppercase" : ""}}
 h1{font-size:46px}h2{font-size:28px}h3{font-size:18px}h4{font-size:15px}
 a{color:inherit;text-decoration:none}
 .wrap{max-width:1240px;margin:0 auto;padding:0 40px}
@@ -63,21 +154,21 @@ a{color:inherit;text-decoration:none}
 .grid{display:grid;gap:22px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .side{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:32px;align-items:start}
 .lside{display:grid;grid-template-columns:240px minmax(0,1fr);gap:32px;align-items:start}
-.nav{background:var(--surface);border-bottom:1px solid var(--line)}
+.nav{background:var(--surface);border-bottom:1px solid var(--line)}.topbar{color:var(--muted)}
 .nav .wrap{display:flex;align-items:center;gap:28px;height:68px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;white-space:nowrap}
-.logo{width:30px;height:30px;border-radius:${variant === "dark" ? "2px" : "9px"};background:linear-gradient(135deg,var(--a0),var(--a1));position:relative}
+.logo{width:30px;height:30px;border-radius:${t.btn === "999px" ? "50%" : t.btn};background:linear-gradient(135deg,var(--a0),var(--a1));position:relative}
 .logo:after{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--surface);opacity:.85}
 .links{display:flex;gap:22px;font-size:14px;color:var(--muted);flex:1}
 .links a.on{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent);padding-bottom:4px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 20px;border-radius:${variant === "dark" ? "2px" : "999px"};background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px;white-space:nowrap;border:1px solid var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 20px;border-radius:${t.btn};background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:14px;white-space:nowrap;border:1px solid var(--accent)}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 .btn.block{width:100%}.btn.sm{height:34px;padding:0 14px;font-size:13px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px}
 .chip{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:var(--soft);color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap}
 .chip.on{background:var(--accent);color:var(--accent-ink)}
 .hero{background:var(--hero);color:var(--hero-ink)}
-.hero .muted{color:var(--hero-ink);opacity:.82}
+.hero .muted{color:var(--hero-ink)}
 .sec{padding-top:44px;padding-bottom:44px}.sec.tight{padding-top:28px;padding-bottom:28px}
 .hgrid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
 .art{position:relative;overflow:hidden;border-radius:var(--r);background:linear-gradient(135deg,var(--a2),var(--a1));min-height:120px}
@@ -88,7 +179,7 @@ a{color:inherit;text-decoration:none}
 .price{font-weight:700;font-size:17px}.strike{text-decoration:line-through;color:var(--muted);font-size:13px;margin-left:6px}
 .stars{color:#E0A526;letter-spacing:2px;font-size:13px}
 .field{display:block;margin-top:14px}.field span{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
-.input{height:44px;border:1px solid var(--line);border-radius:${variant === "dark" ? "2px" : "10px"};background:var(--surface);padding:0 14px;display:flex;align-items:center;color:var(--muted);font-size:14px}
+.input{height:44px;border:1px solid var(--line);border-radius:${t.btn === "999px" ? "10px" : t.btn};background:var(--surface);padding:0 14px;display:flex;align-items:center;color:var(--muted);font-size:14px}
 .input.area{height:96px;align-items:flex-start;padding-top:12px}
 table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
 th,td{padding:12px 10px;border-bottom:1px solid var(--line)}
@@ -101,22 +192,21 @@ th,td{padding:12px 10px;border-bottom:1px solid var(--line)}
 .foot .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:28px}
 .foot h4{margin-bottom:10px}.foot p,.foot li{font-size:13px;color:var(--muted);list-style:none;line-height:1.9}
 .rule{border:0;border-top:1px solid var(--line);margin:18px 0}
-.code{background:#0A1931;color:#DCE9F4;border-radius:var(--r);padding:18px 20px;font:13px/1.7 Consolas,"Cascadia Mono",monospace;white-space:pre;overflow:hidden}
+.code{background:var(--code);color:#DCE9F4;border-radius:var(--r);padding:18px 20px;font:13px/1.7 var(--fm);white-space:pre;overflow:hidden}
 .code .k{color:#9CC7EA}.code .s{color:#F2C98B}.code .c{color:#7E95AE}
-.mth{display:inline-block;min-width:54px;text-align:center;font:700 11px/22px Consolas,monospace;border-radius:4px;color:#fff;background:#2F7D5B}
-.mth.post{background:#2E64A8}.mth.del{background:#B0413E}.mth.put{background:#A8742E}
+.mth{display:inline-block;min-width:54px;text-align:center;font:700 11px/22px var(--fm);border-radius:4px;color:#fff;background:#2F7D5B}
+.mth.post{background:#2E64A8}.mth.del{background:#B0413E}.mth.put{background:#8F5E1E}
 .sidebar{background:var(--surface);border-right:1px solid var(--line);min-height:100vh;padding:22px 18px}
 .sidebar a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;font-size:14px;color:var(--muted)}
 .sidebar a.on{background:var(--soft);color:var(--ink);font-weight:600}
-.sidebar a:before{content:"";width:14px;height:14px;border-radius:4px;border:2px solid currentColor;opacity:.6}
+.sidebar a:not(.brand):before{content:"";width:14px;height:14px;border-radius:4px;border:2px solid currentColor;opacity:.6}.sidebar a.brand{color:var(--ink)}
 .kpi{font-size:30px;font-weight:700;margin-top:6px}
-.up{color:#2F7D5B;font-weight:600;font-size:13px}.down{color:#B0413E;font-weight:600;font-size:13px}
+.up{color:var(--up);font-weight:600;font-size:13px}.down{color:var(--down);font-weight:600;font-size:13px}
 .tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--soft)}
 .ok{background:#DDF1E6;color:#1E5E3F}.warn{background:#FBEBD3;color:#7A4C12}.bad{background:#F6DADA;color:#7A2321}
-.dark-only{display:${variant === "dark" ? "block" : "none"}}
-${variant === "dark" ? ".card{background:var(--surface)}.hero h1{font-style:italic}.nav{border-bottom:1px solid var(--line)}" : ""}
+${NAV_CSS[t.nav]}
 @media (max-width:760px){
-  .wrap{padding:0 18px}h1{font-size:32px}h2{font-size:22px}
+  .wrap{padding:0 18px}h1{font-size:32px!important}h2{font-size:22px}.nav .brand .chip{display:none}
   .links,.hide-m{display:none!important}
   .g2,.g3,.g4,.side,.lside,.hgrid,.foot .cols{grid-template-columns:minmax(0,1fr)}
   .g4.keep-m,.g3.keep-m{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -125,10 +215,11 @@ ${variant === "dark" ? ".card{background:var(--surface)}.hero h1{font-style:ital
 }
 
 /** Full HTML document. */
-export function doc({ title, category, variant, body }) {
-  const t = themeFor(category, variant);
+export function doc({ title, slug, body }) {
+  const t = THEMES[slug];
+  if (!t) throw new Error(`no theme for ${slug}`);
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title}</title><style>${css(t, variant)}</style></head><body>${body}</body></html>`;
+<title>${title}</title><style>${css(t)}</style></head><body>${body}</body></html>`;
 }
 
 /** Top navigation bar. `links` are labels, `on` the active one; `right` extra HTML on the right. */

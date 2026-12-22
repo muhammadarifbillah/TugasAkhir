@@ -2005,73 +2005,73 @@
       "desc": "Pasar daring produk lokal bernuansa hijau padang, dengan kartu produk lapang dan harga yang jelas."
     },
     "lapak-terang": {
-      "desc": "Marketplace UMKM yang terang dan bersih, dengan latar putih salju dan aksen biru tua."
+      "desc": "Marketplace UMKM yang cerah, dengan latar kuning mentega, aksen cokelat madu, dan judul sans yang tegas."
     },
     "bursa-malam": {
-      "desc": "Marketplace kriya dan kuliner bergaya editorial gelap, dengan judul serif di atas biru malam."
+      "desc": "Bursa kriya dan kuliner bernuansa malam, dengan latar ungu tua, aksen jingga lentera, dan judul serif."
     },
     "toko-bahari": {
       "desc": "Toko pakaian santai bernuansa biru laut, dengan hero bergradasi ombak dan foto produk besar."
     },
     "butik-putih": {
-      "desc": "Toko pakaian harian yang terang dan rapi, dengan banyak ruang putih dan tombol biru tua."
+      "desc": "Toko pakaian harian yang lembut dan rapi, dengan latar krem, aksen merah anggur, dan sudut tegas tanpa lengkung."
     },
     "galeri-arang": {
-      "desc": "Toko koleksi terbatas bergaya editorial gelap, dengan judul serif dan kartu bersudut tegas."
+      "desc": "Toko koleksi terbatas berlatar arang, dengan aksen emas kuningan dan judul huruf kapital yang ramping."
     },
     "akademi-curug": {
       "desc": "Situs kursus daring bernuansa putih air terjun, dengan garis tirai lembut dan aksen hijau toska."
     },
     "kelas-terang": {
-      "desc": "Platform kursus singkat yang terang dan bersih, dengan katalog kartu dan aksen biru tua."
+      "desc": "Platform kursus singkat yang terang, dengan bilah atas biru nila, katalog kartu, dan sentuhan kuning."
     },
     "pustaka-malam": {
-      "desc": "Situs kelas mendalam bergaya editorial gelap, dengan judul serif dan silabus yang rapi."
+      "desc": "Situs kelas mendalam berlatar hijau hutan gelap, dengan aksen krem keemasan dan judul serif klasik."
     },
     "dasbor-senja": {
       "desc": "Dasbor penjualan bernuansa oranye senja, dengan grafik batang hangat dan kartu angka besar."
     },
     "panel-jernih": {
-      "desc": "Dasbor operasional yang terang dan jernih, dengan sidebar putih dan grafik biru tua."
+      "desc": "Dasbor operasional yang jernih, dengan latar abu-abu muda, aksen merah frambos, dan grafik yang mudah dibaca."
     },
     "konsol-malam": {
-      "desc": "Konsol analitik bergaya gelap editorial, dengan tabel tegas di atas biru malam."
+      "desc": "Konsol analitik berlatar hijau laut gelap, dengan aksen mint dan judul bergaya huruf mesin ketik."
     },
     "klinik-samudra": {
       "desc": "Situs klinik keluarga bernuansa laut dalam, dengan formulir cari jadwal langsung di beranda."
     },
     "klinik-sehati": {
-      "desc": "Situs klinik yang terang dan bersih untuk membuat janji dokter tanpa antre."
+      "desc": "Situs klinik yang hangat untuk membuat janji dokter tanpa antre, dengan nuansa merah muda dan sudut membulat."
     },
     "klinik-nirmala": {
-      "desc": "Situs klinik spesialis bergaya editorial gelap, dengan profil dokter dan jadwal yang jelas."
+      "desc": "Situs klinik spesialis yang bersih dan tenang, dengan latar putih lavender, aksen ungu, dan judul serif."
     },
     "studio-savana": {
       "desc": "Situs studio kreatif bernuansa savana merah, dengan hero besar dan deretan karya pilihan."
     },
     "karya-lapang": {
-      "desc": "Situs konsultan yang terang dan lapang, dengan daftar layanan bernomor dan studi kasus."
+      "desc": "Situs konsultan arsitektur yang lapang, dengan latar batu pasir, aksen hijau zaitun, dan judul kapital."
     },
     "biro-arang": {
-      "desc": "Situs biro kreatif bergaya editorial gelap, dengan judul serif dan portofolio berbingkai tegas."
+      "desc": "Situs biro kreatif berlatar arang, dengan aksen kuning limau yang mencolok dan portofolio berbingkai tegas."
     },
     "kabar-fajar": {
       "desc": "Portal berita bernuansa ungu fajar, dengan kepala koran serif dan daftar berita terpopuler."
     },
     "warta-terang": {
-      "desc": "Portal berita kota yang terang dan bersih, dengan rubrik jelas dan kolom bacaan lega."
+      "desc": "Portal berita kota yang terang dan bersih, dengan aksen merah tua, rubrik jelas, dan kolom bacaan lega."
     },
     "harian-senyap": {
-      "desc": "Harian daring bergaya editorial gelap untuk laporan mendalam dan opini pilihan."
+      "desc": "Harian daring berlatar cokelat gelap untuk laporan mendalam, dengan aksen tembaga dan huruf serif."
     },
     "dok-salju": {
       "desc": "Dokumentasi API pembayaran bernuansa putih musim dingin, dengan contoh kode di panel kanan."
     },
     "referensi-jernih": {
-      "desc": "Referensi API tagihan yang terang dan bersih, dengan tabel parameter dan lencana metode."
+      "desc": "Referensi API tagihan yang jernih, dengan aksen biru kehijauan, tabel parameter, dan lencana metode."
     },
     "terminal-malam": {
-      "desc": "Dokumentasi API pembayaran bergaya gelap, dengan panel kode dan menu samping yang tegas."
+      "desc": "Dokumentasi API pembayaran berlatar ungu malam, dengan aksen jingga, panel kode, dan menu samping yang tegas."
     }
   },
   "footer": {
@@ -2084,7 +2084,10 @@
   },
   "credits": {
     "title": "Contoh template",
-    "intro": "Kedua puluh empat contoh template di galeri ini dibuat sendiri oleh FUSE untuk menggambarkan jenis website yang bisa Anda bangun. Semua teksnya berbahasa Indonesia, ilustrasinya digambar dengan CSS, tanpa foto atau kode dari pihak lain."
+    "intro": "Kedua puluh empat contoh ini dibuat sendiri oleh FUSE untuk memperlihatkan jenis halaman yang bisa dimiliki tiap jenis website. Saat Anda membuat Proyek Baru, FUSE hanya memakai daftar halaman dan tema dari contoh ini; website yang dihasilkan untuk Anda akan terlihat berbeda. Semua teksnya fiktif dan berbahasa Indonesia, ilustrasinya digambar dengan CSS, tanpa foto atau kode dari pihak lain.",
+    "thumbAlt": "Pratinjau halaman {page} contoh template {name}",
+    "pageAlt": "Halaman {page} contoh template {name}",
+    "showPages": "Lihat {count} halaman {name}"
   },
   "guide": {
     "title": "Panduan FUSE",

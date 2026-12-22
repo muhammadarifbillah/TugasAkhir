@@ -1,11 +1,11 @@
 // Writes the static HTML of the 24 FUSE example templates to scripts/templates-local/site/<category>/<slug>/<page>.html
 // plus site/manifest.json (read by capture.py).
-// Usage: node scripts/templates-local/generate.mjs [--only <category>/<slug>]
+// Usage: npx tsx scripts/templates-local/generate.mjs [--only <category>/<slug>]   (npm run templates:build runs it + capture.py)
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SITE_TEMPLATES } from "../../src/lib/site-templates.ts";
-import { VARIANTS, doc } from "./lib.mjs";
+import { doc } from "./lib.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = join(HERE, "site");
@@ -44,9 +44,8 @@ if (!only) rmSync(SITE, { recursive: true, force: true });
 const manifest = [];
 for (const [category, list] of Object.entries(SITE_TEMPLATES)) {
   const { build } = await import(`./kategori/${category}.mjs`);
-  list.forEach((tpl, i) => {
-    const variant = VARIANTS[i];
-    const ctx = { category, variant, slug: tpl.slug, brand: tpl.name, tagline: TAGLINES[tpl.slug] };
+  list.forEach((tpl) => {
+    const ctx = { category, slug: tpl.slug, brand: tpl.name, tagline: TAGLINES[tpl.slug] };
     if (!ctx.tagline) throw new Error(`no tagline for ${tpl.slug}`);
     const pages = build(ctx);
     const ids = tpl.pages.map((p) => p.id);
@@ -56,7 +55,7 @@ for (const [category, list] of Object.entries(SITE_TEMPLATES)) {
     for (const id of ids) {
       const file = join(SITE, category, tpl.slug, `${id}.html`);
       mkdirSync(dirname(file), { recursive: true });
-      writeFileSync(file, doc({ title: `${tpl.name}`, category, variant, body: pages[id] }), "utf8");
+      writeFileSync(file, doc({ title: `${tpl.name}`, slug: tpl.slug, body: pages[id] }), "utf8");
     }
   });
 }

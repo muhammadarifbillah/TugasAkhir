@@ -10,14 +10,14 @@ const SERVICES = [
   ["Pendampingan tim", "Lokakarya agar tim internal bisa menjaga merek sendiri."],
 ];
 const WORKS = [
-  ["Kopi Kenangan Senja", "Identitas visual", "2026"],
+  ["Kopi Senja Ladang", "Identitas visual", "2026"],
   ["Bank Daerah Lestari", "Situs & produk digital", "2025"],
   ["Batik Sekar Jagad", "Strategi merek", "2025"],
   ["Festival Musik Danau Toba", "Kampanye & konten", "2024"],
-  ["Rumah Sakit Bunda Kasih", "Desain ruang", "2024"],
+  ["Rumah Sakit Teratai Sejahtera", "Desain ruang", "2024"],
   ["Koperasi Tani Makmur", "Identitas visual", "2023"],
 ];
-const TEAM = [["Galih Pramudya", "Direktur kreatif"], ["Citra Ayuningtyas", "Kepala strategi"], ["Reza Firmansyah", "Desainer senior"], ["Dewi Lestari", "Manajer proyek"]];
+const TEAM = [["Galih Pramudya", "Direktur kreatif"], ["Citra Ayuningtyas", "Kepala strategi"], ["Reza Firmansyah", "Desainer senior"], ["Dewi Anggraini", "Manajer proyek"]];
 
 const shell = (ctx, on, main) =>
   topnav(ctx.brand, NAV, on, `<a class="btn sm">Mulai proyek</a>`) +
@@ -33,18 +33,18 @@ const work = ([n, c, y], i) => `<div>${art(i, 260)}<div class="row between" styl
 export function build(ctx) {
   return {
     home: shell(ctx, "Beranda", `<section class="hero"><div class="wrap sec" style="min-height:540px;display:flex;flex-direction:column;justify-content:center">
-<p class="label" style="color:inherit;opacity:.85">Studio kreatif · Jakarta</p><h1 style="margin-top:14px;font-size:60px;max-width:900px">${ctx.tagline}</h1>
+<p class="label" style="color:inherit">Studio kreatif · Jakarta</p><h1 style="margin-top:14px;font-size:60px;max-width:900px">${ctx.tagline}</h1>
 <p class="muted" style="margin-top:16px;max-width:560px">Kami membantu perusahaan Indonesia tampil jelas dan dipercaya: dari strategi merek sampai situs yang dipakai pelanggan setiap hari.</p>
 <div class="row" style="margin-top:26px"><a class="btn">Lihat portofolio</a><a class="btn ghost" style="color:inherit;border-color:currentColor">Jadwalkan diskusi</a></div></div></section>
 <section class="sec"><div class="wrap grid g4 keep-m">${[["140+", "proyek selesai"], ["12", "tahun berkarya"], ["38", "klien tetap"], ["9", "kota di Indonesia"]].map(([k, l]) => `<div><p class="kpi" style="font-size:36px">${k}</p><p class="muted small">${l}</p></div>`).join("")}</div></section>
 <section><div class="wrap"><div class="row between"><h2>Karya pilihan</h2><a class="small" style="color:var(--accent);font-weight:600">Semua karya</a></div><div class="grid g3" style="margin-top:18px">${WORKS.slice(0, 3).map(work).join("")}</div></div></section>`),
     services: shell(ctx, "Layanan", `<main class="sec"><div class="wrap"><p class="label">Layanan</p><h1 style="margin-top:8px;font-size:42px;max-width:760px">Dari strategi sampai peluncuran, dikerjakan satu tim.</h1>
 <div class="grid g3" style="margin-top:28px">${SERVICES.map(([h, p], i) => `<div class="card"><p class="label">0${i + 1}</p><h3 style="margin-top:10px">${h}</h3><p class="muted small" style="margin-top:8px">${p}</p></div>`).join("")}</div>
-<div class="card hgrid" style="margin-top:28px;background:var(--hero);color:var(--hero-ink);border:0"><div><h2>Punya proyek dalam waktu dekat?</h2><p style="opacity:.85;margin-top:6px">Ceritakan kebutuhan Anda, kami balas dalam satu hari kerja.</p></div><div style="text-align:right"><a class="btn" style="background:var(--surface);color:var(--ink);border-color:var(--surface)">Hubungi kami</a></div></div></div></main>`),
+<div class="card hgrid" style="margin-top:28px;background:var(--hero);color:var(--hero-ink);border:0"><div><h2>Punya proyek dalam waktu dekat?</h2><p style="margin-top:6px">Ceritakan kebutuhan Anda, kami balas dalam satu hari kerja.</p></div><div style="text-align:right"><a class="btn" style="background:var(--surface);color:var(--ink);border-color:var(--surface)">Hubungi kami</a></div></div></div></main>`),
     portfolio: shell(ctx, "Portofolio", `<main class="sec"><div class="wrap"><h1 style="font-size:42px">Portofolio</h1>
 <div class="row wrapr" style="margin-top:16px">${["Semua", "Strategi merek", "Identitas visual", "Situs digital", "Kampanye", "Ruang"].map((c, i) => `<span class="chip${i === 0 ? " on" : ""}">${c}</span>`).join("")}</div>
 <div class="grid g3" style="margin-top:24px">${WORKS.map(work).join("")}</div></div></main>`),
-    portfolio_detail: shell(ctx, "Portofolio", `<main class="sec"><div class="wrap"><p class="small muted">Portofolio / Identitas visual</p><h1 style="margin-top:8px;font-size:44px">Kopi Kenangan Senja</h1>
+    portfolio_detail: shell(ctx, "Portofolio", `<main class="sec"><div class="wrap"><p class="small muted">Portofolio / Identitas visual</p><h1 style="margin-top:8px;font-size:44px">Kopi Senja Ladang</h1>
 <div class="grid g4 keep-m" style="margin-top:18px">${[["Klien", "PT Senja Rasa Nusantara"], ["Layanan", "Identitas visual"], ["Tahun", "2026"], ["Durasi", "10 minggu"]].map(([k, v]) => `<div><p class="label">${k}</p><p style="margin-top:4px"><b>${v}</b></p></div>`).join("")}</div>
 <div style="margin-top:24px">${art(1, 380)}</div><div class="side" style="margin-top:24px"><div><h2>Tantangan</h2><p class="muted" style="margin-top:8px">Jaringan kedai kopi dengan 46 gerai ini tumbuh cepat, tetapi tampilan tiap gerai berbeda-beda. Pelanggan sulit mengenali merek di pusat belanja yang ramai.</p>
 <h2 style="margin-top:22px">Pendekatan</h2><p class="muted" style="margin-top:8px">Kami menyusun logo baru yang terinspirasi langit sore, palet hangat, serta sistem kemasan yang mudah dicetak oleh pemasok lokal.</p></div>

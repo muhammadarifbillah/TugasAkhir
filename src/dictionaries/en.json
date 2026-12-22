@@ -2005,73 +2005,73 @@
       "desc": "Indonesian example template: a local-goods marketplace in meadow green."
     },
     "lapak-terang": {
-      "desc": "Indonesian example template: a bright, clean marketplace for small businesses."
+      "desc": "Indonesian example template: a sunny small-business marketplace in butter yellow and honey brown."
     },
     "bursa-malam": {
-      "desc": "Indonesian example template: a craft and food marketplace in a dark editorial style."
+      "desc": "Indonesian example template: a craft and food marketplace in night plum with lantern orange."
     },
     "toko-bahari": {
       "desc": "Indonesian example template: a casual clothing shop in sea blue."
     },
     "butik-putih": {
-      "desc": "Indonesian example template: a bright, tidy everyday clothing shop."
+      "desc": "Indonesian example template: a soft, tidy everyday clothing shop in cream and wine red."
     },
     "galeri-arang": {
-      "desc": "Indonesian example template: a limited-edition shop in a dark editorial style."
+      "desc": "Indonesian example template: a limited-edition shop in charcoal and brass gold."
     },
     "akademi-curug": {
       "desc": "Indonesian example template: an online course site in waterfall white."
     },
     "kelas-terang": {
-      "desc": "Indonesian example template: a bright, clean short-course platform."
+      "desc": "Indonesian example template: a bright short-course platform with an indigo top bar."
     },
     "pustaka-malam": {
-      "desc": "Indonesian example template: an in-depth class site in a dark editorial style."
+      "desc": "Indonesian example template: an in-depth class site in dark forest green and cream gold."
     },
     "dasbor-senja": {
       "desc": "Indonesian example template: a sales dashboard in sunset orange."
     },
     "panel-jernih": {
-      "desc": "Indonesian example template: a bright, clear operations dashboard."
+      "desc": "Indonesian example template: a clear operations dashboard in light grey and raspberry."
     },
     "konsol-malam": {
-      "desc": "Indonesian example template: an analytics console in a dark editorial style."
+      "desc": "Indonesian example template: an analytics console in dark sea green and mint."
     },
     "klinik-samudra": {
       "desc": "Indonesian example template: a family clinic site in deep-sea blue."
     },
     "klinik-sehati": {
-      "desc": "Indonesian example template: a bright, clean clinic booking site."
+      "desc": "Indonesian example template: a warm clinic booking site in soft pink."
     },
     "klinik-nirmala": {
-      "desc": "Indonesian example template: a specialist clinic site in a dark editorial style."
+      "desc": "Indonesian example template: a calm specialist clinic site in lavender white and violet."
     },
     "studio-savana": {
       "desc": "Indonesian example template: a creative studio site in savanna red."
     },
     "karya-lapang": {
-      "desc": "Indonesian example template: a bright, spacious consultancy site."
+      "desc": "Indonesian example template: a spacious architecture consultancy site in sandstone and olive."
     },
     "biro-arang": {
-      "desc": "Indonesian example template: a creative agency site in a dark editorial style."
+      "desc": "Indonesian example template: a creative agency site in charcoal and lime yellow."
     },
     "kabar-fajar": {
       "desc": "Indonesian example template: a news portal in dawn purple."
     },
     "warta-terang": {
-      "desc": "Indonesian example template: a bright, clean city news portal."
+      "desc": "Indonesian example template: a bright, clean city news portal with deep red accents."
     },
     "harian-senyap": {
-      "desc": "Indonesian example template: an online daily in a dark editorial style."
+      "desc": "Indonesian example template: an online daily for in-depth reports in dark brown and copper."
     },
     "dok-salju": {
       "desc": "Indonesian example template: payment API docs in winter white."
     },
     "referensi-jernih": {
-      "desc": "Indonesian example template: a bright, clean billing API reference."
+      "desc": "Indonesian example template: a clear billing API reference in teal."
     },
     "terminal-malam": {
-      "desc": "Indonesian example template: payment API docs in a dark style."
+      "desc": "Indonesian example template: payment API docs in night purple and orange."
     }
   },
   "footer": {
@@ -2084,7 +2084,10 @@
   },
   "credits": {
     "title": "Example templates",
-    "intro": "The 24 example templates in this gallery were made by FUSE to show the kinds of website you can build. They are Indonesian example templates: all copy is in Indonesian and the illustrations are drawn in CSS, with no photos or code from anyone else."
+    "intro": "These 24 examples were made by FUSE to show the page types each kind of website can have. When you start a New Project, the wizard only uses an example's page list and theme: the site FUSE generates for you will look different. All copy is fictional and in Indonesian, and the illustrations are drawn in CSS, with no photos or code from anyone else.",
+    "thumbAlt": "Preview of the {page} page of the {name} example template",
+    "pageAlt": "{page} page of the {name} example template",
+    "showPages": "View the {count} pages of {name}"
   },
   "guide": {
     "title": "FUSE guide",

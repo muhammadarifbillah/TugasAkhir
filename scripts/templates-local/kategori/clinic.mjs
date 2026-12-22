@@ -5,7 +5,7 @@ const DOCTORS = [
   ["dr. Anisa Rahmawati, Sp.A", "Spesialis Anak", "Senin, Rabu, Jumat"],
   ["dr. Hendra Gunawan, Sp.PD", "Spesialis Penyakit Dalam", "Selasa, Kamis"],
   ["drg. Maya Kartika", "Dokter Gigi", "Senin – Sabtu"],
-  ["dr. Teguh Prabowo, Sp.OG", "Spesialis Kandungan", "Rabu, Sabtu"],
+  ["dr. Teguh Wibisono, Sp.OG", "Spesialis Kandungan", "Rabu, Sabtu"],
   ["dr. Laras Pertiwi", "Dokter Umum", "Setiap hari"],
   ["dr. Arif Setiawan, Sp.KK", "Spesialis Kulit", "Selasa, Jumat"],
 ];
@@ -45,13 +45,13 @@ export function build(ctx) {
     doctor_detail: shell(ctx, "Dokter", `<main class="sec"><div class="wrap"><p class="small muted">Dokter / Spesialis Anak</p><div class="side" style="margin-top:14px">
 <div><div class="row" style="gap:24px;align-items:flex-start"><span class="avatar xl"></span><div><h1 style="font-size:34px">dr. Anisa Rahmawati, Sp.A</h1><p class="muted">Spesialis Anak · 12 tahun pengalaman</p><p class="small" style="margin-top:8px">${stars(5)} 4,9 dari 860 ulasan pasien</p>
 <div class="row wrapr" style="margin-top:12px"><span class="chip">Tumbuh kembang</span><span class="chip">Imunisasi</span><span class="chip">Alergi anak</span></div></div></div>
-<h2 style="margin-top:30px">Tentang dokter</h2><p class="muted" style="margin-top:8px">Lulusan Fakultas Kedokteran Universitas Indonesia dan pendidikan spesialis anak di RSCM. Dikenal sabar menjelaskan kondisi anak kepada orang tua dengan bahasa yang mudah dipahami.</p>
+<h2 style="margin-top:30px">Tentang dokter</h2><p class="muted" style="margin-top:8px">Menempuh pendidikan dokter dan spesialis anak di Jakarta. Dikenal sabar menjelaskan kondisi anak kepada orang tua dengan bahasa yang mudah dipahami.</p>
 <h2 style="margin-top:26px">Jadwal praktik</h2><table style="margin-top:10px"><tbody>${[["Senin", "08.00 – 12.00"], ["Rabu", "13.00 – 17.00"], ["Jumat", "08.00 – 11.00"]].map(([d, t]) => `<tr><td><b>${d}</b></td><td>${t}</td><td>Poli Anak, Lantai 2</td></tr>`).join("")}</tbody></table></div>
 <div class="card"><h3>Pilih waktu</h3><p class="small muted" style="margin-top:4px">Senin, 30 November 2026</p><div class="grid g3" style="gap:8px;margin-top:12px">${["08.00", "08.30", "09.00", "09.30", "10.00", "10.30", "11.00", "11.30", "12.00"].map((t, i) => `<span class="chip${i === 3 ? " on" : ""}" style="justify-content:center;${i === 1 || i === 6 ? "opacity:.4;text-decoration:line-through" : ""}">${t}</span>`).join("")}</div>
 <p class="small" style="margin-top:14px">Biaya konsultasi <b>${rp(250000)}</b></p><a class="btn block" style="margin-top:14px">Buat janji</a></div></div></div></main>`),
     booking: shell(ctx, "Jadwal", `<main class="sec"><div class="wrap"><h1 style="font-size:36px">Buat janji temu</h1>
 <div class="row" style="margin-top:16px;gap:10px">${["1. Pilih dokter", "2. Data pasien", "3. Konfirmasi"].map((s, i) => `<span class="chip${i === 1 ? " on" : ""}">${s}</span>`).join("")}</div>
-<div class="side" style="margin-top:20px"><div class="card"><h3>Data pasien</h3><div class="grid g2" style="gap:0 16px">${field("Nama pasien", "Kirana Putri Lestari")}${field("Tanggal lahir", "14 Maret 2021")}${field("Nomor ponsel orang tua", "0812-7788-9900")}${field("Nomor BPJS / asuransi", "0001 2345 6789")}</div>
+<div class="side" style="margin-top:20px"><div class="card"><h3>Data pasien</h3><div class="grid g2" style="gap:0 16px">${field("Nama pasien", "Kirana Putri Lestari")}${field("Tanggal lahir", "14 Maret 2021")}${field("Nomor ponsel orang tua", "0812-7788-9900")}${field("Nomor asuransi", "0001 2345 6789")}</div>
 ${field("Keluhan", "Demam tiga hari, batuk berdahak, nafsu makan turun.", true)}
 <label class="row small" style="margin-top:14px"><span class="input" style="width:18px;height:18px;padding:0;background:var(--accent)"></span>Pasien baru di klinik ini</label>
 <div class="row" style="margin-top:20px"><a class="btn ghost">Kembali</a><a class="btn">Lanjut ke konfirmasi</a></div></div>
@@ -59,7 +59,7 @@ ${field("Keluhan", "Demam tiga hari, batuk berdahak, nafsu makan turun.", true)}
 <p class="small"><b>Tanggal:</b> Senin, 30 November 2026</p><p class="small" style="margin-top:6px"><b>Jam:</b> 09.30 WIB</p><p class="small" style="margin-top:6px"><b>Lokasi:</b> Lantai 2, ruang 204</p></div></div></div></main>`),
     confirmation: shell(ctx, "Jadwal", `<main class="sec"><div class="wrap" style="max-width:760px"><div class="card" style="text-align:center;padding:40px">
 <span style="display:inline-grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:36px">✓</span>
-<h1 style="font-size:32px;margin-top:18px">Janji temu Anda sudah terdaftar</h1><p class="muted" style="margin-top:8px">Kami mengirim rincian ke WhatsApp 0812-7788-9900. Datang 15 menit lebih awal untuk pendaftaran ulang.</p>
+<h1 style="font-size:32px;margin-top:18px">Janji temu Anda sudah terdaftar</h1><p class="muted" style="margin-top:8px">Kami mengirim rincian lewat pesan ke 0812-7788-9900. Datang 15 menit lebih awal untuk pendaftaran ulang.</p>
 <div class="card" style="text-align:left;margin-top:24px;background:var(--soft)"><div class="grid g2">${[["Nomor antrean", "A-017"], ["Pasien", "Kirana Putri Lestari"], ["Dokter", "dr. Anisa Rahmawati, Sp.A"], ["Waktu", "Senin, 30 Nov 2026 · 09.30"], ["Lokasi", "Lantai 2, ruang 204"], ["Estimasi biaya", rp(250000)]].map(([k, v]) => `<div><p class="label">${k}</p><p style="margin-top:2px"><b>${v}</b></p></div>`).join("")}</div></div>
 <div class="row" style="justify-content:center;margin-top:24px"><a class="btn">Tambah ke kalender</a><a class="btn ghost">Ubah jadwal</a></div></div></div></main>`),
     departments: shell(ctx, "Poli & Layanan", `<section class="hero"><div class="wrap sec"><h1 style="font-size:40px">Poli & layanan</h1><p class="muted" style="margin-top:8px;max-width:600px">Semua layanan tersedia di satu gedung, dengan hasil laboratorium yang langsung terhubung ke dokter Anda.</p></div></section>

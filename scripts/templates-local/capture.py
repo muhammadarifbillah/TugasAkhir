@@ -1,12 +1,12 @@
 """Photograph the FUSE example templates written by generate.mjs.
 
 Usage:
-    node scripts/templates-local/generate.mjs
+    npm run templates:build                                         # generate.mjs + this script
     python scripts/templates-local/capture.py                       # every template
     python scripts/templates-local/capture.py --only news/kabar-fajar
 
 Serves scripts/templates-local/site/ on a local port, shoots each page at 1440x900 (scale 1, reduced motion) with
-Edge, and writes public/templates-local/<category>/<slug>/<page>.webp (1200x750, q72), <page>@thumb.webp (400x250,
+Playwright's Chromium (`python -m playwright install chromium`; Edge as fallback), and writes public/templates-local/<category>/<slug>/<page>.webp (1200x750, q72), <page>@thumb.webp (400x250,
 q70) and, for the first page, home@m.webp (390x844 viewport -> 360x780). Pages that come out blank (luminance
 stddev < 6) are rejected. Every page is recorded in scripts/templates-local/capture-report.json.
 """
@@ -48,11 +48,26 @@ def luminance_std(png: bytes) -> float:
 
 
 def serve() -> tuple[ThreadingHTTPServer, str]:
-    handler = functools.partial(SimpleHTTPRequestHandler, directory=str(SITE))
-    handler.log_message = lambda *a, **k: None  # type: ignore[attr-defined]
+    class Quiet(SimpleHTTPRequestHandler):
+        def log_message(self, *args) -> None:
+            pass
+
+    handler = functools.partial(Quiet, directory=str(SITE))
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, f"http://127.0.0.1:{server.server_address[1]}"
+
+
+def launch(p):
+    """Playwright's own Chromium (same fonts and rendering on every machine); Edge only when it is not installed."""
+    try:
+        browser = p.chromium.launch()
+        print(f"browser: Playwright Chromium {browser.version}")
+    except Exception as err:  # noqa: BLE001 - any launch failure falls back to Edge
+        print(f"Playwright Chromium unavailable ({str(err).splitlines()[0]}); falling back to Microsoft Edge")
+        browser = p.chromium.launch(channel="msedge")
+        print(f"browser: Microsoft Edge {browser.version}")
+    return browser
 
 
 def shoot(browser, url: str, mobile: bool) -> bytes:
@@ -84,7 +99,7 @@ def main() -> int:
     rejected = 0
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(channel="msedge")
+            browser = launch(p)
             for tpl in manifest:
                 key = f"{tpl['category']}/{tpl['slug']}"
                 if args.only and args.only != key:

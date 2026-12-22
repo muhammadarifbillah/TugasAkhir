@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { PageTransition } from "@/components/page-transition";
 import { CategoryIcon } from "@/components/site-art/category-icon";
+import { fmt } from "@/lib/format";
 import { getDictionary } from "@/lib/i18n";
-import { PHOTO_CATEGORIES, templatesFor } from "@/lib/site-templates";
+import { PHOTO_CATEGORIES, pageName, templatesFor } from "@/lib/site-templates";
 
 interface CreditsPageProps {
   params: Promise<{ lang: string }>;
@@ -14,7 +16,7 @@ export async function generateMetadata({ params }: CreditsPageProps): Promise<Me
   return { title: `${dict.credits.title} · ${dict.app.name}` };
 }
 
-/** The 24 example templates of the gallery, all made by FUSE in Indonesian, grouped per category. */
+/** The 24 example templates, all made by FUSE in Indonesian, grouped per category: thumbnail first, pages on demand. */
 export default async function CreditsPage({ params }: CreditsPageProps) {
   const { lang } = await params;
   const dict = await getDictionary(lang);
@@ -46,15 +48,56 @@ export default async function CreditsPage({ params }: CreditsPageProps) {
                 </span>
                 <h2 className="text-lg font-semibold">{dict.categories.items[cat.id].name}</h2>
               </div>
-              <ul className="space-y-2 p-5">
+              <ul className="space-y-3 p-5">
                 {templatesFor(cat.id).map((t) => (
                   <li
                     key={t.slug}
                     data-credit-item={t.slug}
-                    className="rounded-[10px] border border-border/30 bg-[var(--surface-inset)] px-3.5 py-2.5"
+                    className="rounded-[10px] border border-border/30 bg-[var(--surface-inset)] p-3.5"
                   >
-                    <p className="font-medium text-foreground">{t.name}</p>
-                    <p className="mt-0.5 text-sm text-muted-foreground">{descs[t.slug]?.desc}</p>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                      <Image
+                        src={t.pages[0].thumb}
+                        alt={fmt(dict.credits.thumbAlt, { name: t.name, page: pageName(dict, cat.id, t.pages[0].id) })}
+                        width={400}
+                        height={250}
+                        sizes="(min-width: 640px) 11rem, calc(100vw - 4rem)"
+                        className="h-auto w-full shrink-0 rounded-lg border border-border/30 sm:w-44"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-medium text-foreground">{t.name}</p>
+                        <p className="mt-0.5 text-sm text-muted-foreground">{descs[t.slug]?.desc}</p>
+                      </div>
+                    </div>
+                    {/* Native disclosure: keyboard-ready without client JS, and lazy images inside stay unloaded while closed. */}
+                    <details className="mt-2">
+                      <summary className="flex min-h-11 cursor-pointer items-center rounded-md text-sm font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        {fmt(dict.credits.showPages, { name: t.name, count: t.pages.length })}
+                      </summary>
+                      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                        {t.pages.map((p) => {
+                          const page = pageName(dict, cat.id, p.id);
+                          return (
+                            <figure key={p.id}>
+                              <a
+                                href={p.src}
+                                className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                <Image
+                                  src={p.src}
+                                  alt={fmt(dict.credits.pageAlt, { name: t.name, page })}
+                                  width={1200}
+                                  height={750}
+                                  sizes="(min-width: 768px) 16rem, (min-width: 640px) 45vw, calc(100vw - 4rem)"
+                                  className="h-auto w-full rounded-lg border border-border/30"
+                                />
+                              </a>
+                              <figcaption className="mt-1 text-xs text-muted-foreground">{page}</figcaption>
+                            </figure>
+                          );
+                        })}
+                      </div>
+                    </details>
                   </li>
                 ))}
               </ul>

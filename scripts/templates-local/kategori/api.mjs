@@ -28,7 +28,7 @@ const response = `{
   <span class="k">"kedaluwarsa"</span>: <span class="s">"2026-11-28T10:15:00+07:00"</span>
 }`;
 
-const params = [["jumlah", "integer", "wajib", "Nominal dalam rupiah, tanpa desimal."], ["mata_uang", "string", "wajib", "Saat ini hanya IDR."], ["metode", "string", "wajib", "qris, va_bca, va_mandiri, atau ewallet."], ["keterangan", "string", "opsional", "Teks bebas, maksimal 140 karakter."], ["kedaluwarsa_menit", "integer", "opsional", "Batas waktu bayar, bawaan 30 menit."]];
+const params = [["jumlah", "integer", "wajib", "Nominal dalam rupiah, tanpa desimal."], ["mata_uang", "string", "wajib", "Saat ini hanya IDR."], ["metode", "string", "wajib", "qris, va_bank, atau ewallet."], ["keterangan", "string", "opsional", "Teks bebas, maksimal 140 karakter."], ["kedaluwarsa_menit", "integer", "opsional", "Batas waktu bayar, bawaan 30 menit."]];
 
 export function build(ctx) {
   return {
@@ -44,7 +44,7 @@ ${[["1", "Ambil kunci uji", "Buka Dasbor → Pengaturan → Kunci API, lalu sali
     endpoint: shell(ctx, "endpoint", `<p class="label">Referensi</p><div class="row" style="margin-top:8px"><span class="mth post">POST</span><code style="font-size:16px">/v2/transaksi</code></div>
 <h1 style="margin-top:10px;font-size:34px">Buat transaksi</h1><p class="muted" style="margin-top:8px">Membuat transaksi baru dan mengembalikan instruksi pembayaran sesuai metode yang dipilih.</p>
 <h3 style="margin-top:24px">Parameter isi permintaan</h3><table style="margin-top:8px"><thead><tr><th>Nama</th><th>Tipe</th><th>Keterangan</th></tr></thead><tbody>
-${params.map(([n, t, w, d]) => `<tr><td><code><b>${n}</b></code><p class="tiny" style="color:${w === "wajib" ? "#B0413E" : "var(--muted)"}">${w}</p></td><td class="muted">${t}</td><td>${d}</td></tr>`).join("")}</tbody></table>
+${params.map(([n, t, w, d]) => `<tr><td><code><b>${n}</b></code><p class="tiny" style="color:${w === "wajib" ? "var(--down)" : "var(--muted)"}">${w}</p></td><td class="muted">${t}</td><td>${d}</td></tr>`).join("")}</tbody></table>
 <h3 style="margin-top:24px">Respons</h3>${[["201", "Transaksi dibuat", "ok"], ["400", "Parameter tidak valid", "warn"], ["401", "Kunci API salah atau tidak ada", "bad"]].map(([c, d, k]) => `<div class="row" style="margin-top:10px"><span class="tag ${k}">${c}</span><span class="small">${d}</span></div>`).join("")}`,
       code("# Contoh permintaan", curlCreate) + `<div style="height:14px"></div>` + code("# 201 Dibuat", response)),
     schema: shell(ctx, "schema", `<p class="label">Referensi</p><h1 style="margin-top:6px;font-size:34px">Objek transaksi</h1><p class="muted" style="margin-top:8px">Bentuk data yang dikembalikan oleh semua endpoint transaksi.</p>

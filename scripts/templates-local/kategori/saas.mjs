@@ -8,7 +8,7 @@ const line = `<svg viewBox="0 0 600 200" style="width:100%;height:200px;margin-t
 const shell = (ctx, on, title, sub, main) => `<div style="min-height:100vh;gap:0" class="lside">
 <aside class="sidebar hide-m"><a class="brand" style="padding:0 6px 22px"><span class="logo"></span>${ctx.brand}</a>
 ${MENU.map(([id, l]) => `<a class="${id === on ? "on" : ""}">${l}</a>`).join("")}
-<div class="card" style="margin-top:28px;background:var(--hero);color:var(--hero-ink);border:0"><b>Paket Bisnis</b><p class="small" style="opacity:.85;margin-top:4px">Sisa 18 hari pada periode ini.</p></div></aside>
+<div class="card" style="margin-top:28px;background:var(--hero);color:var(--hero-ink);border:0"><b>Paket Bisnis</b><p class="small" style="margin-top:4px">Sisa 18 hari pada periode ini.</p></div></aside>
 <div><header class="nav"><div class="wrap row between" style="max-width:none;padding:0 32px"><div><h2 style="font-size:22px">${title}</h2><p class="small muted">${sub}</p></div>
 <div class="row"><div class="input hide-m" style="width:260px">Cari pesanan, pelanggan…</div><span class="avatar" style="width:36px;height:36px"></span></div></div></header>
 <main style="padding:28px 32px">${main}</main></div></div>`;
@@ -18,7 +18,7 @@ const kpis = [["Pendapatan bulan ini", rp(184250000), "+12,4%", "up"], ["Pesanan
 export function build(ctx) {
   return {
     overview: shell(ctx, "overview", `Selamat pagi, Ratna`, "Ringkasan toko Anda per 28 November 2026", `
-<div class="card" style="background:var(--hero);color:var(--hero-ink);border:0;padding:26px"><div class="row between wrapr"><div><p class="label" style="color:inherit;opacity:.85">${ctx.brand}</p><h1 style="font-size:30px;margin-top:6px">${ctx.tagline}</h1></div><a class="btn" style="background:var(--surface);color:var(--ink);border-color:var(--surface)">Unduh laporan</a></div></div>
+<div class="card" style="background:var(--hero);color:var(--hero-ink);border:0;padding:26px"><div class="row between wrapr"><div><p class="label" style="color:inherit">${ctx.brand}</p><h1 style="font-size:30px;margin-top:6px">${ctx.tagline}</h1></div><a class="btn" style="background:var(--surface);color:var(--ink);border-color:var(--surface)">Unduh laporan</a></div></div>
 <div class="grid g4 keep-m" style="margin-top:20px">${kpis.map(([l, k, d, c]) => `<div class="card"><p class="small muted">${l}</p><p class="kpi" style="font-size:24px">${k}</p><p class="${c}">${d} dari bulan lalu</p></div>`).join("")}</div>
 <div class="side" style="margin-top:20px"><div class="card"><div class="row between"><h3>Pendapatan 12 bulan</h3><span class="chip">2026</span></div>${bars([42, 48, 45, 58, 52, 61, 66, 63, 72, 78, 74, 88])}</div>
 <div class="card"><h3>Pesanan terbaru</h3>${[["Toko Melati", 2450000, "Lunas", "ok"], ["CV Sinar Jaya", 8900000, "Menunggu", "warn"], ["Budi Hartono", 345000, "Lunas", "ok"], ["PT Arunika", 12750000, "Lunas", "ok"], ["Wulan Sari", 189000, "Dibatalkan", "bad"]].map(([n, v, s, c]) => `<div class="row between" style="margin-top:14px"><div class="row"><span class="avatar" style="width:34px;height:34px"></span><b class="small">${n}</b></div><div style="text-align:right"><p class="small"><b>${rp(v)}</b></p><span class="tag ${c}">${s}</span></div></div>`).join("")}</div></div>`),

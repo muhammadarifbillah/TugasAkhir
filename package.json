@@ -23,6 +23,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "db:backfill-requirements": "tsx scripts/backfill-requirements.ts",
+    "templates:build": "tsx scripts/templates-local/generate.mjs && python scripts/templates-local/capture.py",
     "docs:tech": "tsx scripts/generate-docs.ts teknologi-shieldforge.md instrumen-pengumpulan-data.md instrumen-wawancara.md"
   },
   "dependencies": {

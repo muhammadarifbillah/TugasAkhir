@@ -3,71 +3,71 @@
     "pages": [
       {
         "id": "intro",
-        "std": 49.4
+        "std": 48.5
       },
       {
         "id": "quickstart",
-        "std": 84.9
+        "std": 81.6
       },
       {
         "id": "endpoint",
-        "std": 85.3
+        "std": 82.0
       },
       {
         "id": "schema",
-        "std": 63.8
+        "std": 61.7
       },
       {
         "id": "code",
-        "std": 86.7
+        "std": 83.2
       },
       {
         "id": "auth",
-        "std": 48.7
+        "std": 47.5
       }
     ],
     "mobile": {
       "id": "intro",
-      "std": 48.8
+      "std": 45.9
     }
   },
   "api/referensi-jernih": {
     "pages": [
       {
         "id": "intro",
-        "std": 50.0
+        "std": 52.7
       },
       {
         "id": "quickstart",
-        "std": 84.3
+        "std": 83.5
       },
       {
         "id": "endpoint",
-        "std": 84.6
+        "std": 83.9
       },
       {
         "id": "schema",
-        "std": 63.9
+        "std": 64.5
       },
       {
         "id": "code",
-        "std": 86.0
+        "std": 85.1
       },
       {
         "id": "auth",
-        "std": 49.1
+        "std": 50.9
       }
     ],
     "mobile": {
       "id": "intro",
-      "std": 51.8
+      "std": 53.6
     }
   },
   "api/terminal-malam": {
     "pages": [
       {
         "id": "intro",
-        "std": 32.8
+        "std": 32.2
       },
       {
         "id": "quickstart",
@@ -75,79 +75,79 @@
       },
       {
         "id": "endpoint",
-        "std": 29.3
+        "std": 29.9
       },
       {
         "id": "schema",
-        "std": 26.7
+        "std": 27.2
       },
       {
         "id": "code",
-        "std": 23.7
+        "std": 24.0
       },
       {
         "id": "auth",
-        "std": 28.6
+        "std": 28.8
       }
     ],
     "mobile": {
       "id": "intro",
-      "std": 52.4
+      "std": 48.8
     }
   },
   "clinic/klinik-nirmala": {
     "pages": [
       {
         "id": "home",
-        "std": 56.8
-      },
-      {
-        "id": "doctors",
-        "std": 67.8
-      },
-      {
-        "id": "doctor_detail",
         "std": 56.3
       },
       {
+        "id": "doctors",
+        "std": 62.5
+      },
+      {
+        "id": "doctor_detail",
+        "std": 56.0
+      },
+      {
         "id": "booking",
-        "std": 50.6
+        "std": 52.2
       },
       {
         "id": "confirmation",
-        "std": 51.0
+        "std": 51.9
       },
       {
         "id": "departments",
-        "std": 60.5
+        "std": 58.7
       },
       {
         "id": "login",
-        "std": 67.3
+        "std": 66.5
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 61.3
+      "std": 62.4
     }
   },
   "clinic/klinik-samudra": {
     "pages": [
       {
         "id": "home",
-        "std": 93.8
+        "std": 94.6
       },
       {
         "id": "doctors",
-        "std": 60.7
+        "std": 60.9
       },
       {
         "id": "doctor_detail",
-        "std": 53.0
+        "std": 53.2
       },
       {
         "id": "booking",
-        "std": 49.3
+        "std": 49.5
       },
       {
         "id": "confirmation",
@@ -155,7 +155,7 @@
       },
       {
         "id": "departments",
-        "std": 83.8
+        "std": 84.0
       },
       {
         "id": "login",
@@ -164,130 +164,130 @@
     ],
     "mobile": {
       "id": "home",
-      "std": 94.3
+      "std": 94.6
     }
   },
   "clinic/klinik-sehati": {
     "pages": [
       {
         "id": "home",
-        "std": 58.6
+        "std": 53.7
       },
       {
         "id": "doctors",
-        "std": 70.5
+        "std": 59.2
       },
       {
         "id": "doctor_detail",
-        "std": 58.3
+        "std": 53.4
       },
       {
         "id": "booking",
-        "std": 52.1
+        "std": 49.5
       },
       {
         "id": "confirmation",
-        "std": 52.1
+        "std": 49.3
       },
       {
         "id": "departments",
-        "std": 63.8
+        "std": 55.1
       },
       {
         "id": "login",
-        "std": 75.6
+        "std": 63.3
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 62.4
+      "std": 58.7
     }
   },
   "company/biro-arang": {
     "pages": [
       {
         "id": "home",
-        "std": 44.0
+        "std": 43.1
       },
       {
         "id": "services",
-        "std": 34.7
+        "std": 34.5
       },
       {
         "id": "portfolio",
-        "std": 64.0
+        "std": 63.9
       },
       {
         "id": "portfolio_detail",
-        "std": 65.2
+        "std": 70.1
       },
       {
         "id": "about",
-        "std": 49.3
+        "std": 47.0
       },
       {
         "id": "team",
-        "std": 58.1
+        "std": 57.7
       },
       {
         "id": "contact",
-        "std": 34.2
+        "std": 31.9
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 64.8
+      "std": 52.9
     }
   },
   "company/karya-lapang": {
     "pages": [
       {
         "id": "home",
-        "std": 42.3
+        "std": 39.6
       },
       {
         "id": "services",
-        "std": 34.6
+        "std": 36.2
       },
       {
         "id": "portfolio",
-        "std": 66.5
+        "std": 49.6
       },
       {
         "id": "portfolio_detail",
-        "std": 72.9
+        "std": 53.5
       },
       {
         "id": "about",
-        "std": 49.8
+        "std": 43.0
       },
       {
         "id": "team",
-        "std": 61.7
+        "std": 49.0
       },
       {
         "id": "contact",
-        "std": 33.7
+        "std": 32.0
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 62.9
+      "std": 47.8
     }
   },
   "company/studio-savana": {
     "pages": [
       {
         "id": "home",
-        "std": 63.4
+        "std": 76.7
       },
       {
         "id": "services",
-        "std": 46.1
+        "std": 53.2
       },
       {
         "id": "portfolio",
-        "std": 50.7
+        "std": 50.9
       },
       {
         "id": "portfolio_detail",
@@ -299,95 +299,95 @@
       },
       {
         "id": "team",
-        "std": 49.2
+        "std": 49.3
       },
       {
         "id": "contact",
-        "std": 28.9
+        "std": 29.8
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 66.5
+      "std": 78.2
     }
   },
   "ecommerce/butik-putih": {
     "pages": [
       {
         "id": "home",
-        "std": 68.6
+        "std": 46.1
       },
       {
         "id": "catalog",
-        "std": 70.8
+        "std": 44.5
       },
       {
         "id": "product",
-        "std": 68.1
+        "std": 43.4
       },
       {
         "id": "cart",
-        "std": 50.7
+        "std": 40.6
       },
       {
         "id": "checkout",
-        "std": 48.1
+        "std": 40.4
       },
       {
         "id": "account",
-        "std": 44.7
+        "std": 37.2
       },
       {
         "id": "login",
-        "std": 66.0
+        "std": 49.6
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 73.3
+      "std": 49.0
     }
   },
   "ecommerce/galeri-arang": {
     "pages": [
       {
         "id": "home",
-        "std": 63.6
+        "std": 62.4
       },
       {
         "id": "catalog",
-        "std": 68.2
+        "std": 62.6
       },
       {
         "id": "product",
-        "std": 64.6
+        "std": 59.9
       },
       {
         "id": "cart",
-        "std": 45.6
+        "std": 43.9
       },
       {
         "id": "checkout",
-        "std": 43.5
-      },
-      {
-        "id": "account",
         "std": 42.1
       },
       {
+        "id": "account",
+        "std": 41.5
+      },
+      {
         "id": "login",
-        "std": 61.1
+        "std": 58.9
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 70.0
+      "std": 63.2
     }
   },
   "ecommerce/toko-bahari": {
     "pages": [
       {
         "id": "home",
-        "std": 61.9
+        "std": 73.1
       },
       {
         "id": "catalog",
@@ -395,143 +395,143 @@
       },
       {
         "id": "product",
-        "std": 55.6
+        "std": 55.7
       },
       {
         "id": "cart",
-        "std": 44.9
+        "std": 45.1
       },
       {
         "id": "checkout",
-        "std": 43.1
+        "std": 43.4
       },
       {
         "id": "account",
-        "std": 40.1
+        "std": 40.5
       },
       {
         "id": "login",
-        "std": 56.2
+        "std": 56.3
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 66.4
+      "std": 72.5
     }
   },
   "lms/akademi-curug": {
     "pages": [
       {
         "id": "home",
-        "std": 41.3
+        "std": 40.9
       },
       {
         "id": "courses",
-        "std": 40.1
+        "std": 39.5
       },
       {
         "id": "course",
-        "std": 33.1
+        "std": 32.7
       },
       {
         "id": "lesson",
-        "std": 56.5
+        "std": 56.6
       },
       {
         "id": "instructors",
-        "std": 33.3
+        "std": 32.8
       },
       {
         "id": "login",
-        "std": 30.7
+        "std": 30.1
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 46.2
+      "std": 46.3
     }
   },
   "lms/kelas-terang": {
     "pages": [
       {
         "id": "home",
-        "std": 57.7
+        "std": 54.9
       },
       {
         "id": "courses",
-        "std": 59.4
+        "std": 57.7
       },
       {
         "id": "course",
-        "std": 42.2
+        "std": 52.7
       },
       {
         "id": "lesson",
-        "std": 80.1
+        "std": 65.7
       },
       {
         "id": "instructors",
-        "std": 42.0
+        "std": 55.8
       },
       {
         "id": "login",
-        "std": 46.2
+        "std": 53.1
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 53.7
+      "std": 57.9
     }
   },
   "lms/pustaka-malam": {
     "pages": [
       {
         "id": "home",
-        "std": 57.7
+        "std": 52.1
       },
       {
         "id": "courses",
-        "std": 56.0
+        "std": 51.3
       },
       {
         "id": "course",
-        "std": 40.5
+        "std": 41.4
       },
       {
         "id": "lesson",
-        "std": 64.2
+        "std": 66.2
       },
       {
         "id": "instructors",
-        "std": 38.0
+        "std": 41.2
       },
       {
         "id": "login",
-        "std": 49.2
+        "std": 40.8
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 58.1
+      "std": 55.6
     }
   },
   "marketplace/bursa-malam": {
     "pages": [
       {
         "id": "home",
-        "std": 59.3
+        "std": 59.9
       },
       {
         "id": "catalog",
-        "std": 52.6
+        "std": 50.1
       },
       {
         "id": "product",
-        "std": 57.5
+        "std": 55.2
       },
       {
         "id": "cart",
-        "std": 35.6
+        "std": 35.1
       },
       {
         "id": "checkout",
@@ -539,71 +539,71 @@
       },
       {
         "id": "seller",
-        "std": 48.4
+        "std": 47.2
       },
       {
         "id": "login",
-        "std": 54.5
+        "std": 47.9
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 61.1
+      "std": 62.1
     }
   },
   "marketplace/lapak-terang": {
     "pages": [
       {
         "id": "home",
-        "std": 66.2
+        "std": 41.7
       },
       {
         "id": "catalog",
-        "std": 55.6
+        "std": 35.8
       },
       {
         "id": "product",
-        "std": 60.2
+        "std": 43.1
       },
       {
         "id": "cart",
-        "std": 37.4
+        "std": 33.0
       },
       {
         "id": "checkout",
-        "std": 32.1
+        "std": 31.9
       },
       {
         "id": "seller",
-        "std": 51.6
+        "std": 36.3
       },
       {
         "id": "login",
-        "std": 53.4
+        "std": 35.3
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 64.7
+      "std": 52.2
     }
   },
   "marketplace/pasar-padang": {
     "pages": [
       {
         "id": "home",
-        "std": 52.6
+        "std": 72.9
       },
       {
         "id": "catalog",
-        "std": 39.4
+        "std": 39.5
       },
       {
         "id": "product",
-        "std": 38.6
+        "std": 38.8
       },
       {
         "id": "cart",
-        "std": 30.4
+        "std": 30.3
       },
       {
         "id": "checkout",
@@ -611,196 +611,196 @@
       },
       {
         "id": "seller",
-        "std": 51.6
+        "std": 71.7
       },
       {
         "id": "login",
-        "std": 37.8
+        "std": 37.9
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 56.0
+      "std": 77.2
     }
   },
   "news/harian-senyap": {
     "pages": [
       {
         "id": "home",
-        "std": 62.0
+        "std": 54.6
       },
       {
         "id": "article",
-        "std": 57.9
+        "std": 55.0
       },
       {
         "id": "category",
-        "std": 58.4
+        "std": 50.6
       },
       {
         "id": "author",
-        "std": 53.1
+        "std": 47.6
       },
       {
         "id": "search",
-        "std": 38.7
+        "std": 34.6
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 72.7
+      "std": 67.1
     }
   },
   "news/kabar-fajar": {
     "pages": [
       {
         "id": "home",
-        "std": 57.9
+        "std": 51.2
       },
       {
         "id": "article",
-        "std": 60.0
+        "std": 51.3
       },
       {
         "id": "category",
-        "std": 54.3
+        "std": 46.0
       },
       {
         "id": "author",
-        "std": 56.4
+        "std": 46.3
       },
       {
         "id": "search",
-        "std": 48.6
+        "std": 33.1
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 64.1
+      "std": 63.5
     }
   },
   "news/warta-terang": {
     "pages": [
       {
         "id": "home",
-        "std": 67.2
+        "std": 61.5
       },
       {
         "id": "article",
-        "std": 59.1
+        "std": 53.4
       },
       {
         "id": "category",
-        "std": 59.6
+        "std": 53.8
       },
       {
         "id": "author",
-        "std": 57.1
+        "std": 52.7
       },
       {
         "id": "search",
-        "std": 38.7
+        "std": 38.8
       }
     ],
     "mobile": {
       "id": "home",
-      "std": 80.9
+      "std": 74.5
     }
   },
   "saas/dasbor-senja": {
     "pages": [
       {
         "id": "overview",
-        "std": 39.3
+        "std": 32.7
       },
       {
         "id": "analytics",
-        "std": 25.7
+        "std": 25.3
       },
       {
         "id": "billing",
-        "std": 31.1
+        "std": 32.7
       },
       {
         "id": "team",
-        "std": 23.0
+        "std": 22.3
       },
       {
         "id": "settings",
-        "std": 22.2
+        "std": 21.6
       },
       {
         "id": "login",
-        "std": 41.0
+        "std": 42.1
       }
     ],
     "mobile": {
       "id": "overview",
-      "std": 49.6
+      "std": 45.0
     }
   },
   "saas/konsol-malam": {
     "pages": [
       {
         "id": "overview",
-        "std": 40.1
+        "std": 35.4
       },
       {
         "id": "analytics",
-        "std": 27.8
+        "std": 26.2
       },
       {
         "id": "billing",
-        "std": 37.3
+        "std": 36.1
       },
       {
         "id": "team",
-        "std": 27.2
+        "std": 27.1
       },
       {
         "id": "settings",
-        "std": 23.6
+        "std": 22.9
       },
       {
         "id": "login",
-        "std": 56.6
+        "std": 53.0
       }
     ],
     "mobile": {
       "id": "overview",
-      "std": 44.2
+      "std": 44.0
     }
   },
   "saas/panel-jernih": {
     "pages": [
       {
         "id": "overview",
-        "std": 36.9
+        "std": 35.4
       },
       {
         "id": "analytics",
-        "std": 28.1
+        "std": 29.2
       },
       {
         "id": "billing",
-        "std": 38.0
+        "std": 36.5
       },
       {
         "id": "team",
-        "std": 25.1
+        "std": 26.4
       },
       {
         "id": "settings",
-        "std": 23.6
+        "std": 25.6
       },
       {
         "id": "login",
-        "std": 65.4
+        "std": 47.9
       }
     ],
     "mobile": {
       "id": "overview",
-      "std": 44.3
+      "std": 48.7
     }
   }
 }

@@ -33,7 +33,7 @@ ${field("Kode promo", "LIBURAN10")}<hr class="rule"><div class="row between"><b>
 export function build(ctx) {
   return {
     home: shell(ctx, "Beranda", `<section class="hero"><div class="wrap sec hgrid" style="min-height:520px">
-<div><p class="label" style="color:inherit;opacity:.85">Koleksi musim kemarau 2026</p><h1 style="margin-top:12px;font-size:54px">${ctx.tagline}</h1>
+<div><p class="label" style="color:inherit">Koleksi musim kemarau 2026</p><h1 style="margin-top:12px;font-size:54px">${ctx.tagline}</h1>
 <p class="muted" style="margin-top:14px;max-width:480px">Bahan linen dan katun yang sejuk, dijahit di Bandung, siap menemani perjalanan Anda dari kota sampai pantai.</p>
 <div class="row" style="margin-top:24px"><a class="btn">Belanja koleksi</a><a class="btn ghost" style="color:inherit;border-color:currentColor">Lihat lookbook</a></div></div>
 <div class="hide-m grid g2" style="gap:14px">${art(1, 400)}${art(2, 400, "margin-top:60px")}</div></div></section>
