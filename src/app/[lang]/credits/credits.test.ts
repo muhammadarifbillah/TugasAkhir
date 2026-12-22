@@ -76,6 +76,9 @@ describe("example templates page (/credits)", () => {
         const details = body.slice(body.indexOf("<details"));
         expect(details, t.slug).toMatch(/^<details(?![^>]*\sopen)/);
         expect(details).toContain(escape(fmt(d.credits.showPages, { name: t.name, count: t.pages.length })));
+        // Open/closed indicator: a decorative chevron that turns when open, without motion under reduced motion.
+        const summary = details.slice(0, details.indexOf("</summary>"));
+        expect(summary).toMatch(/<svg[^>]*aria-hidden="true"[^>]*class="[^"]*group-open:rotate-90[^"]*motion-reduce:transition-none/);
         t.pages.forEach((p, j) => {
           const page = pageName(d, c.id, p.id);
           expect(imgs[j + 1]).toContain(encodeURIComponent(p.src));
@@ -86,16 +89,17 @@ describe("example templates page (/credits)", () => {
     }
   });
 
-  it("the intro says the examples are FUSE's, that the wizard uses the page list and theme, and the site will look different", () => {
-    // The Indonesian UI names the wizard after its button, "Proyek Baru".
-    expect(id.credits.intro).toMatch(/Proyek Baru/);
-    expect(id.credits.intro).toMatch(/daftar halaman/);
-    expect(id.credits.intro).toMatch(/tema/);
+  it("the intro says the pages are FUSE's suggestion for the type, the look is the user's pick, and the site will look different", () => {
+    // The page list belongs to the website type (TEMPLATE_PAGE_IDS); the theme is chosen in the wizard ("Proyek Baru").
+    expect(id.credits.intro).toMatch(/halaman yang disarankan FUSE untuk jenis/);
+    expect(id.credits.intro).toMatch(/pilih sendiri di Proyek Baru/);
     expect(id.credits.intro).toMatch(/berbeda/);
-    expect(en.credits.intro).toMatch(/wizard/i);
-    expect(en.credits.intro).toMatch(/page list/);
-    expect(en.credits.intro).toMatch(/theme/);
+    expect(en.credits.intro).toMatch(/pages FUSE suggests for that type/);
+    expect(en.credits.intro).toMatch(/choose the look yourself in New Project/);
     expect(en.credits.intro).toMatch(/look different/);
+    // No claim that the wizard takes over an example's theme.
+    expect(id.credits.intro).not.toMatch(/tema/);
+    expect(en.credits.intro).not.toMatch(/theme/);
     for (const d of [en, id]) {
       expect(d.credits.thumbAlt).toMatch(/\{name\}/);
       expect(d.credits.pageAlt).toMatch(/\{page\}/);

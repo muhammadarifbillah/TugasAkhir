@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FIXED_PAIRS, FONTS, THEMES, doc } from "../../scripts/templates-local/lib.mjs";
+import { FIXED_PAIRS, FONTS, STARS, THEMES, doc } from "../../scripts/templates-local/lib.mjs";
 import { contrastRatio } from "./contrast";
 import { SITE_TEMPLATES, type PhotoCategoryId } from "./site-templates";
 
@@ -11,6 +11,7 @@ const slugs = CATS.flatMap((c) => SITE_TEMPLATES[c].map((t) => t.slug));
 type Theme = {
   bg: string; surface: string; ink: string; muted: string; accent: string; accentInk: string; soft: string;
   up: string; down: string; navBg: string; navInk: string; code: string; heroInk: string; hero: { stops: string[] };
+  heroBtn: string; heroBtnInk: string;
   radius: string; head: string; body: string; nav: string;
 };
 const theme = (slug: string): Theme => (THEMES as unknown as Record<string, Theme>)[slug];
@@ -25,6 +26,8 @@ function pairs(t: Theme): [string, string, string][] {
     ["ink/bg", t.ink, t.bg],
     ["ink/surface", t.ink, t.surface],
     ["ink/soft", t.ink, t.soft],
+    ["muted/soft", t.muted, t.soft],
+    ["heroBtnInk/heroBtn", t.heroBtnInk, t.heroBtn],
     ["muted/bg", t.muted, t.bg],
     ["muted/surface", t.muted, t.surface],
     ["accent/bg", t.accent, t.bg],
@@ -87,6 +90,27 @@ describe("example template themes (scripts/templates-local/lib.mjs)", () => {
       if (r < 4.5) bad.push(`fixed ${label} ${r.toFixed(2)}`);
     }
     expect(bad).toEqual([]);
+  });
+
+  it("the hero's primary button and the rating stars stand out (3:1) from what they sit on", () => {
+    const bad: string[] = [];
+    for (const s of slugs) {
+      const t = theme(s);
+      const ends = [t.hero.stops[0], t.hero.stops[t.hero.stops.length - 1]];
+      for (const end of ends) {
+        const r = contrastRatio(t.heroBtn, end);
+        if (r < 3) bad.push(`${s} heroBtn/${end} ${r.toFixed(2)}`);
+      }
+      for (const [label, bg] of [["surface", t.surface], ["bg", t.bg]]) {
+        const r = contrastRatio(STARS, bg);
+        if (r < 3) bad.push(`${s} stars/${label} ${r.toFixed(2)}`);
+      }
+    }
+    expect(bad).toEqual([]);
+    const html = doc({ title: "x", slug: "pasar-padang", body: "" });
+    expect(html).toContain(".hero .btn:not(.ghost){background:var(--hero-btn);color:var(--hero-btn-ink);border-color:var(--hero-btn)}");
+    expect(html).toContain(`--hero-btn:${theme("pasar-padang").heroBtn}`);
+    expect(html).toContain(`.stars{color:${STARS}`);
   });
 
   it("font stacks run on Windows and Linux, never start with Segoe UI and end in a generic family", () => {
