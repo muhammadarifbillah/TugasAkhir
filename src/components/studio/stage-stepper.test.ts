@@ -60,7 +60,7 @@ describe("StageStepper labels", () => {
     expect(html).toContain(`${id.studio.lockHint}: </span>${fmt(id.game.levelShort, { n: 3 })} · ${id.stages.development.short}`);
   });
 
-  it("adds the sub-step progress to the title, keeping the visible text as the accessible name", () => {
+  it("the progress is read once: in the sr-only text, not again in the title (B4)", () => {
     const links = buildStudioStageLinks(
       stagesWith(() => false).map((s) => ({ ...s, progress: { met: 4, total: 6, percent: 67 } })),
       "analysis",
@@ -69,7 +69,8 @@ describe("StageStepper labels", () => {
     );
     const html = renderToStaticMarkup(createElement(StageStepper, { dict: id as unknown as Dictionary, links, currentOrderIndex: 0 }));
     const lv = fmt(id.game.levelShort, { n: 1 });
-    expect(html).toContain(`title="${escapeHtml(`${lv} · ${id.stages.analysis.name} · 4/6 · 67%`)}"`);
+    expect(html).toContain(`title="${escapeHtml(`${lv} · ${id.stages.analysis.name}`)}"`);
+    expect(html).not.toMatch(/title="[^"]*4\/6/);
     expect(html).not.toContain("aria-label=\"LV");
   });
 
@@ -102,6 +103,11 @@ describe("studio left list and title", () => {
     expect(ws).not.toContain("text-muted-foreground/75");
     // Still visibly different from an open step: lock icon instead of the open dot.
     expect(ws).toContain('<PixelIcon name="lock" className="text-muted-foreground" />');
+  });
+
+  it("locked sub-steps say so to screen readers and their eye icon keeps >= 3:1 (B3)", () => {
+    expect(ws).toContain('{s.locked && <span className="sr-only"> ({dict.studio.overview.locked})</span>}');
+    expect(ws).not.toContain("text-muted-foreground/55");
   });
 
   it("the screen reader title uses the localized stage name, never the definition's English name", () => {

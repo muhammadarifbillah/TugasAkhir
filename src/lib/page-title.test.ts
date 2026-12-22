@@ -60,6 +60,14 @@ describe("every app page has its own localized tab title", () => {
     expect(server).toContain("ownedName(project, session?.user?.id)");
   });
 
+  it("ownedProjectName is cached per request and the stage title only reads own dictionary keys (B5)", () => {
+    const server = read("src/lib/project-title.ts");
+    expect(server).toContain('import { cache } from "react";');
+    expect(server).toContain("export const ownedProjectName = cache(");
+    const stage = read("src/app/[lang]/studio/[projectId]/[stage]/page.tsx");
+    expect(stage).toContain("Object.hasOwn(dict.stages, stage)");
+  });
+
   it("the keys used are distinct, so no two pages share a title", () => {
     const keys = ["dashboard.title", "dashboard.newProject", "settings.title", "audit.title", "history.title", "databases.title", "profile.title", "auth.signInLink", "auth.createAccount"];
     for (const d of [id, en]) {
