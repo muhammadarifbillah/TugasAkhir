@@ -29,6 +29,24 @@ describe("M9: data classification reads Indonesian and English labels", () => {
     expect(levelLabel("semi-terbuka", id as unknown as Dictionary)).toBe("semi-terbuka");
   });
 
+  it.each([
+    ["Menu: non-publik", "internal"],
+    ["Draft menu: non-public", "internal"],
+    ["Catatan: tidak publik", "internal"],
+    ["Foto menu: tidak sensitif", "tidak sensitif"],
+    ["Jam buka: bukan rahasia", "bukan rahasia"],
+    ["Menu harian not confidential", "not confidential"],
+    ["Data stok: terbatas", "restricted"],
+    ["Stock data: restricted", "restricted"],
+  ])("negation first / restricted: %s -> %s", (item, level) => {
+    expect(classifyData(item)).toBe(level);
+  });
+
+  it("a negated label never shows as Publik or Sensitif", () => {
+    expect(levelLabel(classifyData("Menu: non-publik"), id as unknown as Dictionary)).toBe("Internal");
+    expect(levelLabel(classifyData("Foto: tidak sensitif"), id as unknown as Dictionary)).toBe("tidak sensitif");
+  });
+
   it("confidential has a localized label", () => {
     expect(levelLabel("confidential", id as unknown as Dictionary)).toBe("Rahasia");
     expect(levelLabel("confidential", en as unknown as Dictionary)).toBe("Confidential");

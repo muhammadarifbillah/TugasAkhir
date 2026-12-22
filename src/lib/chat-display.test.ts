@@ -12,6 +12,10 @@ describe("L7: the transcript shows a readable build line", () => {
       expect(displayUserText(content, en.workspace.buildPromptShown)).toBe("Run the approved plan: Add a menu page");
     }
     expect(displayUserText("Tambahkan halaman menu", id.workspace.buildPromptShown)).toBe("Tambahkan halaman menu");
+    // A summary with replacement patterns is inserted literally.
+    expect(displayUserText("Execute the approved plan: harga $& dan $1", en.workspace.buildPromptShown)).toBe(
+      "Run the approved plan: harga $& dan $1",
+    );
   });
 
   it("the prompt sent to the model stays as it is", () => {
@@ -56,6 +60,10 @@ describe("L2: a thinking turn can be cancelled", () => {
     const studio = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
     expect(studio).toContain("signal: controller.signal");
     expect(studio).toContain("onClick={() => turnAbort.current?.abort()}");
+    expect(studio).toContain("aria-label={w.cancelTurnLabel}");
+    expect(id.workspace.cancelTurnLabel).toContain(id.workspace.cancelTurn);
+    expect(en.workspace.cancelTurnLabel).toContain(en.workspace.cancelTurn);
+    expect(id.workspace.cancelTurnLabel).not.toBe(id.workspace.cancelTurn);
     expect(studio).toMatch(/if \(controller\.signal\.aborted\) \{\s*setMessages\(\(m\) => m\.filter\(\(x\) => x\.id !== userMsg\.id\)\);\s*setInput/);
     expect(id.workspace.cancelTurn).toBe("Batalkan");
     expect(en.workspace.cancelTurn).toBe("Cancel");
@@ -67,6 +75,7 @@ describe("L2: a thinking turn can be cancelled", () => {
     }
     const engine = readFileSync("src/lib/ai/engine.ts", "utf8");
     expect(engine).toContain("AbortSignal.any([signal, timeout])");
-    expect(engine.match(/input\.signal\?\.throwIfAborted\(\);/g)?.length).toBe(5);
+    // Once the reply exists it is saved (a paid build is kept, usage recorded): no abort check after generation.
+    expect(engine).not.toContain("throwIfAborted");
   });
 });

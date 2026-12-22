@@ -119,6 +119,9 @@ describe("H1 dead ends", () => {
     expect(id.studio.scanUnavailable).toMatch(/Docker/);
     expect(id.studio.scanUnavailable).toMatch(/RUNNER_MODE=local-docker/);
     expect(en.studio.scanUnavailable).toMatch(/RUNNER_MODE=local-docker/);
+    // A hosted user cannot start Docker: they get a step they can take.
+    expect(id.studio.scanUnavailable).toMatch(/hubungi pengelola server/);
+    expect(en.studio.scanUnavailable).toMatch(/contact the server administrator/);
   });
 
   it("the stale-scan note exists in both languages", () => {

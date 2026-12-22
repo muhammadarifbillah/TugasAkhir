@@ -106,6 +106,10 @@ test("an upstream 5xx is the provider's own problem (M2)", () => {
     assert.equal(info?.code, "AI_UPSTREAM", String(status));
     assert.equal(info?.status, 502);
   }
+  // A 5xx body that mentions auth or credit is still the provider's own problem.
+  assert.equal(classifyProviderError(apiError(500, '{"error":{"message":"unauthorized upstream worker"}}'))?.code, "AI_UPSTREAM");
+  assert.equal(classifyProviderError(apiError(502, '{"error":"insufficient credits on upstream pool"}'))?.code, "AI_UPSTREAM");
+  assert.equal(classifyProviderError(apiError(undefined, "", "unauthorized"))?.code, "AI_AUTH");
   // 503 keeps its own "overloaded" reason.
   assert.equal(classifyProviderError(apiError(503, ""))?.code, "AI_OVERLOADED");
 });

@@ -25,6 +25,23 @@ describe("L6: the prefilled requirements promise only the type's core features",
     }
   }
 
+  it("protections that are not optional features stay in the text (round 1)", () => {
+    expect(id.dashboard.templateJobsReq).toMatch(/CV yang divalidasi/);
+    expect(en.dashboard.templateJobsReq).toMatch(/validated CV/);
+    expect(id.dashboard.templateSaasReq).toMatch(/pencatatan audit tindakan sensitif/);
+    expect(id.dashboard.templateSaasReq).toMatch(/pembatasan laju/);
+    expect(en.dashboard.templateSaasReq).toMatch(/audit logging of sensitive actions/);
+    expect(en.dashboard.templateSaasReq).toMatch(/rate limiting/);
+    expect(id.dashboard.templateRestApiReq).toMatch(/kontrol akses berbasis peran/);
+    expect(id.dashboard.templateRestApiReq).toMatch(/respons error terstruktur/);
+    expect(en.dashboard.templateRestApiReq).toMatch(/role-based access control/);
+    expect(en.dashboard.templateRestApiReq).toMatch(/structured error responses/);
+    expect(id.dashboard.templateSchoolReq).toMatch(/divalidasi/);
+    expect(en.dashboard.templateSchoolReq).toMatch(/validated/);
+    expect(id.dashboard.templateLmsReq).toMatch(/validasi tipe\/ukuran/);
+    expect(en.dashboard.templateLmsReq).toMatch(/type\/size validation/);
+  });
+
   it("restaurant no longer offers delivery", () => {
     expect(id.dashboard.templateRestaurantReq).not.toMatch(/pesan antar/i);
     expect(en.dashboard.templateRestaurantReq).not.toMatch(/order-ahead/i);

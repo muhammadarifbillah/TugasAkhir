@@ -19,6 +19,14 @@ describe("B1: admin lists show the localized stage name", () => {
   });
 });
 
+describe("round 1: admin no longer shows preferredLanguage (always EN)", () => {
+  it("queries and the user page drop it; the column stays", () => {
+    expect(read("src/lib/admin-data.ts")).not.toContain("preferredLanguage");
+    expect(read("src/app/[lang]/admin/(panel)/users/[id]/page.tsx")).not.toContain("preferredLanguage");
+    expect(read("prisma/schema.prisma")).toContain("preferredLanguage");
+  });
+});
+
 describe("B2: the menu does not repeat what the header shows from md", () => {
   it("language, theme, accessibility and the account sit in an md:hidden block; sign-in too", () => {
     const menu = read("src/components/mobile-menu.tsx");

@@ -11,7 +11,7 @@ test("parseJsonBody rejects malformed JSON with 400", async () => {
   assert.equal(r.ok, false);
   if (!r.ok) {
     assert.equal(r.response.status, 400);
-    assert.deepEqual(await r.response.json(), { error: "Invalid JSON" });
+    assert.deepEqual(await r.response.json(), { error: "Invalid JSON", code: "INVALID_INPUT" });
   }
 });
 

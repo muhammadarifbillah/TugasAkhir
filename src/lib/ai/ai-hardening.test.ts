@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
-import { aiErrorText, apiErrorText } from "@/lib/stage-locked";
+import type { Dictionary } from "@/lib/i18n";
+import { aiErrorText, aiReasons, apiErrorText } from "@/lib/stage-locked";
 import { AI_TURN_TIMEOUT_MS } from "./provider";
 
 const read = (p: string) => readFileSync(p, "utf8");
@@ -46,8 +47,41 @@ describe("AI calls cannot hang forever", () => {
     // stageFetch already swapped the 409 message for a localized one.
     expect(aiErrorText({ error: "STAGE_BLOCKED", message: "lokal" }, id.settings.reasons, "x")).toBe("lokal");
     expect(read("src/components/studio/studio-workspace.tsx")).toContain(
-      "fail(aiErrorText(data, dict.settings.reasons, dict.studio.requestFailed))",
+      "fail(aiErrorText(data, aiReasons(dict), dict.studio.requestFailed))",
     );
+  });
+
+  it("local refusals have codes with localized texts (round 1, M1)", () => {
+    for (const d of [id, en]) {
+      const reasons = aiReasons(d as unknown as Dictionary);
+      expect(aiErrorText({ error: "Rate limit exceeded. Slow down.", code: "RATE_LIMITED" }, reasons, "x")).toBe(d.studio.rateLimited);
+      expect(aiErrorText({ error: "That prompt looks like…", code: "PROMPT_REJECTED" }, reasons, "x")).toBe(d.studio.promptRejected);
+      expect(aiErrorText({ error: "Prompt too long", code: "INVALID_INPUT" }, reasons, "x")).toBe(d.studio.invalidInput);
+      expect(aiErrorText({ error: "Unauthorized", code: "SESSION_EXPIRED" }, reasons, "x")).toBe(d.studio.sessionExpired);
+      expect(aiErrorText({ error: "AI_AUTH" }, reasons, "x")).toBe(d.settings.reasons.AI_AUTH);
+    }
+    const routes = [
+      "src/app/api/chat/route.ts",
+      "src/app/api/chat/plan/route.ts",
+      "src/app/api/chat/build/route.ts",
+      "src/app/api/projects/[id]/processes/route.ts",
+      "src/app/api/projects/[id]/fix/route.ts",
+      "src/app/api/projects/[id]/design/plan/route.ts",
+      "src/app/api/projects/[id]/design/generate/route.ts",
+    ];
+    for (const route of routes) {
+      const src = read(route);
+      expect(src, route).not.toMatch(/\{ error: "Unauthorized" \}, \{ status: 401 \}/);
+      expect(src, route).toContain('code: "SESSION_EXPIRED"');
+      expect(src, route).toContain('code: "RATE_LIMITED"');
+    }
+    for (const route of routes.slice(0, 3)) expect(read(route), route).toContain('code: "PROMPT_REJECTED"');
+    expect(read("src/app/api/chat/build/route.ts")).not.toMatch(/\{ error: "[^"]+" \}, \{ status: 400 \}/);
+    expect(read("src/lib/api-schemas.ts")).toContain('code: "INVALID_INPUT"');
+    const studio = read("src/components/studio/studio-workspace.tsx");
+    expect(studio).not.toContain("aiErrorText(data, dict.settings.reasons");
+    expect(studio).toContain("aiReasons: aiReasons(dict)");
+    expect(read("src/components/studio/fix-patch-dialog.tsx")).toContain("aiReasons(dict)");
   });
 
   it("processes, fix and Design Studio show the localized reasons too", () => {
@@ -58,10 +92,9 @@ describe("AI calls cannot hang forever", () => {
 
     const studio = read("src/components/studio/studio-workspace.tsx");
     expect(studio).not.toContain("dict.settings.reasons.AI_TIMEOUT");
-    expect(studio).toContain("aiErrorText(data, dict.settings.reasons, dict.studio.requestFailed)"); // processes
-    expect(studio).toContain("aiErrorText(data, dict.settings.reasons, dict.studio.fixNoPatch)"); // fix a recommendation
-    expect(studio).toContain("aiReasons: dict.settings.reasons"); // Design Studio labels
-    expect(read("src/components/studio/fix-patch-dialog.tsx")).toContain("dict.settings.reasons,");
+    expect(studio).toContain("aiErrorText(data, aiReasons(dict), dict.studio.requestFailed)"); // processes
+    expect(studio).toContain("aiErrorText(data, aiReasons(dict), dict.studio.fixNoPatch)"); // fix a recommendation
+    expect(studio).toContain("aiReasons: aiReasons(dict)"); // Design Studio labels
     expect(read("src/components/studio/design-studio-dialog.tsx")).toMatch(
       /apiErrorText\(data, labels\.stageLocked, labels\.error, labels\.stageBlocked, labels\.aiReasons\)/,
     );
