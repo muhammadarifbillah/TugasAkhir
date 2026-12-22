@@ -55,6 +55,32 @@ describe("SectionNav", () => {
     expect(layout).toContain("scanners={SCANNER_NAMES}");
   });
 
+  it("the landing anchors only show from lg; below that the Menu button carries them (768-1023 px overflowed)", async () => {
+    const { MobileMenu } = await import("./mobile-menu");
+    const labels = { masalah: "M", tahap: "T", studio: "S", hasil: "H", faq: "F" };
+    const nav = renderToStaticMarkup(createElement(SectionNav, { lang: "id", labels, guide: "G" })).match(/<nav[^>]*>/)?.[0] ?? "";
+    expect(nav).toContain("lg:flex");
+    expect(nav).not.toContain("md:flex");
+    const menu = (isLoggedIn: boolean) =>
+      renderToStaticMarkup(
+        createElement(MobileMenu, {
+          lang: "id",
+          labels: Object.fromEntries(Object.keys(id.nav).map((k) => [k, k])) as never,
+          isLoggedIn,
+          userName: null,
+          userEmail: null,
+          userImage: null,
+          userUsername: null,
+          logoutAction: async () => {},
+        }),
+      ).match(/^<div[^>]*>/)?.[0];
+    pathname = "/id/login";
+    expect(menu(false)).toBe('<div class="lg:hidden">');
+    expect(menu(true)).toBe('<div class="md:hidden">');
+    pathname = "/id";
+    expect(menu(true)).toBe('<div class="lg:hidden">');
+  });
+
   it("has the nav and footer labels in both languages", () => {
     for (const d of [en, id]) {
       for (const k of ["anchorProblem", "anchorStudio", "startProject"] as const) expect(d.nav[k]).toBeTruthy();
