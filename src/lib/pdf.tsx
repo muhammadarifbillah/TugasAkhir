@@ -9,8 +9,25 @@ import {
   FUSE_LENS_TOP,
 } from "@/components/brand/fuse-geometry";
 import type { Prisma } from "@/generated/prisma/client";
-import { getProjectScore, getProjectStack } from "@/lib/project-stats";
-import { buildTraceabilityRows, type TraceRequirement } from "@/lib/docs";
+import { getProjectStack } from "@/lib/project-stats";
+import {
+  COMPLIANCE_TEXT,
+  buildTraceabilityRows,
+  complianceFacts,
+  complianceHeadline,
+  complianceScanRows,
+  detectRun,
+  envExampleLines,
+  envPlan,
+  exportArtifacts,
+  handoverManual,
+  lockfileNote,
+  recommendationDetail,
+  runPlan,
+  type ComplianceFacts,
+  type ComplianceProject,
+  type TraceRequirement,
+} from "@/lib/docs";
 
 type PdfDocument = React.ReactElement<React.ComponentProps<typeof Document>>;
 
@@ -206,13 +223,28 @@ function Approval() {
   );
 }
 
+/** Commands as monospace-free lines plus the "not detected" note, from the same plan as the Markdown. */
+function RunBlock({ plan }: { plan: { commands: string[]; note: string | null } }) {
+  return (
+    <>
+      {plan.commands.map((c) => (
+        <Text key={c} style={styles.bullet}>{`    ${c}`}</Text>
+      ))}
+      {plan.note ? <Text style={styles.paragraph}>{plan.note.replaceAll("`", "")}</Text> : null}
+    </>
+  );
+}
+
 export function buildManualBookPdf(project: ProjectWithData): PdfDocument {
   const stack = getProjectStack(project);
-  const files =
-    ((project.globalSpec as Record<string, unknown> | null)?.codeArtifacts as
-      | Record<string, string>
-      | null) ?? {};
-  const fileList = Object.keys(files);
+  const { files } = exportArtifacts(project);
+  const fileList = Object.keys(files).sort();
+  const run = detectRun(files);
+  const env = envPlan(files);
+  const hasEnv = envExampleLines(files) !== null;
+  const lock = lockfileNote(run);
+  const aiManual = handoverManual(project);
+  const n = aiManual ? 7 : 6;
 
   return (
     <Document>
@@ -227,6 +259,7 @@ export function buildManualBookPdf(project: ProjectWithData): PdfDocument {
           "Getting Started",
           "Security Notes",
           "Deployment",
+          ...(aiManual ? ["Handover Manual (AI-written)"] : []),
           "Approval",
           "Limitations",
         ]}
@@ -258,11 +291,17 @@ export function buildManualBookPdf(project: ProjectWithData): PdfDocument {
             </Text>
           ))
         )}
+        <Text style={styles.paragraph}>
+          The export also contains the FUSE documents in docs/ and the security pipeline .github/workflows/security.yml.
+        </Text>
 
         <Text style={styles.h2}>3. Getting Started</Text>
-        <Text style={styles.paragraph}>1. Clone/copy the project files.</Text>
-        <Text style={styles.paragraph}>2. Copy .env.example to .env and fill in required values.</Text>
-        <Text style={styles.paragraph}>3. Install dependencies and start the development server (npm install && npm run dev).</Text>
+        <Text style={styles.paragraph}>1. Copy the project files.</Text>
+        {hasEnv ? (
+          <Text style={styles.paragraph}>2. Copy .env.example to .env and fill in the values listed in section 5.</Text>
+        ) : null}
+        <Text style={styles.paragraph}>{`${hasEnv ? 3 : 2}. Install dependencies and start the app:`}</Text>
+        <RunBlock plan={runPlan(run, ["install", run.dev ? "dev" : "start"])} />
 
         <Text style={styles.h2}>4. Security Notes</Text>
         <Text style={styles.paragraph}>• Secrets must live in environment variables, never in source code.</Text>
@@ -274,19 +313,29 @@ export function buildManualBookPdf(project: ProjectWithData): PdfDocument {
         </Text>
 
         <Text style={styles.h2}>5. Deployment</Text>
-        <Text style={styles.paragraph}>
-          • Build the project and run it behind a reverse proxy with HTTPS (e.g. Caddy or Nginx).
-        </Text>
-        <Text style={styles.paragraph}>
-          • Set environment variables on the host from .env.example — never commit real secrets.
-        </Text>
-        <Text style={styles.paragraph}>
-          • Run the security pipeline (npm audit + Trivy + SARIF) on every push before release.
-        </Text>
+        <RunBlock plan={runPlan(run, ["install", "build", "start"])} />
+        {lock ? <Text style={styles.paragraph}>{lock}</Text> : null}
+        <Text style={styles.h3}>Environment Variables</Text>
+        <Text style={styles.paragraph}>{env.intro.replaceAll("`", "")}</Text>
+        {env.lines.map((line, i) => (
+          <Text key={`env-${i}`} style={styles.bullet}>{`    ${line}`}</Text>
+        ))}
 
-        <Text style={styles.h2}>6. Approval</Text>
+        {aiManual ? (
+          <>
+            <Text style={styles.h2}>6. Handover Manual (AI-written)</Text>
+            <Text style={styles.paragraph}>
+              Written by the AI in the Handover stage and stored with the project. Review it before relying on it.
+            </Text>
+            {aiManual.split(/\r?\n/).map((line, i) => (
+              <Text key={`ai-${i}`} style={styles.bullet}>{line || " "}</Text>
+            ))}
+          </>
+        ) : null}
+
+        <Text style={styles.h2}>{`${n}. Approval`}</Text>
         <Approval />
-        <Text style={styles.h2}>7. Limitations</Text>
+        <Text style={styles.h2}>{`${n + 1}. Limitations`}</Text>
         <Text style={styles.note}>
           This manual is generated from project data and does not replace a human security review or
           a formal certification.
@@ -296,122 +345,118 @@ export function buildManualBookPdf(project: ProjectWithData): PdfDocument {
   );
 }
 
-export function buildComplianceReportPdf(project: ProjectWithData): PdfDocument {
-  const score = getProjectScore(project);
-  const rows: { task: string; title: string; iso: string; status: string }[] = [];
-  const appliedTasks = new Set<string>();
-  const appliedIso = new Set<string>();
-
-  for (const ps of project.projectStages) {
-    for (const rec of ps.recommendations) {
-      const isoMapping = rec.nistControl && Array.isArray(rec.nistControl.iso27001Mapping)
-        ? rec.nistControl.iso27001Mapping.filter((value): value is string => typeof value === "string")
-        : [];
-      if (rec.isApplied && rec.nistControl) {
-        appliedTasks.add(rec.nistControl.taskCode);
-        for (const iso of isoMapping) appliedIso.add(iso);
-      }
-      rows.push({
-        task: rec.nistControl?.taskCode ?? "—",
-        title: rec.nistControl?.title ?? rec.title,
-        iso: isoMapping.join(", ") || "—",
-        status: rec.isApplied ? "Implemented" : "Recommended",
-      });
-    }
-  }
-
-  const uniqueMap = new Map<string, (typeof rows)[number]>();
-  for (const r of rows) {
-    if (r.task === "—") continue;
-    const prev = uniqueMap.get(r.task);
-    if (!prev || r.status === "Implemented") uniqueMap.set(r.task, r);
-  }
-  const uniqueRows = [...uniqueMap.values()];
+export function buildComplianceReportPdf(project: ComplianceProject): PdfDocument {
+  const f = complianceFacts(project);
+  const T = COMPLIANCE_TEXT;
+  const scanRows = complianceScanRows(f);
+  const headline = complianceHeadline(f);
+  const recLine = (r: ComplianceFacts["recommendations"][number], i: number) => (
+    <Text key={`rec-${i}`} style={styles.bullet}>
+      {`• ${r.stage}: ${r.title} (${recommendationDetail(r)})`}
+    </Text>
+  );
+  const appliedRecs = f.recommendations.filter((r) => r.applied);
+  const openRecs = f.recommendations.filter((r) => !r.applied);
+  const gapTasks = f.tasks.filter((t) => !t.covered);
 
   return (
     <Document>
       <Cover
         project={project}
-        kind="ISO/IEC 27001:2022 Compliance Mapping Report"
+        kind={T.title}
         id={docId(project.name, "ISO27001", project.currentVersion)}
-        framework="NIST SP 800-218 (SSDF v1.1) → ISO/IEC 27001:2022 Annex A crosswalk"
-        entries={[
-          "Executive Summary",
-          "Scope and Method",
-          "Crosswalk Matrix",
-          "Gap Analysis",
-          "Approval",
-          "Disclaimer",
-        ]}
+        framework="NIST SP 800-218 (SSDF v1.1) to ISO/IEC 27001:2022 Annex A crosswalk"
+        entries={[...T.contents]}
       />
       <Page size="A4" style={styles.page}>
-        <Text style={styles.title}>ISO/IEC 27001:2022 Compliance Mapping Report</Text>
+        <Text style={styles.title}>{T.title}</Text>
         <Text style={styles.subtitle}>
           {`Project: ${project.name}  ·  Version: ${project.currentVersion}`}
         </Text>
         <StageRamp />
-        <Text style={styles.paragraph}>
-          Framework: NIST SP 800-218 (SSDF v1.1) → ISO/IEC 27001:2022 Annex A crosswalk.
-        </Text>
+        <Text style={styles.paragraph}>{T.subtitle}</Text>
 
         <Text style={styles.h2}>Executive Summary</Text>
-        <Text style={styles.paragraph}>
-          The website was produced through a 5-stage AI-guided secure SDLC. Security controls are
-          grounded in NIST SSDF tasks and mapped to ISO/IEC 27001:2022 Annex A controls.
-        </Text>
-        <Text style={styles.paragraph}>
-          {`Security Score: ${score != null ? `${score}/100` : "not scored yet"}  ·  Controls implemented: ${appliedTasks.size} NIST task${appliedTasks.size === 1 ? "" : "s"} → ${appliedIso.size} ISO Annex A control${appliedIso.size === 1 ? "" : "s"}.`}
-        </Text>
+        <Text style={styles.paragraph}>{T.summary}</Text>
+        {headline.map(([label, value]) => (
+          <Text key={label} style={styles.bullet}>{`${label}: ${value}`}</Text>
+        ))}
 
         <Text style={styles.h2}>Scope and Method</Text>
-        <Text style={styles.paragraph}>
-          This report covers the controls exercised by the five FUSE stages: Analysis, Design,
-          Development, Testing, and Handover. Each recommendation carries a NIST SSDF task code and,
-          where available, the ISO/IEC 27001:2022 Annex A control it supports.
-        </Text>
-        <Text style={styles.paragraph}>
-          The mapping is a crosswalk for planning and evidence collection. It is not an audit opinion.
-        </Text>
+        {T.method.map((p) => (
+          <Text key={p} style={styles.paragraph}>{p}</Text>
+        ))}
+
+        <Text style={styles.h2}>Last Security Scan</Text>
+        {scanRows ? (
+          scanRows.map(([label, value]) => (
+            <Text key={label} style={styles.bullet}>{`${label}: ${value}`}</Text>
+          ))
+        ) : (
+          <>
+            <Text style={styles.paragraph}>{T.noScan}</Text>
+            {f.aiScore != null ? <Text style={styles.paragraph}>{T.aiScore(f.aiScore)}</Text> : null}
+          </>
+        )}
+        {f.scan?.stale ? <Text style={styles.paragraph}>{T.staleScan}</Text> : null}
 
         <Text style={styles.h2}>Crosswalk Matrix</Text>
         <View style={styles.table}>
           <View style={styles.head}>
-            <Text style={styles.colTask}>NIST SSDF</Text>
-            <Text style={styles.colTitle}>Title</Text>
-            <Text style={styles.colIso}>ISO 27001 Annex A</Text>
-            <Text style={styles.colStatus}>Status</Text>
+            <Text style={styles.colTask}>{T.matrixHead[0]}</Text>
+            <Text style={styles.colTitle}>{T.matrixHead[1]}</Text>
+            <Text style={styles.colIso}>{T.matrixHead[2]}</Text>
+            <Text style={styles.colStatus}>{T.matrixHead[3]}</Text>
           </View>
-          {uniqueRows.map((r, i) => (
-            <View key={i} style={styles.row}>
-              <Text style={styles.colTask}>{r.task}</Text>
-              <Text style={styles.colTitle}>{r.title}</Text>
-              <Text style={styles.colIso}>{r.iso}</Text>
-              <Text style={styles.colStatus}>{r.status}</Text>
+          {f.tasks.map((t) => (
+            <View key={t.task} style={styles.row} wrap={false}>
+              <Text style={styles.colTask}>{t.task}</Text>
+              <Text style={styles.colTitle}>{t.title}</Text>
+              <Text style={styles.colIso}>{t.iso.join(", ") || "—"}</Text>
+              <Text style={styles.colStatus}>{t.covered ? T.passed : T.notPassed}</Text>
             </View>
           ))}
         </View>
 
+        <Text style={styles.h2}>Stage-Check Evidence</Text>
+        {f.evidence.map((e) => (
+          <View key={e.stage}>
+            <Text style={styles.h3}>{T.stageHeading(e)}</Text>
+            {!e.completed ? (
+              <Text style={styles.paragraph}>{T.notCompleted}</Text>
+            ) : e.steps.length === 0 ? (
+              <Text style={styles.paragraph}>{T.noPassedStep}</Text>
+            ) : (
+              e.steps.map((s) => (
+                <Text key={s.label} style={styles.bullet}>{`• ${s.label}: ${s.tasks.join(", ")}`}</Text>
+              ))
+            )}
+          </View>
+        ))}
+
+        <Text style={styles.h2}>Recommendations</Text>
+        <Text style={styles.paragraph}>{`${headline[1][0]}: ${headline[1][1]}`}</Text>
+        <Text style={styles.h3}>{T.appliedHeading}</Text>
+        {appliedRecs.length > 0 ? appliedRecs.map(recLine) : <Text style={styles.paragraph}>{T.noneApplied}</Text>}
+
         <Text style={styles.h2}>Gap Analysis</Text>
-        {uniqueRows.filter((r) => r.status !== "Implemented").length === 0 ? (
-          <Text style={styles.paragraph}>No open gaps: every mapped NIST task is implemented.</Text>
+        <Text style={styles.h3}>{T.gapTasksHeading}</Text>
+        {gapTasks.length > 0 ? (
+          gapTasks.map((t) => (
+            <Text key={t.task} style={styles.bullet}>
+              {`• ${t.task} (${t.iso.join(", ") || "—"}): ${t.title}`}
+            </Text>
+          ))
         ) : (
-          uniqueRows
-            .filter((r) => r.status !== "Implemented")
-            .map((r) => (
-              <Text key={r.task} style={styles.bullet}>
-                • {r.task} ({r.iso}): {r.title} — not yet implemented.
-              </Text>
-            ))
+          <Text style={styles.paragraph}>{T.none}</Text>
         )}
+        <Text style={styles.h3}>{T.openHeading}</Text>
+        {openRecs.length > 0 ? openRecs.map(recLine) : <Text style={styles.paragraph}>{T.none}</Text>}
 
         <Text style={styles.h2}>Approval</Text>
         <Approval />
         <Text style={styles.h2}>Disclaimer</Text>
-        <Text style={styles.note}>
-          This report is auto-generated by FUSE as a conceptual mapping between NIST SP 800-218
-          tasks and ISO/IEC 27001:2022 Annex A controls. It is an implementation-guidance artifact, not a
-          formal certification or a compliance assessment issued by a certification body.
-        </Text>
+        <Text style={styles.note}>{T.disclaimer}</Text>
       </Page>
     </Document>
   );
@@ -621,6 +666,6 @@ export async function developmentBookPdfBuffer(
   return renderToBuffer(buildDevelopmentBookPdf(project));
 }
 
-export async function complianceReportPdfBuffer(project: ProjectWithData): Promise<Buffer> {
+export async function complianceReportPdfBuffer(project: ComplianceProject): Promise<Buffer> {
   return renderToBuffer(buildComplianceReportPdf(project));
 }

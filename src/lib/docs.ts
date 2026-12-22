@@ -1,11 +1,170 @@
 import type { Prisma } from "@/generated/prisma/client";
-import { getProjectScore, getProjectStack } from "@/lib/project-stats";
+import en from "@/dictionaries/en.json";
+import { filterExportFiles, filterSafeArtifacts } from "@/lib/artifact-paths";
+import { getProjectScore, getProjectStack, scanEvidence, scanIsStale } from "@/lib/project-stats";
+import { STAGE_DEFINITIONS, completionGaps } from "@/lib/stages";
 
 type ProjectWithData = Prisma.ProjectGetPayload<{
   include: {
     projectStages: { include: { stage: true; recommendations: { include: { nistControl: true } } } };
   };
 }>;
+
+/** What the compliance report reads besides the project row (loaded by loadExportProject). */
+export interface ComplianceData {
+  /** Deliverables that count for the Handover "export" sub-step (countHandoverDeliverables). */
+  handoverDeliverables: number;
+  nistControls: { taskCode: string; title: string; iso27001Mapping: unknown }[];
+}
+
+export type ComplianceProject = ProjectWithData & ComplianceData;
+
+/** The source files that leave FUSE: the same filters for the ZIP, the GitHub push and the file lists in the docs. */
+export function exportArtifacts(project: { globalSpec: Prisma.JsonValue | null }) {
+  const code = asRecord(asRecord(project.globalSpec).codeArtifacts) as Record<string, string>;
+  const safe = filterSafeArtifacts(code);
+  const { files, secretsDropped } = filterExportFiles(safe.files);
+  return { files, rejected: safe.rejected, secretsDropped };
+}
+
+export interface RunInfo {
+  install: string | null;
+  dev: string | null;
+  build: string | null;
+  start: string | null;
+  node: boolean;
+  lockfile: string | null;
+  staticSite: boolean;
+}
+
+const LOCKFILES = [
+  { file: "package-lock.json", install: "npm ci", run: "npm run " },
+  { file: "pnpm-lock.yaml", install: "pnpm install --frozen-lockfile", run: "pnpm " },
+  { file: "yarn.lock", install: "yarn install --frozen-lockfile", run: "yarn " },
+];
+
+/** Install/dev/build/start commands from what the project really contains; null means not detected. */
+export function detectRun(files: Record<string, string>): RunInfo {
+  const has = (path: string) => Object.hasOwn(files, path);
+  const none: RunInfo = { install: null, dev: null, build: null, start: null, node: false, lockfile: null, staticSite: false };
+  if (has("package.json")) {
+    let scripts: Record<string, unknown> = {};
+    try {
+      scripts = asRecord(asRecord(JSON.parse(files["package.json"])).scripts);
+    } catch {
+      // An unreadable package.json has no scripts we could name.
+    }
+    const lock = LOCKFILES.find((l) => has(l.file));
+    const run = lock?.run ?? "npm run ";
+    const script = (name: string) =>
+      typeof scripts[name] !== "string" ? null : name === "start" && run === "npm run " ? "npm start" : `${run}${name}`;
+    return {
+      ...none,
+      node: true,
+      install: lock?.install ?? "npm install",
+      lockfile: lock?.file ?? null,
+      dev: script("dev"),
+      build: script("build"),
+      start: script("start"),
+    };
+  }
+  if (has("requirements.txt")) return { ...none, install: "pip install -r requirements.txt" };
+  if (has("pyproject.toml")) return { ...none, install: "pip install ." };
+  if (has("index.html") || has("public/index.html")) return { ...none, staticSite: true };
+  return none;
+}
+
+const STEP_NAMES = { install: "Install", dev: "Dev", build: "Build", start: "Start" } as const;
+type RunStep = keyof typeof STEP_NAMES;
+
+/** The detected commands for these steps, and one note naming what was not detected (shared by Markdown and PDF). */
+export function runPlan(run: RunInfo, steps: RunStep[]): { commands: string[]; note: string | null } {
+  if (run.staticSite) {
+    return {
+      commands: [],
+      note: "Static site: no install or build step. Serve the folder that contains `index.html` with any static web server.",
+    };
+  }
+  const missing = steps.filter((s) => run[s] === null).map((s, i) => (i === 0 ? STEP_NAMES[s] : STEP_NAMES[s].toLowerCase()));
+  const label =
+    missing.length === 1 ? `${missing[0]} command` : `${missing.slice(0, -1).join(", ")} and ${missing.at(-1)} commands`;
+  return {
+    commands: steps.map((s) => run[s]).filter((c): c is string => c !== null),
+    note: missing.length > 0 ? `${label}: not detected.` : null,
+  };
+}
+
+export function lockfileNote(run: RunInfo): string | null {
+  return run.node && !run.lockfile ? "Lockfile: not detected; the install resolves dependency versions at install time." : null;
+}
+
+function runLines(run: RunInfo, steps: RunStep[]): string[] {
+  const { commands, note } = runPlan(run, steps);
+  return [...(commands.length > 0 ? ["```bash", ...commands, "```", ""] : []), ...(note ? [note, ""] : [])];
+}
+
+/** Names and comments of the project's `.env.example`, values dropped; null when the project has none. */
+export function envExampleLines(files: Record<string, string>): string[] | null {
+  if (!Object.hasOwn(files, ".env.example")) return null;
+  return files[".env.example"].split(/\r?\n/).flatMap((raw) => {
+    const line = raw.trim();
+    if (line.startsWith("#")) return [line.replaceAll("`", "'")];
+    const name = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/.exec(line)?.[1];
+    return name ? [`${name}=`] : [];
+  });
+}
+
+/** One sentence and the `.env.example` lines to show under it (shared by Markdown and PDF). */
+export function envPlan(files: Record<string, string>): { intro: string; lines: string[] } {
+  const env = envExampleLines(files);
+  if (env === null) return { intro: "Environment variables: not detected (the project has no `.env.example`).", lines: [] };
+  if (env.every((l) => l.startsWith("#"))) return { intro: "Environment variables: not detected (`.env.example` names none).", lines: [] };
+  return {
+    intro:
+      "Names and comments from the project's `.env.example` (values are not copied). Set them in `.env` locally or in the host environment; never commit `.env`.",
+    lines: env,
+  };
+}
+
+function envLines(files: Record<string, string>): string[] {
+  const { intro, lines } = envPlan(files);
+  return [intro, "", ...(lines.length > 0 ? ["```env", ...lines, "```", ""] : [])];
+}
+
+/**
+ * AI-written Markdown embedded in a FUSE document: no raw HTML, no live links,
+ * headings pushed below the host section, and an unclosed code fence closed.
+ */
+function safeEmbeddedMarkdown(text: string): string[] {
+  let fence: string | null = null;
+  const lines: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1][0];
+    if (marker) {
+      if (fence === null) fence = marker;
+      else if (fence === marker) fence = null;
+      lines.push(line);
+      continue;
+    }
+    if (fence !== null) {
+      lines.push(line);
+      continue;
+    }
+    lines.push(line
+      .replace(/^(#{1,4})(\s)/, "##$1$2")
+      .replace(/^(\s{0,3})\[([^\]]+)\]:/, "$1\\[$2]:")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll(/\[([^\]]*)\]\((.*?)\)/g, "[$1]&lpar;$2&rpar;"));
+  }
+  if (fence !== null) lines.push(fence.repeat(3));
+  return lines;
+}
+
+export function handoverManual(project: { globalSpec: Prisma.JsonValue | null }): string | null {
+  const text = asRecord(asRecord(project.globalSpec).handover).manualBook;
+  return typeof text === "string" && text.trim() ? text : null;
+}
 
 /**
  * Escapes markdown-significant characters for values interpolated into
@@ -80,13 +239,12 @@ function approval(): string[] {
 }
 
 function deploymentSection(project: ProjectWithData): string[] {
-  const files =
-    ((project.globalSpec as Record<string, unknown> | null)?.codeArtifacts as
-      | Record<string, string>
-      | null) ?? {};
-  const hasDocker = Object.keys(files).some((f) => /dockerfile|docker-compose/i.test(f));
-  const hasVercel = Object.keys(files).some((f) => /vercel\.json/i.test(f));
-  const hasNetlify = Object.keys(files).some((f) => /netlify\.toml/i.test(f));
+  const { files } = exportArtifacts(project);
+  const names = Object.keys(files);
+  const run = detectRun(files);
+  const hasDocker = names.some((f) => /dockerfile|docker-compose/i.test(f));
+  const hasVercel = names.some((f) => /vercel\.json/i.test(f));
+  const hasNetlify = names.some((f) => /netlify\.toml/i.test(f));
   const lines: string[] = ["## 5. Deployment", ""];
   if (hasDocker) {
     lines.push("### 5.1 Docker", "", "```bash", "docker build -t my-app .", "docker run -p 3000:3000 my-app", "```", "");
@@ -98,42 +256,25 @@ function deploymentSection(project: ProjectWithData): string[] {
       "",
     );
   } else {
-    lines.push(
-      "### 5.1 Node.js host",
-      "",
-      "```bash",
-      "npm ci",
-      "npm run build",
-      "npm start",
-      "```",
-      "",
-      "Set the environment variables listed in `.env.example` on your host.",
-      "",
-    );
+    const lock = lockfileNote(run);
+    lines.push(`### 5.1 ${run.node ? "Node.js host" : "Host"}`, "", ...runLines(run, ["install", "build", "start"]));
+    if (lock) lines.push(lock, "");
   }
-  lines.push(
-    "### 5.2 Environment Variables",
-    "",
-    "Environment variables are read from the host environment (never committed):",
-    "",
-    "```env",
-    "DATABASE_URL=postgresql://...",
-    "SESSION_SECRET=replace-with-a-long-random-secret",
-    "```",
-    "",
-  );
+  lines.push("### 5.2 Environment Variables", "", ...envLines(files));
   return lines;
 }
 
 export function buildManualBook(project: ProjectWithData): string {
   const stack = getProjectStack(project);
-  const files =
-    ((project.globalSpec as Record<string, unknown> | null)?.codeArtifacts as
-      | Record<string, string>
-      | null) ?? {};
+  const { files } = exportArtifacts(project);
+  const run = detectRun(files);
+  const hasEnv = envExampleLines(files) !== null;
+  const aiManual = handoverManual(project);
   const fileList = Object.keys(files)
+    .sort()
     .map((f) => `  - \`${escapeMd(f)}\``)
     .join("\n");
+  const n = aiManual ? 7 : 6;
 
   const lines = [
     `# ${escapeMd(project.name)} — Manual Book`,
@@ -157,6 +298,7 @@ export function buildManualBook(project: ProjectWithData): string {
       "Getting Started",
       "Security Notes",
       "Deployment",
+      ...(aiManual ? ["Handover Manual (AI-written)"] : []),
       "Approval",
       "Limitations",
     ]),
@@ -182,17 +324,15 @@ export function buildManualBook(project: ProjectWithData): string {
     "",
     fileList || "  - (no files yet)",
     "",
+    "The export also contains the FUSE documents in `docs/` and the security pipeline `.github/workflows/security.yml`.",
+    "",
     "## 3. Getting Started",
     "",
-    "1. Clone/copy the project files.",
-    "2. Copy `.env.example` to `.env` and fill in required values.",
-    "3. Install dependencies and start the development server:",
+    "1. Copy the project files.",
+    ...(hasEnv ? ["2. Copy `.env.example` to `.env` and fill in the values listed in section 5.2."] : []),
+    `${hasEnv ? 3 : 2}. Install dependencies and start the app:`,
     "",
-    "```bash",
-    "npm install",
-    "npm run dev",
-    "```",
-    "",
+    ...runLines(run, ["install", run.dev ? "dev" : "start"]),
     "## 4. Security Notes",
     "",
     "- Secrets must live in environment variables, never in source code.",
@@ -200,10 +340,20 @@ export function buildManualBook(project: ProjectWithData): string {
     "- For questions, re-open this project in FUSE and chat with the AI.",
     "",
     ...deploymentSection(project),
-    "## 6. Approval",
+    ...(aiManual
+      ? [
+          "## 6. Handover Manual (AI-written)",
+          "",
+          "Written by the AI in the Handover stage and stored with the project. Review it before relying on it.",
+          "",
+          ...safeEmbeddedMarkdown(aiManual),
+          "",
+        ]
+      : []),
+    `## ${n}. Approval`,
     "",
     ...approval(),
-    "## 7. Limitations",
+    `## ${n + 1}. Limitations`,
     "",
     "This manual is generated from project data and does not replace a human security review or a formal certification.",
     "",
@@ -211,54 +361,209 @@ export function buildManualBook(project: ProjectWithData): string {
   return lines.join("\n");
 }
 
-export function buildComplianceReport(project: ProjectWithData): string {
-  const score = getProjectScore(project);
-  const rows: { task: string; title: string; iso: string; status: string }[] = [];
-  const appliedTasks = new Set<string>();
-  const appliedIso = new Set<string>();
-  const implementedByTask = new Map<string, boolean>();
+/** NIST SSDF tasks linked to at least one stage sub-step, in stage order: the scope of the compliance report. */
+export const STAGE_CHECK_TASKS = [
+  ...new Set(STAGE_DEFINITIONS.flatMap((stage) => stage.steps.flatMap((step) => step.nistTasks))),
+];
 
-  for (const ps of project.projectStages) {
-    for (const rec of ps.recommendations) {
-      const isoMapping = rec.nistControl && Array.isArray(rec.nistControl.iso27001Mapping)
-        ? rec.nistControl.iso27001Mapping.filter((value): value is string => typeof value === "string")
-        : [];
-      if (rec.isApplied && rec.nistControl) {
-        appliedTasks.add(rec.nistControl.taskCode);
-        for (const iso of isoMapping) appliedIso.add(iso);
-      }
-      const task = rec.nistControl?.taskCode ?? "—";
-      if (task !== "—") {
-        // A task is "Implemented" if any recommendation for it is applied.
-        const current = implementedByTask.get(task) ?? false;
-        implementedByTask.set(task, current || rec.isApplied);
-      }
-      rows.push({
-        task,
-        title: rec.nistControl?.title ?? rec.title,
-        iso: isoMapping.join(", ") || "—",
-        status: rec.isApplied ? "Implemented" : "Recommended",
-      });
-    }
-  }
+const STEP_DICT = en.stages as unknown as Record<string, { steps: Record<string, { label: string }> }>;
 
-  // Dedupe by task; prefer the "Implemented" row when statuses differ.
-  const byTask = new Map<string, (typeof rows)[number]>();
-  for (const r of rows) {
-    if (r.task === "—") continue; // drop unmapped noise rows
-    const existing = byTask.get(r.task);
-    if (!existing) {
-      byTask.set(r.task, r);
-    } else if (existing.status !== "Implemented" && r.status === "Implemented") {
-      byTask.set(r.task, r);
-    }
-  }
-  const uniqueRows = [...byTask.values()];
+/** English sub-step label from the dictionary, without the "(≥3)" hint the PDF font cannot print. */
+function stepLabel(stageCode: string, stepId: string): string {
+  return (STEP_DICT[stageCode]?.steps[stepId]?.label ?? stepId).replace(/\s*\(≥\d+\)$/, "");
+}
+
+function isoList(mapping: unknown): string[] {
+  return asStrings(mapping);
+}
+
+export interface ComplianceFacts {
+  stagesCompleted: number;
+  stagesTotal: number;
+  covered: number;
+  total: number;
+  tasks: { task: string; title: string; iso: string[]; covered: boolean }[];
+  evidence: { stage: string; completed: boolean; completedAt: string | null; steps: { label: string; tasks: string[] }[] }[];
+  recommendations: { stage: string; title: string; task: string | null; severity: string; applied: boolean }[];
+  applied: number;
+  open: number;
+  scan: {
+    at: string;
+    score: number | null;
+    counts: Record<string, unknown> | null;
+    toolsRun: string[];
+    toolsSkipped: string[];
+    stale: boolean;
+  } | null;
+  aiScore: number | null;
+}
+
+/**
+ * The numbers of the compliance report (Markdown, PDF and the ZIP copy). A task is
+ * covered only when its stage is completed and a linked sub-step passes
+ * `completionGaps` on the data stored now; recommendations are counted as stored.
+ */
+export function complianceFacts(project: ComplianceProject): ComplianceFacts {
+  const spec = asRecord(project.globalSpec);
+  const stages = [...project.projectStages].sort((a, b) => a.stage.orderIndex - b.stage.orderIndex);
+  const stageName = (code: string, fallback: string) => STAGE_DEFINITIONS.find((d) => d.code === code)?.name ?? fallback;
+  const coveredTasks = new Set<string>();
+
+  const evidence = stages.map((ps) => {
+    const def = STAGE_DEFINITIONS.find((d) => d.code === ps.stage.code);
+    const stage = stageName(ps.stage.code, ps.stage.name);
+    if (!def || ps.status !== "completed") return { stage, completed: false, completedAt: null, steps: [] };
+    const gaps = completionGaps(def.code, spec, {
+      recommendationCount: ps.recommendations.length,
+      deliverableCount: project.handoverDeliverables,
+    });
+    const steps = def.steps
+      .filter((step) => !gaps.includes(step.id))
+      .map((step) => ({ label: stepLabel(def.code, step.id), tasks: step.nistTasks }));
+    for (const step of steps) for (const task of step.tasks) coveredTasks.add(task);
+    return { stage, completed: true, completedAt: ps.completedAt ? ps.completedAt.toISOString().slice(0, 10) : null, steps };
+  });
+
+  const controls = new Map(project.nistControls.map((c) => [c.taskCode, c]));
+  const tasks = STAGE_CHECK_TASKS.map((task) => ({
+    task,
+    title: controls.get(task)?.title ?? "—",
+    iso: isoList(controls.get(task)?.iso27001Mapping),
+    covered: coveredTasks.has(task),
+  }));
+
+  const recommendations = stages.flatMap((ps) =>
+    ps.recommendations.map((rec) => ({
+      stage: stageName(ps.stage.code, ps.stage.name),
+      title: rec.title,
+      task: rec.nistControl?.taskCode ?? null,
+      severity: String(rec.severity),
+      applied: rec.isApplied,
+    })),
+  );
+  const applied = recommendations.filter((r) => r.applied).length;
+
+  const testing = asRecord(spec.testing);
+  const scanRecord = asRecord(testing.scan);
+  const last = scanEvidence(spec);
+  const scan = last
+    ? {
+        at: last.at,
+        score: last.score,
+        counts: Object.keys(asRecord(scanRecord.counts)).length > 0 ? asRecord(scanRecord.counts) : null,
+        toolsRun: asStrings(scanRecord.toolsRun),
+        toolsSkipped: Array.isArray(scanRecord.toolsSkipped)
+          ? scanRecord.toolsSkipped.map((t) => String(asRecord(t).tool ?? "")).filter(Boolean)
+          : [],
+        stale: scanIsStale(spec),
+      }
+    : null;
+
+  return {
+    stagesCompleted: stages.filter((ps) => ps.status === "completed").length,
+    stagesTotal: stages.length,
+    covered: tasks.filter((t) => t.covered).length,
+    total: tasks.length,
+    tasks,
+    evidence,
+    recommendations,
+    applied,
+    open: recommendations.length - applied,
+    scan,
+    aiScore: typeof testing.securityScore === "number" ? Math.max(0, Math.min(100, Math.round(testing.securityScore))) : null,
+  };
+}
+
+/** Every sentence of the compliance report, shared by the Markdown and the PDF (English for now; kept together for translation). */
+export const COMPLIANCE_TEXT = {
+  title: "ISO/IEC 27001:2022 Compliance Mapping Report",
+  subtitle: "Mapping of NIST SP 800-218 (SSDF v1.1) practices to ISO/IEC 27001:2022 Annex A controls.",
+  contents: [
+    "Executive Summary",
+    "Scope and Method",
+    "Last Security Scan",
+    "Crosswalk Matrix",
+    "Stage-Check Evidence",
+    "Recommendations",
+    "Gap Analysis",
+    "Approval",
+    "Disclaimer",
+  ],
+  summary:
+    "This report separates two facts: the NIST SSDF tasks covered by FUSE stage checks that pass on the stored project data, and the security recommendations as recorded in FUSE. The Scope and Method section explains what a stage check does and does not show.",
+  method: [
+    "Each FUSE stage has sub-steps, and FUSE's stage definitions link every sub-step to one or more NIST SSDF tasks. A task counts as covered when its stage is completed and at least one linked sub-step passes its check on the project data stored when this document was generated. A check that no longer passes, for example one that needs a scan of the current code, does not count.",
+    "A stage check is a rule-based test: it confirms that the required stage output exists, for example a threat model, a scan result or a manual. It does not confirm that the output is correct or that a control is effective.",
+    "The total counts only the NIST SSDF tasks linked to at least one FUSE sub-step; other SSDF tasks are outside this report. ISO/IEC 27001:2022 Annex A controls are listed from FUSE's stored NIST-to-ISO crosswalk; this report does not count or assess them.",
+    "A recommendation counts as applied only when it was marked as applied in FUSE. FUSE does not record dismissed recommendations, so every recommendation not marked as applied is counted as open.",
+    "The mapping is a crosswalk for planning and evidence collection. It is not an audit opinion.",
+  ],
+  noScan: "No scanner run recorded.",
+  staleScan: "The code changed after this scan, so these results describe earlier code.",
+  aiScore: (score: number) => `AI-estimated security score: ${score}/100 (a model estimate, not a scanner result).`,
+  matrixHead: ["NIST SSDF Task", "Title", "ISO 27001:2022 Annex A", "Stage check"],
+  passed: "Check passed",
+  notPassed: "No passed check",
+  stageHeading: (e: ComplianceFacts["evidence"][number]) =>
+    e.completed ? `${e.stage} — completed ${e.completedAt ?? "(date not recorded)"}` : `${e.stage} — not completed`,
+  noPassedStep: "No sub-step check passes on the current data.",
+  notCompleted: "Its checks do not count until the stage is completed.",
+  appliedHeading: "Applied",
+  noneApplied: "None marked as applied.",
+  gapTasksHeading: "NIST SSDF tasks without a passed stage check",
+  openHeading: "Open recommendations",
+  none: "None.",
+  disclaimer:
+    "This report is auto-generated by FUSE as a conceptual mapping between NIST SP 800-218 tasks and ISO/IEC 27001:2022 Annex A controls. " +
+    "It is an implementation-guidance artifact, not a formal certification or a compliance assessment issued by a certification body.",
+} as const;
+
+/** Label/value pairs of the executive summary. */
+export function complianceHeadline(f: ComplianceFacts): [string, string][] {
+  return [
+    ["NIST SSDF tasks covered by passed stage checks", `${f.covered} of ${f.total}`],
+    ["Recommendations applied", `${f.applied} of ${f.recommendations.length} (${f.open} open)`],
+    ["Stages completed", `${f.stagesCompleted} of ${f.stagesTotal}`],
+  ];
+}
+
+/** Label/value pairs of the last scan, or null when none is recorded. */
+export function complianceScanRows(f: ComplianceFacts): [string, string][] | null {
+  if (!f.scan) return null;
+  const count = (sev: string) => (typeof f.scan?.counts?.[sev] === "number" ? f.scan.counts[sev] : 0);
+  return [
+    ["Date", `${f.scan.at.slice(0, 10)} ${f.scan.at.slice(11, 16)} UTC`],
+    ["Score", f.scan.score != null ? `${f.scan.score}/100` : "not recorded"],
+    [
+      "Findings reported by the scan",
+      f.scan.counts
+        ? `critical ${count("critical")}, high ${count("high")}, medium ${count("medium")}, low ${count("low")}`
+        : "not recorded",
+    ],
+    ["Tools run", f.scan.toolsRun.join(", ") || "none recorded"],
+    ["Tools skipped", f.scan.toolsSkipped.join(", ") || "none"],
+  ];
+}
+
+/** "Stage: title (task, severity)" parts of one recommendation. */
+export function recommendationDetail(r: ComplianceFacts["recommendations"][number]): string {
+  return [r.task, r.severity].filter(Boolean).join(", ");
+}
+
+export function buildComplianceReport(project: ComplianceProject): string {
+  const f = complianceFacts(project);
+  const T = COMPLIANCE_TEXT;
+  const scanRows = complianceScanRows(f);
+  const recLine = (r: ComplianceFacts["recommendations"][number]) =>
+    `- **${escapeMd(r.stage)}**: ${escapeMd(r.title)} (${escapeMd(recommendationDetail(r))})`;
+  const appliedRecs = f.recommendations.filter((r) => r.applied);
+  const openRecs = f.recommendations.filter((r) => !r.applied);
+  const gapTasks = f.tasks.filter((t) => !t.covered);
 
   const lines = [
-    `# ${escapeMd(project.name)} — ISO/IEC 27001:2022 Compliance Mapping Report`,
+    `# ${escapeMd(project.name)} — ${T.title}`,
     "",
-    "Mapping of NIST SP 800-218 (SSDF v1.1) practices to ISO/IEC 27001:2022 Annex A controls.",
+    T.subtitle,
     "",
     ...documentControl([
       ["Document ID", docId(project, "ISO27001")],
@@ -272,56 +577,68 @@ export function buildComplianceReport(project: ProjectWithData): string {
       ["Framework", "NIST SP 800-218 (SSDF v1.1) → ISO/IEC 27001:2022 Annex A"],
     ]),
     ...revisionHistory(project.currentVersion, "Initial generation from project data."),
-    ...contents([
-      "Executive Summary",
-      "Scope and Method",
-      "Crosswalk Matrix",
-      "Gap Analysis",
-      "Approval",
-      "Disclaimer",
-    ]),
+    ...contents([...T.contents]),
     "## Executive Summary",
     "",
-    "The website was produced through a 5-stage AI-guided secure SDLC. " +
-      "Security controls are grounded in NIST SSDF tasks and mapped to ISO/IEC 27001:2022 Annex A controls.",
+    T.summary,
     "",
-    `**Security Score:** ${score != null ? `${score}/100` : "not scored yet"}`,
-    "",
-    `**Controls implemented:** ${appliedTasks.size} NIST task${appliedTasks.size === 1 ? "" : "s"} → ${appliedIso.size} ISO Annex A control${appliedIso.size === 1 ? "" : "s"}.`,
-    "",
+    ...complianceHeadline(f).flatMap(([label, value]) => [`**${label}:** ${value}`, ""]),
     "## Scope and Method",
     "",
-    "This report covers the security controls exercised by the five FUSE stages: Analysis, Design, Development, Testing, and Handover. " +
-      "Each recommendation carries a NIST SSDF task code and, where available, the ISO/IEC 27001:2022 Annex A control it supports.",
+    ...T.method.flatMap((p) => [p, ""]),
+    "## Last Security Scan",
     "",
-    "The mapping is a crosswalk for planning and evidence collection. It is not an audit opinion.",
-    "",
+    ...(scanRows
+      ? [...scanRows.map(([label, value]) => `- **${label}:** ${escapeMd(value)}`), ""]
+      : [T.noScan, "", ...(f.aiScore != null ? [T.aiScore(f.aiScore), ""] : [])]),
+    ...(f.scan?.stale ? [T.staleScan, ""] : []),
     "## Crosswalk Matrix",
     "",
-    "| NIST SSDF Task | Title | ISO 27001:2022 Annex A | Status |",
+    `| ${T.matrixHead.join(" | ")} |`,
     "|---|---|---|---|",
-    ...uniqueRows.map(
-      (r) => `| ${escapeMd(r.task)} | ${escapeMd(r.title)} | ${escapeMd(r.iso)} | ${r.status} |`,
+    ...f.tasks.map(
+      (t) =>
+        `| ${escapeMd(t.task)} | ${escapeMd(t.title)} | ${escapeMd(t.iso.join(", ") || "—")} | ${t.covered ? T.passed : T.notPassed} |`,
     ),
+    "",
+    "## Stage-Check Evidence",
+    "",
+    ...f.evidence.flatMap((e) => [
+      `### ${escapeMd(T.stageHeading(e))}`,
+      "",
+      ...(!e.completed
+        ? [T.notCompleted]
+        : e.steps.length === 0
+          ? [T.noPassedStep]
+          : e.steps.map((s) => `- ${escapeMd(s.label)}: ${s.tasks.join(", ")}`)),
+      "",
+    ]),
+    "## Recommendations",
+    "",
+    `**${complianceHeadline(f)[1][0]}:** ${complianceHeadline(f)[1][1]}`,
+    "",
+    `### ${T.appliedHeading}`,
+    "",
+    ...(appliedRecs.length > 0 ? appliedRecs.map(recLine) : [T.noneApplied]),
     "",
     "## Gap Analysis",
     "",
-    ...(uniqueRows.length
-      ? uniqueRows
-          .filter((r) => r.status !== "Implemented")
-          .map(
-            (r) =>
-              `- **${escapeMd(r.task)}** (${escapeMd(r.iso)}): ${escapeMd(r.title)} — not yet implemented.`,
-          )
-      : ["- No recommendations were mapped to NIST tasks yet."]),
+    `### ${T.gapTasksHeading}`,
+    "",
+    ...(gapTasks.length > 0
+      ? gapTasks.map((t) => `- **${escapeMd(t.task)}** (${escapeMd(t.iso.join(", ") || "—")}): ${escapeMd(t.title)}`)
+      : [T.none]),
+    "",
+    `### ${T.openHeading}`,
+    "",
+    ...(openRecs.length > 0 ? openRecs.map(recLine) : [T.none]),
     "",
     "## Approval",
     "",
     ...approval(),
     "## Disclaimer",
     "",
-    "This report is auto-generated by FUSE as a conceptual mapping between NIST SP 800-218 tasks and ISO/IEC 27001:2022 Annex A controls. " +
-      "It is an implementation-guidance artifact, not a formal certification or a compliance assessment issued by a certification body.",
+    T.disclaimer,
     "",
   ];
   return lines.join("\n");
@@ -546,6 +863,17 @@ export function buildSecurityWorkflowYaml(paths: string[]): string {
 
 export function buildReadme(project: ProjectWithData): string {
   const score = getProjectScore(project);
+  const { files } = exportArtifacts(project);
+  const run = detectRun(files);
+  const has = (...names: string[]) => names.some((n) => Object.hasOwn(files, n));
+  // Same ecosystems buildSecurityWorkflowYaml audits.
+  const pipeline = [
+    ...(has("package.json") ? ["npm audit"] : []),
+    ...(has("requirements.txt", "pyproject.toml") ? ["pip-audit"] : []),
+    "Semgrep",
+    "Trivy",
+    "SARIF upload",
+  ].join(" + ");
   return [
     `# ${escapeMd(project.name)}`,
     "",
@@ -579,12 +907,8 @@ export function buildReadme(project: ProjectWithData): string {
     "",
     "## 2. Quick Start",
     "",
-    "```bash",
-    "npm install",
-    "cp .env.example .env",
-    "npm run dev",
-    "```",
-    "",
+    ...(envExampleLines(files) !== null ? ["Copy `.env.example` to `.env` and set the values first.", ""] : []),
+    ...runLines(run, ["install", run.dev ? "dev" : "start"]),
     "## 3. Documentation",
     "",
     "| Document | Path |",
@@ -596,13 +920,64 @@ export function buildReadme(project: ProjectWithData): string {
     "",
     "## 4. Security Pipeline",
     "",
-    "A security pipeline runs on every push (`.github/workflows/security.yml`): npm audit + Trivy + SARIF upload.",
+    `A security pipeline runs on every push (\`.github/workflows/security.yml\`): ${pipeline}.`,
     "",
     "## 5. Support",
     "",
     "Re-open the project in FUSE to review the evidence or ask the AI about a change.",
     "",
   ].join("\n");
+}
+
+const README_BEGIN = "<!-- FUSE:BEGIN -->";
+const README_END = "<!-- FUSE:END -->";
+const WORKFLOW_PATH = ".github/workflows/security.yml";
+const DEFAULT_ENV_EXAMPLE = "# Copy to .env and set your values.\n# FUSE detected no environment variables for this project.\n";
+
+/** The project's own README with one marked FUSE section at the end; an earlier FUSE section is replaced, never repeated. */
+export function withFuseReadmeSection(readme: string, workflowReplaced: boolean): string {
+  const start = readme.indexOf(README_BEGIN);
+  const end = readme.indexOf(README_END);
+  const own = start >= 0 && end > start ? readme.slice(0, start) + readme.slice(end + README_END.length) : readme;
+  return [
+    own.trimEnd(),
+    "",
+    README_BEGIN,
+    "## Documentation generated by FUSE",
+    "",
+    "FUSE is the secure software development tool this project was built with. It follows NIST SP 800-218 (SSDF) and maps it to ISO/IEC 27001:2022 Annex A. The generated documents are listed in [`docs/README.md`](docs/README.md).",
+    ...(workflowReplaced
+      ? [
+          "",
+          `\`${WORKFLOW_PATH}\` is FUSE's security pipeline (actions pinned to commit SHAs; token permissions limited to \`contents: read\` and \`security-events: write\`). It replaced the project's own file at that path.`,
+        ]
+      : []),
+    README_END,
+    "",
+  ].join("\n");
+}
+
+/** Every file of the ZIP and the GitHub push: project source plus the FUSE documents and pipeline. */
+export function buildExportFiles(project: ComplianceProject & { requirements: TraceRequirement[] }) {
+  const { files: artifacts, rejected, secretsDropped } = exportArtifacts(project);
+  const workflow = buildSecurityWorkflowYaml(Object.keys(artifacts));
+  const ownReadme = Object.hasOwn(artifacts, "README.md") ? artifacts["README.md"] : null;
+  const workflowReplaced = Object.hasOwn(artifacts, WORKFLOW_PATH) && artifacts[WORKFLOW_PATH] !== workflow;
+
+  const files: Record<string, string> = { ...artifacts };
+  files["README.md"] = ownReadme !== null ? withFuseReadmeSection(ownReadme, workflowReplaced) : buildReadme(project);
+  files["docs/README.md"] = buildDocsIndex(project);
+  files["docs/MANUAL-BOOK.md"] = buildManualBook(project);
+  files["docs/ISO-27001-COMPLIANCE.md"] = buildComplianceReport(project);
+  files["docs/TRACEABILITY-MATRIX.md"] = buildTraceabilityMatrix({
+    name: project.name,
+    currentVersion: project.currentVersion,
+    requirements: project.requirements,
+  });
+  files["docs/DEVELOPMENT-BOOK.md"] = buildDevelopmentBook(project);
+  files[WORKFLOW_PATH] = workflow;
+  files[".env.example"] ??= DEFAULT_ENV_EXAMPLE;
+  return { files, rejected, secretsDropped };
 }
 
 /** Index page placed in `docs/` so a reader can find every generated document. */

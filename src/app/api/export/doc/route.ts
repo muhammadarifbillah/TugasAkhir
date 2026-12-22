@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { buildManualBook, buildComplianceReport, buildTraceabilityMatrix, buildDevelopmentBook } from "@/lib/docs";
+import { loadExportProject } from "@/lib/export-files";
 import { manualBookPdfBuffer, complianceReportPdfBuffer, developmentBookPdfBuffer } from "@/lib/pdf";
 import { rateLimited } from "@/lib/rate-limit";
 
@@ -35,21 +36,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "format must be pdf or md" }, { status: 400 });
     }
 
-    const project = await prisma.project.findUnique({
-      where: { id: projectId },
-      include: {
-        projectStages: {
-          include: { stage: true, recommendations: { include: { nistControl: true } } },
-        },
-        requirements: {
-          include: {
-            nistControl: true,
-            links: { include: { recommendation: { include: { nistControl: true } } } },
-          },
-        },
-      },
-    });
-    if (!project || project.userId !== session.user.id) {
+    const project = await loadExportProject(projectId, session.user.id);
+    if (!project) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
