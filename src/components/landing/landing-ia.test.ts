@@ -56,9 +56,9 @@ const RETIRED = [
 const FINAL_KEYS = [
   "closingHighlights", "closingLede", "closingProblem", "closingTitle", "comparison", "ctaDashboard", "ctaGates", "ctaPrimary", "deliverableSummaries", "facts", "factsLede", "faq", "faqHeading", "faqHelp", "faqLede", "faqScope",
   "gallery", "gates", "loop", "mapArtifact", "mapIso", "mapNist", "newTab",
-  "previewShots", "previewTitle", "problemEngine", "problemLede", "problemStat", "problemStatShow", "problemStatSource",
-  "problemStatUrl", "problemTitle", "sandboxLead", "statNist", "statProviders", "statStages", "statSubsteps", "steps",
-  "stripItems", "stripLabel", "studioHotspots",
+  "previewShots", "previewTitle", "problemLede", "problemStat", "problemStatSource",
+  "problemStatUrl", "problemTitle", "sandboxLead", "steps",
+  "stripItems", "stripLabel",
 ];
 
 describe("landing information architecture", () => {
