@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
 import { patternKey, patternText, type LayoutId } from "@/lib/layout-styles";
-import { previewRoles } from "@/lib/page-roles";
+import { hasFlexiblePages, previewRoles } from "@/lib/page-roles";
 import type { CategoryId } from "@/lib/site-categories";
 import { SITE_THEMES, findTheme, type PaletteDef, type SiteTheme } from "@/lib/site-themes";
 import { PagePattern, type Paint } from "./page-pattern";
@@ -102,7 +102,9 @@ export function ThemePreview({
             palette: (dict.wizard.palettes as Record<string, string>)[p.id],
           })}
         </span>
-        <span>{fmt(dict.wizard.layoutPreviewLabel, { style: dict.wizard.layouts[layoutId].name, pages })}</span>
+        <span>
+          {category && !hasFlexiblePages(category) ? `${pages}.` : fmt(dict.wizard.layoutPreviewLabel, { style: dict.wizard.layouts[layoutId].name, pages })}
+        </span>
       </figcaption>
     </figure>
   );

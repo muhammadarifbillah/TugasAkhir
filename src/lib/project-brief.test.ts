@@ -153,29 +153,31 @@ describe("projectBrief", () => {
     expect(b).toContain(en.wizard.features.common.aiChatbot.name);
   });
 
+  // Caps raised from 3000/3500: features alone were 2783 before layout styles; the per-page layout line
+  // with every fixed group marked, the summary pattern and the precedence rule add up to ~430 (clinic, auto).
+  // Now 3127 without and 3591 with a theme.
   it("stays compact with every feature of the largest type selected", () => {
     for (const c of SITE_CATEGORIES) {
       const all = [...featureIdsFor(c.id)];
       const b = projectBrief({ template: c.templates[0], features: all, theme: null }, en);
-      expect(b.length, c.id).toBeLessThan(3000);
+      expect(b.length, c.id).toBeLessThan(3300);
     }
   });
 
   it("stays compact with any theme and layout style added", () => {
-    // The theme lines were never under the 3000 cap: the largest full brief was 3247 before layout styles, 3375 with them.
     for (const c of SITE_CATEGORIES) {
       const all = [...featureIdsFor(c.id)];
       for (const t of SITE_THEMES)
         for (const p of t.palettes)
           for (const layoutId of LAYOUT_IDS) {
             const b = projectBrief({ template: c.templates[0], features: all, theme: { themeId: t.id, paletteId: p.id, layoutId } }, en);
-            expect(b.length, `${c.id} ${p.id} ${layoutId}`).toBeLessThan(3500);
+            expect(b.length, `${c.id} ${p.id} ${layoutId}`).toBeLessThan(3800);
           }
     }
   });
 
   const PRECEDENCE =
-    "Layout precedence: the user's own description of the desired look wins over the layout style; the fixed patterns always apply.";
+    "Layout precedence: the user's own described look wins over the layout style; fixed patterns always apply.";
 
   it("gives the layout pattern per starting page, grouped by role, every fixed group marked, plus the precedence rule", () => {
     const p = en.wizard.layoutPatterns;
@@ -192,7 +194,7 @@ describe("projectBrief", () => {
   it("under auto, or for projects saved without a layout style, names roles (not patterns) and fixed rules and lets the AI pick", () => {
     const auto = projectBrief({ template: "e-commerce", features: [], theme: { ...GLASS, layoutId: "auto" } }, en);
     expect(auto).toContain(
-      "Pages (layout style auto: choose a pattern for each home, list and detail page; these are page roles, not patterns): home: home role; catalog: list role; product: detail role;",
+      "Pages (layout style auto: you pick the patterns; home/list/detail are page roles, not patterns): home: home role; catalog: list role; product: detail role;",
     );
     expect(auto).toContain(`checkout, login: ${en.wizard.layoutPatterns.fixed.form} (fixed);`);
     expect(auto).toContain(PRECEDENCE);
@@ -206,7 +208,7 @@ describe("projectBrief", () => {
     const lines = LAYOUT_IDS.map((layoutId) => projectBrief({ template: "saas", features: [], theme: { ...GLASS, layoutId } }, en));
     expect(new Set(lines).size).toBe(1);
     expect(lines[0]).toContain(
-      `Pages (all fixed patterns): overview, analytics, billing, team, settings: ${p.fixed.dashboard} (fixed); login: ${p.fixed.form} (fixed).`,
+      `Pages (all fixed patterns): login: ${p.fixed.form} (fixed); overview, analytics, billing, team, settings: ${p.fixed.dashboard} (fixed).`,
     );
   });
 

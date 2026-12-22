@@ -3131,7 +3131,8 @@
     "paletteLabel": "Palet warna",
     "previewLabel": "Pratinjau: {theme}, palet {palette}",
     "layoutLabel": "Gaya tata letak (opsional)",
-    "layoutHint": "Lewati saja bila ragu: AI lalu memilih pola untuk tiap halaman. Artikel, formulir, dan dasbor selalu memakai pola baku.",
+    "layoutHint": "Lewati saja bila ragu: AI lalu memilih pola untuk tiap halaman. Artikel, formulir, ringkasan (keranjang, konfirmasi, tiket), dan dasbor selalu memakai pola baku.",
+    "layoutAllFixed": "Semua halaman jenis situs ini memakai pola baku, jadi tidak ada gaya tata letak yang perlu dipilih.",
     "layoutRecommended": "Disarankan",
     "layoutAiPick": "dipilih AI",
     "layoutFixed": "(baku)",
@@ -3143,10 +3144,15 @@
       "focused": { "name": "Ringkas", "desc": "Seksi singkat, daftar ringkas." }
     },
     "layoutPatterns": {
-      "visual": { "home": "hero besar + grid bento", "list": "grid bergambar", "detail": "terbagi, media kiri, info kanan" },
+      "visual": { "home": "hero besar + grid bento", "list": "grid bergambar", "detail": "terbagi: media (bila ada) kiri, info kanan" },
       "editorial": { "home": "berita utama + kolom samping", "list": "daftar bertumpuk + cuplikan", "detail": "satu kolom + terkait di samping" },
       "focused": { "home": "hero singkat + seksi bertumpuk", "list": "daftar ringkas atau tabel", "detail": "satu kolom + tab" },
-      "fixed": { "longform": "satu kolom lebar baca nyaman", "form": "formulir satu kolom", "dashboard": "sidebar + konten" }
+      "fixed": {
+        "longform": "satu kolom lebar baca nyaman (area konten)",
+        "form": "formulir satu kolom",
+        "summary": "satu kolom sempit: item dan total atau rincian konfirmasi, tanpa isian tambahan",
+        "dashboard": "sidebar + konten"
+      }
     },
     "pageRoles": {
       "home": "Beranda",
@@ -3154,6 +3160,7 @@
       "detail": "Detail",
       "longform": "Artikel",
       "form": "Formulir",
+      "summary": "Ringkasan",
       "dashboard": "Dasbor"
     },
     "commonChecks": {

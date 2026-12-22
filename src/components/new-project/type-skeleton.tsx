@@ -19,7 +19,7 @@ const NEUTRAL: Paint = {
  * pages (previewRoles) in the type's recommended layout style, in FUSE neutral tokens.
  */
 export function TypeSkeleton({ category }: { category: CategoryId }) {
-  const layout = recommendedLayout(category);
+  const layout = recommendedLayout(category) ?? "auto";
   return (
     <span aria-hidden="true" data-type-skeleton="" className="flex h-full flex-col gap-1.5 p-2.5">
       <span className="flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-card)] px-2 py-1 text-muted-foreground">

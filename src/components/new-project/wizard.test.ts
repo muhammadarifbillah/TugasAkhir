@@ -498,7 +498,7 @@ describe("NewProjectDialog wizard", () => {
     expect(src).not.toContain("xl:grid-cols-[1fr_1fr]");
     const html = renderToStaticMarkup(createElement(StepColumns, { aside: createElement("i", null, "A") }, createElement("b", null, "M")));
     expect(html).toContain("lg:grid-cols-[minmax(0,1fr)_22rem]");
-    expect(html).toMatch(/<aside[^>]*lg:sticky[^>]*lg:top-20/);
+    expect(html).toMatch(/<aside[^>]*lg:sticky[^>]*lg:top-4/);
     // Small screens: the aside follows the options (the layout cards), so a pick's effect is right below it.
     expect(html.indexOf("<b>M</b>")).toBeLessThan(html.indexOf("<i>A</i>"));
   });

@@ -3131,7 +3131,8 @@
     "paletteLabel": "Colour palette",
     "previewLabel": "Preview: {theme}, {palette} palette",
     "layoutLabel": "Layout style (optional)",
-    "layoutHint": "Skip it if unsure: the AI then picks a pattern for each page. Articles, forms and dashboards always keep a fixed pattern.",
+    "layoutHint": "Skip it if unsure: the AI then picks a pattern for each page. Articles, forms, summaries (cart, confirmation, ticket) and dashboards always keep a fixed pattern.",
+    "layoutAllFixed": "All pages of this site type use fixed patterns, so there is no layout style to choose.",
     "layoutRecommended": "Recommended",
     "layoutAiPick": "chosen by the AI",
     "layoutFixed": "(fixed)",
@@ -3143,10 +3144,15 @@
       "focused": { "name": "Focused", "desc": "Short sections, compact lists." }
     },
     "layoutPatterns": {
-      "visual": { "home": "hero + bento grid", "list": "image grid", "detail": "split, media left, info right" },
+      "visual": { "home": "hero + bento grid", "list": "image grid", "detail": "split: media (if any) left, info right" },
       "editorial": { "home": "lead story + side column", "list": "stacked list with excerpts", "detail": "single column + related aside" },
       "focused": { "home": "short hero + stacked sections", "list": "compact list or table", "detail": "single column + tabs" },
-      "fixed": { "longform": "single readable column", "form": "single-column form", "dashboard": "sidebar + content" }
+      "fixed": {
+        "longform": "single readable column (content area)",
+        "form": "single-column form",
+        "summary": "single narrow column: items and totals or confirmation details, no extra form fields",
+        "dashboard": "sidebar + content"
+      }
     },
     "pageRoles": {
       "home": "Home",
@@ -3154,6 +3160,7 @@
       "detail": "Detail",
       "longform": "Article",
       "form": "Form",
+      "summary": "Summary",
       "dashboard": "Dashboard"
     },
     "commonChecks": {

@@ -16,6 +16,7 @@ import {
 import { LayoutPicker } from "@/components/new-project/layout-picker";
 import { templateChangeAction } from "@/components/new-project/preset";
 import { ThemePicker, type ThemeValue } from "@/components/new-project/theme-picker";
+import { StepColumns } from "@/components/new-project/step-columns";
 import { ThemePreview } from "@/components/new-project/theme-preview";
 import { filterTypeCards, noMatchReason, typeSearchText } from "@/components/new-project/type-filter";
 import { TypeSkeleton } from "@/components/new-project/type-skeleton";
@@ -318,7 +319,7 @@ export function NewProjectDialog({
                   </div>
                 )}
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {visibleTypes.map((t) => {
                   const active = template === t.code;
                   const cat = categoryForTemplate(t.code);
@@ -343,7 +344,7 @@ export function NewProjectDialog({
                             src={photo.pages[0].thumb}
                             alt=""
                             fill
-                            sizes="(min-width:1024px) 14rem, (min-width:640px) 40vw, 92vw"
+                            sizes="(min-width:1280px) 17rem, (min-width:1024px) 21rem, (min-width:640px) 45vw, 92vw"
                             draggable={false}
                             className="object-cover object-top"
                           />
@@ -403,19 +404,20 @@ export function NewProjectDialog({
 
           {step === 2 && (
             <>
-              <div className="grid gap-5 xl:grid-cols-[1fr_1fr] xl:items-start">
-                <div className="grid gap-5">
-                  <ThemePicker dict={dict} value={theme} onChange={setTheme} />
-                  <LayoutPicker dict={dict} category={category?.id ?? null} value={layoutId} onChange={setLayoutId} />
-                </div>
-                <ThemePreview
-                  dict={dict}
-                  category={category?.id ?? null}
-                  themeId={theme.themeId}
-                  paletteId={theme.paletteId}
-                  layoutId={layoutId}
-                />
-              </div>
+              <StepColumns
+                aside={
+                  <ThemePreview
+                    dict={dict}
+                    category={category?.id ?? null}
+                    themeId={theme.themeId}
+                    paletteId={theme.paletteId}
+                    layoutId={layoutId}
+                  />
+                }
+              >
+                <ThemePicker dict={dict} value={theme} onChange={setTheme} />
+                <LayoutPicker dict={dict} category={category?.id ?? null} value={layoutId} onChange={setLayoutId} />
+              </StepColumns>
               <div className="flex justify-between gap-2">
                 <Button type="button" variant="ghost" onClick={() => go(1)}>
                   <ArrowLeft className="size-4" aria-hidden="true" /> {dict.wizard.back}

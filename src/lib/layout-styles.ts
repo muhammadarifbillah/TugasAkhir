@@ -4,7 +4,7 @@
  * fixed pattern. Pattern texts: wizard.layoutPatterns.<style|fixed>.<role>.
  */
 import type { Dictionary } from "@/lib/i18n";
-import { FIXED_ROLES, PAGE_ROLES, PAGE_ROLE_ORDER, type PageRole } from "./page-roles";
+import { FIXED_ROLES, PAGE_ROLES, PAGE_ROLE_ORDER, hasFlexiblePages, type PageRole } from "./page-roles";
 import type { CategoryId } from "./site-categories";
 import { TEMPLATE_PAGE_IDS } from "./site-templates";
 
@@ -14,14 +14,17 @@ export const LAYOUT_IDS: readonly LayoutId[] = ["auto", "visual", "editorial", "
 export const RECOMMENDED_LAYOUT: Record<Exclude<LayoutId, "auto">, readonly CategoryId[]> = {
   visual: ["ecommerce", "marketplace", "portfolio", "hotel", "restaurant"],
   editorial: ["news", "blog", "company", "nonprofit", "community"],
-  focused: ["saas", "lms", "clinic", "api", "docs", "school", "jobs", "event"],
+  // SaaS is absent: all its starting pages are fixed (hasFlexiblePages), so no style applies.
+  focused: ["lms", "clinic", "api", "docs", "school", "jobs", "event"],
 };
 
 export function isLayoutId(value: unknown): value is LayoutId {
   return LAYOUT_IDS.includes(value as LayoutId);
 }
 
-export function recommendedLayout(category: CategoryId): LayoutId {
+/** The style that suits the type; null when all its pages are fixed. */
+export function recommendedLayout(category: CategoryId): LayoutId | null {
+  if (!hasFlexiblePages(category)) return null;
   return (Object.keys(RECOMMENDED_LAYOUT) as Exclude<LayoutId, "auto">[]).find((l) => RECOMMENDED_LAYOUT[l].includes(category)) ?? "auto";
 }
 
@@ -37,8 +40,8 @@ export function patternText(dict: Dictionary, key: string): string {
 }
 
 /**
- * English brief line: the starting pages grouped by role with their pattern (flexible roles first,
- * then the fixed ones), or per role for Custom; "" for Custom under auto.
+ * English brief lines: the starting pages grouped by role with their pattern (flexible roles first,
+ * every fixed group marked), or per role for Custom, plus the precedence rule; "" for Custom under auto.
  */
 export function layoutBrief(category: CategoryId | null, layout: LayoutId, dictEn: Dictionary): string {
   const groups = category
@@ -47,12 +50,16 @@ export function layoutBrief(category: CategoryId | null, layout: LayoutId, dictE
   if (!category && layout === "auto") return "";
   const part = ([pages, role]: readonly [string, PageRole]) => {
     const key = patternKey(role, layout);
-    return `${pages}: ${key ? patternText(dictEn, key) : role}`;
+    if (!key) return `${pages}: ${role} role`;
+    return `${pages}: ${patternText(dictEn, key)}${key.startsWith("fixed.") ? " (fixed)" : ""}`;
   };
-  const flexible = groups.filter(([, r]) => !FIXED_ROLES.includes(r)).map(part);
-  const fixed = groups.filter(([, r]) => FIXED_ROLES.includes(r)).map(part);
-  const body = [...flexible, ...fixed.map((f, i) => (i === 0 ? `fixed: ${f}` : f))].join("; ");
-  if (!category) return `Layout style ${layout}: ${body}.`;
-  const head = layout === "auto" ? "auto: you pick the home, list and detail patterns" : layout;
-  return `Pages (layout style ${head}): ${body}.`;
+  const body = groups.map(part).join("; ");
+  const head = !category
+    ? `Layout style ${layout}`
+    : !hasFlexiblePages(category)
+      ? "Pages (all fixed patterns)"
+      : layout === "auto"
+        ? "Pages (layout style auto: you pick the patterns; home/list/detail are page roles, not patterns)"
+        : `Pages (layout style ${layout})`;
+  return `${head}: ${body}.\nLayout precedence: the user's own described look wins over the layout style; fixed patterns always apply.`;
 }

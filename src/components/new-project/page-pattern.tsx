@@ -130,6 +130,23 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
             {bar("40%", paint.accent, 6)}
           </>,
         );
+      case "fixed.summary":
+        return panel(
+          "mx-auto flex w-2/3 flex-col gap-1.5 p-1.5",
+          <>
+            {bar("55%", paint.ink, 5)}
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="flex items-center justify-between gap-1">
+                {bar("55%")}
+                {bar("20%", paint.ink, 3)}
+              </span>
+            ))}
+            <span className="flex items-center justify-between gap-1 pt-1" style={{ borderTop: paint.panel.border }}>
+              {bar("30%", paint.ink, 5)}
+              {bar("25%", paint.accent, 5)}
+            </span>
+          </>,
+        );
       case "fixed.dashboard":
         return (
           <span className="grid flex-1 grid-cols-[1fr_3fr] gap-1.5">

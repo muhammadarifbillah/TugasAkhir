@@ -2,6 +2,7 @@
 
 import type { Dictionary } from "@/lib/i18n";
 import { LAYOUT_IDS, recommendedLayout, type LayoutId } from "@/lib/layout-styles";
+import { hasFlexiblePages } from "@/lib/page-roles";
 import type { CategoryId } from "@/lib/site-categories";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,14 @@ export function LayoutPicker({
   value: LayoutId;
   onChange: (value: LayoutId) => void;
 }) {
+  if (category && !hasFlexiblePages(category)) {
+    return (
+      <div className="grid gap-2">
+        <p className="text-xs font-semibold">{dict.wizard.layoutLabel}</p>
+        <p className="text-[11.5px] leading-relaxed text-muted-foreground">{dict.wizard.layoutAllFixed}</p>
+      </div>
+    );
+  }
   const recommended = category ? recommendedLayout(category) : null;
   return (
     <div className="grid gap-2">
