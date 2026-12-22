@@ -20,7 +20,7 @@ import { SITE_THEMES, recommendedThemes } from "@/lib/site-themes";
 import { FeaturePickerDialog } from "./feature-picker-dialog";
 import { GITHUB_CHOICE_DEFAULT, GithubChoice, type GithubChoiceValue, shouldWarnGithubEmpty } from "./github-choice";
 import { LayoutPicker } from "./layout-picker";
-import { isPresetEdited, templateChangeAction } from "./preset";
+import { isPresetEdited, replaceQuestion, templateChangeAction } from "./preset";
 import { InfoPanel, type InfoControl } from "./info-panel";
 import { StepColumns } from "./step-columns";
 import { ThemePicker } from "./theme-picker";
@@ -458,6 +458,14 @@ describe("templateChangeAction", () => {
   });
 });
 
+describe("replaceQuestion", () => {
+  it("is asked only while the selected card is the type that raised it", () => {
+    expect(replaceQuestion("lms", "lms", "lms")).toBe("lms");
+    expect(replaceQuestion("lms", "blog", "lms")).toBeNull();
+    expect(replaceQuestion(null, "lms", "lms")).toBeNull();
+  });
+});
+
 describe("isPresetEdited", () => {
   const preset = { description: "d", requirements: "r" };
   it("is false for the untouched preset and true once either field differs", () => {
@@ -608,9 +616,38 @@ describe("InfoPanel and info buttons", () => {
       }),
     );
     const after = themes.indexOf('data-theme-id="smooth"');
+    // Server render: two columns, so the panel follows the end of the glass/smooth row.
     expect(themes.indexOf('id="PANEL"')).toBeGreaterThan(after);
     expect(themes.indexOf('id="PANEL"')).toBeLessThan(themes.indexOf('data-theme-id="minimal"'));
-    expect(themes).toContain("grid-flow-row-dense");
+    const glassRow = renderToStaticMarkup(
+      createElement(ThemePicker, {
+        dict, category: null, value: { themeId: "glass", paletteId: "glass-ocean" }, onChange: () => {}, info: control("theme:glass"),
+        panel: createElement("p", { id: "PANEL" }, "P"),
+      }),
+    );
+    // Visual order equals tab order: the panel comes after the whole row, not between its cards.
+    expect(glassRow.indexOf('id="PANEL"')).toBeGreaterThan(glassRow.indexOf('data-theme-id="smooth"'));
+    const layouts = renderToStaticMarkup(
+      createElement(LayoutPicker, { dict, category: "news", value: "auto", onChange: () => {}, info: control("layout:auto"), panel: createElement("p", { id: "PANEL" }, "P") }),
+    );
+    expect(layouts.indexOf('id="PANEL"')).toBeGreaterThan(layouts.indexOf('data-layout-id="visual"'));
+    expect(layouts.indexOf('id="PANEL"')).toBeLessThan(layouts.indexOf('data-layout-id="editorial"'));
+    for (const f of ["src/components/new-project-dialog.tsx", "src/components/new-project/theme-picker.tsx", "src/components/new-project/layout-picker.tsx"]) {
+      const s = readFileSync(join(process.cwd(), f), "utf8");
+      expect(s, f).not.toContain("grid-flow-row-dense");
+      expect(s, f).toContain("rowEnd(");
+    }
+  });
+
+  it("in the right column a long panel scrolls inside itself and can then be reached by keyboard under its own name", () => {
+    const content = infoContent({ kind: "type", code: "blog", name: "Blog" }, dict, help, "en");
+    const html = renderToStaticMarkup(createElement(InfoPanel, { id: "p", content, closeLabel: "c", contained: true }));
+    expect(html.match(/^<div[^>]*>/)![0]).toMatch(/lg:overflow-y-auto/);
+    const src = readFileSync(join(process.cwd(), "src/components/new-project/info-panel.tsx"), "utf8");
+    expect(src).toContain("tabIndex={overflow ? 0 : undefined}");
+    expect(src).toContain("el.scrollHeight > el.clientHeight");
+    const cols = readFileSync(join(process.cwd(), "src/components/new-project/step-columns.tsx"), "utf8");
+    expect(cols).not.toContain("overflow-y-auto");
   });
 });
 
@@ -677,7 +714,7 @@ describe("NewProjectDialog wizard", () => {
   });
 
   it("step 2 uses the reusable two-column step layout: options left, a sticky ~350px preview column from lg up", () => {
-    expect(src).toMatch(/<StepColumns[\s\S]{0,200}aside=\{\s*<div className="grid gap-3">\s*<ThemePreview[\s\S]{0,400}\{wide \|\| !info \? panel : null\}/);
+    expect(src).toMatch(/<StepColumns[\s\S]{0,200}aside=\{\s*<div className="grid[^"]*gap-3[^"]*">\s*<ThemePreview[\s\S]{0,400}\{wide \|\| !info \? panel : null\}/);
     expect(src).not.toContain("ThemeInfo");
     expect(src).not.toContain("xl:grid-cols-[1fr_1fr]");
     const html = renderToStaticMarkup(createElement(StepColumns, { aside: createElement("i", null, "A") }, createElement("b", null, "M")));
@@ -688,7 +725,7 @@ describe("NewProjectDialog wizard", () => {
     expect(bare).toContain("<b>M</b>");
     // A plain div: an unnamed <aside> would add an anonymous complementary landmark.
     expect(html).not.toContain("<aside");
-    expect(html).toMatch(/<div class="lg:sticky lg:top-4[^"]*lg:overflow-y-auto">/);
+    expect(html).toMatch(/<div class="lg:sticky lg:top-4[^"]*">/);
     // Small screens: the aside follows the options (the layout cards), so a pick's effect is right below it.
     expect(html.indexOf("<b>M</b>")).toBeLessThan(html.indexOf("<i>A</i>"));
   });
@@ -720,7 +757,7 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toContain("templateChangeAction");
     expect(src).toContain("dict.wizard.replaceDescConfirm");
     expect(src).not.toContain("window.confirm");
-    expect(src).toMatch(/<p[^>]*role="status"[^>]*>\{replaceAsk \? dict\.wizard\.replaceDescConfirm : ""\}<\/p>/);
+    expect(src).toMatch(/<p[^>]*role="status"[^>]*>\{question \? dict\.wizard\.replaceDescConfirm : ""\}<\/p>/);
   });
 
   it("a type card selects and opens its info panel; the panel's Choose features button opens the feature pop-up, Custom goes on", () => {
@@ -745,14 +782,18 @@ describe("NewProjectDialog wizard", () => {
   it("the panel sits in the right column from lg up and right under the chosen card below lg, scrolling only as far as needed", () => {
     expect(src).toMatch(/aside=\{wide && info \? panel : undefined\}/);
     expect(src).toContain('wide && info ? "lg:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4"');
-    expect(src).toContain("grid-flow-row-dense");
-    expect(src).toMatch(/panelAt === t\.code && <div className="col-span-full">\{panel\}<\/div>/);
+    expect(src).toMatch(/panelAt === i && <div className="col-span-full">\{panel\}<\/div>/);
     expect(src).toMatch(/scrollIntoView\(\{ block: "nearest", behavior: matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches \? "auto" : "smooth" \}\)/);
     // Opening never moves focus; closing returns it to the trigger.
     const open = src.match(/function openInfo[\s\S]*?\n {2}\}/)![0];
     expect(open).not.toContain("focus(");
     const close = src.match(/function closeInfo[\s\S]*?\n {2}\}/)![0];
     expect(close).toMatch(/trigger\.current\?\.isConnected[\s\S]*aria-expanded="true"[\s\S]*el\?\.focus\(\)/);
+    // A type card hidden by the filter: focus goes to the search box instead of <body>.
+    expect(close).toMatch(/\?\?\s*\(info\?\.kind === "type" \? document\.getElementById\(typeSearchId\) : null\)/);
+    // Opening another card drops a pending replace question; it shows only while the selected card is the agreed type.
+    expect(open).toContain("setReplaceAsk(null)");
+    expect(src).toContain("replaceQuestion(replaceAsk, picked, template)");
     // One polite live region, always mounted, announces the title.
     expect(src).toMatch(/<p aria-live="polite" className="sr-only">\{info \? content\?\.title : ""\}<\/p>/);
   });

@@ -8,9 +8,10 @@ import { fmt } from "./format";
 import { LAYOUT_IDS, recommendedLayout } from "./layout-styles";
 import { SITE_CATEGORIES } from "./site-categories";
 import { SITE_FEATURES, featuresFor } from "./site-features";
-import { TEMPLATE_PAGE_IDS } from "./site-templates";
+import { GUIDE } from "./guide";
+import { TEMPLATE_PAGE_IDS, pageName } from "./site-templates";
 import { SITE_THEMES, recommendedThemes } from "./site-themes";
-import { infoContent, infoKey, visualTraits } from "./wizard-info";
+import { infoContent, infoKey, rowEnd, visualTraits } from "./wizard-info";
 
 const LANGS = [
   ["en", en as unknown as Dictionary, helpEn as WizardHelp],
@@ -47,9 +48,49 @@ describe("wizard help texts", () => {
       for (const t of SITE_THEMES) {
         const tr = visualTraits(t.tokens);
         for (const [group, value] of Object.entries(tr))
-          expect((help.traits as Record<string, Record<string, string>>)[group][value], `${t.id} ${group}.${value}`).toBeTruthy();
+          if (value) expect((help.traits as Record<string, Record<string, string>>)[group][value], `${t.id} ${group}.${value}`).toBeTruthy();
       }
     }
+  });
+
+  it("a summary names a non-core feature only as something that can be added", () => {
+    for (const [lang, dict, help] of LANGS) {
+      const optional = lang === "id" ? "bisa ditambahkan" : "can be added";
+      for (const c of SITE_CATEGORIES) {
+        const names = dict.wizard.features[c.id] as Record<string, { name: string }>;
+        const sentencesOf = help.types[c.id].summary.toLowerCase().split(/(?<=\.)\s/);
+        for (const f of SITE_FEATURES[c.id].filter((x) => !x.core)) {
+          const name = names[f.id].name.toLowerCase();
+          for (const s of sentencesOf.filter((x) => x.includes(name))) expect(s, `${lang} ${c.id} ${f.id}`).toContain(optional);
+        }
+      }
+    }
+  });
+
+  it("the guide link is named after the guide section it opens", () => {
+    for (const [lang, , help] of LANGS) {
+      const title = GUIDE[lang].find((s) => s.id === "handover")!.title;
+      expect(help.ui.guideLink).toContain(title);
+    }
+  });
+
+  it("page names can differ per type and fall back to the shared name", () => {
+    for (const [, dict] of LANGS) {
+      const generic = (dict.templatePages as Record<string, string>).booking;
+      expect(pageName(dict, "clinic", "booking")).not.toBe(pageName(dict, "hotel", "booking"));
+      expect(pageName(dict, "restaurant", "home")).toBe((dict.templatePages as Record<string, string>).home);
+      expect(generic).toBeTruthy();
+    }
+    expect(pageName(id as unknown as Dictionary, "clinic", "booking")).toBe("Buat janji");
+    expect(pageName(id as unknown as Dictionary, "clinic", "confirmation")).toBe("Konfirmasi janji");
+    expect(pageName(id as unknown as Dictionary, "hotel", "booking")).toBe("Pesan kamar");
+    expect(pageName(id as unknown as Dictionary, "hotel", "confirmation")).toBe("Konfirmasi pemesanan");
+    expect(pageName(en as unknown as Dictionary, "clinic", "booking")).toBe("Book an appointment");
+    expect(pageName(en as unknown as Dictionary, "clinic", "confirmation")).toBe("Appointment confirmation");
+    expect(pageName(en as unknown as Dictionary, "hotel", "booking")).toBe("Book a room");
+    expect(pageName(en as unknown as Dictionary, "hotel", "confirmation")).toBe("Booking confirmation");
+    const hotel = infoContent({ kind: "type", code: "hotel", name: "H" }, id as unknown as Dictionary, helpId, "id");
+    expect(hotel.sections[2].items!.map((i) => i.text)).toContain("Pesan kamar");
   });
 
   it("every starting page has a readable name in both dictionaries", () => {
@@ -84,6 +125,30 @@ describe("visualTraits", () => {
     expect(of("terminal").font).toBe("mono");
     expect(of("clay").font).toBe("rounded");
     expect(of("brutalist").font).toBe("heavy");
+    expect(of("glass").surface).toBe("frosted");
+    expect(of("smooth").surface).toBeUndefined();
+    expect(of("aurora").background).toBe("aurora");
+    expect(of("terminal").background).toBe("scanlines");
+    expect(of("memphis").background).toBe("confetti");
+    expect(of("minimal").background).toBeUndefined();
+  });
+
+  it("no two themes get the same list of traits", () => {
+    const lists = SITE_THEMES.map((t) => JSON.stringify(visualTraits(t.tokens)));
+    expect(new Set(lists).size).toBe(SITE_THEMES.length);
+    const words = SITE_THEMES.map((t) => infoContent({ kind: "theme", themeId: t.id }, en as unknown as Dictionary, helpEn, "en").sections[2].items!.map((i) => i.text).join("|"));
+    expect(new Set(words).size).toBe(SITE_THEMES.length);
+  });
+});
+
+describe("rowEnd", () => {
+  it("is the last index of the chosen card's row, capped at the last card", () => {
+    expect(rowEnd(0, 1, 5)).toBe(0);
+    expect(rowEnd(0, 2, 5)).toBe(1);
+    expect(rowEnd(1, 2, 5)).toBe(1);
+    expect(rowEnd(4, 2, 5)).toBe(4);
+    expect(rowEnd(3, 3, 5)).toBe(4);
+    expect(rowEnd(2, 3, 9)).toBe(2);
   });
 });
 

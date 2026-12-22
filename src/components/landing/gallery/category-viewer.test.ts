@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { fmt } from "@/lib/format";
 import type { SiteCategory } from "@/lib/site-categories";
-import { PHOTO_CATEGORIES, templatesFor } from "@/lib/site-templates";
+import { PHOTO_CATEGORIES, pageName, templatesFor } from "@/lib/site-templates";
 import { STAGE_DEFINITIONS } from "@/lib/stages";
 import { FuseLockup } from "@/components/brand/fuse-lockup";
 import { ViewerBody } from "./category-viewer";
@@ -14,7 +14,7 @@ import { tabKey } from "./gallery-logic";
 type Json = Record<string, unknown>;
 type Props = Parameters<typeof ViewerBody>[0];
 type Item = { name: string; desc: string; pages: Record<string, string>; features: Record<string, string>; checks: Record<string, string> };
-type Dict = { landing: Json; categories: Json; app: { name: string }; templatePages: Record<string, string>; templates: Record<string, { desc: string }> };
+type Dict = { landing: Json; categories: Json; app: { name: string }; templatePages: Record<string, string>; templatePageOverrides: Record<string, Record<string, string>>; templates: Record<string, { desc: string }> };
 
 const ROOT = process.cwd();
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -49,7 +49,7 @@ const render = (lang: "id" | "en", c: SiteCategory, page = 0, template = 0) =>
     }),
   );
 const tplOf = (c: SiteCategory, t = 0) => templatesFor(c.id)[t];
-const pageNamesOf = (lang: "id" | "en", c: SiteCategory, t = 0) => tplOf(c, t).pages.map((p) => DICTS[lang].templatePages[p.id]);
+const pageNamesOf = (lang: "id" | "en", c: SiteCategory, t = 0) => tplOf(c, t).pages.map((p) => pageName(DICTS[lang], c.id, p.id));
 const srcOf = (tag: string) => decodeURIComponent(tag.match(/ src="([^"]*)"/)![1].replace(/&amp;/g, "&"));
 
 function keys(value: unknown, prefix = ""): string[] {
