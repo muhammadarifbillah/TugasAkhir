@@ -1448,6 +1448,7 @@
     "colClassification": "Classification",
     "levelSensitive": "Sensitive",
     "levelRestricted": "Restricted",
+    "levelConfidential": "Confidential",
     "levelPublic": "Public",
     "levelInternal": "Internal",
     "levelLow": "Low",

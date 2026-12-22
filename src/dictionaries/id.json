@@ -1448,6 +1448,7 @@
     "colClassification": "Klasifikasi",
     "levelSensitive": "Sensitif",
     "levelRestricted": "Terbatas",
+    "levelConfidential": "Rahasia",
     "levelPublic": "Publik",
     "levelInternal": "Internal",
     "levelLow": "Rendah",

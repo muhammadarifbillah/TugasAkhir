@@ -34,6 +34,7 @@ const LEVEL_KEYS: Record<string, keyof WorkspaceDict> = {
   critical: "levelCritical",
   sensitive: "levelSensitive",
   restricted: "levelRestricted",
+  confidential: "levelConfidential",
   public: "levelPublic",
   internal: "levelInternal",
 };
@@ -375,13 +376,19 @@ export function ThreatModelView({
   );
 }
 
-/** Heuristic classification of a free-text data category. */
-export function classifyData(item: string): "sensitive" | "restricted" | "public" | "internal" {
+/**
+ * Classification of a free-text data category from Indonesian or English labels, most restrictive first.
+ * An unknown label is returned as written (the text after the last colon), or "" when there is none.
+ */
+export function classifyData(item: string): string {
   const lower = item.toLowerCase();
-  if (lower.includes("pii") || lower.includes("personal")) return "sensitive";
-  if (lower.includes("phi") || lower.includes("health")) return "restricted";
-  if (lower.includes("public")) return "public";
-  return "internal";
+  if (/\b(phi|health|kesehatan)\b/.test(lower)) return "restricted";
+  if (/\b(confidential|rahasia)\b/.test(lower)) return "confidential";
+  if (/\b(pii|personal|pribadi|sensitive|sensitif)\b/.test(lower)) return "sensitive";
+  if (/\binternal\b/.test(lower)) return "internal";
+  if (/\b(public|publik)\b/.test(lower)) return "public";
+  const colon = item.lastIndexOf(":");
+  return colon >= 0 ? item.slice(colon + 1).trim() : "";
 }
 
 export function DataClassificationTable({ items, dict }: { items: string[]; dict: Dictionary }) {

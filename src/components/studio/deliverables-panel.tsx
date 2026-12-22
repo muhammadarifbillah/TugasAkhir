@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Check,
@@ -62,6 +63,7 @@ export function DeliverablesPanel({
   dict: Dictionary;
   lang: string;
 }) {
+  const router = useRouter();
   const [repoName, setRepoName] = useState("");
   const [existingRepoUrl, setExistingRepoUrl] = useState("");
   const [visibility, setVisibility] = useState<"private" | "public">("private");
@@ -230,6 +232,8 @@ export function DeliverablesPanel({
       link.download = filename;
       link.click();
       URL.revokeObjectURL(link.href);
+      // The ZIP and the documents record a deliverable, which can complete the Handover "export" step.
+      router.refresh();
     } catch {
       setError(dict.studio.requestFailed);
     } finally {
