@@ -135,6 +135,7 @@ describe("brand name", () => {
     // Wordmark renders all 4 filled F-U-S-E letter paths in currentColor.
     const words = html.match(/<g[^>]*class="fuse-word"[^>]*>[\s\S]*?<\/g>/g) ?? [];
     expect(words).toHaveLength(1);
+    expect(html.match(/fuse-word/g)).toHaveLength(1);
     expect(words[0]).toContain('fill="currentColor"');
     expect(words[0]?.match(/<path/g) ?? []).toHaveLength(4);
 

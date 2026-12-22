@@ -22,7 +22,7 @@ function keys(tree: Tree, prefix = ""): string[] {
 describe("site categories", () => {
   // R27: SiteArt is gone, so its illustration data (tone, page blocks, BLOCK_KINDS) went with it. The tone/block tests were
   // removed; the page ids stay because the shelf search matches the page names (new-project type-filter).
-  it("SiteArt and its illustration data are gone; the data the viewer and shelf use stays", () => {
+  it("SiteArt and its illustration data are gone; the data the wizard shelf and type search use stays", () => {
     expect(existsSync(join(process.cwd(), "src/components/site-art/site-art.tsx"))).toBe(false);
     expect(SITE_CATEGORIES).toHaveLength(18);
     expect(new Set(SITE_CATEGORIES.map((c) => c.id)).size).toBe(18);
