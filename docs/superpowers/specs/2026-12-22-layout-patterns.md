@@ -90,8 +90,8 @@ Pages: seller panel, customer account, employer dashboard, SaaS panels.
 ### Visual
 - **home: hero + bento grid.** S11 (feed layout): "Attention is drawn to elements by making them larger than nearby elements."
   **Condition:** this describes an app feed of equivalent content elements. **Not sourced:** the opening "hero" and the
-  name "bento"; both are our own labels for "one large tile among smaller tiles". S6 is *not* support here: it says
-  "Cards allow for varying height to accommodate differing amounts or types of content, but typically the width is fixed from one card to the next."
+  name "bento"; both are our own labels for "one large tile among smaller tiles". S6 is *not* support here: cards may vary in height, but
+  "typically the width is fixed from one card to the next."
 - **list: image grid.** S7: NN/g's desktop guideline "maintains that images should be included on product listing and category pages".
   S7 also says "Once the differences between options become more nuanced, a grid of images helps users differentiate various offerings".
   **Conditions:** S7 is a quick mobile study; the desktop guideline comes from an NN/g report we did not open.
