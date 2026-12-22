@@ -87,7 +87,8 @@ describe("example templates page (/credits)", () => {
   });
 
   it("the intro says the examples are FUSE's, that the wizard uses the page list and theme, and the site will look different", () => {
-    expect(id.credits.intro).toMatch(/wizard/i);
+    // The Indonesian UI names the wizard after its button, "Proyek Baru".
+    expect(id.credits.intro).toMatch(/Proyek Baru/);
     expect(id.credits.intro).toMatch(/daftar halaman/);
     expect(id.credits.intro).toMatch(/tema/);
     expect(id.credits.intro).toMatch(/berbeda/);

@@ -8,8 +8,12 @@ import { SITE_TEMPLATES, type PhotoCategoryId } from "./site-templates";
 const ROOT = process.cwd();
 const CATS = Object.keys(SITE_TEMPLATES) as PhotoCategoryId[];
 const slugs = CATS.flatMap((c) => SITE_TEMPLATES[c].map((t) => t.slug));
-type Theme = (typeof THEMES)[string];
-const theme = (slug: string): Theme => THEMES[slug];
+type Theme = {
+  bg: string; surface: string; ink: string; muted: string; accent: string; accentInk: string; soft: string;
+  up: string; down: string; navBg: string; navInk: string; code: string; heroInk: string; hero: { stops: string[] };
+  radius: string; head: string; body: string; nav: string;
+};
+const theme = (slug: string): Theme => (THEMES as unknown as Record<string, Theme>)[slug];
 
 // Linux (fontconfig) families that Playwright's Chromium finds on common distributions.
 const LINUX = /DejaVu|Liberation|Carlito|Caladea|P052|URW|TeX Gyre|EB Garamond/;
