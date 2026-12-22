@@ -242,6 +242,11 @@ describe("FeaturePickerDialog", () => {
     expect(src).toMatch(/onEscapeKeyDown=\{\(e\) => \{\s*if \(infoId\) \{\s*e\.preventDefault\(\);\s*closeInfo\(\);/);
     expect(src).toMatch(/function closeInfo\(\) \{\s*setInfoId\(null\);\s*if \(infoTrigger\.current\?\.isConnected\) infoTrigger\.current\.focus\(\);/);
     expect(src).toMatch(/\{!wide && infoId === f\.id && panel\}/);
+    // Folding the shared group drops its explanation without refocusing the ⓘ it is about to hide.
+    const fold = src.match(/aria-controls=\{commonRegion\}\s*onClick=\{\(\) => \{[\s\S]*?setCommonOpen\(!commonOpen\);/)![0];
+    expect(fold).toContain("dropInfo()");
+    expect(fold).not.toContain("info.close()");
+    expect(src).toMatch(/dropInfo=\{\(\) => setInfoId\(null\)\}/);
     // Below the visible list on phones: its title scrolls into view, only as far as needed.
     expect(src).toMatch(/if \(infoId\) panelStart\.current\?\.scrollIntoView\(\{ block: "nearest", behavior: matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches \? "auto" : "smooth" \}\);/);
     expect(src).toMatch(/\{sideBySide && <div className="[^"]*w-\[22rem\][^"]*shrink-0[^"]*">\{panel\}<\/div>\}/);

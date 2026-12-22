@@ -105,6 +105,23 @@ describe("wizard help texts", () => {
     }
   });
 
+  it("review round 1: example wording", () => {
+    const ex = (h: WizardHelp, g: string, k: string) => (h.examples as Record<string, Record<string, string>>)[g][k];
+    expect(ex(helpId, "marketplace", "productSearch")).toMatch(/menyaring/);
+    expect(ex(helpEn, "marketplace", "productSearch")).toMatch(/filters/);
+    expect(ex(helpId, "ecommerce", "catalogSearch")).toMatch(/menyaring/);
+    expect(ex(helpEn, "ecommerce", "catalogSearch")).toMatch(/filters/);
+    // The owner edits the draft, in both languages.
+    expect(ex(helpId, "portfolio", "aiProjectWriter")).toMatch(/menyunting draf/);
+    expect(ex(helpEn, "portfolio", "aiProjectWriter")).toMatch(/edit the draft/);
+    for (const h of [helpId, helpEn]) {
+      for (const k of ["rateLimits", "aiLlmGateway"]) expect(ex(h, "api", k), k).not.toMatch(/\b(60|500)\b/);
+      expect(ex(h, "saas", "teamInvites")).not.toMatch(/until|sampai|probation|percobaan/);
+      expect(ex(h, "hotel", "aiRoomMatch")).not.toMatch(/stairs|tangga|sakit|ill/);
+      expect(h.dataTags.usage).not.toMatch(/search|pencarian/);
+    }
+  });
+
   it("every data tag and every AI risk has words in both languages", () => {
     for (const [lang, , help] of LANGS) {
       expect(Object.keys(help.dataTags).sort(), lang).toEqual([...DATA_TAGS].sort());
@@ -353,7 +370,9 @@ describe("infoContent", () => {
       // The LLM checks move to the safeguards; the type's own check stays.
       expect(checks.items!.map((i) => i.text)).toEqual([(dict.categories.items.saas.checks as Record<string, string>).tenantIsolation]);
       expect(key.text).toBe(dict.wizard.aiKeyNote);
-      expect(risk.text).toBe(help.risks.promptInjection);
+      // One plain risk line per LLM check the feature lists.
+      expect(risk.text).toBeUndefined();
+      expect(risk.items).toEqual([{ text: help.risks.promptInjection }, { text: help.risks.llmOutputHandling }]);
       expect(safeguard.text).toBe(u.safeguardNote);
       expect(safeguard.items).toEqual(
         ["promptInjection", "llmOutputHandling"].map((id) => {
@@ -368,7 +387,9 @@ describe("infoContent", () => {
     // An AI feature with only LLM checks has no separate checks section.
     const chat = infoContent({ kind: "feature", category: "blog", featureId: "common.aiChatbot" }, en as unknown as Dictionary, helpEn, "en");
     expect(titles(chat)).toEqual([helpEn.ui.whatItDoes, helpEn.ui.example, helpEn.ui.dataHandled, helpEn.ui.aiKey, helpEn.ui.aiRisk, helpEn.ui.aiSafeguard]);
-    expect(chat.sections[4].text).toBe(helpEn.risks.promptInjection);
+    expect(chat.sections[4].items!.map((i) => i.text)).toEqual([helpEn.risks.promptInjection, helpEn.risks.llmDataLeak, helpEn.risks.llmUsageLimit]);
+    expect(helpEn.ui.aiRisk).toBe("Risks");
+    expect(helpId.ui.aiRisk).toBe("Risiko");
   });
 
   it("every feature of every type builds its panel in both languages", () => {

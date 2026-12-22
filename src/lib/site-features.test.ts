@@ -173,7 +173,11 @@ describe("site features", () => {
     expect(SITE_FEATURES.news.find((f) => f.id === "aiReadAloud")?.ai).toBe(true);
     expect(desc(en, "news", "aiReadAloud")).toMatch(/AI voice/);
     expect(desc(id, "news", "aiReadAloud")).toMatch(/suara AI/);
-    expect(desc(en, "news", "aiReadAloud")).not.toMatch(/computer voice/);
+    expect(desc(en, "news", "aiReadAloud")).not.toMatch(/computer voice|natural/);
+    expect(desc(id, "news", "aiReadAloud")).not.toMatch(/alami/);
+    // Lesson videos live in the owner's video account, not on the site.
+    expect(desc(en, "lms", "video")).toMatch(/upload to your own video hosting account, not stored on the site/);
+    expect(desc(id, "lms", "video")).toMatch(/unggah ke akun layanan video milik Anda, bukan disimpan di situs/);
   });
 
   it("every feature names the data it handles from the tag set; none stands alone", () => {
@@ -190,7 +194,10 @@ describe("site features", () => {
       [["fileUpload", "cvFile", "docUpload", "imageUpload"], "files"],
       [["paymentWebhook", "gatewayWebhook", "checkoutCsrf", "donationAmount"], "payment"],
       [["guestIdData"], "identity"],
-      [["contactSpam", "formAbuse", "applicantData", "attendeeData", "supporterData", "guestData"], "contact"],
+      [["contactSpam", "formAbuse", "applicantData", "attendeeData", "supporterData", "guestData", "memberData", "studentData", "personalData"], "contact"],
+      [["cvAccess"], "files"],
+      [["guestData"], "location"],
+      [["orderAccess", "bookingAccess"], "account"],
     ];
     for (const f of all) for (const [checks, tag] of RULES) if (f.checks?.some((c) => checks.includes(c))) expect(f.data, `${f.id} ${tag}`).toContain(tag);
     const tags = (cat: keyof typeof SITE_FEATURES | "common", fid: string) =>
@@ -205,6 +212,15 @@ describe("site features", () => {
     expect(tags("common", "common.accessibility")).toEqual(["none"]);
     expect(tags("common", "common.signIn")).toContain("account");
     expect(tags("common", "common.map")).toContain("location");
+    // Review round 1: data named in the text or the example.
+    for (const [cat, fid, tag] of [
+      ["jobs", "applications", "files"], ["nonprofit", "aiDonorThanks", "payment"], ["marketplace", "aiFraudFlags", "location"],
+      ["school", "aiAdmissionsHelper", "identity"], ["lms", "certificates", "contact"], ["saas", "aiCopilot", "payment"],
+    ] as const)
+      expect(tags(cat, fid), `${cat}.${fid}`).toContain(tag);
+    // A feature that names health data carries a health check, so the panel never lists it unchecked.
+    for (const f of all) if (f.data.includes("health")) expect(f.checks?.some((c) => ["healthData", "recordAuth"].includes(c)), f.id).toBe(true);
+    expect(SITE_FEATURES.clinic.find((f) => f.id === "queueStatus")!.checks).toContain("healthData");
   });
 
   it("MAX_FEATURES is the largest selection any type allows", () => {
