@@ -60,28 +60,6 @@ export async function usageSeries(since: Date): Promise<UsagePoint[]> {
   }));
 }
 
-/** Total tokens per user (prompt + completion) since `since`. */
-export async function usageByUser(since: Date): Promise<Map<string, number>> {
-  const rows = await prisma.$queryRaw<{ userId: string; tokens: number | null }[]>`
-    SELECT "userId", SUM(tokens)::int AS tokens
-    FROM (
-      SELECT c."userId" AS "userId",
-             COALESCE(SUM((m."promptMeta"->'usage'->>'prompt')::int), 0)
-               + COALESCE(SUM((m."promptMeta"->'usage'->>'completion')::int), 0) AS tokens
-      FROM messages m
-      JOIN chats c ON c.id = m."chatId"
-      WHERE m.role = 'assistant' AND m."createdAt" >= ${since}
-      GROUP BY c."userId"
-      UNION ALL
-      SELECT u."userId", u."promptTokens" + u."completionTokens"
-      FROM ai_usage u
-      WHERE u."createdAt" >= ${since}
-    ) merged
-    GROUP BY "userId"
-  `;
-  return new Map(rows.map((row) => [row.userId, Number(row.tokens ?? 0)]));
-}
-
 /** Token totals per source. Chat turns are absent here; they carry no source. */
 export async function usageBySource(
   userId: string,

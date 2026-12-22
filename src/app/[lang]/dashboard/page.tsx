@@ -134,7 +134,7 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
           style={{ "--corak-accent": "#6AA8FF", "--corak-foil": "#93C0FF", "--corak-steel": "#5A76A3" } as React.CSSProperties}
         >
           <Corak variant="pita" base={false} className="pointer-events-none absolute inset-0 opacity-85" />
-          <HeroBannerBackdrop variant="dashboard" />
+          <HeroBannerBackdrop />
           <div className="relative z-10 flex flex-col gap-5 px-6 py-6 md:flex-row md:items-center md:justify-between md:gap-6 md:px-8 md:py-7">
             <div className="min-w-0">
               <h1 className="font-wide text-2xl tracking-tight text-[#F4F7FC] sm:text-[1.875rem]">{dict.dashboard.title}</h1>

@@ -1,10 +1,6 @@
-import { FUSE_LENS_CORE } from "@/components/brand/fuse-geometry";
 import { cn } from "@/lib/utils";
 
-export type HeroBannerVariant = "dashboard" | "settings" | "profile";
-
 interface HeroBannerBackdropProps {
-  variant?: HeroBannerVariant;
   className?: string;
 }
 
@@ -13,9 +9,9 @@ interface HeroBannerBackdropProps {
  * restrained Starlight Cobalt diagonal planes, top-right Sky-Cobalt light falloff,
  * and calm left scrim for high-contrast foreground typography.
  */
-export function HeroBannerBackdrop({ variant = "dashboard", className }: HeroBannerBackdropProps) {
-  const glowId = `hb-glow-${variant}`;
-  const scrimId = `hb-scrim-${variant}`;
+export function HeroBannerBackdrop({ className }: HeroBannerBackdropProps) {
+  const glowId = "hb-glow-dashboard";
+  const scrimId = "hb-scrim-dashboard";
 
   return (
     <div
@@ -67,20 +63,6 @@ export function HeroBannerBackdrop({ variant = "dashboard", className }: HeroBan
           strokeOpacity="0.18"
           strokeWidth="1"
         />
-
-        {/* Subtle geometric facet strictly on open Settings/Profile right edge */}
-        {variant !== "dashboard" && (
-          <g transform="translate(1045 36) scale(1.45)" className="hidden md:block">
-            <path
-              d={FUSE_LENS_CORE}
-              fill="#6AA8FF"
-              fillOpacity="0.12"
-              stroke="#93C0FF"
-              strokeOpacity="0.22"
-              strokeWidth="0.9"
-            />
-          </g>
-        )}
 
         {/* Calm left contrast mask behind title, subtitle, and metadata */}
         <rect x="0" y="0" width="680" height="220" fill={`url(#${scrimId})`} />
