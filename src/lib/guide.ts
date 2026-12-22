@@ -277,7 +277,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "Panel Lencana di studio menampilkan empat lencana dari progres nyata, tanpa poin atau XP: Langkah Pertama (tahap pertama selesai), Tanpa Bos (pindai terakhir tanpa temuan kritis atau tinggi), Rilis (kelima tahap selesai), dan Repo Terhubung (kode tersimpan di repositori GitHub).",
+          text: "Panel Lencana di studio menampilkan empat lencana dari progres nyata, tanpa poin atau XP: Langkah Pertama (tahap pertama selesai), Tanpa kritis-tinggi (pindai terakhir tanpa temuan kritis atau tinggi), Rilis (kelima tahap selesai), dan Repo Terhubung (kode tersimpan di repositori GitHub).",
         },
       ],
     },
@@ -701,7 +701,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "The Badges panel in the studio shows four badges earned from real progress, with no points or XP: First Step (first stage done), No Boss (latest scan found no critical or high problems), Shipped (all five stages done) and Repo Linked (code saved to a GitHub repository).",
+          text: "The Badges panel in the studio shows four badges earned from real progress, with no points or XP: First Step (first stage done), No critical-high (latest scan found no critical or high problems), Shipped (all five stages done) and Repo Linked (code saved to a GitHub repository).",
         },
       ],
     },

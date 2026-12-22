@@ -2269,7 +2269,7 @@
     "locked": "Belum didapat",
     "badges": {
       "firstStage": { "name": "Langkah Pertama", "hint": "Anda menyelesaikan tahap pertama." },
-      "noBoss": { "name": "Tanpa Bos", "hint": "Pemindaian terakhir tidak menemukan masalah kritis atau tinggi." },
+      "noBoss": { "name": "Tanpa kritis-tinggi", "hint": "Pemindaian terakhir tidak menemukan masalah kritis atau tinggi." },
       "shipped": { "name": "Rilis", "hint": "Semua tahap selesai." },
       "repoLinked": { "name": "Repo Terhubung", "hint": "Kode Anda tersimpan di repositori GitHub." }
     }

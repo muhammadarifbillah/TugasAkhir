@@ -2269,7 +2269,7 @@
     "locked": "Not earned yet",
     "badges": {
       "firstStage": { "name": "First Step", "hint": "You finished your first stage." },
-      "noBoss": { "name": "No Boss", "hint": "The latest scan found no critical or high problems." },
+      "noBoss": { "name": "No critical-high", "hint": "The latest scan found no critical or high problems." },
       "shipped": { "name": "Shipped", "hint": "All stages are done." },
       "repoLinked": { "name": "Repo Linked", "hint": "Your code is saved to a GitHub repository." }
     }
