@@ -87,6 +87,12 @@ describe("StudioRightPanel recommendations", () => {
     expect(html).toContain("Body done");
     expect(html).toContain(dict.workspace.applied);
   });
+
+  it("marks an unapplied recommendation as not applied, without an applied badge, on a completed stage", () => {
+    const html = render("recommendations", id.workspace.stageReadOnly, "testing", [recs[0]]);
+    expect(html).toContain(dict.workspace.notApplied);
+    expect(html).not.toContain("success-surface");
+  });
 });
 
 describe("StudioRightPanel outside Pengujian", () => {

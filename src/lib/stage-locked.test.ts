@@ -78,6 +78,25 @@ describe("stageErrorText", () => {
     expect(stageErrorText({ error: "X" }, "design", false, texts(id))).toBeNull();
   });
 
+  it("falls back to the generic text for a STAGE_BLOCKED without a known stage", () => {
+    const withFallback = { ...texts(id), blockedUnknown: id.workspace.stageBlockedUnknown };
+    expect(stageErrorText({ error: "STAGE_BLOCKED" }, "design", false, withFallback)).toBe(
+      id.workspace.stageBlockedUnknown,
+    );
+  });
+
+  it("every studio caller passes the fallback", () => {
+    for (const file of [
+      "src/components/studio/fix-patch-dialog.tsx",
+      "src/components/studio/studio-right-panel.tsx",
+    ]) {
+      expect(readFileSync(file, "utf8"), file).toContain("stageBlockedUnknown");
+    }
+    expect(readFileSync("src/components/studio/studio-workspace.tsx", "utf8")).toContain(
+      "blockedUnknown: w.stageBlockedUnknown",
+    );
+  });
+
   it("isOwnStageLock only fires for the current stage", () => {
     expect(isOwnStageLock({ error: "STAGE_LOCKED", stage: "testing" }, "testing")).toBe(true);
     expect(isOwnStageLock({ error: "STAGE_LOCKED" }, "testing")).toBe(true);
