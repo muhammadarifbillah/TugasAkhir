@@ -177,7 +177,23 @@ describe("projectBrief", () => {
   });
 
   const PRECEDENCE =
-    "Layout precedence: the user's own described look wins over the layout style; fixed patterns always apply.";
+    "Layout precedence: the user's own described look wins over the layout style; fixed patterns always apply, and a described look may restyle a fixed page but never removes its purpose.";
+
+  it("passes theme notes, a verified web-font suggestion and accent-based tokens as concrete values", () => {
+    const neu = SITE_THEMES.find((t) => t.id === "neumorphic")!;
+    const b = projectBrief({ template: "saas", features: [], theme: { themeId: "neumorphic", paletteId: neu.palettes[0].id } }, en);
+    expect(b).toContain(neu.note!);
+    expect(b).toContain("WCAG 1.4.11");
+    const mag = projectBrief({ template: "news", features: [], theme: { themeId: "editorial", paletteId: "editorial-newsprint" } }, en);
+    expect(mag).toContain("Visual theme: Magazine,");
+    expect(mag).toContain("(optional web font from Google Fonts: Playfair Display)");
+    const neon = SITE_THEMES.find((t) => t.id === "neon")!;
+    const nb = projectBrief({ template: "event", features: [], theme: { themeId: "neon", paletteId: neon.palettes[1].id } }, en);
+    expect(nb).not.toContain("var(--accent)");
+    expect(nb).toContain(`shadow ${neon.tokens.shadow.replaceAll("var(--accent)", neon.palettes[1].accent)};`);
+    // Themes without a suggestion get none.
+    expect(projectBrief({ template: "saas", features: [], theme: GLASS }, en)).not.toContain("Google Fonts");
+  });
 
   it("gives the layout pattern per starting page, grouped by role, every fixed group marked, plus the precedence rule", () => {
     const p = en.wizard.layoutPatterns;

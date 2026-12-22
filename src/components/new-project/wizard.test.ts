@@ -13,7 +13,7 @@ import { SHELF_ORDER, SITE_CATEGORIES, type CategoryId } from "@/lib/site-catego
 import { SITE_FEATURES, featuresFor } from "@/lib/site-features";
 import { TEMPLATE_PAGE_IDS, templatesFor } from "@/lib/site-templates";
 import { NewProjectDialog } from "../new-project-dialog";
-import { SITE_THEMES } from "@/lib/site-themes";
+import { SITE_THEMES, recommendedThemes } from "@/lib/site-themes";
 import { FeaturePickerDialog } from "./feature-picker-dialog";
 import { GITHUB_CHOICE_DEFAULT, GithubChoice, type GithubChoiceValue, shouldWarnGithubEmpty } from "./github-choice";
 import { LayoutPicker } from "./layout-picker";
@@ -209,24 +209,79 @@ describe("FeaturePickerDialog", () => {
 });
 
 describe("ThemePicker and ThemePreview", () => {
-  it("renders the four themes as pressed-state buttons and the two palettes of the chosen one", () => {
-    const html = renderToStaticMarkup(
-      createElement(ThemePicker, { dict, value: { themeId: "minimal", paletteId: "minimal-ink" }, onChange: () => {} }),
-    );
-    expect((html.match(/data-theme-id="/g) ?? []).length).toBe(SITE_THEMES.length);
-    expect(SITE_THEMES).toHaveLength(4);
-    for (const t of SITE_THEMES) expect(html).toContain(esc(en.wizard.themes[t.id].name));
-    expect(html).toMatch(/data-theme-id="minimal"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-theme-id="minimal"/);
-    expect((html.match(/data-palette-id="/g) ?? []).length).toBe(2);
-    expect(html).toContain(esc(en.wizard.palettes["minimal-ink"]));
+  const themePicker = (d: Dictionary, category: CategoryId | null, themeId = "minimal", paletteId = "minimal-ink") =>
+    renderToStaticMarkup(createElement(ThemePicker, { dict: d, category, value: { themeId, paletteId } as never, onChange: () => {} }));
+  const cardIds = (html: string) => [...html.matchAll(/data-theme-id="([^"]+)"/g)].map((m) => m[1]);
+  const cardOf = (html: string, themeId: string) => elementAt(html, html.lastIndexOf("<button", html.indexOf(`data-theme-id="${themeId}"`)), "button");
+  const chipsOf = (html: string, label: string) => {
+    const group = html.match(new RegExp(`<div[^>]*role="group"[^>]*aria-label="${label}"[^>]*>([\\s\\S]*?)</div>`))!;
+    return [...group[1].matchAll(/<button[^>]*aria-pressed="(true|false)"[^>]*>([^<]*)<\/button>/g)].map((m) => [m[2], m[1]]);
+  };
+
+  it("without a type: All is pressed and lists all 17 themes by group, no Recommended chip or badge, three palettes of the chosen theme", () => {
+    for (const d of [en, id] as unknown as Dictionary[]) {
+      const html = themePicker(d, null);
+      const g = d.wizard.themeGroups;
+      expect(chipsOf(html, esc(d.wizard.themeGroupsLabel))).toEqual(
+        [[g.all, "true"], [g.modern, "false"], [g.professional, "false"], [g.expressive, "false"], [g.dark, "false"]].map(([t, p]) => [esc(t), p]),
+      );
+      expect(cardIds(html)).toEqual(SITE_THEMES.map((t) => t.id));
+      for (const t of SITE_THEMES) expect(html).toContain(esc(d.wizard.themes[t.id].name));
+      expect(html).not.toContain(`>${esc(g.recommended)}<`);
+      expect(cardOf(html, "minimal")).toContain('aria-pressed="true"');
+      expect((html.match(/data-palette-id="/g) ?? []).length).toBe(3);
+      expect(html).toContain(esc(d.wizard.palettes["minimal-ink"]));
+      expect(html).toMatch(new RegExp(`<p[^>]*aria-live="polite"[^>]*>${esc(fmt(d.wizard.themeCount, { n: SITE_THEMES.length }))}</p>`));
+    }
   });
 
-  it("theme cards sit in two columns at every width", () => {
-    const html = renderToStaticMarkup(
-      createElement(ThemePicker, { dict, value: { themeId: "minimal", paletteId: "minimal-ink" }, onChange: () => {} }),
-    );
-    expect(html).toContain("grid-cols-2");
-    expect(html).not.toContain("grid-cols-1");
+  it("with a type: Recommended comes first and is pressed, shows only its themes (badged) and keeps the chosen theme visible", () => {
+    for (const d of [en, id] as unknown as Dictionary[]) {
+      const g = d.wizard.themeGroups;
+      const html = themePicker(d, "news");
+      expect(chipsOf(html, esc(d.wizard.themeGroupsLabel)).map(([t, p]) => [t, p]).slice(0, 2)).toEqual([[esc(g.recommended), "true"], [esc(g.all), "false"]]);
+      const recommended = recommendedThemes("news");
+      expect(recommended).not.toContain("minimal");
+      // The chosen theme stays on screen (last) although the filter would hide it.
+      expect(cardIds(html)).toEqual([...recommended, "minimal"]);
+      for (const t of recommended) expect(cardOf(html, t), t).toContain(`>${esc(g.recommended)}<`);
+      expect(cardOf(html, "minimal")).not.toContain(`>${esc(g.recommended)}<`);
+      expect(html).toMatch(new RegExp(`<p[^>]*aria-live="polite"[^>]*>${esc(fmt(d.wizard.themeCount, { n: recommended.length + 1 }))}</p>`));
+      // A recommended pick is not listed twice.
+      expect(cardIds(themePicker(d, "news", "editorial", "editorial-newsprint"))).toEqual(recommended);
+    }
+  });
+
+  it("each card shows the look itself: an aria-hidden swatch drawn from the theme's tokens and palette", () => {
+    const html = themePicker(dict, null);
+    const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+    for (const t of SITE_THEMES) {
+      const card = cardOf(html, t.id);
+      const swatch = card.match(/<span[^>]*data-theme-swatch[^>]*>/)?.[0];
+      expect(swatch, t.id).toBeDefined();
+      expect(swatch, t.id).toContain('aria-hidden="true"');
+      expect(card, t.id).toContain(`font-family:${attr(t.tokens.font)}`);
+      expect(card, t.id).toContain(`background-color:${t.palettes[0].bg}`);
+      if (t.tokens.shadow !== "none") expect(card, t.id).toContain("box-shadow:");
+    }
+  });
+
+  it("compact cards: two columns on phones, more from sm up", () => {
+    const html = themePicker(dict, null);
+    const grid = html.match(/<div[^>]*class="([^"]*)"[^>]*>\s*<button[^>]*data-theme-id/)![1];
+    for (const k of ["grid-cols-2", "sm:grid-cols-3", "xl:grid-cols-4"]) expect(grid).toContain(k);
+    expect(grid).not.toContain("grid-cols-1");
+  });
+
+  it("every theme draws a different preview at its real size: header radius, border, shadow, font and texture, with the theme name set in its font", () => {
+    const looks = SITE_THEMES.map((t) => {
+      const html = renderToStaticMarkup(createElement(ThemePreview, { dict, category: "ecommerce", themeId: t.id, paletteId: t.palettes[0].id }));
+      expect(html, t.id).toContain(`>${esc(en.wizard.themes[t.id].name)}<`);
+      const root = html.match(/<div aria-hidden="true"[^>]*style="([^"]*)"/)![1];
+      const header = html.match(/<div class="flex items-center[^"]*"[^>]*style="([^"]*)"/)![1];
+      return `${root.replace(/#[0-9A-F]{6}/gi, "")} ${header.replace(/#[0-9A-F]{6}/gi, "")}`;
+    });
+    expect(new Set(looks).size).toBe(SITE_THEMES.length);
   });
 
   it("the preview is a token-drawn skeleton (no image), hidden from assistive tech", () => {
@@ -310,7 +365,14 @@ describe("LayoutPicker and the two-page preview", () => {
       expect(caption).toContain(esc(`${d.wizard.pageRoles.list}: ${d.wizard.layoutPatterns.visual.list}`));
       expect(preview(d, "auto")).toContain(esc(d.wizard.layoutAiPick));
       expect(preview(d, "auto", "saas")).toContain(esc(d.wizard.layoutFixed));
+      // All-fixed types: the sentence and its full stop come from the dictionary.
+      const fixedCaption = preview(d, "auto", "saas").match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/)![1];
+      const lastLine = fixedCaption.match(/<span>([^<]*)<\/span>$/)![1];
+      const pages = previewRoles("saas").map((r) => `${d.wizard.pageRoles[r]}: ${d.wizard.layoutPatterns.fixed[r as "dashboard"]} ${d.wizard.layoutFixed}`).join("; ");
+      expect(lastLine).toBe(esc(fmt(d.wizard.layoutPreviewFixed, { pages })));
     }
+    const src = readFileSync(join(process.cwd(), "src/components/new-project/theme-preview.tsx"), "utf8");
+    expect(src).not.toContain("`${pages}.`");
     expect(preview(dict, "visual")).toMatch(/<div aria-hidden="true"/);
   });
 });
@@ -481,11 +543,21 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toMatch(/^\s*theme[,:]/m);
   });
 
-  it("sends the layout style inside theme, auto by default, picked under the theme", () => {
+  it("sends the layout style inside theme, auto by default and auto for all-fixed types, picked under the theme", () => {
     expect(src).toMatch(/useState<LayoutId>\("auto"\)/);
-    expect(src).toMatch(/theme: \{ \.\.\.theme, layoutId \}/);
+    expect(src).toMatch(/theme: \{ \.\.\.theme, layoutId: submittedLayout\(category\?\.id \?\? null, layoutId\) \}/);
     expect(src).toContain("<LayoutPicker");
     expect(src).toMatch(/layoutId=\{layoutId\}/);
+  });
+
+  it("starts on Glass, preselects the type's first recommended theme until the user picks one, never after", () => {
+    expect(SITE_THEMES[0].id).toBe("glass");
+    expect(src).toMatch(/useState<ThemeValue>\(\{ themeId: SITE_THEMES\[0\]\.id, paletteId: SITE_THEMES\[0\]\.palettes\[0\]\.id \}\)/);
+    expect(src).toMatch(/const \[themePicked, setThemePicked\] = useState\(false\)/);
+    expect(src).toMatch(/if \(!themePicked\) setTheme\(themeForType\(categoryForTemplate\(code\)\?\.id \?\? null\)\)/);
+    const picker = src.match(/<ThemePicker[\s\S]*?\/>/)![0];
+    expect(picker).toContain("category={category?.id ?? null}");
+    expect(picker).toMatch(/onChange=\{\(v\) => \{\s*setThemePicked\(true\);\s*setTheme\(v\);\s*\}\}/);
   });
 
   it("every type card maps to its category's first template code", () => {
@@ -498,7 +570,9 @@ describe("NewProjectDialog wizard", () => {
     expect(src).not.toContain("xl:grid-cols-[1fr_1fr]");
     const html = renderToStaticMarkup(createElement(StepColumns, { aside: createElement("i", null, "A") }, createElement("b", null, "M")));
     expect(html).toContain("lg:grid-cols-[minmax(0,1fr)_22rem]");
-    expect(html).toMatch(/<aside[^>]*lg:sticky[^>]*lg:top-4/);
+    // A plain div: an unnamed <aside> would add an anonymous complementary landmark.
+    expect(html).not.toContain("<aside");
+    expect(html).toMatch(/<div class="lg:sticky lg:top-4">/);
     // Small screens: the aside follows the options (the layout cards), so a pick's effect is right below it.
     expect(html.indexOf("<b>M</b>")).toBeLessThan(html.indexOf("<i>A</i>"));
   });
