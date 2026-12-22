@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
+import { contrastRatio } from "./contrast";
 import { SITE_CATEGORIES } from "./site-categories";
 import { featureIdsFor } from "./site-features";
 import { LAYOUT_IDS } from "./layout-styles";
@@ -187,13 +188,32 @@ describe("projectBrief", () => {
     expect(b).toContain("WCAG 1.4.11");
     const mag = projectBrief({ template: "news", features: [], theme: { themeId: "editorial", paletteId: "editorial-newsprint" } }, en);
     expect(mag).toContain("Visual theme: Magazine,");
-    expect(mag).toContain("(optional web font from Google Fonts: Playfair Display)");
+    expect(mag).toContain("(optional web font from Google Fonts: Playfair Display, for headings only; body text stays in the stack above)");
+    expect(mag).toContain("Magazine: large serif headings");
+    const swiss = projectBrief({ template: "company", features: [], theme: { themeId: "swiss", paletteId: "swiss-red" } }, en);
+    expect(swiss).toContain("(optional web font from Google Fonts: Inter, for headings and body)");
+    expect(swiss).toContain("Swiss: bold sans-serif headings");
+    const term = projectBrief({ template: "rest-api", features: [], theme: { themeId: "terminal", paletteId: "terminal-green" } }, en);
+    expect(term).toMatch(/scan-line texture on the page background only, never behind body text or code/);
     const neon = SITE_THEMES.find((t) => t.id === "neon")!;
     const nb = projectBrief({ template: "event", features: [], theme: { themeId: "neon", paletteId: neon.palettes[1].id } }, en);
     expect(nb).not.toContain("var(--accent)");
     expect(nb).toContain(`shadow ${neon.tokens.shadow.replaceAll("var(--accent)", neon.palettes[1].accent)};`);
     // Themes without a suggestion get none.
     expect(projectBrief({ template: "saas", features: [], theme: GLASS }, en)).not.toContain("Google Fonts");
+  });
+
+  it("tells the AI to use ink, underlined, for links whenever the accent is under 4.5:1 on bg or surface", () => {
+    const RULE = "Links: the accent is under 4.5:1 on the background or surface, so link text uses the text colour with an underline; keep the accent for buttons and decoration.";
+    let weak = 0;
+    for (const t of SITE_THEMES)
+      for (const p of t.palettes) {
+        const low = contrastRatio(p.accent, p.bg) < 4.5 || contrastRatio(p.accent, p.surface) < 4.5;
+        if (low) weak++;
+        const b = projectBrief({ template: "blog", features: [], theme: { themeId: t.id, paletteId: p.id } }, en);
+        expect(b.includes(RULE), p.id).toBe(low);
+      }
+    expect(weak).toBeGreaterThan(0);
   });
 
   it("gives the layout pattern per starting page, grouped by role, every fixed group marked, plus the precedence rule", () => {

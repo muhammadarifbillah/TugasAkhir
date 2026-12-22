@@ -4,7 +4,7 @@ import id from "@/dictionaries/id.json";
 import { contrastRatio } from "./contrast";
 import { LAYOUT_IDS } from "./layout-styles";
 import { SITE_CATEGORIES } from "./site-categories";
-import { SITE_THEMES, THEME_GROUPS, findTheme, recommendedThemes, themeForType } from "./site-themes";
+import { SITE_THEMES, THEME_GROUPS, findTheme, recommendedThemes, themeForType, type PaletteDef } from "./site-themes";
 
 type Tree = { [key: string]: Tree | string };
 const DICTS = { en, id } as unknown as Record<string, { wizard?: Tree; dashboard: Record<string, string> }>;
@@ -88,17 +88,51 @@ describe("site themes", () => {
       }
   });
 
-  it("neumorphic controls keep a visible border: >= 3:1 against bg and surface of every palette (WCAG 1.4.11)", () => {
-    const n = theme("neumorphic");
-    const m = n.tokens.border.match(/rgba\(0, 0, 0, ([\d.]+)\)/);
-    expect(m, n.tokens.border).not.toBeNull();
-    const alpha = Number(m![1]);
-    // Black at `alpha` over the background colour.
-    const over = (hex: string) =>
-      `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - alpha)).toString(16).padStart(2, "0")).join("")}`;
-    for (const p of n.palettes)
-      for (const bg of [p.bg, p.surface]) expect(contrastRatio(over(bg), bg), `${p.id} ${bg}`).toBeGreaterThanOrEqual(3);
-    expect(n.note).toContain("1.4.11");
+  it("control borders reach 3:1 against bg and surface of every palette (WCAG 1.4.11); only the four original themes may use a note instead", () => {
+    const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const over = (fg: number[], a: number, bg: string) =>
+      `#${fg.map((v, i) => Math.round(v * a + rgb(bg)[i] * (1 - a)).toString(16).padStart(2, "0")).join("")}`;
+    /** The border colour drawn over `bg`, or null for no border. */
+    const borderOver = (border: string, p: PaletteDef, bg: string): string | null => {
+      if (border === "none") return null;
+      const rgba = border.match(/rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/);
+      if (rgba) return over(rgba.slice(1, 4).map(Number), Number(rgba[4]), bg);
+      const mix = border.match(/color-mix\(in srgb, currentColor (\d+)%, transparent\)/);
+      if (mix) return over(rgb(p.ink), Number(mix[1]) / 100, bg);
+      if (border.endsWith("currentColor")) return p.ink;
+      if (border.endsWith("var(--accent)")) return p.accent;
+      throw new Error(`unparsed border ${border}`);
+    };
+    const original = ["glass", "smooth", "minimal", "retro-pixel"];
+    for (const t of SITE_THEMES) {
+      const weak = t.palettes.filter((p) =>
+        [p.bg, p.surface].some((bg) => {
+          const c = borderOver(t.tokens.border, p, bg);
+          return !c || contrastRatio(c, bg) < 3;
+        }),
+      );
+      if (weak.length === 0) continue;
+      expect(original, `${t.id}: ${weak.map((p) => p.id).join(", ")}`).toContain(t.id);
+      expect(t.note, t.id).toContain("WCAG 1.4.11");
+    }
+    // The new themes need no exception, aurora on its light palettes included.
+    expect(theme("aurora").tokens.border).toContain("currentColor");
+    expect(theme("neumorphic").note).toContain("1.4.11");
+  });
+
+  it("suggests display faces for headings only; body text stays in the system stack", () => {
+    const DISPLAY = ["Orbitron", "Playfair Display", "Cormorant Garamond", "Space Grotesk", "Quicksand"];
+    const suggested = SITE_THEMES.filter((t) => t.googleFont);
+    expect(suggested.map((t) => t.googleFont!.family).sort()).toEqual(
+      ["Cormorant Garamond", "Inter", "JetBrains Mono", "Nunito", "Orbitron", "Playfair Display", "Poppins", "Quicksand", "Source Serif 4", "Space Grotesk"],
+    );
+    for (const t of suggested)
+      expect(t.googleFont!.role, t.id).toBe(DISPLAY.includes(t.googleFont!.family) ? "headings" : "headings and body");
+  });
+
+  it("the dark & technical group is dark in every palette", () => {
+    for (const t of SITE_THEMES.filter((x) => x.group === "dark"))
+      for (const p of t.palettes) expect(contrastRatio(p.bg, "#000000"), p.id).toBeLessThan(1.5);
   });
 
   it("every theme suits at least one type and every type gets 2 to 4 recommended themes", () => {
@@ -151,6 +185,11 @@ describe("site themes", () => {
         const desc = at(d.wizard, `themes.${t.id}.desc`) as string;
         expect(desc.length, `${lang}:${t.id}.desc`).toBeLessThanOrEqual(160);
         expect(desc.endsWith("."), `${lang}:${t.id}.desc`).toBe(true);
+        // Card text: short enough for two lines on a ~150px card at 1280px; the full desc shows beside the preview.
+        const short = at(d.wizard, `themes.${t.id}.short`) as string;
+        expect(typeof short, `${lang}:${t.id}.short`).toBe("string");
+        expect(short.length, `${lang}:${t.id}.short`).toBeLessThanOrEqual(48);
+        expect(short.endsWith("."), `${lang}:${t.id}.short`).toBe(true);
         for (const p of t.palettes) {
           const v = at(d.wizard, `palettes.${p.id}`);
           expect(typeof v, `${lang}:${p.id}`).toBe("string");

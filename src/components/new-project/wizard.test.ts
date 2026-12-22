@@ -19,6 +19,7 @@ import { GITHUB_CHOICE_DEFAULT, GithubChoice, type GithubChoiceValue, shouldWarn
 import { LayoutPicker } from "./layout-picker";
 import { isPresetEdited, templateChangeAction } from "./preset";
 import { StepColumns } from "./step-columns";
+import { ThemeInfo } from "./theme-info";
 import { ThemePicker } from "./theme-picker";
 import { ThemePreview } from "./theme-preview";
 import { TypeSkeleton } from "./type-skeleton";
@@ -246,6 +247,9 @@ describe("ThemePicker and ThemePreview", () => {
       expect(cardIds(html)).toEqual([...recommended, "minimal"]);
       for (const t of recommended) expect(cardOf(html, t), t).toContain(`>${esc(g.recommended)}<`);
       expect(cardOf(html, "minimal")).not.toContain(`>${esc(g.recommended)}<`);
+      // Appended because the filter hides it: labelled as the user's own pick.
+      expect(cardOf(html, "minimal")).toContain(`>${esc(d.wizard.themeYourChoice)}<`);
+      expect(themePicker(d, null)).not.toContain(`>${esc(d.wizard.themeYourChoice)}<`);
       expect(html).toMatch(new RegExp(`<p[^>]*aria-live="polite"[^>]*>${esc(fmt(d.wizard.themeCount, { n: recommended.length + 1 }))}</p>`));
       // A recommended pick is not listed twice.
       expect(cardIds(themePicker(d, "news", "editorial", "editorial-newsprint"))).toEqual(recommended);
@@ -264,6 +268,21 @@ describe("ThemePicker and ThemePreview", () => {
       expect(card, t.id).toContain(`background-color:${t.palettes[0].bg}`);
       if (t.tokens.shadow !== "none") expect(card, t.id).toContain("box-shadow:");
     }
+  });
+
+  it("cards carry the short description in full; the selected theme's name and full description sit beside the preview", () => {
+    for (const d of [en, id] as unknown as Dictionary[]) {
+      const html = themePicker(d, null);
+      for (const t of SITE_THEMES) {
+        expect(cardOf(html, t.id), t.id).toContain(esc(d.wizard.themes[t.id].short));
+        const info = renderToStaticMarkup(createElement(ThemeInfo, { dict: d, themeId: t.id }));
+        expect(info, t.id).toContain(esc(d.wizard.themes[t.id].name));
+        expect(info, t.id).toContain(esc(d.wizard.themes[t.id].desc));
+        expect(info, t.id).not.toContain("aria-hidden");
+      }
+    }
+    for (const f of ["src/components/new-project/theme-picker.tsx", "src/components/new-project-dialog.tsx"])
+      expect(readFileSync(join(process.cwd(), f), "utf8"), f).not.toContain("line-clamp");
   });
 
   it("compact cards: two columns on phones, more from sm up", () => {
@@ -566,7 +585,7 @@ describe("NewProjectDialog wizard", () => {
   });
 
   it("step 2 uses the reusable two-column step layout: options left, a sticky ~350px preview column from lg up", () => {
-    expect(src).toMatch(/<StepColumns[\s\S]{0,200}aside=\{\s*<ThemePreview/);
+    expect(src).toMatch(/<StepColumns[\s\S]{0,200}aside=\{\s*<div className="grid gap-3">\s*<ThemePreview[\s\S]{0,300}<ThemeInfo dict=\{dict\} themeId=\{theme\.themeId\} \/>/);
     expect(src).not.toContain("xl:grid-cols-[1fr_1fr]");
     const html = renderToStaticMarkup(createElement(StepColumns, { aside: createElement("i", null, "A") }, createElement("b", null, "M")));
     expect(html).toContain("lg:grid-cols-[minmax(0,1fr)_22rem]");
