@@ -149,7 +149,8 @@ export async function POST(request: Request) {
             `fuse/${project.currentVersion}`,
             pr,
             async (branch, parent, fresh) => {
-              const head = fresh ? await replay(branch, parent) : parent;
+              // After a merged auto-save branch the stage commits are already on the default branch.
+              const head = fresh && !sync.branch ? await replay(branch, parent) : parent;
               work = {
                 branch,
                 sha: await pushFiles(octokit, target.owner, target.repo, branch, head, files, message, { keepExisting: true }),

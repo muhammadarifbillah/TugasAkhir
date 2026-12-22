@@ -111,7 +111,7 @@ async function chooseSyncBranch(
 
 /**
  * Commits one completed stage to the work branch, on top of its current head and keeping
- * every other file. A new branch first gets the earlier stages (`history`). Never forces,
+ * every other file. The first branch for a repo gets the earlier stages (`history`). Never forces,
  * never opens a pull request, never touches the default branch.
  */
 export async function commitStage(
@@ -132,7 +132,8 @@ export async function commitStage(
   try {
     let parent = pick.head;
     let made = false;
-    if (pick.fresh) {
+    // Only a repo that never got stage commits gets the earlier stages; after a merge they are already there.
+    if (pick.fresh && !sync.branch) {
       for (const c of await opts.history()) {
         const next = await pushFiles(octokit, owner, repo, pick.branch, parent, c.files, c.message, keep);
         made ||= next !== parent;
