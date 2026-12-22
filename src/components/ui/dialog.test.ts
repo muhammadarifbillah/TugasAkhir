@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -44,8 +44,26 @@ describe("DialogContent close button", () => {
       "src/components/studio/reopen-stage-dialog.tsx",
     ];
     for (const file of users) expect(readFileSync(join(process.cwd(), file), "utf8"), file).toContain("closeLabel=");
-    const ws = readFileSync(join(process.cwd(), "src/components/studio/studio-workspace.tsx"), "utf8");
-    expect(ws).toContain("closeLabel={dict.common.close}");
+  });
+
+  it("every <DialogContent> in the app passes closeLabel or hides the button", () => {
+    const root = join(process.cwd(), "src");
+    const files = readdirSync(root, { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.tsx$/.test(f))
+      .map((f) => join(root, f))
+      .filter((f) => !f.endsWith(join("ui", "dialog.tsx")));
+    let tags = 0;
+    for (const file of files) {
+      const src = readFileSync(file, "utf8");
+      // The opening tag runs to the first ">" that is not part of "=>".
+      for (const tag of src.match(/<DialogContent\b(?:[^>]|=>)*>/g) ?? []) {
+        tags++;
+        expect(/closeLabel=|hideClose/.test(tag), `${file}: ${tag.slice(0, 60)}`).toBe(true);
+      }
+    }
+    expect(tags).toBeGreaterThanOrEqual(5);
+    const ws = readFileSync(join(root, "components/studio/studio-workspace.tsx"), "utf8");
+    expect(ws.match(/<DialogContent\b(?:[^>]|=>)*>/g)!.every((t) => t.includes("closeLabel={dict.common.close}"))).toBe(true);
   });
 
   it("the label exists in both dictionaries", () => {

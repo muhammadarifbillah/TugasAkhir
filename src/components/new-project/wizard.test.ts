@@ -11,7 +11,7 @@ import { SITE_FEATURES } from "@/lib/site-features";
 import { SITE_THEMES } from "@/lib/site-themes";
 import { FeaturePickerDialog } from "./feature-picker-dialog";
 import { GITHUB_CHOICE_DEFAULT, GithubChoice, type GithubChoiceValue, shouldWarnGithubEmpty } from "./github-choice";
-import { isPresetEdited } from "./preset";
+import { isPresetEdited, templateChangeAction } from "./preset";
 import { ThemePicker } from "./theme-picker";
 import { ThemePreview } from "./theme-preview";
 
@@ -86,6 +86,14 @@ describe("FeaturePickerDialog", () => {
     expect(agreeButton(some)).not.toContain('disabled=""');
     expect(some).not.toContain(esc(en.wizard.pickOneFeature));
   });
+
+  it("the hint's live region is always mounted so unticking the last box is announced", () => {
+    const status = (html: string) => html.match(/<p[^>]*role="status"[^>]*>[^<]*<\/p>/)?.[0];
+    expect(status(picker(["shipping"]))).toBeDefined();
+    expect(status(picker(["shipping"]))).toMatch(/><\/p>$/);
+    expect(status(picker([]))).toContain(esc(en.wizard.pickOneFeature));
+    expect(picker([])).toContain("aria-describedby=");
+  });
 });
 
 describe("ThemePicker and ThemePreview", () => {
@@ -145,8 +153,16 @@ describe("GithubChoice", () => {
     expect(typeof id.dashboard.githubRepoEmpty).toBe("string");
   });
 
-  it("stays quiet before any submit", () => {
-    expect(render({ mode: "now" }, false)).not.toContain(esc(en.dashboard.githubRepoEmpty));
+  it("stays quiet before any submit, but the live region is already mounted (empty) for the announcement", () => {
+    const html = render({ mode: "now" }, false);
+    expect(html).not.toContain(esc(en.dashboard.githubRepoEmpty));
+    expect(html).toMatch(/<p[^>]*role="status"[^>]*><\/p>/);
+    expect(render({ mode: "now" }, true)).toMatch(new RegExp(`<p[^>]*role="status"[^>]*>${esc(en.dashboard.githubRepoEmpty)}</p>`));
+  });
+
+  it("the wizard moves focus to the repo field on the first held-back submit", () => {
+    const wizardSrc = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
+    expect(wizardSrc).toMatch(/shouldWarnGithubEmpty[\s\S]{0,200}getElementById\("githubExistingRepo"\)\?\.focus\(\)/);
   });
 
   it("the first submit with Connect now left empty only warns; the second goes through", () => {
@@ -155,6 +171,21 @@ describe("GithubChoice", () => {
     expect(shouldWarnGithubEmpty(now, true)).toBe(false);
     expect(shouldWarnGithubEmpty({ ...now, repoName: "app" }, false)).toBe(false);
     expect(shouldWarnGithubEmpty(GITHUB_CHOICE_DEFAULT, false)).toBe(false);
+  });
+});
+
+describe("templateChangeAction", () => {
+  const preset = { description: "d", requirements: "r" };
+  const typed = { description: "mine", requirements: "r" };
+  it("keeps the text when the same type is re-picked, even if edited", () => {
+    expect(templateChangeAction("saas", "saas", typed, preset)).toBe("keep");
+  });
+  it("applies the new preset on a first pick or when the old preset is untouched", () => {
+    expect(templateChangeAction(null, "saas", { description: "", requirements: "" }, null)).toBe("apply");
+    expect(templateChangeAction("saas", "lms", preset, preset)).toBe("apply");
+  });
+  it("asks before replacing edited text", () => {
+    expect(templateChangeAction("saas", "lms", typed, preset)).toBe("ask");
   });
 });
 
@@ -193,6 +224,7 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toContain("isPresetEdited");
     expect(src).toContain("dict.wizard.replaceDescConfirm");
     expect(src).not.toContain("window.confirm");
+    expect(src).toMatch(/<p[^>]*role="status"[^>]*>\{replaceAsk \? dict\.wizard\.replaceDescConfirm : ""\}<\/p>/);
   });
 
   it("wizard copy exists in both dictionaries", () => {
