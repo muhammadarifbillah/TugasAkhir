@@ -1037,7 +1037,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       // The reopened stage is the one on screen, so a refresh is the navigation.
       router.refresh();
       reopenedRef.current = true;
-      stageTitleRef.current?.focus();
     } catch {
       setAreaError("stage", dict.studio.networkError);
     } finally {
@@ -1047,8 +1046,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     }
   }
 
+  function openReopenDialog() {
+    reopenedRef.current = false;
+    setConfirmReopen(true);
+  }
+
   function handleStageLocked() {
-    if (!projectCompleted) setConfirmReopen(true);
+    if (!projectCompleted) openReopenDialog();
     router.refresh();
   }
 
@@ -1925,7 +1929,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           dict={dict}
           stageCompleted={stageAlreadyCompleted}
           projectCompleted={projectCompleted}
-          onReopen={() => setConfirmReopen(true)}
+          onReopen={openReopenDialog}
           isHandover={isHandover}
           gaps={completionGaps.map((g) => ({ id: g, label: stepMeta(g).label }))}
           currentStep={currentStep ? { id: currentStep.id, label: stepMeta(currentStep.id).label } : null}

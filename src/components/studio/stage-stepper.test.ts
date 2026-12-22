@@ -27,24 +27,37 @@ const render = (dict: Dictionary, complete: (i: number) => boolean = () => true)
     }),
   );
 
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+/** Text content of markup; with `visibleOnly`, sr-only spans are dropped. */
+const textOf = (markup: string, visibleOnly: boolean) =>
+  decode(
+    (visibleOnly ? markup.replace(/<span class="sr-only">.*?<\/span>/g, "") : markup).replace(/<[^>]+>/g, ""),
+  ).trim();
+
 describe("StageStepper labels", () => {
   for (const [lang, d] of [["id", id], ["en", en]] as const) {
-    it(`${lang}: shows "LV n · short name" and keeps the full name in aria-label/title`, () => {
+    it(`${lang}: shows "LV n · short name", full name in title, accessible name contains the visible text`, () => {
       const html = render(d as unknown as Dictionary);
+      const items = html.match(/<li\b.*?<\/li>/g) ?? [];
+      expect(items).toHaveLength(CODES.length);
       for (const [i, code] of CODES.entries()) {
-        const short = d.stages[code].short;
         const lv = fmt(d.game.levelShort, { n: i + 1 });
-        expect(html).toContain(`${lv} · ${short}`);
-        expect(html).toContain(`aria-label="${lv} · ${d.stages[code].name.replace("&", "&amp;")}"`);
+        const item = items[i];
+        const visible = `${lv} · ${d.stages[code].short}`;
+        expect(textOf(item, true)).toContain(visible);
+        expect(item).toContain(`title="${escapeHtml(`${lv} · ${d.stages[code].name}`)}"`);
+        const aria = item.match(/aria-label="([^"]*)"/)?.[1];
+        const accessibleName = aria ? textOf(aria, false) : textOf(item, false);
+        expect(accessibleName, `${lang} ${code}`).toContain(visible);
       }
-      expect(html).not.toContain(`>${fmt(d.game.level, { n: 2 })} · ${d.stages.design.name}`);
     });
   }
 
-  it("a locked stage still exposes its full name to screen readers", () => {
+  it("a locked stage keeps its visible label and says it is locked", () => {
     const html = render(id as unknown as Dictionary, (i) => i === 0);
     expect(html).toContain('aria-disabled="true"');
-    expect(html).toContain(`${id.studio.lockHint}: ${fmt(id.game.levelShort, { n: 3 })} · ${id.stages.development.name}`);
+    expect(html).toContain(`${id.studio.lockHint}: </span>${fmt(id.game.levelShort, { n: 3 })} · ${id.stages.development.short}`);
   });
 
   it("short names are shorter than the full names", () => {
@@ -53,12 +66,23 @@ describe("StageStepper labels", () => {
 });
 
 describe("focus after reopening a stage", () => {
-  it("workspace focuses the stage title after router.refresh() and keeps the dialog from stealing it back", () => {
-    const ws = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
+  const ws = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
+
+  it("focuses the stage title only once the dialog has closed (Radix would override it earlier)", () => {
     expect(ws).toMatch(/<h1\s[^>]*ref=\{stageTitleRef\}[^>]*tabIndex=\{-1\}/);
-    const reopen = ws.slice(ws.indexOf("async function reopenStage"), ws.indexOf("function handleStageLocked"));
+    const reopen = ws.slice(ws.indexOf("async function reopenStage"), ws.indexOf("function openReopenDialog"));
     expect(reopen.indexOf("router.refresh()")).toBeGreaterThan(-1);
-    expect(reopen.indexOf("stageTitleRef.current?.focus()")).toBeGreaterThan(reopen.indexOf("router.refresh()"));
-    expect(ws).toContain("onCloseAutoFocus");
+    expect(reopen.indexOf("reopenedRef.current = true")).toBeGreaterThan(reopen.indexOf("router.refresh()"));
+    expect(reopen).not.toContain("stageTitleRef.current?.focus()");
+    const handler = ws.slice(ws.indexOf("onCloseAutoFocus={"));
+    expect(handler.slice(0, 300)).toContain("e.preventDefault()");
+    expect(handler.slice(0, 300)).toContain("stageTitleRef.current?.focus()");
+  });
+
+  it("every open of the dialog clears the pending focus, so a later cancel keeps default focus", () => {
+    const open = ws.slice(ws.indexOf("function openReopenDialog"), ws.indexOf("function handleStageLocked"));
+    expect(open).toContain("reopenedRef.current = false");
+    expect(open).toContain("setConfirmReopen(true)");
+    expect(ws.match(/setConfirmReopen\(true\)/g)).toHaveLength(1);
   });
 });
