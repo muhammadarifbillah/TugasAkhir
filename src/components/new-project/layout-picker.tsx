@@ -42,7 +42,7 @@ export function LayoutPicker({
     <div className="grid gap-2">
       <p id="layout-label" className="text-xs font-semibold">{dict.wizard.layoutLabel}</p>
       <p id="layout-hint" className="text-[11.5px] leading-relaxed text-muted-foreground">{dict.wizard.layoutHint}</p>
-      <div role="group" aria-labelledby="layout-label" aria-describedby="layout-hint" className="grid grid-cols-2 gap-2">
+      <div role="group" aria-labelledby="layout-label" aria-describedby="layout-hint" data-info-fallback="layout" className="grid grid-cols-2 gap-2">
         {LAYOUT_IDS.map((l, i) => {
           const active = l === value;
           return (

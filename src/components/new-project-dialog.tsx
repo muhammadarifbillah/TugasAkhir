@@ -138,16 +138,20 @@ export function NewProjectDialog({
   function openInfo(item: InfoItem, el: HTMLElement) {
     trigger.current = el;
     // A replace question belongs to the type that raised it, not to the card opened now.
-    if (item.kind === "type") setReplaceAsk(null);
+    if (item.kind === "type" && item.code !== replaceAsk) setReplaceAsk(null);
     setInfo(item);
   }
 
   function closeInfo() {
-    // A filter may have remounted the trigger (its new copy is marked expanded) or hidden it (then the search box).
+    // A filter may have remounted the trigger (its new copy is marked expanded) or hidden it (then the search box or the group's pressed chip).
     const el = trigger.current?.isConnected
       ? trigger.current
       : (document.querySelector<HTMLElement>(`[aria-controls="${panelId}"][aria-expanded="true"]`) ??
-        (info?.kind === "type" ? document.getElementById(typeSearchId) : null));
+        (info?.kind === "type"
+          ? document.getElementById(typeSearchId)
+          : info?.kind === "theme" || info?.kind === "layout"
+            ? document.querySelector<HTMLElement>(`[data-info-fallback="${info.kind}"] [aria-pressed="true"]`)
+            : null));
     setInfo(null);
     el?.focus();
   }

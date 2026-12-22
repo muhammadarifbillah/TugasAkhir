@@ -60,7 +60,7 @@ export function ThemePicker({
     <div className="grid gap-4">
       <div className="grid gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="group" aria-label={dict.wizard.themeGroupsLabel} className="flex flex-wrap gap-1.5">
+          <div role="group" aria-label={dict.wizard.themeGroupsLabel} data-info-fallback="theme" className="flex flex-wrap gap-1.5">
             {filters.map((f) => (
               <button
                 key={f}

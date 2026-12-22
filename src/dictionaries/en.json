@@ -1797,7 +1797,7 @@
         "desc": "Patients see doctor schedules and book appointments. The clinic keeps visit history in one place.",
         "pages": {
           "doctors": "Doctor schedule",
-          "booking": "Appointment form",
+          "booking": "Book an appointment",
           "history": "Patient history"
         },
         "features": {
@@ -1930,7 +1930,7 @@
         "desc": "Room list, availability check and room booking. Guests book directly without a phone call.",
         "pages": {
           "rooms": "Rooms",
-          "booking": "Booking",
+          "booking": "Book a room",
           "myBookings": "My bookings"
         },
         "features": {

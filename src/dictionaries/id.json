@@ -1797,7 +1797,7 @@
         "desc": "Pasien melihat jadwal dokter dan membuat janji temu. Klinik menyimpan riwayat kunjungan di satu tempat.",
         "pages": {
           "doctors": "Jadwal dokter",
-          "booking": "Formulir janji",
+          "booking": "Buat janji",
           "history": "Riwayat pasien"
         },
         "features": {
@@ -1930,7 +1930,7 @@
         "desc": "Daftar kamar, cek ketersediaan, dan booking kamar. Tamu memesan langsung tanpa lewat telepon.",
         "pages": {
           "rooms": "Kamar",
-          "booking": "Booking",
+          "booking": "Pesan kamar",
           "myBookings": "Pesanan saya"
         },
         "features": {

@@ -61,13 +61,14 @@ export function InfoPanel({
   const box = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState(false);
   // Measured when the content changes and on resize; a scroller must be keyboard reachable.
+  const measureKey = `${content.title}|${content.sections.map((s) => s.title).join("|")}`;
   useEffect(() => {
     const el = box.current;
     const measure = () => setOverflow(Boolean(contained && el && el.scrollHeight > el.clientHeight + 1));
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [contained, content]);
+  }, [contained, measureKey]);
   return (
     <div
       ref={box}

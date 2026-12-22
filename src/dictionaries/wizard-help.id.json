@@ -133,7 +133,7 @@
       "suitedFor": "Penulis, pemilik usaha yang ingin berbagi tips, atau tim kecil yang menulis tanpa editor khusus."
     },
     "community": {
-      "summary": "Forum tempat anggota membuka topik, saling membalas, dan punya profil sendiri. Moderator bisa menyembunyikan atau menutup diskusi yang melanggar aturan.",
+      "summary": "Forum tempat anggota membuka topik, saling membalas, dan punya profil sendiri. Moderator bisa menyembunyikan postingan, menangani laporan, dan memblokir anggota yang melanggar aturan.",
       "suitedFor": "Komunitas hobi, alumni, kelompok belajar, atau pengguna sebuah produk yang ingin berdiskusi di tempat sendiri."
     },
     "nonprofit": {

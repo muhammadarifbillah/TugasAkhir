@@ -133,7 +133,7 @@
       "suitedFor": "Writers, business owners who want to share tips, or small teams writing without a dedicated editor."
     },
     "community": {
-      "summary": "A forum where members start topics, reply to each other and have their own profiles. Moderators can hide or close discussions that break the rules.",
+      "summary": "A forum where members start topics, reply to each other and have their own profiles. Moderators can hide posts, handle reports and ban members who break the rules.",
       "suitedFor": "Hobby groups, alumni, study groups or users of a product who want their own place to talk."
     },
     "nonprofit": {
