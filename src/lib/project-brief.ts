@@ -1,6 +1,6 @@
 import type { Dictionary } from "@/lib/i18n";
-import { featureIdsFor } from "./site-features";
-import { categoryForTemplate } from "./site-categories";
+import { featureIdsFor, featuresFor, type FeatureDef } from "./site-features";
+import { categoryForTemplate, type CategoryId } from "./site-categories";
 import { TEMPLATE_PAGE_IDS } from "./site-templates";
 import { findTheme, type ThemeId } from "./site-themes";
 
@@ -35,6 +35,16 @@ export function validateProjectChoices(template: string, features: unknown, them
 
 type Names = Record<string, Record<string, { name?: string }>>;
 
+/** Limits sent with any AI feature of these types, shared ones included. */
+const AI_LIMITS: Partial<Record<CategoryId, string>> = {
+  clinic:
+    "Clinic AI limit: AI features handle scheduling and general information only, with no diagnosis or treatment advice; point medical questions to the clinic's staff.",
+  jobs: "Jobs AI limit: candidate matching supports the employer's own decision; never reject an applicant automatically.",
+  school: "School AI limit: no automated decisions about people; admissions and grades stay with school staff.",
+  nonprofit: "Nonprofit AI limit: no automated decisions about people; staff decide about donors, volunteers and aid.",
+  marketplace: "Marketplace AI limit: fraud detection may only flag orders or sellers for a person to review, never block or ban on its own.",
+};
+
 /** English prompt lines for the chosen site type, features and theme; "" when nothing was chosen. */
 export function projectBrief(
   p: { template: string | null; features: unknown; theme: unknown },
@@ -45,13 +55,29 @@ export function projectBrief(
   const lines: string[] = [];
 
   if (category) {
-    const valid = featureIdsFor(category.id);
-    const ids = (Array.isArray(p.features) ? (p.features as unknown[]) : []).filter(
-      (f): f is string => typeof f === "string" && valid.has(f),
-    );
-    const names = ids.map((id) => wizard.features[category.id]?.[id]?.name ?? id);
+    const stored = new Set(Array.isArray(p.features) ? (p.features as unknown[]) : []);
+    const chosen = featuresFor(category.id).filter((f) => stored.has(f.id));
+    const name = (f: FeatureDef) =>
+      f.id.startsWith("common.")
+        ? `${wizard.features.common?.[f.id.slice(7)]?.name ?? f.id}${f.ai ? " [AI]" : f.external ? " [owner's own account]" : ""}`
+        : (wizard.features[category.id]?.[f.id]?.name ?? f.id);
+    const groups: [string, FeatureDef[]][] = [
+      ["Core", chosen.filter((f) => f.core)],
+      ["Additional", chosen.filter((f) => !f.core && !f.ai && !f.id.startsWith("common."))],
+      ["AI", chosen.filter((f) => f.ai && !f.id.startsWith("common."))],
+      ["Common", chosen.filter((f) => f.id.startsWith("common."))],
+    ];
     lines.push(`Site type: ${category.id}.`);
-    if (names.length > 0) lines.push(`Chosen features: ${names.join(", ")}.`);
+    if (chosen.length > 0) {
+      lines.push("Chosen features:");
+      for (const [label, list] of groups) if (list.length > 0) lines.push(`- ${label}: ${list.map(name).join(", ")}.`);
+    }
+    if (chosen.some((f) => f.ai)) {
+      lines.push(
+        "AI security (OWASP Top 10 for LLM Applications 2026): treat model output as untrusted and validate or escape it before showing or acting on it; resist prompt injection from users and retrieved content; keep secrets and personal data out of prompts and keep the site owner's AI key on the server; rate limit and cap AI usage per user; a human reviews AI drafts and any decision about people.",
+      );
+      if (AI_LIMITS[category.id]) lines.push(AI_LIMITS[category.id]!);
+    }
     lines.push(`Starting pages: ${TEMPLATE_PAGE_IDS[category.id].join(", ")}.`);
   }
 

@@ -2253,6 +2253,18 @@
         "vouchers": {
           "name": "Voucher & promo",
           "desc": "Penjual atau pengelola situs memberi potongan harga lewat kode voucher."
+        },
+        "aiRecommendations": {
+          "name": "Rekomendasi produk",
+          "desc": "Pembeli melihat produk yang mirip dengan yang mereka lihat atau beli, dipilih dengan AI."
+        },
+        "aiListingWriter": {
+          "name": "Penulis deskripsi produk",
+          "desc": "Penjual mendapat draf judul dan deskripsi produk dari beberapa catatan, lalu menyuntingnya sebelum tayang."
+        },
+        "aiFraudFlags": {
+          "name": "Penanda penipuan",
+          "desc": "Pesanan atau penjual yang mencurigakan ditandai agar ditinjau admin, dan tidak ada yang diblokir otomatis."
         }
       },
       "ecommerce": {
@@ -2287,6 +2299,22 @@
         "promoCodes": {
           "name": "Kode promo",
           "desc": "Pembeli memasukkan kode promo untuk mendapat potongan harga saat checkout."
+        },
+        "aiRecommendations": {
+          "name": "Rekomendasi produk",
+          "desc": "Pembeli melihat produk yang mirip dengan yang mereka lihat atau beli, dipilih dengan AI."
+        },
+        "aiShoppingAssistant": {
+          "name": "Asisten belanja",
+          "desc": "Chat membantu pembeli membandingkan produk dan memasukkan pilihannya ke keranjang, dengan harga selalu diambil dari toko."
+        },
+        "aiReviewSummary": {
+          "name": "Ringkasan ulasan",
+          "desc": "Tiap halaman produk menampilkan ringkasan singkat dari isi ulasan pembeli."
+        },
+        "aiProductDescriptions": {
+          "name": "Penulis deskripsi produk",
+          "desc": "Pemilik toko mendapat draf deskripsi produk dari detailnya, untuk disunting sebelum tayang."
         }
       },
       "lms": {
@@ -2317,6 +2345,18 @@
         "certificates": {
           "name": "Sertifikat",
           "desc": "Siswa yang menyelesaikan kursus mendapat sertifikat yang bisa diunduh."
+        },
+        "aiTutor": {
+          "name": "Tutor AI",
+          "desc": "Siswa bertanya tentang materi dan mendapat penjelasan berdasarkan isi kursus."
+        },
+        "aiQuizBuilder": {
+          "name": "Pembuat kuis",
+          "desc": "Guru mendapat draf soal kuis dari satu materi, lalu memeriksa dan menyuntingnya sebelum dipakai."
+        },
+        "aiEssayFeedback": {
+          "name": "Umpan balik tulisan",
+          "desc": "Siswa mendapat saran untuk tulisannya, sedangkan nilai tetap diberikan guru."
         }
       },
       "saas": {
@@ -2347,6 +2387,18 @@
         "notifications": {
           "name": "Notifikasi",
           "desc": "Pengguna diberi tahu lewat aplikasi atau email saat ada hal penting."
+        },
+        "aiCopilot": {
+          "name": "Asisten dalam aplikasi",
+          "desc": "Pengguna meminta asisten mencari data atau menjalankan langkah rutin, dan menyetujui tiap perubahan sebelum terjadi."
+        },
+        "aiQuestionReports": {
+          "name": "Laporan dari pertanyaan",
+          "desc": "Pengguna mengetik pertanyaan dengan kata-kata biasa dan mendapat tabel atau grafik dari data mereka sendiri."
+        },
+        "aiAnomalyAlerts": {
+          "name": "Peringatan angka tak biasa",
+          "desc": "Pengguna diberi tahu saat angka penting naik atau turun secara tidak biasa."
         }
       },
       "clinic": {
@@ -2377,6 +2429,18 @@
         "reminders": {
           "name": "Pengingat janji",
           "desc": "Pasien menerima pengingat sebelum jadwal konsultasinya tiba."
+        },
+        "aiBookingAssistant": {
+          "name": "Asisten booking",
+          "desc": "Chat membantu pasien mencari jadwal dokter dan memesan waktu, tanpa memberi diagnosis atau saran medis."
+        },
+        "aiSlotSuggestions": {
+          "name": "Saran waktu kunjungan",
+          "desc": "Pasien melihat waktu kosong yang cocok dengan hari pilihannya, hanya untuk penjadwalan dan bukan saran medis."
+        },
+        "aiWaitEstimate": {
+          "name": "Perkiraan waktu tunggu",
+          "desc": "Pasien melihat perkiraan waktu tunggu dari antrean hari itu, sebagai info jadwal dan bukan saran medis."
         }
       },
       "company": {
@@ -2407,6 +2471,18 @@
         "blog": {
           "name": "Blog & berita",
           "desc": "Anda membagikan kabar dan artikel terbaru perusahaan kepada pengunjung."
+        },
+        "aiLeadSorting": {
+          "name": "Pemilahan pesan masuk",
+          "desc": "Pesan dari formulir kontak dipilah menurut topik dan tingkat penting agar tim Anda membalas yang tepat lebih dulu."
+        },
+        "aiReplyDrafts": {
+          "name": "Draf balasan",
+          "desc": "Tim Anda mendapat usulan balasan untuk tiap pesan masuk, untuk disunting sebelum dikirim."
+        },
+        "aiPageCopy": {
+          "name": "Draf teks halaman",
+          "desc": "Anda mendapat draf teks untuk halaman layanan dan berita, untuk diperiksa sebelum tayang."
         }
       },
       "news": {
@@ -2437,6 +2513,18 @@
         "newsletter": {
           "name": "Buletin email",
           "desc": "Pembaca berlangganan dan menerima ringkasan berita lewat email."
+        },
+        "aiPersonalFeed": {
+          "name": "Feed personal",
+          "desc": "Pembaca melihat berita yang dipilih dari rubrik yang paling sering mereka baca."
+        },
+        "aiAutoTags": {
+          "name": "Saran tag",
+          "desc": "Editor mendapat usulan rubrik dan tag untuk tiap berita sebelum tayang."
+        },
+        "aiReadAloud": {
+          "name": "Baca suara",
+          "desc": "Pembaca bisa mendengarkan artikel yang dibacakan suara komputer."
         }
       },
       "api": {
@@ -2467,6 +2555,18 @@
         "changelog": {
           "name": "Catatan perubahan",
           "desc": "Pengembang melihat perubahan API dari versi ke versi."
+        },
+        "aiEmbeddings": {
+          "name": "Endpoint embedding",
+          "desc": "Aplikasi klien mengirim teks dan menerima vektor untuk pencarian berdasarkan makna."
+        },
+        "aiLlmGateway": {
+          "name": "Gateway model AI",
+          "desc": "Endpoint meneruskan prompt ke model AI dengan batas per kunci dan catatan pemakaian."
+        },
+        "aiExtraction": {
+          "name": "Endpoint ekstraksi data",
+          "desc": "Endpoint mengambil data seperti nama, tanggal, dan nominal dari teks bebas lalu mengembalikannya sebagai JSON."
         }
       },
       "portfolio": {
@@ -2497,6 +2597,18 @@
         "socialLinks": {
           "name": "Tautan media sosial",
           "desc": "Pengunjung menemukan akun media sosial dan profil profesional Anda."
+        },
+        "aiBioWriter": {
+          "name": "Penulis bio",
+          "desc": "Anda mendapat draf bio dari beberapa catatan tentang diri Anda, untuk disunting sebelum tayang."
+        },
+        "aiProjectWriter": {
+          "name": "Penulis deskripsi karya",
+          "desc": "Anda mendapat draf deskripsi untuk tiap karya dari catatan Anda, untuk disunting sebelum tayang."
+        },
+        "aiInquirySorting": {
+          "name": "Pemilahan pesan masuk",
+          "desc": "Pesan dari calon klien dipilah menurut jenis pekerjaan agar Anda membalas yang tepat lebih dulu."
         }
       },
       "blog": {
@@ -2531,6 +2643,18 @@
         "newsletter": {
           "name": "Buletin email",
           "desc": "Pembaca berlangganan dan menerima tulisan terbaru lewat email."
+        },
+        "aiTitleTags": {
+          "name": "Saran judul & tag",
+          "desc": "Anda mendapat usulan judul dan tag untuk draf sebelum diterbitkan."
+        },
+        "aiWritingHelp": {
+          "name": "Bantuan menulis",
+          "desc": "Anda mendapat saran ejaan, kejelasan, dan gaya bahasa saat menulis artikel."
+        },
+        "aiRelatedPosts": {
+          "name": "Tulisan terkait",
+          "desc": "Pembaca melihat tulisan bertopik serupa di akhir setiap tulisan."
         }
       },
       "restaurant": {
@@ -2561,6 +2685,18 @@
         "promos": {
           "name": "Promo",
           "desc": "Anda menampilkan promo atau paket spesial untuk periode tertentu."
+        },
+        "aiMenuPicks": {
+          "name": "Saran menu",
+          "desc": "Tamu mendapat saran hidangan sesuai selera dan anggaran, hanya dari menu Anda beserta bahan yang tercantum."
+        },
+        "aiReservationAssistant": {
+          "name": "Asisten reservasi",
+          "desc": "Chat memungkinkan tamu memesan, mengubah, atau membatalkan meja."
+        },
+        "aiMenuWriter": {
+          "name": "Penulis deskripsi menu",
+          "desc": "Anda mendapat draf deskripsi singkat hidangan dari bahannya, untuk disunting sebelum tayang."
         }
       },
       "hotel": {
@@ -2595,6 +2731,18 @@
         "reviews": {
           "name": "Ulasan tamu",
           "desc": "Tamu membaca pendapat orang yang pernah menginap."
+        },
+        "aiBookingAssistant": {
+          "name": "Asisten pemesanan",
+          "desc": "Chat membantu tamu mencari kamar kosong pada tanggal pilihannya dan mulai memesan."
+        },
+        "aiRoomMatch": {
+          "name": "Saran kamar",
+          "desc": "Tamu mendapat saran kamar sesuai jumlah orang, anggaran, dan keinginannya."
+        },
+        "aiReviewSummary": {
+          "name": "Ringkasan ulasan",
+          "desc": "Tamu melihat ringkasan singkat pendapat tamu sebelumnya tentang pengalaman menginap."
         }
       },
       "event": {
@@ -2625,6 +2773,18 @@
         "reminders": {
           "name": "Pengingat acara",
           "desc": "Peserta menerima email pengingat menjelang acara dimulai."
+        },
+        "aiEventPicks": {
+          "name": "Saran acara",
+          "desc": "Pengunjung melihat acara yang disarankan dari minat dan tiket sebelumnya."
+        },
+        "aiPersonalAgenda": {
+          "name": "Agenda pribadi",
+          "desc": "Peserta mendapat jadwal pribadi yang disusun dari sesi yang sesuai minatnya."
+        },
+        "aiEventCopy": {
+          "name": "Draf teks acara",
+          "desc": "Penyelenggara mendapat draf deskripsi acara dan email pengingat, untuk disunting sebelum dikirim."
         }
       },
       "nonprofit": {
@@ -2655,6 +2815,18 @@
         "newsletter": {
           "name": "Kabar email",
           "desc": "Pendukung menerima kabar kegiatan terbaru lewat email."
+        },
+        "aiImpactSummary": {
+          "name": "Ringkasan laporan dampak",
+          "desc": "Anda mendapat draf ringkasan laporan program atau dana dalam bahasa sederhana, yang diperiksa pengurus sebelum tayang."
+        },
+        "aiDonorThanks": {
+          "name": "Draf ucapan terima kasih",
+          "desc": "Anda mendapat draf ucapan terima kasih untuk tiap donatur, untuk disunting sebelum dikirim."
+        },
+        "aiCampaignCopy": {
+          "name": "Draf teks kampanye",
+          "desc": "Anda mendapat draf cerita dan ajakan kampanye, untuk diperiksa sebelum tayang."
         }
       },
       "community": {
@@ -2685,6 +2857,18 @@
         "directMessages": {
           "name": "Pesan pribadi",
           "desc": "Anggota saling mengirim pesan yang hanya terlihat oleh keduanya."
+        },
+        "aiThreadSummary": {
+          "name": "Ringkasan diskusi",
+          "desc": "Diskusi panjang menampilkan ringkasan poin utama di bagian atas."
+        },
+        "aiDuplicateTopics": {
+          "name": "Cek topik serupa",
+          "desc": "Sebelum memposting, anggota melihat topik lama yang mungkin sudah menjawab pertanyaannya."
+        },
+        "aiTopicTags": {
+          "name": "Saran kategori",
+          "desc": "Topik baru mendapat usulan kategori dan tag yang bisa diubah penulisnya."
         }
       },
       "jobs": {
@@ -2715,6 +2899,18 @@
         "companyProfiles": {
           "name": "Profil perusahaan",
           "desc": "Pelamar membaca profil perusahaan dan semua lowongannya."
+        },
+        "aiCandidateMatch": {
+          "name": "Pencocokan kandidat",
+          "desc": "Perusahaan melihat seberapa cocok tiap pelamar sebagai bahan keputusan mereka sendiri, dan tidak ada yang ditolak otomatis."
+        },
+        "aiCvSummary": {
+          "name": "Ringkasan CV",
+          "desc": "Perusahaan mendapat ringkasan singkat tiap CV untuk dibaca bersama berkas lengkapnya."
+        },
+        "aiJobWriter": {
+          "name": "Penulis deskripsi lowongan",
+          "desc": "Perusahaan mendapat draf deskripsi lowongan dari beberapa catatan, untuk disunting sebelum tayang."
         }
       },
       "school": {
@@ -2745,6 +2941,18 @@
         "gallery": {
           "name": "Galeri kegiatan",
           "desc": "Pengunjung melihat foto kegiatan dan prestasi sekolah."
+        },
+        "aiAdmissionsHelper": {
+          "name": "Asisten PPDB",
+          "desc": "Chat memandu orang tua melalui langkah pendaftaran dan dokumen yang diperlukan, tanpa mengambil keputusan penerimaan."
+        },
+        "aiStudyHelper": {
+          "name": "Asisten belajar",
+          "desc": "Siswa bertanya tentang materi pelajaran yang diunggah sekolah dan mendapat penjelasan."
+        },
+        "aiAnnouncementWriter": {
+          "name": "Draf pengumuman",
+          "desc": "Staf mendapat draf pengumuman dalam bahasa sederhana, untuk diperiksa sebelum tayang."
         }
       },
       "docs": {
@@ -2775,6 +2983,92 @@
         "feedback": {
           "name": "Umpan balik",
           "desc": "Pembaca menandai apakah sebuah artikel membantu."
+        },
+        "aiWritingHelp": {
+          "name": "Bantuan menulis",
+          "desc": "Penulis mendapat saran agar panduan lebih jelas dan seragam."
+        },
+        "aiFeedbackInsights": {
+          "name": "Rangkuman masukan",
+          "desc": "Penulis mendapat rangkuman masukan pembaca yang menunjukkan halaman mana yang membingungkan."
+        },
+        "aiCodeExplain": {
+          "name": "Penjelas kode",
+          "desc": "Pembaca mendapat penjelasan langkah demi langkah untuk contoh kode."
+        }
+      },
+      "common": {
+        "signIn": {
+          "name": "Masuk dengan Google/passkey",
+          "desc": "Pengunjung masuk dengan akun Google atau passkey tanpa kata sandi, dengan login Google yang diatur di akun Google milik Anda."
+        },
+        "darkMode": {
+          "name": "Mode terang & gelap",
+          "desc": "Pengunjung mengganti tampilan situs antara terang dan gelap, atau mengikuti pengaturan perangkatnya."
+        },
+        "multilingual": {
+          "name": "Dua bahasa (ID/EN)",
+          "desc": "Pengunjung mengganti situs antara teks bahasa Indonesia dan Inggris yang Anda tulis sendiri."
+        },
+        "pwa": {
+          "name": "Bisa dipasang (PWA)",
+          "desc": "Pengunjung memasang situs di layar utama ponsel dan tetap bisa membuka halaman yang pernah dikunjungi saat offline."
+        },
+        "notifications": {
+          "name": "Notifikasi email & push",
+          "desc": "Pengunjung yang setuju menerima kabar lewat email atau notifikasi browser, dikirim melalui akun layanan email atau push milik Anda."
+        },
+        "whatsapp": {
+          "name": "Tombol WhatsApp",
+          "desc": "Pengunjung membuka chat WhatsApp ke nomor bisnis Anda dengan satu ketukan."
+        },
+        "map": {
+          "name": "Peta lokasi",
+          "desc": "Pengunjung melihat lokasi Anda pada peta tersemat, memakai akun penyedia peta milik Anda."
+        },
+        "qrisPayment": {
+          "name": "Pembayaran QRIS & e-wallet",
+          "desc": "Pengunjung membayar dengan QRIS atau e-wallet melalui akun payment gateway yang Anda buka sendiri."
+        },
+        "privacyAnalytics": {
+          "name": "Analitik ramah privasi",
+          "desc": "Anda melihat jumlah pengunjung tanpa melacak orangnya, dan banner cookie meminta persetujuan bila diperlukan."
+        },
+        "accessibility": {
+          "name": "Aksesibilitas (WCAG AA)",
+          "desc": "Halaman bisa dipakai dengan keyboard dan pembaca layar serta kontras warnanya cukup, mengikuti WCAG AA."
+        },
+        "seoSharing": {
+          "name": "SEO & berbagi sosial",
+          "desc": "Tiap halaman punya judul, deskripsi, dan gambar pratinjau agar tampil rapi di mesin pencari dan saat dibagikan."
+        },
+        "contactForm": {
+          "name": "Formulir kontak anti-spam",
+          "desc": "Pengunjung mengirim pesan kepada Anda dari situs, dengan perlindungan dari bot spam."
+        },
+        "aiChatbot": {
+          "name": "Chatbot asisten situs",
+          "desc": "Chat menjawab pertanyaan pengunjung hanya berdasarkan isi situs Anda."
+        },
+        "aiSemanticSearch": {
+          "name": "Pencarian berdasarkan makna",
+          "desc": "Pengunjung menemukan halaman sesuai maksudnya, meski kata yang dipakai berbeda dengan isi halaman."
+        },
+        "aiTranslation": {
+          "name": "Terjemahan otomatis",
+          "desc": "Halaman diterjemahkan ke bahasa lain secara otomatis, dan Anda bisa memperbaiki hasilnya."
+        },
+        "aiAltText": {
+          "name": "Teks alternatif gambar otomatis",
+          "desc": "Gambar yang diunggah mendapat usulan teks alternatif untuk pembaca layar, yang bisa Anda sunting."
+        },
+        "aiSummary": {
+          "name": "Ringkasan konten",
+          "desc": "Artikel dan halaman panjang menampilkan ringkasan singkat di bagian atas."
+        },
+        "aiModeration": {
+          "name": "Moderasi otomatis",
+          "desc": "Komentar dan postingan yang tampak kasar atau spam ditahan untuk ditinjau orang."
         }
       }
     },
@@ -2835,7 +3129,27 @@
     "featuresHint": "Fitur inti sudah dicentang. Tambah atau kurangi sesuai kebutuhan; FUSE memeriksa keamanan tiap fitur.",
     "themeTitle": "Pilih tampilan situs Anda",
     "paletteLabel": "Palet warna",
-    "previewLabel": "Pratinjau: {theme}, palet {palette}"
+    "previewLabel": "Pratinjau: {theme}, palet {palette}",
+    "commonChecks": {
+      "promptInjection": "Diperiksa ketahanan AI terhadap perintah tersembunyi di pesan pengguna atau isi halaman.",
+      "llmDataLeak": "Dipetakan data pribadi atau rahasia mana yang boleh sampai ke model AI dan jawabannya.",
+      "llmOutputHandling": "Diperiksa apakah jawaban AI di-escape atau divalidasi sebelum ditampilkan atau dipakai.",
+      "llmUsageLimit": "Dipetakan batas permintaan AI per pengguna agar biaya tidak membengkak.",
+      "oauthSignIn": "Diperiksa apakah login memakai alur standar penyedia dan memverifikasi setiap token.",
+      "gatewayWebhook": "Diperiksa apakah notifikasi pembayaran diverifikasi ke gateway sebelum pesanan dianggap lunas.",
+      "cookieConsent": "Dipetakan data pengunjung yang dikumpulkan dan kapan persetujuan harus diminta lebih dulu.",
+      "notificationOptIn": "Dipetakan cara pengunjung menyetujui notifikasi dan cara menghentikannya.",
+      "offlineCache": "Diperiksa apakah halaman privat dan data pribadi tidak ikut disimpan di cache offline.",
+      "formAbuse": "Diperiksa apakah formulir kontak membatasi pengiriman berulang dan menahan bot spam."
+    },
+    "groupCore": "Fitur inti",
+    "groupMore": "Fitur tambahan",
+    "groupAi": "Fitur AI",
+    "groupCommon": "Fitur modern umum",
+    "groupCount": "{n} fitur · {selected} dipilih",
+    "aiBadge": "AI",
+    "aiKeyNote": "Fitur AI butuh kunci penyedia AI milik Anda sendiri di situs jadi.",
+    "needsOwnAccount": "Perlu akun Anda sendiri di penyedia layanan."
   },
   "game": {
     "level": "Level {n}",

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_FEATURES } from "./site-features";
 
 export const chatPromptSchema = z.object({
   projectId: z.string().optional(),
@@ -30,7 +31,7 @@ export const createProjectSchema = z.object({
   scopeRequirements: z.string().optional(),
   uiPreferences: z.string().optional(),
   outputLanguage: z.string().optional(),
-  features: z.array(z.string().max(60)).max(20).nullish(),
+  features: z.array(z.string().max(60)).max(MAX_FEATURES).nullish(),
   theme: z.object({ themeId: z.string().max(60), paletteId: z.string().max(60) }).nullish(),
 });
 

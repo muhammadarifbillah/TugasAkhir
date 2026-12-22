@@ -2253,6 +2253,18 @@
         "vouchers": {
           "name": "Vouchers & promos",
           "desc": "Sellers or the site owner give discounts through voucher codes."
+        },
+        "aiRecommendations": {
+          "name": "Product recommendations",
+          "desc": "Buyers see products similar to the ones they view or buy, picked with AI."
+        },
+        "aiListingWriter": {
+          "name": "Listing writer",
+          "desc": "Sellers get a draft product title and description from a few notes, then edit it before publishing."
+        },
+        "aiFraudFlags": {
+          "name": "Fraud flags",
+          "desc": "Suspicious orders or sellers are flagged for an admin to review, and nothing is blocked automatically."
         }
       },
       "ecommerce": {
@@ -2287,6 +2299,22 @@
         "promoCodes": {
           "name": "Promo codes",
           "desc": "Buyers enter a promo code to get a discount at checkout."
+        },
+        "aiRecommendations": {
+          "name": "Product recommendations",
+          "desc": "Buyers see products similar to the ones they view or buy, picked with AI."
+        },
+        "aiShoppingAssistant": {
+          "name": "Shopping assistant",
+          "desc": "A chat helps buyers compare products and add their choice to the cart, with prices always taken from the store."
+        },
+        "aiReviewSummary": {
+          "name": "Review summary",
+          "desc": "Each product page shows a short summary of what buyers say in their reviews."
+        },
+        "aiProductDescriptions": {
+          "name": "Product description writer",
+          "desc": "The store owner gets a draft product description from its details, to edit before publishing."
         }
       },
       "lms": {
@@ -2317,6 +2345,18 @@
         "certificates": {
           "name": "Certificates",
           "desc": "Students who finish a course get a certificate they can download."
+        },
+        "aiTutor": {
+          "name": "AI tutor",
+          "desc": "Students ask questions about a lesson and get explanations based on the course material."
+        },
+        "aiQuizBuilder": {
+          "name": "Quiz builder",
+          "desc": "Teachers get draft quiz questions from a lesson, which they check and edit before use."
+        },
+        "aiEssayFeedback": {
+          "name": "Writing feedback",
+          "desc": "Students get suggestions on their written work, while the teacher still gives the grade."
         }
       },
       "saas": {
@@ -2347,6 +2387,18 @@
         "notifications": {
           "name": "Notifications",
           "desc": "Users are told in the app or by email when something important happens."
+        },
+        "aiCopilot": {
+          "name": "In-app assistant",
+          "desc": "Users ask the assistant to find data or do routine steps, and confirm each change before it happens."
+        },
+        "aiQuestionReports": {
+          "name": "Reports from questions",
+          "desc": "Users type a question in plain words and get a table or chart from their own data."
+        },
+        "aiAnomalyAlerts": {
+          "name": "Unusual change alerts",
+          "desc": "Users are alerted when a key number rises or drops in an unusual way."
         }
       },
       "clinic": {
@@ -2377,6 +2429,18 @@
         "reminders": {
           "name": "Appointment reminders",
           "desc": "Patients get a reminder before their consultation is due."
+        },
+        "aiBookingAssistant": {
+          "name": "Booking assistant",
+          "desc": "A chat helps patients find a doctor's schedule and book a time, and gives no diagnosis or medical advice."
+        },
+        "aiSlotSuggestions": {
+          "name": "Time suggestions",
+          "desc": "Patients see free times that fit their preferred days, for scheduling only and never as medical advice."
+        },
+        "aiWaitEstimate": {
+          "name": "Waiting time estimate",
+          "desc": "Patients see an estimated waiting time from the day's queue, as schedule information and not medical advice."
         }
       },
       "company": {
@@ -2407,6 +2471,18 @@
         "blog": {
           "name": "Blog & news",
           "desc": "You share company updates and articles with visitors."
+        },
+        "aiLeadSorting": {
+          "name": "Inquiry sorting",
+          "desc": "Messages from the contact form are sorted by topic and urgency so your team answers the right ones first."
+        },
+        "aiReplyDrafts": {
+          "name": "Reply drafts",
+          "desc": "Your team gets a suggested reply to each incoming message, to edit before sending."
+        },
+        "aiPageCopy": {
+          "name": "Page text drafts",
+          "desc": "You get draft text for service pages and news posts, to review before publishing."
         }
       },
       "news": {
@@ -2437,6 +2513,18 @@
         "newsletter": {
           "name": "Email newsletter",
           "desc": "Readers subscribe and receive a news digest by email."
+        },
+        "aiPersonalFeed": {
+          "name": "Personal feed",
+          "desc": "Readers see stories picked from the sections they read most."
+        },
+        "aiAutoTags": {
+          "name": "Tag suggestions",
+          "desc": "Editors get suggested sections and tags for each story before publishing."
+        },
+        "aiReadAloud": {
+          "name": "Read aloud",
+          "desc": "Readers can listen to an article read out by a computer voice."
         }
       },
       "api": {
@@ -2467,6 +2555,18 @@
         "changelog": {
           "name": "Changelog",
           "desc": "Developers see what changed in the API from version to version."
+        },
+        "aiEmbeddings": {
+          "name": "Embedding endpoint",
+          "desc": "Client apps send text and get back vectors they can use to search by meaning."
+        },
+        "aiLlmGateway": {
+          "name": "AI model gateway",
+          "desc": "An endpoint passes prompts to an AI model with per-key limits and usage records."
+        },
+        "aiExtraction": {
+          "name": "Data extraction endpoint",
+          "desc": "An endpoint pulls fields such as names, dates and amounts out of free text and returns them as JSON."
         }
       },
       "portfolio": {
@@ -2497,6 +2597,18 @@
         "socialLinks": {
           "name": "Social links",
           "desc": "Visitors find your social media and professional profiles."
+        },
+        "aiBioWriter": {
+          "name": "Bio writer",
+          "desc": "You get a draft bio from a few notes about yourself, to edit before publishing."
+        },
+        "aiProjectWriter": {
+          "name": "Project description writer",
+          "desc": "You get a draft description for each project from your notes, to edit before publishing."
+        },
+        "aiInquirySorting": {
+          "name": "Inquiry sorting",
+          "desc": "Messages from prospective clients are sorted by type of work so you answer the right ones first."
         }
       },
       "blog": {
@@ -2531,6 +2643,18 @@
         "newsletter": {
           "name": "Email newsletter",
           "desc": "Readers subscribe and get the latest posts by email."
+        },
+        "aiTitleTags": {
+          "name": "Title & tag suggestions",
+          "desc": "You get suggested titles and tags for a draft before you publish it."
+        },
+        "aiWritingHelp": {
+          "name": "Writing help",
+          "desc": "You get suggestions on spelling, clarity and tone while writing a post."
+        },
+        "aiRelatedPosts": {
+          "name": "Related posts",
+          "desc": "Readers see posts on similar topics at the end of each post."
         }
       },
       "restaurant": {
@@ -2561,6 +2685,18 @@
         "promos": {
           "name": "Promos",
           "desc": "You show promos or special set menus for a limited period."
+        },
+        "aiMenuPicks": {
+          "name": "Menu suggestions",
+          "desc": "Guests get dish suggestions for their taste and budget, taken only from your menu and its listed ingredients."
+        },
+        "aiReservationAssistant": {
+          "name": "Reservation assistant",
+          "desc": "A chat lets guests book, change or cancel a table."
+        },
+        "aiMenuWriter": {
+          "name": "Menu description writer",
+          "desc": "You get short draft descriptions of dishes from their ingredients, to edit before publishing."
         }
       },
       "hotel": {
@@ -2595,6 +2731,18 @@
         "reviews": {
           "name": "Guest reviews",
           "desc": "Guests read what past visitors say about their stay."
+        },
+        "aiBookingAssistant": {
+          "name": "Booking assistant",
+          "desc": "A chat helps guests find free rooms for their dates and start a booking."
+        },
+        "aiRoomMatch": {
+          "name": "Room suggestions",
+          "desc": "Guests get room suggestions that fit their party size, budget and wishes."
+        },
+        "aiReviewSummary": {
+          "name": "Review summary",
+          "desc": "Guests see a short summary of what past visitors said about their stay."
         }
       },
       "event": {
@@ -2625,6 +2773,18 @@
         "reminders": {
           "name": "Event reminders",
           "desc": "Attendees get a reminder email shortly before the event starts."
+        },
+        "aiEventPicks": {
+          "name": "Event suggestions",
+          "desc": "Visitors see events suggested from their interests and earlier tickets."
+        },
+        "aiPersonalAgenda": {
+          "name": "Personal agenda",
+          "desc": "Attendees get a personal schedule built from the sessions that match their interests."
+        },
+        "aiEventCopy": {
+          "name": "Event text drafts",
+          "desc": "Organisers get draft event descriptions and reminder emails, to edit before sending."
         }
       },
       "nonprofit": {
@@ -2655,6 +2815,18 @@
         "newsletter": {
           "name": "Email updates",
           "desc": "Supporters get the latest news about the work by email."
+        },
+        "aiImpactSummary": {
+          "name": "Impact report summary",
+          "desc": "You get a plain-language draft summary of a program or fund report, which the board checks before publishing."
+        },
+        "aiDonorThanks": {
+          "name": "Thank-you drafts",
+          "desc": "You get a draft thank-you message for each donor, to edit before sending."
+        },
+        "aiCampaignCopy": {
+          "name": "Campaign text drafts",
+          "desc": "You get draft campaign stories and appeals, to review before publishing."
         }
       },
       "community": {
@@ -2685,6 +2857,18 @@
         "directMessages": {
           "name": "Private messages",
           "desc": "Members send each other messages only the two of them can see."
+        },
+        "aiThreadSummary": {
+          "name": "Thread summary",
+          "desc": "Long threads show a short summary of the main points at the top."
+        },
+        "aiDuplicateTopics": {
+          "name": "Similar topic check",
+          "desc": "Before posting, members see existing topics that may already answer their question."
+        },
+        "aiTopicTags": {
+          "name": "Category suggestions",
+          "desc": "New topics get suggested categories and tags that the author can change."
         }
       },
       "jobs": {
@@ -2715,6 +2899,18 @@
         "companyProfiles": {
           "name": "Company profiles",
           "desc": "Applicants read a company's profile and all of its openings."
+        },
+        "aiCandidateMatch": {
+          "name": "Candidate matching",
+          "desc": "Employers see how well each applicant fits the job to support their own decision, and no one is rejected automatically."
+        },
+        "aiCvSummary": {
+          "name": "CV summary",
+          "desc": "Employers get a short summary of each CV to read alongside the full file."
+        },
+        "aiJobWriter": {
+          "name": "Job description writer",
+          "desc": "Employers get a draft job description from a few notes, to edit before posting."
         }
       },
       "school": {
@@ -2745,6 +2941,18 @@
         "gallery": {
           "name": "Activity gallery",
           "desc": "Visitors see photos of school activities and achievements."
+        },
+        "aiAdmissionsHelper": {
+          "name": "Admissions assistant",
+          "desc": "A chat guides parents through the admission steps and required documents, and makes no admission decisions."
+        },
+        "aiStudyHelper": {
+          "name": "Study helper",
+          "desc": "Students ask about lesson material the school has posted and get explanations."
+        },
+        "aiAnnouncementWriter": {
+          "name": "Announcement drafts",
+          "desc": "Staff get a draft announcement in plain language, to check before publishing."
         }
       },
       "docs": {
@@ -2775,6 +2983,92 @@
         "feedback": {
           "name": "Feedback",
           "desc": "Readers mark whether an article helped."
+        },
+        "aiWritingHelp": {
+          "name": "Writing help",
+          "desc": "Writers get suggestions to make guides clearer and more consistent."
+        },
+        "aiFeedbackInsights": {
+          "name": "Feedback insights",
+          "desc": "Writers get a summary of reader feedback showing which pages confuse readers."
+        },
+        "aiCodeExplain": {
+          "name": "Code explainer",
+          "desc": "Readers get a step-by-step explanation of a code sample."
+        }
+      },
+      "common": {
+        "signIn": {
+          "name": "Sign in with Google or passkey",
+          "desc": "Visitors sign in with a Google account or a passkey instead of a password, with Google sign-in set up in your own Google account."
+        },
+        "darkMode": {
+          "name": "Light & dark mode",
+          "desc": "Visitors switch the site between light and dark colours, or follow their device setting."
+        },
+        "multilingual": {
+          "name": "Indonesian & English",
+          "desc": "Visitors switch the site between Indonesian and English texts that you write."
+        },
+        "pwa": {
+          "name": "Installable app (PWA)",
+          "desc": "Visitors add the site to their phone's home screen and can still open pages they visited while offline."
+        },
+        "notifications": {
+          "name": "Email & push notifications",
+          "desc": "Visitors who agree get updates by email or browser notification, sent through your own email or push service account."
+        },
+        "whatsapp": {
+          "name": "WhatsApp button",
+          "desc": "Visitors start a WhatsApp chat with your business number in one tap."
+        },
+        "map": {
+          "name": "Location map",
+          "desc": "Visitors see your location on an embedded map, using your own map provider account."
+        },
+        "qrisPayment": {
+          "name": "QRIS & e-wallet payments",
+          "desc": "Visitors pay by QRIS or e-wallet through a payment gateway account that you open yourself."
+        },
+        "privacyAnalytics": {
+          "name": "Privacy-friendly analytics",
+          "desc": "You see visitor numbers without tracking people, and a cookie banner asks for consent where it is needed."
+        },
+        "accessibility": {
+          "name": "Accessibility (WCAG AA)",
+          "desc": "Pages work with a keyboard and screen readers and have enough colour contrast, following WCAG AA."
+        },
+        "seoSharing": {
+          "name": "SEO & social sharing",
+          "desc": "Each page has a title, description and preview image so search engines and shared links show it well."
+        },
+        "contactForm": {
+          "name": "Contact form with spam protection",
+          "desc": "Visitors send you a message from the site, with protection against spam bots."
+        },
+        "aiChatbot": {
+          "name": "Site assistant chatbot",
+          "desc": "A chat answers visitor questions using only the content of your site."
+        },
+        "aiSemanticSearch": {
+          "name": "Search by meaning",
+          "desc": "Visitors find pages by what they mean, even when their words differ from the page."
+        },
+        "aiTranslation": {
+          "name": "Automatic translation",
+          "desc": "Pages are translated into other languages automatically, and you can correct the result."
+        },
+        "aiAltText": {
+          "name": "Automatic image descriptions",
+          "desc": "Uploaded images get a suggested alt text for screen readers, which you can edit."
+        },
+        "aiSummary": {
+          "name": "Content summary",
+          "desc": "Long articles and pages show a short summary at the top."
+        },
+        "aiModeration": {
+          "name": "Automatic moderation",
+          "desc": "Comments and posts that look offensive or like spam are held for a person to review."
         }
       }
     },
@@ -2835,7 +3129,27 @@
     "featuresHint": "Core features are already ticked. Add or remove what you need; FUSE checks the security of each one.",
     "themeTitle": "Choose the look of your site",
     "paletteLabel": "Colour palette",
-    "previewLabel": "Preview: {theme}, {palette} palette"
+    "previewLabel": "Preview: {theme}, {palette} palette",
+    "commonChecks": {
+      "promptInjection": "Checks how the AI resists instructions hidden in user messages or page content.",
+      "llmDataLeak": "Maps which personal or secret data may reach the AI model and its answers.",
+      "llmOutputHandling": "Checks whether AI answers are escaped or validated before they are shown or used.",
+      "llmUsageLimit": "Maps per-user limits on AI requests so costs cannot run away.",
+      "oauthSignIn": "Checks that sign-in uses the provider's standard flow and verifies every token.",
+      "gatewayWebhook": "Checks that payment notices are verified with the gateway before an order counts as paid.",
+      "cookieConsent": "Maps which visitor data is collected and when consent must be asked first.",
+      "notificationOptIn": "Maps how visitors agree to notifications and how they stop them.",
+      "offlineCache": "Checks that private pages and personal data are kept out of the offline cache.",
+      "formAbuse": "Checks that the contact form limits repeated sending and blocks spam bots."
+    },
+    "groupCore": "Core features",
+    "groupMore": "Additional features",
+    "groupAi": "AI features",
+    "groupCommon": "Common modern features",
+    "groupCount": "{n} features · {selected} selected",
+    "aiBadge": "AI",
+    "aiKeyNote": "AI features need your own AI provider key in the finished site.",
+    "needsOwnAccount": "Needs your own account with the provider."
   },
   "game": {
     "level": "Level {n}",

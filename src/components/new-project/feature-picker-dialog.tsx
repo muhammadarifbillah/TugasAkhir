@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, ChevronDown, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,10 +14,12 @@ import {
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
 import type { CategoryId } from "@/lib/site-categories";
-import { SITE_FEATURES } from "@/lib/site-features";
+import { SITE_FEATURES, featuresFor, type FeatureDef } from "@/lib/site-features";
 import { cn } from "@/lib/utils";
 
 type FeatureCopy = Record<string, { name: string; desc: string }>;
+
+const headingClass = "text-xs font-semibold uppercase tracking-wide text-muted-foreground";
 
 export function FeaturePickerDialog({
   dict,
@@ -37,7 +39,7 @@ export function FeaturePickerDialog({
 }) {
   return (
     <Dialog open={open && category !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto" closeLabel={dict.common.close}>
+      <DialogContent className="flex flex-col max-h-[90dvh] max-w-xl" closeLabel={dict.common.close}>
         {/* Mounted only while open, so each opening starts from `initial`. */}
         {category && (
           <FeatureForm
@@ -66,12 +68,17 @@ function FeatureForm({
   onCancel: () => void;
   onAgree: (ids: string[]) => void;
 }) {
-  const features = SITE_FEATURES[category];
+  const own = SITE_FEATURES[category];
+  const all = featuresFor(category);
+  const common = all.slice(own.length);
   const [selected, setSelected] = useState(
-    () => new Set(initial ?? features.filter((f) => f.core).map((f) => f.id)),
+    () => new Set(initial ?? own.filter((f) => f.core).map((f) => f.id)),
   );
+  const [commonOpen, setCommonOpen] = useState(false);
   const copy = dict.wizard.features[category] as FeatureCopy;
-  const checkNames = dict.categories.items[category].checks as Record<string, string>;
+  const commonCopy = dict.wizard.features.common as FeatureCopy;
+  const checkNames = { ...dict.wizard.commonChecks, ...dict.categories.items[category].checks } as Record<string, string>;
+  const commonRegion = `feature-common-${category}`;
 
   function toggle(id: string, on: boolean) {
     const next = new Set(selected);
@@ -80,61 +87,109 @@ function FeatureForm({
     setSelected(next);
   }
 
+  function item(f: FeatureDef) {
+    const inputId = `feature-${category}-${f.id}`;
+    const text = f.id.startsWith("common.") ? commonCopy[f.id.slice(7)] : copy[f.id];
+    return (
+      <li key={f.id}>
+        <label
+          htmlFor={inputId}
+          className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 transition-colors hover:border-[var(--border-strong)] has-[:checked]:border-[var(--accent-mid)] has-[:checked]:bg-[var(--accent-soft)]"
+        >
+          <input
+            id={inputId}
+            type="checkbox"
+            value={f.id}
+            checked={selected.has(f.id)}
+            onChange={(e) => toggle(f.id, e.target.checked)}
+            className="mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
+              {text.name}
+              {f.core && (
+                <span className="rounded border border-[var(--border-subtle)] px-1.5 py-px text-[10px] font-medium text-muted-foreground">
+                  {dict.wizard.core}
+                </span>
+              )}
+              {f.ai && (
+                <span className="rounded border border-[var(--accent-mid)] px-1.5 py-px text-[10px] font-semibold text-foreground">
+                  {dict.wizard.aiBadge}
+                </span>
+              )}
+            </span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{text.desc}</span>
+            {f.external && (
+              <span className="mt-1 block text-[11px] font-medium leading-relaxed text-foreground">{dict.wizard.needsOwnAccount}</span>
+            )}
+            {f.checks && (
+              <span className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                <ShieldCheck className="mt-px size-3 shrink-0" aria-hidden="true" />
+                <span>
+                  {dict.wizard.willCheck} {f.checks.map((c) => checkNames[c]).join(" · ")}
+                </span>
+              </span>
+            )}
+          </span>
+        </label>
+      </li>
+    );
+  }
+
+  const groups: { title: string; items: FeatureDef[]; note?: string }[] = [
+    { title: dict.wizard.groupCore, items: own.filter((f) => f.core) },
+    { title: dict.wizard.groupMore, items: own.filter((f) => !f.core && !f.ai) },
+    { title: dict.wizard.groupAi, items: own.filter((f) => f.ai), note: dict.wizard.aiKeyNote },
+  ];
+
   return (
     <>
-      <DialogHeader>
+      <DialogHeader className="shrink-0">
         <DialogTitle>{fmt(dict.wizard.featuresTitle, { category: dict.categories.items[category].name })}</DialogTitle>
         <DialogDescription>{dict.wizard.featuresHint}</DialogDescription>
       </DialogHeader>
 
-      <ul className="grid gap-2">
-        {features.map((f) => {
-          const inputId = `feature-${category}-${f.id}`;
-          return (
-            <li key={f.id}>
-              <label
-                htmlFor={inputId}
-                className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 transition-colors hover:border-[var(--border-strong)] has-[:checked]:border-[var(--accent-mid)] has-[:checked]:bg-[var(--accent-soft)]"
+      <div data-feature-scroll className="-mx-1 grid min-h-0 flex-1 gap-4 overflow-y-auto px-1">
+        {groups
+          .filter((g) => g.items.length > 0)
+          .map((g) => (
+            <section key={g.title} className="grid gap-2">
+              <h3 className={headingClass}>{g.title}</h3>
+              {g.note && <p className="text-xs text-muted-foreground">{g.note}</p>}
+              <ul className="grid gap-2">{g.items.map(item)}</ul>
+            </section>
+          ))}
+        {common.length > 0 && (
+          <section className="grid gap-2">
+            <h3 className={headingClass}>
+              <button
+                type="button"
+                aria-expanded={commonOpen}
+                aria-controls={commonRegion}
+                onClick={() => setCommonOpen(!commonOpen)}
+                className="flex w-full items-center justify-between gap-2 rounded-md py-1 text-left uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <input
-                  id={inputId}
-                  type="checkbox"
-                  value={f.id}
-                  checked={selected.has(f.id)}
-                  onChange={(e) => toggle(f.id, e.target.checked)}
-                  className="mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                    {copy[f.id].name}
-                    {f.core && (
-                      <span className="rounded border border-[var(--border-subtle)] px-1.5 py-px text-[10px] font-medium text-muted-foreground">
-                        {dict.wizard.core}
-                      </span>
-                    )}
-                  </span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{copy[f.id].desc}</span>
-                  {f.checks && (
-                    <span className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
-                      <ShieldCheck className="mt-px size-3 shrink-0" aria-hidden="true" />
-                      <span>
-                        {dict.wizard.willCheck} {f.checks.map((c) => checkNames[c]).join(" · ")}
-                      </span>
-                    </span>
-                  )}
+                <span>{dict.wizard.groupCommon}</span>
+                <span className="flex items-center gap-1 normal-case tracking-normal">
+                  {fmt(dict.wizard.groupCount, { n: common.length, selected: common.filter((f) => selected.has(f.id)).length })}
+                  <ChevronDown className={cn("size-4 transition-transform motion-reduce:transition-none", commonOpen && "rotate-180")} aria-hidden="true" />
                 </span>
-              </label>
-            </li>
-          );
-        })}
-      </ul>
+              </button>
+            </h3>
+            <div id={commonRegion} hidden={!commonOpen} className="space-y-2">
+              <p className="text-xs text-muted-foreground">{dict.wizard.aiKeyNote}</p>
+              <ul className="grid gap-2">{common.map(item)}</ul>
+            </div>
+          </section>
+        )}
+      </div>
 
       {/* Always mounted so screen readers announce the text when the last box is unticked. */}
-      <p id="feature-pick-hint" role="status" className={cn("text-xs font-medium text-warning", selected.size > 0 && "sr-only")}>
+      <p id="feature-pick-hint" role="status" className={cn("shrink-0 text-xs font-medium text-warning", selected.size > 0 && "sr-only")}>
         {selected.size === 0 ? dict.wizard.pickOneFeature : ""}
       </p>
 
-      <DialogFooter className="gap-2">
+      <DialogFooter className="shrink-0 gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>
           {dict.wizard.cancel}
         </Button>
@@ -142,7 +197,7 @@ function FeatureForm({
           type="button"
           disabled={selected.size === 0}
           aria-describedby={selected.size === 0 ? "feature-pick-hint" : undefined}
-          onClick={() => onAgree(features.filter((f) => selected.has(f.id)).map((f) => f.id))}
+          onClick={() => onAgree(all.filter((f) => selected.has(f.id)).map((f) => f.id))}
         >
           {dict.wizard.agree} <ArrowRight className="size-4" aria-hidden="true" />
         </Button>

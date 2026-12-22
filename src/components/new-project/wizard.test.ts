@@ -36,7 +36,7 @@ vi.mock("@/components/ui/dialog", () => {
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh: () => {} }) }));
 
 const dict = en as unknown as Dictionary;
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#x27;");
 const inputs = (html: string) => [...html.matchAll(/<input[^>]*>/g)].map((m) => m[0]);
 const picker = (initial: string[] | null = null) =>
   renderToStaticMarkup(
