@@ -2398,7 +2398,7 @@
         },
         "aiAnomalyAlerts": {
           "name": "Unusual change alerts",
-          "desc": "Users are alerted when a key number rises or drops in an unusual way."
+          "desc": "When a key number rises or drops unusually, users get a plain-language explanation of what changed."
         }
       },
       "clinic": {
@@ -2434,13 +2434,13 @@
           "name": "Booking assistant",
           "desc": "A chat helps patients find a doctor's schedule and book a time, and gives no diagnosis or medical advice."
         },
-        "aiSlotSuggestions": {
-          "name": "Time suggestions",
-          "desc": "Patients see free times that fit their preferred days, for scheduling only and never as medical advice."
+        "aiNoticeWriter": {
+          "name": "Notice drafts",
+          "desc": "Staff get draft notices about schedule changes or holiday hours to check before publishing, never medical advice."
         },
-        "aiWaitEstimate": {
-          "name": "Waiting time estimate",
-          "desc": "Patients see an estimated waiting time from the day's queue, as schedule information and not medical advice."
+        "queueStatus": {
+          "name": "Queue status",
+          "desc": "Patients see the current queue number and an estimated waiting time on their phone."
         }
       },
       "company": {
@@ -2516,7 +2516,7 @@
         },
         "aiPersonalFeed": {
           "name": "Personal feed",
-          "desc": "Readers see stories picked from the sections they read most."
+          "desc": "Readers see stories close in meaning to the ones they read before, found with AI."
         },
         "aiAutoTags": {
           "name": "Tag suggestions",
@@ -2654,7 +2654,7 @@
         },
         "aiRelatedPosts": {
           "name": "Related posts",
-          "desc": "Readers see posts on similar topics at the end of each post."
+          "desc": "Readers see posts close in meaning to the current one, found with AI even without shared tags."
         }
       },
       "restaurant": {
@@ -2688,7 +2688,7 @@
         },
         "aiMenuPicks": {
           "name": "Menu suggestions",
-          "desc": "Guests get dish suggestions for their taste and budget, taken only from your menu and its listed ingredients."
+          "desc": "Guests describe what they feel like eating and get dish suggestions taken only from your menu and its listed ingredients."
         },
         "aiReservationAssistant": {
           "name": "Reservation assistant",
@@ -2738,7 +2738,7 @@
         },
         "aiRoomMatch": {
           "name": "Room suggestions",
-          "desc": "Guests get room suggestions that fit their party size, budget and wishes."
+          "desc": "Guests describe their trip in their own words and get suggested rooms that fit."
         },
         "aiReviewSummary": {
           "name": "Review summary",
@@ -2776,11 +2776,11 @@
         },
         "aiEventPicks": {
           "name": "Event suggestions",
-          "desc": "Visitors see events suggested from their interests and earlier tickets."
+          "desc": "Visitors describe what they enjoy in their own words and see matching events."
         },
         "aiPersonalAgenda": {
           "name": "Personal agenda",
-          "desc": "Attendees get a personal schedule built from the sessions that match their interests."
+          "desc": "Attendees describe what they want to learn and get a suggested personal schedule of sessions."
         },
         "aiEventCopy": {
           "name": "Event text drafts",
@@ -3024,7 +3024,7 @@
         },
         "map": {
           "name": "Location map",
-          "desc": "Visitors see your location on an embedded map, using your own map provider account."
+          "desc": "Visitors see your location on an embedded map, which may need your own account with the map provider depending on which one you use."
         },
         "qrisPayment": {
           "name": "QRIS & e-wallet payments",
@@ -3032,7 +3032,7 @@
         },
         "privacyAnalytics": {
           "name": "Privacy-friendly analytics",
-          "desc": "You see visitor numbers without tracking people, and a cookie banner asks for consent where it is needed."
+          "desc": "You see visitor numbers without tracking people through your own account with a privacy-friendly analytics service, plus a cookie banner where needed."
         },
         "accessibility": {
           "name": "Accessibility (WCAG AA)",
@@ -3112,7 +3112,7 @@
     "replaceDescConfirm": "You edited the description or requirements. Replace them with the preset for the new site type?",
     "replaceDescReplace": "Replace",
     "replaceDescKeep": "Keep mine",
-    "willCheck": "Will be checked:",
+    "willCheck": "Security check:",
     "core": "Core",
     "typeTitle": "What kind of site are you building?",
     "typeSearchLabel": "Search site types",
@@ -3126,7 +3126,7 @@
     "typeClear": "Clear search & filter",
     "typeSelectedHidden": "Your pick is still {name}, even though the filter hides it.",
     "featuresTitle": "{category} features",
-    "featuresHint": "Core features are already ticked. Add or remove what you need; FUSE checks the security of each one.",
+    "featuresHint": "Core features are already ticked; add or remove what you need. For features with a security check, FUSE asks the AI to cover it and scans the code in the Testing stage.",
     "themeTitle": "Choose the look of your site",
     "paletteLabel": "Colour palette",
     "previewLabel": "Preview: {theme}, {palette} palette",

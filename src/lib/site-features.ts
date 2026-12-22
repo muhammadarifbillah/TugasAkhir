@@ -14,7 +14,11 @@ export type FeatureDef = {
   checks?: string[];
   ai?: true;
   external?: true;
-  /** Shared features only: types that already offer the same thing in their own list. */
+  /**
+   * Shared features only: types that already offer the same thing in their own list. Hiding an id that saved
+   * projects may hold would drop it from new selections, so add a type here only together with a new id
+   * (projectBrief still honours stored picks that are hidden).
+   */
   notFor?: readonly CategoryId[];
 };
 
@@ -45,23 +49,23 @@ export const COMMON_FEATURES: readonly FeatureDef[] = [
   { id: "common.notifications", core: false, external: true, checks: ["notificationOptIn"], notFor: ["saas", "community"] },
   { id: "common.whatsapp", core: false, external: true },
   { id: "common.map", core: false, external: true, notFor: ["restaurant", "clinic"] },
-  { id: "common.qrisPayment", core: false, external: true, checks: ["gatewayWebhook"], notFor: ["marketplace", "ecommerce", "hotel"] },
-  { id: "common.privacyAnalytics", core: false, checks: ["cookieConsent"] },
+  { id: "common.qrisPayment", core: false, external: true, checks: ["gatewayWebhook"], notFor: ["marketplace", "ecommerce", "hotel", "nonprofit", "event"] },
+  { id: "common.privacyAnalytics", core: false, external: true, checks: ["cookieConsent"] },
   { id: "common.accessibility", core: false },
   { id: "common.seoSharing", core: false },
   { id: "common.contactForm", core: false, checks: ["formAbuse"], notFor: ["company", "portfolio"] },
-  { id: "common.aiChatbot", core: false, ai: true, checks: ["promptInjection", "llmDataLeak", "llmUsageLimit"] },
+  { id: "common.aiChatbot", core: false, ai: true, checks: ["promptInjection", "llmDataLeak", "llmUsageLimit"], notFor: ["clinic"] },
   { id: "common.aiSemanticSearch", core: false, ai: true, checks: ["llmDataLeak"] },
   { id: "common.aiTranslation", core: false, ai: true, checks: ["promptInjection", "llmOutputHandling"] },
   { id: "common.aiAltText", core: false, ai: true, checks: ["llmOutputHandling"] },
-  { id: "common.aiSummary", core: false, ai: true, checks: ["promptInjection", "llmOutputHandling"] },
+  { id: "common.aiSummary", core: false, ai: true, checks: ["promptInjection", "llmOutputHandling"], notFor: ["community"] },
   { id: "common.aiModeration", core: false, ai: true, checks: ["promptInjection"] },
 ];
 
 export const SITE_FEATURES: Record<CategoryId, readonly FeatureDef[]> = {
   marketplace: [
     { id: "multiSeller", core: true },
-    { id: "payments", core: true, checks: ["paymentWebhook"] },
+    { id: "payments", core: true, external: true, checks: ["paymentWebhook"] },
     { id: "reviews", core: true, checks: ["reviewXss"] },
     { id: "productSearch", core: false },
     { id: "sellerDashboard", core: false, checks: ["orderAccess"] },
@@ -74,11 +78,11 @@ export const SITE_FEATURES: Record<CategoryId, readonly FeatureDef[]> = {
   ecommerce: [
     { id: "catalogSearch", core: true },
     { id: "cart", core: true, checks: ["clientPrice"] },
-    { id: "checkout", core: true, checks: ["checkoutCsrf", "clientPrice"] },
+    { id: "checkout", core: true, external: true, checks: ["checkoutCsrf", "clientPrice"] },
     { id: "orders", core: true, checks: ["buyerData"] },
     { id: "customerAccount", core: false, checks: ["buyerData"] },
     { id: "productAdmin", core: false },
-    { id: "shipping", core: false },
+    { id: "shipping", core: false, external: true },
     { id: "promoCodes", core: false, checks: ["clientPrice"] },
     { id: "aiRecommendations", core: false, ai: true, checks: ["llmDataLeak"] },
     { id: "aiShoppingAssistant", core: false, ai: true, checks: ["promptInjection", "llmOutputHandling", "clientPrice"] },
@@ -89,7 +93,7 @@ export const SITE_FEATURES: Record<CategoryId, readonly FeatureDef[]> = {
     { id: "courses", core: true },
     { id: "video", core: true, checks: ["paidContent"] },
     { id: "quizzes", core: true, checks: ["quizIntegrity"] },
-    { id: "enrollment", core: false, checks: ["paidContent"] },
+    { id: "enrollment", core: false, external: true, checks: ["paidContent"] },
     { id: "progress", core: false },
     { id: "assignments", core: false, checks: ["fileUpload"] },
     { id: "certificates", core: false },
@@ -100,11 +104,11 @@ export const SITE_FEATURES: Record<CategoryId, readonly FeatureDef[]> = {
   saas: [
     { id: "tenants", core: true, checks: ["tenantIsolation"] },
     { id: "roles", core: true, checks: ["roleAccess"] },
-    { id: "billing", core: true, checks: ["secretsInCode"] },
+    { id: "billing", core: true, external: true, checks: ["secretsInCode"] },
     { id: "analytics", core: false, checks: ["tenantIsolation"] },
-    { id: "teamInvites", core: false, checks: ["roleAccess"] },
+    { id: "teamInvites", core: false, external: true, checks: ["roleAccess"] },
     { id: "auditLog", core: false },
-    { id: "notifications", core: false },
+    { id: "notifications", core: false, external: true },
     { id: "aiCopilot", core: false, ai: true, checks: ["promptInjection", "llmOutputHandling", "tenantIsolation"] },
     { id: "aiQuestionReports", core: false, ai: true, checks: ["llmOutputHandling", "tenantIsolation"] },
     { id: "aiAnomalyAlerts", core: false, ai: true, checks: ["llmDataLeak", "tenantIsolation"] },
@@ -114,12 +118,12 @@ export const SITE_FEATURES: Record<CategoryId, readonly FeatureDef[]> = {
     { id: "appointments", core: true, checks: ["formRateLimit"] },
     { id: "records", core: true, checks: ["healthData", "recordAuth"] },
     { id: "services", core: false },
-    { id: "locationContact", core: false },
+    { id: "locationContact", core: false, external: true },
     { id: "adminDashboard", core: false, checks: ["recordAuth"] },
-    { id: "reminders", core: false, checks: ["healthData"] },
+    { id: "reminders", core: false, external: true, checks: ["healthData"] },
     { id: "aiBookingAssistant", core: false, ai: true, checks: ["promptInjection", "healthData", "llmUsageLimit"] },
-    { id: "aiSlotSuggestions", core: false, ai: true, checks: ["llmDataLeak"] },
-    { id: "aiWaitEstimate", core: false, ai: true, checks: ["llmDataLeak"] },
+    { id: "aiNoticeWriter", core: false, ai: true, checks: ["llmOutputHandling"] },
+    { id: "queueStatus", core: false },
   ],
   company: [
     { id: "profile", core: true },
@@ -140,7 +144,7 @@ export const SITE_FEATURES: Record<CategoryId, readonly FeatureDef[]> = {
     { id: "search", core: false },
     { id: "popular", core: false },
     { id: "comments", core: false, checks: ["contentXss"] },
-    { id: "newsletter", core: false },
+    { id: "newsletter", core: false, external: true },
     { id: "aiPersonalFeed", core: false, ai: true, checks: ["llmDataLeak"] },
     { id: "aiAutoTags", core: false, ai: true, checks: ["llmOutputHandling"] },
     { id: "aiReadAloud", core: false, ai: true, checks: ["llmUsageLimit"] },
@@ -177,7 +181,7 @@ export const SITE_FEATURES: Record<CategoryId, readonly FeatureDef[]> = {
     { id: "authorPage", core: false },
     { id: "search", core: false },
     { id: "rssFeed", core: false },
-    { id: "newsletter", core: false },
+    { id: "newsletter", core: false, external: true },
     { id: "aiTitleTags", core: false, ai: true, checks: ["llmOutputHandling"] },
     { id: "aiWritingHelp", core: false, ai: true, checks: ["llmOutputHandling"] },
     { id: "aiRelatedPosts", core: false, ai: true, checks: ["llmDataLeak"] },
@@ -185,8 +189,8 @@ export const SITE_FEATURES: Record<CategoryId, readonly FeatureDef[]> = {
   restaurant: [
     { id: "menu", core: true, checks: ["menuAdmin"] },
     { id: "reservations", core: true, checks: ["reservationSpam", "guestData"] },
-    { id: "locationHours", core: true },
-    { id: "onlineOrder", core: false, checks: ["guestData"] },
+    { id: "locationHours", core: true, external: true },
+    { id: "onlineOrder", core: false, external: true, checks: ["guestData"] },
     { id: "gallery", core: false },
     { id: "reviews", core: false },
     { id: "promos", core: false, checks: ["menuAdmin"] },
@@ -197,10 +201,10 @@ export const SITE_FEATURES: Record<CategoryId, readonly FeatureDef[]> = {
   hotel: [
     { id: "rooms", core: true },
     { id: "availability", core: true, checks: ["doubleBooking"] },
-    { id: "booking", core: true, checks: ["doubleBooking", "bookingAccess"] },
+    { id: "booking", core: true, external: true, checks: ["doubleBooking", "bookingAccess"] },
     { id: "guestAccount", core: false, checks: ["bookingAccess"] },
     { id: "onlineCheckIn", core: false, checks: ["guestIdData"] },
-    { id: "payments", core: false },
+    { id: "payments", core: false, external: true },
     { id: "facilities", core: false },
     { id: "reviews", core: false },
     { id: "aiBookingAssistant", core: false, ai: true, checks: ["promptInjection", "bookingAccess", "llmUsageLimit"] },
@@ -209,24 +213,24 @@ export const SITE_FEATURES: Record<CategoryId, readonly FeatureDef[]> = {
   ],
   event: [
     { id: "eventList", core: true },
-    { id: "ticketing", core: true, checks: ["quotaRace"] },
+    { id: "ticketing", core: true, external: true, checks: ["quotaRace"] },
     { id: "schedule", core: true },
-    { id: "registration", core: false, checks: ["attendeeData"] },
+    { id: "registration", core: false, external: true, checks: ["attendeeData"] },
     { id: "qrCheckIn", core: false, checks: ["ticketForgery"] },
     { id: "speakers", core: false },
-    { id: "reminders", core: false, checks: ["attendeeData"] },
+    { id: "reminders", core: false, external: true, checks: ["attendeeData"] },
     { id: "aiEventPicks", core: false, ai: true, checks: ["llmDataLeak"] },
     { id: "aiPersonalAgenda", core: false, ai: true, checks: ["llmDataLeak"] },
     { id: "aiEventCopy", core: false, ai: true, checks: ["llmOutputHandling"] },
   ],
   nonprofit: [
     { id: "programs", core: true },
-    { id: "donations", core: true, checks: ["donationAmount", "supporterData"] },
+    { id: "donations", core: true, external: true, checks: ["donationAmount", "supporterData"] },
     { id: "transparency", core: true, checks: ["reportAccess"] },
     { id: "campaigns", core: false, checks: ["donationAmount"] },
     { id: "volunteers", core: false, checks: ["supporterData"] },
     { id: "donorWall", core: false, checks: ["supporterData"] },
-    { id: "newsletter", core: false },
+    { id: "newsletter", core: false, external: true },
     { id: "aiImpactSummary", core: false, ai: true, checks: ["llmOutputHandling", "reportAccess"] },
     { id: "aiDonorThanks", core: false, ai: true, checks: ["llmDataLeak", "supporterData"] },
     { id: "aiCampaignCopy", core: false, ai: true, checks: ["llmOutputHandling"] },
@@ -249,7 +253,7 @@ export const SITE_FEATURES: Record<CategoryId, readonly FeatureDef[]> = {
     { id: "applications", core: true, checks: ["cvAccess", "applicantData"] },
     { id: "cvUpload", core: false, checks: ["cvFile"] },
     { id: "employerDashboard", core: false, checks: ["cvAccess"] },
-    { id: "jobAlerts", core: false },
+    { id: "jobAlerts", core: false, external: true },
     { id: "companyProfiles", core: false },
     { id: "aiCandidateMatch", core: false, ai: true, checks: ["llmDataLeak", "cvAccess"] },
     { id: "aiCvSummary", core: false, ai: true, checks: ["promptInjection", "cvAccess"] },

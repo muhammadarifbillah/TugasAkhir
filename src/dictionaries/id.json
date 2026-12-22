@@ -2398,7 +2398,7 @@
         },
         "aiAnomalyAlerts": {
           "name": "Peringatan angka tak biasa",
-          "desc": "Pengguna diberi tahu saat angka penting naik atau turun secara tidak biasa."
+          "desc": "Saat angka penting naik atau turun secara tidak biasa, pengguna mendapat penjelasan dalam bahasa sederhana tentang apa yang berubah."
         }
       },
       "clinic": {
@@ -2434,13 +2434,13 @@
           "name": "Asisten booking",
           "desc": "Chat membantu pasien mencari jadwal dokter dan memesan waktu, tanpa memberi diagnosis atau saran medis."
         },
-        "aiSlotSuggestions": {
-          "name": "Saran waktu kunjungan",
-          "desc": "Pasien melihat waktu kosong yang cocok dengan hari pilihannya, hanya untuk penjadwalan dan bukan saran medis."
+        "aiNoticeWriter": {
+          "name": "Draf pengumuman klinik",
+          "desc": "Petugas mendapat draf pengumuman perubahan jadwal atau jam libur untuk diperiksa sebelum tayang, bukan saran medis."
         },
-        "aiWaitEstimate": {
-          "name": "Perkiraan waktu tunggu",
-          "desc": "Pasien melihat perkiraan waktu tunggu dari antrean hari itu, sebagai info jadwal dan bukan saran medis."
+        "queueStatus": {
+          "name": "Status antrean",
+          "desc": "Pasien melihat nomor antrean saat ini dan perkiraan waktu tunggu dari ponselnya."
         }
       },
       "company": {
@@ -2516,7 +2516,7 @@
         },
         "aiPersonalFeed": {
           "name": "Feed personal",
-          "desc": "Pembaca melihat berita yang dipilih dari rubrik yang paling sering mereka baca."
+          "desc": "Pembaca melihat berita yang maknanya dekat dengan yang pernah mereka baca, dicari dengan AI."
         },
         "aiAutoTags": {
           "name": "Saran tag",
@@ -2654,7 +2654,7 @@
         },
         "aiRelatedPosts": {
           "name": "Tulisan terkait",
-          "desc": "Pembaca melihat tulisan bertopik serupa di akhir setiap tulisan."
+          "desc": "Pembaca melihat tulisan yang maknanya dekat dengan tulisan ini, dicari dengan AI meski tanpa tag yang sama."
         }
       },
       "restaurant": {
@@ -2688,7 +2688,7 @@
         },
         "aiMenuPicks": {
           "name": "Saran menu",
-          "desc": "Tamu mendapat saran hidangan sesuai selera dan anggaran, hanya dari menu Anda beserta bahan yang tercantum."
+          "desc": "Tamu menuliskan makanan yang diinginkan dan mendapat saran hidangan hanya dari menu Anda beserta bahan yang tercantum."
         },
         "aiReservationAssistant": {
           "name": "Asisten reservasi",
@@ -2738,7 +2738,7 @@
         },
         "aiRoomMatch": {
           "name": "Saran kamar",
-          "desc": "Tamu mendapat saran kamar sesuai jumlah orang, anggaran, dan keinginannya."
+          "desc": "Tamu menceritakan rencana menginapnya dengan kata-kata sendiri dan mendapat saran kamar yang cocok."
         },
         "aiReviewSummary": {
           "name": "Ringkasan ulasan",
@@ -2776,11 +2776,11 @@
         },
         "aiEventPicks": {
           "name": "Saran acara",
-          "desc": "Pengunjung melihat acara yang disarankan dari minat dan tiket sebelumnya."
+          "desc": "Pengunjung menuliskan minatnya dengan kata-kata sendiri dan melihat acara yang cocok."
         },
         "aiPersonalAgenda": {
           "name": "Agenda pribadi",
-          "desc": "Peserta mendapat jadwal pribadi yang disusun dari sesi yang sesuai minatnya."
+          "desc": "Peserta menuliskan apa yang ingin dipelajari dan mendapat usulan jadwal sesi pribadi."
         },
         "aiEventCopy": {
           "name": "Draf teks acara",
@@ -3024,7 +3024,7 @@
         },
         "map": {
           "name": "Peta lokasi",
-          "desc": "Pengunjung melihat lokasi Anda pada peta tersemat, memakai akun penyedia peta milik Anda."
+          "desc": "Pengunjung melihat lokasi Anda pada peta tersemat, yang mungkin perlu akun Anda sendiri di penyedia peta, tergantung penyedianya."
         },
         "qrisPayment": {
           "name": "Pembayaran QRIS & e-wallet",
@@ -3032,7 +3032,7 @@
         },
         "privacyAnalytics": {
           "name": "Analitik ramah privasi",
-          "desc": "Anda melihat jumlah pengunjung tanpa melacak orangnya, dan banner cookie meminta persetujuan bila diperlukan."
+          "desc": "Anda melihat jumlah pengunjung tanpa melacak orangnya lewat akun Anda di layanan analitik ramah privasi, plus banner cookie bila diperlukan."
         },
         "accessibility": {
           "name": "Aksesibilitas (WCAG AA)",
@@ -3112,7 +3112,7 @@
     "replaceDescConfirm": "Anda sudah mengubah deskripsi atau persyaratan. Ganti dengan isian bawaan untuk jenis situs baru?",
     "replaceDescReplace": "Ganti",
     "replaceDescKeep": "Pertahankan punya saya",
-    "willCheck": "Akan diperiksa:",
+    "willCheck": "Pemeriksaan keamanan:",
     "core": "Inti",
     "typeTitle": "Situs apa yang ingin Anda buat?",
     "typeSearchLabel": "Cari jenis situs",
@@ -3126,7 +3126,7 @@
     "typeClear": "Hapus pencarian & saringan",
     "typeSelectedHidden": "Pilihan Anda tetap {name}, meski tersembunyi oleh saringan.",
     "featuresTitle": "Fitur {category}",
-    "featuresHint": "Fitur inti sudah dicentang. Tambah atau kurangi sesuai kebutuhan; FUSE memeriksa keamanan tiap fitur.",
+    "featuresHint": "Fitur inti sudah dicentang; tambah atau kurangi sesuai kebutuhan. Untuk fitur yang punya pemeriksaan keamanan, FUSE meminta AI menanganinya dan memindai kode di Tahap Pengujian.",
     "themeTitle": "Pilih tampilan situs Anda",
     "paletteLabel": "Palet warna",
     "previewLabel": "Pratinjau: {theme}, palet {palette}",

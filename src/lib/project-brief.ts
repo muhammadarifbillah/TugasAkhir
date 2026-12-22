@@ -1,6 +1,6 @@
 import type { Dictionary } from "@/lib/i18n";
-import { featureIdsFor, featuresFor, type FeatureDef } from "./site-features";
-import { categoryForTemplate, type CategoryId } from "./site-categories";
+import { COMMON_CHECKS, COMMON_FEATURES, SITE_FEATURES, featureIdsFor, type FeatureDef } from "./site-features";
+import { categoryForTemplate, type CategoryId, type StageCode } from "./site-categories";
 import { TEMPLATE_PAGE_IDS } from "./site-templates";
 import { findTheme, type ThemeId } from "./site-themes";
 
@@ -38,12 +38,45 @@ type Names = Record<string, Record<string, { name?: string }>>;
 /** Limits sent with any AI feature of these types, shared ones included. */
 const AI_LIMITS: Partial<Record<CategoryId, string>> = {
   clinic:
-    "Clinic AI limit: AI features handle scheduling and general information only, with no diagnosis or treatment advice; point medical questions to the clinic's staff.",
+    "Clinic AI limit: Patient-facing AI handles scheduling and general information only, with no diagnosis or treatment advice; point medical questions to the clinic's staff.",
   jobs: "Jobs AI limit: candidate matching supports the employer's own decision; never reject an applicant automatically.",
   school: "School AI limit: no automated decisions about people; admissions and grades stay with school staff.",
   nonprofit: "Nonprofit AI limit: no automated decisions about people; staff decide about donors, volunteers and aid.",
   marketplace: "Marketplace AI limit: fraud detection may only flag orders or sellers for a person to review, never block or ban on its own.",
 };
+
+/** Stored picks in catalogue order, including shared ones the picker now hides for this type (`notFor`). */
+function storedFeatures(category: CategoryId, features: unknown): FeatureDef[] {
+  const stored = new Set(Array.isArray(features) ? (features as unknown[]) : []);
+  return [...SITE_FEATURES[category], ...COMMON_FEATURES].filter((f) => stored.has(f.id));
+}
+
+const STAGES: [StageCode, string][] = [
+  ["analysis", "Analysis"],
+  ["design", "Design"],
+  ["development", "Development"],
+  ["testing", "Testing"],
+  ["handover", "Handover"],
+];
+
+/** The type's own checks plus those of the stored features, once each, by stage; "" without a type. */
+export function securityChecksBrief(p: { template: string | null; features: unknown }, dictEn: Dictionary): string {
+  const category = categoryForTemplate(p.template);
+  if (!category) return "";
+  const texts = {
+    ...(dictEn.wizard.commonChecks as Record<string, string>),
+    ...(dictEn.categories.items[category.id].checks as Record<string, string>),
+  };
+  const byId = new Map([...category.checks, ...COMMON_CHECKS].map((k) => [k.id, k]));
+  const ids = new Set([...category.checks.map((k) => k.id), ...storedFeatures(category.id, p.features).flatMap((f) => f.checks ?? [])]);
+  const checks = [...ids].map((id) => byId.get(id)!);
+  const lines = ["Security checks to cover (FUSE also scans the code in the Testing stage):"];
+  for (const [stage, label] of STAGES) {
+    const list = checks.filter((k) => k.stage === stage);
+    if (list.length > 0) lines.push(`- ${label}: ${list.map((k) => `${texts[k.id]} (${k.nist}, ${k.iso})`).join(" ")}`);
+  }
+  return lines.join("\n");
+}
 
 /** English prompt lines for the chosen site type, features and theme; "" when nothing was chosen. */
 export function projectBrief(
@@ -55,12 +88,12 @@ export function projectBrief(
   const lines: string[] = [];
 
   if (category) {
-    const stored = new Set(Array.isArray(p.features) ? (p.features as unknown[]) : []);
-    const chosen = featuresFor(category.id).filter((f) => stored.has(f.id));
-    const name = (f: FeatureDef) =>
-      f.id.startsWith("common.")
-        ? `${wizard.features.common?.[f.id.slice(7)]?.name ?? f.id}${f.ai ? " [AI]" : f.external ? " [owner's own account]" : ""}`
-        : (wizard.features[category.id]?.[f.id]?.name ?? f.id);
+    const chosen = storedFeatures(category.id, p.features);
+    const name = (f: FeatureDef) => {
+      const common = f.id.startsWith("common.");
+      const base = (common ? wizard.features.common?.[f.id.slice(7)]?.name : wizard.features[category.id]?.[f.id]?.name) ?? f.id;
+      return `${base}${common && f.ai ? " [AI]" : f.external ? " [owner's own account]" : ""}`;
+    };
     const groups: [string, FeatureDef[]][] = [
       ["Core", chosen.filter((f) => f.core)],
       ["Additional", chosen.filter((f) => !f.core && !f.ai && !f.id.startsWith("common."))],
@@ -78,6 +111,7 @@ export function projectBrief(
       );
       if (AI_LIMITS[category.id]) lines.push(AI_LIMITS[category.id]!);
     }
+    lines.push(securityChecksBrief(p, dictEn));
     lines.push(`Starting pages: ${TEMPLATE_PAGE_IDS[category.id].join(", ")}.`);
   }
 
