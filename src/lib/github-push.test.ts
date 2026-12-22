@@ -223,6 +223,27 @@ test("a failed push keeps a work branch that already has commits", async () => {
   assert.equal(gh.calls.includes("deleteRef"), false);
 });
 
+test("a pull request that fails to open after commits were pushed keeps the work branch", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/old:heads/main", "head1");
+  gh.octokit.rest.pulls.create = (async () => {
+    throw fail(422, "Validation Failed");
+  }) as unknown as typeof gh.octokit.rest.pulls.create;
+  await assert.rejects(
+    pushViaPullRequest(
+      gh.octokit,
+      { owner: "me", repo: "old", branch: "main", baseSha: "head1" },
+      "fuse/v1.0",
+      { title: "t", body: "b" },
+      (branch, parent) => pushFiles(gh.octokit, "me", "old", branch, parent, files, "push", { keepExisting: true }),
+      NOW,
+    ),
+    /Validation Failed/,
+  );
+  assert.ok(gh.refs.get("me/old:heads/fuse/v1.0")?.startsWith("commit"));
+  assert.equal(gh.calls.includes("deleteRef"), false);
+});
+
 test("a failed push never deletes the reused branch of an open FUSE pull request", async () => {
   const gh = fakeGitHub();
   gh.refs.set("me/old:heads/main", "head1");

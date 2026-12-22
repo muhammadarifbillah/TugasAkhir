@@ -205,13 +205,15 @@ test("security workflow never swallows scanner failures and runs Semgrep", () =>
 
 test("security workflow runs both scanners and both SARIF uploads even after an earlier step fails", () => {
   const yaml = buildSecurityWorkflowYaml(["package.json"]);
-  for (const step of [
-    "Run Semgrep",
-    "Run Trivy scanner",
-    "Upload Trivy SARIF to GitHub Security tab",
-    "Upload Semgrep SARIF to GitHub Security tab",
-  ]) {
+  for (const step of ["Run Semgrep", "Run Trivy scanner"]) {
     assert.ok(yaml.includes(`      - name: ${step}\n        if: always()\n`), step);
+  }
+  // An upload without its SARIF file would fail with a misleading "Path does not exist".
+  for (const [step, file] of [
+    ["Upload Trivy SARIF to GitHub Security tab", "trivy-results.sarif"],
+    ["Upload Semgrep SARIF to GitHub Security tab", "semgrep.sarif"],
+  ]) {
+    assert.ok(yaml.includes(`      - name: ${step}\n        if: always() && hashFiles('${file}') != ''\n`), step);
   }
 });
 

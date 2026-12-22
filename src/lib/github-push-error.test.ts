@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { githubPushError, githubPushErrorCode } from "./github-push-error";
+import { connectErrorText, githubPushError, githubPushErrorCode } from "./github-push-error";
 
 const fail = (status: number, message: string) => Object.assign(new Error(message), { status });
 
@@ -50,4 +50,30 @@ test("the push route returns the error code and the panel shows the dictionary t
     const dict = JSON.parse(readFileSync(join(process.cwd(), `src/dictionaries/${lang}.json`), "utf8"));
     assert.ok(dict.deliverables.errRepoNotFound, lang);
   }
+});
+
+test("a 404 while connecting points at the URL and the token, never at disconnecting", () => {
+  const text = githubPushError(fail(404, "Not Found"), { connecting: true });
+  assert.equal(text, "Repository not found, or the token has no access to it. Check the repository URL and the token's access.");
+  assert.doesNotMatch(text, /disconnect/i);
+});
+
+test("connectErrorText maps the connect route codes to dictionary text in both languages", () => {
+  for (const lang of ["id", "en"]) {
+    const dict = JSON.parse(readFileSync(join(process.cwd(), `src/dictionaries/${lang}.json`), "utf8"));
+    assert.equal(connectErrorText("REPO_NOT_FOUND", dict), dict.deliverables.errConnectRepoNotFound);
+    assert.ok(dict.deliverables.errConnectRepoNotFound);
+    assert.doesNotMatch(dict.deliverables.errConnectRepoNotFound, /lepas|disconnect/i, lang);
+    assert.equal(connectErrorText("GITHUB_NOT_LINKED", dict), dict.settings.githubNotLinked);
+    assert.equal(connectErrorText(undefined, dict), null);
+  }
+});
+
+test("the connect route returns the error code and both connect forms localize it", () => {
+  const route = readFileSync(join(process.cwd(), "src/app/api/projects/[id]/github/route.ts"), "utf8");
+  assert.match(route, /error: githubPushError\(err, \{ connecting: true \}\), code: githubPushErrorCode\(err\)/);
+  const panel = readFileSync(join(process.cwd(), "src/components/studio/deliverables-panel.tsx"), "utf8");
+  assert.match(panel, /connectErrorText\(data\.code, dict\) \?\? data\.error/);
+  const wizard = readFileSync(join(process.cwd(), "src/components/new-project/github-choice.tsx"), "utf8");
+  assert.match(wizard, /connectErrorText\(data\?\.code, dict\) \?\? data\?\.error/);
 });
