@@ -196,7 +196,7 @@ describe("palette guard", () => {
     const end = css.indexOf(END);
     expect(start).toBeLessThan(end);
     const region = css.slice(start, end);
-    for (const s of ["html:has(.landing) {", ".landing {", ".clay-btn"]) expect(region, s).toContain(s);
+    for (const s of ["html:has(.landing) {", ".landing {", ".clay-pill"]) expect(region, s).toContain(s);
     const statusDecl = new RegExp(`(?<![\\w-])(?:${STATUS_TOKENS.join("|")}):[^;]*;`, "g");
     const stripped = region.replace(statusDecl, "");
     expect(findOffPalette(stripped).map((h) => `globals.css:${lineOf(css, start + h.index)}: ${h.match}`)).toEqual([]);

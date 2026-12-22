@@ -127,7 +127,7 @@ Strip       ISO/IEC 27001:2022 Annex A · NIST SSDF SP 800-218 (complement) · S
 **Spesifikasi:**
 - Container `max-w-7xl px-4`; sections `py-24 md:py-32`, centred pill label + H2 + lede (`components/landing/clay-section.tsx`), alternate sections on `--clay-bg-2`.
 - Type: Archivo width axis, `.font-wide` for H1/H2/figures; Geist Mono only for real codes.
-- Surfaces (`globals.css`): `.clay-card` (24px radius, gradient, outer + inner double shadow, faint 1px edge), `.clay-btn` (violet gradient pill, glow, press squash), `.clay-btn-ghost`, `.clay-chip`, `.clay-pill`. No backdrop blur; glow is `box-shadow` only; high contrast drops shadows for 2px borders. Text pairs pinned in `src/lib/contrast.test.ts`.
+- Surfaces (`globals.css`): `.clay-pill`. No backdrop blur; glow is `box-shadow` only; high contrast drops shadows for 2px borders. Text pairs pinned in `src/lib/contrast.test.ts`.
 - Components: `lorong/lorong-suite` (corridor hero), `standards-strip`, `sections/*` (problem, gates, studio, results, FAQ, closing), `matrix-download`, `faq`.
 - OG image (`src/app/opengraph-image.tsx`): navy with violet glow, the five temper colours with hallmarks and temperatures, "Mapped to NIST SP 800-218 v1.1 and ISO/IEC 27001:2022 Annex A".
 
@@ -655,7 +655,7 @@ Removed from the landing page: aurora, card tilt, parallax, bento spotlight/lift
 - **Limits.** No pins, no snap, no automatic `scrollTo`.
 - **Reduced motion: reduce, not remove.** Fades and colour changes may stay; no information disappears; no automatic loop.
 
-Tokens (`globals.css`): `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`, `--dur-fast: 120ms`, `--dur-base: 200ms`, `--dur-slow: 300ms`. In-app interactions stay within 120–300 ms and never block input.
+Tokens (`globals.css`): `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`, `--dur-fast: 120ms`, `--dur-base: 200ms`. In-app interactions stay within 120–300 ms and never block input.
 
 **View-transition types** (set via `<Link transitionTypes>` / `router.push(href, { transitionTypes })`):
 - `nav-forward`: 60px slide left + fade (next stage, open studio, complete stage).

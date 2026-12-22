@@ -162,9 +162,9 @@ describe("pixel styles share the Retro Pixel theme tokens", () => {
     expect(frame).toContain("border-radius: 0");
     expect(frame).toContain("2px solid var(--border-strong)");
     expect(frame).toContain("var(--card)");
-    for (const cls of [".px-titlebar", ".px-button", ".px-steps"]) expect(css, cls).toContain(cls + " {");
+    for (const cls of [".px-titlebar", ".px-steps"]) expect(css, cls).toContain(cls + " {");
     expect(css).toContain(retro.motion);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.px-button,\s*\.px-steps/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.px-steps/);
     expect(css).toMatch(/html\[data-contrast="high"\] \.px-frame/);
   });
 });

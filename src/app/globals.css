@@ -54,7 +54,6 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 120ms;
   --dur-base: 200ms;
-  --dur-slow: 300ms;
 
   --border: #5A76A3;
   --input: #5A76A3;
@@ -83,16 +82,9 @@
   --corak-steel: #5A76A3;
   --corak-steel-deep: #1A2947;
   --corak-mist: #9FB3D4;
-  --corak-snow: #F4F7FC;
   --corak-accent: #6AA8FF;
   --corak-foil: #93C0FF;
   --corak-bronze: #1D4ED8;
-  --corak-field-ink: 0.2;
-  --corak-field-steel: 0.09;
-  --corak-field-accent: 0.06;
-  --corak-field-line: 0.16;
-
-  --room-wall: #1A2947;
 
   --satin-card: linear-gradient(180deg, #111C33 0%, #111C33 100%);
   --satin-sheen: inset 0 1px 0 rgb(244 247 252 / 0.06);
@@ -107,10 +99,8 @@
   --fuse-btn-fg: #091122;
   --fuse-brass: #93C0FF;
 
-  --surface-canvas: #091122;
   --surface-editor: #091122;
   --surface-card: #111C33;
-  --surface-elevated: #1A2947;
   --surface-inset: rgb(9 17 34 / 0.85);
   --surface-sub: rgb(9 17 34 / 0.68);
   --header-bg: rgb(9 17 34 / 0.92);
@@ -127,8 +117,6 @@
   --surface-active-gradient: linear-gradient(155deg, #1A2947 0%, #111C33 75%, #091122 100%);
   --surface-bar-gradient: linear-gradient(90deg, #1A2947 0%, #111C33 58%, #091122 100%);
   --surface-composer-gradient: linear-gradient(165deg, #1A2947 0%, #111C33 100%);
-  --surface-header-gradient: linear-gradient(90deg, #1A2947 0%, #111C33 100%);
-  --surface-hairline-gradient: linear-gradient(90deg, transparent 0%, rgb(106 168 255 / 0.72) 50%, transparent 100%);
   --success-surface: color-mix(in oklab, var(--success) 15%, transparent);
   --warning-surface: color-mix(in oklab, var(--warning) 15%, transparent);
   --danger-surface: color-mix(in oklab, var(--danger) 15%, transparent);
@@ -237,18 +225,6 @@ html[data-surface-switching="true"] *::after {
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.12;
-}
-
-/* Signature hairline: the five stage colours as a single 1px rule. */
-.stage-ramp {
-  background-image: linear-gradient(
-    90deg,
-    var(--stage-1) 0 20%,
-    var(--stage-2) 20% 40%,
-    var(--stage-3) 40% 60%,
-    var(--stage-4) 60% 80%,
-    var(--stage-5) 80% 100%
-  );
 }
 
 ::selection {
@@ -409,15 +385,12 @@ html[data-workspace-surface="light"]:not(:has(.landing)) {
   --corak-steel: rgb(90 118 163 / 0.24);
   --corak-steel-deep: #3D5478;
   --corak-mist: rgb(90 118 163 / 0.24);
-  --corak-snow: #FCFDFF;
   --corak-accent: rgb(29 78 216 / 0.22);
   --corak-foil: rgb(22 58 130 / 0.24);
   --corak-bronze: #163A82;
 
-  --surface-canvas: #EEF4FC;
   --surface-editor: #FCFDFF;
   --surface-card: #FCFDFF;
-  --surface-elevated: #E4EEFC;
   --surface-inset: #EDF3FC;
   --surface-sub: #E4EEFC;
   --header-bg: rgb(252 253 255 / 0.94);
@@ -431,8 +404,6 @@ html[data-workspace-surface="light"]:not(:has(.landing)) {
   --surface-active-gradient: linear-gradient(155deg, #FCFDFF 0%, #EDF3FC 76%, #E4EEFC 100%);
   --surface-bar-gradient: linear-gradient(90deg, #FCFDFF 0%, #EDF3FC 60%, #E4EEFC 100%);
   --surface-composer-gradient: linear-gradient(165deg, #FCFDFF 0%, #EDF3FC 100%);
-  --surface-header-gradient: linear-gradient(90deg, #E4EEFC 0%, #FCFDFF 100%);
-  --surface-hairline-gradient: linear-gradient(90deg, transparent 0%, rgb(29 78 216 / 0.48) 50%, transparent 100%);
   --success-surface: #E6F6EF;
   --warning-surface: #FDF4E3;
   --danger-surface: #FDECEB;
@@ -504,7 +475,6 @@ html:has(.landing) {
   --fuse-action-fg: #FCFDFF;
   --fuse-btn-edge: rgb(18 40 76 / 0.32);
   --fuse-brass: #163A82;
-  --fuse-bg: linear-gradient(155deg, #F4F7FC 0%, #FCFDFF 100%);
   --fuse-card-bg: linear-gradient(180deg, #FCFDFF 0%, #EDF3FC 100%);
   --fuse-sheen: inset 0 1px 0 rgb(252 253 255 / 0.92);
   --fuse-shadow-soft: 0 3px 0 rgb(18 40 76 / 0.14), 0 12px 24px -16px rgb(18 40 76 / 0.18);
@@ -524,16 +494,11 @@ html[data-contrast="high"]:has(.landing) {
   --border: #12284C;
 }
 .landing {
-  --clay-bg: #F4F7FC;
   --clay-bg-2: #EDF3FC;
   --clay-surface: #FCFDFF;
   --clay-surface-hi: #FCFDFF;
   --clay-edge: rgb(18 40 76 / 0.28);
-  --clay-glow: rgb(29 78 216 / 0.24);
   --clay-hl: rgb(252 253 255 / 0.9);
-  --clay-tint: rgb(29 78 216 / 0.1);
-  --clay-figure-from: #12284C;
-  --clay-figure-to: #3D5478;
   --clay-ghost-bg: rgb(252 253 255 / 0.88);
   --clay-ghost-bg-hover: rgb(228 238 252 / 0.96);
   --clay-shadow:
@@ -683,11 +648,6 @@ html[data-contrast="high"]:has(.landing) {
   border-bottom: 2px solid rgb(18 40 76 / 0.16);
   background-color: #E4EEFC;
 }
-.audit-ribbon {
-  color: #3D5478;
-  background-color: transparent;
-  letter-spacing: 0.01em;
-}
 .audit-frame {
   border: 2px solid rgb(18 40 76 / 0.24);
   box-shadow:
@@ -714,19 +674,6 @@ html[data-contrast="high"]:has(.landing) {
   background-color: #091122;
   background-image: linear-gradient(165deg, #111C33 0%, #091122 100%);
   box-shadow: inset 0 1px 0 rgb(244 247 252 / 0.06);
-}
-.syn-emerald-card {
-  background-color: #163A82;
-  background-image:
-    radial-gradient(85% 95% at 88% 12%, rgb(106 168 255 / 0.34), transparent 58%),
-    radial-gradient(65% 80% at 8% 92%, rgb(9 17 34 / 0.35), transparent 65%),
-    linear-gradient(145deg, #163A82 0%, #1E40AF 58%, #12284C 100%);
-  box-shadow: inset 0 1px 0 rgb(201 220 248 / 0.38);
-}
-.syn-emerald-card-solid {
-  background-color: #12284C;
-  background-image: linear-gradient(155deg, #163A82 0%, #12284C 100%);
-  box-shadow: inset 0 1px 0 rgb(201 220 248 / 0.32);
 }
 .audit-stage {
   background-color: #EDF3FC;
@@ -892,67 +839,12 @@ html[data-contrast="high"]:has(.landing) {
     0 3px 0 rgb(18 40 76 / 0.14),
     0 18px 36px -24px rgb(18 40 76 / 0.22);
 }
-.landing-audit .syn-card-emerald-bright,
-.landing-audit .syn-band-dark .syn-card-emerald-bright,
-.landing-audit .syn-band-light .syn-card-emerald-bright {
-  color-scheme: light;
-  --background: #E4EEFC;
-  --foreground: #12284C;
-  --card: #FCFDFF;
-  --card-foreground: #12284C;
-  --muted: #E4EEFC;
-  --muted-foreground: #12284C;
-  --primary: #12284C;
-  --primary-foreground: #F4F7FC;
-  --border: #163A82;
-  --ring: #12284C;
-  --fuse-ink: #12284C;
-  --fuse-snow: #F4F7FC;
-  --fuse-mist: #12284C;
-  color: #12284C;
-  background-color: #C9DCF8;
-  background-image: linear-gradient(145deg, #E4EEFC 0%, #C9DCF8 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(252 253 255 / 0.65),
-    0 3px 0 rgb(18 40 76 / 0.2);
-}
-.wall-band::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: none;
-}
 .font-wide {
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
-}
-.font-narrow {
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-.clay-card {
-  border-radius: 0.875rem;
-  border: 1px solid var(--clay-edge);
-  background: linear-gradient(180deg, var(--clay-surface-hi), var(--clay-surface));
-  box-shadow: var(--clay-shadow);
-  transition:
-    box-shadow 200ms var(--ease-out),
-    transform 200ms var(--ease-out);
-}
-.clay-hover:hover,
-.clay-hover:focus-within {
-  box-shadow: var(--clay-shadow-hover);
-  transform: translateY(-4px);
-}
-.clay-chip {
-  border-radius: 999px;
-  border: 1px solid var(--clay-edge);
-  background: var(--clay-surface-hi);
-  box-shadow: inset 0 1px 0 var(--clay-hl);
 }
 .clay-pill {
   display: inline-flex;
@@ -964,75 +856,6 @@ html[data-contrast="high"]:has(.landing) {
   padding: 0.25rem 0.85rem;
   font-size: 0.8125rem;
   color: var(--foreground);
-}
-.clay-btn {
-  display: inline-flex;
-  min-height: 2.5rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.5rem;
-  border: 1px solid rgb(18 40 76 / 0.28);
-  padding: 0 1.125rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--fuse-btn-fg);
-  background: var(--fuse-btn-bg);
-  box-shadow: 0 2px 0 rgb(18 40 76 / 0.24);
-  transition:
-    transform 150ms var(--ease-out),
-    filter 150ms var(--ease-out),
-    box-shadow 150ms var(--ease-out);
-}
-.clay-btn:hover {
-  filter: brightness(1.06);
-  box-shadow: 0 3px 0 rgb(18 40 76 / 0.28);
-}
-.clay-btn:active {
-  transform: translateY(2px);
-  box-shadow: none;
-}
-.clay-btn-ghost {
-  display: inline-flex;
-  min-height: 2.5rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.5rem;
-  padding: 0 1.125rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--foreground);
-  border: 1px solid rgb(90 118 163 / 0.42);
-  background: var(--clay-ghost-bg);
-  transition: background-color 150ms var(--ease-out);
-}
-.clay-btn-ghost:hover {
-  background: var(--clay-ghost-bg-hover);
-}
-.clay-btn:focus-visible,
-.clay-btn-ghost:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
-}
-.ledger-row {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-.ledger-row::after {
-  content: "";
-  order: 1;
-  flex: 1;
-  min-width: 1.5rem;
-  border-bottom: 1px dotted rgb(29 78 216 / 0.42);
-  transform: translateY(-0.3em);
-}
-.ledger-row > dt {
-  order: 0;
-}
-.ledger-row > dd {
-  order: 2;
-  font-variant-numeric: tabular-nums;
 }
 .faq-item::details-content {
   transition:
@@ -1051,56 +874,6 @@ html[data-contrast="high"]:has(.landing) {
   .landing .faq-item::details-content {
     transition: none;
   }
-  .landing .clay-hover:hover,
-  .landing .clay-hover:focus-within {
-    transform: none;
-  }
-}
-.satin-banner {
-  border-radius: 0.875rem;
-  border: 1px solid rgb(29 78 216 / 0.36);
-  background: var(--fuse-card-bg, var(--card));
-  box-shadow: var(--fuse-sheen, none), var(--fuse-shadow-soft, none);
-}
-
-.fuse-monolith {
-  --foreground: #F4F7FC;
-  --muted-foreground: #9FB3D4;
-  --card: #111C33;
-  --card-foreground: #F4F7FC;
-  --border: #5A76A3;
-  --success: #5BD19F;
-  --stage-1: #9FB3D4;
-  --stage-2: #F4F7FC;
-  --stage-3: #C9DCF8;
-  --stage-4: #6AA8FF;
-  --stage-5: #93C0FF;
-  --clay-bg: #091122;
-  --clay-surface: #111C33;
-  --clay-surface-hi: #111C33;
-  --clay-edge: rgb(106 168 255 / 0.34);
-  --clay-hl: rgb(244 247 252 / 0.08);
-  --fuse-accent-text: #6AA8FF;
-  --fuse-accent-key: #6AA8FF;
-  --fuse-card-bg: linear-gradient(180deg, #111C33 0%, #111C33 100%);
-  --fuse-sheen: inset 0 1px 0 rgb(106 168 255 / 0.18);
-  --fuse-shadow-soft: 0 24px 52px -24px rgb(9 17 34 / 0.85), 0 1px 3px rgb(9 17 34 / 0.55);
-  color: #F4F7FC;
-  border-color: rgb(106 168 255 / 0.42);
-  background: linear-gradient(180deg, #1A2947 0%, #111C33 55%, #091122 100%);
-  box-shadow: none;
-}
-
-.fuse-atelier-deck {
-  border-radius: 0.875rem;
-  border-color: rgb(106 168 255 / 0.36);
-  background: #111C33;
-  box-shadow:
-    0 16px 34px -20px rgb(9 17 34 / 0.85),
-    0 1px 2px rgb(9 17 34 / 0.55);
-}
-.fuse-atelier-deck .satin-plinth {
-  background: rgb(9 17 34 / 0.5);
 }
 
 @layer components {
@@ -1146,16 +919,6 @@ html[data-contrast="high"]:has(.landing) {
     background-color: #111C33;
     background-image: linear-gradient(168deg, #1A2947 0%, #111C33 46%, #091122 100%);
     box-shadow: inset 0 1px 0 rgb(244 247 252 / 0.1);
-  }
-  .fuse-framed-lifted {
-    background: linear-gradient(135deg, rgb(159 179 212 / 0.28) 0%, rgb(159 179 212 / 0.14) 44%, rgb(26 41 71 / 0.88) 100%);
-    border-color: rgb(159 179 212 / 0.34);
-  }
-  .fuse-framed-lifted > .fuse-framed-inner {
-    background-color: #111C33;
-    background-image: linear-gradient(160deg, #1A2947 0%, #111C33 68%, #091122 100%);
-    border-color: rgb(9 17 34 / 0.78);
-    box-shadow: inset 0 1px 0 rgb(244 247 252 / 0.08);
   }
   /* Porcelain Citadel Light Workspace components: hero banners stay clean Starlight Navy anchors while cards switch to Glazed Porcelain & Heritage Ink-Navy. */
   html[data-workspace-surface="light"]:not(:has(.landing)) .fuse-hero-banner {
@@ -1297,78 +1060,6 @@ html[data-workspace-surface="light"]:not(:has(.landing)) .fuse-sapphire-chamber 
     0 18px 36px -22px rgb(18 40 76 / 0.18);
 }
 
-.fuse-stage-wall {
-  background: #111C33;
-}
-
-.fuse-prism-beam {
-  pointer-events: none;
-  background: none;
-}
-
-.fuse-arch-crest {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.375rem;
-  border-radius: 0 0 999px 999px;
-  border: 1px solid rgb(106 168 255 / 0.48);
-  border-top: none;
-  background: #091122;
-  padding: 0.625rem 1.75rem 0.875rem;
-  color: #F4F7FC;
-  box-shadow: 0 8px 18px -10px rgb(9 17 34 / 0.6);
-}
-
-.fuse-double-frame {
-  border: 1px solid rgb(106 168 255 / 0.32);
-}
-
-.fuse-index-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-}
-
-/* Intentional light islands for tactile contrast across chambers */
-.fuse-light-island {
-  --foreground: #12284C;
-  --muted-foreground: #3D5478;
-  --border: #5A76A3;
-  --fuse-card-bg: #FCFDFF;
-  --fuse-surface-sunken: #F4F7FC;
-  color: #12284C;
-  background-color: #FCFDFF;
-}
-
-.fuse-light-island-bright {
-  --foreground: #12284C;
-  --muted-foreground: #3D5478;
-  --border: #5A76A3;
-  --fuse-card-bg: #FCFDFF;
-  --fuse-surface-sunken: #F4F7FC;
-  color: #12284C;
-  background-color: #FCFDFF;
-}
-
-/* Pointer-following hover glow retired to keep focus accents strictly within dose caps. */
-.fuse-spotlight {
-  position: relative;
-}
-.fuse-spotlight::before {
-  content: none;
-  display: none;
-}
-
-.fuse-horizon-glow {
-  pointer-events: none;
-  background: radial-gradient(56% 48% at 50% 0%, rgb(106 168 255 / 0.14) 0%, transparent 72%);
-}
-
 /* Continuous Porcelain Citadel landing header + Blue Heritage panoramic landing footer. */
 html:has(.landing) header {
   --fuse-accent-key: #1D4ED8;
@@ -1455,19 +1146,8 @@ html[lang][dir]:has(.landing-audit) .site-footer::before {
 html .site-footer .footer-heading {
   color: var(--foreground);
 }
-html .site-footer .footer-badge,
 html .site-footer .footer-rule {
   border-color: var(--border-subtle);
-}
-html .site-footer .footer-badge {
-  border-color: rgb(106 168 255 / 0.34);
-  background-color: rgb(26 41 71 / 0.65);
-  color: #93C0FF;
-}
-html .site-footer .footer-scanner-chip {
-  border-color: var(--border-subtle);
-  background-color: var(--surface-inset);
-  color: var(--foreground);
 }
 html .site-footer .footer-meta-icon {
   color: #6AA8FF;
@@ -1493,16 +1173,6 @@ html[data-workspace-surface="light"]:not(:has(.landing)) .workspace-footer {
   background-color: #EDF3FC;
   background-image: none;
 }
-html[data-workspace-surface="light"]:not(:has(.landing)) .site-footer .footer-badge {
-  border-color: rgb(29 78 216 / 0.28);
-  background-color: rgb(29 78 216 / 0.1);
-  color: #163A82;
-}
-html[data-workspace-surface="light"]:not(:has(.landing)) .site-footer .footer-scanner-chip {
-  border-color: rgb(18 40 76 / 0.22);
-  background-color: #FCFDFF;
-  color: #12284C;
-}
 html[data-workspace-surface="light"]:not(:has(.landing)) .site-footer .footer-bottom-bar {
   border-color: rgb(18 40 76 / 0.18);
   background-color: transparent;
@@ -1513,16 +1183,6 @@ html[lang][dir]:has(.landing-audit) footer .footer-meta-icon {
 }
 html[lang][dir]:has(.landing-audit) footer .footer-heading {
   color: #163A82;
-}
-html[lang][dir]:has(.landing-audit) footer .footer-badge {
-  border-color: rgb(29 78 216 / 0.26);
-  background-color: #E4EEFC;
-  color: #163A82;
-}
-html[lang][dir]:has(.landing-audit) footer .footer-scanner-chip {
-  border-color: rgb(18 40 76 / 0.22);
-  background-color: #FCFDFF;
-  color: #12284C;
 }
 html[lang][dir]:has(.landing-audit) footer .footer-rule {
   border-color: rgb(18 40 76 / 0.16);
@@ -1589,17 +1249,12 @@ html[lang][dir]:has(.landing-audit) #mobile-nav-panel {
     --muted-foreground: #F4F7FC;
     --border: #6AA8FF;
   }
-  .landing-audit .syn-card-paper,
-  .landing-audit .syn-card-emerald-bright {
+  .landing-audit .syn-card-paper {
     --muted-foreground: #12284C;
     --border: #12284C;
   }
-  .landing .clay-card,
-  .satin-banner,
-  .fuse-atelier-deck,
   .fuse-hero-banner,
-  .fuse-framed-shell,
-  .fuse-framed-lifted {
+  .fuse-framed-shell {
     background-image: none;
     box-shadow: none;
     border: 2px solid var(--border);
@@ -1623,7 +1278,6 @@ html[lang][dir]:has(.landing-audit) #mobile-nav-panel {
   .satin-plinth {
     background-image: none;
   }
-  .fuse-monolith,
   .fuse-sapphire-chamber,
   .fuse-sovereign-shell {
     --foreground: #F4F7FC;
@@ -1634,20 +1288,11 @@ html[lang][dir]:has(.landing-audit) #mobile-nav-panel {
     box-shadow: none;
     border: 2px solid var(--border);
   }
-  .fuse-stage-wall {
-    background: var(--background);
-    background-image: none;
-    box-shadow: none;
-    border: 2px solid var(--border);
-  }
   .audit-board-surface,
   .audit-blueprint,
   .syn-surface-dark,
   .syn-surface-light,
   .syn-card-paper,
-  .syn-card-emerald-bright,
-  .syn-emerald-card,
-  .syn-emerald-card-solid,
   .audit-stage,
   .audit-cta {
     background-image: none;
@@ -1659,19 +1304,6 @@ html[lang][dir]:has(.landing-audit) #mobile-nav-panel {
     background-image: none;
     box-shadow: none;
   }
-  .fuse-light-island,
-  .fuse-light-island-bright {
-    --foreground: #12284C;
-    --muted-foreground: #12284C;
-    color: #12284C;
-    background: #FCFDFF;
-    background-image: none;
-    box-shadow: none;
-    border: 2px solid #12284C;
-  }
-  .fuse-spotlight::before,
-  .fuse-horizon-glow,
-  .fuse-prism-beam,
   .fuse-instrument::before,
   .fuse-instrument::after {
     display: none;
@@ -1686,17 +1318,12 @@ html[data-contrast="high"] .landing-audit .syn-band-dark {
   --muted-foreground: #F4F7FC;
   --border: #6AA8FF;
 }
-html[data-contrast="high"] .landing-audit .syn-card-paper,
-html[data-contrast="high"] .landing-audit .syn-card-emerald-bright {
+html[data-contrast="high"] .landing-audit .syn-card-paper {
   --muted-foreground: #12284C;
   --border: #12284C;
 }
-html[data-contrast="high"] .landing .clay-card,
-html[data-contrast="high"] .satin-banner,
-html[data-contrast="high"] .fuse-atelier-deck,
 html[data-contrast="high"] .fuse-hero-banner,
-html[data-contrast="high"] .fuse-framed-shell,
-html[data-contrast="high"] .fuse-framed-lifted {
+html[data-contrast="high"] .fuse-framed-shell {
   background-image: none;
   box-shadow: none;
   border: 2px solid var(--border);
@@ -1715,7 +1342,6 @@ html[data-contrast="high"] .fuse-sovereign-inner {
 html[data-contrast="high"] .satin-plinth {
   background-image: none;
 }
-html[data-contrast="high"] .fuse-monolith,
 html[data-contrast="high"] .fuse-sapphire-chamber,
 html[data-contrast="high"] .fuse-sovereign-shell {
   --foreground: #F4F7FC;
@@ -1726,20 +1352,11 @@ html[data-contrast="high"] .fuse-sovereign-shell {
   box-shadow: none;
   border: 2px solid var(--border);
 }
-html[data-contrast="high"] .fuse-stage-wall {
-  background: var(--background);
-  background-image: none;
-  box-shadow: none;
-  border: 2px solid var(--border);
-}
 html[data-contrast="high"] .audit-board-surface,
 html[data-contrast="high"] .audit-blueprint,
 html[data-contrast="high"] .syn-surface-dark,
 html[data-contrast="high"] .syn-surface-light,
 html[data-contrast="high"] .syn-card-paper,
-html[data-contrast="high"] .syn-card-emerald-bright,
-html[data-contrast="high"] .syn-emerald-card,
-html[data-contrast="high"] .syn-emerald-card-solid,
 html[data-contrast="high"] .audit-stage,
 html[data-contrast="high"] .audit-cta {
   background-image: none;
@@ -1750,16 +1367,6 @@ html[data-contrast="high"] .syn-band-light-wash,
 html[data-contrast="high"] .syn-facts-bridge {
   background-image: none;
   box-shadow: none;
-}
-html[data-contrast="high"] .fuse-light-island,
-html[data-contrast="high"] .fuse-light-island-bright {
-  --foreground: #12284C;
-  --muted-foreground: #12284C;
-  color: #12284C;
-  background: #FCFDFF;
-  background-image: none;
-  box-shadow: none;
-  border: 2px solid #12284C;
 }
 html[data-workspace-surface="light"][data-contrast="high"]:not(:has(.landing)) .fuse-card-header {
   background-color: #FCFDFF;
@@ -1778,10 +1385,7 @@ html[data-workspace-surface="light"][data-contrast="high"]:not(:has(.landing)) .
   color: #F4F7FC;
   border: 2px solid #6AA8FF;
 }
-html[data-contrast="high"] .fuse-spotlight::before,
 html[data-contrast="high"] .fuse-banner-art,
-html[data-contrast="high"] .fuse-horizon-glow,
-html[data-contrast="high"] .fuse-prism-beam,
 html[data-contrast="high"] .fuse-instrument::before,
 html[data-contrast="high"] .fuse-instrument::after {
   display: none;
@@ -1886,9 +1490,6 @@ html[data-contrast="high"] .fuse-instrument::after {
     transform: none;
     transition: border-color 150ms ease, box-shadow 150ms ease;
   }
-  .fuse-spotlight::before {
-    display: none;
-  }
   /* tw-animate enter/exit keep their fade but lose translate, zoom and spin. */
   [class*="animate-in"],
   [class*="animate-out"] {
@@ -1904,10 +1505,6 @@ html[data-contrast="high"] .fuse-instrument::after {
   .animate-bounce,
   .animate-ping {
     animation: none !important;
-  }
-  .clay-hover:hover,
-  .clay-hover:focus-within {
-    transform: none !important;
   }
   /* Route changes crossfade instead of sliding; shared elements jump, not fly. */
   ::view-transition-group(*) {
@@ -1974,23 +1571,6 @@ html[data-contrast="high"] .fuse-instrument::after {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.px-button {
-  border: 2px solid var(--border-strong);
-  border-radius: 0;
-  background-color: var(--surface-inset);
-  color: var(--foreground);
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  text-transform: uppercase;
-  box-shadow: 2px 2px 0 0 var(--border-strong);
-  transition: transform 160ms steps(4), box-shadow 160ms steps(4), border-color 160ms steps(4);
-}
-.px-button:hover {
-  border-color: var(--accent-mid);
-}
-.px-button:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-}
 .px-steps {
   border: 2px solid var(--border-strong);
   border-radius: 0;
@@ -2006,12 +1586,10 @@ html[data-contrast="high"] .fuse-instrument::after {
 @keyframes px-step-in {
   from { transform: translateY(-2px); }
 }
-html[data-contrast="high"] .px-frame,
-html[data-contrast="high"] .px-button {
+html[data-contrast="high"] .px-frame {
   box-shadow: 2px 2px 0 0 var(--border);
 }
 @media (prefers-reduced-motion: reduce) {
-  .px-button,
   .px-steps [aria-current="step"] {
     transition: none;
     animation: none;

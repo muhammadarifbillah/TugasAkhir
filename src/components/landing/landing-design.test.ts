@@ -114,7 +114,7 @@ describe("landing design guard", () => {
     }
     expect(read("src/app/[lang]/page.tsx")).toContain("landing-audit");
     const css = read("src/app/globals.css");
-    const audit = css.slice(css.indexOf(".landing-audit {"), css.indexOf(".wall-band::before {"));
+    const audit = css.slice(css.indexOf(".landing-audit {"), css.indexOf(".font-wide {"));
     expect(audit).not.toMatch(/223 182 100|#DFB664/);
   });
 
