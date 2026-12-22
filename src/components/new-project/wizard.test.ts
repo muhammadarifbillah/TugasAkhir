@@ -248,14 +248,25 @@ describe("NewProjectDialog step 1: shelves and search", () => {
     }
   });
 
-  it("the wizard source keeps the pick when filtered out, offers a clear action on no result and copy exists in both languages", () => {
+  it("the Custom card describes starting from an empty brief, not the form placeholder", () => {
+    for (const d of [en, id] as unknown as Dictionary[]) {
+      const custom = cardsOf(render(d)).find((m) => m[1] === "custom")![2];
+      expect(custom).toContain(esc(d.dashboard.templateCustomCard));
+      expect(custom).not.toContain(esc(d.dashboard.phDescription));
+    }
+  });
+
+  it("the wizard source keeps the pick when filtered out (announced politely), explains a shelf-only miss and copy exists in both languages", () => {
     const src = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
     expect(src).toContain("filterTypeCards(");
     expect(src).toContain("dict.wizard.typeEmpty");
     expect(src).toContain("dict.wizard.typeClear");
-    expect(src).toContain("dict.wizard.typeSelectedHidden");
+    expect(src).toMatch(/<p aria-live="polite"[^>]*>\s*\{hiddenPick \? fmt\(dict\.wizard\.typeSelectedHidden/);
+    expect(src).toContain('noMatchReason(');
+    expect(src).toContain("dict.wizard.typeEmptyShelf");
+    expect(src).toContain("dict.wizard.typeSearchAllShelves");
     for (const d of [en, id] as unknown as { wizard: Record<string, unknown> }[])
-      for (const k of ["typeSearchLabel", "typeSearchPlaceholder", "typeShelvesLabel", "typeShelfAll", "typeCount", "typeEmpty", "typeClear", "typeSelectedHidden"])
+      for (const k of ["typeSearchLabel", "typeSearchPlaceholder", "typeShelvesLabel", "typeShelfAll", "typeCount", "typeEmpty", "typeEmptyShelf", "typeSearchAllShelves", "typeClear", "typeSelectedHidden"])
         expect(typeof d.wizard[k] === "string" && (d.wizard[k] as string).trim(), k).toBeTruthy();
   });
 });

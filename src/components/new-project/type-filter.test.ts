@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
+import type { Dictionary } from "@/lib/i18n";
 import { SITE_CATEGORIES } from "@/lib/site-categories";
-import { filterTypeCards } from "./type-filter";
+import { TEMPLATES } from "../new-project-dialog";
+import { filterTypeCards, noMatchReason, typeSearchText } from "./type-filter";
 
 type Item = { name: string; desc: string };
 const cards = [...SITE_CATEGORIES.map((c) => ({ code: c.templates[0] })), { code: "custom" }];
@@ -31,6 +33,36 @@ describe("filterTypeCards", () => {
     expect(codes(filterTypeCards([{ code: "restaurant" }], null, "cafe", () => "Restaurant & Café"))).toEqual(["restaurant"]);
     const both = filterTypeCards(cards, null, "sekolah ppdb", textIn(id));
     expect(codes(both)).toEqual(["school", "custom"]);
+  });
+
+  it("every example word in the search placeholder finds at least one type, in both languages", () => {
+    for (const d of [en, id] as unknown as Dictionary[]) {
+      const examples = d.wizard.typeSearchPlaceholder.split(/, (?:misalnya|e\.g\.) /)[1];
+      expect(examples, d.wizard.typeSearchPlaceholder).toBeDefined();
+      const words = examples.split(/,\s*|\s+(?:atau|or)\s+/).map((w) => w.trim()).filter(Boolean);
+      expect(words.length).toBeGreaterThanOrEqual(3);
+      for (const w of words) {
+        const found = filterTypeCards(TEMPLATES, null, w, (t) => typeSearchText(t, d)).filter((t) => t.code !== "custom");
+        expect(found.length, w).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("the wizard search also matches page names and core feature names", () => {
+    const find = (d: typeof en, q: string) => codes(filterTypeCards(TEMPLATES, null, q, (t) => typeSearchText(t, d as unknown as Dictionary)));
+    expect(find(en, "cart")).toContain("e-commerce");
+    expect(find(id, "reservasi")).toContain("restaurant");
+    expect(find(id, "donasi")).toContain("nonprofit");
+    // Non-core features stay out of the search text (Custom has none).
+    expect(typeSearchText(TEMPLATES.find((t) => t.code === "custom")!, en as unknown as Dictionary)).toBe(en.dashboard.templateCustom);
+  });
+
+  it("says whether a shelf hides matches that exist on other shelves", () => {
+    const text = textIn(en);
+    expect(noMatchReason(cards, "tech", "hotel", text)).toBe("otherShelves");
+    expect(noMatchReason(cards, null, "zzz-nothing", text)).toBe("none");
+    expect(noMatchReason(cards, "tech", "zzz-nothing", text)).toBe("none");
+    expect(noMatchReason(cards, "service", "hotel", text)).toBeNull();
   });
 
   it("combines shelf and query; with no match only Custom stays reachable", () => {

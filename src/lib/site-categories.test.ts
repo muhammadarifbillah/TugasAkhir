@@ -85,6 +85,23 @@ describe("site categories", () => {
     }
   });
 
+  it("every check's ISO control is one prisma/seed.ts maps to its NIST task, apart from the owner-listed stretches", () => {
+    const seed = read("prisma/seed.ts");
+    const isoOf = new Map(
+      [...seed.matchAll(/taskCode: "([A-Z]{2}\.\d\.\d)"[^\n]*?iso: \[([^\]]*)\]/g)].map((m) => [m[1], [...m[2].matchAll(/"([^"]+)"/g)].map((x) => x[1])]),
+    );
+    expect(isoOf.get("RV.1.2")).toEqual(["A.8.8", "A.8.29"]);
+    // Pairs stages.ts uses in its own sub-steps but seed.ts does not map; listed in T16-report.md for the owner.
+    const STRETCHES = new Set(["PW.1.2 A.5.15", "PW.1.2 A.8.5", "PW.1.3 A.8.27", "PS.1.1 A.8.28"]);
+    const off: string[] = [];
+    for (const c of SITE_CATEGORIES)
+      for (const k of c.checks) {
+        const pair = `${k.nist} ${k.iso}`;
+        if (!isoOf.get(k.nist)?.includes(k.iso) && !STRETCHES.has(pair)) off.push(`${c.id}.${k.id}: ${pair}`);
+      }
+    expect(off).toEqual([]);
+  });
+
   it("every ALLOWED_TEMPLATES value but custom maps to one category; custom, null, undefined and unknown map to none", () => {
     const m = read("src/app/api/projects/route.ts").match(/ALLOWED_TEMPLATES = new Set\(\[([^\]]*)\]\)/);
     expect(m).not.toBeNull();
@@ -142,6 +159,32 @@ describe("site categories", () => {
     expect(keys(DICTS.id.categories).sort()).toEqual(keys(DICTS.en.categories).sort());
     for (const shelf of SHELF_ORDER)
       expect(SITE_CATEGORIES.some((c) => c.shelf === shelf), shelf).toBe(true);
+  });
+
+  it("each type carries one name: the wizard label matches the category name (case aside); REST API is a backend", () => {
+    const dialog = read("src/components/new-project-dialog.tsx");
+    const pairs = [...dialog.matchAll(/code: "([^"]+)", label: "(\w+)"/g)].filter((m) => m[1] !== "custom");
+    expect(pairs).toHaveLength(SITE_CATEGORIES.length);
+    for (const [lang, d] of Object.entries({ en, id } as unknown as Record<string, { dashboard: Record<string, string>; categories: { items: Record<string, { name: string; desc: string }> } }>)) {
+      for (const [, code, label] of pairs) {
+        const c = categoryForTemplate(code)!;
+        expect(d.categories.items[c.id].name.toLowerCase(), `${lang}:${c.id}`).toBe(d.dashboard[label].toLowerCase());
+      }
+      expect(d.categories.items.api.desc.toLowerCase(), lang).toContain("backend");
+      // The school text points to the learning portal by its real name.
+      expect(d.categories.items.school.desc, lang).toContain(d.categories.items.lms.name);
+    }
+    expect(en.categories.items.api.name).toBe("REST API backend");
+    expect(id.categories.items.api.name).toBe("Backend REST API");
+  });
+
+  it("English checks avoid 'whether … not' double negatives and English school copy explains PPDB", () => {
+    for (const c of SITE_CATEGORIES)
+      for (const k of c.checks) {
+        const s = (en.categories.items as Record<string, { checks: Record<string, string> }>)[c.id].checks[k.id];
+        expect(s, `${c.id}.${k.id}`).not.toMatch(/whether[^.]*\b(cannot|can't|not|no)\b/);
+      }
+    for (const s of [en.categories.items.school.desc, en.dashboard.templateSchoolDesc]) expect(s).toMatch(/PPDB[^.]*Indonesia|Indonesia[^.]*PPDB/);
   });
 
   it("site-categories.ts imports neither React nor @/lib/stages", () => {
