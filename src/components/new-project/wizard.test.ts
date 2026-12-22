@@ -5,7 +5,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
-import type { Dictionary } from "@/lib/i18n";
+import helpEn from "@/dictionaries/wizard-help.en.json";
+import helpId from "@/dictionaries/wizard-help.id.json";
+import type { Dictionary, WizardHelp } from "@/lib/i18n";
+import { infoContent } from "@/lib/wizard-info";
 import { fmt } from "@/lib/format";
 import { LAYOUT_IDS, patternKey, recommendedLayout } from "@/lib/layout-styles";
 import { previewRoles } from "@/lib/page-roles";
@@ -18,8 +21,8 @@ import { FeaturePickerDialog } from "./feature-picker-dialog";
 import { GITHUB_CHOICE_DEFAULT, GithubChoice, type GithubChoiceValue, shouldWarnGithubEmpty } from "./github-choice";
 import { LayoutPicker } from "./layout-picker";
 import { isPresetEdited, templateChangeAction } from "./preset";
+import { InfoPanel, type InfoControl } from "./info-panel";
 import { StepColumns } from "./step-columns";
-import { ThemeInfo } from "./theme-info";
 import { ThemePicker } from "./theme-picker";
 import { ThemePreview } from "./theme-preview";
 import { TypeSkeleton } from "./type-skeleton";
@@ -41,6 +44,14 @@ vi.mock("@/components/ui/dialog", () => {
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh: () => {} }) }));
 
 const dict = en as unknown as Dictionary;
+const help = helpEn as WizardHelp;
+const control = (openKey: string | null = null): InfoControl => ({
+  openKey,
+  panelId: "info-p",
+  label: (name) => fmt(help.ui.infoFor, { name }),
+  open: () => {},
+  close: () => {},
+});
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#x27;");
 const inputs = (html: string) => [...html.matchAll(/<input[^>]*>/g)].map((m) => m[0]);
 const picker = (initial: string[] | null = null) =>
@@ -211,7 +222,7 @@ describe("FeaturePickerDialog", () => {
 
 describe("ThemePicker and ThemePreview", () => {
   const themePicker = (d: Dictionary, category: CategoryId | null, themeId = "minimal", paletteId = "minimal-ink") =>
-    renderToStaticMarkup(createElement(ThemePicker, { dict: d, category, value: { themeId, paletteId } as never, onChange: () => {} }));
+    renderToStaticMarkup(createElement(ThemePicker, { dict: d, category, value: { themeId, paletteId } as never, onChange: () => {}, info: control() }));
   const cardIds = (html: string) => [...html.matchAll(/data-theme-id="([^"]+)"/g)].map((m) => m[1]);
   const cardOf = (html: string, themeId: string) => elementAt(html, html.lastIndexOf("<button", html.indexOf(`data-theme-id="${themeId}"`)), "button");
   const chipsOf = (html: string, label: string) => {
@@ -271,14 +282,15 @@ describe("ThemePicker and ThemePreview", () => {
   });
 
   it("cards carry the short description in full; the selected theme's name and full description sit beside the preview", () => {
-    for (const d of [en, id] as unknown as Dictionary[]) {
+    for (const [d, h, lang] of [[en, helpEn, "en"], [id, helpId, "id"]] as unknown as [Dictionary, WizardHelp, string][]) {
       const html = themePicker(d, null);
       for (const t of SITE_THEMES) {
         expect(cardOf(html, t.id), t.id).toContain(esc(d.wizard.themes[t.id].short));
-        const info = renderToStaticMarkup(createElement(ThemeInfo, { dict: d, themeId: t.id }));
+        const content = infoContent({ kind: "theme", themeId: t.id }, d, h, lang);
+        const info = renderToStaticMarkup(createElement(InfoPanel, { id: "x", content, closeLabel: h.ui.close }));
         expect(info, t.id).toContain(esc(d.wizard.themes[t.id].name));
         expect(info, t.id).toContain(esc(d.wizard.themes[t.id].desc));
-        expect(info, t.id).not.toContain("aria-hidden");
+        expect(info, t.id).toContain(esc(h.themes[t.id]));
       }
     }
     for (const f of ["src/components/new-project/theme-picker.tsx", "src/components/new-project-dialog.tsx"])
@@ -287,7 +299,7 @@ describe("ThemePicker and ThemePreview", () => {
 
   it("compact cards: two columns on phones, more from sm up", () => {
     const html = themePicker(dict, null);
-    const grid = html.match(/<div[^>]*class="([^"]*)"[^>]*>\s*<button[^>]*data-theme-id/)![1];
+    const grid = html.match(/<div[^>]*class="([^"]*)"[^>]*>\s*<div class="relative[^"]*">\s*<button[^>]*data-theme-id/)![1];
     for (const k of ["grid-cols-2", "sm:grid-cols-3", "xl:grid-cols-4"]) expect(grid).toContain(k);
     expect(grid).not.toContain("grid-cols-1");
   });
@@ -340,7 +352,7 @@ describe("LayoutPicker and the two-page preview", () => {
 
   it("offers the four styles as pressed-state buttons in two columns, auto pressed, the type's style marked Recommended", () => {
     for (const d of [en, id] as unknown as Dictionary[]) {
-      const html = renderToStaticMarkup(createElement(LayoutPicker, { dict: d, category: "news", value: "auto", onChange: () => {} }));
+      const html = renderToStaticMarkup(createElement(LayoutPicker, { dict: d, category: "news", value: "auto", onChange: () => {}, info: control() }));
       expect((html.match(/data-layout-id="/g) ?? []).length).toBe(LAYOUT_IDS.length);
       for (const l of LAYOUT_IDS) expect(html).toContain(esc(d.wizard.layouts[l].name));
       expect(html).toMatch(/data-layout-id="auto"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-layout-id="auto"/);
@@ -351,13 +363,13 @@ describe("LayoutPicker and the two-page preview", () => {
       expect((html.match(new RegExp(esc(d.wizard.layoutRecommended), "g")) ?? []).length).toBe(1);
     }
     // Custom has no recommendation.
-    const custom = renderToStaticMarkup(createElement(LayoutPicker, { dict, category: null, value: "auto", onChange: () => {} }));
+    const custom = renderToStaticMarkup(createElement(LayoutPicker, { dict, category: null, value: "auto", onChange: () => {}, info: control() }));
     expect(custom).not.toContain(esc(en.wizard.layoutRecommended));
   });
 
   it("offers no style when every page of the type is fixed, and says so in one sentence", () => {
     for (const d of [en, id] as unknown as Dictionary[]) {
-      const html = renderToStaticMarkup(createElement(LayoutPicker, { dict: d, category: "saas", value: "auto", onChange: () => {} }));
+      const html = renderToStaticMarkup(createElement(LayoutPicker, { dict: d, category: "saas", value: "auto", onChange: () => {}, info: control() }));
       expect(html).not.toContain("data-layout-id");
       expect(html).not.toContain(esc(d.wizard.layoutRecommended));
       expect(html).toContain(esc(d.wizard.layoutAllFixed));
@@ -399,7 +411,7 @@ describe("LayoutPicker and the two-page preview", () => {
 describe("GithubChoice", () => {
   const render = (value: Partial<GithubChoiceValue>, emptyHint = true) =>
     renderToStaticMarkup(
-      createElement(GithubChoice, { dict, value: { ...GITHUB_CHOICE_DEFAULT, ...value }, onChange: () => {}, emptyHint }),
+      createElement(GithubChoice, { dict, value: { ...GITHUB_CHOICE_DEFAULT, ...value }, onChange: () => {}, emptyHint, info: control() }),
     );
 
   it("says what is missing when Connect now has no repo filled in and a submit was tried", () => {
@@ -456,7 +468,7 @@ describe("isPresetEdited", () => {
 });
 
 describe("NewProjectDialog step 1: shelves and search", () => {
-  const render = (d: Dictionary) => renderToStaticMarkup(createElement(NewProjectDialog, { dict: d, lang: "en", preferredLanguage: "en" }));
+  const render = (d: Dictionary) => renderToStaticMarkup(createElement(NewProjectDialog, { dict: d, help, lang: "en", preferredLanguage: "en" }));
   const cardsOf = (html: string) => [...html.matchAll(/<button[^>]*data-type-card="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)];
 
   it("shows all 18 types plus Custom in 1 / 2 / 3 columns", () => {
@@ -519,6 +531,86 @@ describe("NewProjectDialog step 1: shelves and search", () => {
     for (const d of [en, id] as unknown as { wizard: Record<string, unknown> }[])
       for (const k of ["typeSearchLabel", "typeSearchPlaceholder", "typeShelvesLabel", "typeShelfAll", "typeCount", "typeEmpty", "typeEmptyShelf", "typeSearchAllShelves", "typeClear", "typeSelectedHidden"])
         expect(typeof d.wizard[k] === "string" && (d.wizard[k] as string).trim(), k).toBeTruthy();
+  });
+});
+
+describe("InfoPanel and info buttons", () => {
+  it("is a labelled, non-modal region with a close button, every section, its codes and links", () => {
+    const content = infoContent({ kind: "type", code: "restaurant", name: "Restaurant & Café" }, dict, help, "en");
+    const html = renderToStaticMarkup(createElement(InfoPanel, { id: "info-p", content, closeLabel: help.ui.close, onClose: () => {} }));
+    const root = html.match(/^<div[^>]*>/)![0];
+    expect(root).toContain('role="region"');
+    expect(root).toContain('id="info-p"');
+    expect(root).toContain('aria-labelledby="info-p-title"');
+    expect(html).toMatch(/<h3[^>]*id="info-p-title"[^>]*>Restaurant &amp; Café<\/h3>/);
+    expect(html).not.toContain("aria-modal");
+    for (const s of content.sections) {
+      expect(html).toContain(`>${esc(s.title)}<`);
+      for (const i of s.items ?? []) {
+        expect(html).toContain(esc(i.text));
+        if (i.meta) expect(html).toContain(esc(i.meta));
+      }
+    }
+    expect(html).toMatch(new RegExp(`<button type="button" aria-label="${esc(help.ui.close)}"`));
+    // The step 2 default panel has no close button.
+    expect(renderToStaticMarkup(createElement(InfoPanel, { id: "x", content, closeLabel: help.ui.close }))).not.toContain(esc(help.ui.close));
+    const gh = renderToStaticMarkup(createElement(InfoPanel, { id: "g", content: infoContent({ kind: "github" }, dict, help, "en"), closeLabel: "c" }));
+    expect(gh).toContain('href="/en/guide#handover"');
+    const pal = renderToStaticMarkup(createElement(InfoPanel, { id: "q", content: infoContent({ kind: "palette", themeId: "glass", paletteId: "glass-ocean" }, dict, help, "en"), closeLabel: "c" }));
+    expect(pal).toContain("background:#0B1E2D");
+    const src = readFileSync(join(process.cwd(), "src/components/new-project/info-panel.tsx"), "utf8");
+    expect(src).not.toMatch(/Dialog|aria-modal/);
+    expect(src).toMatch(/e\.key === "Escape"[\s\S]{0,60}e\.stopPropagation\(\)/);
+  });
+
+  it("a primary action sits at the top of the panel, before the sections", () => {
+    const content = infoContent({ kind: "type", code: "blog", name: "Blog" }, dict, help, "en");
+    const html = renderToStaticMarkup(createElement(InfoPanel, { id: "p", content, closeLabel: "c", action: createElement("button", { type: "button" }, "GO") }));
+    expect(html.indexOf(">GO<")).toBeLessThan(html.indexOf(`>${esc(help.ui.summary)}<`));
+  });
+
+  const buttonsIn = (html: string) => [...html.matchAll(/<button[^>]*>/g)].map((m) => m[0]);
+  const infoButtons = (html: string) => buttonsIn(html).filter((b) => b.includes('aria-label="Info: '));
+  const sized = (b: string) => /size-7|min-h-6/.test(b);
+
+  it("themes, palettes and layout styles each get an info button named after the item, beside the select button", () => {
+    const themes = renderToStaticMarkup(
+      createElement(ThemePicker, { dict, category: null, value: { themeId: "glass", paletteId: "glass-ocean" }, onChange: () => {}, info: control("theme:neon") }),
+    );
+    const names = [...SITE_THEMES.map((t) => en.wizard.themes[t.id].name), ...SITE_THEMES[0].palettes.map((p) => en.wizard.palettes[p.id as "glass-ocean"])];
+    expect(infoButtons(themes).map((b) => b.match(/aria-label="Info: ([^"]*)"/)![1])).toEqual(names.map(esc));
+    for (const b of infoButtons(themes)) {
+      expect(b).toContain('type="button"');
+      expect(b).toContain('aria-controls="info-p"');
+      expect(sized(b)).toBe(true);
+    }
+    expect(infoButtons(themes).find((b) => b.includes("Info: Neon"))).toContain('aria-expanded="true"');
+    expect(infoButtons(themes).find((b) => b.includes("Info: Glass"))).toContain('aria-expanded="false"');
+    // No button inside a button.
+    for (const t of SITE_THEMES) {
+      const at = themes.indexOf(`data-theme-id="${t.id}"`);
+      const card = elementAt(themes, themes.lastIndexOf("<button", at), "button");
+      expect(card.match(/<button/g)).toHaveLength(1);
+    }
+    const layouts = renderToStaticMarkup(createElement(LayoutPicker, { dict, category: "news", value: "auto", onChange: () => {}, info: control() }));
+    expect(infoButtons(layouts).map((b) => b.match(/aria-label="Info: ([^"]*)"/)![1])).toEqual(LAYOUT_IDS.map((l) => esc(en.wizard.layouts[l].name)));
+    for (const b of infoButtons(layouts)) expect(sized(b)).toBe(true);
+  });
+
+  it("the GitHub choice has an info button; the inline panel slot renders under the chosen item", () => {
+    const gh = renderToStaticMarkup(createElement(GithubChoice, { dict, value: GITHUB_CHOICE_DEFAULT, onChange: () => {}, emptyHint: false, info: control() }));
+    expect(infoButtons(gh)).toHaveLength(1);
+    expect(infoButtons(gh)[0]).toContain(`aria-label="Info: ${esc(en.dashboard.githubRepoTitle)}"`);
+    const themes = renderToStaticMarkup(
+      createElement(ThemePicker, {
+        dict, category: null, value: { themeId: "glass", paletteId: "glass-ocean" }, onChange: () => {}, info: control("theme:smooth"),
+        panel: createElement("p", { id: "PANEL" }, "P"),
+      }),
+    );
+    const after = themes.indexOf('data-theme-id="smooth"');
+    expect(themes.indexOf('id="PANEL"')).toBeGreaterThan(after);
+    expect(themes.indexOf('id="PANEL"')).toBeLessThan(themes.indexOf('data-theme-id="minimal"'));
+    expect(themes).toContain("grid-flow-row-dense");
   });
 });
 
@@ -585,10 +677,15 @@ describe("NewProjectDialog wizard", () => {
   });
 
   it("step 2 uses the reusable two-column step layout: options left, a sticky ~350px preview column from lg up", () => {
-    expect(src).toMatch(/<StepColumns[\s\S]{0,200}aside=\{\s*<div className="grid gap-3">\s*<ThemePreview[\s\S]{0,300}<ThemeInfo dict=\{dict\} themeId=\{theme\.themeId\} \/>/);
+    expect(src).toMatch(/<StepColumns[\s\S]{0,200}aside=\{\s*<div className="grid gap-3">\s*<ThemePreview[\s\S]{0,400}\{wide \|\| !info \? panel : null\}/);
+    expect(src).not.toContain("ThemeInfo");
     expect(src).not.toContain("xl:grid-cols-[1fr_1fr]");
     const html = renderToStaticMarkup(createElement(StepColumns, { aside: createElement("i", null, "A") }, createElement("b", null, "M")));
     expect(html).toContain("lg:grid-cols-[minmax(0,1fr)_22rem]");
+    // Without an aside there is no empty right column.
+    const bare = renderToStaticMarkup(createElement(StepColumns, null, createElement("b", null, "M")));
+    expect(bare).not.toContain("22rem");
+    expect(bare).toContain("<b>M</b>");
     // A plain div: an unnamed <aside> would add an anonymous complementary landmark.
     expect(html).not.toContain("<aside");
     expect(html).toMatch(/<div class="lg:sticky lg:top-4">/);
@@ -624,6 +721,43 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toContain("dict.wizard.replaceDescConfirm");
     expect(src).not.toContain("window.confirm");
     expect(src).toMatch(/<p[^>]*role="status"[^>]*>\{replaceAsk \? dict\.wizard\.replaceDescConfirm : ""\}<\/p>/);
+  });
+
+  it("a type card selects and opens its info panel; the panel's Choose features button opens the feature pop-up, Custom goes on", () => {
+    const card = src.match(/<button\s+key=\{t\.code\}[\s\S]*?data-type-card[\s\S]*?>/)![0];
+    expect(card).toMatch(/onClick=\{\(e\) => openInfo\(\{ kind: "type", code: t\.code, name: dict\.dashboard\[t\.label\] \}, e\.currentTarget\)\}/);
+    expect(card).toContain("aria-expanded={info?.kind === \"type\" && info.code === t.code}");
+    expect(card).toContain("aria-controls={panelId}");
+    expect(src).not.toContain("pickCard");
+    const action = src.match(/const typeAction =[\s\S]*?\n {2}\);?\n/)![0];
+    expect(action).toContain("setPendingCode(info.code)");
+    expect(action).toContain('chooseTemplate("custom", null)');
+    expect(action).toContain("help.ui.chooseFeatures");
+    expect(action).toContain("help.ui.customNext");
+  });
+
+  it("the panel sits in the right column from lg up and right under the chosen card below lg, scrolling only as far as needed", () => {
+    expect(src).toMatch(/aside=\{wide && info \? panel : undefined\}/);
+    expect(src).toContain('wide && info ? "lg:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4"');
+    expect(src).toContain("grid-flow-row-dense");
+    expect(src).toMatch(/panelAt === t\.code && <div className="col-span-full">\{panel\}<\/div>/);
+    expect(src).toMatch(/scrollIntoView\(\{ block: "nearest", behavior: matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches \? "auto" : "smooth" \}\)/);
+    // Opening never moves focus; closing returns it to the trigger.
+    const open = src.match(/function openInfo[\s\S]*?\n {2}\}/)![0];
+    expect(open).not.toContain("focus(");
+    const close = src.match(/function closeInfo[\s\S]*?\n {2}\}/)![0];
+    expect(close).toMatch(/trigger\.current\?\.isConnected[\s\S]*focus\(\)/);
+    // One polite live region, always mounted, announces the title.
+    expect(src).toMatch(/<p aria-live="polite" className="sr-only">\{info \? content\.title : ""\}<\/p>/);
+  });
+
+  it("the new-project page loads the help texts for its language on the server; the shared dictionaries do not carry them", () => {
+    const page = readFileSync(join(process.cwd(), "src/app/[lang]/projects/new/page.tsx"), "utf8");
+    expect(page).toContain("await getWizardHelp(locale)");
+    expect(page).toMatch(/<NewProjectDialog[^>]*help=\{help\}/);
+    for (const d of [en, id]) expect(JSON.stringify(d)).not.toContain(helpEn.types.restaurant.summary.slice(0, 30));
+    expect(JSON.stringify(id)).not.toContain(helpId.types.restaurant.summary.slice(0, 30));
+    expect(src).not.toMatch(/import [^;]*wizard-help/);
   });
 
   it("wizard copy exists in both dictionaries", () => {

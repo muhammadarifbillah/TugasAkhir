@@ -76,6 +76,10 @@ const dicts = {
   en: readJson("src/dictionaries/en.json"),
 };
 const source = (path: string) => readFileSync(path, "utf8");
+const helps = {
+  id: readJson("src/dictionaries/wizard-help.id.json"),
+  en: readJson("src/dictionaries/wizard-help.en.json"),
+};
 
 const flatten = (sections: GuideSection[]) =>
   sections
@@ -146,6 +150,14 @@ for (const locale of ["id", "en"] as const) {
     for (const key of keys) assert.ok(newProject.includes(dict.dashboard[key]), key);
     assert.ok(newProject.includes(dict.wizard.willCheck.replace(/:$/, "")));
     assert.ok(newProject.includes(`“${dict.wizard.agree}”`));
+    // Card first opens the info panel; its button opens the feature list.
+    const help = helps[locale];
+    assert.ok(newProject.includes(`“${help.ui.chooseFeatures}”`));
+    assert.ok(newProject.includes(`“${help.ui.customNext}”`));
+    assert.ok(newProject.indexOf(`“${help.ui.chooseFeatures}”`) < newProject.indexOf(`“${dict.wizard.agree}”`));
+    for (const section of ["summary", "suitedFor", "pages", "coreFeatures", "aiFeatures", "checks", "character", "visual"] as const)
+      assert.ok(newProject.toLowerCase().includes(help.ui[section].toLowerCase()), section);
+    assert.ok(newProject.includes("ⓘ"));
     assert.ok(newProject.includes(`“${dict.dashboard.githubRepoNow}”`));
     assert.ok(newProject.includes(`“${dict.dashboard.githubRepoLater}”`));
   });
