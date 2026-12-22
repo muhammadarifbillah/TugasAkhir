@@ -37,6 +37,14 @@ test("createProjectSchema takes optional features and theme", async () => {
   assert.equal((await parseJsonBody(req(JSON.stringify({ name: "A", theme: { themeId: "glass" } })), createProjectSchema)).ok, false);
 });
 
+test("createProjectSchema keeps the optional layout style inside theme", async () => {
+  const theme = { themeId: "glass", paletteId: "glass-ocean", layoutId: "visual" };
+  const ok = await parseJsonBody(req(JSON.stringify({ name: "A", theme })), createProjectSchema);
+  assert.ok(ok.ok && ok.data.theme?.layoutId === "visual");
+  const long = { ...theme, layoutId: "x".repeat(61) };
+  assert.equal((await parseJsonBody(req(JSON.stringify({ name: "A", theme: long })), createProjectSchema)).ok, false);
+});
+
 test("createKeySchema and createProjectSchema enforce required fields", async () => {
   assert.equal((await parseJsonBody(req(JSON.stringify({ providerCode: "openai" })), createKeySchema)).ok, false);
   assert.equal((await parseJsonBody(req(JSON.stringify({ name: "   " })), createProjectSchema)).ok, false);

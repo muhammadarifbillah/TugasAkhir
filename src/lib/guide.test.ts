@@ -6,6 +6,8 @@ import { GUIDE, type GuideSection } from "./guide";
 import { panelTabsFor, type PanelTab } from "./panel-tabs";
 import { SITE_CATEGORIES } from "./site-categories";
 import { SITE_THEMES } from "./site-themes";
+import { LAYOUT_IDS } from "./layout-styles";
+import { FIXED_ROLES } from "./page-roles";
 
 test("kedua locale punya urutan id bagian yang sama", () => {
   assert.deepEqual(
@@ -151,6 +153,13 @@ for (const locale of ["id", "en"] as const) {
   test(`${locale}: semua tema situs tercantum`, () => {
     const newProject = sectionText("new-project");
     for (const theme of SITE_THEMES) assert.ok(newProject.includes(dict.wizard.themes[theme.id].name), theme.id);
+  });
+
+  test(`${locale}: gaya tata letak opsional dan pola baku tercantum`, () => {
+    const newProject = sectionText("new-project");
+    assert.ok(newProject.includes(`“${dict.wizard.layouts.auto.name}”`));
+    for (const l of LAYOUT_IDS) assert.ok(newProject.includes(dict.wizard.layouts[l].name), l);
+    for (const role of FIXED_ROLES) assert.ok(newProject.includes(dict.wizard.layoutPatterns.fixed[role]), role);
   });
 
   test(`${locale}: pintasan studio sesuai kode`, () => {

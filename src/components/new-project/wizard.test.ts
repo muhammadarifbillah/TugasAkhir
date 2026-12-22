@@ -7,13 +7,16 @@ import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
 import { fmt } from "@/lib/format";
-import { SHELF_ORDER, SITE_CATEGORIES } from "@/lib/site-categories";
+import { LAYOUT_IDS, patternKey, recommendedLayout } from "@/lib/layout-styles";
+import { previewRoles } from "@/lib/page-roles";
+import { SHELF_ORDER, SITE_CATEGORIES, type CategoryId } from "@/lib/site-categories";
 import { SITE_FEATURES, featuresFor } from "@/lib/site-features";
 import { TEMPLATE_PAGE_IDS, templatesFor } from "@/lib/site-templates";
 import { NewProjectDialog } from "../new-project-dialog";
 import { SITE_THEMES } from "@/lib/site-themes";
 import { FeaturePickerDialog } from "./feature-picker-dialog";
 import { GITHUB_CHOICE_DEFAULT, GithubChoice, type GithubChoiceValue, shouldWarnGithubEmpty } from "./github-choice";
+import { LayoutPicker } from "./layout-picker";
 import { isPresetEdited, templateChangeAction } from "./preset";
 import { ThemePicker } from "./theme-picker";
 import { ThemePreview } from "./theme-preview";
@@ -247,6 +250,61 @@ describe("ThemePicker and ThemePreview", () => {
   });
 });
 
+describe("LayoutPicker and the two-page preview", () => {
+  const patternsOf = (html: string) => [...html.matchAll(/data-pattern="([^"]+)"/g)].map((m) => m[1]);
+  const preview = (d: Dictionary, layoutId: string, category: string | null = "ecommerce") =>
+    renderToStaticMarkup(
+      createElement(ThemePreview, {
+        dict: d,
+        category: category as never,
+        themeId: SITE_THEMES[0].id,
+        paletteId: SITE_THEMES[0].palettes[0].id,
+        layoutId: layoutId as never,
+      }),
+    );
+
+  it("offers the four styles as pressed-state buttons in two columns, auto pressed, the type's style marked Recommended", () => {
+    for (const d of [en, id] as unknown as Dictionary[]) {
+      const html = renderToStaticMarkup(createElement(LayoutPicker, { dict: d, category: "news", value: "auto", onChange: () => {} }));
+      expect((html.match(/data-layout-id="/g) ?? []).length).toBe(LAYOUT_IDS.length);
+      for (const l of LAYOUT_IDS) expect(html).toContain(esc(d.wizard.layouts[l].name));
+      expect(html).toMatch(/data-layout-id="auto"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-layout-id="auto"/);
+      expect(html).toContain("grid-cols-2");
+      expect(html).toContain(esc(d.wizard.layoutLabel));
+      const editorial = html.match(/<button[^>]*data-layout-id="editorial"[^>]*>([\s\S]*?)<\/button>/)![1];
+      expect(editorial).toContain(esc(d.wizard.layoutRecommended));
+      expect((html.match(new RegExp(esc(d.wizard.layoutRecommended), "g")) ?? []).length).toBe(1);
+    }
+    // Custom has no recommendation.
+    const custom = renderToStaticMarkup(createElement(LayoutPicker, { dict, category: null, value: "auto", onChange: () => {} }));
+    expect(custom).not.toContain(esc(en.wizard.layoutRecommended));
+  });
+
+  it("draws home and list side by side, differently per style", () => {
+    expect(patternsOf(preview(dict, "visual"))).toEqual(["visual.home", "visual.list"]);
+    expect(patternsOf(preview(dict, "editorial"))).toEqual(["editorial.home", "editorial.list"]);
+    expect(patternsOf(preview(dict, "focused"))).toEqual(["focused.home", "focused.list"]);
+    expect(patternsOf(preview(dict, "auto"))).toEqual(["auto.home", "auto.list"]);
+    const drawings = LAYOUT_IDS.map((l) => preview(dict, l).replace(/data-pattern="[^"]+"/g, ""));
+    expect(new Set(drawings).size).toBe(LAYOUT_IDS.length);
+    // Without a list page the second page is another role the type has; fixed ones stay fixed.
+    expect(patternsOf(preview(dict, "visual", "saas"))).toEqual(["fixed.dashboard", "fixed.form"]);
+  });
+
+  it("captions both pages in text, in both languages, and keeps the drawing hidden", () => {
+    for (const d of [en, id] as unknown as Dictionary[]) {
+      const html = preview(d, "visual");
+      const caption = html.match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/)![1];
+      expect(caption).toContain(esc(d.wizard.layouts.visual.name));
+      expect(caption).toContain(esc(`${d.wizard.pageRoles.home}: ${d.wizard.layoutPatterns.visual.home}`));
+      expect(caption).toContain(esc(`${d.wizard.pageRoles.list}: ${d.wizard.layoutPatterns.visual.list}`));
+      expect(esc(preview(d, "auto"))).toContain(esc(d.wizard.layoutAiPick));
+      expect(preview(d, "auto", "saas")).toContain(esc(d.wizard.layoutFixed));
+    }
+    expect(preview(dict, "visual")).toMatch(/<div aria-hidden="true"/);
+  });
+});
+
 describe("GithubChoice", () => {
   const render = (value: Partial<GithubChoiceValue>, emptyHint = true) =>
     renderToStaticMarkup(
@@ -385,6 +443,20 @@ describe("TypeSkeleton", () => {
     expect(src).not.toMatch(/#[0-9A-Fa-f]{3,8}\b/);
     expect(src).toContain("var(--surface-");
   });
+
+  it("draws each type from its own page roles and recommended style, so a forum and a portfolio differ", () => {
+    const draw = (c: CategoryId) => renderToStaticMarkup(createElement(TypeSkeleton, { category: c }));
+    const patterns = (c: CategoryId) => [...draw(c).matchAll(/data-pattern="([^"]+)"/g)].map((m) => m[1]);
+    for (const c of SITE_CATEGORIES) {
+      const layout = recommendedLayout(c.id);
+      expect(patterns(c.id), c.id).toEqual(previewRoles(c.id).map((r) => patternKey(r, layout) ?? `auto.${r}`));
+    }
+    expect(patterns("community")).toEqual(["editorial.home", "editorial.list"]);
+    expect(patterns("portfolio")).toEqual(["visual.home", "visual.list"]);
+    expect(draw("community")).not.toBe(draw("portfolio"));
+    // Inside a button: phrasing content only.
+    expect(draw("community")).not.toMatch(/<div/);
+  });
 });
 
 describe("NewProjectDialog wizard", () => {
@@ -397,6 +469,13 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toContain("GithubChoice");
     expect(src).toMatch(/^\s*features:/m);
     expect(src).toMatch(/^\s*theme[,:]/m);
+  });
+
+  it("sends the layout style inside theme, auto by default, picked under the theme", () => {
+    expect(src).toMatch(/useState<LayoutId>\("auto"\)/);
+    expect(src).toMatch(/theme: \{ \.\.\.theme, layoutId \}/);
+    expect(src).toContain("<LayoutPicker");
+    expect(src).toMatch(/layoutId=\{layoutId\}/);
   });
 
   it("every type card maps to its category's first template code", () => {

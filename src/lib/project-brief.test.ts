@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import { SITE_CATEGORIES } from "./site-categories";
 import { featureIdsFor } from "./site-features";
+import { LAYOUT_IDS } from "./layout-styles";
 import { SITE_THEMES } from "./site-themes";
 import { TEMPLATE_PAGE_IDS } from "./site-templates";
 import { projectBrief, validateProjectChoices } from "./project-brief";
@@ -33,6 +34,18 @@ describe("validateProjectChoices", () => {
   it("treats missing choices as null", () => {
     expect(validateProjectChoices("saas", undefined, undefined)).toEqual({ ok: true, features: null, theme: null });
     expect(validateProjectChoices("saas", [], null)).toEqual({ ok: true, features: null, theme: null });
+  });
+
+  it("keeps a known layout style inside the theme and rejects an unknown one", () => {
+    expect(validateProjectChoices("saas", null, { ...GLASS, layoutId: "focused" })).toEqual({
+      ok: true,
+      features: null,
+      theme: { ...GLASS, layoutId: "focused" },
+    });
+    expect(validateProjectChoices("saas", null, { ...GLASS, layoutId: "bento" })).toEqual({ ok: false, error: "Unknown layout style." });
+    expect(validateProjectChoices("saas", null, { ...GLASS, layoutId: 3 }).ok).toBe(false);
+    // Saved without a layout style: nothing is added.
+    expect(validateProjectChoices("saas", null, GLASS)).toEqual({ ok: true, features: null, theme: GLASS });
   });
 
   it("drops duplicates", () => {
@@ -140,12 +153,44 @@ describe("projectBrief", () => {
     expect(b).toContain(en.wizard.features.common.aiChatbot.name);
   });
 
-  it("stays compact with every feature of the largest type selected", () => {
+  it("stays compact with every feature of the largest type selected, in every layout style", () => {
     for (const c of SITE_CATEGORIES) {
       const all = [...featureIdsFor(c.id)];
-      const b = projectBrief({ template: c.templates[0], features: all, theme: null }, en);
-      expect(b.length, c.id).toBeLessThan(3000);
+      for (const layoutId of LAYOUT_IDS) {
+        const b = projectBrief({ template: c.templates[0], features: all, theme: { ...GLASS, layoutId } }, en);
+        expect(b.length, `${c.id} ${layoutId}`).toBeLessThan(3000);
+      }
     }
+  });
+
+  it("gives the layout pattern per page, grouped, with fixed roles marked", () => {
+    const b = projectBrief({ template: "e-commerce", features: [], theme: { ...GLASS, layoutId: "visual" } }, en);
+    const p = en.wizard.layoutPatterns;
+    expect(b).toContain(`Starting pages and layout (style: ${en.wizard.layouts.visual.name}):`);
+    expect(b).toContain(`home: ${p.visual.home};`);
+    expect(b).toContain(`catalog: ${p.visual.list};`);
+    expect(b).toContain(`product: ${p.visual.detail};`);
+    expect(b).toContain(`cart, checkout, login: ${p.fixed.form} (fixed);`);
+    expect(b).toContain(`account: ${p.fixed.dashboard} (fixed).`);
+    const news = projectBrief({ template: "news", features: [], theme: { ...GLASS, layoutId: "focused" } }, en);
+    expect(news).toContain(`article: ${p.fixed.longform} (fixed)`);
+    expect(news).toContain(`category, search: ${p.focused.list};`);
+  });
+
+  it("under auto, or for projects saved without a layout style, lists roles and fixed rules and lets the AI pick", () => {
+    const auto = projectBrief({ template: "e-commerce", features: [], theme: { ...GLASS, layoutId: "auto" } }, en);
+    expect(auto).toContain("home: home page (your pick); catalog: list page (your pick); product: detail page (your pick);");
+    expect(auto).toContain(`cart, checkout, login: ${en.wizard.layoutPatterns.fixed.form} (fixed);`);
+    expect(auto).not.toContain(en.wizard.layoutPatterns.visual.home);
+    expect(projectBrief({ template: "e-commerce", features: [], theme: GLASS }, en)).toBe(auto);
+    expect(projectBrief({ template: "e-commerce", features: [], theme: null }, en)).toContain("(your pick)");
+  });
+
+  it("gives Custom a per-role layout line only when a style was chosen", () => {
+    const b = projectBrief({ template: "custom", features: null, theme: { ...GLASS, layoutId: "editorial" } }, en);
+    expect(b).toContain(`list pages: ${en.wizard.layoutPatterns.editorial.list};`);
+    expect(b).toContain(`form pages: ${en.wizard.layoutPatterns.fixed.form} (fixed)`);
+    expect(projectBrief({ template: "custom", features: null, theme: { ...GLASS, layoutId: "auto" } }, en)).not.toContain("Layout");
   });
 
   it("ignores stored values that no longer exist", () => {
