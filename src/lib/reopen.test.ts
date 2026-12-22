@@ -92,6 +92,23 @@ describe("reopenNote", () => {
   });
 });
 
+describe("reopenNote in the AI routes that build their own prompt", () => {
+  const src = (path: string) => readFileSync(path, "utf8");
+
+  it("the fix route passes the stage of the project stage it targets", () => {
+    const route = src("src/app/api/projects/[id]/fix/route.ts");
+    expect(route).toContain('import { reopenNote } from "@/lib/reopen"');
+    expect(route).toContain("reopenNote(projectStage.project.globalSpec, projectStage.stage.code)");
+  });
+
+  it("the processes route passes the design stage and stays unguarded", () => {
+    const route = src("src/app/api/projects/[id]/processes/route.ts");
+    expect(route).toContain('import { reopenNote } from "@/lib/reopen"');
+    expect(route).toContain('reopenNote(project.globalSpec, "design")');
+    expect(route).not.toContain("loadStageGuard");
+  });
+});
+
 describe("reopenPendingAfterComplete", () => {
   const spec = { x: 1, reopen: { from: "design", pending: ["development", "testing"], at: "t" } };
 

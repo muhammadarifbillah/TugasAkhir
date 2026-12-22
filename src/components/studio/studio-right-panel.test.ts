@@ -9,7 +9,17 @@ import { StudioRightPanel, type StudioRightPanelProps } from "./studio-right-pan
 const dict = id as unknown as Dictionary;
 const noop = () => {};
 
-const render = (tab: StudioRightPanelProps["tab"], readOnlyNote: string | null, stageCode = "testing") =>
+const recs: StudioRightPanelProps["recommendations"] = [
+  { id: "r1", category: "c", severity: "high", title: "Rec open", content: "Body open", suggestedCode: null, filePath: null, isApplied: false, nistControl: null },
+  { id: "r2", category: "c", severity: "low", title: "Rec done", content: "Body done", suggestedCode: null, filePath: null, isApplied: true, nistControl: null },
+];
+
+const render = (
+  tab: StudioRightPanelProps["tab"],
+  readOnlyNote: string | null,
+  stageCode = "testing",
+  recommendations: StudioRightPanelProps["recommendations"] = [],
+) =>
   renderToStaticMarkup(
     createElement(
       ToastProvider,
@@ -23,7 +33,7 @@ const render = (tab: StudioRightPanelProps["tab"], readOnlyNote: string | null, 
         stage: { code: stageCode, nistGroups: [], nistTasks: [], isoControls: [] },
         secureParams: [],
         scoreInfo: {} as StudioRightPanelProps["scoreInfo"],
-        recommendations: [],
+        recommendations,
         hasCode: true,
         isCodeStage: true,
         tab,
@@ -58,6 +68,24 @@ describe("StudioRightPanel on a completed stage", () => {
     const html = render("findings", id.workspace.stageReadOnly);
     expect(html).not.toContain(dict.studio.scanRun);
     expect(html).toContain(id.workspace.stageReadOnly.replace(/"/g, "&quot;"));
+  });
+});
+
+describe("StudioRightPanel recommendations", () => {
+  it("offers the applied toggle and edit control while the stage is open", () => {
+    const html = render("recommendations", null, "testing", recs);
+    expect(html).toContain("aria-pressed");
+    expect(html).toContain(`aria-label="${dict.studio.editRecommendation}"`);
+  });
+
+  it("keeps the text and the applied state but drops the controls on a completed stage", () => {
+    const html = render("recommendations", id.workspace.stageReadOnly, "testing", recs);
+    expect(html).not.toContain("aria-pressed");
+    expect(html).not.toContain(`aria-label="${dict.studio.editRecommendation}"`);
+    expect(html).not.toContain(dict.studio.applyFix);
+    expect(html).toContain("Rec open");
+    expect(html).toContain("Body done");
+    expect(html).toContain(dict.workspace.applied);
   });
 });
 

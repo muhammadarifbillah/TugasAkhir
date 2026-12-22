@@ -28,6 +28,25 @@ describe("apiErrorText", () => {
   });
 });
 
+describe("stageBlockedText fallback", () => {
+  const fallback = id.workspace.stageBlockedUnknown;
+
+  it("names a known stage and never prints a raw code", () => {
+    const blocked = stageBlockedText(id.workspace.stageBlocked, id.stages, fallback);
+    expect(blocked("analysis")).toContain(id.stages.analysis.name);
+    expect(blocked("nope")).toBe(fallback);
+    expect(blocked(undefined)).toBe(fallback);
+    expect(blocked("nope")).not.toContain("nope");
+  });
+
+  it("has an English counterpart", () => {
+    expect(en.workspace.stageBlockedUnknown).toBeTruthy();
+    expect(stageBlockedText(en.workspace.stageBlocked, en.stages, en.workspace.stageBlockedUnknown)()).toBe(
+      en.workspace.stageBlockedUnknown,
+    );
+  });
+});
+
 describe("stageErrorText", () => {
   const texts = (d: typeof id | typeof en) => ({
     readOnly: d.workspace.stageReadOnly,
@@ -81,5 +100,14 @@ describe("studio call sites", () => {
     const panel = src("src/components/studio/security-scan-panel.tsx");
     expect(panel).toContain("isOwnStageLock(data, stageCode)");
     expect(panel).toContain("labels.stageBlocked");
+  });
+
+  it("the Design Studio names the blocking stage from the 409 body, not a fixed one", () => {
+    const dialog = src("src/components/studio/design-studio-dialog.tsx");
+    expect(dialog).toContain("labels.stageBlocked)");
+    expect(dialog).not.toContain("() => labels.stageBlocked");
+    const workspace = src("src/components/studio/studio-workspace.tsx");
+    expect(workspace).toContain("stageBlockedText(w.stageBlocked, dict.stages, w.stageBlockedUnknown)");
+    expect(workspace).not.toContain("dict.stages.analysis.name");
   });
 });
