@@ -2355,7 +2355,7 @@
         },
         "video": {
           "name": "Pelajaran video",
-          "desc": "Siswa menonton materi video per bab, dan bisa melanjutkan dari bagian terakhir."
+          "desc": "Siswa menonton materi video per bab dari akun layanan video milik Anda, dan bisa melanjutkan dari bagian terakhir."
         },
         "quizzes": {
           "name": "Kuis & nilai",
@@ -2555,7 +2555,7 @@
         },
         "aiReadAloud": {
           "name": "Baca suara",
-          "desc": "Pembaca bisa mendengarkan artikel yang dibacakan suara komputer."
+          "desc": "Pembaca bisa mendengarkan artikel yang dibacakan suara AI yang terdengar alami."
         }
       },
       "api": {
@@ -2741,7 +2741,7 @@
         },
         "booking": {
           "name": "Booking kamar",
-          "desc": "Tamu memesan kamar untuk tanggal pilihannya dan menerima konfirmasi."
+          "desc": "Tamu memesan kamar untuk tanggal pilihannya dan menerima konfirmasi lewat email."
         },
         "guestAccount": {
           "name": "Akun tamu",

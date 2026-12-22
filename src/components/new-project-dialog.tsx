@@ -672,6 +672,7 @@ export function NewProjectDialog({
 
       <FeaturePickerDialog
         dict={dict}
+        help={help}
         category={pendingCategory}
         initial={pendingCode === template ? features : null}
         open={pendingCode !== null}

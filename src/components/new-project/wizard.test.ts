@@ -242,10 +242,12 @@ describe("FeaturePickerDialog", () => {
     expect(src).toMatch(/onEscapeKeyDown=\{\(e\) => \{\s*if \(infoId\) \{\s*e\.preventDefault\(\);\s*closeInfo\(\);/);
     expect(src).toMatch(/function closeInfo\(\) \{\s*setInfoId\(null\);\s*if \(infoTrigger\.current\?\.isConnected\) infoTrigger\.current\.focus\(\);/);
     expect(src).toMatch(/\{!wide && infoId === f\.id && panel\}/);
+    // Below the visible list on phones: its title scrolls into view, only as far as needed.
+    expect(src).toMatch(/if \(infoId\) panelStart\.current\?\.scrollIntoView\(\{ block: "nearest", behavior: matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches \? "auto" : "smooth" \}\);/);
     expect(src).toMatch(/\{sideBySide && <div className="[^"]*w-\[22rem\][^"]*shrink-0[^"]*">\{panel\}<\/div>\}/);
     // One always-mounted live region announces the explanation's title; opening never moves focus.
     expect(src).toMatch(/<p aria-live="polite" className="sr-only">\{content\?\.title \?\? ""\}<\/p>/);
-    const open = src.match(/open: \(item, el\) => \{[\s\S]*?\n {4}\},/)![0];
+    const open = src.match(/open: \(item, el\) => \{[\s\S]*?\n\s*\},/)![0];
     expect(open).not.toContain("focus(");
     // Reset when the dialog closes, so the next opening starts without an explanation.
     expect(src).toMatch(/onCloseAutoFocus=\{\(e\) => \{\s*setInfoId\(null\);/);
@@ -824,7 +826,7 @@ describe("NewProjectDialog wizard", () => {
     // Batal or Esc in the pop-up returns focus to that button (there is no DialogTrigger to fall back on).
     const fp = readFileSync(join(process.cwd(), "src/components/new-project/feature-picker-dialog.tsx"), "utf8");
     expect(fp).toMatch(/onOpenAutoFocus=\{\(\) => \{\s*opener\.current = document\.activeElement/);
-    expect(fp).toMatch(/onCloseAutoFocus=\{\(e\) => \{\s*if \(opener\.current\?\.isConnected\) \{\s*e\.preventDefault\(\);\s*opener\.current\.focus\(\);/);
+    expect(fp).toMatch(/onCloseAutoFocus=\{\(e\) => \{\s*setInfoId\(null\);\s*if \(opener\.current\?\.isConnected\) \{\s*e\.preventDefault\(\);\s*opener\.current\.focus\(\);/);
   });
 
   it("the panel sits in the right column from lg up and right under the chosen card below lg, scrolling only as far as needed", () => {

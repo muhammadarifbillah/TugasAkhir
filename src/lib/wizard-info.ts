@@ -6,8 +6,8 @@ import { fmt } from "./format";
 import type { Dictionary, WizardHelp } from "./i18n";
 import { patternKey, patternText, recommendedLayout, type LayoutId } from "./layout-styles";
 import { FIXED_ROLES, PAGE_ROLES, PAGE_ROLE_ORDER, hasFlexiblePages, type PageRole } from "./page-roles";
-import { categoryForTemplate, type CategoryId } from "./site-categories";
-import { SITE_FEATURES, featuresFor, type FeatureDef } from "./site-features";
+import { SITE_CATEGORIES, categoryForTemplate, type CategoryId } from "./site-categories";
+import { COMMON_CHECKS, COMMON_FEATURES, LLM_CHECKS, SITE_FEATURES, featuresFor, type FeatureDef } from "./site-features";
 import { TEMPLATE_PAGE_IDS, pageName } from "./site-templates";
 import { SITE_THEMES, recommendedThemes, type SiteTheme, type ThemeId } from "./site-themes";
 
@@ -17,7 +17,8 @@ export type InfoItem =
   | { kind: "palette"; themeId: ThemeId; paletteId: string }
   | { kind: "layout"; layoutId: LayoutId; category: CategoryId | null }
   | { kind: "github" }
-  | { kind: "language" };
+  | { kind: "language" }
+  | { kind: "feature"; category: CategoryId; featureId: string };
 
 export type InfoEntry = { text: string; meta?: string; swatch?: string };
 export type InfoSection = { title: string; text?: string; items?: InfoEntry[]; link?: { href: string; label: string } };
@@ -33,6 +34,8 @@ export function infoKey(item: InfoItem): string {
       return `palette:${item.paletteId}`;
     case "layout":
       return `layout:${item.layoutId}`;
+    case "feature":
+      return `feature:${item.featureId}`;
     default:
       return item.kind;
   }
@@ -223,5 +226,35 @@ export function infoContent(item: InfoItem, dict: Dictionary, help: WizardHelp, 
           { title: u.languageNotAffects, text: help.language.notAffects },
         ],
       };
+    case "feature": {
+      const { category, featureId } = item;
+      const f = [...SITE_FEATURES[category], ...COMMON_FEATURES].find((x) => x.id === featureId)!;
+      const key = featureId.replace(/^common\./, "");
+      const group = featureId.startsWith("common.") ? "common" : category;
+      const copy = (group === "common" ? dict.wizard.features.common : dict.wizard.features[category]) as Record<string, { name: string; desc: string }>;
+      const checkDefs = [...(SITE_CATEGORIES.find((c) => c.id === category)?.checks ?? []), ...COMMON_CHECKS];
+      const checkNames = { ...dict.wizard.commonChecks, ...dict.categories.items[category].checks } as Record<string, string>;
+      const entry = (id: string): InfoEntry => {
+        const c = checkDefs.find((x) => x.id === id)!;
+        return { text: checkNames[id], meta: fmt(u.checkCodes, { stage: dict.stages[c.stage].name, nist: c.nist, iso: c.iso }) };
+      };
+      // On an AI feature the LLM checks are the safeguards, listed in their own section.
+      const llm = f.ai ? (f.checks ?? []).filter((c) => LLM_CHECKS.includes(c)) : [];
+      const other = (f.checks ?? []).filter((c) => !llm.includes(c));
+      const sections: InfoSection[] = [
+        { title: u.whatItDoes, text: copy[key].desc },
+        { title: u.example, text: (help.examples as Record<string, Record<string, string>>)[group][key] },
+        { title: u.dataHandled, items: list(f.data.map((t) => help.dataTags[t])) },
+      ];
+      if (other.length) sections.push({ title: u.checks, items: other.map(entry) });
+      if (f.external) sections.push({ title: u.ownAccount, text: dict.wizard.needsOwnAccount });
+      if (f.ai)
+        sections.push(
+          { title: u.aiKey, text: dict.wizard.aiKeyNote },
+          { title: u.aiRisk, text: help.risks[llm[0] as keyof WizardHelp["risks"]] },
+          { title: u.aiSafeguard, text: u.safeguardNote, items: llm.map(entry) },
+        );
+      return { title: copy[key].name, sections };
+    }
   }
 }
