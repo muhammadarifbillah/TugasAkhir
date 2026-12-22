@@ -17,7 +17,7 @@ import { getDictionary, type Locale } from "@/lib/i18n";
 import { GATE_CODES, gateRail, parseDashboardFilter, parseDashboardSort } from "@/lib/dashboard-view";
 import { getActiveStageCode, getProjectStack, getScoreInfo, getStageProgress } from "@/lib/project-stats";
 import { cardScreens } from "@/lib/design";
-import { monstersOf } from "@/lib/gamification";
+import { monstersByProject } from "@/lib/gamification";
 
 interface DashboardProps {
   params: Promise<{ lang: string }>;
@@ -34,14 +34,19 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
   const session = await auth();
   if (!session?.user?.id) redirect(`/${lang}/login`);
 
-  const projects = await prisma.project.findMany({
-    where: { userId: session.user.id },
-    include: {
-      projectStages: { include: { stage: { select: { code: true, orderIndex: true } } } },
-      findings: { select: { severity: true } },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
+  const [projects, findingCounts] = await Promise.all([
+    prisma.project.findMany({
+      where: { userId: session.user.id },
+      include: { projectStages: { include: { stage: { select: { code: true, orderIndex: true } } } } },
+      orderBy: { updatedAt: "desc" },
+    }),
+    prisma.securityFinding.groupBy({
+      by: ["projectId", "severity"],
+      where: { project: { userId: session.user.id } },
+      _count: { _all: true },
+    }),
+  ]);
+  const findingsByProject = monstersByProject(findingCounts);
 
   const cards = projects.map((p) => {
     const info = getScoreInfo(p.globalSpec);
@@ -69,7 +74,7 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
         screens.length > 0
           ? screens.map(({ id, html, name, device }) => ({ id, html, name, device }))
           : null,
-      monsters: monstersOf(info.scannedAt ? p.findings : null),
+      monsters: info.scannedAt ? (findingsByProject.get(p.id) ?? { open: 0, boss: 0 }) : null,
     };
   });
 

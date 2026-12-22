@@ -2039,7 +2039,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
               <span className="truncate font-mono">
                 {fmt(dict.game.level, { n: stage.orderIndex + 1 })} · {dict.game.quests}
               </span>
-              <span className="sr-only">{dict.studio.subSteps}</span>
             </span>
             <Badge variant="secondary" className="shrink-0 text-[11px] font-semibold tabular-nums bg-secondary text-foreground border border-[var(--border-subtle)]">
               {stepRows.filter((s) => s.met).length}/{stepRows.length}
@@ -2055,7 +2054,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           </div>
           <p className="border-b px-3.5 py-1.5 text-[11px] text-muted-foreground border-[var(--border-subtle)] bg-[var(--surface-inset)]">{dict.studio.subStepsHint}</p>
           <div className="min-h-0 flex-1 overflow-y-auto p-3 max-md:flex-none max-md:overflow-visible">
-            <ol className="space-y-2">
+            <ol aria-label={dict.studio.subSteps} className="space-y-2">
               {stepRows.map((s, idx) => {
                 const meta = stepMeta(s.id);
                 const changed = pendingSteps.has(s.id);
@@ -2086,9 +2085,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                             className="flex size-5 shrink-0 items-center justify-center border-2 border-[var(--border-strong)] bg-background"
                           >
                             {s.met ? (
-                              <PixelIcon name="star" className="size-3 text-success" />
+                              <PixelIcon name="star" className="text-success" />
                             ) : s.locked ? (
-                              <PixelIcon name="lock" className="size-3 text-muted-foreground" />
+                              <PixelIcon name="lock" className="text-muted-foreground" />
                             ) : (
                               <CircleDot className="size-3.5 text-primary" aria-hidden="true" />
                             )}

@@ -1,7 +1,7 @@
 import { PixelFrame } from "@/components/pixel/pixel-frame";
 import { PixelIcon, type PixelIconName } from "@/components/pixel/pixel-icon";
 import { fmt } from "@/lib/format";
-import { BADGE_IDS, type BadgeId, type Level } from "@/lib/gamification";
+import { BADGE_IDS, type BadgeId, type Level, findingIconClass, findingsLabel } from "@/lib/gamification";
 import type { Dictionary } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -30,11 +30,9 @@ export function BadgePanel({
         <span className="text-muted-foreground">{g.nowPlaying}</span>
         <span className="text-[var(--accent-ink)]">{fmt(g.level, { n: level })}</span>
         <span className="ms-auto flex items-center gap-1.5">
-          <PixelIcon name="bug" className={monsters && monsters.boss > 0 ? "text-danger" : "text-muted-foreground"} />
+          <PixelIcon name="bug" className={findingIconClass(monsters)} />
           {monsters ? (
-            <span className="tabular-nums">
-              {fmt(g.monsters, { n: monsters.open })} · {fmt(g.boss, { n: monsters.boss })}
-            </span>
+            <span className="tabular-nums">{findingsLabel(g, monsters)}</span>
           ) : (
             <span>{g.notScanned}</span>
           )}

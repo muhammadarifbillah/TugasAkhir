@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import type { Dictionary } from "@/lib/i18n";
 import { GATE_CODES, gateRail } from "@/lib/dashboard-view";
 import { fmt } from "@/lib/format";
+import { findingIconClass, findingsLabel } from "@/lib/gamification";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { GateRail } from "./gate-rail";
 import { ProjectCardArt } from "./project-card-art";
@@ -138,12 +139,16 @@ export function ProjectCard({
         </div>
         <div
           data-card-part="game"
-          className="px-frame flex items-center gap-3 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.06em]"
+          className="px-frame flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.06em]"
         >
           <span className="text-[var(--accent-ink)]">{fmt(dict.game.level, { n: activeIndex === null ? 5 : activeIndex + 1 })}</span>
-          <span className="ms-auto flex items-center gap-1.5 tabular-nums">
-            <PixelIcon name="bug" className="text-muted-foreground" />
-            {p.monsters ? fmt(dict.game.monsters, { n: p.monsters.open }) : dict.game.notScanned}
+          <span
+            role="img"
+            aria-label={p.monsters ? findingsLabel(dict.game, p.monsters) : dict.game.notScanned}
+            className="ms-auto flex items-center gap-1.5 tabular-nums"
+          >
+            <PixelIcon name="bug" className={findingIconClass(p.monsters ?? null)} />
+            {p.monsters ? findingsLabel(dict.game, p.monsters) : dict.game.notScanned}
           </span>
         </div>
         <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">{p.description}</p>

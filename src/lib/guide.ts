@@ -263,7 +263,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
     {
       id: "game",
       part: "use",
-      title: "Level, quest, monster, dan lencana",
+      title: "Level, quest, temuan, dan lencana",
       blocks: [
         {
           kind: "table",
@@ -271,8 +271,8 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           rows: [
             ["Level 1–5", "Lima tahap proyek"],
             ["Quest", "Sub-langkah di tiap tahap"],
-            ["Monster", "Temuan pindai yang masih terbuka"],
-            ["Bos", "Temuan kritis dan tinggi"],
+            ["Temuan terbuka", "Temuan pindai yang masih terbuka"],
+            ["Kritis-tinggi", "Temuan dengan tingkat kritis atau tinggi"],
           ],
         },
         {
@@ -687,7 +687,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
     {
       id: "game",
       part: "use",
-      title: "Levels, quests, monsters and badges",
+      title: "Levels, quests, findings and badges",
       blocks: [
         {
           kind: "table",
@@ -695,8 +695,8 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           rows: [
             ["Level 1–5", "The five project stages"],
             ["Quest", "A sub-step in a stage"],
-            ["Monster", "A scan finding that is still open"],
-            ["Boss", "Critical and high findings"],
+            ["Open findings", "A scan finding that is still open"],
+            ["Critical-high", "Findings rated critical or high"],
           ],
         },
         {

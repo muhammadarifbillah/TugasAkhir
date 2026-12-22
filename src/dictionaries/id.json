@@ -2067,7 +2067,7 @@
           "desc": "Pelanggan memilih paket, membayar langganan, dan mengunduh tagihannya."
         },
         "analytics": {
-          "name": "Dasbor ringkasan",
+          "name": "Analitik penggunaan",
           "desc": "Pengguna melihat angka dan grafik penting dari datanya dalam satu layar."
         },
         "teamInvites": {
@@ -2226,7 +2226,7 @@
       "glass-ocean": "Samudra",
       "glass-dusk": "Senja",
       "smooth-peach": "Persik",
-      "smooth-sage": "Sage",
+      "smooth-sage": "Hijau sage",
       "minimal-paper": "Kertas",
       "minimal-ink": "Tinta",
       "retro-pixel-arcade": "Arkade",
@@ -2258,8 +2258,9 @@
     "levelShort": "LV {n}",
     "levelMap": "Peta level",
     "quests": "Quest",
-    "monsters": "{n} monster",
-    "boss": "{n} bos",
+    "monsters": "{n} temuan terbuka",
+    "monstersOne": "{n} temuan terbuka",
+    "boss": "{n} kritis-tinggi",
     "notScanned": "Belum dipindai",
     "nowPlaying": "Sedang dimainkan",
     "badgesTitle": "Lencana",

@@ -41,7 +41,7 @@ export function StageStepper({
             <li key={s.code}>
               {s.locked ? (
                 <span className={linkClass} title={`${dict.studio.lockHint}: ${fullLabel}`} aria-disabled="true">
-                  <PixelIcon name="lock" className="size-3 shrink-0" />
+                  <PixelIcon name="lock" className="shrink-0" />
                   <span className="sr-only">{dict.studio.lockHint}: </span>
                   {label}
                 </span>
@@ -54,7 +54,7 @@ export function StageStepper({
                   aria-current={s.active ? "step" : undefined}
                   aria-keyshortcuts={`Alt+${s.orderIndex + 1}`}
                 >
-                  {s.completed && !s.active && <PixelIcon name="star" className="size-3 shrink-0" />}
+                  {s.completed && !s.active && <PixelIcon name="star" className="shrink-0" />}
                   {label}
                 </Link>
               )}

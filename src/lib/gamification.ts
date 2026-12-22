@@ -1,5 +1,7 @@
 /** Game labels over real progress only: no points or XP, every number comes from stages, findings and the repo link. */
 
+import { fmt } from "@/lib/format";
+
 export type Level = 1 | 2 | 3 | 4 | 5;
 export type FindingSeverity = "critical" | "high" | "medium" | "low";
 export type BadgeId = "firstStage" | "noBoss" | "shipped" | "repoLinked";
@@ -23,6 +25,35 @@ export function monstersOf(findings: { severity: FindingSeverity }[] | null): { 
     open: findings.length,
     boss: findings.filter((f) => f.severity === "critical" || f.severity === "high").length,
   };
+}
+
+/** Folds one `securityFinding.groupBy({ by: ["projectId", "severity"] })` result into per-project counts. */
+export function monstersByProject(
+  rows: { projectId: string; severity: FindingSeverity; _count: { _all: number } }[],
+): Map<string, { open: number; boss: number }> {
+  const out = new Map<string, { open: number; boss: number }>();
+  for (const r of rows) {
+    const m = out.get(r.projectId) ?? { open: 0, boss: 0 };
+    m.open += r._count._all;
+    if (r.severity === "critical" || r.severity === "high") m.boss += r._count._all;
+    out.set(r.projectId, m);
+  }
+  return out;
+}
+
+/** "2 open findings · 1 critical-high"; the singular form only exists where the language has one. */
+export function findingsLabel(
+  g: { monsters: string; monstersOne: string; boss: string },
+  m: { open: number; boss: number },
+): string {
+  return `${fmt(m.open === 1 ? g.monstersOne : g.monsters, { n: m.open })} · ${fmt(g.boss, { n: m.boss })}`;
+}
+
+/** Semantic tokens only, so light, dark and high contrast each use their own tuned value; the label text carries the meaning too. */
+export function findingIconClass(m: { open: number; boss: number } | null): string {
+  if (m && m.boss > 0) return "text-destructive";
+  if (m && m.open > 0) return "text-warning";
+  return "text-muted-foreground";
 }
 
 export function deriveBadges(i: {

@@ -2067,7 +2067,7 @@
           "desc": "Customers choose a plan, pay for the subscription and download their invoices."
         },
         "analytics": {
-          "name": "Overview dashboard",
+          "name": "Usage analytics",
           "desc": "Users see the key numbers and charts from their data on one screen."
         },
         "teamInvites": {
@@ -2258,8 +2258,9 @@
     "levelShort": "LV {n}",
     "levelMap": "Level map",
     "quests": "Quests",
-    "monsters": "{n} monsters",
-    "boss": "{n} boss",
+    "monsters": "{n} open findings",
+    "monstersOne": "{n} open finding",
+    "boss": "{n} critical-high",
     "notScanned": "Not scanned yet",
     "nowPlaying": "Now playing",
     "badgesTitle": "Badges",
