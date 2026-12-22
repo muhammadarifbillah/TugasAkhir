@@ -323,9 +323,33 @@ for (const locale of ["id", "en"] as const) {
     const commands = sections.find((s) => s.id === "commands")!;
     assert.deepEqual(
       commands.blocks.filter((b) => b.kind !== "p").map((b) => b.kind),
-      ["code"],
+      ["code", "code"],
     );
     assert.ok(sectionText("build-vs-dev").includes(".next"));
+  });
+
+  test(`${locale}: ringkasan perintah terbagi Windows dan macOS/Linux, tiap blok jalan tanpa diedit`, () => {
+    const commands = sections.find((s) => s.id === "commands")!;
+    const [win, unix] = commands.blocks.flatMap((b) => (b.kind === "code" ? [b.text] : []));
+    assert.match(win, /^copy \.env\.example \.env$/m);
+    assert.doesNotMatch(win, /^cp /m);
+    assert.match(unix, /^cp \.env\.example \.env$/m);
+    assert.doesNotMatch(unix, /^copy /m);
+    assert.equal(win.replace(/^copy /m, "cp "), unix);
+    assert.doesNotMatch(flatten([commands]), /hanya baris|only the line/);
+    const labels = commands.blocks.flatMap((b) => (b.kind === "p" ? [b.text] : []));
+    assert.ok(labels.includes("Windows (PowerShell)") && labels.includes("macOS / Linux"));
+  });
+
+  test(`${locale}: tidak ada blok kode yang mencampur perintah Windows dan macOS/Linux`, () => {
+    for (const section of sections) {
+      for (const block of section.blocks) {
+        if (block.kind !== "code") continue;
+        assert.doesNotMatch(block.text, /^# (Windows|macOS)/m, section.id);
+        assert.ok(!(/^copy /m.test(block.text) && /^cp /m.test(block.text)), section.id);
+        assert.ok(!(/Remove-Item/.test(block.text) && /\brm -rf/.test(block.text)), section.id);
+      }
+    }
   });
 
   test(`${locale}: faqHelp.body hanya menyebut topik yang ada bagiannya`, () => {
