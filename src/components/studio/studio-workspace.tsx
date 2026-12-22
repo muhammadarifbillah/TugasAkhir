@@ -92,7 +92,7 @@ import {
 import { menuKeyNav, tabKeyNav } from "@/components/studio/tab-key-nav";
 import { FixPatchDialog, type FixTarget } from "@/components/studio/fix-patch-dialog";
 import { csrfFetch } from "@/lib/csrf-client";
-import { aiErrorText, isOwnStageLock, stageBlockedText, stageErrorText } from "@/lib/stage-locked";
+import { aiErrorText, aiReasons, isOwnStageLock, stageBlockedText, stageErrorText } from "@/lib/stage-locked";
 import {
   normalizePlan,
   normalizeScreens,
@@ -471,10 +471,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   // A stage counts as done only when its status AND its checklist agree; the
   // same rule gates the stepper, so locked steps can never sit next to an
   // unlocked next stage.
-  const stageAlreadyCompleted = stageIsComplete(
-    stages.find((s) => s.code === stage.code)?.status ?? "",
-    completionGaps,
-  );
+  const storedStatus = stages.find((s) => s.code === stage.code)?.status ?? "";
+  const stageAlreadyCompleted = stageIsComplete(storedStatus, completionGaps);
   const projectCompleted = project.status === "completed";
   const { level, completed: completedStageCount } = levelOf(stages);
   const monsters = props.monsters ?? null;
@@ -910,7 +908,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           setMessages((m) => m.filter((x) => x.id !== userMsg.id));
           setInput((cur) => (cur.trim() ? cur : prompt));
         } else {
-          fail(aiErrorText(data, dict.settings.reasons, dict.studio.requestFailed));
+          fail(aiErrorText(data, aiReasons(dict), dict.studio.requestFailed));
         }
         return;
       }
@@ -1022,13 +1020,14 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectStageId: stage.projectStageId }),
       });
-      const data = (await res.json()) as { error?: string; gaps?: string[] };
+      const data = (await res.json()) as { error?: string; message?: string; gaps?: string[] };
       if (!res.ok) {
+        // A 409 STAGE_BLOCKED message was localized by stageFetch (stale scan: "scan again").
         setAreaError(
           "stage",
           data.gaps?.length
             ? fmt(w.completeFailedGaps, { gaps: data.gaps.map((g) => stepMeta(g).label).join(", ") })
-            : data.error ?? dict.studio.requestFailed,
+            : data.message ?? data.error ?? dict.studio.requestFailed,
         );
         return;
       }
@@ -1092,6 +1091,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       otherReadOnly: w.stageReadOnlyOther,
       blocked: w.stageBlocked,
       blockedUnknown: w.stageBlockedUnknown,
+      staleScan: w.scanStaleBlocked,
       stageNames: dict.stages,
     });
     if (message === null) return res;
@@ -1138,7 +1138,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           "error",
           data.error === "NO_MODEL_CONFIGURED"
             ? dict.settings.noModels
-            : aiErrorText(data, dict.settings.reasons, dict.studio.requestFailed),
+            : aiErrorText(data, aiReasons(dict), dict.studio.requestFailed),
         );
         return;
       }
@@ -1241,7 +1241,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             ? dict.settings.noModels
             : res.status === 429
               ? dict.studio.rateLimited
-              : aiErrorText(data, dict.settings.reasons, dict.studio.fixNoPatch),
+              : aiErrorText(data, aiReasons(dict), dict.studio.fixNoPatch),
         );
         return null;
       }
@@ -1965,7 +1965,18 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         {props.reopenedFrom && !stageAlreadyCompleted && (
           <InlineAlert className="mx-4 mb-2" tone="info" message={fmt(w.reopenPendingNotice, { stage: stageName(props.reopenedFrom) })} />
         )}
-        {stage.code === "testing" && scoreInfo.stale && !projectCompleted && completionGaps.includes("score") && (
+        {stage.code === "testing" &&
+          storedStatus === "completed" &&
+          !scoreInfo.stale &&
+          completionGaps.length > 0 &&
+          !projectCompleted && (
+            <InlineAlert className="mx-4 mb-2" tone="warning" message={w.testingReopenToFix}>
+              <Button size="sm" variant="outline" className="ms-2 h-7" onClick={openReopenDialog}>
+                {w.reopenStage}
+              </Button>
+            </InlineAlert>
+          )}
+        {stage.code === "testing" && scoreInfo.stale && completionGaps.includes("score") && (
           <InlineAlert className="mx-4 mb-2" tone="warning" message={w.scanStaleGap}>
             <Button size="sm" variant="outline" className="ms-2 h-7" onClick={() => showPanelTab("findings")}>
               {dict.studio.scanRun}
@@ -3068,7 +3079,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                       <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground" />
                     </span>
                     <Bot className="size-4" aria-hidden="true" /> {dict.studio.thinking}
-                    <Button size="sm" variant="outline" className="ms-1 h-7" onClick={() => turnAbort.current?.abort()}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="ms-1 h-7"
+                      aria-label={w.cancelTurnLabel}
+                      onClick={() => turnAbort.current?.abort()}
+                    >
                       {w.cancelTurn}
                     </Button>
                   </m.div>
@@ -3427,7 +3444,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             planPageHelp: dict.studio.designPageHelp,
             stageLocked: w.stageReadOnly,
             stageBlocked: stageBlockedText(w.stageBlocked, dict.stages, w.stageBlockedUnknown),
-            aiReasons: dict.settings.reasons,
+            aiReasons: aiReasons(dict),
           }}
         />
       )}

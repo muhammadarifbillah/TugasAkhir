@@ -15,11 +15,11 @@ export async function POST(request: Request) {
 
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized", code: "SESSION_EXPIRED" }, { status: 401 });
   }
 
   if (rateLimited(session.user.id)) {
-    return NextResponse.json({ error: "Rate limit exceeded. Slow down." }, { status: 429 });
+    return NextResponse.json({ error: "Rate limit exceeded. Slow down.", code: "RATE_LIMITED" }, { status: 429 });
   }
 
   const raw = await parseJsonBody<{
@@ -32,26 +32,26 @@ export async function POST(request: Request) {
   const body = raw.data;
 
   if (!body.projectStageId || typeof body.prompt !== "string" || !body.prompt.trim()) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid payload", code: "INVALID_INPUT" }, { status: 400 });
   }
 
   if (!body.approvedPlan) {
-    return NextResponse.json({ error: "Approved plan is required" }, { status: 400 });
+    return NextResponse.json({ error: "Approved plan is required", code: "INVALID_INPUT" }, { status: 400 });
   }
 
   // Validate plan structure
   const planParse = planResultSchema.safeParse(body.approvedPlan);
   if (!planParse.success) {
-    return NextResponse.json({ error: "Invalid plan structure" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid plan structure", code: "INVALID_INPUT" }, { status: 400 });
   }
 
   if (body.prompt.length > 8000) {
-    return NextResponse.json({ error: "Prompt too long" }, { status: 400 });
+    return NextResponse.json({ error: "Prompt too long", code: "INVALID_INPUT" }, { status: 400 });
   }
 
   if (scanPromptInjection(body.prompt).length > 0) {
     return NextResponse.json(
-      { error: "That prompt looks like an instruction-override attempt. Rephrase it as a normal request." },
+      { error: "That prompt looks like an instruction-override attempt. Rephrase it as a normal request.", code: "PROMPT_REJECTED" },
       { status: 422 },
     );
   }

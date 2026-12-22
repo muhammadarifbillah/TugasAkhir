@@ -4,7 +4,10 @@ const BUILD_PROMPT = /^(?:\[BUILD MODE\] )?Execute the approved plan: /;
 /** A user message for the transcript: the internal English build prompt becomes the localized line (`{summary}`). */
 export function displayUserText(content: string, buildTemplate: string): string {
   const match = BUILD_PROMPT.exec(content);
-  return match ? buildTemplate.replace("{summary}", content.slice(match[0].length)) : content;
+  if (!match) return content;
+  const summary = content.slice(match[0].length);
+  // A function replacement inserts "$&" and the like literally.
+  return buildTemplate.replace("{summary}", () => summary);
 }
 
 /** True when an assistant reply is only a JSON object or array, which the cards below already render. */

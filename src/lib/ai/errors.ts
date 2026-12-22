@@ -149,7 +149,9 @@ export function classifyProviderError(err: unknown, context: ClassifyContext = {
       message: "The AI provider does not serve requests from this region. Try another provider.",
     };
   }
-  if (status === 402 || /insufficient_quota|insufficient[ _]balance|credit balance is too low|insufficient credits|out of credits|payment required/.test(text)) {
+  // A 5xx is the provider's own problem whatever its body says about keys or credit.
+  const notServerError = status === undefined || status < 500;
+  if (status === 402 || (notServerError && /insufficient_quota|insufficient[ _]balance|credit balance is too low|insufficient credits|out of credits|payment required/.test(text))) {
     return {
       status: 402,
       code: "AI_NO_CREDIT",
@@ -170,7 +172,7 @@ export function classifyProviderError(err: unknown, context: ClassifyContext = {
       message: "The AI provider is rate-limiting requests. Please wait a bit and try again.",
     };
   }
-  if (status === 401 || status === 403 || /invalid.?api.?key|api key not valid|unauthorized|permission denied/.test(text)) {
+  if (status === 401 || status === 403 || (notServerError && /invalid.?api.?key|api key not valid|unauthorized|permission denied/.test(text))) {
     return {
       status: 400,
       code: "AI_AUTH",

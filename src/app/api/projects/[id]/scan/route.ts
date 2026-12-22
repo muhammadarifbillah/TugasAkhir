@@ -5,7 +5,7 @@ import { requestIp, writeAudit } from "@/lib/audit";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { rateLimited } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
-import { loadStageGuardByCode, stageWriteError } from "@/lib/stage-guard";
+import { loadStageGuardByCode, scanGuard, stageWriteError } from "@/lib/stage-guard";
 import { scanProjectArtifacts } from "@/lib/scanner/run";
 import { severityCounts } from "@/lib/scanner/score";
 import { artifactsFingerprint } from "@/lib/project-stats";
@@ -71,7 +71,7 @@ export async function POST(request: Request, { params }: RouteProps) {
   if (!project || project.userId !== session.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  const stageError = stageWriteError(await loadStageGuardByCode(id, "testing", session.user.id));
+  const stageError = stageWriteError(scanGuard(await loadStageGuardByCode(id, "testing", session.user.id)));
   if (stageError) return NextResponse.json(stageError.body, { status: stageError.status });
 
   const globalSpec = (project.globalSpec as Record<string, unknown> | null) ?? {};

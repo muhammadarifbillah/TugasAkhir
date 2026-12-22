@@ -1,8 +1,25 @@
+import type { Dictionary } from "@/lib/i18n";
+
 export interface ApiError {
   error?: string;
+  /** Machine code for local refusals (RATE_LIMITED, PROMPT_REJECTED, INVALID_INPUT, SESSION_EXPIRED). */
+  code?: string;
   message?: string;
   /** Stage the STAGE_LOCKED / STAGE_BLOCKED answer is about. */
   stage?: string;
+  /** STAGE_BLOCKED only: "STALE_SCAN" when the blocking Testing stage just needs a new scan. */
+  reason?: string;
+}
+
+/** Localized texts for every code an AI call can answer with: provider reasons plus the local refusals. */
+export function aiReasons(dict: Dictionary): Record<string, string> {
+  return {
+    ...dict.settings.reasons,
+    RATE_LIMITED: dict.studio.rateLimited,
+    PROMPT_REJECTED: dict.studio.promptRejected,
+    INVALID_INPUT: dict.studio.invalidInput,
+    SESSION_EXPIRED: dict.studio.sessionExpired,
+  };
 }
 
 type StageNames = Record<string, { name?: string }>;
@@ -44,6 +61,7 @@ export function apiErrorText(
  * otherwise the localized fallback; never the server's English sentence. A 409 message was already localized by stageFetch.
  */
 export function aiErrorText(data: ApiError, reasons: Record<string, string>, fallback: string): string {
+  if (data.code && Object.hasOwn(reasons, data.code)) return reasons[data.code];
   if (data.error && Object.hasOwn(reasons, data.error)) return reasons[data.error];
   if ((isStageLocked(data) || isStageBlocked(data)) && data.message) return data.message;
   return fallback;
@@ -58,6 +76,8 @@ export interface StageErrorTexts {
   blocked: string;
   /** Generic STAGE_BLOCKED text for a missing or unknown stage code. */
   blockedUnknown?: string;
+  /** STAGE_BLOCKED with reason STALE_SCAN: Testing only needs a new scan. */
+  staleScan?: string;
   stageNames: StageNames;
 }
 
@@ -68,6 +88,7 @@ export function stageErrorText(
   projectCompleted: boolean,
   t: StageErrorTexts,
 ): string | null {
+  if (isStageBlocked(data) && data?.reason === "STALE_SCAN" && t.staleScan) return t.staleScan;
   if (isStageBlocked(data)) return stageBlockedText(t.blocked, t.stageNames, t.blockedUnknown)(data?.stage);
   if (!isStageLocked(data)) return null;
   if (projectCompleted) return t.projectLocked;

@@ -60,7 +60,7 @@ async function persistPlan(projectId: string, userId: string, plan: DesignPlan):
 /** Returns the current structured design plan (roles → pages). */
 export async function GET(_request: Request, { params }: RouteProps) {
   const session = await auth();
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized", code: "SESSION_EXPIRED" }, { status: 401 });
 
   const { id } = await params;
   const project = await prisma.project.findUnique({ where: { id } });
@@ -76,9 +76,9 @@ export async function POST(request: Request, { params }: RouteProps) {
   if (csrfError) return csrfError;
 
   const session = await auth();
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized", code: "SESSION_EXPIRED" }, { status: 401 });
   if (rateLimited(`design-plan:${session.user.id}`, 10)) {
-    return NextResponse.json({ error: "Too many plan generations. Slow down." }, { status: 429 });
+    return NextResponse.json({ error: "Too many plan generations. Slow down.", code: "RATE_LIMITED" }, { status: 429 });
   }
 
   const { id } = await params;
@@ -188,17 +188,17 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   if (csrfError) return csrfError;
 
   const session = await auth();
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized", code: "SESSION_EXPIRED" }, { status: 401 });
 
   if (rateLimited(`design-plan:${session.user.id}`, 30)) {
-    return NextResponse.json({ error: "Too many plan updates. Slow down." }, { status: 429 });
+    return NextResponse.json({ error: "Too many plan updates. Slow down.", code: "RATE_LIMITED" }, { status: 429 });
   }
 
   const { id } = await params;
   const raw = await parseJsonBody(request);
   if (!raw.ok) return raw.response;
   const parsed = saveSchema.safeParse(raw.data);
-  if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Invalid payload", code: "INVALID_INPUT" }, { status: 400 });
 
   const project = await prisma.project.findUnique({ where: { id } });
   if (!project || project.userId !== session.user.id) {

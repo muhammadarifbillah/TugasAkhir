@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { completeRefusal, completionGaps, stageProgress } from "@/lib/stages";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { runStageSync } from "@/lib/github-sync-job";
+import { loadStageGuard, stageWriteError } from "@/lib/stage-guard";
 import { githubErrorLogLine } from "@/lib/github-push-error";
 
 const bodySchema = z.object({
@@ -56,6 +57,13 @@ export async function POST(request: Request) {
       );
     }
 
+    // Same rule as the page gate and the write APIs: every earlier stage complete by its checklist
+    // (e.g. Testing whose scan no longer matches code saved later in Handover blocks finishing).
+    const guardError = stageWriteError(await loadStageGuard(projectStage.id, session.user.id));
+    if (guardError?.body.error === "STAGE_BLOCKED") {
+      return NextResponse.json(guardError.body, { status: guardError.status });
+    }
+
     const recCount = await prisma.aiRecommendation.count({
       where: { projectStageId: projectStage.id },
     });
@@ -73,20 +81,13 @@ export async function POST(request: Request) {
       );
     }
 
-    // All previous stages must be completed before this one can be completed.
     const siblings = await prisma.projectStage.findMany({
       where: {
         projectId: projectStage.projectId,
         stage: { orderIndex: { lt: projectStage.stage.orderIndex } },
       },
-      select: { status: true, stage: { select: { code: true } } },
+      select: { id: true },
     });
-    if (siblings.some((s) => s.status !== "completed")) {
-      return NextResponse.json(
-        { error: "Complete the previous stages first." },
-        { status: 422 },
-      );
-    }
 
     const allStages = await prisma.projectStage.findMany({
       where: { projectId: projectStage.projectId },

@@ -31,12 +31,12 @@ export async function POST(request: Request, ctx: RouteProps) {
 
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized", code: "SESSION_EXPIRED" }, { status: 401 });
   }
   const userId = session.user.id;
 
   if (rateLimited(`processes:${userId}`, 5, 60_000)) {
-    return NextResponse.json({ error: "Too many requests. Slow down." }, { status: 429 });
+    return NextResponse.json({ error: "Too many requests. Slow down.", code: "RATE_LIMITED" }, { status: 429 });
   }
 
   const { id } = await ctx.params;

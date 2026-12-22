@@ -14,11 +14,11 @@ export async function POST(request: Request) {
 
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized", code: "SESSION_EXPIRED" }, { status: 401 });
   }
 
   if (rateLimited(session.user.id)) {
-    return NextResponse.json({ error: "Rate limit exceeded. Slow down." }, { status: 429 });
+    return NextResponse.json({ error: "Rate limit exceeded. Slow down.", code: "RATE_LIMITED" }, { status: 429 });
   }
 
   const parsed = await parseJsonBody(request, chatPromptSchema);
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
 
   if (scanPromptInjection(body.prompt).length > 0) {
     return NextResponse.json(
-      { error: "That prompt looks like an instruction-override attempt. Rephrase it as a normal request." },
+      { error: "That prompt looks like an instruction-override attempt. Rephrase it as a normal request.", code: "PROMPT_REJECTED" },
       { status: 422 },
     );
   }

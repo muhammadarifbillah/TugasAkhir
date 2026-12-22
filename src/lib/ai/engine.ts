@@ -229,8 +229,7 @@ export async function runStageTurn(input: {
   let text = genResult.text;
   const usage = genResult.usage;
   const finishReason = genResult.finishReason;
-  // A cancelled turn saves nothing.
-  input.signal?.throwIfAborted();
+  // From here the reply exists and is paid for: it is saved even if the client cancelled meanwhile.
 
   await prisma.$transaction([
     prisma.message.create({
@@ -267,7 +266,6 @@ export async function runStageTurn(input: {
       truncated: finishReason === "length",
       signal: input.signal,
     });
-    input.signal?.throwIfAborted();
     const retryResult = retryText ? parseStageResult(retryText) : null;
     if (retryResult && retryText) {
       result = retryResult;
@@ -469,7 +467,6 @@ Rules:
     maxRetries: 1,
     abortSignal: turnSignal(input.signal),
   });
-  input.signal?.throwIfAborted();
 
   // Persist the turn so the plan survives reload and can be re-parsed.
   await prisma.$transaction([
@@ -628,7 +625,6 @@ Rules:
   let text = genResult.text;
   const usage = genResult.usage;
   const finishReason = genResult.finishReason;
-  input.signal?.throwIfAborted();
 
   await prisma.$transaction([
     prisma.message.create({
@@ -666,7 +662,6 @@ Rules:
       truncated: finishReason === "length",
       signal: input.signal,
     });
-    input.signal?.throwIfAborted();
     const retryResult = retryText ? parseStageResult(retryText) : null;
     if (retryResult && retryText) {
       result = retryResult;

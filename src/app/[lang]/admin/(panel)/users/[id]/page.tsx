@@ -81,10 +81,6 @@ export default async function AdminUserDetailPage({
           <Fact label={dict.admin.keysTitle} value={`${keys.active}/${keys.total} ${dict.admin.activeKeys}`} />
           <Fact label={dict.admin.modelsTitle} value={String(models.length)} />
           <Fact label={dict.admin.chatsMessages} value={`${chats} / ${messages}`} />
-          <Fact
-            label={dict.admin.colLanguage}
-            value={user.preferredLanguage.toUpperCase()}
-          />
         </dl>
       </section>
 

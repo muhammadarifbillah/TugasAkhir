@@ -382,13 +382,17 @@ export function ThreatModelView({
  */
 export function classifyData(item: string): string {
   const lower = item.toLowerCase();
-  if (/\b(phi|health|kesehatan)\b/.test(lower)) return "restricted";
+  const colon = item.lastIndexOf(":");
+  const written = colon >= 0 ? item.slice(colon + 1).trim() : "";
+  // Negations first: only "not public" maps safely (Internal); any other negated label is shown as written.
+  const negated = /\b(?:tidak|bukan|non|not)[\s-]+(publik|public|sensitif|sensitive|rahasia|confidential|pribadi|personal|internal|terbatas|restricted|pii|phi)\b/.exec(lower);
+  if (negated) return /^publi[ck]$/.test(negated[1]) ? "internal" : written || negated[0];
+  if (/\b(phi|health|kesehatan|terbatas|restricted)\b/.test(lower)) return "restricted";
   if (/\b(confidential|rahasia)\b/.test(lower)) return "confidential";
   if (/\b(pii|personal|pribadi|sensitive|sensitif)\b/.test(lower)) return "sensitive";
   if (/\binternal\b/.test(lower)) return "internal";
   if (/\b(public|publik)\b/.test(lower)) return "public";
-  const colon = item.lastIndexOf(":");
-  return colon >= 0 ? item.slice(colon + 1).trim() : "";
+  return written;
 }
 
 export function DataClassificationTable({ items, dict }: { items: string[]; dict: Dictionary }) {

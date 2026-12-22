@@ -12,7 +12,7 @@ export async function parseJsonBody<T = unknown>(request: Request): Promise<Pars
   } catch {
     return {
       ok: false,
-      response: NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }),
+      response: NextResponse.json({ error: "Invalid JSON body", code: "INVALID_INPUT" }, { status: 400 }),
     };
   }
 }

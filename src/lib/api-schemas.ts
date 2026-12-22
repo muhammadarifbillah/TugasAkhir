@@ -56,7 +56,7 @@ export async function parseJsonBody<S extends z.ZodType>(
   try {
     json = await request.json();
   } catch {
-    return { ok: false, response: Response.json({ error: "Invalid JSON" }, { status: 400 }) };
+    return { ok: false, response: Response.json({ error: "Invalid JSON", code: "INVALID_INPUT" }, { status: 400 }) };
   }
 
   const parsed = schema.safeParse(json);
@@ -64,7 +64,7 @@ export async function parseJsonBody<S extends z.ZodType>(
     return {
       ok: false,
       response: Response.json(
-        { error: parsed.error.issues[0]?.message ?? "Invalid input" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid input", code: "INVALID_INPUT" },
         { status: 400 },
       ),
     };

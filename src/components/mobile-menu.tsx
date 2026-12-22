@@ -211,64 +211,64 @@ export function MobileMenu({
 
               {/* From md the header itself shows language, theme, accessibility and the account. */}
               <div className="md:hidden">
-              <div className="my-2 border-t border-[var(--border-subtle)]" />
+                <div className="my-2 border-t border-[var(--border-subtle)]" />
 
-              <div className="flex items-center justify-between gap-2 px-3 py-1">
-                <span className="text-xs text-muted-foreground">{labels.language}</span>
-                <LocaleSwitcher currentLocale={lang} label={labels.language} />
-              </div>
-
-              {!onLanding && themeLabels && (
                 <div className="flex items-center justify-between gap-2 px-3 py-1">
-                  <span className="text-xs text-muted-foreground">{themeLabels.title}</span>
-                  <WorkspaceSurfaceToggle variant="inline" labels={themeLabels} />
+                  <span className="text-xs text-muted-foreground">{labels.language}</span>
+                  <LocaleSwitcher currentLocale={lang} label={labels.language} />
                 </div>
-              )}
 
-              {a11yLabels && (
-                <div className="flex items-center justify-between px-3 py-1">
-                  <span className="text-xs text-muted-foreground">{a11yLabels.title}</span>
-                  <AccessibilityToggle labels={a11yLabels} />
-                </div>
-              )}
-
-              <div className="satin-foil-rule my-2 w-full" aria-hidden="true" />
-
-              {isLoggedIn && (
-                <>
-                  <div className="flex items-center gap-2 px-3 py-1">
-                    {userImage ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={userImage}
-                        alt={userName ?? labels.user}
-                        className="size-6 rounded-full bg-muted"
-                        referrerPolicy="no-referrer"
-                      />
-                    ) : (
-                      <span className="flex size-6 items-center justify-center rounded-full text-[11px] font-bold bg-primary text-primary-foreground">
-                        {(userName ?? userEmail ?? "U").slice(0, 1).toUpperCase()}
-                      </span>
-                    )}
-                    <span className="truncate text-xs">{userUsername ?? userName}</span>
+                {!onLanding && themeLabels && (
+                  <div className="flex items-center justify-between gap-2 px-3 py-1">
+                    <span className="text-xs text-muted-foreground">{themeLabels.title}</span>
+                    <WorkspaceSurfaceToggle variant="inline" labels={themeLabels} />
                   </div>
-                  <form
-                    action={async () => {
-                      await logoutAction();
-                    }}
-                  >
-                    <Button
-                      type="submit"
-                      variant="ghost"
-                      className="w-full justify-start gap-2 px-3 text-sm text-destructive hover:bg-destructive/10 hover:text-destructive"
-                      onClick={() => setOpen(false)}
+                )}
+
+                {a11yLabels && (
+                  <div className="flex items-center justify-between px-3 py-1">
+                    <span className="text-xs text-muted-foreground">{a11yLabels.title}</span>
+                    <AccessibilityToggle labels={a11yLabels} />
+                  </div>
+                )}
+
+                <div className="satin-foil-rule my-2 w-full" aria-hidden="true" />
+
+                {isLoggedIn && (
+                  <>
+                    <div className="flex items-center gap-2 px-3 py-1">
+                      {userImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={userImage}
+                          alt={userName ?? labels.user}
+                          className="size-6 rounded-full bg-muted"
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : (
+                        <span className="flex size-6 items-center justify-center rounded-full text-[11px] font-bold bg-primary text-primary-foreground">
+                          {(userName ?? userEmail ?? "U").slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
+                      <span className="truncate text-xs">{userUsername ?? userName}</span>
+                    </div>
+                    <form
+                      action={async () => {
+                        await logoutAction();
+                      }}
                     >
-                      <LogOut className="size-4" />
-                      {labels.signOut}
-                    </Button>
-                  </form>
-                </>
-              )}
+                      <Button
+                        type="submit"
+                        variant="ghost"
+                        className="w-full justify-start gap-2 px-3 text-sm text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => setOpen(false)}
+                      >
+                        <LogOut className="size-4" />
+                        {labels.signOut}
+                      </Button>
+                    </form>
+                  </>
+                )}
               </div>
 
               {!isLoggedIn && (

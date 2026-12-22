@@ -35,19 +35,19 @@ export async function POST(request: Request, ctx: RouteProps) {
 
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized", code: "SESSION_EXPIRED" }, { status: 401 });
   }
 
   // "Fix all" on one stage can ask for dozens of patches in a minute.
   if (rateLimited(`fix:${session.user.id}`, 60, 60_000)) {
-    return NextResponse.json({ error: "Too many requests. Slow down." }, { status: 429 });
+    return NextResponse.json({ error: "Too many requests. Slow down.", code: "RATE_LIMITED" }, { status: 429 });
   }
 
   const raw = await parseJsonBody(request);
   if (!raw.ok) return raw.response;
   const parsed = bodySchema.safeParse(raw.data);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid payload", code: "INVALID_INPUT" }, { status: 400 });
   }
   const { projectStageId, kind, targetId } = parsed.data;
   const { id } = await ctx.params;

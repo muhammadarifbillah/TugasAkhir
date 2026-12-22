@@ -291,7 +291,6 @@ export interface AdminUserDetail {
     email: string | null;
     role: string;
     createdAt: Date;
-    preferredLanguage: string;
     hasPassword: boolean;
     hasGithub: boolean;
     lastActive: Date | null;
@@ -330,7 +329,6 @@ export async function userDetail(id: string, days: number): Promise<AdminUserDet
       email: true,
       role: true,
       createdAt: true,
-      preferredLanguage: true,
       passwordHash: true,
       githubUsername: true,
       apiKeys: {
@@ -405,7 +403,6 @@ export async function userDetail(id: string, days: number): Promise<AdminUserDet
       email: user.email,
       role: user.role,
       createdAt: user.createdAt,
-      preferredLanguage: user.preferredLanguage,
       hasPassword: Boolean(user.passwordHash),
       hasGithub: Boolean(user.githubUsername),
       lastActive,

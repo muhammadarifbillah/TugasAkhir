@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { FileEditor, inferLanguage } from "@/components/studio/code-editor";
 import { csrfFetch } from "@/lib/csrf-client";
-import { apiErrorText, isStageLocked, stageBlockedText } from "@/lib/stage-locked";
+import { aiReasons, apiErrorText, isStageLocked, stageBlockedText } from "@/lib/stage-locked";
 import type { Dictionary } from "@/lib/i18n";
 
 export interface FixTarget {
@@ -103,7 +103,7 @@ export function FixPatchDialog({
                 dict.workspace.stageReadOnly,
                 dict.studio.fixNoPatch,
                 stageBlockedText(dict.workspace.stageBlocked, dict.stages, dict.workspace.stageBlockedUnknown),
-                dict.settings.reasons,
+                aiReasons(dict),
               ),
         );
         return;
@@ -114,7 +114,7 @@ export function FixPatchDialog({
     return () => {
       cancelled = true;
     };
-  }, [attempt, projectId, projectStageId, target.kind, target.id, dict.studio.fixNoPatch, dict.studio.networkError, dict.settings.noModels, dict.workspace.stageReadOnly, dict.workspace.stageBlocked, dict.workspace.stageBlockedUnknown, dict.stages, dict.settings.reasons]);
+  }, [attempt, projectId, projectStageId, target.kind, target.id, dict.studio.fixNoPatch, dict.studio.networkError, dict.settings.noModels, dict.workspace.stageReadOnly, dict.workspace.stageBlocked, dict.workspace.stageBlockedUnknown, dict.stages, dict]);
 
   useEffect(() => {
     closeRef.current = applying ? null : onClose;
