@@ -78,7 +78,7 @@ describe("palette guard", () => {
     ];
     const good = [
       "#090C12",
-      "#B8C4D9",
+      "#9FB3D4",
       "#F7F8FA80",
       "rgb(9 12 18 / .6)",
       "rgba(17, 23, 35, 0.18)",
