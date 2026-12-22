@@ -19,6 +19,8 @@ const cardClass = (active: boolean) =>
       : "border-[var(--border-subtle)] bg-[var(--surface-inset)] hover:border-[var(--border-strong)] hover:bg-secondary/65",
   );
 
+const badge = "rounded-full border border-[var(--accent-ring)] px-1.5 text-[10.5px] font-medium text-foreground";
+
 export function ThemePicker({
   dict,
   category,
@@ -77,13 +79,10 @@ export function ThemePicker({
                 <span className="block px-0.5">
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[13px] font-semibold leading-snug text-foreground">{dict.wizard.themes[t.id].name}</span>
-                    {recommended.includes(t.id) && (
-                      <span className="rounded-full border border-[var(--accent-ring)] px-1.5 text-[10.5px] font-medium text-foreground">
-                        {dict.wizard.themeGroups.recommended}
-                      </span>
-                    )}
+                    {recommended.includes(t.id) && <span className={badge}>{dict.wizard.themeGroups.recommended}</span>}
+                    {!matches.includes(t) && <span className={badge}>{dict.wizard.themeYourChoice}</span>}
                   </span>
-                  <span className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">{dict.wizard.themes[t.id].desc}</span>
+                  <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">{dict.wizard.themes[t.id].short}</span>
                 </span>
               </button>
             );

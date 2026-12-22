@@ -4,7 +4,7 @@
  * wizard.palettes.<paletteId> and wizard.themeGroups.<group>. Fonts are system
  * stacks (no font files); `googleFont` is only a suggestion passed to the AI
  * (each name checked against fonts.googleapis.com/css2). `var(--accent)` in a
- * token means the palette's accent. `recommendedFor` is FUSE's own design
+ * token means the palette's accent; currentColor is the palette's ink. `recommendedFor` is FUSE's own design
  * judgement, not research.
  */
 import type { CategoryId } from "./site-categories";
@@ -36,10 +36,15 @@ export type SiteTheme = {
   recommendedFor: readonly CategoryId[];
   palettes: readonly [PaletteDef, PaletteDef, PaletteDef];
   tokens: { radius: string; shadow: string; border: string; blur: string; font: string; texture: string; motion: string };
-  googleFont?: string;
-  /** Extra English rule for the AI brief. */
+  /** Display faces are for headings only; body text then stays in the token's font stack. */
+  googleFont?: { family: string; role: "headings" | "headings and body" };
+  /** Extra English rules for the AI brief. */
   note?: string;
 };
+
+/** For the original themes whose faint panel border stays as saved. */
+const controlNote = (name: string) =>
+  `${name}: the panel border is decorative; buttons, inputs and other controls need their own boundary with at least 3:1 contrast against their background (WCAG 1.4.11).`;
 
 const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
@@ -57,6 +62,7 @@ export const SITE_THEMES: readonly SiteTheme[] = [
       texture: "frosted",
       motion: "200ms ease-out",
     },
+    note: controlNote("Glass"),
     palettes: [
       { id: "glass-ocean", bg: "#0B1E2D", surface: "#13304A", ink: "#EAF4FB", muted: "#9DB8CC", accent: "#5CC8E8", accentInk: "#06222E" },
       { id: "glass-dusk", bg: "#1C1630", surface: "#2A2145", ink: "#F3EEFF", muted: "#B7A9D6", accent: "#F2A65A", accentInk: "#2B1606" },
@@ -76,6 +82,7 @@ export const SITE_THEMES: readonly SiteTheme[] = [
       texture: "soft-gradient",
       motion: "320ms cubic-bezier(0.22, 1, 0.36, 1)",
     },
+    note: controlNote("Smooth"),
     palettes: [
       { id: "smooth-peach", bg: "#FFF6F0", surface: "#FFFFFF", ink: "#2A1F1A", muted: "#6E5D54", accent: "#C2410C", accentInk: "#FFFFFF" },
       { id: "smooth-sage", bg: "#F2F6F1", surface: "#FFFFFF", ink: "#1E2A22", muted: "#56655B", accent: "#2F6B4F", accentInk: "#FFFFFF" },
@@ -95,6 +102,7 @@ export const SITE_THEMES: readonly SiteTheme[] = [
       texture: "none",
       motion: "150ms linear",
     },
+    note: controlNote("Minimal"),
     palettes: [
       { id: "minimal-paper", bg: "#FAFAFA", surface: "#FFFFFF", ink: "#111111", muted: "#5C5C5C", accent: "#1F4FD8", accentInk: "#FFFFFF" },
       { id: "minimal-ink", bg: "#121212", surface: "#1C1C1C", ink: "#F2F2F2", muted: "#A3A3A3", accent: "#E8E8E8", accentInk: "#121212" },
@@ -128,7 +136,7 @@ export const SITE_THEMES: readonly SiteTheme[] = [
     tokens: {
       radius: "24px",
       shadow: "0 20px 50px rgba(0, 0, 0, 0.18)",
-      border: "1px solid rgba(255, 255, 255, 0.35)",
+      border: "1px solid color-mix(in srgb, currentColor 60%, transparent)",
       blur: "8px",
       font: SANS,
       texture: "aurora",
@@ -148,7 +156,7 @@ export const SITE_THEMES: readonly SiteTheme[] = [
     tokens: {
       radius: "6px",
       shadow: "0 1px 3px rgba(0, 0, 0, 0.12)",
-      border: "1px solid rgba(0, 0, 0, 0.12)",
+      border: "1px solid color-mix(in srgb, currentColor 60%, transparent)",
       blur: "0",
       font: SANS,
       texture: "none",
@@ -173,7 +181,8 @@ export const SITE_THEMES: readonly SiteTheme[] = [
       texture: "none",
       motion: "200ms ease",
     },
-    googleFont: "Playfair Display",
+    googleFont: { family: "Playfair Display", role: "headings" },
+    note: "Magazine: large serif headings, thin rules between sections, square corners.",
     palettes: [
       { id: "editorial-newsprint", bg: "#F7F4EC", surface: "#FFFDF7", ink: "#1A1A1A", muted: "#555049", accent: "#B3261E", accentInk: "#FFFFFF" },
       { id: "editorial-noir", bg: "#141414", surface: "#1E1E1E", ink: "#F2EFE8", muted: "#ADA79C", accent: "#E8C547", accentInk: "#141414" },
@@ -187,13 +196,14 @@ export const SITE_THEMES: readonly SiteTheme[] = [
     tokens: {
       radius: "0",
       shadow: "none",
-      border: "none",
+      border: "1px solid currentColor",
       blur: "0",
       font: '"Helvetica Neue", Helvetica, Arial, sans-serif',
       texture: "grid",
       motion: "120ms linear",
     },
-    googleFont: "Inter",
+    googleFont: { family: "Inter", role: "headings and body" },
+    note: "Swiss: bold sans-serif headings on a strict column grid, no decoration.",
     palettes: [
       { id: "swiss-red", bg: "#FFFFFF", surface: "#EDEDED", ink: "#111111", muted: "#4D4D4D", accent: "#D20A11", accentInk: "#FFFFFF" },
       { id: "swiss-mono", bg: "#111111", surface: "#262626", ink: "#FFFFFF", muted: "#B3B3B3", accent: "#FF3B30", accentInk: "#111111" },
@@ -207,13 +217,13 @@ export const SITE_THEMES: readonly SiteTheme[] = [
     tokens: {
       radius: "3px",
       shadow: "0 1px 2px rgba(0, 0, 0, 0.08)",
-      border: "1px solid rgba(0, 0, 0, 0.15)",
+      border: "1px solid color-mix(in srgb, currentColor 60%, transparent)",
       blur: "0",
       font: '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif',
       texture: "none",
       motion: "200ms ease",
     },
-    googleFont: "Source Serif 4",
+    googleFont: { family: "Source Serif 4", role: "headings and body" },
     palettes: [
       { id: "academic-ivory", bg: "#FAF7F0", surface: "#FFFFFF", ink: "#1F1B16", muted: "#5A5246", accent: "#7A1F2B", accentInk: "#FFFFFF" },
       { id: "academic-navy", bg: "#F3F5F8", surface: "#FFFFFF", ink: "#14213D", muted: "#4A5568", accent: "#1F3A68", accentInk: "#FFFFFF" },
@@ -233,7 +243,7 @@ export const SITE_THEMES: readonly SiteTheme[] = [
       texture: "none",
       motion: "80ms linear",
     },
-    googleFont: "Space Grotesk",
+    googleFont: { family: "Space Grotesk", role: "headings" },
     palettes: [
       { id: "brutalist-concrete", bg: "#EDEDED", surface: "#FFFFFF", ink: "#000000", muted: "#3D3D3D", accent: "#FF5A1F", accentInk: "#000000" },
       { id: "brutalist-acid", bg: "#F4FF5E", surface: "#FFFFFF", ink: "#000000", muted: "#333333", accent: "#0000FF", accentInk: "#FFFFFF" },
@@ -247,13 +257,13 @@ export const SITE_THEMES: readonly SiteTheme[] = [
     tokens: {
       radius: "28px",
       shadow: "8px 8px 16px rgba(0, 0, 0, 0.14), inset -4px -4px 8px rgba(0, 0, 0, 0.08), inset 4px 4px 8px rgba(255, 255, 255, 0.7)",
-      border: "none",
+      border: "2px solid color-mix(in srgb, currentColor 60%, transparent)",
       blur: "0",
       font: 'ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif',
       texture: "none",
       motion: "260ms cubic-bezier(0.34, 1.56, 0.64, 1)",
     },
-    googleFont: "Nunito",
+    googleFont: { family: "Nunito", role: "headings and body" },
     palettes: [
       { id: "clay-bubblegum", bg: "#FCEEF5", surface: "#FFFFFF", ink: "#3A1D2E", muted: "#6E4A5E", accent: "#B8326F", accentInk: "#FFFFFF" },
       { id: "clay-sky", bg: "#EAF3FF", surface: "#FFFFFF", ink: "#13294B", muted: "#4A5F80", accent: "#2D5BD7", accentInk: "#FFFFFF" },
@@ -273,7 +283,7 @@ export const SITE_THEMES: readonly SiteTheme[] = [
       texture: "confetti",
       motion: "220ms cubic-bezier(0.34, 1.56, 0.64, 1)",
     },
-    googleFont: "Poppins",
+    googleFont: { family: "Poppins", role: "headings and body" },
     palettes: [
       { id: "memphis-pop", bg: "#FFF5E6", surface: "#FFFFFF", ink: "#1E1B4B", muted: "#4C4675", accent: "#E11D74", accentInk: "#FFFFFF" },
       { id: "memphis-mint", bg: "#E8FFF7", surface: "#FFFFFF", ink: "#0F2E2A", muted: "#3E5F59", accent: "#6D28D9", accentInk: "#FFFFFF" },
@@ -287,13 +297,13 @@ export const SITE_THEMES: readonly SiteTheme[] = [
     tokens: {
       radius: "32px",
       shadow: "0 6px 20px rgba(60, 40, 20, 0.12)",
-      border: "1px solid rgba(60, 40, 20, 0.12)",
+      border: "1px solid color-mix(in srgb, currentColor 60%, transparent)",
       blur: "0",
       font: '"Gill Sans", "Gill Sans MT", Calibri, "Trebuchet MS", sans-serif',
       texture: "blobs",
       motion: "360ms ease-in-out",
     },
-    googleFont: "Quicksand",
+    googleFont: { family: "Quicksand", role: "headings" },
     palettes: [
       { id: "organic-forest", bg: "#F1EFE6", surface: "#FBFAF5", ink: "#22301F", muted: "#55614F", accent: "#3F6B3A", accentInk: "#FFFFFF" },
       { id: "organic-terracotta", bg: "#F6EDE4", surface: "#FFFBF7", ink: "#3A2318", muted: "#6E5244", accent: "#A4462A", accentInk: "#FFFFFF" },
@@ -332,11 +342,12 @@ export const SITE_THEMES: readonly SiteTheme[] = [
       texture: "scanlines",
       motion: "100ms steps(2)",
     },
-    googleFont: "JetBrains Mono",
+    googleFont: { family: "JetBrains Mono", role: "headings and body" },
+    note: "Terminal: keep the scan-line texture on the page background only, never behind body text or code.",
     palettes: [
       { id: "terminal-green", bg: "#0C0F0A", surface: "#141A12", ink: "#C8F7C5", muted: "#8FBF8A", accent: "#39FF14", accentInk: "#0C0F0A" },
       { id: "terminal-amber", bg: "#110D05", surface: "#1B150A", ink: "#FFD89A", muted: "#C9A86A", accent: "#FFB000", accentInk: "#110D05" },
-      { id: "terminal-paper", bg: "#FDF6E3", surface: "#EEE8D5", ink: "#073642", muted: "#3F5559", accent: "#005F87", accentInk: "#FFFFFF" },
+      { id: "terminal-ice", bg: "#0B1622", surface: "#13202F", ink: "#D6ECFF", muted: "#8FB3D1", accent: "#4FC3F7", accentInk: "#04121C" },
     ],
   },
   {
@@ -352,7 +363,7 @@ export const SITE_THEMES: readonly SiteTheme[] = [
       texture: "glow",
       motion: "180ms ease-out",
     },
-    googleFont: "Orbitron",
+    googleFont: { family: "Orbitron", role: "headings" },
     palettes: [
       { id: "neon-cyber", bg: "#0A0A14", surface: "#14142A", ink: "#F0F0FF", muted: "#A6A6CC", accent: "#00E5FF", accentInk: "#001A1F" },
       { id: "neon-magenta", bg: "#12051A", surface: "#1F0B2C", ink: "#FCEBFF", muted: "#C9A3D9", accent: "#FF3EC8", accentInk: "#1A0014" },
@@ -372,11 +383,11 @@ export const SITE_THEMES: readonly SiteTheme[] = [
       texture: "satin",
       motion: "400ms ease",
     },
-    googleFont: "Cormorant Garamond",
+    googleFont: { family: "Cormorant Garamond", role: "headings" },
     palettes: [
       { id: "luxury-gold", bg: "#0D0D0D", surface: "#1A1814", ink: "#F5EFE0", muted: "#B9AE95", accent: "#D4AF37", accentInk: "#1A1408" },
       { id: "luxury-burgundy", bg: "#1A0B10", surface: "#2A1219", ink: "#F8ECEF", muted: "#C9A9B2", accent: "#E0B872", accentInk: "#2A1408" },
-      { id: "luxury-pearl", bg: "#F8F5EF", surface: "#FFFFFF", ink: "#1C1A17", muted: "#5F584C", accent: "#7A5C1E", accentInk: "#FFFFFF" },
+      { id: "luxury-navy", bg: "#0B1020", surface: "#151B30", ink: "#F2EEE4", muted: "#B5AE9C", accent: "#C9A86A", accentInk: "#1A1408" },
     ],
   },
 ];

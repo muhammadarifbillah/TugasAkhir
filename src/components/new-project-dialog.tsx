@@ -15,6 +15,7 @@ import {
 } from "@/components/new-project/github-choice";
 import { LayoutPicker } from "@/components/new-project/layout-picker";
 import { templateChangeAction } from "@/components/new-project/preset";
+import { ThemeInfo } from "@/components/new-project/theme-info";
 import { ThemePicker, type ThemeValue } from "@/components/new-project/theme-picker";
 import { StepColumns } from "@/components/new-project/step-columns";
 import { ThemePreview } from "@/components/new-project/theme-preview";
@@ -361,7 +362,7 @@ export function NewProjectDialog({
                       </span>
                       <span className="block p-3">
                         <span className="block text-[13px] font-semibold leading-snug text-foreground">{dict.dashboard[t.label]}</span>
-                        <span className="mt-0.5 block line-clamp-2 text-[11.5px] leading-relaxed text-muted-foreground">
+                        <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted-foreground">
                           {t.desc ? dict.dashboard[t.desc] : dict.dashboard.templateCustomCard}
                         </span>
                       </span>
@@ -409,13 +410,16 @@ export function NewProjectDialog({
             <>
               <StepColumns
                 aside={
-                  <ThemePreview
-                    dict={dict}
-                    category={category?.id ?? null}
-                    themeId={theme.themeId}
-                    paletteId={theme.paletteId}
-                    layoutId={layoutId}
-                  />
+                  <div className="grid gap-3">
+                    <ThemePreview
+                      dict={dict}
+                      category={category?.id ?? null}
+                      themeId={theme.themeId}
+                      paletteId={theme.paletteId}
+                      layoutId={layoutId}
+                    />
+                    <ThemeInfo dict={dict} themeId={theme.themeId} />
+                  </div>
                 }
               >
                 <ThemePicker

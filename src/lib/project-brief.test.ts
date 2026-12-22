@@ -172,7 +172,7 @@ describe("projectBrief", () => {
         for (const p of t.palettes)
           for (const layoutId of LAYOUT_IDS) {
             const b = projectBrief({ template: c.templates[0], features: all, theme: { themeId: t.id, paletteId: p.id, layoutId } }, en);
-            // 4000: theme notes (neumorphic border, aurora readability) and web-font hints add up to ~310; longest 3902.
+            // 4000: theme notes (control borders, aurora readability, type style), web-font role and the link rule; longest 3913 (clinic, memphis-pop).
             expect(b.length, `${c.id} ${p.id} ${layoutId}`).toBeLessThan(4000);
           }
     }

@@ -1,4 +1,5 @@
 import type { Dictionary } from "@/lib/i18n";
+import { contrastRatio } from "./contrast";
 import { COMMON_CHECKS, COMMON_FEATURES, SITE_FEATURES, featureIdsFor, type FeatureDef } from "./site-features";
 import { categoryForTemplate, type CategoryId, type StageCode } from "./site-categories";
 import { isLayoutId, layoutBrief, type LayoutId } from "./layout-styles";
@@ -126,13 +127,20 @@ export function projectBrief(
   if (found) {
     const { theme, palette } = found;
     const k = Object.fromEntries(Object.entries(theme.tokens).map(([key, v]) => [key, v.replaceAll("var(--accent)", palette.accent)]));
-    const font = theme.googleFont ? `${k.font} (optional web font from Google Fonts: ${theme.googleFont})` : k.font;
+    const g = theme.googleFont;
+    const font = g
+      ? `${k.font} (optional web font from Google Fonts: ${g.family}, for ${g.role === "headings" ? "headings only; body text stays in the stack above" : g.role})`
+      : k.font;
     lines.push(
       `Visual theme: ${wizard.themes[theme.id]?.name ?? theme.id}, palette ${wizard.palettes[palette.id] ?? palette.id}. Apply it consistently.`,
       `Style rules: border radius ${k.radius}; shadow ${k.shadow}; border ${k.border}; backdrop blur ${k.blur}; font ${font}; texture ${k.texture}; motion ${k.motion}.`,
       `Palette: background ${palette.bg}, surface ${palette.surface}, text ${palette.ink}, muted text ${palette.muted}, accent ${palette.accent}, text on accent ${palette.accentInk}.`,
     );
     if (theme.note) lines.push(theme.note);
+    if (contrastRatio(palette.accent, palette.bg) < 4.5 || contrastRatio(palette.accent, palette.surface) < 4.5)
+      lines.push(
+        "Links: the accent is under 4.5:1 on the background or surface, so link text uses the text colour with an underline; keep the accent for buttons and decoration.",
+      );
   }
   return lines.join("\n");
 }

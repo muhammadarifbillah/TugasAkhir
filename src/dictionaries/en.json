@@ -3075,71 +3075,88 @@
     "themes": {
       "glass": {
         "name": "Glass",
-        "desc": "See-through panels with a frosted blur over a dark background, for a modern, light feel."
+        "desc": "See-through panels with a frosted blur over a dark background, for a modern, light feel.",
+        "short": "Frosted see-through panels on a dark backdrop."
       },
       "smooth": {
         "name": "Smooth",
-        "desc": "Large rounded corners and soft shadows, for a friendly look that is easy on the eye."
+        "desc": "Large rounded corners and soft shadows, for a friendly look that is easy on the eye.",
+        "short": "Big rounded corners and soft shadows."
       },
       "minimal": {
         "name": "Minimal",
-        "desc": "No shadows, thin lines and plenty of white space so the content takes centre stage."
+        "desc": "No shadows, thin lines and plenty of white space so the content takes centre stage.",
+        "short": "No shadows, thin lines, lots of white space."
       },
       "neumorphic": {
         "name": "Neumorphic",
-        "desc": "Soft raised panels in the colour of the background, with a clear outline on buttons and fields."
+        "desc": "Soft raised panels in the colour of the background, with a clear outline on buttons and fields.",
+        "short": "Soft raised panels in the background colour."
       },
       "aurora": {
         "name": "Aurora",
-        "desc": "A soft colour gradient behind the page and large rounded panels on top."
+        "desc": "A soft colour gradient behind the page and large rounded panels on top.",
+        "short": "A soft colour gradient behind round panels."
       },
       "corporate": {
         "name": "Corporate",
-        "desc": "Clean and businesslike: small corners, light shadows and calm blue or grey."
+        "desc": "Clean and businesslike: small corners, light shadows and calm blue or grey.",
+        "short": "Small corners, light shadows, calm blue-grey."
       },
       "editorial": {
         "name": "Magazine",
-        "desc": "Large serif headings, thin rules and square corners, like a printed magazine."
+        "desc": "Large serif headings, thin rules and square corners, like a printed magazine.",
+        "short": "Large serif headings and thin rules."
       },
       "swiss": {
         "name": "Swiss",
-        "desc": "Bold type on a strict grid, solid colour blocks and no decoration."
+        "desc": "Bold type on a strict grid, solid colour blocks and no decoration.",
+        "short": "Bold type, strict grid, no decoration."
       },
       "academic": {
         "name": "Academic",
-        "desc": "Classic book serif, quiet colours and fine borders for long reading."
+        "desc": "Classic book serif, quiet colours and fine borders for long reading.",
+        "short": "Classic book serif and quiet colours."
       },
       "brutalist": {
         "name": "Brutalist",
-        "desc": "Thick black outlines, hard offset shadows, heavy letters and loud contrast."
+        "desc": "Thick black outlines, hard offset shadows, heavy letters and loud contrast.",
+        "short": "Thick outlines, hard shadows, loud contrast."
       },
       "clay": {
         "name": "Clay",
-        "desc": "Very rounded, puffy shapes that look soft and three-dimensional, in pastel colours."
+        "desc": "Very rounded, puffy shapes that look soft and three-dimensional, in pastel colours.",
+        "short": "Puffy, very round 3D shapes in pastels."
       },
       "memphis": {
         "name": "Playful (Memphis)",
-        "desc": "Cheerful geometric shapes, rounded corners, bold outlines and bright colours."
+        "desc": "Cheerful geometric shapes, rounded corners, bold outlines and bright colours.",
+        "short": "Bright geometric shapes and bold outlines."
       },
       "organic": {
         "name": "Organic",
-        "desc": "Colours from nature, very round corners and soft blob shapes in the background."
+        "desc": "Colours from nature, very round corners and soft blob shapes in the background.",
+        "short": "Nature colours, very round corners, blobs."
       },
       "retro-pixel": {
         "name": "Retro pixel",
-        "desc": "Square corners, thick outlines and typewriter letters that recall classic games."
+        "desc": "Square corners, thick outlines and typewriter letters that recall classic games.",
+        "short": "Square pixels, thick lines, typewriter text."
       },
       "terminal": {
         "name": "Terminal",
-        "desc": "Monospace letters, dashed outlines and scan lines, like a console. Suits APIs and docs."
+        "desc": "Monospace letters, dashed outlines and scan lines, like a console. Suits APIs and docs.",
+        "short": "Monospace console look for APIs and docs."
       },
       "neon": {
         "name": "Neon",
-        "desc": "A dark background with glowing accent outlines and light."
+        "desc": "A dark background with glowing accent outlines and light.",
+        "short": "Dark background with glowing accents."
       },
       "luxury": {
         "name": "Luxury",
-        "desc": "Dark and refined: elegant serif type, fine gold-toned lines and deep shadows."
+        "desc": "Dark and refined: elegant serif type, fine gold-toned lines and deep shadows.",
+        "short": "Dark, elegant serif and gold-toned lines."
       }
     },
     "themeGroupsLabel": "Filter themes by group",
@@ -3151,6 +3168,7 @@
       "expressive": "Expressive",
       "dark": "Dark & technical"
     },
+    "themeYourChoice": "Your choice",
     "themeCount": "Themes shown: {n}",
     "palettes": {
       "glass-ocean": "Ocean",
@@ -3197,13 +3215,13 @@
       "retro-pixel-console": "Console",
       "terminal-green": "Green",
       "terminal-amber": "Amber",
-      "terminal-paper": "Paper",
+      "terminal-ice": "Ice",
       "neon-cyber": "Cyber",
       "neon-magenta": "Magenta",
       "neon-lime": "Lime",
       "luxury-gold": "Gold",
       "luxury-burgundy": "Burgundy",
-      "luxury-pearl": "Pearl"
+      "luxury-navy": "Navy"
     },
     "stepType": "Type",
     "stepTheme": "Theme",

@@ -3075,71 +3075,88 @@
     "themes": {
       "glass": {
         "name": "Kaca",
-        "desc": "Panel tembus pandang dengan efek buram di atas latar gelap, kesannya modern dan ringan."
+        "desc": "Panel tembus pandang dengan efek buram di atas latar gelap, kesannya modern dan ringan.",
+        "short": "Panel buram tembus pandang di latar gelap."
       },
       "smooth": {
         "name": "Lembut",
-        "desc": "Sudut membulat besar dan bayangan halus, kesannya ramah dan nyaman dilihat."
+        "desc": "Sudut membulat besar dan bayangan halus, kesannya ramah dan nyaman dilihat.",
+        "short": "Sudut bulat besar dan bayangan halus."
       },
       "minimal": {
         "name": "Minimalis",
-        "desc": "Tanpa bayangan, garis tipis, dan banyak ruang kosong agar isi menjadi pusat perhatian."
+        "desc": "Tanpa bayangan, garis tipis, dan banyak ruang kosong agar isi menjadi pusat perhatian.",
+        "short": "Tanpa bayangan, garis tipis, banyak ruang."
       },
       "neumorphic": {
         "name": "Neumorfik",
-        "desc": "Panel timbul lembut sewarna latar, dengan garis tepi jelas pada tombol dan isian."
+        "desc": "Panel timbul lembut sewarna latar, dengan garis tepi jelas pada tombol dan isian.",
+        "short": "Panel timbul lembut sewarna latar."
       },
       "aurora": {
         "name": "Aurora",
-        "desc": "Gradasi warna lembut di latar halaman dan panel bersudut bulat besar di atasnya."
+        "desc": "Gradasi warna lembut di latar halaman dan panel bersudut bulat besar di atasnya.",
+        "short": "Gradasi warna lembut di balik panel bulat."
       },
       "corporate": {
         "name": "Korporat",
-        "desc": "Bersih dan resmi: sudut kecil, bayangan tipis, warna biru atau abu yang tenang."
+        "desc": "Bersih dan resmi: sudut kecil, bayangan tipis, warna biru atau abu yang tenang.",
+        "short": "Sudut kecil, bayangan tipis, biru-abu tenang."
       },
       "editorial": {
         "name": "Majalah",
-        "desc": "Judul serif besar, garis tipis, dan sudut kotak seperti majalah cetak."
+        "desc": "Judul serif besar, garis tipis, dan sudut kotak seperti majalah cetak.",
+        "short": "Judul serif besar dan garis tipis."
       },
       "swiss": {
         "name": "Swiss",
-        "desc": "Huruf tegas di atas grid ketat, blok warna polos, tanpa hiasan."
+        "desc": "Huruf tegas di atas grid ketat, blok warna polos, tanpa hiasan.",
+        "short": "Huruf tegas, grid ketat, tanpa hiasan."
       },
       "academic": {
         "name": "Akademik",
-        "desc": "Serif klasik ala buku, warna kalem, dan garis tepi halus untuk bacaan panjang."
+        "desc": "Serif klasik ala buku, warna kalem, dan garis tepi halus untuk bacaan panjang.",
+        "short": "Serif klasik ala buku, warna kalem."
       },
       "brutalist": {
         "name": "Brutalis",
-        "desc": "Garis hitam tebal, bayangan keras bergeser, huruf tebal, dan kontras mencolok."
+        "desc": "Garis hitam tebal, bayangan keras bergeser, huruf tebal, dan kontras mencolok.",
+        "short": "Garis tebal, bayangan keras, kontras tinggi."
       },
       "clay": {
         "name": "Clay",
-        "desc": "Bentuk sangat bulat dan menggembung yang tampak lembut dan tiga dimensi, warna pastel."
+        "desc": "Bentuk sangat bulat dan menggembung yang tampak lembut dan tiga dimensi, warna pastel.",
+        "short": "Bentuk 3D menggembung, sangat bulat, pastel."
       },
       "memphis": {
         "name": "Ceria (Memphis)",
-        "desc": "Bentuk geometris riang, sudut membulat, garis tepi tegas, dan warna-warni cerah."
+        "desc": "Bentuk geometris riang, sudut membulat, garis tepi tegas, dan warna-warni cerah.",
+        "short": "Bentuk geometris cerah, garis tepi tegas."
       },
       "organic": {
         "name": "Organik",
-        "desc": "Warna alam, sudut sangat bulat, dan bentuk gumpalan lembut di latar."
+        "desc": "Warna alam, sudut sangat bulat, dan bentuk gumpalan lembut di latar.",
+        "short": "Warna alam, sudut sangat bulat, gumpalan."
       },
       "retro-pixel": {
         "name": "Retro piksel",
-        "desc": "Sudut kotak, garis tebal, dan huruf mesin ketik yang mengingatkan pada gim klasik."
+        "desc": "Sudut kotak, garis tebal, dan huruf mesin ketik yang mengingatkan pada gim klasik.",
+        "short": "Piksel kotak, garis tebal, huruf mesin ketik."
       },
       "terminal": {
         "name": "Terminal",
-        "desc": "Huruf monospace, garis putus-putus, dan garis pindai ala konsol. Cocok untuk API dan dokumentasi."
+        "desc": "Huruf monospace, garis putus-putus, dan garis pindai ala konsol. Cocok untuk API dan dokumentasi.",
+        "short": "Gaya konsol monospace untuk API dan dokumen."
       },
       "neon": {
         "name": "Neon",
-        "desc": "Latar gelap dengan garis tepi dan cahaya aksen yang menyala."
+        "desc": "Latar gelap dengan garis tepi dan cahaya aksen yang menyala.",
+        "short": "Latar gelap dengan aksen menyala."
       },
       "luxury": {
         "name": "Mewah",
-        "desc": "Gelap dan elegan: huruf serif anggun, garis tipis bernuansa emas, dan bayangan dalam."
+        "desc": "Gelap dan elegan: huruf serif anggun, garis tipis bernuansa emas, dan bayangan dalam.",
+        "short": "Gelap, serif anggun, garis bernuansa emas."
       }
     },
     "themeGroupsLabel": "Saring tema per kelompok",
@@ -3151,6 +3168,7 @@
       "expressive": "Ekspresif",
       "dark": "Gelap & teknis"
     },
+    "themeYourChoice": "Pilihan Anda",
     "themeCount": "Tema ditampilkan: {n}",
     "palettes": {
       "glass-ocean": "Samudra",
@@ -3197,13 +3215,13 @@
       "retro-pixel-console": "Konsol",
       "terminal-green": "Hijau",
       "terminal-amber": "Kuning tua",
-      "terminal-paper": "Kertas",
+      "terminal-ice": "Es",
       "neon-cyber": "Siber",
       "neon-magenta": "Magenta",
       "neon-lime": "Limau",
       "luxury-gold": "Emas",
       "luxury-burgundy": "Merah anggur",
-      "luxury-pearl": "Mutiara"
+      "luxury-navy": "Biru dongker"
     },
     "stepType": "Jenis",
     "stepTheme": "Tema",
