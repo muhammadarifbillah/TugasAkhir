@@ -174,31 +174,48 @@ describe("projectBrief", () => {
     }
   });
 
-  it("gives the layout pattern per starting page, grouped by role, fixed roles last", () => {
+  const PRECEDENCE =
+    "Layout precedence: the user's own description of the desired look wins over the layout style; the fixed patterns always apply.";
+
+  it("gives the layout pattern per starting page, grouped by role, every fixed group marked, plus the precedence rule", () => {
     const p = en.wizard.layoutPatterns;
     const b = projectBrief({ template: "e-commerce", features: [], theme: { ...GLASS, layoutId: "visual" } }, en);
     expect(b).toContain(
-      `Pages (layout style visual): home: ${p.visual.home}; catalog: ${p.visual.list}; product: ${p.visual.detail}; fixed: cart, checkout, login: ${p.fixed.form}; account: ${p.fixed.dashboard}.`,
+      `Pages (layout style visual): home: ${p.visual.home}; catalog: ${p.visual.list}; product: ${p.visual.detail}; checkout, login: ${p.fixed.form} (fixed); cart: ${p.fixed.summary} (fixed); account: ${p.fixed.dashboard} (fixed).`,
     );
+    expect(b).toContain(PRECEDENCE);
     const news = projectBrief({ template: "news", features: [], theme: { ...GLASS, layoutId: "focused" } }, en);
     expect(news).toContain(`category, search: ${p.focused.list};`);
-    expect(news).toContain(`fixed: article: ${p.fixed.longform}.`);
+    expect(news).toContain(`article: ${p.fixed.longform} (fixed).`);
   });
 
-  it("under auto, or for projects saved without a layout style, lists roles and fixed rules and lets the AI pick", () => {
+  it("under auto, or for projects saved without a layout style, names roles (not patterns) and fixed rules and lets the AI pick", () => {
     const auto = projectBrief({ template: "e-commerce", features: [], theme: { ...GLASS, layoutId: "auto" } }, en);
-    expect(auto).toContain("Pages (layout style auto: you pick the home, list and detail patterns): home: home; catalog: list; product: detail;");
-    expect(auto).toContain(`fixed: cart, checkout, login: ${en.wizard.layoutPatterns.fixed.form};`);
+    expect(auto).toContain(
+      "Pages (layout style auto: choose a pattern for each home, list and detail page; these are page roles, not patterns): home: home role; catalog: list role; product: detail role;",
+    );
+    expect(auto).toContain(`checkout, login: ${en.wizard.layoutPatterns.fixed.form} (fixed);`);
+    expect(auto).toContain(PRECEDENCE);
     expect(auto).not.toContain(en.wizard.layoutPatterns.visual.home);
     expect(projectBrief({ template: "e-commerce", features: [], theme: GLASS }, en)).toBe(auto);
-    expect(projectBrief({ template: "e-commerce", features: [], theme: null }, en)).toContain("you pick");
+    expect(projectBrief({ template: "e-commerce", features: [], theme: null }, en)).toContain("page roles, not patterns");
+  });
+
+  it("gives a type whose pages are all fixed the same line in every style", () => {
+    const p = en.wizard.layoutPatterns;
+    const lines = LAYOUT_IDS.map((layoutId) => projectBrief({ template: "saas", features: [], theme: { ...GLASS, layoutId } }, en));
+    expect(new Set(lines).size).toBe(1);
+    expect(lines[0]).toContain(
+      `Pages (all fixed patterns): overview, analytics, billing, team, settings: ${p.fixed.dashboard} (fixed); login: ${p.fixed.form} (fixed).`,
+    );
   });
 
   it("gives Custom a per-role layout line only when a style was chosen", () => {
     const p = en.wizard.layoutPatterns;
     const b = projectBrief({ template: "custom", features: null, theme: { ...GLASS, layoutId: "editorial" } }, en);
     expect(b).toContain(`Layout style editorial: home pages: ${p.editorial.home}; list pages: ${p.editorial.list};`);
-    expect(b).toContain(`fixed: longform pages: ${p.fixed.longform}; form pages: ${p.fixed.form};`);
+    expect(b).toContain(`longform pages: ${p.fixed.longform} (fixed); form pages: ${p.fixed.form} (fixed); summary pages: ${p.fixed.summary} (fixed);`);
+    expect(b).toContain(PRECEDENCE);
     expect(projectBrief({ template: "custom", features: null, theme: { ...GLASS, layoutId: "auto" } }, en)).not.toContain("Layout");
   });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import { SITE_CATEGORIES } from "./site-categories";
-import { FIXED_ROLES, PAGE_ROLE_ORDER } from "./page-roles";
+import { FIXED_ROLES, PAGE_ROLE_ORDER, hasFlexiblePages } from "./page-roles";
 import { LAYOUT_IDS, RECOMMENDED_LAYOUT, isLayoutId, patternKey, recommendedLayout } from "./layout-styles";
 
 describe("layout styles", () => {
@@ -13,14 +13,16 @@ describe("layout styles", () => {
     expect(isLayoutId(undefined)).toBe(false);
   });
 
-  it("recommend exactly one style for every site type", () => {
+  it("recommend exactly one style for every type with a flexible page, none when all its pages are fixed", () => {
     for (const c of SITE_CATEGORIES) {
       const owners = Object.entries(RECOMMENDED_LAYOUT).filter(([, list]) => list.includes(c.id));
-      expect(owners.length, c.id).toBe(1);
+      expect(owners.length, c.id).toBe(hasFlexiblePages(c.id) ? 1 : 0);
+      expect(recommendedLayout(c.id) === null, c.id).toBe(!hasFlexiblePages(c.id));
     }
     expect(recommendedLayout("ecommerce")).toBe("visual");
     expect(recommendedLayout("news")).toBe("editorial");
-    expect(recommendedLayout("saas")).toBe("focused");
+    expect(recommendedLayout("lms")).toBe("focused");
+    expect(recommendedLayout("saas")).toBeNull();
   });
 
   it("never change the fixed roles, whatever the style", () => {
@@ -41,7 +43,7 @@ describe("layout styles", () => {
         layoutPatterns: Record<string, Record<string, string>>;
         pageRoles: Record<string, string>;
       };
-      for (const k of ["layoutLabel", "layoutHint", "layoutRecommended", "layoutAiPick", "layoutFixed", "layoutPreviewLabel"])
+      for (const k of ["layoutLabel", "layoutHint", "layoutRecommended", "layoutAiPick", "layoutFixed", "layoutPreviewLabel", "layoutAllFixed"])
         expect(typeof w[k] === "string" && (w[k] as string).trim(), k).toBeTruthy();
       for (const l of LAYOUT_IDS) expect(w.layouts[l].name.trim() && w.layouts[l].desc.trim(), l).toBeTruthy();
       for (const role of PAGE_ROLE_ORDER) {
@@ -54,5 +56,12 @@ describe("layout styles", () => {
         }
       }
     }
+  });
+
+  it("only promise media on a split detail page when the page has some, and keep a content area for longform", () => {
+    expect(en.wizard.layoutPatterns.visual.detail).toMatch(/if any/);
+    expect(en.wizard.layoutPatterns.fixed.longform).toMatch(/content area/);
+    expect(id.wizard.layoutPatterns.visual.detail).toMatch(/bila ada/);
+    expect(id.wizard.layoutPatterns.fixed.longform).toMatch(/area konten/);
   });
 });

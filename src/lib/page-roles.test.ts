@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SITE_CATEGORIES } from "./site-categories";
 import { TEMPLATE_PAGE_IDS } from "./site-templates";
-import { FIXED_ROLES, PAGE_ROLES, PAGE_ROLE_ORDER, previewRoles } from "./page-roles";
+import { FIXED_ROLES, PAGE_ROLES, PAGE_ROLE_ORDER, hasFlexiblePages, previewRoles } from "./page-roles";
 
 describe("PAGE_ROLES", () => {
   it("gives every page id of every type exactly one known role", () => {
@@ -17,7 +17,28 @@ describe("PAGE_ROLES", () => {
     expect(PAGE_ROLES.clinic.booking).toBe("form");
     expect(PAGE_ROLES.marketplace.seller).toBe("dashboard");
     expect(PAGE_ROLES.news.article).toBe("longform");
-    expect(FIXED_ROLES).toEqual(["longform", "form", "dashboard"]);
+    expect(FIXED_ROLES).toEqual(["longform", "form", "summary", "dashboard"]);
+  });
+
+  it("gives carts, confirmations and tickets the summary role, admissions and about pages longform", () => {
+    expect(PAGE_ROLES.ecommerce.cart).toBe("summary");
+    expect(PAGE_ROLES.marketplace.cart).toBe("summary");
+    expect(PAGE_ROLES.clinic.confirmation).toBe("summary");
+    expect(PAGE_ROLES.hotel.confirmation).toBe("summary");
+    expect(PAGE_ROLES.event.ticket).toBe("summary");
+    expect(PAGE_ROLES.school.admissions).toBe("longform");
+    for (const c of ["company", "portfolio", "blog", "school"] as const) expect(PAGE_ROLES[c].about, c).toBe("longform");
+  });
+});
+
+describe("hasFlexiblePages", () => {
+  it("is false only when every page of the type has a fixed role", () => {
+    for (const c of SITE_CATEGORIES) {
+      const fixedOnly = Object.values(PAGE_ROLES[c.id]).every((r) => FIXED_ROLES.includes(r));
+      expect(hasFlexiblePages(c.id), c.id).toBe(!fixedOnly);
+    }
+    expect(hasFlexiblePages("saas")).toBe(false);
+    expect(hasFlexiblePages("ecommerce")).toBe(true);
   });
 });
 

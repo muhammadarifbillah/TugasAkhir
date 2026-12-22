@@ -18,6 +18,7 @@ import { FeaturePickerDialog } from "./feature-picker-dialog";
 import { GITHUB_CHOICE_DEFAULT, GithubChoice, type GithubChoiceValue, shouldWarnGithubEmpty } from "./github-choice";
 import { LayoutPicker } from "./layout-picker";
 import { isPresetEdited, templateChangeAction } from "./preset";
+import { StepColumns } from "./step-columns";
 import { ThemePicker } from "./theme-picker";
 import { ThemePreview } from "./theme-preview";
 import { TypeSkeleton } from "./type-skeleton";
@@ -280,6 +281,15 @@ describe("LayoutPicker and the two-page preview", () => {
     expect(custom).not.toContain(esc(en.wizard.layoutRecommended));
   });
 
+  it("offers no style when every page of the type is fixed, and says so in one sentence", () => {
+    for (const d of [en, id] as unknown as Dictionary[]) {
+      const html = renderToStaticMarkup(createElement(LayoutPicker, { dict: d, category: "saas", value: "auto", onChange: () => {} }));
+      expect(html).not.toContain("data-layout-id");
+      expect(html).not.toContain(esc(d.wizard.layoutRecommended));
+      expect(html).toContain(esc(d.wizard.layoutAllFixed));
+    }
+  });
+
   it("draws home and list side by side, differently per style", () => {
     expect(patternsOf(preview(dict, "visual"))).toEqual(["visual.home", "visual.list"]);
     expect(patternsOf(preview(dict, "editorial"))).toEqual(["editorial.home", "editorial.list"]);
@@ -448,7 +458,7 @@ describe("TypeSkeleton", () => {
     const draw = (c: CategoryId) => renderToStaticMarkup(createElement(TypeSkeleton, { category: c }));
     const patterns = (c: CategoryId) => [...draw(c).matchAll(/data-pattern="([^"]+)"/g)].map((m) => m[1]);
     for (const c of SITE_CATEGORIES) {
-      const layout = recommendedLayout(c.id);
+      const layout = recommendedLayout(c.id) ?? "auto";
       expect(patterns(c.id), c.id).toEqual(previewRoles(c.id).map((r) => patternKey(r, layout) ?? `auto.${r}`));
     }
     expect(patterns("community")).toEqual(["editorial.home", "editorial.list"]);
@@ -483,9 +493,26 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toContain('code: "custom"');
   });
 
-  it("the theme preview goes beside the cards only from xl up", () => {
-    expect(src).toContain("xl:grid-cols-[1fr_1fr]");
-    expect(src).not.toContain("lg:grid-cols-[1fr_1fr]");
+  it("step 2 uses the reusable two-column step layout: options left, a sticky ~350px preview column from lg up", () => {
+    expect(src).toMatch(/<StepColumns[\s\S]{0,200}aside=\{\s*<ThemePreview/);
+    expect(src).not.toContain("xl:grid-cols-[1fr_1fr]");
+    const html = renderToStaticMarkup(createElement(StepColumns, { aside: createElement("i", null, "A") }, createElement("b", null, "M")));
+    expect(html).toContain("lg:grid-cols-[minmax(0,1fr)_22rem]");
+    expect(html).toMatch(/<aside[^>]*lg:sticky[^>]*lg:top-20/);
+    // Small screens: the aside follows the options (the layout cards), so a pick's effect is right below it.
+    expect(html.indexOf("<b>M</b>")).toBeLessThan(html.indexOf("<i>A</i>"));
+  });
+
+  it("type cards use up to four columns on wide screens", () => {
+    expect(src).toContain("xl:grid-cols-4");
+  });
+
+  it("the new-project page is a wide container with a compact brand strip above the wizard", () => {
+    const page = readFileSync(join(process.cwd(), "src/app/[lang]/projects/new/page.tsx"), "utf8");
+    expect(page).toMatch(/max-w-(6|7)xl/);
+    expect(page).not.toContain("0.82fr");
+    for (const k of ["FuseLockup", "<h1", "dict.dashboard.subtitle", "dict.app.frameworkNote", "GATE_ORDER.map"]) expect(page, k).toContain(k);
+    expect(page.indexOf("<header")).toBeLessThan(page.indexOf("<NewProjectDialog"));
   });
 
   it("asks inline before replacing an edited description, in both languages", () => {

@@ -160,6 +160,9 @@ for (const locale of ["id", "en"] as const) {
     assert.ok(newProject.includes(`“${dict.wizard.layouts.auto.name}”`));
     for (const l of LAYOUT_IDS) assert.ok(newProject.includes(dict.wizard.layouts[l].name), l);
     for (const role of FIXED_ROLES) assert.ok(newProject.includes(dict.wizard.layoutPatterns.fixed[role]), role);
+    // Dashboards are not only seller/admin panels.
+    for (const word of locale === "id" ? ["akun pelanggan", "dasbor pemberi kerja"] : ["customer account", "employer dashboard"])
+      assert.ok(newProject.includes(word), word);
   });
 
   test(`${locale}: pintasan studio sesuai kode`, () => {
