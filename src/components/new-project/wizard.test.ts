@@ -161,7 +161,7 @@ describe("FeaturePickerDialog", () => {
     expect(scroll).not.toContain(esc(en.wizard.cancel));
     expect(scroll).not.toContain(esc(en.wizard.agree));
     const src = readFileSync(join(process.cwd(), "src/components/new-project/feature-picker-dialog.tsx"), "utf8");
-    expect(src).toMatch(/<DialogContent className="[^"]*flex[^"]*flex-col[^"]*max-h-\[90dvh\]/);
+    expect(src).toMatch(/<DialogContent\s+className="[^"]*flex[^"]*flex-col[^"]*max-h-\[90dvh\]/);
     expect(src).toMatch(/data-feature-scroll[^>]*min-h-0[^>]*overflow-y-auto/);
   });
 
@@ -668,7 +668,7 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toMatch(/if \(!themePicked\) setTheme\(themeForType\(categoryForTemplate\(code\)\?\.id \?\? null\)\)/);
     const picker = src.match(/<ThemePicker[\s\S]*?\/>/)![0];
     expect(picker).toContain("category={category?.id ?? null}");
-    expect(picker).toMatch(/onChange=\{\(v\) => \{\s*setThemePicked\(true\);\s*setTheme\(v\);\s*\}\}/);
+    expect(picker).toMatch(/onChange=\{\(v\) => \{\s*setThemePicked\(true\);\s*setTheme\(v\);\s*setInfo\(null\);\s*\}\}/);
   });
 
   it("every type card maps to its category's first template code", () => {
@@ -688,7 +688,7 @@ describe("NewProjectDialog wizard", () => {
     expect(bare).toContain("<b>M</b>");
     // A plain div: an unnamed <aside> would add an anonymous complementary landmark.
     expect(html).not.toContain("<aside");
-    expect(html).toMatch(/<div class="lg:sticky lg:top-4">/);
+    expect(html).toMatch(/<div class="lg:sticky lg:top-4[^"]*lg:overflow-y-auto">/);
     // Small screens: the aside follows the options (the layout cards), so a pick's effect is right below it.
     expect(html.indexOf("<b>M</b>")).toBeLessThan(html.indexOf("<i>A</i>"));
   });
@@ -724,9 +724,11 @@ describe("NewProjectDialog wizard", () => {
   });
 
   it("a type card selects and opens its info panel; the panel's Choose features button opens the feature pop-up, Custom goes on", () => {
-    const card = src.match(/<button\s+key=\{t\.code\}[\s\S]*?data-type-card[\s\S]*?>/)![0];
+    const card = src.match(/<button\s+type="button"\s+data-type-card=\{t\.code\}[\s\S]*?className=/)![0];
     expect(card).toMatch(/onClick=\{\(e\) => openInfo\(\{ kind: "type", code: t\.code, name: dict\.dashboard\[t\.label\] \}, e\.currentTarget\)\}/);
-    expect(card).toContain("aria-expanded={info?.kind === \"type\" && info.code === t.code}");
+    expect(src).toContain('const open = info?.kind === "type" && info.code === t.code;');
+    expect(card).toContain("aria-expanded={open}");
+    expect(card).toMatch(/e\.key === "Escape" && open\) \{\s*e\.stopPropagation\(\);\s*closeInfo\(\);/);
     expect(card).toContain("aria-controls={panelId}");
     expect(src).not.toContain("pickCard");
     const action = src.match(/const typeAction =[\s\S]*?\n {2}\);?\n/)![0];
@@ -734,6 +736,10 @@ describe("NewProjectDialog wizard", () => {
     expect(action).toContain('chooseTemplate("custom", null)');
     expect(action).toContain("help.ui.chooseFeatures");
     expect(action).toContain("help.ui.customNext");
+    // Batal or Esc in the pop-up returns focus to that button (there is no DialogTrigger to fall back on).
+    const fp = readFileSync(join(process.cwd(), "src/components/new-project/feature-picker-dialog.tsx"), "utf8");
+    expect(fp).toMatch(/onOpenAutoFocus=\{\(\) => \{\s*opener\.current = document\.activeElement/);
+    expect(fp).toMatch(/onCloseAutoFocus=\{\(e\) => \{\s*if \(opener\.current\?\.isConnected\) \{\s*e\.preventDefault\(\);\s*opener\.current\.focus\(\);/);
   });
 
   it("the panel sits in the right column from lg up and right under the chosen card below lg, scrolling only as far as needed", () => {
@@ -746,9 +752,9 @@ describe("NewProjectDialog wizard", () => {
     const open = src.match(/function openInfo[\s\S]*?\n {2}\}/)![0];
     expect(open).not.toContain("focus(");
     const close = src.match(/function closeInfo[\s\S]*?\n {2}\}/)![0];
-    expect(close).toMatch(/trigger\.current\?\.isConnected[\s\S]*focus\(\)/);
+    expect(close).toMatch(/trigger\.current\?\.isConnected[\s\S]*aria-expanded="true"[\s\S]*el\?\.focus\(\)/);
     // One polite live region, always mounted, announces the title.
-    expect(src).toMatch(/<p aria-live="polite" className="sr-only">\{info \? content\.title : ""\}<\/p>/);
+    expect(src).toMatch(/<p aria-live="polite" className="sr-only">\{info \? content\?\.title : ""\}<\/p>/);
   });
 
   it("the new-project page loads the help texts for its language on the server; the shared dictionaries do not carry them", () => {

@@ -51,3 +51,15 @@ export function getLocaleFromCookie(cookieHeader: string | null): Locale | null 
 export function getDictionary(locale: string): Promise<Dictionary> {
   return dictionaries[isLocale(locale) ? locale : defaultLocale]();
 }
+
+/** Wizard info-panel texts, kept out of the main dictionary that many client components receive. */
+export type WizardHelp = typeof import("@/dictionaries/wizard-help.en.json");
+
+const wizardHelp: Record<Locale, () => Promise<WizardHelp>> = {
+  en: () => import("@/dictionaries/wizard-help.en.json").then((m) => m.default),
+  id: () => import("@/dictionaries/wizard-help.id.json").then((m) => m.default),
+};
+
+export function getWizardHelp(locale: string): Promise<WizardHelp> {
+  return wizardHelp[isLocale(locale) ? locale : defaultLocale]();
+}

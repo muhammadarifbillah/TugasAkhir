@@ -13,6 +13,7 @@ import { csrfFetch } from "@/lib/csrf-client";
 import { connectErrorText } from "@/lib/github-push-error";
 import type { Dictionary } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { InfoButton, type InfoControl } from "./info-panel";
 
 export interface GithubChoiceValue {
   mode: "now" | "later";
@@ -68,12 +69,14 @@ export function GithubChoice({
   value,
   onChange,
   emptyHint,
+  info,
 }: {
   dict: Dictionary;
   value: GithubChoiceValue;
   onChange: (value: GithubChoiceValue) => void;
   /** Set once a submit was held back for an empty repo; the hint never shows before that. */
   emptyHint: boolean;
+  info: InfoControl;
 }) {
   const set = (patch: Partial<GithubChoiceValue>) => onChange({ ...value, ...patch });
   const showEmptyHint = emptyHint && !wantsGithubConnect(value);
@@ -84,9 +87,12 @@ export function GithubChoice({
 
   return (
     <div className="grid gap-2.5">
-      <Label id="github-repo-label" className="text-xs font-semibold">
-        {dict.dashboard.githubRepoTitle}
-      </Label>
+      <div className="flex items-center gap-1.5">
+        <Label id="github-repo-label" className="text-xs font-semibold">
+          {dict.dashboard.githubRepoTitle}
+        </Label>
+        <InfoButton info={info} item={{ kind: "github" }} name={dict.dashboard.githubRepoTitle} />
+      </div>
       <div role="radiogroup" aria-labelledby="github-repo-label" className="flex flex-wrap gap-2">
         {options.map((o) => {
           const active = value.mode === o.mode;

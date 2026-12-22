@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight, ChevronDown, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,9 +37,23 @@ export function FeaturePickerDialog({
   onOpenChange: (open: boolean) => void;
   onAgree: (ids: string[]) => void;
 }) {
+  // Opened without a DialogTrigger, so Radix has nothing to refocus on close: return to the button that opened it.
+  const opener = useRef<HTMLElement | null>(null);
   return (
     <Dialog open={open && category !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="flex flex-col max-h-[90dvh] max-w-xl" closeLabel={dict.common.close}>
+      <DialogContent
+        className="flex flex-col max-h-[90dvh] max-w-xl"
+        closeLabel={dict.common.close}
+        onOpenAutoFocus={() => {
+          opener.current = document.activeElement as HTMLElement | null;
+        }}
+        onCloseAutoFocus={(e) => {
+          if (opener.current?.isConnected) {
+            e.preventDefault();
+            opener.current.focus();
+          }
+        }}
+      >
         {/* Mounted only while open, so each opening starts from `initial`. */}
         {category && (
           <FeatureForm

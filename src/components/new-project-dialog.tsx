@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, Loader2, Rocket } from "lucide-react";
 import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
 import {
@@ -13,9 +13,9 @@ import {
   shouldWarnGithubEmpty,
   wantsGithubConnect,
 } from "@/components/new-project/github-choice";
+import { InfoButton, InfoPanel, type InfoControl } from "@/components/new-project/info-panel";
 import { LayoutPicker } from "@/components/new-project/layout-picker";
 import { templateChangeAction } from "@/components/new-project/preset";
-import { ThemeInfo } from "@/components/new-project/theme-info";
 import { ThemePicker, type ThemeValue } from "@/components/new-project/theme-picker";
 import { StepColumns } from "@/components/new-project/step-columns";
 import { ThemePreview } from "@/components/new-project/theme-preview";
@@ -35,12 +35,20 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { csrfFetch } from "@/lib/csrf-client";
 import { fmt } from "@/lib/format";
-import type { Dictionary } from "@/lib/i18n";
+import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { submittedLayout, type LayoutId } from "@/lib/layout-styles";
 import { SHELF_ORDER, categoryForTemplate, type ShelfId } from "@/lib/site-categories";
 import { templatesFor } from "@/lib/site-templates";
 import { SITE_THEMES, themeForType } from "@/lib/site-themes";
 import { cn } from "@/lib/utils";
+import { infoContent, infoKey, type InfoItem } from "@/lib/wizard-info";
+
+const WIDE = "(min-width: 1024px)";
+function subscribeWide(onChange: () => void) {
+  const query = matchMedia(WIDE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
 
 // Grouped by shelf (SHELF_ORDER), Custom last.
 export const TEMPLATES = [
@@ -69,10 +77,12 @@ type Step = 1 | 2 | 3;
 
 export function NewProjectDialog({
   dict,
+  help,
   lang,
   preferredLanguage,
 }: {
   dict: Dictionary;
+  help: WizardHelp;
   lang: string;
   preferredLanguage: string;
 }) {
@@ -103,18 +113,54 @@ export function NewProjectDialog({
   const typeSearchId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
+  /** Item whose info panel the user opened; on step 2 the chosen theme shows when none is. */
+  const [info, setInfo] = useState<InfoItem | null>(null);
+  const trigger = useRef<HTMLElement | null>(null);
+  const panelStart = useRef<HTMLDivElement>(null);
+  const panelId = `${useId()}-info`;
+  const wide = useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => false);
+  const openKey = info ? infoKey(info) : null;
 
   // Keyboard and screen-reader users land on the new step's heading, not on <body>.
   useEffect(() => {
     if (moved.current) headingRef.current?.focus();
   }, [step]);
 
+  // Bring the panel's start (title and primary button) into view, scrolling only as far as needed.
+  useEffect(() => {
+    if (!openKey) return;
+    panelStart.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [openKey]);
+
   function go(next: Step) {
     moved.current = true;
     setError(null);
     setReplaceAsk(null);
+    setInfo(null);
     setStep(next);
   }
+
+  function openInfo(item: InfoItem, el: HTMLElement) {
+    trigger.current = el;
+    setInfo(item);
+  }
+
+  function closeInfo() {
+    // A filter may have remounted the trigger; then its new copy is the one marked expanded.
+    const el = trigger.current?.isConnected
+      ? trigger.current
+      : document.querySelector<HTMLElement>(`[aria-controls="${panelId}"][aria-expanded="true"]`);
+    setInfo(null);
+    el?.focus();
+  }
+
+  const infoControl: InfoControl = {
+    openKey,
+    panelId,
+    label: (name) => fmt(help.ui.infoFor, { name }),
+    open: openInfo,
+    close: closeInfo,
+  };
 
   function presetFor(code: string) {
     const preset = TEMPLATES.find((t) => t.code === code);
@@ -149,11 +195,6 @@ export function NewProjectDialog({
     }
     if (action === "apply") applyPreset(code);
     go(2);
-  }
-
-  function pickCard(code: string) {
-    if (categoryForTemplate(code)) setPendingCode(code);
-    else chooseTemplate("custom", null);
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -235,13 +276,39 @@ export function NewProjectDialog({
   const visibleTypes = filterTypeCards(TEMPLATES, typeShelf, typeQuery, typeText);
   const typeMatches = visibleTypes.filter((t) => t.code !== "custom").length;
   const missReason = noMatchReason(TEMPLATES, typeShelf, typeQuery, typeText);
-  const hiddenPick = template && !visibleTypes.some((t) => t.code === template) ? TEMPLATES.find((t) => t.code === template) : undefined;
+  // The selected card: the one whose panel is open, else the agreed type.
+  const picked = info?.kind === "type" ? info.code : template;
+  const hiddenPick = picked && !visibleTypes.some((t) => t.code === picked) ? TEMPLATES.find((t) => t.code === picked) : undefined;
   const clearTypeFilter = () => {
     setTypeQuery("");
     setTypeShelf(null);
     // The clear button unmounts; keep focus in the search box instead of dropping it on <body>.
     document.getElementById(typeSearchId)?.focus();
   };
+  const shownInfo: InfoItem | null = info ?? (step === 2 ? { kind: "theme", themeId: theme.themeId } : null);
+  const content = shownInfo && infoContent(shownInfo, dict, help, lang);
+  const typeAction = info?.kind === "type" && (
+    <Button
+      type="button"
+      className="justify-self-start"
+      onClick={() => (categoryForTemplate(info.code) ? setPendingCode(info.code) : chooseTemplate("custom", null))}
+    >
+      {categoryForTemplate(info.code) ? help.ui.chooseFeatures : help.ui.customNext} <ArrowRight className="size-4" aria-hidden="true" />
+    </Button>
+  );
+  const panel = content && (
+    <InfoPanel
+      id={panelId}
+      content={content}
+      closeLabel={help.ui.close}
+      onClose={info ? closeInfo : undefined}
+      action={typeAction || undefined}
+      startRef={panelStart}
+    />
+  );
+  // Below lg the type panel opens right under its card; a card hidden by the filter leaves it at the top.
+  const panelAt = !wide && info?.kind === "type" ? (visibleTypes.some((t) => t.code === info.code) ? info.code : "top") : null;
+  const inlinePanel = !wide && info ? panel : undefined;
 
   return (
     <div className="fuse-framed-shell">
@@ -270,9 +337,11 @@ export function NewProjectDialog({
           <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold leading-snug focus:outline-none">
             {headings[step - 1]}
           </h2>
+          <p aria-live="polite" className="sr-only">{info ? content?.title : ""}</p>
 
           {step === 1 && (
             <>
+              <StepColumns aside={wide && info ? panel : undefined}>
               <div className="grid gap-3">
                 <label htmlFor={typeSearchId} className="sr-only">
                   {dict.wizard.typeSearchLabel}
@@ -323,18 +392,35 @@ export function NewProjectDialog({
                   </div>
                 )}
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {/* Dense flow lets the next card fill the gap beside a card whose panel opens below it. */}
+              <div
+                className={cn(
+                  "grid grid-cols-1 gap-3 sm:grid-cols-2",
+                  panelAt && "grid-flow-row-dense",
+                  wide && info ? "lg:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4",
+                )}
+              >
+                {panelAt === "top" && <div className="col-span-full">{panel}</div>}
                 {visibleTypes.map((t) => {
-                  const active = template === t.code;
+                  const active = picked === t.code;
+                  const open = info?.kind === "type" && info.code === t.code;
                   const cat = categoryForTemplate(t.code);
                   const photo = cat ? templatesFor(cat.id)[0] : undefined;
                   return (
+                    <Fragment key={t.code}>
                     <button
-                      key={t.code}
                       type="button"
                       data-type-card={t.code}
                       aria-pressed={active}
-                      onClick={() => pickCard(t.code)}
+                      aria-expanded={open}
+                      aria-controls={panelId}
+                      onClick={(e) => openInfo({ kind: "type", code: t.code, name: dict.dashboard[t.label] }, e.currentTarget)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape" && open) {
+                          e.stopPropagation();
+                          closeInfo();
+                        }
+                      }}
                       className={cn(
                         "group flex flex-col overflow-hidden rounded-xl border text-left transition-[border-color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         active
@@ -367,9 +453,12 @@ export function NewProjectDialog({
                         </span>
                       </span>
                     </button>
+                    {panelAt === t.code && <div className="col-span-full">{panel}</div>}
+                    </Fragment>
                   );
                 })}
               </div>
+              </StepColumns>
               {/* Always mounted so the question is announced when it appears. */}
               <p role="status" className="sr-only">{replaceAsk ? dict.wizard.replaceDescConfirm : ""}</p>
               {replaceAsk && (
@@ -396,7 +485,7 @@ export function NewProjectDialog({
                   </div>
                 </div>
               )}
-              {template && !replaceAsk && (
+              {template && !replaceAsk && picked === template && (
                 <div className="flex justify-end">
                   <Button type="button" onClick={() => go(2)}>
                     {dict.wizard.next} <ArrowRight className="size-4" aria-hidden="true" />
@@ -418,7 +507,7 @@ export function NewProjectDialog({
                       paletteId={theme.paletteId}
                       layoutId={layoutId}
                     />
-                    <ThemeInfo dict={dict} themeId={theme.themeId} />
+                    {wide || !info ? panel : null}
                   </div>
                 }
               >
@@ -429,9 +518,19 @@ export function NewProjectDialog({
                   onChange={(v) => {
                     setThemePicked(true);
                     setTheme(v);
+                    setInfo(null);
                   }}
+                  info={infoControl}
+                  panel={inlinePanel}
                 />
-                <LayoutPicker dict={dict} category={category?.id ?? null} value={layoutId} onChange={setLayoutId} />
+                <LayoutPicker
+                  dict={dict}
+                  category={category?.id ?? null}
+                  value={layoutId}
+                  onChange={setLayoutId}
+                  info={infoControl}
+                  panel={inlinePanel}
+                />
               </StepColumns>
               <div className="flex justify-between gap-2">
                 <Button type="button" variant="ghost" onClick={() => go(1)}>
@@ -446,6 +545,7 @@ export function NewProjectDialog({
 
           {step === 3 && (
             <>
+              <StepColumns aside={wide && info ? panel : undefined}>
               <div className="grid gap-4 sm:grid-cols-[1.35fr_1fr] sm:items-start">
                 <div className="grid gap-2">
                   <Label htmlFor="name">{dict.dashboard.name}</Label>
@@ -461,7 +561,10 @@ export function NewProjectDialog({
                 </div>
 
                 <div className="grid gap-2">
-                  <Label htmlFor="outputLanguage">{dict.dashboard.contentLanguage}</Label>
+                  <div className="flex items-center gap-1.5">
+                    <Label htmlFor="outputLanguage">{dict.dashboard.contentLanguage}</Label>
+                    <InfoButton info={infoControl} item={{ kind: "language" }} name={dict.dashboard.contentLanguage} />
+                  </div>
                   <Select name="outputLanguage" value={outputLanguage} onValueChange={setOutputLanguage}>
                     <SelectTrigger id="outputLanguage">
                       <SelectValue />
@@ -477,6 +580,7 @@ export function NewProjectDialog({
                   <p className="text-xs leading-relaxed text-muted-foreground">{dict.dashboard.contentLanguageHint}</p>
                 </div>
               </div>
+              {info?.kind === "language" && inlinePanel}
 
               <div className="grid gap-2">
                 <Label htmlFor="description">{dict.dashboard.description}</Label>
@@ -526,9 +630,11 @@ export function NewProjectDialog({
                 />
                 <p className="text-[11px] text-muted-foreground">{dict.dashboard.githubPatHint}</p>
                 <div className="border-t border-[var(--border-subtle)] pt-3">
-                  <GithubChoice dict={dict} value={githubChoice} onChange={setGithubChoice} emptyHint={githubWarned} />
+                  <GithubChoice dict={dict} value={githubChoice} onChange={setGithubChoice} emptyHint={githubWarned} info={infoControl} />
                 </div>
               </div>
+              {info?.kind === "github" && inlinePanel}
+              </StepColumns>
 
               {error && (
                 <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">

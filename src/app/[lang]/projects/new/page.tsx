@@ -7,7 +7,7 @@ import { Corak } from "@/components/landing/corak";
 import { Hallmark } from "@/components/landing/hallmark";
 import { NewProjectDialog } from "@/components/new-project-dialog";
 import { prisma } from "@/lib/prisma";
-import { getDictionary, type Locale } from "@/lib/i18n";
+import { getDictionary, getWizardHelp, type Locale } from "@/lib/i18n";
 
 interface NewProjectProps {
   params: Promise<{ lang: string }>;
@@ -19,6 +19,7 @@ export default async function NewProjectPage({ params }: NewProjectProps) {
   const { lang } = await params;
   const locale = lang as Locale;
   const dict = await getDictionary(locale);
+  const help = await getWizardHelp(locale);
   const session = await auth();
   if (!session?.user?.id) redirect(`/${lang}/login`);
 
@@ -85,7 +86,7 @@ export default async function NewProjectPage({ params }: NewProjectProps) {
           </div>
         </header>
 
-        <NewProjectDialog dict={dict} lang={lang} preferredLanguage={user?.preferredLanguage ?? "en"} />
+        <NewProjectDialog dict={dict} help={help} lang={lang} preferredLanguage={user?.preferredLanguage ?? "en"} />
         <p className="px-1 text-[11.5px] leading-relaxed text-muted-foreground sm:hidden">{dict.app.frameworkNote}</p>
       </div>
     </div>

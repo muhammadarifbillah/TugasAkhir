@@ -1,0 +1,240 @@
+{
+  "ui": {
+    "infoFor": "Info: {name}",
+    "close": "Tutup penjelasan",
+    "chooseFeatures": "Pilih fitur",
+    "customNext": "Lanjut ke Tema",
+    "summary": "Ringkasan",
+    "suitedFor": "Cocok untuk",
+    "pages": "Halaman yang dibuat",
+    "coreFeatures": "Fitur inti",
+    "aiFeatures": "Fitur AI tersedia",
+    "checks": "Diperiksa keamanannya",
+    "checkCodes": "Tahap {stage} · NIST SSDF {nist} · ISO/IEC 27001 {iso}",
+    "suggested": "Tema dan tata letak yang disarankan",
+    "suggestedThemes": "Tema: {names}",
+    "suggestedLayout": "Gaya tata letak: {name}",
+    "character": "Karakter",
+    "suitedNote": "Saran ini pertimbangan desain FUSE.",
+    "visual": "Ciri visual",
+    "webFont": "Saran huruf web untuk {role}: {family}",
+    "fontRoles": {
+      "headings": "judul",
+      "headings and body": "judul dan isi"
+    },
+    "palettes": "Palet",
+    "mood": "Suasana",
+    "colours": "Warna",
+    "colourNames": {
+      "bg": "Latar",
+      "surface": "Permukaan",
+      "ink": "Teks",
+      "accent": "Aksen"
+    },
+    "darkBg": "Latar gelap.",
+    "lightBg": "Latar terang.",
+    "ofTheme": "Palet dari tema {name}.",
+    "patterns": "Pola per jenis halaman",
+    "fixedPages": "Halaman yang tetap baku",
+    "token": "Token yang dibutuhkan",
+    "guideLink": "Baca panduan: Serah terima dan GitHub",
+    "languageAffects": "Yang diatur",
+    "languageNotAffects": "Yang tidak berubah"
+  },
+  "traits": {
+    "radius": {
+      "none": "Sudut siku, tanpa lengkung",
+      "small": "Sudut sedikit membulat",
+      "medium": "Sudut membulat sedang",
+      "large": "Sudut sangat membulat"
+    },
+    "shadow": {
+      "none": "Tanpa bayangan",
+      "subtle": "Bayangan tipis",
+      "soft": "Bayangan lembut yang lebar",
+      "hard": "Bayangan keras yang bergeser, tanpa buram",
+      "glow": "Cahaya berpendar di sekeliling panel",
+      "embossed": "Panel tampak timbul dari latar",
+      "puffy": "Bentuk menggembung dengan bayangan di dalam"
+    },
+    "border": {
+      "faint": "Garis tepi samar",
+      "clear": "Garis tepi jelas tetapi tidak pekat",
+      "line": "Garis tepi tegas sewarna teks",
+      "thick": "Garis tepi tebal",
+      "dashed": "Garis tepi putus-putus",
+      "accent": "Garis tepi berwarna aksen"
+    },
+    "font": {
+      "sans": "Huruf tanpa kait (sans-serif) yang bersih",
+      "serif": "Huruf berkait (serif) klasik",
+      "mono": "Huruf monospace ala mesin ketik",
+      "rounded": "Huruf membulat yang ramah",
+      "heavy": "Huruf tebal dan padat"
+    }
+  },
+  "types": {
+    "marketplace": {
+      "summary": "Situs tempat banyak penjual membuka toko masing-masing, sementara pembeli belanja dari semua toko lewat satu keranjang. Anda mengelola situsnya, penjual mengelola produk dan pesanannya sendiri.",
+      "suitedFor": "Pengelola pasar daring untuk satu daerah, komunitas perajin, atau kelompok UMKM yang ingin berjualan bersama."
+    },
+    "ecommerce": {
+      "summary": "Toko online untuk satu usaha: pembeli melihat katalog, memasukkan produk ke keranjang, lalu checkout. Anda mengatur produk, harga, dan pesanan dari satu tempat.",
+      "suitedFor": "Usaha yang menjual produknya sendiri, misalnya toko pakaian, kue, kerajinan, atau produk kecantikan."
+    },
+    "lms": {
+      "summary": "Tempat belajar daring berisi kursus, materi pelajaran, dan kuis. Peserta mengikuti materi sesuai urutan, pengajar mengelola isi kursus.",
+      "suitedFor": "Lembaga kursus, pelatih, atau pengajar yang ingin membuka kelas online."
+    },
+    "school": {
+      "summary": "Situs resmi sekolah atau kampus dengan profil, pengumuman, dan pendaftaran siswa baru. Orang tua dan calon siswa menemukan informasi dan mendaftar di satu tempat.",
+      "suitedFor": "Sekolah, madrasah, pesantren, atau kampus yang ingin informasi dan pendaftarannya bisa diakses online."
+    },
+    "saas": {
+      "summary": "Aplikasi web berlangganan dengan dasbor, pengaturan tim, dan halaman tagihan. Setiap organisasi pelanggan hanya melihat datanya sendiri.",
+      "suitedFor": "Pembuat layanan perangkat lunak yang dipakai banyak pelanggan, misalnya aplikasi kasir, absensi, atau pencatatan."
+    },
+    "company": {
+      "summary": "Situs profil yang menjelaskan siapa Anda, layanan apa yang ditawarkan, dan cara menghubungi Anda. Pengunjung bisa langsung mengirim pesan lewat formulir kontak.",
+      "suitedFor": "Usaha jasa, kantor konsultan, kontraktor, atau perusahaan kecil yang ingin tampil terpercaya di internet."
+    },
+    "portfolio": {
+      "summary": "Situs satu orang untuk memamerkan karya pilihan, cerita singkat tentang diri Anda, dan cara menghubungi Anda. Setiap karya bisa punya halaman studi kasus sendiri.",
+      "suitedFor": "Desainer, fotografer, penulis, pengembang, atau pekerja lepas yang mencari klien atau pekerjaan."
+    },
+    "api": {
+      "summary": "Backend tanpa tampilan yang menyediakan data dan fungsi untuk aplikasi lain lewat endpoint. Hasilnya juga berisi halaman referensi, contoh kode, dan cara memakai kunci API.",
+      "suitedFor": "Tim yang sudah punya atau sedang membuat aplikasi seluler atau web dan butuh server untuk datanya."
+    },
+    "docs": {
+      "summary": "Kumpulan panduan dan artikel bantuan yang tersusun rapi dan mudah dicari. Pembaca menemukan jawaban sendiri tanpa harus bertanya.",
+      "suitedFor": "Pemilik produk atau layanan yang ingin menyediakan panduan pemakaian, tanya jawab, atau catatan perubahan."
+    },
+    "news": {
+      "summary": "Portal berita dengan beranda, halaman artikel, kategori, dan profil penulis. Redaksi menulis, menyunting, dan menerbitkan berita dengan peran yang berbeda.",
+      "suitedFor": "Media lokal, redaksi kampus, atau organisasi yang rutin menerbitkan berita dengan beberapa penulis dan editor."
+    },
+    "blog": {
+      "summary": "Tempat Anda menerbitkan tulisan secara rutin, dikelompokkan per kategori, dan ditanggapi pembaca lewat komentar. Alurnya sederhana: tulis, terbitkan, lalu baca tanggapannya.",
+      "suitedFor": "Penulis, pemilik usaha yang ingin berbagi tips, atau tim kecil yang menulis tanpa editor khusus."
+    },
+    "community": {
+      "summary": "Forum tempat anggota membuka topik, saling membalas, dan punya profil sendiri. Moderator bisa menyembunyikan atau menutup diskusi yang melanggar aturan.",
+      "suitedFor": "Komunitas hobi, alumni, kelompok belajar, atau pengguna sebuah produk yang ingin berdiskusi di tempat sendiri."
+    },
+    "nonprofit": {
+      "summary": "Situs yayasan yang menampilkan program, formulir donasi, dan laporan penggunaan dana. Donatur bisa melihat ke mana sumbangannya dipakai.",
+      "suitedFor": "Yayasan, lembaga amal, masjid, panti, atau gerakan sosial yang menggalang dana dari masyarakat."
+    },
+    "jobs": {
+      "summary": "Papan lowongan tempat perusahaan memasang lowongan, sementara pelamar mencari dan mengirim lamaran. Pemberi kerja melihat lamaran yang masuk di dasbornya.",
+      "suitedFor": "Bursa kerja kampus, agen penyalur tenaga kerja, atau perusahaan yang sering merekrut."
+    },
+    "clinic": {
+      "summary": "Situs klinik tempat pasien melihat daftar dokter beserta jadwalnya, lalu membuat janji temu. Klinik menerima janji yang masuk dan melihat riwayat kunjungan.",
+      "suitedFor": "Klinik umum, dokter gigi, bidan, fisioterapi, atau praktik dokter yang ingin pasien bisa membuat janji sendiri."
+    },
+    "restaurant": {
+      "summary": "Situs yang menampilkan menu dan harga, lokasi, jam buka, serta formulir reservasi meja. Tamu tahu apa yang disajikan sebelum datang.",
+      "suitedFor": "Restoran, kafe, warung, atau kedai kopi yang ingin menunya mudah ditemukan dan mejanya bisa dipesan."
+    },
+    "hotel": {
+      "summary": "Situs penginapan dengan daftar kamar, cek ketersediaan tanggal, dan pemesanan kamar langsung. Tamu bisa melihat pesanannya setelah masuk.",
+      "suitedFor": "Hotel kecil, guest house, homestay, atau vila yang ingin menerima pesanan langsung dari tamu."
+    },
+    "event": {
+      "summary": "Situs untuk mengumumkan acara dan menjual tiketnya, lengkap dengan halaman detail tiap acara. Pengunjung memilih acara, membeli tiket, lalu menunjukkan tiketnya di lokasi.",
+      "suitedFor": "Penyelenggara seminar, workshop, konser, lomba, atau acara komunitas."
+    },
+    "custom": {
+      "summary": "Mulai dari brief kosong tanpa daftar fitur bawaan. Anda menjelaskan sendiri situs yang diinginkan di langkah Detail.",
+      "suitedFor": "Ide yang tidak cocok dengan jenis lain, atau bila Anda sudah tahu persis halaman dan fitur yang dibutuhkan."
+    }
+  },
+  "themes": {
+    "glass": "Terasa modern dan berteknologi, seperti tampilan aplikasi terbaru. Cocok bila Anda ingin kesan canggih tanpa terlihat berat.",
+    "smooth": "Terasa ramah, tenang, dan mudah didekati. Pas untuk usaha yang ingin pengunjung merasa nyaman sejak pertama melihat.",
+    "minimal": "Terasa rapi dan jujur, membiarkan foto produk atau tulisan Anda yang berbicara. Cocok bila isi Anda sudah kuat dan tidak perlu banyak hiasan.",
+    "neumorphic": "Terasa lembut dan nyata, seperti tombol yang bisa ditekan. Cocok untuk aplikasi dengan banyak tombol dan panel yang ingin tampil tenang.",
+    "aurora": "Terasa segar, berwarna, dan bersemangat. Cocok untuk produk baru atau acara yang ingin menonjol tetapi tetap rapi.",
+    "corporate": "Terasa resmi, tertata, dan dapat dipercaya. Pilihan aman bila pengunjung Anda mengutamakan kejelasan dan profesionalitas.",
+    "editorial": "Terasa berwibawa seperti surat kabar atau majalah cetak. Cocok untuk situs yang mengandalkan tulisan panjang dan judul yang kuat.",
+    "swiss": "Terasa tegas, teratur, dan percaya diri. Cocok untuk merek yang ingin terlihat lugas dan modern tanpa basa-basi.",
+    "academic": "Terasa tenang dan serius seperti buku atau jurnal. Cocok untuk materi belajar dan bacaan panjang yang perlu nyaman dibaca.",
+    "brutalist": "Terasa berani, mentah, dan sengaja tampil beda. Cocok untuk karya kreatif atau tulisan pribadi yang ingin langsung diingat.",
+    "clay": "Terasa ceria, empuk, dan bersahabat seperti mainan. Cocok untuk merek yang santai atau pengunjung berusia muda.",
+    "memphis": "Terasa riang dan penuh warna, seperti poster acara. Cocok untuk komunitas, sekolah, atau acara yang ingin tampil meriah.",
+    "organic": "Terasa alami, hangat, dan menenangkan. Cocok untuk usaha yang dekat dengan kesehatan, makanan, alam, atau kepedulian sosial.",
+    "retro-pixel": "Terasa nostalgia dan jenaka, mengingatkan pada gim lama. Cocok untuk komunitas gim atau hobi yang suka suasana main-main.",
+    "terminal": "Terasa teknis dan apa adanya, seperti layar konsol pengembang. Cocok bila pembaca Anda kebanyakan programmer.",
+    "neon": "Terasa futuristis dan hidup seperti suasana malam. Cocok untuk produk teknologi, gim, atau acara musik yang ingin tampil mencolok.",
+    "luxury": "Terasa eksklusif, tenang, dan berkelas. Cocok untuk merek yang ingin kesan premium, seperti hotel, restoran, atau butik."
+  },
+  "palettes": {
+    "glass-ocean": "Biru laut dalam yang sejuk",
+    "glass-dusk": "Ungu senja dengan aksen jingga hangat",
+    "glass-midnight": "Biru malam dengan aksen lavender",
+    "smooth-peach": "Krem hangat dengan aksen jingga bata",
+    "smooth-sage": "Hijau lembut yang menenangkan",
+    "smooth-sky": "Biru langit yang cerah dan bersih",
+    "minimal-paper": "Putih kertas dengan aksen biru",
+    "minimal-ink": "Hitam tinta, gelap dan tegas",
+    "minimal-sand": "Pasir hangat dengan aksen cokelat bata",
+    "neumorphic-cloud": "Abu kebiruan yang lembut",
+    "neumorphic-sand": "Krem pasir dengan aksen tembaga",
+    "neumorphic-mint": "Mint pucat dengan aksen hijau tua",
+    "aurora-borealis": "Malam gelap dengan kilau hijau",
+    "aurora-pastel": "Lavender pastel dengan aksen ungu",
+    "aurora-sunrise": "Fajar hangat dengan aksen merah muda tua",
+    "corporate-navy": "Biru dongker yang resmi",
+    "corporate-slate": "Abu netral dengan biru cerah",
+    "corporate-night": "Mode gelap yang tenang",
+    "editorial-newsprint": "Kertas koran dengan merah tajam",
+    "editorial-noir": "Hitam pekat dengan kuning keemasan",
+    "editorial-indigo": "Putih bersih dengan biru nila",
+    "swiss-red": "Putih dan merah yang tegas",
+    "swiss-mono": "Hitam pekat dengan merah menyala",
+    "swiss-yellow": "Kuning cerah dengan hitam",
+    "academic-ivory": "Gading dengan merah marun",
+    "academic-navy": "Biru dongker klasik",
+    "academic-forest": "Hijau hutan yang kalem",
+    "brutalist-concrete": "Abu beton dengan jingga menyala",
+    "brutalist-acid": "Kuning asam dengan biru elektrik",
+    "brutalist-pink": "Merah muda dengan hitam pekat",
+    "clay-bubblegum": "Merah muda permen yang manis",
+    "clay-sky": "Biru langit yang ceria",
+    "clay-lemon": "Kuning lemon dengan cokelat madu",
+    "memphis-pop": "Krem dengan magenta mencolok",
+    "memphis-mint": "Mint segar dengan ungu",
+    "memphis-night": "Ungu malam dengan kuning cerah",
+    "organic-forest": "Hijau daun dan krem alami",
+    "organic-terracotta": "Tanah liat yang hangat",
+    "organic-river": "Hijau kebiruan seperti air sungai",
+    "retro-pixel-arcade": "Ungu arkade dengan kuning koin",
+    "retro-pixel-meadow": "Hijau layar gim genggam lawas",
+    "retro-pixel-console": "Biru konsol dengan merah koral",
+    "terminal-green": "Hijau fosfor di layar hitam",
+    "terminal-amber": "Kuning amber ala monitor lama",
+    "terminal-ice": "Biru es yang dingin",
+    "neon-cyber": "Biru sian yang menyala",
+    "neon-magenta": "Magenta menyala di ungu gelap",
+    "neon-lime": "Hijau limau yang menyala",
+    "luxury-gold": "Hitam dengan emas",
+    "luxury-burgundy": "Merah anggur dengan emas muda",
+    "luxury-navy": "Biru dongker dengan emas lembut"
+  },
+  "layouts": {
+    "auto": "FUSE meminta AI memilih pola beranda, daftar, dan detail yang paling pas untuk isi situs Anda. Pilih ini bila Anda belum punya gambaran tata letak.",
+    "visual": "Mengutamakan gambar: foto besar di beranda dan grid bergambar di halaman daftar. Pas bila produk, kamar, atau karya Anda paling baik dijelaskan lewat foto.",
+    "editorial": "Mengutamakan tulisan: berita utama di beranda dan daftar dengan cuplikan teks. Pas untuk situs yang rutin menerbitkan artikel atau kabar.",
+    "focused": "Mengutamakan kejelasan: seksi singkat, daftar ringkas atau tabel, dan detail satu kolom. Pas bila pengunjung datang untuk menyelesaikan sesuatu dengan cepat, seperti mendaftar atau mencari informasi."
+  },
+  "github": {
+    "now": "Setelah proyek dibuat, FUSE membuat repo baru di akun GitHub Anda atau memeriksa repo yang URL-nya Anda isi, lalu menyimpannya sebagai repo proyek. Kode dikirim ke repo itu saat Anda push di Tahap Serah Terima.",
+    "later": "Proyek dibuat tanpa repo, dan Anda bisa menyambungkannya nanti di Tahap Serah Terima lewat “Sambungkan repo”. Bila belum ada yang tersambung, repo dari push pertama otomatis tersimpan sebagai repo proyek."
+  },
+  "language": {
+    "affects": "Menentukan bahasa yang dipakai AI untuk teks halaman, isi contoh, dan dokumentasi situs hasil. Anda masih bisa menggantinya nanti di studio.",
+    "notAffects": "Bahasa tampilan FUSE sendiri tidak ikut berubah."
+  }
+}
