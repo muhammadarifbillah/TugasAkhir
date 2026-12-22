@@ -194,10 +194,8 @@ describe("site features", () => {
       [["fileUpload", "cvFile", "docUpload", "imageUpload"], "files"],
       [["paymentWebhook", "gatewayWebhook", "checkoutCsrf", "donationAmount"], "payment"],
       [["guestIdData"], "identity"],
-      [["contactSpam", "formAbuse", "applicantData", "attendeeData", "supporterData", "guestData", "memberData", "studentData", "personalData"], "contact"],
+      [["contactSpam", "formAbuse", "applicantData", "attendeeData", "supporterData", "guestData", "studentData", "personalData"], "contact"],
       [["cvAccess"], "files"],
-      [["guestData"], "location"],
-      [["orderAccess", "bookingAccess"], "account"],
     ];
     for (const f of all) for (const [checks, tag] of RULES) if (f.checks?.some((c) => checks.includes(c))) expect(f.data, `${f.id} ${tag}`).toContain(tag);
     const tags = (cat: keyof typeof SITE_FEATURES | "common", fid: string) =>
@@ -205,19 +203,32 @@ describe("site features", () => {
     for (const [cat, fid] of [["clinic", "records"], ["clinic", "appointments"], ["clinic", "reminders"], ["clinic", "aiBookingAssistant"]] as const) expect(tags(cat, fid), fid).toContain("health");
     for (const [cat, fid] of [["marketplace", "payments"], ["ecommerce", "checkout"], ["saas", "billing"], ["hotel", "payments"], ["event", "ticketing"], ["nonprofit", "donations"], ["lms", "enrollment"], ["common", "common.qrisPayment"]] as const)
       expect(tags(cat, fid), fid).toContain("payment");
-    for (const [cat, fid] of [["lms", "assignments"], ["jobs", "cvUpload"], ["school", "admissionDocs"], ["hotel", "onlineCheckIn"], ["news", "media"], ["blog", "postImages"], ["common", "common.aiAltText"]] as const)
+    for (const [cat, fid] of [["lms", "assignments"], ["jobs", "cvUpload"], ["school", "admissionDocs"], ["hotel", "onlineCheckIn"], ["news", "media"], ["blog", "postImages"]] as const)
       expect(tags(cat, fid), fid).toContain("files");
     for (const [cat, fid] of [["company", "contactForm"], ["portfolio", "contactForm"], ["common", "common.contactForm"]] as const) expect(tags(cat, fid), fid).toContain("contact");
     expect(tags("common", "common.darkMode")).toEqual(["none"]);
     expect(tags("common", "common.accessibility")).toEqual(["none"]);
     expect(tags("common", "common.signIn")).toContain("account");
-    expect(tags("common", "common.map")).toContain("location");
-    // Review round 1: data named in the text or the example.
+    // Data the feature itself stores, processes or sends about a person.
     for (const [cat, fid, tag] of [
       ["jobs", "applications", "files"], ["nonprofit", "aiDonorThanks", "payment"], ["marketplace", "aiFraudFlags", "location"],
-      ["school", "aiAdmissionsHelper", "identity"], ["lms", "certificates", "contact"], ["saas", "aiCopilot", "payment"],
+      ["school", "aiAdmissionsHelper", "identity"], ["lms", "certificates", "contact"],
     ] as const)
       expect(tags(cat, fid), `${cat}.${fid}`).toContain(tag);
+    // Public listings and plain search show business, job, shop or event information: no personal data.
+    const PERSONAL = ["account", "contact", "payment", "health", "identity", "location"];
+    const PUBLIC: [keyof typeof SITE_FEATURES | "common", string][] = [
+      ["marketplace", "productSearch"], ["ecommerce", "catalogSearch"], ["news", "search"], ["blog", "search"], ["community", "search"],
+      ["docs", "docSearch"], ["jobs", "jobSearch"], ["jobs", "jobList"], ["jobs", "companyProfiles"], ["event", "eventList"],
+      ["clinic", "schedule"], ["clinic", "locationContact"], ["restaurant", "locationHours"], ["restaurant", "menu"], ["hotel", "rooms"],
+      ["hotel", "availability"], ["api", "endpoints"], ["common", "common.map"], ["common", "common.whatsapp"],
+    ];
+    for (const [cat, fid] of PUBLIC) expect(tags(cat, fid).filter((t) => PERSONAL.includes(t)), `${cat}.${fid}`).toEqual([]);
+    for (const [cat, fid] of [["marketplace", "productSearch"], ["ecommerce", "catalogSearch"], ["news", "search"], ["blog", "search"], ["community", "search"], ["docs", "docSearch"], ["jobs", "jobSearch"]] as const)
+      expect(tags(cat, fid), `${cat}.${fid}`).toEqual(["none"]);
+    // A table booking takes no address; a profile shows photo, bio and posts, not contact details.
+    for (const [cat, fid] of [["restaurant", "reservations"], ["restaurant", "aiReservationAssistant"]] as const) expect(tags(cat, fid), fid).not.toContain("location");
+    expect(tags("community", "profiles")).not.toContain("contact");
     // A feature that names health data carries a health check, so the panel never lists it unchecked.
     for (const f of all) if (f.data.includes("health")) expect(f.checks?.some((c) => ["healthData", "recordAuth"].includes(c)), f.id).toBe(true);
     expect(SITE_FEATURES.clinic.find((f) => f.id === "queueStatus")!.checks).toContain("healthData");
