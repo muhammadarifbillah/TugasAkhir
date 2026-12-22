@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { decryptSecret } from "@/lib/crypto";
 import { parseRepoUrl, resolveTarget } from "@/lib/github-push";
 import { githubErrorLogLine, githubPushError, githubPushErrorCode } from "@/lib/github-push-error";
-import { parseGithubSync, syncForRepo } from "@/lib/github-sync";
+import { DISCONNECT_PATCH, parseGithubSync, syncForRepo } from "@/lib/github-sync";
 import { patchGithubSync } from "@/lib/github-sync-job";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
@@ -134,11 +134,18 @@ export async function DELETE(request: Request, { params }: RouteProps) {
   if (!project || project.userId !== session.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  // githubSync stays, tagged with the repo it belongs to, so reconnecting the same repo continues
-  // its branch and a different repo cannot inherit its yes.
+  // Disconnecting means stop: the answer is dropped, repo and branch stay so a reconnect continues the history.
   if (project.githubRepo) {
-    await patchGithubSync(id, { resetFor: project.githubRepo, set: { repo: project.githubRepo } }, { githubRepo: null });
+    const rows = await patchGithubSync(id, DISCONNECT_PATCH(project.githubRepo), {
+      githubRepo: null,
+      whenRepo: project.githubRepo,
+    });
+    if (rows === 0) {
+      return NextResponse.json({ error: "The repository changed meanwhile. Reload the page.", code: "REPO_CHANGED" }, { status: 409 });
+    }
   }
+  const stored = await prisma.project.findUnique({ where: { id }, select: { githubSync: true } });
   await writeAudit(session.user.id, "UPDATE_PROJECT", { projectId: id, action: "disconnect_repo" }, requestIp(request));
-  return NextResponse.json({ ok: true });
+  // What is stored now, as it applies while no repo is connected (presets the connect checkbox).
+  return NextResponse.json({ ok: true, githubSync: syncForRepo(parseGithubSync(stored?.githubSync), null) });
 }

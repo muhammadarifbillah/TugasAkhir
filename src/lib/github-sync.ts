@@ -44,7 +44,15 @@ export function parseGithubSync(raw: unknown): GithubSync {
  * (or unknown) repo first drops `branch` and `last`. `auto` is never dropped.
  * patchGithubSync (github-sync-job.ts) runs exactly this as one SQL statement.
  */
-export type GithubSyncPatch = { set: GithubSync; resetFor?: string };
+export type GithubSyncPatch = { set: GithubSync; resetFor?: string; drop?: "auto"[] };
+
+/** Disconnecting means stop: the answer is dropped (the next connect or push asks again); repo and branch stay for the history. */
+export const DISCONNECT_PATCH = (repo: string): GithubSyncPatch => ({ resetFor: repo, set: { repo }, drop: ["auto"] });
+
+/** The connect checkbox under the notice: an explicit off stays off; nothing stored or a yes is ticked. */
+export function connectAutoPreset(sync: GithubSync): boolean {
+  return sync.auto !== false;
+}
 
 /**
  * `projectRepo` is the project's githubRepo before the write: a row without a `repo` key
@@ -60,6 +68,7 @@ export function mergeGithubSync(current: unknown, patch: GithubSyncPatch, projec
     delete base.last;
     if (base.auto !== false) delete base.auto;
   }
+  for (const key of patch.drop ?? []) delete base[key];
   return { ...base, ...patch.set } as GithubSync;
 }
 
@@ -138,6 +147,7 @@ export async function usableRecordedBranch(
 
 /** Whether a pull request from a FUSE branch of this version (`name`, `name-stamp`…) in this repo was merged into `base`. */
 export async function mergedWorkBranchExists(octokit: Octokit, owner: string, repo: string, base: string, name: string): Promise<boolean> {
+  // shortcut: reads only the newest 100 closed PRs into `base`, so a merge older than that is missed (plain name reused); paginate if repos with that many PRs use FUSE.
   const closed = await octokit.rest.pulls.list({ owner, repo, state: "closed", base, per_page: 100 });
   const ours = workBranchPattern(name);
   return closed.data.some(

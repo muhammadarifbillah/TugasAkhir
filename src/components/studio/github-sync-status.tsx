@@ -23,10 +23,13 @@ export function GithubSyncStatus({
   dict,
   compact,
   className,
+  onChange,
 }: {
   projectId: string;
   repo: string;
   sync: GithubSync;
+  /** Told after a stored toggle, so the owner's copy of the state follows. */
+  onChange?: (sync: GithubSync) => void;
   stageLabel: (code: string) => string;
   dict: Dictionary;
   compact?: boolean;
@@ -49,8 +52,15 @@ export function GithubSyncStatus({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ auto: next }),
       });
-      if (res.ok) setAuto(next);
-      else setError(dict.studio.requestFailed);
+      if (res.ok) {
+        setAuto(next);
+        // The owner (handover panel) keeps its copy, and the server-rendered instance in the other stages refetches.
+        onChange?.({ ...sync, auto: next });
+        router.refresh();
+      } else {
+        const data = (await res.json().catch(() => null)) as { code?: string } | null;
+        setError(data?.code === "REPO_CHANGED" ? d.syncRepoChanged : dict.studio.requestFailed);
+      }
     } catch {
       setError(dict.studio.networkError);
     } finally {

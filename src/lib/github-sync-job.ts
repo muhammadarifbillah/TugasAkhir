@@ -41,13 +41,19 @@ export async function patchGithubSync(
           THEN (${OBJECT_OR_EMPTY} - 'branch' - 'last' - 'auto') || (CASE WHEN ${OBJECT_OR_EMPTY}->'auto' = 'false'::jsonb THEN '{"auto":false}'::jsonb ELSE '{}'::jsonb END)
           ELSE ${OBJECT_OR_EMPTY} END)`
       : OBJECT_OR_EMPTY;
+  // patch.drop (only 'auto' today) removes keys before the new ones are added, as in mergeGithubSync.
+  const dropped = patch.drop?.includes("auto") ? Prisma.sql`(${base} - 'auto')` : base;
   const json = JSON.stringify(patch.set);
-  // Connecting or disconnecting a repo is a project change, so it bumps updatedAt like a Prisma update would.
-  const setRepo = opts.githubRepo !== undefined ? Prisma.sql`, "githubRepo" = ${opts.githubRepo}, "updatedAt" = now()` : Prisma.empty;
+  // Connecting or disconnecting a repo is a project change, so it bumps updatedAt like a Prisma update
+  // would; TIMESTAMP(3) holds UTC there, so the session time zone must not leak in.
+  const setRepo =
+    opts.githubRepo !== undefined
+      ? Prisma.sql`, "githubRepo" = ${opts.githubRepo}, "updatedAt" = now() AT TIME ZONE 'UTC'`
+      : Prisma.empty;
   const whenRepo = opts.whenRepo !== undefined ? Prisma.sql` AND "githubRepo" = ${opts.whenRepo}` : Prisma.empty;
   const unset =
     opts.onlyIfUnset && opts.githubRepo ? Prisma.sql` AND ("githubRepo" IS NULL OR "githubRepo" = ${opts.githubRepo})` : Prisma.empty;
-  return prisma.$executeRaw`UPDATE projects SET "githubSync" = ${base} || ${json}::jsonb${setRepo} WHERE id = ${projectId}${whenRepo}${unset}`;
+  return prisma.$executeRaw`UPDATE projects SET "githubSync" = ${dropped} || ${json}::jsonb${setRepo} WHERE id = ${projectId}${whenRepo}${unset}`;
 }
 
 /** One commit per stage from the stored snapshots, optionally only the stages before `beforeOrderIndex`. */

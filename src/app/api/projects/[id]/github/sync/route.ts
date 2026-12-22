@@ -61,7 +61,10 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   // Only `auto` changes, in one statement: a running auto-save keeps its branch and result.
   // The answer is for the connected repo, so it is stored with that repo.
-  await patchGithubSync(ctx.id, { resetFor: ctx.repo, set: { repo: ctx.repo, auto: parsed.data.auto } }, { whenRepo: ctx.repo });
+  const rows = await patchGithubSync(ctx.id, { resetFor: ctx.repo, set: { repo: ctx.repo, auto: parsed.data.auto } }, { whenRepo: ctx.repo });
+  if (rows === 0) {
+    return NextResponse.json({ error: "The repository changed meanwhile. Reload the page.", code: "REPO_CHANGED" }, { status: 409 });
+  }
   await writeAudit(ctx.userId, "UPDATE_PROJECT", { projectId: ctx.id, action: "github_auto_save", auto: parsed.data.auto }, requestIp(request));
   return NextResponse.json({ ok: true, auto: parsed.data.auto });
 }

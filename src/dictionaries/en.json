@@ -1307,6 +1307,7 @@
     "autoSaveConnectNote": "If the box below is ticked, auto-save is on for this repo: each completed stage commits the site code, README.md, docs/, .github/workflows/security.yml and .env.example to the branch fuse/<version> in that repo, never to the default branch. In a public repo these commits are visible to everyone. The switch is in every studio stage.",
     "syncOfferTitle": "Auto-save each stage to {repo}?",
     "syncOfferDesc": "If you turn it on, each completed stage is committed to the branch fuse/<version> in that repo (never to the default branch): the site code, README.md, docs/, .github/workflows/security.yml and .env.example, without secret files. In a public repo these commits are visible to everyone. Nothing is sent until you answer.",
+    "syncRepoChanged": "This project's repo changed in another tab or device. Reload the page, then try again.",
     "syncOfferYes": "Turn on",
     "syncOfferNo": "No thanks",
     "syncPending": "Auto-saving stage {stage} to GitHub has not finished.",

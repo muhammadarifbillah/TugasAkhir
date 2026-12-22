@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/select";
 import { csrfFetch } from "@/lib/csrf-client";
 import { connectErrorText } from "@/lib/github-push-error";
-import type { GithubSync } from "@/lib/github-sync";
+import { connectAutoPreset, type GithubSync } from "@/lib/github-sync";
 import type { Dictionary } from "@/lib/i18n";
 import { GithubSyncStatus } from "./github-sync-status";
 
@@ -70,7 +70,7 @@ export function DeliverablesPanel({
   /** The stored auto-save state, as the server last reported it. */
   const [sync, setSync] = useState<GithubSync>(githubSync);
   // Under the connect notice: an explicit off stays off; nothing stored means on.
-  const [connectAuto, setConnectAuto] = useState(githubSync.auto !== false);
+  const [connectAuto, setConnectAuto] = useState(connectAutoPreset(githubSync));
   const [connecting, setConnecting] = useState(false);
   const [pushing, setPushing] = useState(false);
   const [pushed, setPushed] = useState<{ repoUrl: string; prUrl?: string } | null>(null);
@@ -152,8 +152,15 @@ export function DeliverablesPanel({
     setError(null);
     try {
       const res = await csrfFetch(`/api/projects/${projectId}/github`, { method: "DELETE" });
-      if (res.ok) setConnectedRepo(null);
-      else setError(dict.studio.requestFailed);
+      const data = (await res.json().catch(() => null)) as { githubSync?: GithubSync; code?: string } | null;
+      if (res.ok) {
+        setConnectedRepo(null);
+        // Preset the connect checkbox from what is stored now, not from what was there at mount.
+        setSync(data?.githubSync ?? {});
+        setConnectAuto(connectAutoPreset(data?.githubSync ?? {}));
+      } else {
+        setError(data?.code === "REPO_CHANGED" ? dict.deliverables.syncRepoChanged : dict.studio.requestFailed);
+      }
     } catch {
       setError(dict.studio.networkError);
     } finally {
@@ -450,6 +457,7 @@ export function DeliverablesPanel({
                     projectId={projectId}
                     repo={connectedRepo}
                     sync={sync}
+                    onChange={setSync}
                     stageLabel={stageLabel}
                     dict={dict}
                   />

@@ -1955,6 +1955,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         {/* Every stage: the offer or the switch plus failures; Handover shows the full version in its panel. */}
         {project.githubRepo && !isHandover && (
           <GithubSyncStatus
+            key={`${project.githubRepo}|${String(project.githubSync.auto)}`}
             className="mx-4 mb-2"
             projectId={project.id}
             repo={project.githubRepo}

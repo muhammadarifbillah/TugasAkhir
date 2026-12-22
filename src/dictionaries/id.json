@@ -1307,6 +1307,7 @@
     "autoSaveConnectNote": "Bila kotak di bawah dicentang, simpan otomatis aktif untuk repo ini: setiap tahap selesai, kode situs, README.md, docs/, .github/workflows/security.yml, dan .env.example di-commit ke cabang fuse/<versi> di repo itu, tidak pernah ke cabang utama. Di repo publik, commit ini terlihat oleh semua orang. Sakelarnya ada di setiap tahap studio.",
     "syncOfferTitle": "Simpan otomatis tiap tahap ke {repo}?",
     "syncOfferDesc": "Bila diaktifkan, setiap tahap yang selesai di-commit ke cabang fuse/<versi> di repo itu (tidak pernah ke cabang utama): kode situs, README.md, docs/, .github/workflows/security.yml, dan .env.example, tanpa berkas rahasia. Di repo publik, commit ini terlihat oleh semua orang. Sampai Anda menjawab, tidak ada yang dikirim.",
+    "syncRepoChanged": "Repo proyek ini berubah di tab atau perangkat lain. Muat ulang halaman, lalu coba lagi.",
     "syncOfferYes": "Aktifkan",
     "syncOfferNo": "Jangan",
     "syncPending": "Simpan otomatis tahap {stage} ke GitHub belum selesai.",
