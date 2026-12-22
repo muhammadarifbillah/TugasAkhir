@@ -45,7 +45,7 @@
     "dataHandled": "Data yang ditangani",
     "ownAccount": "Butuh akun sendiri",
     "aiKey": "Kunci AI",
-    "aiRisk": "Risiko utama",
+    "aiRisk": "Risiko",
     "aiSafeguard": "Pengaman yang diminta FUSE",
     "safeguardNote": "FUSE meminta AI membangun pengaman ini dan memindai kode di Tahap Pengujian. Pengaman mengurangi risiko, tetapi tidak menghilangkannya."
   },
@@ -268,7 +268,7 @@
     "files": "Berkas yang diunggah",
     "location": "Alamat atau lokasi",
     "content": "Isi yang dibuat di situs (teks, gambar, data)",
-    "usage": "Riwayat dan hasil pemakaian (bacaan, pencarian, nilai)",
+    "usage": "Riwayat dan hasil pemakaian (bacaan, klik, nilai)",
     "none": "Tidak menyimpan data pribadi"
   },
   "risks": {
@@ -282,7 +282,7 @@
       "multiSeller": "Tiga perajin batik dari Pekalongan masing-masing membuka toko dan mengunggah kain mereka sendiri.",
       "payments": "Rudi membeli kain dari dua toko berbeda dan membayar keduanya sekaligus dengan satu transfer.",
       "reviews": "Setelah tas rotan tiba, Sinta memberi lima bintang dan menulis bahwa anyamannya rapi.",
-      "productSearch": "Dimas mengetik kopi gayo, lalu hanya menampilkan toko di Aceh dengan harga di bawah Rp100 ribu.",
+      "productSearch": "Dimas mengetik kopi gayo, lalu menyaring hasilnya ke toko di Aceh dengan harga di bawah Rp100 ribu.",
       "sellerDashboard": "Pagi hari, Bu Wati membuka dasbornya dan melihat tujuh pesanan baru serta stok sambal yang tinggal dua botol.",
       "orderTracking": "Andi mengecek pesanan kerupuknya dan melihat paket sudah diserahkan ke kurir sejak kemarin sore.",
       "vouchers": "Menjelang Lebaran, pengelola situs membagikan kode HEMAT20 untuk semua toko kue kering.",
@@ -291,7 +291,7 @@
       "aiFraudFlags": "Admin menerima tanda untuk akun baru yang memesan dua puluh ponsel ke lima alamat berbeda dalam satu jam."
     },
     "ecommerce": {
-      "catalogSearch": "Mira mencari gamis, lalu hanya menampilkan ukuran L dengan harga di bawah Rp300 ribu.",
+      "catalogSearch": "Mira mengetik gamis, lalu menyaring hasilnya ke kategori busana muslim dengan harga di bawah Rp300 ribu.",
       "cart": "Rani menambahkan dua kemeja dan satu celana, lalu menghapus satu kemeja sebelum lanjut membayar.",
       "checkout": "Budi menulis alamat kantornya di Bandung, memilih transfer bank, dan menekan Bayar sekarang.",
       "orders": "Dua bulan kemudian, Rina membuka riwayatnya untuk mencari nama serum yang dulu ia beli.",
@@ -318,10 +318,10 @@
     },
     "saas": {
       "tenants": "Klinik A dan Toko B memakai aplikasi kasir yang sama, tetapi masing-masing hanya melihat transaksinya sendiri.",
-      "roles": "Pemilik toko memberi kasir hak mencatat penjualan, tetapi hanya manajer yang boleh mengubah harga.",
+      "roles": "Pemilik toko memberi kasir akses melihat stok, tetapi hanya manajer yang boleh mengubah data barang.",
       "billing": "Sebuah kantor akuntan naik ke paket Tim untuk sepuluh pengguna dan mengunduh faktur bulan Maret.",
       "analytics": "Manajer gudang membuka dasbor dan melihat grafik barang keluar minggu ini lebih tinggi dari minggu lalu.",
-      "teamInvites": "Admin memasukkan alamat email tiga staf baru dan memberi mereka akses Pengamat sampai masa percobaan selesai.",
+      "teamInvites": "Tiga staf gudang baru menerima undangan di kotak suratnya dan masuk dengan akses Pengamat yang dipilih admin.",
       "auditLog": "Saat stok tiba-tiba nol, admin melihat bahwa Bayu menghapus data itu Selasa pukul 14.05.",
       "notifications": "Saat langganan tinggal tiga hari, pemilik akun mendapat email dan pemberitahuan di dalam aplikasi.",
       "aiCopilot": "Kepala toko meminta asisten mencari faktur yang belum dibayar bulan ini, lalu menyetujui pengiriman pengingatnya.",
@@ -337,7 +337,7 @@
       "adminDashboard": "Petugas memindahkan semua janji dokter Rina ke hari Jumat karena dokter itu sedang cuti.",
       "reminders": "Sehari sebelum cabut gigi, Rudi menerima pesan yang mengingatkan jam kedatangannya.",
       "aiBookingAssistant": "Pasien mengetik butuh dokter anak hari Sabtu dan chat menawarkan dua jam kosong untuk dipesan.",
-      "aiNoticeWriter": "Petugas mendapat draf pemberitahuan klinik tutup saat Idulfitri, lalu menambahkan nomor darurat.",
+      "aiNoticeWriter": "Petugas mendapat draf pemberitahuan klinik tutup saat Idulfitri, lalu menambahkan tanggal buka kembali.",
       "queueStatus": "Sambil menunggu di warung sebelah, Pak Yusuf melihat antrean baru sampai nomor 12 dan ia nomor 15."
     },
     "company": {
@@ -367,13 +367,13 @@
     "api": {
       "endpoints": "Pengembang aplikasi kurir membaca bahwa GET /orders/{id} mengembalikan status dan alamat tujuan.",
       "apiKeys": "Setelah laptop timnya hilang, pengembang mencabut kunci lama dan membuat kunci baru dalam semenit.",
-      "rateLimits": "Pengembang membuat aplikasinya menunggu sebentar setelah respons 429 karena melewati 60 panggilan semenit.",
+      "rateLimits": "Pengembang membuat aplikasinya menunggu sebentar setelah respons 429 karena melewati batas panggilan per menit.",
       "codeExamples": "Pengembang Android menyalin contoh Kotlin untuk mengambil daftar produk tanpa menulis dari nol.",
       "errorCodes": "Saat menerima kode 409, pengembang tahu nomor pesanan sudah terpakai dan perlu dibuat ulang.",
       "tryIt": "Pengembang menempelkan kunci uji, mengisi id pesanan, dan melihat respons JSON tanpa meninggalkan halaman.",
       "changelog": "Sebelum memperbarui aplikasinya, tim membaca bahwa versi 2 mengganti kolom price menjadi amount.",
       "aiEmbeddings": "Aplikasi toko mengirim judul seluruh produk sekali, lalu pencarian sepatu santai menemukan sneakers kanvas.",
-      "aiLlmGateway": "Aplikasi mitra memakai satu kunci untuk meringkas ulasan, dan panggilannya berhenti saat kuota harian 500 tercapai.",
+      "aiLlmGateway": "Aplikasi mitra memakai satu kunci untuk meringkas ulasan, dan panggilannya berhenti saat kuota harian kunci itu habis.",
       "aiExtraction": "Aplikasi akuntansi mengirim isi email tagihan dan menerima nama vendor, tanggal jatuh tempo, dan total Rp2,4 juta."
     },
     "portfolio": {
@@ -385,7 +385,7 @@
       "testimonials": "Calon klien membaca pujian dari penerbit yang bukunya Anda tata letakkan tepat waktu.",
       "socialLinks": "Pengunjung yang suka karya Anda langsung membuka akun Instagram dan Behance Anda.",
       "aiBioWriter": "Anda menulis desainer grafis, suka tipografi, tinggal di Malang, lalu merapikan bio tiga kalimat yang muncul.",
-      "aiProjectWriter": "Anda mengetik klien bakery, rebranding, 2024, dan muncul paragraf pembuka yang lalu Anda poles sendiri.",
+      "aiProjectWriter": "Anda mengetik klien bakery, rebranding, 2024, lalu menyunting draf paragraf pembuka yang muncul untuk halaman karya itu.",
       "aiInquirySorting": "Tawaran ilustrasi buku anak ditaruh di atas, sedangkan ajakan kerja sama tanpa bayaran di bawah."
     },
     "blog": {
@@ -423,7 +423,7 @@
       "facilities": "Orang tua memastikan hotel punya kolam anak sebelum memesan untuk liburan sekolah.",
       "reviews": "Pelancong bisnis membaca bahwa Wi-Fi di lantai atas kencang dan sarapan dimulai pukul enam.",
       "aiBookingAssistant": "Tamu menulis butuh dua kamar untuk akhir pekan depan dan chat menunjukkan pilihan yang masih kosong.",
-      "aiRoomMatch": "Rina menulis datang bersama ibunya yang sulit naik tangga dan disarankan kamar lantai dasar dekat lobi.",
+      "aiRoomMatch": "Rina menulis datang bersama dua anak kecil dan ingin kamar yang tenang, lalu disarankan kamar keluarga di ujung lorong.",
       "aiReviewSummary": "Sebelum memesan, Tomi membaca bahwa tamu suka pemandangan sawah tetapi mengeluhkan parkir sempit."
     },
     "event": {

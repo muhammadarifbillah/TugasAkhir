@@ -45,7 +45,7 @@
     "dataHandled": "Data it handles",
     "ownAccount": "Needs your own account",
     "aiKey": "AI key",
-    "aiRisk": "Main risk",
+    "aiRisk": "Risks",
     "aiSafeguard": "Safeguards FUSE asks for",
     "safeguardNote": "FUSE asks the AI to build these safeguards and scans the code in the Testing stage. They reduce the risk but do not remove it."
   },
@@ -268,7 +268,7 @@
     "files": "Uploaded files",
     "location": "Addresses or locations",
     "content": "Content created on the site (text, images, records)",
-    "usage": "Activity history and results (reads, searches, grades)",
+    "usage": "Activity history and results (reads, clicks, grades)",
     "none": "Stores no personal data"
   },
   "risks": {
@@ -282,7 +282,7 @@
       "multiSeller": "Three batik makers from Pekalongan each open a store and upload their own fabrics.",
       "payments": "Rudi buys fabric from two different stores and pays for both at once with a single transfer.",
       "reviews": "After her rattan bag arrives, Sinta gives five stars and writes that the weaving is neat.",
-      "productSearch": "Dimas types gayo coffee, then shows only stores in Aceh priced under Rp100k.",
+      "productSearch": "Dimas types gayo coffee, then filters the results to stores in Aceh priced under Rp100k.",
       "sellerDashboard": "In the morning Bu Wati opens her dashboard and sees seven new orders and only two jars of sambal left.",
       "orderTracking": "Andi checks his cracker order and sees the parcel was handed to the courier yesterday afternoon.",
       "vouchers": "Ahead of Eid, the site owner hands out the code HEMAT20 for every cookie store.",
@@ -291,7 +291,7 @@
       "aiFraudFlags": "The admin gets a flag for a new account that ordered twenty phones to five different addresses within an hour."
     },
     "ecommerce": {
-      "catalogSearch": "Mira looks for a gamis and shows only size L under Rp300k.",
+      "catalogSearch": "Mira types gamis, then filters the results to the Muslim wear category under Rp300k.",
       "cart": "Rani adds two shirts and a pair of trousers, then removes one shirt before going on to pay.",
       "checkout": "Budi types his office address in Bandung, picks bank transfer and presses Pay now.",
       "orders": "Two months later Rina opens her history to find the name of the serum she bought back then.",
@@ -318,10 +318,10 @@
     },
     "saas": {
       "tenants": "Clinic A and Shop B use the same point-of-sale app, yet each sees only its own transactions.",
-      "roles": "The shop owner lets cashiers record sales, but only the manager may change prices.",
+      "roles": "The shop owner lets cashiers view stock, but only the manager may change product details.",
       "billing": "An accounting office moves up to the Team plan for ten users and downloads the March invoice.",
       "analytics": "The warehouse manager opens the dashboard and sees this week's outgoing goods chart is higher than last week.",
-      "teamInvites": "The admin enters three new staff addresses and gives them Viewer access until their probation ends.",
+      "teamInvites": "Three new warehouse staff get an invitation in their inbox and join with the Viewer access the admin picked.",
       "auditLog": "When stock suddenly shows zero, the admin sees that Bayu deleted it on Tuesday at 14:05.",
       "notifications": "When the subscription has three days left, the account owner gets an email and an in-app notice.",
       "aiCopilot": "The store manager asks the assistant to find this month's unpaid invoices, then approves sending the reminders.",
@@ -337,7 +337,7 @@
       "adminDashboard": "Staff move all of Dr Rina's appointments to Friday because she is on leave.",
       "reminders": "The day before his tooth extraction, Rudi gets a message reminding him when to arrive.",
       "aiBookingAssistant": "A patient types that she needs a paediatrician on Saturday and the chat offers two free slots to book.",
-      "aiNoticeWriter": "Staff get a draft notice that the clinic closes over Eid, then add an emergency number.",
+      "aiNoticeWriter": "Staff get a draft notice that the clinic closes over Eid, then add the reopening date.",
       "queueStatus": "While waiting at the stall next door, Pak Yusuf sees the queue is at number 12 and he is number 15."
     },
     "company": {
@@ -367,13 +367,13 @@
     "api": {
       "endpoints": "A courier-app developer reads that GET /orders/{id} returns the status and destination address.",
       "apiKeys": "After a team laptop is lost, the developer revokes the old key and creates a new one in a minute.",
-      "rateLimits": "The developer makes the app pause after a 429 response for going past 60 calls a minute.",
+      "rateLimits": "The developer makes the app pause after a 429 response for going past the per-minute call limit.",
       "codeExamples": "An Android developer copies the Kotlin sample for fetching the product list instead of writing it from scratch.",
       "errorCodes": "On getting code 409, the developer learns the order number is already taken and must be regenerated.",
       "tryIt": "A developer pastes a test key, fills in an order id and sees the JSON response without leaving the page.",
       "changelog": "Before updating their app, the team reads that version 2 renames the price field to amount.",
       "aiEmbeddings": "A shop app sends all product titles once, and a search for casual shoes then finds canvas sneakers.",
-      "aiLlmGateway": "A partner app uses one key to summarise reviews, and its calls stop once the daily quota of 500 is reached.",
+      "aiLlmGateway": "A partner app uses one key to summarise reviews, and its calls stop once that key's daily quota runs out.",
       "aiExtraction": "An accounting app sends the text of a billing email and gets back the vendor, the due date and a total of Rp2.4 million."
     },
     "portfolio": {
@@ -385,7 +385,7 @@
       "testimonials": "A prospective client reads praise from a publisher whose book you laid out on time.",
       "socialLinks": "A visitor who likes your work jumps straight to your Instagram and Behance accounts.",
       "aiBioWriter": "You write graphic designer, loves type, lives in Malang, then polish the three-sentence bio that appears.",
-      "aiProjectWriter": "From the notes bakery client, rebranding, 2024, you get an opening paragraph for that project's page.",
+      "aiProjectWriter": "You type bakery client, rebranding, 2024, then edit the draft opening paragraph that appears for that project's page.",
       "aiInquirySorting": "A children's book illustration offer goes to the top, while an unpaid collaboration request goes to the bottom."
     },
     "blog": {
@@ -423,7 +423,7 @@
       "facilities": "Parents check that the hotel has a kids' pool before booking for the school holidays.",
       "reviews": "A business traveller reads that the upper-floor Wi-Fi is fast and breakfast starts at six.",
       "aiBookingAssistant": "A guest writes that she needs two rooms next weekend and the chat shows the options still free.",
-      "aiRoomMatch": "Rina writes that her mother struggles with stairs and is offered a ground-floor room near the lobby.",
+      "aiRoomMatch": "Rina writes that she is coming with two small children and wants a quiet room, and is offered a family room at the end of the corridor.",
       "aiReviewSummary": "Before booking, Tomi reads that guests love the rice-field view but find parking tight."
     },
     "event": {

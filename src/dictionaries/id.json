@@ -2355,7 +2355,7 @@
         },
         "video": {
           "name": "Pelajaran video",
-          "desc": "Siswa menonton materi video per bab dari akun layanan video milik Anda, dan bisa melanjutkan dari bagian terakhir."
+          "desc": "Siswa menonton video per bab yang Anda unggah ke akun layanan video milik Anda, bukan disimpan di situs, dan bisa melanjutkan dari bagian terakhir."
         },
         "quizzes": {
           "name": "Kuis & nilai",
@@ -2555,7 +2555,7 @@
         },
         "aiReadAloud": {
           "name": "Baca suara",
-          "desc": "Pembaca bisa mendengarkan artikel yang dibacakan suara AI yang terdengar alami."
+          "desc": "Pembaca bisa mendengarkan artikel yang dibacakan suara AI."
         }
       },
       "api": {

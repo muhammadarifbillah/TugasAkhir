@@ -97,6 +97,7 @@ export function FeaturePickerDialog({
               close: closeInfo,
             }}
             wide={wide}
+            dropInfo={() => setInfoId(null)}
             onCancel={() => onOpenChange(false)}
             onAgree={onAgree}
           />
@@ -114,6 +115,7 @@ function FeatureForm({
   infoId,
   info,
   wide,
+  dropInfo,
   onCancel,
   onAgree,
 }: {
@@ -124,6 +126,8 @@ function FeatureForm({
   infoId: string | null;
   info: InfoControl;
   wide: boolean;
+  /** Closes the explanation without moving focus. */
+  dropInfo: () => void;
   onCancel: () => void;
   onAgree: (ids: string[]) => void;
 }) {
@@ -245,8 +249,8 @@ function FeatureForm({
                   aria-expanded={commonOpen}
                   aria-controls={commonRegion}
                   onClick={() => {
-                    // Folding the group hides an explanation opened from it.
-                    if (commonOpen && infoId?.startsWith("common.")) info.close();
+                    // Folding the group drops an explanation opened from it; focus stays here, its ⓘ is about to be hidden.
+                    if (commonOpen && infoId?.startsWith("common.")) dropInfo();
                     setCommonOpen(!commonOpen);
                   }}
                   className="flex w-full items-center justify-between gap-2 rounded-md py-1 text-left uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

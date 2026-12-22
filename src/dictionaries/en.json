@@ -2355,7 +2355,7 @@
         },
         "video": {
           "name": "Video lessons",
-          "desc": "Students watch video lessons chapter by chapter from your own video hosting account and can pick up where they left off."
+          "desc": "Students watch chapter videos that you upload to your own video hosting account, not stored on the site, and can pick up where they left off."
         },
         "quizzes": {
           "name": "Quizzes & grades",
@@ -2555,7 +2555,7 @@
         },
         "aiReadAloud": {
           "name": "Read aloud",
-          "desc": "Readers can listen to an article read out by a natural-sounding AI voice."
+          "desc": "Readers can listen to an article read out by an AI voice."
         }
       },
       "api": {

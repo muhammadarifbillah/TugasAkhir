@@ -251,7 +251,7 @@ export function infoContent(item: InfoItem, dict: Dictionary, help: WizardHelp, 
       if (f.ai)
         sections.push(
           { title: u.aiKey, text: dict.wizard.aiKeyNote },
-          { title: u.aiRisk, text: help.risks[llm[0] as keyof WizardHelp["risks"]] },
+          { title: u.aiRisk, items: llm.map((c) => ({ text: help.risks[c as keyof WizardHelp["risks"]] })) },
           { title: u.aiSafeguard, text: u.safeguardNote, items: llm.map(entry) },
         );
       return { title: copy[key].name, sections };
