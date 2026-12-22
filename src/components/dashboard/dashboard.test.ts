@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
+import { contrastRatio } from "@/lib/contrast";
 import { fmt } from "@/lib/format";
 import { dashboardStats, scoreSourceText } from "@/lib/dashboard-view";
 import type { Dictionary } from "@/lib/i18n";
@@ -340,5 +341,12 @@ describe("dashboard components", () => {
         expect(dict[k] as string, k).not.toMatch(FORBIDDEN);
       }
     }
+  });
+
+  it("hero stage strip: zero counts reach 4.5:1 on the banner navy in every mode (#5A76A3 gave 4.09)", () => {
+    const page = read("src/app/[lang]/dashboard/page.tsx");
+    const zero = page.match(/g\.count > 0 \? "text-\[#93C0FF\]" : "text-\[(#[0-9A-F]{6})\]"/)?.[1];
+    expect(zero).toBeDefined();
+    expect(contrastRatio(zero!, "#091122")).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -72,6 +72,7 @@ describe("pages use the pixel head", () => {
     "src/app/[lang]/settings/audit/page.tsx",
     "src/app/[lang]/guide/page.tsx",
     "src/app/[lang]/profile/page.tsx",
+    "src/app/[lang]/studio/[projectId]/activity/page.tsx",
   ];
   it.each(PAGES)("%s renders its h1 only through PixelPageHead", (p) => {
     const src = read(p);

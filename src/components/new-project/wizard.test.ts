@@ -478,6 +478,12 @@ describe("GithubChoice", () => {
     expect(render({ mode: "now" }, true)).toMatch(new RegExp(`<p[^>]*role="status"[^>]*>${esc(en.dashboard.githubRepoEmpty)}</p>`));
   });
 
+  it("the GitHub token field in step 3 has a visible label, not only an aria-label", () => {
+    const wizardSrc = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
+    expect(wizardSrc).toMatch(/<Label htmlFor="githubPat"[^>]*>\{dict\.dashboard\.githubPat\}<\/Label>\s*<Input\s+id="githubPat"/);
+    expect(wizardSrc).not.toContain("aria-label={dict.dashboard.githubPat}");
+  });
+
   it("the wizard moves focus to the repo field on the first held-back submit", () => {
     const wizardSrc = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
     expect(wizardSrc).toMatch(/shouldWarnGithubEmpty[\s\S]{0,200}getElementById\("githubExistingRepo"\)\?\.focus\(\)/);
