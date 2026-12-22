@@ -46,7 +46,7 @@ export function SectionNav({ lang, labels, guide }: { lang: string; labels: Reco
   }, [onLanding]);
 
   return (
-    <nav aria-label={guide} className="hidden items-center md:flex">
+    <nav aria-label={guide} className="hidden items-center lg:flex">
       {SECTION_IDS.map((s) => {
         const current = onLanding && active === s;
         return (

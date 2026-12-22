@@ -110,7 +110,8 @@ export function MobileMenu({
   }, [open]);
 
   return (
-    <div className="md:hidden">
+    // The landing anchors (SectionNav) only fit from lg; until then this menu carries them.
+    <div className={!isLoggedIn || onLanding ? "lg:hidden" : "md:hidden"}>
       <Button
         ref={triggerRef}
         variant="ghost"
