@@ -81,6 +81,10 @@ export function ByokManager({
   const reasons = dict.settings.reasons as Record<string, string>;
   const reasonText = (code: string | undefined, fallback: string) => (code && reasons[code]) || fallback;
   const providerLabel = (p: ProviderRow) => (findProvider(p.code)?.baseUrlEditable ? dict.settings.customProvider : p.name);
+  const providerName = (code: string) => {
+    const p = providers.find((row) => row.code === code);
+    return p ? providerLabel(p) : code;
+  };
 
   // Add model form state
   const [modelProvider, setModelProvider] = useState(providers[0]?.code ?? "");
@@ -486,7 +490,7 @@ export function ByokManager({
                   }`}
                 >
                   <div className="flex flex-wrap items-center gap-2 min-w-0">
-                    <Badge variant="secondary">{k.providerCode}</Badge>
+                    <Badge variant="secondary">{providerName(k.providerCode)}</Badge>
                     <code className="font-mono text-xs text-muted-foreground truncate">{k.keyMasked}</code>
                     {k.baseUrl && <code className="font-mono text-xs text-muted-foreground truncate">{k.baseUrl}</code>}
                     {k.label && <span className="text-xs text-muted-foreground truncate">{k.label}</span>}
@@ -520,7 +524,16 @@ export function ByokManager({
               <Cpu className="size-4 text-primary" aria-hidden="true" />
               {dict.settings.aiModelsCard}
             </span>
-            <Button size="sm" onClick={() => setShowModelForm((v) => !v)}>
+            <Button
+              size="sm"
+              onClick={() => {
+                if (!showModelForm && keys.length === 1) {
+                  setModelProvider(keys[0].providerCode);
+                  setModelKey(keys[0].id);
+                }
+                setShowModelForm((v) => !v);
+              }}
+            >
               <Plus /> {dict.settings.addModel}
             </Button>
           </CardTitle>
@@ -698,7 +711,7 @@ export function ByokManager({
                   }`}
                 >
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <Badge variant="secondary">{m.providerCode}</Badge>
+                    <Badge variant="secondary">{providerName(m.providerCode)}</Badge>
                     <span className="truncate font-mono">{m.modelName}</span>
                     {m.isDefault && (
                       <Badge variant="default"><Star className="size-3" /> {dict.settings.defaultModel}</Badge>

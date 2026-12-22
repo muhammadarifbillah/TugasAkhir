@@ -81,6 +81,7 @@ import {
   type PanelTab,
 } from "@/components/studio/studio-right-panel";
 import { panelTabsFor } from "@/lib/panel-tabs";
+import { displayUserText, isBareJson } from "@/lib/chat-display";
 import {
   DataClassificationTable,
   NumberedList,
@@ -200,6 +201,8 @@ export interface StudioWorkspaceProps {
   };
   stage: StudioStage;
   completionGaps: string[];
+  /** Earlier stage whose reopen left this stage waiting for a check (globalSpec.reopen), or null. */
+  reopenedFrom?: string | null;
   nextStageCode: string | null;
   stages: StudioStageDef[];
   messages: MessageRow[];
@@ -693,6 +696,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const stepperNavRef = useRef<HTMLElement>(null);
   const stageTitleRef = useRef<HTMLHeadingElement>(null);
   const reopenedRef = useRef(false);
+  /** Aborts the chat turn in flight ("Batalkan"). */
+  const turnAbort = useRef<AbortController | null>(null);
   useEffect(() => {
     if (activeCenterTab === "chat") messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading, activeCenterTab]);
@@ -883,10 +888,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       setInput((cur) => (cur.trim() ? cur : prompt));
     };
 
+    const controller = new AbortController();
+    turnAbort.current = controller;
     try {
       const endpoint = activeMode === "plan" ? "/api/chat/plan" : plan ? "/api/chat/build" : "/api/chat";
       const res = await stageFetch(endpoint, {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: project.id,
@@ -960,8 +968,14 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       notifyChangedSteps(data.changedSteps);
       router.refresh();
     } catch {
-      fail(dict.studio.networkError);
+      if (controller.signal.aborted) {
+        setMessages((m) => m.filter((x) => x.id !== userMsg.id));
+        setInput((cur) => (cur.trim() ? cur : prompt));
+      } else {
+        fail(dict.studio.networkError);
+      }
     } finally {
+      turnAbort.current = null;
       setLoading(false);
       setBuildLoading(false);
     }
@@ -1948,6 +1962,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           onAskAi={askAiForStep}
           onViewResult={openStepResult}
         />
+        {props.reopenedFrom && !stageAlreadyCompleted && (
+          <InlineAlert className="mx-4 mb-2" tone="info" message={fmt(w.reopenPendingNotice, { stage: stageName(props.reopenedFrom) })} />
+        )}
         {stage.code === "testing" && scoreInfo.stale && !projectCompleted && completionGaps.includes("score") && (
           <InlineAlert className="mx-4 mb-2" tone="warning" message={w.scanStaleGap}>
             <Button size="sm" variant="outline" className="ms-2 h-7" onClick={() => showPanelTab("findings")}>
@@ -2864,7 +2881,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   const prose = msg.role === "assistant" ? displayAssistantText(msg.content) : "";
                   // A question-only reply can be pure JSON; the choices block shows
                   // it, so don't dump the raw object above it.
-                  const proseIsJson = /^[{[][\s\S]*[}\]]$/.test(prose.trim());
+                  const proseIsJson = isBareJson(prose);
                   return (
                     <m.div
                       key={i}
@@ -2880,7 +2897,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                       )}
                       {msg.role === "assistant" ? (
                         <div className="min-w-0 rounded-xl border px-3.5 py-2.5 text-sm [overflow-wrap:anywhere] border-[var(--border-strong)] bg-card">
-                          {!(showChoices && proseIsJson) && <Markdown source={prose} />}
+                          {!proseIsJson ? (
+                            <Markdown source={prose} />
+                          ) : (
+                            !showChoices && <p className="text-xs text-muted-foreground">{w.structuredReplyNote}</p>
+                          )}
                           {showChoices && choices && (
                             <div className="mt-2.5 border-t pt-2.5 border-[var(--border-subtle)]">
                               <p className="mb-1.5 text-xs font-semibold">{choices.question}</p>
@@ -2998,7 +3019,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                         </div>
                       ) : (
                         <div className="min-w-0 whitespace-pre-wrap break-words rounded-xl border px-3.5 py-2 text-sm [overflow-wrap:anywhere] border-[var(--border-strong)] bg-secondary text-foreground">
-                          {msg.content}
+                          {displayUserText(msg.content, w.buildPromptShown)}
                         </div>
                       )}
                       {msg.role === "user" && (
@@ -3046,6 +3067,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                       <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground" />
                     </span>
                     <Bot className="size-4" aria-hidden="true" /> {dict.studio.thinking}
+                    <Button size="sm" variant="outline" className="ms-1 h-7" onClick={() => turnAbort.current?.abort()}>
+                      {w.cancelTurn}
+                    </Button>
                   </m.div>
                 )}
               </AnimatePresence>

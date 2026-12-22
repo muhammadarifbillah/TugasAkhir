@@ -59,7 +59,15 @@ export interface PlanTurnResult {
   plan: PlanResult | null;
   truncated: boolean;
   usage: { promptTokens: number; completionTokens: number } | null;
-}/**
+}
+
+/** A turn stops on the shared timeout or when the client cancels or disconnects (the route's request.signal). */
+function turnSignal(signal?: AbortSignal): AbortSignal {
+  const timeout = AbortSignal.timeout(AI_TURN_TIMEOUT_MS);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
+/**
  * One corrective regeneration when the first reply could not be parsed as the
  * required `stage_result` JSON. Returns the retry text when it parses, else null.
  */
@@ -69,6 +77,7 @@ async function correctiveRetry(opts: {
   history: { role: "user" | "assistant"; content: string }[];
   userPrompt: string;
   truncated: boolean;
+  signal?: AbortSignal;
 }): Promise<string | null> {
   const instruction =
     `\n\n=== JSON ONLY ===\n` +
@@ -86,7 +95,7 @@ async function correctiveRetry(opts: {
       temperature: opts.resolved.temperature,
       maxOutputTokens: opts.resolved.maxTokens,
       maxRetries: 1,
-      abortSignal: AbortSignal.timeout(AI_TURN_TIMEOUT_MS),
+      abortSignal: turnSignal(opts.signal),
     });
     return parseStageResult(text) ? text : null;
   } catch (err) {
@@ -130,6 +139,7 @@ export async function runStageTurn(input: {
   projectId: string;
   projectStageId: string;
   userPrompt: string;
+  signal?: AbortSignal;
 }): Promise<StageTurnResult> {
   const projectStage = await prisma.projectStage.findUnique({
     where: { id: input.projectStageId },
@@ -214,11 +224,13 @@ export async function runStageTurn(input: {
     temperature: resolved.temperature,
     maxOutputTokens: resolved.maxTokens,
     maxRetries: 1,
-    abortSignal: AbortSignal.timeout(AI_TURN_TIMEOUT_MS),
+    abortSignal: turnSignal(input.signal),
   });
   let text = genResult.text;
   const usage = genResult.usage;
   const finishReason = genResult.finishReason;
+  // A cancelled turn saves nothing.
+  input.signal?.throwIfAborted();
 
   await prisma.$transaction([
     prisma.message.create({
@@ -253,7 +265,9 @@ export async function runStageTurn(input: {
       history,
       userPrompt,
       truncated: finishReason === "length",
+      signal: input.signal,
     });
+    input.signal?.throwIfAborted();
     const retryResult = retryText ? parseStageResult(retryText) : null;
     if (retryResult && retryText) {
       result = retryResult;
@@ -372,6 +386,7 @@ export async function runPlanTurn(input: {
   projectId: string;
   projectStageId: string;
   userPrompt: string;
+  signal?: AbortSignal;
 }): Promise<PlanTurnResult> {
   const projectStage = await prisma.projectStage.findUnique({
     where: { id: input.projectStageId },
@@ -452,8 +467,9 @@ Rules:
     temperature: resolved.temperature,
     maxOutputTokens: resolved.maxTokens,
     maxRetries: 1,
-    abortSignal: AbortSignal.timeout(AI_TURN_TIMEOUT_MS),
+    abortSignal: turnSignal(input.signal),
   });
+  input.signal?.throwIfAborted();
 
   // Persist the turn so the plan survives reload and can be re-parsed.
   await prisma.$transaction([
@@ -506,6 +522,7 @@ export async function runBuildTurn(input: {
   projectStageId: string;
   userPrompt: string;
   approvedPlan: PlanResult;
+  signal?: AbortSignal;
 }): Promise<StageTurnResult> {
   const projectStage = await prisma.projectStage.findUnique({
     where: { id: input.projectStageId },
@@ -606,11 +623,12 @@ Rules:
     temperature: resolved.temperature,
     maxOutputTokens: resolved.maxTokens,
     maxRetries: 1,
-    abortSignal: AbortSignal.timeout(AI_TURN_TIMEOUT_MS),
+    abortSignal: turnSignal(input.signal),
   });
   let text = genResult.text;
   const usage = genResult.usage;
   const finishReason = genResult.finishReason;
+  input.signal?.throwIfAborted();
 
   await prisma.$transaction([
     prisma.message.create({
@@ -646,7 +664,9 @@ Rules:
       history,
       userPrompt,
       truncated: finishReason === "length",
+      signal: input.signal,
     });
+    input.signal?.throwIfAborted();
     const retryResult = retryText ? parseStageResult(retryText) : null;
     if (retryResult && retryText) {
       result = retryResult;

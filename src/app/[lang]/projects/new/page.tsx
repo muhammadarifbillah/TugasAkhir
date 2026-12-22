@@ -7,7 +7,6 @@ import { FuseLockup } from "@/components/brand/fuse-lockup";
 import { Corak } from "@/components/landing/corak";
 import { Hallmark } from "@/components/landing/hallmark";
 import { NewProjectDialog } from "@/components/new-project-dialog";
-import { prisma } from "@/lib/prisma";
 import { getDictionary, getWizardHelp, type Locale } from "@/lib/i18n";
 import { pageTitle } from "@/lib/page-title";
 
@@ -30,11 +29,6 @@ export default async function NewProjectPage({ params }: NewProjectProps) {
   const help = await getWizardHelp(locale);
   const session = await auth();
   if (!session?.user?.id) redirect(`/${lang}/login`);
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { preferredLanguage: true },
-  });
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:py-8">
@@ -94,7 +88,7 @@ export default async function NewProjectPage({ params }: NewProjectProps) {
           </div>
         </header>
 
-        <NewProjectDialog dict={dict} help={help} lang={lang} preferredLanguage={user?.preferredLanguage ?? "en"} />
+        <NewProjectDialog dict={dict} help={help} lang={lang} />
         <p className="px-1 text-[11.5px] leading-relaxed text-muted-foreground sm:hidden">{dict.app.frameworkNote}</p>
       </div>
     </div>

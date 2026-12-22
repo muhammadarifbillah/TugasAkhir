@@ -74,12 +74,10 @@ export function NewProjectDialog({
   dict,
   help,
   lang,
-  preferredLanguage,
 }: {
   dict: Dictionary;
   help: WizardHelp;
   lang: string;
-  preferredLanguage: string;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>(1);
@@ -96,7 +94,7 @@ export function NewProjectDialog({
   const [themePicked, setThemePicked] = useState(false);
   const [layoutId, setLayoutId] = useState<LayoutId>("auto");
   const [name, setName] = useState("");
-  const [outputLanguage, setOutputLanguage] = useState(preferredLanguage === "id" ? "id" : "en");
+  const [outputLanguage, setOutputLanguage] = useState(lang === "id" ? "id" : "en");
   const [description, setDescription] = useState("");
   const [requirements, setRequirements] = useState("");
   const [uiPreferences, setUiPreferences] = useState("");

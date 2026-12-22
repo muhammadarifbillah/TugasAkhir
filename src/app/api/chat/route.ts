@@ -51,6 +51,7 @@ export async function POST(request: Request) {
       projectId: body.projectId!,
       projectStageId: body.projectStageId,
       userPrompt: body.prompt,
+      signal: request.signal,
     });
     return NextResponse.json(result);
   } catch (err) {

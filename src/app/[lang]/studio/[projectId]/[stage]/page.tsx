@@ -14,6 +14,7 @@ import { processSchema } from "@/lib/bpmn";
 import { extractJson, planResultSchema, type PlanResult } from "@/lib/ai/result";
 import { getScoreInfo } from "@/lib/project-stats";
 import { countHandoverDeliverables } from "@/lib/deliverables";
+import { reopenPendingFrom } from "@/lib/reopen";
 import { monstersOf } from "@/lib/gamification";
 import { parseGithubSync, syncForRepo } from "@/lib/github-sync";
 
@@ -179,6 +180,7 @@ export default async function StudioPage(props: StudioPageProps) {
           projectStageId: current.id,
         }}
         completionGaps={stageGaps}
+        reopenedFrom={reopenPendingFrom(globalSpec, stageDef.code)}
         nextStageCode={
           stages.find((ps) => ps.stage.orderIndex === stageDef.orderIndex + 1)?.stage.code ?? null
         }
