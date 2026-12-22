@@ -2,6 +2,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import type { LanguageModel } from "ai";
 import { NoModelConfiguredError } from "@/lib/ai/errors";
+import { omnirouteBaseUrl } from "@/lib/ai/omniroute";
 
 /** Accepts both "http://host:11434" (native API base) and ".../v1" and returns the /v1 base. */
 function ollamaBaseUrl(baseUrl?: string): string {
@@ -17,7 +18,7 @@ const COMPATIBLE_BASE_URLS: Record<string, string> = {
   openrouter: "https://openrouter.ai/api/v1",
   gemini: "https://generativelanguage.googleapis.com/v1beta/openai",
   deepseek: "https://api.deepseek.com/v1",
-  omniroute: process.env.OMNIROUTE_BASE_URL?.trim() || "https://router.bullsh.id/v1",
+  omniroute: omnirouteBaseUrl(),
   groq: "https://api.groq.com/openai/v1",
   mistral: "https://api.mistral.ai/v1",
   xai: "https://api.x.ai/v1",

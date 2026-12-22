@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { decryptSecret } from "@/lib/crypto";
+import { omnirouteBaseUrl } from "@/lib/ai/omniroute";
 import { fetchOpenAICompatibleModels } from "@/lib/ai/provider-models";
 import { prisma } from "@/lib/prisma";
 import { parseJsonBody } from "@/lib/http";
@@ -243,10 +244,7 @@ export async function POST(request: Request) {
         models = await fetchOpenAICompatibleModels(apiKey, baseUrl ?? "https://api.deepseek.com/v1");
         break;
       case "omniroute":
-        models = await fetchOpenAICompatibleModels(
-          apiKey,
-          baseUrl ?? process.env.OMNIROUTE_BASE_URL?.trim() ?? "https://router.bullsh.id/v1",
-        );
+        models = await fetchOpenAICompatibleModels(apiKey, baseUrl ?? omnirouteBaseUrl());
         break;
       default:
         // Every other seeded provider is OpenAI-compatible and only needs its
