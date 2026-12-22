@@ -7,13 +7,14 @@ export interface ProviderModelEntry {
 /**
  * OpenAI-compatible `/models` for routers (DeepSeek, OmniRoute) that only expose
  * their own ids. OpenAI's `gpt-4/o1/o3/o4` prefix filter would empty the list.
+ * Local servers (LM Studio) are called without a key.
  */
 export async function fetchOpenAICompatibleModels(
-  apiKey: string,
+  apiKey: string | undefined,
   baseUrl: string,
 ): Promise<ProviderModelEntry[]> {
   const res = await fetch(`${baseUrl.replace(/\/$/, "")}/models`, {
-    headers: { Authorization: `Bearer ${apiKey}` },
+    headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
     signal: AbortSignal.timeout(10000),
   });
   if (!res.ok) throw new Error(`Provider API ${res.status}`);

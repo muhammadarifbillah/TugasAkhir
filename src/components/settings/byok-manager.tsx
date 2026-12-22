@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { findProvider } from "@/lib/ai/provider-catalog";
 import { csrfFetch } from "@/lib/csrf-client";
 import type { Dictionary } from "@/lib/i18n";
 
@@ -87,26 +88,9 @@ export function ByokManager({
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fetchModels = useCallback(async (providerCode: string, apiKeyId: string) => {
-    if (providerCode === "anthropic") {
-      setLoadingModels(true);
-      setModelListError(null);
-      try {
-        const res = await csrfFetch("/api/models/list", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ providerCode }),
-        });
-        const data = (await res.json()) as { models?: { id: string; name: string; maxTokens: number | null }[]; error?: string };
-        setModelList(data.models ?? []);
-      } catch {
-        setModelList([]);
-        setModelListError(dict.settings.fetchModelsFailed);
-      }
-      setLoadingModels(false);
-      return;
-    }
-
-    if (providerCode === "ollama") {
+    const entry = findProvider(providerCode);
+    // Local servers and static lists need no stored key.
+    if (entry && (!entry.keyRequired || entry.modelsEndpoint === "static")) {
       setLoadingModels(true);
       setModelListError(null);
       try {

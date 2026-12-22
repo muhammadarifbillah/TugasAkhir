@@ -1,6 +1,7 @@
 import { test } from "vitest";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { findProvider } from "./ai/provider-catalog";
 import { GUIDE, type GuideSection } from "./guide";
 import { panelTabsFor, type PanelTab } from "./panel-tabs";
 import { SITE_THEMES } from "./site-themes";
@@ -411,7 +412,6 @@ test("studio dan dasbor menautkan ke panduan", () => {
   }
 });
 
-test("model default Anthropic di seed bukan model lama", () => {
-  const seed = readFileSync("prisma/seed.ts", "utf8");
-  assert.match(seed, /code: "anthropic".*defaultModel: "claude-sonnet-5-5"/);
+test("model default Anthropic di katalog (sumber seed) bukan model lama", () => {
+  assert.equal(findProvider("anthropic")?.defaultModel, "claude-sonnet-5-5");
 });

@@ -2,6 +2,7 @@ import { decryptSecret } from "@/lib/crypto";
 import { prisma } from "@/lib/prisma";
 import { buildModel } from "@/lib/ai/provider";
 import { NoModelConfiguredError } from "@/lib/ai/errors";
+import { getProvider } from "@/lib/ai/provider-catalog";
 import type { LanguageModel } from "ai";
 
 export interface ResolvedModel {
@@ -61,11 +62,12 @@ export async function resolveUserModel(userId: string): Promise<ResolvedModel> {
   }
 
   // Env-based fallback (DEFAULT_AI_PROVIDER / DEFAULT_AI_MODEL)
-  const providerCode = process.env.DEFAULT_AI_PROVIDER ?? "openai";
-  const modelName = process.env.DEFAULT_AI_MODEL ?? "gpt-4o-mini";
+  const provider = getProvider(process.env.DEFAULT_AI_PROVIDER ?? "openai");
+  const providerCode = provider.code;
+  const modelName = process.env.DEFAULT_AI_MODEL ?? provider.defaultModel;
   const apiKey = process.env.DEFAULT_AI_API_KEY?.trim() || undefined;
 
-  if (providerCode === "ollama") {
+  if (!provider.keyRequired) {
     return {
       model: buildModel(providerCode, modelName),
       providerCode,

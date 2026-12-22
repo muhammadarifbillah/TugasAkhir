@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { decryptSecret } from "@/lib/crypto";
-import { omnirouteBaseUrl } from "@/lib/ai/omniroute";
+import { findProvider } from "@/lib/ai/provider-catalog";
 import { fetchOpenAICompatibleModels } from "@/lib/ai/provider-models";
 import { prisma } from "@/lib/prisma";
 import { parseJsonBody } from "@/lib/http";
@@ -19,71 +19,6 @@ interface ModelEntry {
   name: string;
   maxTokens: number | null;
 }
-
-/**
- * Suggested models used when the live provider call fails (offline/blocked
- * network). Clearly flagged to the client as a fallback so it can warn the user.
- */
-const STATIC_MODELS: Record<string, ModelEntry[]> = {
-  gemini: [
-    { id: "gemini-flash-latest", name: "Gemini Flash (latest)", maxTokens: 8192 },
-    { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", maxTokens: 8192 },
-    { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", maxTokens: 8192 },
-  ],
-  openai: [
-    { id: "gpt-4o", name: "GPT-4o", maxTokens: null },
-    { id: "gpt-4o-mini", name: "GPT-4o mini", maxTokens: null },
-    { id: "gpt-4.1", name: "GPT-4.1", maxTokens: null },
-    { id: "o4-mini", name: "o4-mini", maxTokens: null },
-  ],
-  openrouter: [
-    { id: "openai/gpt-4o-mini", name: "OpenAI GPT-4o mini", maxTokens: null },
-    { id: "anthropic/claude-3.5-sonnet", name: "Anthropic Claude 3.5 Sonnet", maxTokens: null },
-    { id: "google/gemini-flash-1.5", name: "Google Gemini Flash 1.5", maxTokens: null },
-  ],
-  deepseek: [
-    { id: "deepseek-flash", name: "DeepSeek Flash", maxTokens: 393216 },
-  ],
-  groq: [
-    { id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B Versatile", maxTokens: 32768 },
-    { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B Instant", maxTokens: 8192 },
-    { id: "mixtral-8x7b-32768", name: "Mixtral 8x7B", maxTokens: 32768 },
-  ],
-  mistral: [
-    { id: "mistral-large-latest", name: "Mistral Large (latest)", maxTokens: null },
-    { id: "mistral-medium-latest", name: "Mistral Medium (latest)", maxTokens: null },
-    { id: "mistral-small-latest", name: "Mistral Small (latest)", maxTokens: null },
-    { id: "codestral-latest", name: "Codestral (latest)", maxTokens: null },
-  ],
-  xai: [
-    { id: "grok-2-latest", name: "Grok 2 (latest)", maxTokens: null },
-    { id: "grok-2-vision-latest", name: "Grok 2 Vision (latest)", maxTokens: null },
-    { id: "grok-beta", name: "Grok Beta", maxTokens: null },
-  ],
-  together: [
-    { id: "meta-llama/Llama-3.3-70B-Instruct-Turbo", name: "Llama 3.3 70B Turbo", maxTokens: null },
-    { id: "meta-llama/Meta-Llama-3.1-405B-Instruct-Turbo", name: "Llama 3.1 405B Turbo", maxTokens: null },
-    { id: "Qwen/Qwen2.5-72B-Instruct-Turbo", name: "Qwen 2.5 72B Turbo", maxTokens: null },
-    { id: "deepseek-ai/DeepSeek-V3", name: "DeepSeek V3", maxTokens: null },
-  ],
-  cerebras: [
-    { id: "llama-3.3-70b", name: "Llama 3.3 70B", maxTokens: 8192 },
-    { id: "llama3.1-8b", name: "Llama 3.1 8B", maxTokens: 8192 },
-  ],
-  // Mirror of the router's own catalog; live fetch above replaces it when reachable.
-  omniroute: [
-    { id: "auto", name: "Auto (router pick)", maxTokens: null },
-    { id: "cc/claude-opus-5-5", name: "Claude Opus 5.5", maxTokens: null },
-    { id: "cc/claude-sonnet-5-5", name: "Claude Sonnet 5.5", maxTokens: null },
-    { id: "cc/claude-haiku-5-5", name: "Claude Haiku 5.5", maxTokens: null },
-    { id: "claude/claude-opus-5-5", name: "Claude Opus 5.5 (Messages)", maxTokens: null },
-    { id: "claude/claude-sonnet-5-5", name: "Claude Sonnet 5.5 (Messages)", maxTokens: null },
-    { id: "claude/claude-haiku-5-5", name: "Claude Haiku 5.5 (Messages)", maxTokens: null },
-    { id: "no-think/cc/claude-haiku-5-5", name: "Claude Haiku 5.5 (no thinking)", maxTokens: null },
-    { id: "opencode-go/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", maxTokens: null },
-    { id: "opencode-go/deepseek-v4-pro", name: "DeepSeek V4 Pro", maxTokens: null },
-  ],
-};
 
 async function fetchGeminiModels(apiKey: string): Promise<ModelEntry[]> {
   // The key travels in a header, never in the query string: URLs are recorded by
@@ -110,8 +45,8 @@ async function fetchGeminiModels(apiKey: string): Promise<ModelEntry[]> {
   return models;
 }
 
-async function fetchOpenAIModels(apiKey: string, baseUrl?: string): Promise<ModelEntry[]> {
-  const res = await fetch(`${baseUrl ?? "https://api.openai.com/v1"}/models`, {
+async function fetchOpenAIModels(apiKey: string, baseUrl: string): Promise<ModelEntry[]> {
+  const res = await fetch(`${baseUrl}/models`, {
     headers: { Authorization: `Bearer ${apiKey}` },
     signal: AbortSignal.timeout(10000),
   });
@@ -130,8 +65,8 @@ async function fetchOpenAIModels(apiKey: string, baseUrl?: string): Promise<Mode
   return models;
 }
 
-async function fetchOpenRouterModels(apiKey: string): Promise<ModelEntry[]> {
-  const res = await fetch("https://openrouter.ai/api/v1/models", {
+async function fetchOpenRouterModels(apiKey: string, baseUrl: string): Promise<ModelEntry[]> {
+  const res = await fetch(`${baseUrl}/models`, {
     headers: { Authorization: `Bearer ${apiKey}` },
     signal: AbortSignal.timeout(10000),
   });
@@ -147,18 +82,9 @@ async function fetchOpenRouterModels(apiKey: string): Promise<ModelEntry[]> {
   return models;
 }
 
-function fetchAnthropicModels(): ModelEntry[] {
-  return [
-    { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", maxTokens: null },
-    { id: "claude-sonnet-4-20250514", name: "Claude Sonnet 4", maxTokens: 8192 },
-    { id: "claude-3-5-sonnet-20241022", name: "Claude 3.5 Sonnet", maxTokens: 8192 },
-    { id: "claude-3-5-haiku-20241022", name: "Claude 3.5 Haiku", maxTokens: 8192 },
-    { id: "claude-3-opus-20240229", name: "Claude 3 Opus", maxTokens: 4096 },
-  ];
-}
-
-async function fetchOllamaModels(): Promise<ModelEntry[]> {
-  const res = await fetch("http://localhost:11434/api/tags", {
+/** Ollama's native tag list sits beside its /v1 endpoint. */
+async function fetchOllamaModels(baseUrl: string): Promise<ModelEntry[]> {
+  const res = await fetch(`${baseUrl.replace(/\/v1\/?$/, "")}/api/tags`, {
     signal: AbortSignal.timeout(5000),
   });
   if (!res.ok) throw new Error(`Ollama API ${res.status}`);
@@ -192,17 +118,31 @@ export async function POST(request: Request) {
   }
 
   const { providerCode, apiKeyId } = parsed.data;
-
-  // Anthropic and Ollama don't need a real API key
-  if (providerCode === "anthropic") {
-    return NextResponse.json({ models: fetchAnthropicModels() });
+  const entry = findProvider(providerCode);
+  if (!entry) {
+    return NextResponse.json({ error: "Unknown provider" }, { status: 400 });
   }
-  if (providerCode === "ollama") {
+
+  // Providers without a confirmed `GET /models` only offer their suggested list.
+  if (entry.modelsEndpoint === "static") {
+    return NextResponse.json({ models: entry.staticModels ?? [] });
+  }
+
+  const provider = await prisma.modelProvider.findUnique({
+    where: { code: providerCode },
+  });
+  const baseUrl = (provider?.baseUrl ?? entry.baseUrl).replace(/\/+$/, "");
+
+  // Local servers need no key.
+  if (!entry.keyRequired) {
     try {
-      const models = await fetchOllamaModels();
+      const models =
+        entry.code === "ollama"
+          ? await fetchOllamaModels(baseUrl)
+          : await fetchOpenAICompatibleModels(undefined, baseUrl);
       return NextResponse.json({ models });
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Ollama not reachable";
+      const message = err instanceof Error ? err.message : `${entry.name} not reachable`;
       return NextResponse.json({ error: message, models: [] }, { status: 400 });
     }
   }
@@ -223,10 +163,6 @@ export async function POST(request: Request) {
   }
 
   const apiKey = decryptSecret(keyRecord.keyEncrypted);
-  const provider = await prisma.modelProvider.findUnique({
-    where: { code: providerCode },
-  });
-  const baseUrl = provider?.baseUrl ?? undefined;
 
   try {
     let models: ModelEntry[];
@@ -238,20 +174,9 @@ export async function POST(request: Request) {
         models = await fetchOpenAIModels(apiKey, baseUrl);
         break;
       case "openrouter":
-        models = await fetchOpenRouterModels(apiKey);
-        break;
-      case "deepseek":
-        models = await fetchOpenAICompatibleModels(apiKey, baseUrl ?? "https://api.deepseek.com/v1");
-        break;
-      case "omniroute":
-        models = await fetchOpenAICompatibleModels(apiKey, baseUrl ?? omnirouteBaseUrl());
+        models = await fetchOpenRouterModels(apiKey, baseUrl);
         break;
       default:
-        // Every other seeded provider is OpenAI-compatible and only needs its
-        // base URL. A provider without one is genuinely unknown.
-        if (!baseUrl) {
-          return NextResponse.json({ error: "Unknown provider" }, { status: 400 });
-        }
         models = await fetchOpenAICompatibleModels(apiKey, baseUrl);
     }
     return NextResponse.json({ models });
@@ -259,9 +184,8 @@ export async function POST(request: Request) {
     const message = err instanceof Error ? err.message : "Failed to fetch models";
     // Fall back to a suggested list so the user can still add a model when the
     // provider is unreachable (offline, blocked host, proxy, etc.).
-    const fallback = STATIC_MODELS[providerCode];
-    if (fallback) {
-      return NextResponse.json({ models: fallback, fallback: true, error: message });
+    if (entry.staticModels?.length) {
+      return NextResponse.json({ models: entry.staticModels, fallback: true, error: message });
     }
     return NextResponse.json({ error: message, models: [] }, { status: 400 });
   }

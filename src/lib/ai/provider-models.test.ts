@@ -33,6 +33,14 @@ describe("fetchOpenAICompatibleModels", () => {
     expect(vi.mocked(fetch).mock.calls[0][0]).toBe("https://router.example/v1/models");
   });
 
+  it("sends no Authorization header to a keyless local server", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ data: [{ id: "ibm/granite-4-micro" }] })));
+    const models = await fetchOpenAICompatibleModels(undefined, "http://localhost:1234/v1");
+    expect(models.map((m) => m.id)).toEqual(["ibm/granite-4-micro"]);
+    const init = vi.mocked(fetch).mock.calls[0][1] as RequestInit;
+    expect(init.headers).toEqual({});
+  });
+
   it("throws on a rejected key instead of returning an empty list", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({}, 401)));
     await expect(fetchOpenAICompatibleModels("bad", "https://router.example/v1")).rejects.toThrow(

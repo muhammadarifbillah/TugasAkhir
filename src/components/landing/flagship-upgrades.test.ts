@@ -16,7 +16,7 @@ const ROOT = process.cwd();
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 
 describe("flagship landing upgrades", () => {
-  it("ArchitectureStrip renders all 12 providers, 4 scanners, and score calculator across auto and theater tones", () => {
+  it("ArchitectureStrip renders all providers, 4 scanners, and score calculator across auto and theater tones", () => {
     for (const lang of ["id", "en"] as const) {
       for (const tone of ["auto", "theater"] as const) {
         const html = renderToStaticMarkup(createElement(ArchitectureStrip, { lang, tone }));

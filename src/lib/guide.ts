@@ -8,6 +8,8 @@
  * pemindai, pintasan, variabel .env) dan memastikan blok kode identik di
  * kedua bahasa.
  */
+import { PROVIDER_CATALOG } from "./ai/provider-catalog";
+
 export type GuideBlock =
   | { kind: "p"; text: string }
   | { kind: "code"; text: string }
@@ -22,28 +24,26 @@ export interface GuideSection {
   blocks: GuideBlock[];
 }
 
+const PROVIDER_COUNT = PROVIDER_CATALOG.length;
+
+const providerRows = (local: string, noKey: string) =>
+  PROVIDER_CATALOG.map((p) => [
+    p.name.replace("(local)", local),
+    p.code,
+    p.defaultModel,
+    p.keyRequired ? (p.keyHint ?? "-") : noKey,
+  ]);
+
 const providersEn: Extract<GuideBlock, { kind: "table" }> = {
   kind: "table",
   head: ["Provider", "DEFAULT_AI_PROVIDER", "DEFAULT_AI_MODEL", "Example API key"],
-  rows: [
-    ["Google Gemini", "gemini", "gemini-flash-latest", "AIza..."],
-    ["OpenAI", "openai", "gpt-4o-mini", "sk-proj-..."],
-    ["Anthropic", "anthropic", "claude-sonnet-5-5", "sk-ant-..."],
-    ["Ollama (local)", "ollama", "llama3.2", "No API key needed"],
-    ["OpenRouter", "openrouter", "openrouter/auto", "sk-or-..."],
-  ],
+  rows: providerRows("(local)", "No API key needed"),
 };
 
 const providersId: Extract<GuideBlock, { kind: "table" }> = {
   kind: "table",
   head: ["Provider", "DEFAULT_AI_PROVIDER", "DEFAULT_AI_MODEL", "Contoh API key"],
-  rows: [
-    ["Google Gemini", "gemini", "gemini-flash-latest", "AIza..."],
-    ["OpenAI", "openai", "gpt-4o-mini", "sk-proj-..."],
-    ["Anthropic", "anthropic", "claude-sonnet-5-5", "sk-ant-..."],
-    ["Ollama (lokal)", "ollama", "llama3.2", "Tanpa API key"],
-    ["OpenRouter", "openrouter", "openrouter/auto", "sk-or-..."],
-  ],
+  rows: providerRows("(lokal)", "Tanpa API key"),
 };
 
 const CODE = {
@@ -55,7 +55,7 @@ const CODE = {
   dbRun: "docker run --name secure-sdlc-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=secure_sdlc -p 5432:5432 -d postgres:16-alpine",
   dbStart: "docker start secure-sdlc-db",
   migrate: "npm run db:migrate\nnpm run db:seed",
-  seedOut: "Seeded 12 providers, 5 stages, 42 NIST SSDF controls.",
+  seedOut: `Seeded ${PROVIDER_COUNT} providers, 5 stages, 42 NIST SSDF controls.`,
   dev: "npm run dev\n# Ready in http://localhost:3000",
 };
 
@@ -359,7 +359,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             [
               "API key AI",
               "-",
-              "12 provider termasuk Gemini, OpenAI, Anthropic, OpenRouter, OmniRoute, atau Ollama (opsional untuk demo)",
+              `${PROVIDER_COUNT} provider termasuk Gemini, OpenAI, Anthropic, OpenRouter, OmniRoute, atau Ollama (opsional untuk demo)`,
             ],
           ],
         },
@@ -451,7 +451,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       blocks: [
         {
           kind: "p",
-          text: "Migrasi membuat semua tabel. Seed mengisi 12 provider AI, 5 tahap SDLC, 42 tugas NIST SSDF beserta pemetaan Annex A, dan akun admin bila ADMIN_PASSWORD diisi.",
+          text: `Migrasi membuat semua tabel. Seed mengisi ${PROVIDER_COUNT} provider AI, 5 tahap SDLC, 42 tugas NIST SSDF beserta pemetaan Annex A, dan akun admin bila ADMIN_PASSWORD diisi.`,
         },
         { kind: "code", text: CODE.migrate },
         { kind: "p", text: "Keluaran seed yang diharapkan:" },
@@ -783,7 +783,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             [
               "AI API key",
               "-",
-              "12 providers including Gemini, OpenAI, Anthropic, OpenRouter, OmniRoute, or Ollama (optional for a demo)",
+              `${PROVIDER_COUNT} providers including Gemini, OpenAI, Anthropic, OpenRouter, OmniRoute, or Ollama (optional for a demo)`,
             ],
           ],
         },
@@ -875,7 +875,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       blocks: [
         {
           kind: "p",
-          text: "Migrations create every table. The seed adds 12 AI providers, 5 SDLC stages, 42 NIST SSDF tasks with their Annex A mapping, and the admin account when ADMIN_PASSWORD is set.",
+          text: `Migrations create every table. The seed adds ${PROVIDER_COUNT} AI providers, 5 SDLC stages, 42 NIST SSDF tasks with their Annex A mapping, and the admin account when ADMIN_PASSWORD is set.`,
         },
         { kind: "code", text: CODE.migrate },
         { kind: "p", text: "Expected seed output:" },

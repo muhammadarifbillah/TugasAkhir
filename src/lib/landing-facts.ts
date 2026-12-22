@@ -19,6 +19,15 @@ export const AI_PROVIDERS = [
   "xAI",
   "Together",
   "Cerebras",
+  "Fireworks",
+  "Perplexity",
+  "DeepInfra",
+  "Hugging Face",
+  "Moonshot",
+  "Qwen",
+  "Novita",
+  "Hyperbolic",
+  "LM Studio",
 ] as const;
 
 export { SCORE_WEIGHTS };

@@ -20,6 +20,15 @@ const PROVIDER_META = {
   xAI: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
   Together: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
   Cerebras: { cat: "byok" as const, id: "Fast BYOK", en: "Fast BYOK" },
+  Fireworks: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
+  Perplexity: { cat: "router" as const, id: "Router", en: "Router" },
+  DeepInfra: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
+  "Hugging Face": { cat: "router" as const, id: "Router", en: "Router" },
+  Moonshot: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
+  Qwen: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
+  Novita: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
+  Hyperbolic: { cat: "byok" as const, id: "API / BYOK", en: "API / BYOK" },
+  "LM Studio": { cat: "local" as const, id: "Lokal", en: "Local" },
 } as const satisfies Record<
   (typeof AI_PROVIDERS)[number],
   { cat: Exclude<ProviderCategory, "all">; id: string; en: string }
@@ -49,7 +58,7 @@ const SCANNER_META = {
 } as const satisfies Record<(typeof SCAN_TOOLS)[number], { kind: string; id: string; en: string }>;
 
 /**
- * Calm executive enterprise capabilities deck uniting the 12 switchable AI providers,
+ * Calm executive enterprise capabilities deck uniting the switchable AI providers,
  * 4 deterministic workspace scanners, and an interactive gate-threshold score simulator.
  */
 export function ArchitectureStrip({
