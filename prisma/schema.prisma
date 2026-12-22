@@ -299,7 +299,7 @@ model ProjectStage {
   status               StageStatus @default(not_started)
   startedAt            DateTime?
   completedAt          DateTime?
-  completionPercentage Int       @default(0)
+  completionPercentage Int       @default(0) // stored copy; source of truth is stageProgress() in src/lib/stages.ts
 
   project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
   stage           Stage            @relation(fields: [stageId], references: [id])

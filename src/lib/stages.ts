@@ -542,6 +542,11 @@ export function completionGaps(
   return result;
 }
 
+/** True when `completionGaps` reads `ctx.deliverableCount` for this stage (its "export" step). */
+export function stageUsesDeliverables(stageCode: string): boolean {
+  return getStageDefinition(stageCode).steps.some((s) => s.id === "export");
+}
+
 export interface StageProgress {
   met: number;
   total: number;

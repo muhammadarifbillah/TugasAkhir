@@ -56,11 +56,22 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
     }),
     // One query for every card; countsForHandover applies the same rule as countHandoverDeliverables.
     prisma.deliverable.findMany({
-      where: { project: { userId: session.user.id } },
+      where: {
+        project: {
+          userId: session.user.id,
+          projectStages: { some: { stage: { code: "handover" }, startedAt: { not: null } } },
+        },
+      },
       select: { projectId: true, createdAt: true },
     }),
   ]);
   const findingsByProject = monstersByProject(findingCounts);
+  const deliverablesByProject = new Map<string, Date[]>();
+  for (const d of deliverableRows) {
+    const dates = deliverablesByProject.get(d.projectId);
+    if (dates) dates.push(d.createdAt);
+    else deliverablesByProject.set(d.projectId, [d.createdAt]);
+  }
 
   const cards = projects.map((p) => {
     const info = getScoreInfo(p.globalSpec);
@@ -71,8 +82,8 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
       ) ?? "analysis";
     const active = p.projectStages.find((ps) => ps.stage.code === activeStage);
     const handoverStart = p.projectStages.find((ps) => ps.stage.code === "handover")?.startedAt ?? null;
-    const deliverableCount = deliverableRows.filter(
-      (d) => d.projectId === p.id && countsForHandover(d.createdAt, handoverStart),
+    const deliverableCount = (deliverablesByProject.get(p.id) ?? []).filter((at) =>
+      countsForHandover(at, handoverStart),
     ).length;
     return {
       id: p.id,

@@ -7,7 +7,7 @@ import type {
 import type { PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { countHandoverDeliverables } from "@/lib/deliverables";
-import { stageProgress } from "@/lib/stages";
+import { stageProgress, stageUsesDeliverables } from "@/lib/stages";
 import { requirementIdFor, surplusRequirementIds } from "@/lib/requirement-id";
 import { normalizePlan } from "@/lib/design";
 import { processSchema } from "@/lib/bpmn";
@@ -614,7 +614,7 @@ export async function persistStageResult(input: {
 
     // Same transaction and the spec just written, so the stored copy cannot drift or race.
     const recommendationCount = await tx.aiRecommendation.count({ where: { projectStageId: projectStage.id } });
-    const deliverableCount = await countHandoverDeliverables(project.id, tx);
+    const deliverableCount = stageUsesDeliverables(stageCode) ? await countHandoverDeliverables(project.id, tx) : 0;
     await tx.projectStage.update({
       where: { id: projectStage.id },
       data: { completionPercentage: stageProgress(stageCode, nextSpec, { recommendationCount, deliverableCount }) },
