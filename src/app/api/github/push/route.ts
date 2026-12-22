@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { pushFiles, pushViaPullRequest, resolveTarget } from "@/lib/github-push";
 import { stageCommits } from "@/lib/stage-commits";
-import { githubPushError } from "@/lib/github-push-error";
+import { githubPushError, githubPushErrorCode } from "@/lib/github-push-error";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { buildProjectFiles } from "@/lib/export-files";
@@ -105,6 +105,8 @@ export async function POST(request: Request) {
     const replay = async (branch: string, baseSha: string | null) => {
       const snapshots = await prisma.websiteSnapshot.findMany({
         where: { projectStage: { projectId } },
+        distinct: ["projectStageId"],
+        orderBy: { createdAt: "desc" },
         select: { codeArtifacts: true, createdAt: true, projectStage: { select: { stage: { select: { code: true, orderIndex: true } } } } },
       });
       let parent = baseSha;
@@ -171,7 +173,7 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error("[api/github/push]", err);
     return NextResponse.json(
-      { error: githubPushError(err, { hasWorkflows }) },
+      { error: githubPushError(err, { hasWorkflows }), code: githubPushErrorCode(err) },
       { status: 400 },
     );
   }

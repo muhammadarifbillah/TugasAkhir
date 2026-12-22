@@ -163,11 +163,12 @@ export function DeliverablesPanel({
           existingRepoUrl: usingExisting ? existingRepoUrl.trim() : undefined,
         }),
       });
-      const data = (await res.json()) as { repoUrl?: string; prUrl?: string; error?: string };
+      const data = (await res.json()) as { repoUrl?: string; prUrl?: string; error?: string; code?: string };
       if (!res.ok) {
         setError(
-          data.error ??
-            dict.deliverables.errPushPat,
+          data.code === "REPO_NOT_FOUND"
+            ? dict.deliverables.errRepoNotFound
+            : (data.error ?? dict.deliverables.errPushPat),
         );
       } else if (data.repoUrl) {
         setPushed({ repoUrl: data.repoUrl, prUrl: data.prUrl });

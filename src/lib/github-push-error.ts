@@ -6,6 +6,9 @@ export function githubPushError(err: unknown, opts?: { hasWorkflows?: boolean })
   if (status === 401 || /401|bad credentials|authentication/i.test(message)) {
     return "GitHub authentication failed. Provide a valid Personal Access Token or reconnect GitHub.";
   }
+  if (githubPushErrorCode(err)) {
+    return "Repository not found or access was revoked. Disconnect it, then connect another repository.";
+  }
   if (status === 403 || /403|permission|forbidden|not accessible/i.test(message)) {
     if (opts?.hasWorkflows) {
       // GitHub answers 403 with an empty body for workflow writes, so the missing
@@ -15,4 +18,9 @@ export function githubPushError(err: unknown, opts?: { hasWorkflows?: boolean })
     return "GitHub denied write access to this repository. Check the token scope and repository permissions.";
   }
   return "GitHub push failed. Check the repository URL, token, and permissions.";
+}
+
+/** A stable code the panel maps to its own dictionary text; GitHub answers 404 for a private repo the token lost. */
+export function githubPushErrorCode(err: unknown): "REPO_NOT_FOUND" | undefined {
+  return (err as { status?: unknown } | null)?.status === 404 ? "REPO_NOT_FOUND" : undefined;
 }

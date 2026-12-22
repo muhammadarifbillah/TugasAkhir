@@ -1391,6 +1391,7 @@
     "connectRepo": "Sambungkan repo",
     "disconnectRepo": "Lepas",
     "errPush": "Push gagal.",
+    "errRepoNotFound": "Repo tidak ditemukan atau akses dicabut. Lepas sambungan lalu sambungkan repo lain.",
     "phRepoName": "website-aman-saya",
     "phExistingRepo": "https://github.com/pemilik/repo",
     "phPat": "github_pat_... atau ghp_...",

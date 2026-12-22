@@ -105,27 +105,33 @@ export async function pushFiles(
   return sha;
 }
 
-/** Creates refs/heads/<name>, trying <name>-2 … <name>-10 when taken; never touches an existing ref. */
+/**
+ * Creates refs/heads/<name>; when taken, <name>-<YYYYMMDD-HHmm> (UTC), then that
+ * stamp with -2, -3 … Never touches an existing ref.
+ */
 export async function openWorkBranch(
   octokit: Octokit,
   owner: string,
   repo: string,
   base: { branch: string; sha: string },
   name: string,
+  now: Date = new Date(),
 ): Promise<string> {
-  for (let attempt = 1; attempt <= 10; attempt++) {
-    const candidate = attempt === 1 ? name : `${name}-${attempt}`;
+  const stamped = `${name}-${now.toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "-")}`;
+  for (let attempt = 0; ; attempt++) {
+    const candidate = attempt === 0 ? name : attempt === 1 ? stamped : `${stamped}-${attempt}`;
     try {
       await octokit.rest.git.createRef({ owner, repo, ref: `refs/heads/${candidate}`, sha: base.sha });
       return candidate;
     } catch (err) {
-      if ((err as { status?: unknown }).status !== 422) throw err;
+      const { status, message } = err as { status?: unknown; message?: unknown };
+      // Without a cap, only a taken name may continue; other 422s (e.g. a bad SHA) would loop forever.
+      if (status !== 422 || (attempt > 0 && !/already exists/i.test(String(message)))) throw err;
     }
   }
-  throw new Error(`Could not create a work branch named ${name}: names up to ${name}-10 are taken.`);
 }
 
-/** The open pull request from a FUSE work branch (<name> or <name>-N) of this repo into base, if any. */
+/** The open pull request from a FUSE work branch (<name>, <name>-N or <name>-<stamp>[-N]) of this repo into base, if any. */
 export async function findOpenWorkBranch(
   octokit: Octokit,
   owner: string,
@@ -134,7 +140,7 @@ export async function findOpenWorkBranch(
   name: string,
 ): Promise<{ branch: string; sha: string; prUrl: string } | null> {
   const pulls = await octokit.rest.pulls.list({ owner, repo, state: "open", base, per_page: 100 });
-  const ours = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(-\\d+)?$`);
+  const ours = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(-\\d{8}-\\d{4})?(-\\d+)?$`);
   const pr = pulls.data.find(
     (p) => p.head.repo?.full_name?.toLowerCase() === `${owner}/${repo}`.toLowerCase() && ours.test(p.head.ref),
   );
@@ -152,6 +158,7 @@ export async function pushViaPullRequest(
   name: string,
   pr: { title: string; body: string },
   commit: (branch: string, parent: string, fresh: boolean) => Promise<unknown>,
+  now: Date = new Date(),
 ): Promise<string> {
   const { owner, repo } = target;
   const open = await findOpenWorkBranch(octokit, owner, repo, target.branch, name);
@@ -159,9 +166,24 @@ export async function pushViaPullRequest(
     await commit(open.branch, open.sha, false);
     return open.prUrl;
   }
-  const branch = await openWorkBranch(octokit, owner, repo, { branch: target.branch, sha: target.baseSha }, name);
-  await commit(branch, target.baseSha, true);
-  return openPullRequest(octokit, owner, repo, branch, target.branch, pr.title, pr.body);
+  const branch = await openWorkBranch(octokit, owner, repo, { branch: target.branch, sha: target.baseSha }, name, now);
+  try {
+    await commit(branch, target.baseSha, true);
+    return await openPullRequest(octokit, owner, repo, branch, target.branch, pr.title, pr.body);
+  } catch (err) {
+    await deleteIfEmpty(octokit, owner, repo, branch, target.baseSha);
+    throw err;
+  }
+}
+
+/** Deletes a branch this push created only while it still points at its base; any doubt keeps it. */
+async function deleteIfEmpty(octokit: Octokit, owner: string, repo: string, branch: string, baseSha: string) {
+  try {
+    const ref = await octokit.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
+    if (ref.data.object.sha === baseSha) await octokit.rest.git.deleteRef({ owner, repo, ref: `heads/${branch}` });
+  } catch {
+    // The push error is what the user needs to see; a leftover empty branch is harmless.
+  }
 }
 
 export async function openPullRequest(

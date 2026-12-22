@@ -1391,6 +1391,7 @@
     "connectRepo": "Connect repo",
     "disconnectRepo": "Disconnect",
     "errPush": "Push failed.",
+    "errRepoNotFound": "Repository not found or access was revoked. Disconnect it, then connect another repository.",
     "phRepoName": "my-secure-website",
     "phExistingRepo": "https://github.com/owner/repo",
     "phPat": "github_pat_... or ghp_...",
