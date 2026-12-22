@@ -27,7 +27,7 @@ describe("PAGE_ROLES", () => {
     expect(PAGE_ROLES.hotel.confirmation).toBe("summary");
     expect(PAGE_ROLES.event.ticket).toBe("summary");
     expect(PAGE_ROLES.school.admissions).toBe("longform");
-    for (const c of ["company", "portfolio", "blog", "school"] as const) expect(PAGE_ROLES[c].about, c).toBe("longform");
+    for (const c of ["company", "portfolio", "blog", "school", "nonprofit"] as const) expect(PAGE_ROLES[c].about, c).toBe("longform");
   });
 });
 

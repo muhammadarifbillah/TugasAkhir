@@ -515,6 +515,17 @@ describe("NewProjectDialog wizard", () => {
     expect(page.indexOf("<header")).toBeLessThan(page.indexOf("<NewProjectDialog"));
   });
 
+  it("on phones the strip keeps only logo, title and subtitle; the framework note moves below the wizard", () => {
+    const page = readFileSync(join(process.cwd(), "src/app/[lang]/projects/new/page.tsx"), "utf8");
+    expect(page).toMatch(/<ol className="[^"]*hidden[^"]*sm:flex/);
+    expect(page).toMatch(/className="hidden[^"]*sm:inline[^"]*"[^>]*>\s*ISO\/IEC 27001/);
+    const notes = [...page.matchAll(/<p className="([^"]*)">\{dict\.app\.frameworkNote\}<\/p>/g)].map((m) => m[1]);
+    expect(notes).toHaveLength(2);
+    expect(notes[0]).toMatch(/hidden[^"]*sm:block/);
+    expect(notes[1]).toMatch(/sm:hidden/);
+    expect(page.lastIndexOf("dict.app.frameworkNote")).toBeGreaterThan(page.indexOf("<NewProjectDialog"));
+  });
+
   it("asks inline before replacing an edited description, in both languages", () => {
     expect(src).toContain("templateChangeAction");
     expect(src).toContain("dict.wizard.replaceDescConfirm");
