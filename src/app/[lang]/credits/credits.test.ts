@@ -78,7 +78,9 @@ describe("example templates page (/credits)", () => {
         expect(details).toContain(escape(fmt(d.credits.showPages, { name: t.name, count: t.pages.length })));
         // Open/closed indicator: a decorative chevron that turns when open, without motion under reduced motion.
         const summary = details.slice(0, details.indexOf("</summary>"));
-        expect(summary).toMatch(/<svg[^>]*aria-hidden="true"[^>]*class="[^"]*group-open:rotate-90[^"]*motion-reduce:transition-none/);
+        const svg = summary.match(/<svg[^>]*>/)?.[0] ?? "";
+        expect(svg).toContain('aria-hidden="true"');
+        expect(svg).toMatch(/class="[^"]*group-open:rotate-90[^"]*motion-reduce:transition-none/);
         t.pages.forEach((p, j) => {
           const page = pageName(d, c.id, p.id);
           expect(imgs[j + 1]).toContain(encodeURIComponent(p.src));

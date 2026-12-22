@@ -110,6 +110,8 @@ describe("example template themes (scripts/templates-local/lib.mjs)", () => {
     const html = doc({ title: "x", slug: "pasar-padang", body: "" });
     expect(html).toContain(".hero .btn:not(.ghost){background:var(--hero-btn);color:var(--hero-btn-ink);border-color:var(--hero-btn)}");
     expect(html).toContain(`--hero-btn:${theme("pasar-padang").heroBtn}`);
+    // A card inside the hero (clinic search form) paints its own surface, so its button keeps the accent fill.
+    expect(html).toContain(".hero .card .btn:not(.ghost){background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}");
     expect(html).toContain(`.stars{color:${STARS}`);
   });
 
