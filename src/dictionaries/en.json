@@ -718,6 +718,7 @@
     "gateNumber": "Stage {n}",
     "gateActive": "Stage {n} active",
     "gatesAllDone": "All stages done",
+    "stagePercent": "{percent}% done",
     "gateFilter": "Active stage",
     "gateFilterAll": "All stages",
     "scoreLabel": "Score",

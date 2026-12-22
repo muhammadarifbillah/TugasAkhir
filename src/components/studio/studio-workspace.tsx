@@ -105,7 +105,7 @@ import { navDirection } from "@/lib/nav-direction";
 import type { DesignChoice, PlanResult } from "@/lib/ai/result";
 import type { Dictionary } from "@/lib/i18n";
 import type { ScoreInfo } from "@/lib/project-stats";
-import { stageIsComplete } from "@/lib/stages";
+import { stageIsComplete, type StageProgress } from "@/lib/stages";
 import {
   DEFAULT_LEFT_PANE_WIDTH,
   DEFAULT_RIGHT_PANE_WIDTH,
@@ -146,6 +146,7 @@ interface StudioStageDef {
   status: string;
   /** True only when status is completed AND every sub-step is met. */
   complete: boolean;
+  progress?: StageProgress;
   id: number;
 }
 

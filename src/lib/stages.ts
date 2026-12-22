@@ -542,6 +542,29 @@ export function completionGaps(
   return result;
 }
 
+export interface StageProgress {
+  met: number;
+  total: number;
+  /** Integer 0-100; partial progress never rounds to 0 or 100. */
+  percent: number;
+}
+
+/** Progress from the gaps `completionGaps` returned, so the two can never disagree. */
+export function progressFromGaps(stageCode: string, gaps: readonly string[]): StageProgress {
+  const total = getStageDefinition(stageCode).steps.length;
+  const met = Math.max(0, total - gaps.length);
+  const percent = met === 0 ? 0 : met === total ? 100 : Math.min(99, Math.max(1, Math.round((met / total) * 100)));
+  return { met, total, percent };
+}
+
+/**
+ * Source of truth for a stage's progress. `ProjectStage.completionPercentage` is
+ * only a stored copy of this value, written on complete, reopen and AI turns.
+ */
+export function stageProgress(stageCode: string, globalSpec: JsonLike, ctx: StepCheckContext = {}): number {
+  return progressFromGaps(stageCode, completionGaps(stageCode, globalSpec, ctx)).percent;
+}
+
 /**
  * A stage may advance only when its stored status AND its checklist agree.
  * Status alone is not enough: a stage marked completed before its sub-steps

@@ -7,7 +7,7 @@ import { navDirection } from "@/lib/nav-direction";
 import type { StudioStageLink, StudioStageLinkInput } from "@/lib/studio-layout";
 import { cn } from "@/lib/utils";
 
-/** Level stepper: "LV n · short name" on screen, the full stage name in aria-label/title. */
+/** Level stepper: "LV n · short name" on screen, the full stage name and sub-step progress in title. */
 export function StageStepper({
   dict,
   links,
@@ -26,7 +26,8 @@ export function StageStepper({
           const stageDict = dict.stages[s.code as keyof Dictionary["stages"]];
           const level = fmt(dict.game.levelShort, { n: s.orderIndex + 1 });
           const label = `${level} · ${stageDict?.short ?? s.code}`;
-          const fullLabel = `${level} · ${stageDict?.name ?? s.code}`;
+          const progress = s.progress ? ` · ${s.progress.met}/${s.progress.total} · ${s.progress.percent}%` : "";
+          const fullLabel = `${level} · ${stageDict?.name ?? s.code}${progress}`;
           const linkClass = cn(
             "flex shrink-0 items-center gap-1 whitespace-nowrap px-1.5 py-1 text-[11px] font-medium transition-colors 2xl:px-2",
             s.active

@@ -718,6 +718,7 @@
     "gateNumber": "Tahap {n}",
     "gateActive": "Tahap {n} aktif",
     "gatesAllDone": "Semua tahap selesai",
+    "stagePercent": "{percent}% selesai",
     "gateFilter": "Tahap aktif",
     "gateFilterAll": "Semua tahap",
     "scoreLabel": "Skor",

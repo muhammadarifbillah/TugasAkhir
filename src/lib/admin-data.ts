@@ -2,6 +2,8 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { PAGE_SIZE, pageWindow } from "@/lib/admin-query";
 import type { AdminParams } from "@/lib/admin-query";
+import { countHandoverDeliverables } from "@/lib/deliverables";
+import { stageProgress } from "@/lib/stages";
 
 const DAY = 86_400_000;
 
@@ -624,15 +626,15 @@ export async function projectDetail(id: string): Promise<AdminProjectDetail | nu
           status: true,
           startedAt: true,
           completedAt: true,
-          completionPercentage: true,
           stage: { select: { code: true, name: true, orderIndex: true } },
+          _count: { select: { recommendations: true } },
         },
       },
     },
   });
   if (!project) return null;
 
-  const [severity, links, deliverables, revisions, audit] = await Promise.all([
+  const [severity, links, deliverables, revisions, audit, deliverableCount] = await Promise.all([
     prisma.securityFinding.groupBy({
       by: ["severity"],
       where: { projectId: id },
@@ -672,6 +674,7 @@ export async function projectDetail(id: string): Promise<AdminProjectDetail | nu
       take: 10,
       select: { id: true, action: true, createdAt: true },
     }),
+    countHandoverDeliverables(id),
   ]);
 
   const counts: Record<string, number> = {};
@@ -704,7 +707,10 @@ export async function projectDetail(id: string): Promise<AdminProjectDetail | nu
         code: row.stage.code,
         name: row.stage.name,
         status: row.status,
-        percentage: row.completionPercentage,
+        percentage: stageProgress(row.stage.code, project.globalSpec as Record<string, unknown> | null, {
+          recommendationCount: row._count.recommendations,
+          deliverableCount,
+        }),
         startedAt: row.startedAt,
         completedAt: row.completedAt,
       })),

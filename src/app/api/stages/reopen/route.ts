@@ -7,6 +7,8 @@ import { parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { rateLimited } from "@/lib/rate-limit";
 import { reopenMarker, reopenPlan } from "@/lib/reopen";
+import { countHandoverDeliverables } from "@/lib/deliverables";
+import { stageProgress } from "@/lib/stages";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 
 const bodySchema = z.object({
@@ -49,7 +51,10 @@ export async function POST(request: Request) {
 
     const siblings = await prisma.projectStage.findMany({
       where: { projectId: projectStage.projectId },
-      include: { stage: { select: { code: true, orderIndex: true } } },
+      include: {
+        stage: { select: { code: true, orderIndex: true } },
+        _count: { select: { recommendations: true } },
+      },
       orderBy: { stage: { orderIndex: "asc" } },
     });
     const rows = siblings.map((s) => ({
@@ -73,7 +78,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, reopened: [], noop: true });
     }
 
-    const reset = { status: "not_started", completedAt: null, completionPercentage: 0 } as const;
     const pending = plan.laterToReset.map((s) => s.code);
     const spec = reopenMarker(
       projectStage.project.globalSpec,
@@ -81,14 +85,24 @@ export async function POST(request: Request) {
       pending,
       new Date().toISOString(),
     );
+    const deliverableCount = await countHandoverDeliverables(projectStage.projectId);
+    // Results stay after a reopen, so the stored progress follows them instead of dropping to 0.
+    const reset = (id: string, code: string) => ({
+      status: "not_started" as const,
+      completedAt: null,
+      completionPercentage: stageProgress(code, spec, {
+        recommendationCount: siblings.find((s) => s.id === id)?._count.recommendations ?? 0,
+        deliverableCount,
+      }),
+    });
 
     await prisma.$transaction([
       prisma.projectStage.update({
         where: { id: plan.target.id },
-        data: { ...reset, status: "active" },
+        data: { ...reset(plan.target.id, plan.target.code), status: "active" },
       }),
       ...plan.laterToReset.map((s) =>
-        prisma.projectStage.update({ where: { id: s.id }, data: reset }),
+        prisma.projectStage.update({ where: { id: s.id }, data: reset(s.id, s.code) }),
       ),
       prisma.project.update({
         where: { id: projectStage.projectId },

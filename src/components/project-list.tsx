@@ -50,6 +50,8 @@ export interface ProjectCardData {
   scoreStale: boolean;
   activeStage: string;
   stageProgress: { completed: number; total: number };
+  /** Sub-step progress (0-100) of the active stage, from `stageProgress` in lib/stages. */
+  activeStagePercent?: number;
   updatedAt: string;
   scannedAt: string | null;
   template: string | null;

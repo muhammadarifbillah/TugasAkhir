@@ -1,3 +1,5 @@
+import type { StageProgress } from "@/lib/stages";
+
 export const STUDIO_PANES_STORAGE_KEY = "fuse.studio.panes.v1";
 
 export const DEFAULT_LEFT_PANE_WIDTH = 304;
@@ -114,6 +116,7 @@ export interface StudioStageLinkInput {
   orderIndex: number;
   status: string;
   complete: boolean;
+  progress?: StageProgress;
 }
 
 export type StudioStageLink<T extends StudioStageLinkInput> = T & {

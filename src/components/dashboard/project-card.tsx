@@ -133,6 +133,9 @@ export function ProjectCard({
             ) : (
               <>
                 {fmt(dict.dashboard.gateActive, { n: activeIndex + 1 })} · <strong>{stageNames[activeIndex]}</strong>
+                {p.activeStagePercent !== undefined && (
+                  <> · <span className="tabular-nums">{fmt(dict.dashboard.stagePercent, { percent: p.activeStagePercent })}</span></>
+                )}
               </>
             )}
           </span>

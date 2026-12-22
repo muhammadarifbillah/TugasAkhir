@@ -7,7 +7,7 @@ import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
-import { completeRefusal, completionGaps } from "@/lib/stages";
+import { completeRefusal, completionGaps, stageProgress } from "@/lib/stages";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 
 const bodySchema = z.object({
@@ -101,7 +101,11 @@ export async function POST(request: Request) {
           status: "completed",
           startedAt: projectStage.startedAt ?? new Date(),
           completedAt: new Date(),
-          completionPercentage: 100,
+          completionPercentage: stageProgress(
+            projectStage.stage.code,
+            projectStage.project.globalSpec as Record<string, unknown> | null,
+            { recommendationCount: recCount, deliverableCount },
+          ),
         },
       }),
       prisma.project.update({

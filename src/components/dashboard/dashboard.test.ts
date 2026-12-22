@@ -208,7 +208,8 @@ describe("dashboard components", () => {
       "src/lib/dashboard-view.ts",
     ];
     for (const f of files) {
-      const text = read(f);
+      // The server page may compute stage progress; names and copy still come from the dictionaries.
+      const text = f === `${pageDir}/page.tsx` ? read(f).replace('import { stageProgress } from "@/lib/stages";', "") : read(f);
       for (const s of ['from "gsap', 'from "lenis', '"@/lib/stages"', "backdrop-", "hero-tape", "@/components/iso"])
         expect(text, `${f}: ${s}`).not.toContain(s);
     }

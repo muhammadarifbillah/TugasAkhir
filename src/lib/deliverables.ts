@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -14,19 +15,21 @@ export function shouldRecordZip(lastZipAt: Date | null, handoverStartedAt: Date 
   return handoverStartedAt !== null && !countsForHandover(lastZipAt, handoverStartedAt);
 }
 
-export async function handoverStartedAt(projectId: string): Promise<Date | null> {
-  const handover = await prisma.projectStage.findFirst({
+type Db = Pick<Prisma.TransactionClient, "projectStage" | "deliverable">;
+
+export async function handoverStartedAt(projectId: string, db: Db = prisma): Promise<Date | null> {
+  const handover = await db.projectStage.findFirst({
     where: { projectId, stage: { code: "handover" } },
     select: { startedAt: true },
   });
   return handover?.startedAt ?? null;
 }
 
-/** Number of deliverables that count for the Handover "export" step. */
-export async function countHandoverDeliverables(projectId: string): Promise<number> {
-  const startedAt = await handoverStartedAt(projectId);
+/** Number of deliverables that count for the Handover "export" step. `db` lets a transaction count with its own client. */
+export async function countHandoverDeliverables(projectId: string, db: Db = prisma): Promise<number> {
+  const startedAt = await handoverStartedAt(projectId, db);
   if (!startedAt) return 0;
-  return prisma.deliverable.count({
+  return db.deliverable.count({
     where: { projectId, createdAt: { gte: startedAt } },
   });
 }

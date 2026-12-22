@@ -18,6 +18,8 @@ import { GATE_CODES, gateRail, parseDashboardFilter, parseDashboardSort } from "
 import { getActiveStageCode, getProjectStack, getScoreInfo, getStageProgress } from "@/lib/project-stats";
 import { cardScreens } from "@/lib/design";
 import { monstersByProject } from "@/lib/gamification";
+import { countsForHandover } from "@/lib/deliverables";
+import { stageProgress } from "@/lib/stages";
 
 interface DashboardProps {
   params: Promise<{ lang: string }>;
@@ -34,10 +36,17 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
   const session = await auth();
   if (!session?.user?.id) redirect(`/${lang}/login`);
 
-  const [projects, findingCounts] = await Promise.all([
+  const [projects, findingCounts, deliverableRows] = await Promise.all([
     prisma.project.findMany({
       where: { userId: session.user.id },
-      include: { projectStages: { include: { stage: { select: { code: true, orderIndex: true } } } } },
+      include: {
+        projectStages: {
+          include: {
+            stage: { select: { code: true, orderIndex: true } },
+            _count: { select: { recommendations: true } },
+          },
+        },
+      },
       orderBy: { updatedAt: "desc" },
     }),
     prisma.securityFinding.groupBy({
@@ -45,12 +54,26 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
       where: { project: { userId: session.user.id } },
       _count: { _all: true },
     }),
+    // One query for every card; countsForHandover applies the same rule as countHandoverDeliverables.
+    prisma.deliverable.findMany({
+      where: { project: { userId: session.user.id } },
+      select: { projectId: true, createdAt: true },
+    }),
   ]);
   const findingsByProject = monstersByProject(findingCounts);
 
   const cards = projects.map((p) => {
     const info = getScoreInfo(p.globalSpec);
     const screens = cardScreens(p.globalSpec);
+    const activeStage =
+      getActiveStageCode(
+        p.projectStages.map((ps) => ({ status: ps.status, code: ps.stage.code, orderIndex: ps.stage.orderIndex })),
+      ) ?? "analysis";
+    const active = p.projectStages.find((ps) => ps.stage.code === activeStage);
+    const handoverStart = p.projectStages.find((ps) => ps.stage.code === "handover")?.startedAt ?? null;
+    const deliverableCount = deliverableRows.filter(
+      (d) => d.projectId === p.id && countsForHandover(d.createdAt, handoverStart),
+    ).length;
     return {
       id: p.id,
       name: p.name,
@@ -62,11 +85,14 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
       scoreSource: info.source,
       scoreStale: info.stale,
       scannedAt: info.scannedAt,
-      activeStage:
-        getActiveStageCode(
-          p.projectStages.map((ps) => ({ status: ps.status, code: ps.stage.code, orderIndex: ps.stage.orderIndex })),
-        ) ?? "analysis",
+      activeStage,
       stageProgress: getStageProgress(p),
+      activeStagePercent: active
+        ? stageProgress(activeStage, p.globalSpec as Record<string, unknown> | null, {
+            recommendationCount: active._count.recommendations,
+            deliverableCount,
+          })
+        : undefined,
       updatedAt: p.updatedAt.toISOString(),
       template: p.template,
       /** The Stage 2 design, once generated; the card shows it instead of a template. */

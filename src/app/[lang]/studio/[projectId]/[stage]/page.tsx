@@ -5,7 +5,7 @@ import { PageTransition } from "@/components/page-transition";
 import { StudioWorkspace } from "@/components/studio/studio-workspace";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
-import { STAGE_DEFINITIONS, completionGaps, stageIsComplete } from "@/lib/stages";
+import { STAGE_DEFINITIONS, completionGaps, progressFromGaps, stageIsComplete } from "@/lib/stages";
 import { effectiveDesignPlan } from "@/lib/design";
 import { processSchema } from "@/lib/bpmn";
 import { extractJson, planResultSchema, type PlanResult } from "@/lib/ai/result";
@@ -176,6 +176,7 @@ export default async function StudioPage(props: StudioPageProps) {
           orderIndex: ps.stage.orderIndex,
           status: ps.status,
           complete: stageComplete(ps),
+          progress: progressFromGaps(ps.stage.code, gapsByCode.get(ps.stage.code) ?? []),
           id: ps.stageId,
         }))}
         messages={
