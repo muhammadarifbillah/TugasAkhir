@@ -4,9 +4,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
+import { fmt } from "@/lib/format";
 import { findOffPalette } from "@/lib/palette";
 import { SITE_CATEGORIES } from "@/lib/site-categories";
-import { PHOTO_CATEGORIES, templatesFor } from "@/lib/site-templates";
+import { PHOTO_CATEGORIES, pageName, templatesFor } from "@/lib/site-templates";
 import CreditsPage, { generateMetadata } from "./page";
 
 const DICTS = { en, id };
@@ -53,6 +54,52 @@ describe("example templates page (/credits)", () => {
     expect(id.credits.title).toBe("Contoh template");
     expect(id.credits.intro).toMatch(/dibuat .*FUSE/);
     expect(en.credits.intro).toMatch(/made by FUSE/);
+  });
+
+  it("each example shows its first page's thumbnail and a disclosure with the larger image of every page", async () => {
+    for (const lang of ["en", "id"] as const) {
+      const html = await render(lang);
+      const d = DICTS[lang];
+      const items = [...html.matchAll(/<li[^>]*data-credit-item="([^"]+)"[^>]*>([\s\S]*?)<\/li>/g)];
+      items.forEach(([, , body], i) => {
+        const { c, t } = ALL[i];
+        const imgs = [...body.matchAll(/<img[^>]*>/g)].map((m) => m[0]);
+        // Thumbnail first, then one large image per page inside the closed <details>.
+        expect(imgs, t.slug).toHaveLength(1 + t.pages.length);
+        for (const img of imgs) {
+          expect(img, t.slug).toContain('loading="lazy"');
+          expect(img, t.slug).toMatch(/sizes="[^"]+"/);
+        }
+        const first = pageName(d, c.id, t.pages[0].id);
+        expect(imgs[0]).toContain(encodeURIComponent(t.pages[0].thumb));
+        expect(imgs[0]).toContain(`alt="${escape(fmt(d.credits.thumbAlt, { name: t.name, page: first }))}"`);
+        const details = body.slice(body.indexOf("<details"));
+        expect(details, t.slug).toMatch(/^<details(?![^>]*\sopen)/);
+        expect(details).toContain(escape(fmt(d.credits.showPages, { name: t.name, count: t.pages.length })));
+        t.pages.forEach((p, j) => {
+          const page = pageName(d, c.id, p.id);
+          expect(imgs[j + 1]).toContain(encodeURIComponent(p.src));
+          expect(imgs[j + 1]).toContain(`alt="${escape(fmt(d.credits.pageAlt, { name: t.name, page }))}"`);
+          expect(details).toContain(escape(page));
+        });
+      });
+    }
+  });
+
+  it("the intro says the examples are FUSE's, that the wizard uses the page list and theme, and the site will look different", () => {
+    expect(id.credits.intro).toMatch(/wizard/i);
+    expect(id.credits.intro).toMatch(/daftar halaman/);
+    expect(id.credits.intro).toMatch(/tema/);
+    expect(id.credits.intro).toMatch(/berbeda/);
+    expect(en.credits.intro).toMatch(/wizard/i);
+    expect(en.credits.intro).toMatch(/page list/);
+    expect(en.credits.intro).toMatch(/theme/);
+    expect(en.credits.intro).toMatch(/look different/);
+    for (const d of [en, id]) {
+      expect(d.credits.thumbAlt).toMatch(/\{name\}/);
+      expect(d.credits.pageAlt).toMatch(/\{page\}/);
+      expect(d.credits.showPages).toMatch(/\{count\}/);
+    }
   });
 
   it("generateMetadata returns the localised title", async () => {
