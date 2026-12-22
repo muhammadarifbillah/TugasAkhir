@@ -118,9 +118,11 @@ export async function openWorkBranch(
   base: { branch: string; sha: string },
   name: string,
   now: Date = new Date(),
+  /** Skip the plain name, e.g. after its branch was merged: a reused name would look merged again. */
+  stampedOnly = false,
 ): Promise<string> {
   const stamped = `${name}-${now.toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "-")}`;
-  for (let attempt = 0; ; attempt++) {
+  for (let attempt = stampedOnly ? 1 : 0; ; attempt++) {
     const candidate = attempt === 0 ? name : attempt === 1 ? stamped : `${stamped}-${attempt}`;
     try {
       await octokit.rest.git.createRef({ owner, repo, ref: `refs/heads/${candidate}`, sha: base.sha });
@@ -133,6 +135,11 @@ export async function openWorkBranch(
   }
 }
 
+/** <name>, <name>-N or <name>-<stamp>[-N]: the branches openWorkBranch creates for this name. */
+export function workBranchPattern(name: string): RegExp {
+  return new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(-\\d{8}-\\d{4})?(-\\d+)?$`);
+}
+
 /** The open pull request from a FUSE work branch (<name>, <name>-N or <name>-<stamp>[-N]) of this repo into base, if any. */
 export async function findOpenWorkBranch(
   octokit: Octokit,
@@ -142,7 +149,7 @@ export async function findOpenWorkBranch(
   name: string,
 ): Promise<{ branch: string; sha: string; prUrl: string } | null> {
   const pulls = await octokit.rest.pulls.list({ owner, repo, state: "open", base, per_page: 100 });
-  const ours = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(-\\d{8}-\\d{4})?(-\\d+)?$`);
+  const ours = workBranchPattern(name);
   const pr = pulls.data.find(
     (p) => p.head.repo?.full_name?.toLowerCase() === `${owner}/${repo}`.toLowerCase() && ours.test(p.head.ref),
   );

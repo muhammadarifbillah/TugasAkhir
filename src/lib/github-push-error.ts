@@ -15,9 +15,9 @@ export function githubPushError(err: unknown, opts?: { hasWorkflows?: boolean; c
     if (opts?.hasWorkflows) {
       // GitHub answers 403 with an empty body for workflow writes, so the missing
       // permission cannot be read from the response.
-      return "GitHub denied write access. A fine-grained token needs Contents: Read and write, Workflows: Read and write and Pull requests: Read and write to push .github/workflows/ and open the pull request.";
+      return "GitHub refused (403). Either the token lacks a permission (a fine-grained token needs Contents: Read and write, Workflows: Read and write and Pull requests: Read and write to push .github/workflows/ and open the pull request), an organisation rule blocks the token, or the GitHub rate limit was reached.";
     }
-    return "GitHub denied write access to this repository. Check the token scope and repository permissions.";
+    return "GitHub refused (403). Either the token lacks a permission for this repository, an organisation rule blocks the token, or the GitHub rate limit was reached.";
   }
   return "GitHub push failed. Check the repository URL, token, and permissions.";
 }
@@ -27,14 +27,15 @@ export function githubPushErrorCode(err: unknown): "REPO_NOT_FOUND" | undefined 
   return (err as { status?: unknown } | null)?.status === 404 ? "REPO_NOT_FOUND" : undefined;
 }
 
-/** Why a pasted token could not be checked: GitHub refused it, or GitHub could not be reached at all. */
-export function patCheckErrorCode(err: unknown): "TOKEN_INVALID" | "GITHUB_UNREACHABLE" {
+/** Why a pasted token could not be checked: GitHub refused it, GitHub limited the request (403/429), or GitHub could not be reached. */
+export function patCheckErrorCode(err: unknown): "TOKEN_INVALID" | "GITHUB_LIMITED" | "GITHUB_UNREACHABLE" {
   const status = (err as { status?: unknown } | null)?.status;
+  if (status === 403 || status === 429) return "GITHUB_LIMITED";
   return typeof status === "number" && status >= 400 && status < 500 ? "TOKEN_INVALID" : "GITHUB_UNREACHABLE";
 }
 
-/** Every code an auto-save can record; the handover panel has a sentence for each (deliverables.syncReasons). */
-export const SYNC_ERROR_CODES = ["NO_TOKEN", "AUTH", "FORBIDDEN", "REPO_NOT_FOUND", "CONFLICT", "TIMEOUT", "FAILED"] as const;
+/** Every code an auto-save can record; the panel has a sentence for each (deliverables.syncReasons). PENDING = started, not finished. */
+export const SYNC_ERROR_CODES = ["PENDING", "NO_TOKEN", "AUTH", "FORBIDDEN", "REPO_NOT_FOUND", "CONFLICT", "TIMEOUT", "FAILED"] as const;
 export type SyncErrorCode = (typeof SYNC_ERROR_CODES)[number];
 
 export function isNonFastForward(err: unknown): boolean {
@@ -51,6 +52,13 @@ export function syncErrorCode(err: unknown): SyncErrorCode {
   if (status === 404) return "REPO_NOT_FOUND";
   if (isNonFastForward(err)) return "CONFLICT";
   return "FAILED";
+}
+
+/** A log line for a GitHub failure: status, error name and our code. The message and GitHub's response body can carry request data, so neither is logged. */
+export function githubErrorLogLine(err: unknown): string {
+  const { status, name } = (err ?? {}) as { status?: unknown; name?: unknown };
+  const safeName = typeof name === "string" && /^[A-Za-z]{1,40}$/.test(name) ? name : "unknown";
+  return `status=${typeof status === "number" ? status : "none"} name=${safeName} code=${syncErrorCode(err)}`;
 }
 
 /** Dictionary text for a connect-route error code; null means the API text is shown. */

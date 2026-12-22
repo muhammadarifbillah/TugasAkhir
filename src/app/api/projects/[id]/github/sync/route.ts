@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
-import type { Prisma } from "@/generated/prisma/client";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { parseGithubSync } from "@/lib/github-sync";
-import { runStageSync } from "@/lib/github-sync-job";
+import { patchGithubSync, runStageSync } from "@/lib/github-sync-job";
 import { parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { rateLimited } from "@/lib/rate-limit";
@@ -43,7 +42,7 @@ export async function POST(request: Request, { params }: RouteProps) {
 
 const patchSchema = z.object({ auto: z.boolean() });
 
-/** The per-project auto-save switch. */
+/** The per-project auto-save switch, also the answer to the studio's one-time offer. */
 export async function PATCH(request: Request, { params }: RouteProps) {
   const ctx = await owned(request, params);
   if ("error" in ctx) return ctx.error;
@@ -51,10 +50,8 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   if (!raw.ok) return raw.response;
   const parsed = patchSchema.safeParse(raw.data);
   if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  await prisma.project.update({
-    where: { id: ctx.id },
-    data: { githubSync: { ...ctx.sync, auto: parsed.data.auto } as Prisma.InputJsonValue },
-  });
+  // Only `auto` changes, in one statement: a running auto-save keeps its branch and result.
+  await patchGithubSync(ctx.id, { set: { auto: parsed.data.auto } });
   await writeAudit(ctx.userId, "UPDATE_PROJECT", { projectId: ctx.id, action: "github_auto_save", auto: parsed.data.auto }, requestIp(request));
   return NextResponse.json({ ok: true, auto: parsed.data.auto });
 }

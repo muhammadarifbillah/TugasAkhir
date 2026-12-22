@@ -252,8 +252,8 @@
     "focused": "Mengutamakan kejelasan: seksi singkat, daftar ringkas atau tabel, dan detail satu kolom. Pas bila pengunjung datang untuk menyelesaikan sesuatu dengan cepat, seperti mendaftar atau mencari informasi."
   },
   "github": {
-    "now": "Setelah proyek dibuat, FUSE membuat repo baru di akun GitHub Anda atau memeriksa repo yang URL-nya Anda isi, lalu menyimpannya sebagai repo proyek. Sejak itu setiap tahap yang selesai disimpan otomatis sebagai commit (kode, dokumen, dan workflow keamanan, tanpa berkas rahasia) ke cabang kerja fuse/<versi>, tidak pernah ke cabang utama; push di Tahap Serah Terima melanjutkan cabang itu dan membuka pull request, dan simpan otomatis bisa dimatikan di sana.",
-    "later": "Proyek dibuat tanpa repo dan tidak ada yang dikirim ke GitHub sampai Anda menyambungkannya di Tahap Serah Terima lewat “Sambungkan repo”; sejak itu tahap yang selesai disimpan otomatis ke repo itu. Bila belum ada yang tersambung, repo dari push pertama otomatis tersimpan sebagai repo proyek."
+    "now": "Setelah proyek dibuat, FUSE membuat repo baru di akun GitHub Anda atau memeriksa repo yang URL-nya Anda isi, lalu menyimpannya sebagai repo proyek. Bila kotak simpan otomatis tetap dicentang, setiap tahap yang selesai di-commit (kode situs, README.md, docs/, .github/workflows/security.yml, dan .env.example, tanpa berkas rahasia) ke cabang kerja fuse/<versi>, tidak pernah ke cabang utama, dan di repo publik commit ini terlihat oleh semua orang; sakelarnya ada di setiap tahap studio, dan push di Tahap Serah Terima melanjutkan cabang itu dan membuka pull request.",
+    "later": "Proyek dibuat tanpa repo dan tidak ada yang dikirim ke GitHub sampai Anda menyambungkannya di Tahap Serah Terima lewat “Sambungkan repo”, yang menyalakan simpan otomatis untuk tahap yang selesai. Bila belum ada yang tersambung, repo dari push pertama otomatis tersimpan sebagai repo proyek."
   },
   "language": {
     "affects": "Menentukan bahasa yang dipakai AI untuk teks halaman, isi contoh, dan dokumentasi situs hasil. Anda masih bisa menggantinya nanti di studio.",

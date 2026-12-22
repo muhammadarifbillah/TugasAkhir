@@ -20,6 +20,8 @@ export interface GithubChoiceValue {
   existingRepoUrl: string;
   repoName: string;
   visibility: "private" | "public";
+  /** Auto-save after each completed stage; asked right below the notice that explains it. */
+  autoSave: boolean;
 }
 
 export const GITHUB_CHOICE_DEFAULT: GithubChoiceValue = {
@@ -27,6 +29,7 @@ export const GITHUB_CHOICE_DEFAULT: GithubChoiceValue = {
   existingRepoUrl: "",
   repoName: "",
   visibility: "private",
+  autoSave: true,
 };
 
 /** True when "connect now" was picked and something to connect was filled in. */
@@ -52,8 +55,8 @@ export async function connectProjectRepo(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
         existingRepoUrl
-          ? { existingRepoUrl, visibility: value.visibility }
-          : { repoName: value.repoName.trim(), visibility: value.visibility },
+          ? { existingRepoUrl, visibility: value.visibility, autoSave: value.autoSave }
+          : { repoName: value.repoName.trim(), visibility: value.visibility, autoSave: value.autoSave },
       ),
     });
     if (res.ok) return null;
@@ -154,6 +157,16 @@ export function GithubChoice({
             </div>
           </div>
           <p className="text-[11px] text-muted-foreground">{dict.dashboard.githubRepoHint}</p>
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+            <input
+              id="githubAutoSaveWizard"
+              type="checkbox"
+              checked={value.autoSave}
+              onChange={(e) => set({ autoSave: e.target.checked })}
+              className="size-3.5 accent-primary"
+            />
+            {dict.dashboard.githubAutoSave}
+          </label>
           {/* Always mounted so screen readers announce the text once the first submit is held back. */}
           <p role="status" className={cn("text-[11px] font-medium text-warning", !showEmptyHint && "sr-only")}>
             {showEmptyHint ? dict.dashboard.githubRepoEmpty : ""}

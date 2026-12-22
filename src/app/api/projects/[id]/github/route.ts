@@ -4,8 +4,8 @@ import { Octokit } from "octokit";
 import { auth } from "@/auth";
 import { decryptSecret } from "@/lib/crypto";
 import { parseRepoUrl, resolveTarget } from "@/lib/github-push";
-import { githubPushError, githubPushErrorCode } from "@/lib/github-push-error";
-import { parseGithubSync, resetSyncForRepo } from "@/lib/github-sync";
+import { githubErrorLogLine, githubPushError, githubPushErrorCode } from "@/lib/github-push-error";
+import { patchGithubSync } from "@/lib/github-sync-job";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
@@ -26,6 +26,8 @@ const bodySchema = z
       .regex(/^[a-zA-Z0-9._-]+$/, "Invalid repository name")
       .optional(),
     visibility: z.enum(["public", "private"]).default("private"),
+    /** The user's answer under the auto-save notice; absent when no notice was shown. */
+    autoSave: z.boolean().optional(),
   })
   .refine((b) => b.existingRepoUrl || b.repoName, "Provide an existing repository URL or a new repository name.")
   .refine((b) => !b.existingRepoUrl || parseRepoUrl(b.existingRepoUrl), "Invalid GitHub repository URL.");
@@ -45,7 +47,7 @@ export async function POST(request: Request, { params }: RouteProps) {
   }
 
   const { id } = await params;
-  const project = await prisma.project.findUnique({ where: { id }, select: { userId: true, name: true, githubRepo: true, githubSync: true } });
+  const project = await prisma.project.findUnique({ where: { id }, select: { userId: true, name: true } });
   if (!project || project.userId !== session.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -56,7 +58,7 @@ export async function POST(request: Request, { params }: RouteProps) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid payload" }, { status: 400 });
   }
-  const { existingRepoUrl, repoName, visibility } = parsed.data;
+  const { existingRepoUrl, repoName, visibility, autoSave } = parsed.data;
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
@@ -82,23 +84,23 @@ export async function POST(request: Request, { params }: RouteProps) {
       visibility,
       projectName: project.name,
     });
-    await prisma.project.update({
-      where: { id },
-      data: {
-        githubRepo: target.repoUrl,
-        // Reconnecting the same repo keeps its work branch.
-        ...(target.repoUrl !== project.githubRepo && { githubSync: resetSyncForRepo(parseGithubSync(project.githubSync)) }),
-      },
-    });
+    // One statement: the repo column plus only these keys. The same repo (also after a
+    // disconnect) keeps its branch; another repo forgets it. `auto` is written only when the
+    // connecting screen showed the notice and sent the user's answer.
+    await patchGithubSync(
+      id,
+      { resetFor: target.repoUrl, set: { repo: target.repoUrl, ...(autoSave !== undefined && { auto: autoSave }) } },
+      { githubRepo: target.repoUrl },
+    );
     await writeAudit(
       session.user.id,
       "UPDATE_PROJECT",
-      { projectId: id, action: "connect_repo", repo: target.repoUrl, created: target.created },
+      { projectId: id, action: "connect_repo", repo: target.repoUrl, created: target.created, ...(autoSave !== undefined && { autoSave }) },
       requestIp(request),
     );
     return NextResponse.json({ ok: true, githubRepo: target.repoUrl, created: target.created });
   } catch (err) {
-    console.error("[api/projects/github]", err);
+    console.error(`[api/projects/github] ${githubErrorLogLine(err)}`);
     return NextResponse.json(
       { error: githubPushError(err, { connecting: true }), code: githubPushErrorCode(err) },
       { status: 400 },
@@ -120,14 +122,12 @@ export async function DELETE(request: Request, { params }: RouteProps) {
   if (rateLimited(`push:${session.user.id}`, 5, 60_000)) {
     return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
   }
-  const project = await prisma.project.findUnique({ where: { id }, select: { userId: true, githubSync: true } });
+  const project = await prisma.project.findUnique({ where: { id }, select: { userId: true } });
   if (!project || project.userId !== session.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  await prisma.project.update({
-    where: { id },
-    data: { githubRepo: null, githubSync: resetSyncForRepo(parseGithubSync(project.githubSync)) },
-  });
+  // githubSync stays: reconnecting the same repo continues its branch and knows its stage commits.
+  await prisma.project.update({ where: { id }, data: { githubRepo: null } });
   await writeAudit(session.user.id, "UPDATE_PROJECT", { projectId: id, action: "disconnect_repo" }, requestIp(request));
   return NextResponse.json({ ok: true });
 }

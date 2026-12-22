@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { completeRefusal, completionGaps, stageProgress } from "@/lib/stages";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { runStageSync } from "@/lib/github-sync-job";
+import { githubErrorLogLine } from "@/lib/github-push-error";
 
 const bodySchema = z.object({
   projectStageId: z.string().min(1),
@@ -137,7 +138,11 @@ export async function POST(request: Request) {
     if (projectStage.project.githubRepo) {
       const userId = session.user.id;
       const stage = { code: projectStage.stage.code, orderIndex: projectStage.stage.orderIndex };
-      after(() => runStageSync(projectStage.projectId, userId, stage).then(() => undefined, () => undefined));
+      after(() =>
+        runStageSync(projectStage.projectId, userId, stage).catch((err: unknown) => {
+          console.warn(`[github-sync] job crashed: ${githubErrorLogLine(err)}`);
+        }),
+      );
     }
 
     return NextResponse.json({ ok: true, projectCompleted: completedAfter });

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signIn } from "next-auth/react";
 import { csrfFetch } from "@/lib/csrf-client";
-import type { GithubConnectionState } from "@/lib/github-connection";
+import { patErrorText, type GithubConnectionState } from "@/lib/github-connection";
 import type { Dictionary } from "@/lib/i18n";
 
 // Documented prefill for a fine-grained token (docs.github.com, "Managing your personal access tokens").
@@ -78,13 +78,7 @@ export function GithubActions({
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { code?: string } | null;
-        setError(
-          data?.code === "TOKEN_INVALID"
-            ? dict.dashboard.githubPatInvalid
-            : data?.code === "GITHUB_UNREACHABLE"
-              ? s.githubPatUnreachable
-              : dict.studio.requestFailed,
-        );
+        setError(patErrorText(data?.code, dict));
         return;
       }
       setPat("");
@@ -115,7 +109,7 @@ export function GithubActions({
             <Input
               id="githubSettingsPat"
               type="password"
-              autoComplete="off"
+              autoComplete="new-password"
               spellCheck={false}
               value={pat}
               onChange={(e) => setPat(e.target.value)}

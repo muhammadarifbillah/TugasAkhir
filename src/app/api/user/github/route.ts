@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { Octokit } from "octokit";
 import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
-import { githubPatSchema, parseJsonBody } from "@/lib/api-schemas";
+import { githubPatSchema } from "@/lib/api-schemas";
 import { encryptSecret } from "@/lib/crypto";
 import { githubConnection } from "@/lib/github-connection";
 import { patCheckErrorCode } from "@/lib/github-push-error";
@@ -36,11 +36,16 @@ export async function POST(request: Request) {
   }
 
   if (rateLimited(`github-connect:${session.user.id}`, 5, 60_000)) {
-    return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
+    return NextResponse.json({ error: "Too many requests. Try again in a minute.", code: "RATE_LIMITED" }, { status: 429 });
   }
 
-  const parsed = await parseJsonBody(request, githubPatSchema);
-  if (!parsed.ok) return parsed.response;
+  const raw = (await request.json().catch(() => null)) as { pat?: unknown } | null;
+  const parsed = githubPatSchema.safeParse(raw);
+  if (!parsed.success) {
+    return typeof raw?.pat === "string" && raw.pat.trim().length < 20
+      ? NextResponse.json({ error: "The token is too short.", code: "TOKEN_TOO_SHORT" }, { status: 400 })
+      : NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
+  }
 
   let login: string;
   let avatarUrl: string;
@@ -50,9 +55,11 @@ export async function POST(request: Request) {
     avatarUrl = me.data.avatar_url;
   } catch (err) {
     const code = patCheckErrorCode(err);
-    return code === "TOKEN_INVALID"
-      ? NextResponse.json({ error: "Invalid GitHub token.", code }, { status: 400 })
-      : NextResponse.json({ error: "GitHub could not be reached.", code }, { status: 502 });
+    if (code === "TOKEN_INVALID") return NextResponse.json({ error: "Invalid GitHub token.", code }, { status: 400 });
+    if (code === "GITHUB_LIMITED") {
+      return NextResponse.json({ error: "GitHub refused the check (rate limit or organisation rule).", code }, { status: 429 });
+    }
+    return NextResponse.json({ error: "GitHub could not be reached.", code }, { status: 502 });
   }
 
   await prisma.user.update({

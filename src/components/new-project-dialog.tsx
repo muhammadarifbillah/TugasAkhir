@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { csrfFetch } from "@/lib/csrf-client";
+import { patErrorText } from "@/lib/github-connection";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { submittedLayout, type LayoutId } from "@/lib/layout-styles";
@@ -236,12 +237,13 @@ export function NewProjectDialog({
           body: JSON.stringify({ pat: pat.trim() }),
         });
         if (!gh.ok) {
-          setError(dict.dashboard.githubPatInvalid);
+          const data = (await gh.json().catch(() => null)) as { code?: string } | null;
+          setError(patErrorText(data?.code, dict));
           setLoading(false);
           return;
         }
       } catch {
-        setError(dict.dashboard.githubPatInvalid);
+        setError(dict.settings.githubPatUnreachable);
         setLoading(false);
         return;
       }
@@ -646,7 +648,7 @@ export function NewProjectDialog({
                 <Input
                   id="githubPat"
                   type="password"
-                  autoComplete="off"
+                  autoComplete="new-password"
                   value={pat}
                   onChange={(e) => setPat(e.target.value)}
                   aria-label={dict.dashboard.githubPat}

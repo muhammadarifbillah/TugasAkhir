@@ -1952,14 +1952,16 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             dismissLabel={w.dismiss}
           />
         )}
-        {project.githubRepo && (
+        {/* Every stage: the offer or the switch plus failures; Handover shows the full version in its panel. */}
+        {project.githubRepo && !isHandover && (
           <GithubSyncStatus
             className="mx-4 mb-2"
             projectId={project.id}
+            repo={project.githubRepo}
             sync={project.githubSync}
             stageLabel={stageName}
             dict={dict}
-            onlyFailure
+            compact
           />
         )}
 

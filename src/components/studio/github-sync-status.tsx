@@ -10,31 +10,53 @@ import type { GithubSync } from "@/lib/github-sync";
 import type { Dictionary } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/** The outcome of the last auto-save; a failure says what to do and can run the same job again. */
+/**
+ * Auto-save in one place, rendered in every stage: the one-time offer while the project
+ * never answered, then the on/off switch with the outcome of the last save. `compact`
+ * (studio action bar) shows only failures; the handover panel shows everything.
+ */
 export function GithubSyncStatus({
   projectId,
+  repo,
   sync,
   stageLabel,
   dict,
-  onlyFailure,
+  compact,
   className,
 }: {
   projectId: string;
+  repo: string;
   sync: GithubSync;
   stageLabel: (code: string) => string;
   dict: Dictionary;
-  /** Near the stage confirmation only a failure is worth a line. */
-  onlyFailure?: boolean;
+  compact?: boolean;
   className?: string;
 }) {
   const router = useRouter();
+  const [auto, setAuto] = useState(sync.auto);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const d = dict.deliverables;
   const last = sync.last;
-  if (!last || (last.ok && onlyFailure)) return null;
-  const stage = stageLabel(last.stage);
-  const branch = sync.branch ?? "";
+  const repoName = repo.replace(/^https:\/\/github\.com\//, "");
+
+  async function setAutoSave(next: boolean) {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await csrfFetch(`/api/projects/${projectId}/github/sync`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ auto: next }),
+      });
+      if (res.ok) setAuto(next);
+      else setError(dict.studio.requestFailed);
+    } catch {
+      setError(dict.studio.networkError);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function retry() {
     setBusy(true);
@@ -50,43 +72,75 @@ export function GithubSyncStatus({
     }
   }
 
-  if (last.ok) {
+  const errorLine = error && <p role="alert" className="text-[11px] text-destructive">{error}</p>;
+
+  if (auto === undefined) {
     return (
-      <p className={cn("text-[11px] text-muted-foreground", className)}>
-        {(last.commitUrl ? d.syncSaved : d.syncUnchanged).replace("{stage}", stage).replace("{branch}", branch)}
-        {last.commitUrl && (
-          <>
-            {" "}
-            <a
-              href={last.commitUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-foreground underline underline-offset-2 hover:no-underline"
-            >
-              {d.syncViewCommit} <ExternalLink className="size-3" aria-hidden="true" />
-            </a>
-          </>
-        )}
-      </p>
+      <div className={cn("grid gap-2 rounded-lg border border-[var(--accent-ring)] bg-[var(--accent-soft)] px-3 py-2 text-xs", className)}>
+        <p className="font-medium text-foreground">{d.syncOfferTitle.replace("{repo}", repoName)}</p>
+        <p className="text-[11px] text-muted-foreground">{d.syncOfferDesc}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={() => setAutoSave(true)} disabled={busy}>
+            {busy && <Loader2 className="animate-spin" />}
+            {d.syncOfferYes}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setAutoSave(false)} disabled={busy}>
+            {d.syncOfferNo}
+          </Button>
+        </div>
+        {errorLine}
+      </div>
     );
   }
 
-  const code = (SYNC_ERROR_CODES as readonly string[]).includes(last.code ?? "") ? (last.code as SyncErrorCode) : "FAILED";
+  const stage = last ? stageLabel(last.stage) : "";
+  const code = (SYNC_ERROR_CODES as readonly string[]).includes(last?.code ?? "") ? (last?.code as SyncErrorCode) : "FAILED";
+  const failed = last && !last.ok;
+
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-start gap-2 rounded-lg border border-warning/35 bg-[var(--warning-surface)] px-3 py-2 text-xs text-warning",
-        className,
-      )}
-    >
-      <p className="min-w-0 flex-1">
-        {d.syncFailed.replace("{stage}", stage)} {d.syncReasons[code]}
-        {error && <span className="block text-destructive">{error}</span>}
-      </p>
-      <Button size="sm" variant="outline" onClick={retry} disabled={busy} className="shrink-0">
-        {busy ? <Loader2 className="animate-spin" /> : <RotateCcw className="size-3.5" />}
-        {d.syncRetry}
-      </Button>
+    <div className={cn("grid gap-2", className)}>
+      <label className="flex w-fit cursor-pointer items-center gap-2 text-xs font-medium">
+        <input
+          type="checkbox"
+          checked={auto}
+          onChange={() => setAutoSave(!auto)}
+          disabled={busy}
+          className="size-3.5 accent-primary"
+        />
+        {d.autoSaveLabel}
+        {!compact && <span className="font-normal text-muted-foreground">({repoName})</span>}
+        {busy && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
+      </label>
+      {!compact && <p className="text-[11px] text-muted-foreground">{d.autoSaveDesc}</p>}
+      {errorLine}
+      {failed ? (
+        <div className="flex flex-wrap items-start gap-2 rounded-lg border border-warning/35 bg-[var(--warning-surface)] px-3 py-2 text-xs text-warning">
+          <p className="min-w-0 flex-1">
+            {(code === "PENDING" ? d.syncPending : d.syncFailed).replace("{stage}", stage)} {d.syncReasons[code]}
+          </p>
+          <Button size="sm" variant="outline" onClick={retry} disabled={busy} className="shrink-0">
+            {busy ? <Loader2 className="animate-spin" /> : <RotateCcw className="size-3.5" />}
+            {d.syncRetry}
+          </Button>
+        </div>
+      ) : last && !compact ? (
+        <p className="text-[11px] text-muted-foreground">
+          {(last.commitUrl ? d.syncSaved : d.syncUnchanged).replace("{stage}", stage).replace("{branch}", sync.branch ?? "")}
+          {last.commitUrl && (
+            <>
+              {" "}
+              <a
+                href={last.commitUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-foreground underline underline-offset-2 hover:no-underline"
+              >
+                {d.syncViewCommit} <ExternalLink className="size-3" aria-hidden="true" />
+              </a>
+            </>
+          )}
+        </p>
+      ) : null}
     </div>
   );
 }

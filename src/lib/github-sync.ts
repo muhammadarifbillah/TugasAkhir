@@ -1,14 +1,23 @@
 import type { Octokit } from "octokit";
 import { z } from "zod";
-import { deleteIfEmpty, findOpenWorkBranch, openPullRequest, openWorkBranch, pushFiles } from "./github-push";
+import {
+  deleteIfEmpty,
+  findOpenWorkBranch,
+  openPullRequest,
+  openWorkBranch,
+  pushFiles,
+  workBranchPattern,
+} from "./github-push";
 import { isNonFastForward } from "./github-push-error";
 
 /** Project.githubSync: every field is optional and a broken one is dropped on its own, so old rows stay readable. */
 export const githubSyncSchema = z
   .object({
+    /** Only an explicit true pushes; undefined means the user was never asked. */
     auto: z.boolean().optional().catch(undefined),
+    /** The repo `branch` and `last` belong to. */
+    repo: z.string().max(300).optional().catch(undefined),
     branch: z.string().min(1).max(255).optional().catch(undefined),
-    sha: z.string().min(1).max(100).optional().catch(undefined),
     last: z
       .object({
         stage: z.string().min(1).max(50),
@@ -30,22 +39,35 @@ export function parseGithubSync(raw: unknown): GithubSync {
   return JSON.parse(JSON.stringify(githubSyncSchema.parse(raw ?? {}))) as GithubSync;
 }
 
-export type AutoSaveDecision = "push" | "no_repo" | "off" | "no_token";
+/**
+ * What one writer does to the column: its own keys in `set`; with `resetFor`, a different
+ * (or unknown) repo first drops `branch` and `last`. `auto` is never dropped.
+ * patchGithubSync (github-sync-job.ts) runs exactly this as one SQL statement.
+ */
+export type GithubSyncPatch = { set: GithubSync; resetFor?: string };
 
-/** Auto-save is on by default once a repo is connected; the per-project switch wins over a missing token. */
+export function mergeGithubSync(current: unknown, patch: GithubSyncPatch): GithubSync {
+  const base: Record<string, unknown> =
+    current && typeof current === "object" && !Array.isArray(current) ? { ...(current as Record<string, unknown>) } : {};
+  if (patch.resetFor !== undefined && base.repo !== patch.resetFor) {
+    delete base.branch;
+    delete base.last;
+  }
+  return { ...base, ...patch.set } as GithubSync;
+}
+
+export type AutoSaveDecision = "push" | "no_repo" | "ask" | "off" | "no_token";
+
+/** Pushes only after an explicit yes; a project that never answered (e.g. connected before auto-save existed) is asked. */
 export function autoSaveDecision(p: { githubRepo: string | null; hasToken: boolean; sync: GithubSync }): AutoSaveDecision {
   if (!p.githubRepo) return "no_repo";
-  if (p.sync.auto === false) return "off";
+  if (p.sync.auto === undefined) return "ask";
+  if (!p.sync.auto) return "off";
   return p.hasToken ? "push" : "no_token";
 }
 
 export function stageCommitMessage(stage: { code: string; orderIndex: number }): string {
   return `stage/${stage.orderIndex + 1}-${stage.code}: ${stage.code} completed`;
-}
-
-/** A recorded branch belongs to one repo; another repo starts clean but keeps an explicit "off". */
-export function resetSyncForRepo(sync: GithubSync): GithubSync {
-  return sync.auto === false ? { auto: false } : {};
 }
 
 // On globalThis so every route bundle of this process shares one lock table.
@@ -74,20 +96,57 @@ async function headOf(octokit: Octokit, owner: string, repo: string, branch: str
   }
 }
 
-/** The recorded work branch while it still exists, is not the default branch and no pull request from it was merged. */
+/**
+ * The recorded work branch while it exists, belongs to this version (`name`), is not the
+ * default branch and is not merged: neither a merged pull request from its current tip
+ * nor a local merge (compare default...branch is behind or identical).
+ */
 export async function usableRecordedBranch(
   octokit: Octokit,
   owner: string,
   repo: string,
   sync: GithubSync,
   defaultBranch: string,
+  name: string,
 ): Promise<{ branch: string; head: string } | null> {
   const branch = sync.branch;
-  if (!branch || branch === defaultBranch) return null;
+  if (!branch || branch === defaultBranch || !workBranchPattern(name).test(branch)) return null;
   const head = await headOf(octokit, owner, repo, branch);
   if (!head) return null;
   const closed = await octokit.rest.pulls.list({ owner, repo, state: "closed", head: `${owner}:${branch}`, per_page: 100 });
-  return closed.data.some((p) => p.merged_at) ? null : { branch, head };
+  if (closed.data.some((p) => p.merged_at && p.head.sha === head)) return null;
+  const cmp = await octokit.rest.repos.compareCommitsWithBasehead({ owner, repo, basehead: `${defaultBranch}...${branch}` });
+  return cmp.data.status === "behind" || cmp.data.status === "identical" ? null : { branch, head };
+}
+
+/** Whether recent commits of `branch` already include FUSE stage commits (e.g. a merged auto-save branch). */
+export async function hasStageCommits(octokit: Octokit, owner: string, repo: string, branch: string): Promise<boolean> {
+  const log = await octokit.rest.repos.listCommits({ owner, repo, sha: branch, per_page: 100 });
+  return log.data.some((c) => c.commit.message.startsWith("stage/"));
+}
+
+/**
+ * Commits on top of `head` without force, skipping a commit when the tree is unchanged.
+ * A head that moved meanwhile gets one more attempt on the new head.
+ */
+export async function commitOnBranch(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  branch: string,
+  head: string,
+  files: Record<string, string>,
+  message: string,
+): Promise<string> {
+  let parent = head;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await pushFiles(octokit, owner, repo, branch, parent, files, message, { keepExisting: true, skipUnchanged: true });
+    } catch (err) {
+      if (attempt > 0 || !isNonFastForward(err)) throw err;
+      parent = (await octokit.rest.git.getRef({ owner, repo, ref: `heads/${branch}` })).data.object.sha;
+    }
+  }
 }
 
 /** Where an auto-save commits: the recorded branch, else an open FUSE pull request's branch, else a new work branch. */
@@ -98,21 +157,24 @@ async function chooseSyncBranch(
   sync: GithubSync,
   name: string,
   now: Date,
-): Promise<{ branch: string; head: string; fresh: boolean }> {
+): Promise<{ branch: string; head: string; fresh: boolean; defaultBranch: string }> {
   const defaultBranch = (await octokit.rest.repos.get({ owner, repo })).data.default_branch ?? "main";
-  const recorded = await usableRecordedBranch(octokit, owner, repo, sync, defaultBranch);
-  if (recorded) return { ...recorded, fresh: false };
+  const recorded = await usableRecordedBranch(octokit, owner, repo, sync, defaultBranch, name);
+  if (recorded) return { ...recorded, fresh: false, defaultBranch };
   const open = await findOpenWorkBranch(octokit, owner, repo, defaultBranch, name);
-  if (open && open.branch !== defaultBranch) return { branch: open.branch, head: open.sha, fresh: false };
+  if (open && open.branch !== defaultBranch) return { branch: open.branch, head: open.sha, fresh: false, defaultBranch };
   const base = (await octokit.rest.git.getRef({ owner, repo, ref: `heads/${defaultBranch}` })).data.object.sha;
-  const branch = await openWorkBranch(octokit, owner, repo, { branch: defaultBranch, sha: base }, name, now);
-  return { branch, head: base, fresh: true };
+  // A branch of this version was recorded but is merged or gone: never reuse its plain name.
+  const stampedOnly = Boolean(sync.branch && workBranchPattern(name).test(sync.branch));
+  const branch = await openWorkBranch(octokit, owner, repo, { branch: defaultBranch, sha: base }, name, now, stampedOnly);
+  return { branch, head: base, fresh: true, defaultBranch };
 }
 
 /**
  * Commits one completed stage to the work branch, on top of its current head and keeping
- * every other file. The first branch for a repo gets the earlier stages (`history`). Never forces,
- * never opens a pull request, never touches the default branch.
+ * every other file. The first branch for a repo without stage commits gets the earlier
+ * stages (`history`). Never forces, never opens a pull request, never touches the default
+ * branch. A new branch that would stay empty is removed again (`branch: null`).
  */
 export async function commitStage(
   octokit: Octokit,
@@ -125,31 +187,23 @@ export async function commitStage(
     history: () => Promise<{ message: string; files: Record<string, string> }[]>;
     now?: Date;
   },
-): Promise<{ branch: string; sha: string; committed: boolean }> {
+): Promise<{ branch: string | null; sha: string | null; committed: boolean }> {
   const { owner, repo } = target;
   const pick = await chooseSyncBranch(octokit, owner, repo, sync, opts.name, opts.now ?? new Date());
   const keep = { keepExisting: true, skipUnchanged: true };
   try {
     let parent = pick.head;
-    let made = false;
-    // Only a repo that never got stage commits gets the earlier stages; after a merge they are already there.
-    if (pick.fresh && !sync.branch) {
+    if (pick.fresh && !sync.branch && !(await hasStageCommits(octokit, owner, repo, pick.defaultBranch))) {
       for (const c of await opts.history()) {
-        const next = await pushFiles(octokit, owner, repo, pick.branch, parent, c.files, c.message, keep);
-        made ||= next !== parent;
-        parent = next;
+        parent = await pushFiles(octokit, owner, repo, pick.branch, parent, c.files, c.message, keep);
       }
     }
-    for (let attempt = 0; ; attempt++) {
-      try {
-        const sha = await pushFiles(octokit, owner, repo, pick.branch, parent, opts.files, opts.message, keep);
-        return { branch: pick.branch, sha, committed: made || sha !== parent };
-      } catch (err) {
-        if (attempt > 0 || !isNonFastForward(err)) throw err;
-        // Somebody pushed meanwhile: build once more on the new head.
-        parent = (await octokit.rest.git.getRef({ owner, repo, ref: `heads/${pick.branch}` })).data.object.sha;
-      }
+    const sha = await commitOnBranch(octokit, owner, repo, pick.branch, parent, opts.files, opts.message);
+    if (pick.fresh && sha === pick.head) {
+      await deleteIfEmpty(octokit, owner, repo, pick.branch, pick.head);
+      return { branch: null, sha: null, committed: false };
     }
+    return { branch: pick.branch, sha, committed: sha !== pick.head };
   } catch (err) {
     if (pick.fresh) await deleteIfEmpty(octokit, owner, repo, pick.branch, pick.head);
     throw err;
