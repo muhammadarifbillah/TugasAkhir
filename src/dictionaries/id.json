@@ -1392,6 +1392,7 @@
     "disconnectRepo": "Lepas",
     "errPush": "Push gagal.",
     "errRepoNotFound": "Repo tidak ditemukan atau akses dicabut. Lepas sambungan lalu sambungkan repo lain.",
+    "errConnectRepoNotFound": "Repo tidak ditemukan, atau token tidak punya akses ke repo itu. Periksa URL repo dan akses token.",
     "phRepoName": "website-aman-saya",
     "phExistingRepo": "https://github.com/pemilik/repo",
     "phPat": "github_pat_... atau ghp_...",

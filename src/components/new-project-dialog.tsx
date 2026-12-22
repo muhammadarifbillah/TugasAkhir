@@ -186,7 +186,7 @@ export function NewProjectDialog({
       }
       // The project already exists here: a GitHub failure only warns, it never undoes the project.
       if (wantsGithubConnect(githubChoice)) {
-        const githubError = await connectProjectRepo(data.project.id, githubChoice);
+        const githubError = await connectProjectRepo(data.project.id, githubChoice, dict);
         if (githubError) {
           setGithubWarning({
             projectId: data.project.id,

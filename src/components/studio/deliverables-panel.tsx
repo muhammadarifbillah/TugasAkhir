@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { csrfFetch } from "@/lib/csrf-client";
+import { connectErrorText } from "@/lib/github-push-error";
 import type { Dictionary } from "@/lib/i18n";
 
 const noopSubscribe = () => () => {};
@@ -117,9 +118,9 @@ export function DeliverablesPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(url ? { existingRepoUrl: url, visibility } : { repoName: repoName.trim(), visibility }),
       });
-      const data = (await res.json()) as { githubRepo?: string; error?: string };
+      const data = (await res.json()) as { githubRepo?: string; error?: string; code?: string };
       if (!res.ok || !data.githubRepo) {
-        setError(data.error ?? dict.studio.requestFailed);
+        setError(connectErrorText(data.code, dict) ?? data.error ?? dict.studio.requestFailed);
       } else {
         setConnectedRepo(data.githubRepo);
       }

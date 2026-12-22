@@ -1,5 +1,5 @@
 /** Maps an Octokit push failure to the message shown in the push panel. */
-export function githubPushError(err: unknown, opts?: { hasWorkflows?: boolean }): string {
+export function githubPushError(err: unknown, opts?: { hasWorkflows?: boolean; connecting?: boolean }): string {
   const message = err instanceof Error ? err.message : "GitHub push failed";
   const status = (err as { status?: unknown } | null)?.status;
   if (message.includes("already exists")) return "Repository name already exists on your GitHub.";
@@ -7,7 +7,9 @@ export function githubPushError(err: unknown, opts?: { hasWorkflows?: boolean })
     return "GitHub authentication failed. Provide a valid Personal Access Token or reconnect GitHub.";
   }
   if (githubPushErrorCode(err)) {
-    return "Repository not found or access was revoked. Disconnect it, then connect another repository.";
+    return opts?.connecting
+      ? "Repository not found, or the token has no access to it. Check the repository URL and the token's access."
+      : "Repository not found or access was revoked. Disconnect it, then connect another repository.";
   }
   if (status === 403 || /403|permission|forbidden|not accessible/i.test(message)) {
     if (opts?.hasWorkflows) {
@@ -23,4 +25,14 @@ export function githubPushError(err: unknown, opts?: { hasWorkflows?: boolean })
 /** A stable code the panel maps to its own dictionary text; GitHub answers 404 for a private repo the token lost. */
 export function githubPushErrorCode(err: unknown): "REPO_NOT_FOUND" | undefined {
   return (err as { status?: unknown } | null)?.status === 404 ? "REPO_NOT_FOUND" : undefined;
+}
+
+/** Dictionary text for a connect-route error code; null means the API text is shown. */
+export function connectErrorText(
+  code: unknown,
+  dict: { deliverables: { errConnectRepoNotFound: string }; settings: { githubNotLinked: string } },
+): string | null {
+  if (code === "REPO_NOT_FOUND") return dict.deliverables.errConnectRepoNotFound;
+  if (code === "GITHUB_NOT_LINKED") return dict.settings.githubNotLinked;
+  return null;
 }

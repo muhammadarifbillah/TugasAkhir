@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { csrfFetch } from "@/lib/csrf-client";
+import { connectErrorText } from "@/lib/github-push-error";
 import type { Dictionary } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +39,11 @@ export function shouldWarnGithubEmpty(value: GithubChoiceValue, alreadyWarned: b
 }
 
 /** Connects the repo to a just-created project; returns the error message, or null on success. */
-export async function connectProjectRepo(projectId: string, value: GithubChoiceValue): Promise<string | null> {
+export async function connectProjectRepo(
+  projectId: string,
+  value: GithubChoiceValue,
+  dict: Dictionary,
+): Promise<string | null> {
   const existingRepoUrl = value.existingRepoUrl.trim();
   try {
     const res = await csrfFetch(`/api/projects/${projectId}/github`, {
@@ -51,8 +56,8 @@ export async function connectProjectRepo(projectId: string, value: GithubChoiceV
       ),
     });
     if (res.ok) return null;
-    const data = (await res.json().catch(() => null)) as { error?: string } | null;
-    return data?.error ?? `HTTP ${res.status}`;
+    const data = (await res.json().catch(() => null)) as { error?: string; code?: string } | null;
+    return connectErrorText(data?.code, dict) ?? data?.error ?? `HTTP ${res.status}`;
   } catch (err) {
     return err instanceof Error ? err.message : String(err);
   }
