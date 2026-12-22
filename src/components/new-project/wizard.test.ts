@@ -531,7 +531,7 @@ describe("isPresetEdited", () => {
 });
 
 describe("NewProjectDialog step 1: shelves and search", () => {
-  const render = (d: Dictionary) => renderToStaticMarkup(createElement(NewProjectDialog, { dict: d, help, lang: "en", preferredLanguage: "en" }));
+  const render = (d: Dictionary) => renderToStaticMarkup(createElement(NewProjectDialog, { dict: d, help, lang: "en" }));
   const cardsOf = (html: string) => [...html.matchAll(/<button[^>]*data-type-card="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)];
 
   it("shows all 18 types plus Custom in 1 / 2 / 3 columns", () => {

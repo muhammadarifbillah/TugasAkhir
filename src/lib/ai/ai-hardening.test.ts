@@ -17,9 +17,15 @@ describe("AI calls cannot hang forever", () => {
     it(`${path}: every generateText call has the shared timeout`, () => {
       const found = calls(read(path));
       expect(found.length).toBeGreaterThan(0);
-      for (const call of found) expect(call).toContain("abortSignal: AbortSignal.timeout(AI_TURN_TIMEOUT_MS)");
+      for (const call of found) expect(call).toMatch(/abortSignal: (AbortSignal\.timeout\(AI_TURN_TIMEOUT_MS\)|turnSignal\((input|opts)\.signal\))/);
     });
   }
+
+  it("a cancellable turn keeps the shared timeout", () => {
+    expect(read("src/lib/ai/engine.ts")).toContain(
+      "const timeout = AbortSignal.timeout(AI_TURN_TIMEOUT_MS);\n  return signal ? AbortSignal.any([signal, timeout]) : timeout;",
+    );
+  });
 
   it("the connection test times out after 20 s without retries, so the timeout reason is reachable", () => {
     const [call] = calls(read("src/app/api/keys/test/route.ts"));
