@@ -12,7 +12,15 @@ import { ProjectCard } from "@/components/dashboard/project-card";
 import type { ProjectCardData } from "@/components/project-list";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
-import { RETRO_PIXEL_TOKENS, deriveBadges, levelOf, monstersOf } from "./gamification";
+import {
+  RETRO_PIXEL_TOKENS,
+  deriveBadges,
+  findingIconClass,
+  findingsLabel,
+  levelOf,
+  monstersByProject,
+  monstersOf,
+} from "./gamification";
 import { SITE_THEMES } from "./site-themes";
 
 const stages = (done: number) =>
@@ -33,6 +41,52 @@ describe("monstersOf", () => {
     expect(monstersOf(null)).toBeNull();
     expect(monstersOf([])).toEqual({ open: 0, boss: 0 });
     expect(monstersOf([{ severity: "critical" }, { severity: "high" }, { severity: "low" }])).toEqual({ open: 3, boss: 2 });
+  });
+});
+
+describe("monstersByProject", () => {
+  it("folds one groupBy result into per-project open/boss counts", () => {
+    const rows = [
+      { projectId: "a", severity: "critical" as const, _count: { _all: 2 } },
+      { projectId: "a", severity: "low" as const, _count: { _all: 3 } },
+      { projectId: "b", severity: "medium" as const, _count: { _all: 1 } },
+    ];
+    const byProject = monstersByProject(rows);
+    expect(byProject.get("a")).toEqual({ open: 5, boss: 2 });
+    expect(byProject.get("b")).toEqual({ open: 1, boss: 0 });
+    expect(byProject.get("c")).toBeUndefined();
+  });
+});
+
+describe("finding labels", () => {
+  it("EN has singular and plural, ID keeps one form, boss reads critical-high", () => {
+    expect(findingsLabel(en.game, { open: 1, boss: 0 })).toBe("1 open finding · 0 critical-high");
+    expect(findingsLabel(en.game, { open: 2, boss: 1 })).toBe("2 open findings · 1 critical-high");
+    expect(findingsLabel(id.game, { open: 1, boss: 0 })).toBe("1 temuan terbuka · 0 kritis-tinggi");
+    expect(findingsLabel(id.game, { open: 2, boss: 1 })).toBe("2 temuan terbuka · 1 kritis-tinggi");
+    for (const g of [en.game, id.game]) expect(`${g.monsters} ${g.monstersOne} ${g.boss}`).not.toMatch(/monster|\bbos+\b/i);
+  });
+
+  it("icon colour uses semantic tokens: boss destructive, other open warning, none muted", () => {
+    expect(findingIconClass({ open: 3, boss: 1 })).toBe("text-destructive");
+    expect(findingIconClass({ open: 3, boss: 0 })).toBe("text-warning");
+    expect(findingIconClass({ open: 0, boss: 0 })).toBe("text-muted-foreground");
+    expect(findingIconClass(null)).toBe("text-muted-foreground");
+  });
+});
+
+describe("catalog wording", () => {
+  it("usage analytics and the translated Sage palette", () => {
+    expect(id.wizard.features.saas.analytics.name).toBe("Analitik penggunaan");
+    expect(en.wizard.features.saas.analytics.name).toBe("Usage analytics");
+    expect(id.wizard.palettes["smooth-sage"]).toBe("Hijau sage");
+  });
+
+  it("the guide no longer says monster or boss for findings", () => {
+    const guide = read("src/lib/guide.ts");
+    expect(guide).not.toMatch(/\["(Monster|Bos|Boss)"/);
+    expect(guide).toContain('["Temuan terbuka"');
+    expect(guide).toContain('["Open findings"');
   });
 });
 
@@ -114,8 +168,8 @@ describe("BadgePanel", () => {
       createElement(BadgePanel, { dict, level: 3, monsters: { open: 4, boss: 1 }, badges: ["firstStage"] }),
     );
     expect(html).toContain(fmt(en.game.level, { n: 3 }));
-    expect(html).toContain(fmt(en.game.monsters, { n: 4 }));
-    expect(html).toContain(fmt(en.game.boss, { n: 1 }));
+    expect(html).toContain("4 open findings · 1 critical-high");
+    expect(html).toContain("text-destructive");
     for (const b of ["firstStage", "noBoss", "shipped", "repoLinked"] as const) {
       expect(html).toContain(en.game.badges[b].name);
       expect(html).toContain(en.game.badges[b].hint);
@@ -140,22 +194,37 @@ describe("ProjectCard game strip", () => {
   const card = (o: Partial<ProjectCardData>) =>
     renderToStaticMarkup(createElement(ProjectCard, { project: { ...BASE, ...o }, dict: en as unknown as Dictionary, lang: "en" }));
 
-  it("shows the level and open monsters from real data", () => {
+  const stripOf = (html: string) => html.slice(html.indexOf('data-card-part="game"'), html.indexOf("</p>", html.indexOf('data-card-part="game"')));
+
+  it("shows the level and open findings from real data", () => {
     const html = card({ monsters: { open: 2, boss: 1 } });
-    const strip = html.slice(html.indexOf('data-card-part="game"'));
+    const strip = stripOf(html);
     expect(strip).toContain(fmt(en.game.level, { n: 3 }));
-    expect(strip).toContain(fmt(en.game.monsters, { n: 2 }));
+    expect(strip).toContain("2 open findings · 1 critical-high");
     expect(card({ monsters: null })).toContain(en.game.notScanned);
     expect(card({ stageProgress: { completed: 5, total: 5 }, activeStage: "handover", monsters: { open: 0, boss: 0 } })).toContain(
       fmt(en.game.level, { n: 5 }),
     );
   });
 
-  it("dashboard loads findings in the same project query (no N+1)", () => {
+  it("finding icon colour follows severity through semantic tokens, with text and aria-label beside it", () => {
+    const boss = stripOf(card({ monsters: { open: 2, boss: 1 } }));
+    expect(boss).toContain("text-destructive");
+    expect(boss).toContain('aria-label="2 open findings · 1 critical-high"');
+    expect(stripOf(card({ monsters: { open: 2, boss: 0 } }))).toContain("text-warning");
+    const none = stripOf(card({ monsters: { open: 0, boss: 0 } }));
+    expect(none).toContain("text-muted-foreground");
+    expect(none).not.toContain("text-destructive");
+    for (const s of [boss, none]) expect(s).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(stripOf(card({ monsters: { open: 1, boss: 0 } }))).toContain("1 open finding ·");
+  });
+
+  it("dashboard counts findings with one groupBy, not per-project include", () => {
     const src = read("src/app/[lang]/dashboard/page.tsx");
-    expect(src.match(/prisma\.\w+\.find/g)).toHaveLength(1);
-    expect(src).toContain("findings: { select: { severity: true } }");
-    expect(src).toContain("monstersOf(");
+    expect(src.match(/securityFinding\.groupBy\(/g)).toHaveLength(1);
+    expect(src).toContain('by: ["projectId", "severity"]');
+    expect(src).not.toContain("findings: {");
+    expect(src).toContain("monstersByProject(");
   });
 });
 
@@ -167,6 +236,11 @@ describe("studio wiring", () => {
     expect(stepper).toContain("px-steps");
     expect(stepper).toContain("game.levelShort");
     expect(ws).toContain("game.quests");
+    expect(ws).not.toContain('<span className="sr-only">{dict.studio.subSteps}</span>');
+    expect(ws).toContain("aria-label={dict.studio.subSteps}");
+    for (const src of [ws, stepper, read("src/components/dashboard/project-card.tsx")]) {
+      expect(src.match(/<PixelIcon[^>]*size-3[^>]*>/g) ?? []).toEqual([]);
+    }
     expect(ws).toContain("deriveBadges(");
     expect(read("src/components/studio/studio-right-panel.tsx")).toContain("<BadgePanel");
     const page = read("src/app/[lang]/studio/[projectId]/[stage]/page.tsx");
