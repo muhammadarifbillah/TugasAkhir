@@ -77,6 +77,58 @@ describe("PROVIDER_CATALOG", () => {
   });
 });
 
+// Shut down or deprecated on the providers' own pages (checked 2026-12-22, see T9a-report.md Fix round 1).
+const RETIRED_MODEL_IDS = [
+  // Groq console.groq.com/docs/deprecations
+  "llama-3.3-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768",
+  // Cerebras inference-docs.cerebras.ai/support/deprecation
+  "llama-3.3-70b", "llama3.1-8b",
+  // Together docs.together.ai/docs/serverless-models (no longer listed)
+  "meta-llama/Llama-3.3-70B-Instruct-Turbo", "meta-llama/Meta-Llama-3.1-405B-Instruct-Turbo",
+  "Qwen/Qwen2.5-72B-Instruct-Turbo", "deepseek-ai/DeepSeek-V3",
+  // xAI docs.x.ai/docs/models (no longer listed)
+  "grok-2-latest", "grok-2-vision-latest", "grok-beta",
+  // Anthropic platform.claude.com models overview (retired / not listed)
+  "claude-sonnet-4-20250514", "claude-3-5-sonnet-20241022", "claude-3-5-haiku-20241022", "claude-3-opus-20240229",
+  // OpenAI developers.openai.com/api/docs/deprecations
+  "gpt-4o", "gpt-4o-mini", "gpt-4.1", "o4-mini",
+  // Gemini ai.google.dev/gemini-api/docs/models
+  "gemini-2.5-flash", "gemini-2.5-pro",
+  // Mistral docs.mistral.ai/models (deprecated table)
+  "mistral-medium-latest", "codestral-latest",
+  // OpenRouter openrouter.ai/api/v1/models (absent)
+  "anthropic/claude-3.5-sonnet", "google/gemini-flash-1.5",
+];
+
+describe("model ids are current", () => {
+  it("records when the ids were last checked", () => {
+    expect(readFileSync("src/lib/ai/provider-catalog.ts", "utf8")).toMatch(
+      /Model ids last checked on the providers' official pages: 2026-12-22/,
+    );
+  });
+
+  it("keeps every defaultModel inside its static list", () => {
+    for (const p of PROVIDER_CATALOG.filter((p) => p.staticModels?.length)) {
+      expect(p.staticModels!.map((m) => m.id), p.code).toContain(p.defaultModel);
+    }
+  });
+
+  it("contains no retired model id in the catalog, guide, .env.example or model-name placeholder", () => {
+    const catalogIds = PROVIDER_CATALOG.flatMap((p) => [p.defaultModel, ...(p.staticModels ?? []).map((m) => m.id)]);
+    const guide = JSON.stringify(GUIDE);
+    const env = readFileSync(".env.example", "utf8");
+    const placeholders = ["src/dictionaries/en.json", "src/dictionaries/id.json"].map(
+      (f) => (JSON.parse(readFileSync(f, "utf8")) as { settings: { phModelName: string } }).settings.phModelName,
+    );
+    for (const id of RETIRED_MODEL_IDS) {
+      expect(catalogIds, id).not.toContain(id);
+      expect(guide, id).not.toMatch(new RegExp(`[\\s"'\`]${id.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}[\\s"'\`,]`));
+      expect(env, id).not.toMatch(new RegExp(`["=]${id.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}["\\s]`));
+      for (const ph of placeholders) expect(ph.split(/,\s*/), id).not.toContain(id);
+    }
+  });
+});
+
 describe("buildModel reads the catalog", () => {
   it("refuses an unknown provider instead of falling back to OpenAI", () => {
     expect(() => buildModel("nope", "gpt-4o-mini", "sk-test")).toThrow(NoModelConfiguredError);
