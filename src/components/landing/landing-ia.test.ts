@@ -57,7 +57,7 @@ const FINAL_KEYS = [
   "books", "closingHighlights", "closingLede", "closingProblem", "closingTitle", "comparison", "ctaDashboard", "ctaGates", "ctaPrimary", "deliverableSummaries", "facts", "factsLede", "faq", "faqHeading", "faqHelp", "faqLede", "faqScope", "figure",
   "gallery", "gates", "loop", "mapArtifact", "mapIso", "mapNist", "newTab",
   "pills", "previewShots", "previewTitle", "problemEngine", "problemLede", "problemStat", "problemStatShow", "problemStatSource",
-  "problemStatUrl", "problemTitle", "sandboxLead", "shelf", "statNist", "statProviders", "statStages", "statSubsteps", "steps",
+  "problemStatUrl", "problemTitle", "sandboxLead", "statNist", "statProviders", "statStages", "statSubsteps", "steps",
   "stripItems", "stripLabel", "studioHotspots",
 ];
 
@@ -135,6 +135,9 @@ describe("primary CTA", () => {
     expect(closing.match(/\{cta\.label\}/g) ?? []).toHaveLength(1);
     expect(page).not.toContain("ctaHref");
     expect(closing).toContain('href="#tahap"');
+    expect(closing).toContain("{title}");
+    expect(closing).toContain("{secondaryLabel}");
+    expect(page).toContain("title={l.closingTitle}");
     expect(page).toContain("secondaryLabel={l.ctaGates}");
   });
 });

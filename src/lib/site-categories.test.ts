@@ -21,7 +21,7 @@ function keys(tree: Tree, prefix = ""): string[] {
 
 describe("site categories", () => {
   // R27: SiteArt is gone, so its illustration data (tone, page blocks, BLOCK_KINDS) went with it. The tone/block tests were
-  // removed; the page ids stay because the shelf search matches the page names (gallery-logic searchCategories).
+  // removed; the page ids stay because the shelf search matches the page names (new-project type-filter).
   it("SiteArt and its illustration data are gone; the data the viewer and shelf use stays", () => {
     expect(existsSync(join(process.cwd(), "src/components/site-art/site-art.tsx"))).toBe(false);
     expect(SITE_CATEGORIES).toHaveLength(18);
@@ -143,7 +143,6 @@ describe("site categories", () => {
         expect(typeof v, `${lang}:${path}`).toBe("string");
         expect((v as string).trim(), `${lang}:${path}`).not.toBe("");
       };
-      str("galleryLabel");
       // R27: artLabel only labelled the SiteArt illustration.
       expect(at(cat, "artLabel"), lang).toBeUndefined();
       for (const shelf of SHELF_ORDER) str(`shelves.${shelf}`);

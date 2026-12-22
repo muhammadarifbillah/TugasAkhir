@@ -145,6 +145,9 @@ describe("brand name", () => {
     const markOnlyHtml = renderToStaticMarkup(createElement(FuseLockup, { label: "FUSE", markOnly: true }));
     expect(markOnlyHtml).toContain("fuse-lens");
     expect(markOnlyHtml).not.toContain("fuse-word");
+    expect(markOnlyHtml.match(/class="fuse-rail"/g)?.length).toBe(2);
+    expect(markOnlyHtml.match(/class="fuse-bracket"/g)?.length).toBe(2);
+    expect(markOnlyHtml.match(/class="fuse-core"/g)?.length).toBe(1);
 
     const wordmarkOnly = renderToStaticMarkup(createElement(FuseLockup, { label: "FUSE", variant: "wordmark" }));
     expect(wordmarkOnly).not.toContain("fuse-lens");
@@ -208,6 +211,11 @@ describe("brand name", () => {
     const lock = JSON.parse(read("package-lock.json"));
     expect(lock.name).toBe("fuse");
     expect(lock.packages[""].name).toBe("fuse");
+  });
+
+  it(".gitignore keeps the referensi/ design reference folder out of git", () => {
+    const lines = read(".gitignore").split(/\r?\n/).map((l) => l.trim());
+    expect(lines.some((l) => l === "/referensi/" || l === "referensi/")).toBe(true);
   });
 
   it("no source names the product Saksi and no lowercase Saksi slug remains", () => {

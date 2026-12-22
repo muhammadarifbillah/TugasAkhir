@@ -1923,17 +1923,6 @@ html[data-contrast="high"] .fuse-instrument::after {
   }
 }
 
-/* Mobile hero carousel: the centred panel grows as it scrolls into view (scroll-driven, no JS). */
-@keyframes gallery-focus {
-  0%, 100% { scale: 0.9; }
-  50% { scale: 1; }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) and (not ((min-width: 1024px) and (pointer: fine))) {
-    .gallery-carousel-item { animation: gallery-focus linear both; animation-timeline: view(inline); }
-  }
-}
-
 /* M2: section headings rise in as they enter the scroller; without view() support they are static. */
 @keyframes section-entrance {
   from { opacity: 0; translate: 0 16px; }

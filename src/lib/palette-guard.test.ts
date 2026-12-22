@@ -27,13 +27,10 @@ const STATUS_ALLOWED = [
 const STATUS_TOKENS = ["--destructive", "--destructive-foreground", "--success", "--success-foreground", "--warning", "--danger"];
 
 /**
- * Keputusan pemilik 2026-11-27: hero meniru warna herosection.jpeg.
- * 2026-11-29: modul 3D lorong membakar nada sendiri (tiap permukaan butuh
+ * Keputusan pemilik 2026-11-29: modul 3D lorong membakar nada sendiri (tiap permukaan butuh
  * bayangan yang tidak bisa dinyatakan dengan lima warna datar).
  */
 const HERO_EXEMPT = [
-  "src/components/landing/hero/",
-  "src/components/landing/gallery/hero-wall.tsx",
   "src/components/landing/lorong/",
 ];
 const heroExempt = (rel: string) => HERO_EXEMPT.some((p) => (p.endsWith("/") ? rel.startsWith(p) : rel === p));
@@ -157,20 +154,25 @@ describe("palette guard", () => {
     expect(hits).toEqual([]);
   });
 
-  it("the hero exemption is exactly the hero folder, hero-wall.tsx and the 3D module; page.tsx stays palette-only", () => {
-    expect(HERO_EXEMPT).toEqual([
-      "src/components/landing/hero/",
-      "src/components/landing/gallery/hero-wall.tsx",
-      "src/components/landing/lorong/",
-    ]);
-    const heroDir = "src/components/landing/hero";
-    const heroFiles = fs.readdirSync(path.join(ROOT, heroDir)).filter((f) => /\.(ts|tsx|css)$/.test(f) && !/\.test\./.test(f));
-    expect(heroFiles.length).toBeGreaterThan(0);
+  it("the hero exemption is exactly the 3D module; page.tsx stays palette-only", () => {
+    expect(HERO_EXEMPT).toEqual(["src/components/landing/lorong/"]);
     const files = scopedFiles();
-    for (const f of heroFiles) expect(files, f).not.toContain(`${heroDir}/${f}`);
-    expect(files).not.toContain("src/components/landing/gallery/hero-wall.tsx");
-    for (const f of ["src/app/[lang]/page.tsx", "src/components/landing/gallery/template-shelf.tsx", "src/components/landing/gallery/category-viewer.tsx", "src/components/landing/fuse-waves.tsx"])
-      expect(files, f).toContain(f);
+    expect(files.some((f) => f.startsWith("src/components/landing/lorong/"))).toBe(false);
+    expect(files).toContain("src/app/[lang]/page.tsx");
+  });
+
+  it("no component paints a gradient token as a background colour", () => {
+    const walk = (dir: string): string[] =>
+      fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith(".tsx") ? [`${dir}/${e.name}`] : [],
+      );
+    const files = walk("src");
+    expect(files.length).toBeGreaterThan(0);
+    const hits = files.filter((f) => {
+      const s = fs.readFileSync(path.join(ROOT, f), "utf8");
+      return s.includes("bg-[var(--fuse-card-bg)]") || s.includes("bg-[var(--fuse-bg)]");
+    });
+    expect(hits).toEqual([]);
   });
 
   it("status colours appear only where a status is shown", () => {
