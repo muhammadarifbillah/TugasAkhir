@@ -30,6 +30,22 @@ describe("GithubSyncStatus", () => {
     }
   });
 
+  it("on phones the offer keeps question, public-repo warning and buttons in view and folds the rest into a details", () => {
+    for (const dict of [en, id]) {
+      const d = dict.deliverables;
+      expect(d.syncOfferDesc).toContain(d.syncOfferPublic);
+      expect(d.syncOfferWhat).toBeTruthy();
+      const html = render({}, true, dict as unknown as Dictionary);
+      const details = html.match(/<details class="([^"]*)"><summary[^>]*>([^<]*)<\/summary>(.*?)<\/details>/);
+      expect(details?.[1]).toContain("md:hidden");
+      expect(details?.[2]).toBe(esc(d.syncOfferWhat));
+      expect(details?.[3]).toContain(esc(d.syncOfferDesc));
+      const outside = html.replace(details?.[0] ?? "", "");
+      expect(outside).toMatch(new RegExp(`<p class="[^"]*md:hidden[^"]*">${esc(d.syncOfferPublic)}</p>`));
+      expect(outside).toMatch(new RegExp(`<p class="hidden [^"]*md:block">${esc(d.syncOfferDesc).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</p>`));
+    }
+  });
+
   it("shows the off switch in every stage once answered", () => {
     expect(checkbox(render({ auto: true }, true))).toContain("checked");
     expect(checkbox(render({ auto: false }, true))).not.toContain("checked");

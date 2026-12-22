@@ -73,8 +73,49 @@ describe("StageStepper labels", () => {
     expect(html).not.toContain("aria-label=\"LV");
   });
 
+  it("the sub-step progress is also in the text, for keyboard, touch and screen reader users who get no title", () => {
+    const links = buildStudioStageLinks(
+      stagesWith((i) => i === 0).map((s) => ({ ...s, progress: { met: 4, total: 6, percent: 67 } })),
+      "design",
+      "id",
+      "p1",
+    );
+    const html = renderToStaticMarkup(createElement(StageStepper, { dict: id as unknown as Dictionary, links, currentOrderIndex: 1 }));
+    const items = html.match(/<li\b.*?<\/li>/g) ?? [];
+    expect(items).toHaveLength(CODES.length);
+    for (const item of items) expect(item).toContain('<span class="sr-only"> · 4/6 · 67%</span>');
+  });
+
   it("short names are shorter than the full names", () => {
     for (const d of [id, en]) for (const code of CODES) expect(d.stages[code].short.length).toBeLessThan(d.stages[code].name.length);
+  });
+});
+
+describe("studio left list and title", () => {
+  const ws = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
+
+  it("locked sub-steps are information, not disabled controls: no row opacity, no faded label (2.77:1 in light)", () => {
+    const locked = ws.match(/: s\.locked\s*\?\s*"([^"]*border-\[var\(--border-subtle\)\] bg-\[var\(--surface-inset\)\][^"]*)"/)?.[1];
+    expect(locked).toBeDefined();
+    expect(locked).not.toMatch(/opacity-/);
+    expect(ws).toMatch(/s\.locked \? "text-muted-foreground" : "text-foreground"/);
+    expect(ws).not.toContain("text-muted-foreground/75");
+    // Still visibly different from an open step: lock icon instead of the open dot.
+    expect(ws).toContain('<PixelIcon name="lock" className="text-muted-foreground" />');
+  });
+
+  it("the screen reader title uses the localized stage name, never the definition's English name", () => {
+    expect(ws).toMatch(/<h1 ref=\{stageTitleRef\}[^>]*>\s*\{project\.name\} - \{stageName\(stage\.code\)\}\s*<\/h1>/);
+    expect(ws).not.toContain("{stage.name}");
+  });
+
+  it("history and the admin project page show the localized stage name, not the English name stored in the database", () => {
+    const history = readFileSync("src/app/[lang]/settings/history/page.tsx", "utf8");
+    expect(history).not.toContain("{stage.stage.name}");
+    expect(history.match(/\{stageName\(stage\.stage\.code\)\}/g)).toHaveLength(2);
+    const admin = readFileSync("src/app/[lang]/admin/(panel)/projects/[id]/page.tsx", "utf8");
+    expect(admin).not.toMatch(/\{stage\.name\}|\$\{stage\.name\}/);
+    expect(admin).toContain("stageName(stage)");
   });
 });
 
