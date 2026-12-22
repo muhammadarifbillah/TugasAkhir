@@ -211,7 +211,7 @@
       },
       {
         "q": "Which AI models are supported?",
-        "a": "FUSE supports BYOK routing across official providers: {providers}."
+        "a": "FUSE works with cloud AI providers and routers through your own API key (BYOK), and with model servers running on your own computer: {providers}."
       },
       {
         "q": "Do I need GitHub?",
@@ -848,7 +848,7 @@
     "noApiKeys": "No API keys yet.",
     "phApiKey": "sk-...",
     "phKeyLabel": "my-openai-key",
-    "phModelName": "gpt-4o-mini, deepseek-v3, llama3...",
+    "phModelName": "gpt-6-luna, glm-5.4, llama3.2...",
     "fetchingModels": "Fetching models...",
     "fetchModelsFailed": "Failed to fetch model list",
     "refreshModels": "Refresh model list",

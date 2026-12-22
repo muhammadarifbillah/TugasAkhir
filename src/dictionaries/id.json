@@ -211,7 +211,7 @@
       },
       {
         "q": "Model AI apa yang didukung?",
-        "a": "FUSE mendukung skema BYOK lewat penyedia resmi: {providers}."
+        "a": "FUSE bekerja dengan penyedia AI cloud dan router memakai API key milikmu sendiri (BYOK), serta dengan server model yang berjalan di komputermu sendiri: {providers}."
       },
       {
         "q": "Apakah wajib memakai GitHub?",
@@ -848,7 +848,7 @@
     "noApiKeys": "Belum ada kunci API.",
     "phApiKey": "sk-...",
     "phKeyLabel": "kunci-openai-saya",
-    "phModelName": "gpt-4o-mini, deepseek-v3, llama3...",
+    "phModelName": "gpt-6-luna, glm-5.4, llama3.2...",
     "fetchingModels": "Mengambil daftar model...",
     "fetchModelsFailed": "Gagal mengambil daftar model",
     "refreshModels": "Muat ulang daftar model",

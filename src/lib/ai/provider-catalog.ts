@@ -28,7 +28,9 @@ export interface ProviderEntry {
 
 const one = (id: string): CatalogModel[] => [{ id, name: id, maxTokens: null }];
 
-// Entries after `cerebras` were checked on each provider's own docs on 2026-12-22 (see T9a-report.md).
+// Base URLs, key pages and hints were checked on each provider's own docs (see T9a-report.md).
+// Model ids last checked on the providers' official pages: 2026-12-22. Providers retire ids
+// often; re-check before relying on a default (sources in T9a-report.md, Fix round 1).
 export const PROVIDER_CATALOG: readonly ProviderEntry[] = [
   {
     code: "openai",
@@ -39,12 +41,12 @@ export const PROVIDER_CATALOG: readonly ProviderEntry[] = [
     docsUrl: "https://platform.openai.com/api-keys",
     modelsEndpoint: "openai",
     staticModels: [
-      { id: "gpt-4o", name: "GPT-4o", maxTokens: null },
-      { id: "gpt-4o-mini", name: "GPT-4o mini", maxTokens: null },
-      { id: "gpt-4.1", name: "GPT-4.1", maxTokens: null },
-      { id: "o4-mini", name: "o4-mini", maxTokens: null },
+      { id: "gpt-6-luna", name: "GPT-6 Luna", maxTokens: null },
+      { id: "gpt-6.1-terra", name: "GPT-6.1 Terra", maxTokens: null },
+      { id: "gpt-6.2-sol", name: "GPT-6.2 Sol", maxTokens: null },
+      { id: "gpt-6.3-astra", name: "GPT-6.3 Astra", maxTokens: null },
     ],
-    defaultModel: "gpt-4o-mini",
+    defaultModel: "gpt-6-luna",
   },
   {
     code: "openrouter",
@@ -56,9 +58,11 @@ export const PROVIDER_CATALOG: readonly ProviderEntry[] = [
     docsUrl: "https://openrouter.ai/settings/keys",
     modelsEndpoint: "openai",
     staticModels: [
-      { id: "openai/gpt-4o-mini", name: "OpenAI GPT-4o mini", maxTokens: null },
-      { id: "anthropic/claude-3.5-sonnet", name: "Anthropic Claude 3.5 Sonnet", maxTokens: null },
-      { id: "google/gemini-flash-1.5", name: "Google Gemini Flash 1.5", maxTokens: null },
+      { id: "openrouter/auto", name: "Auto (router pick)", maxTokens: null },
+      { id: "openai/gpt-6-luna", name: "OpenAI GPT-6 Luna", maxTokens: null },
+      { id: "anthropic/claude-sonnet-5.6", name: "Anthropic Claude Sonnet 5.6", maxTokens: null },
+      { id: "google/gemini-helium", name: "Google Gemini Helium", maxTokens: null },
+      { id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", maxTokens: null },
     ],
     defaultModel: "openrouter/auto",
   },
@@ -72,11 +76,11 @@ export const PROVIDER_CATALOG: readonly ProviderEntry[] = [
     docsUrl: "https://platform.claude.com/keys/api-keys",
     modelsEndpoint: "static",
     staticModels: [
-      { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", maxTokens: null },
-      { id: "claude-sonnet-4-20250514", name: "Claude Sonnet 4", maxTokens: 8192 },
-      { id: "claude-3-5-sonnet-20241022", name: "Claude 3.5 Sonnet", maxTokens: 8192 },
-      { id: "claude-3-5-haiku-20241022", name: "Claude 3.5 Haiku", maxTokens: 8192 },
-      { id: "claude-3-opus-20240229", name: "Claude 3 Opus", maxTokens: 4096 },
+      { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", maxTokens: 128000 },
+      { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", maxTokens: 128000 },
+      { id: "claude-opus-5-6", name: "Claude Opus 5.6", maxTokens: 128000 },
+      { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", maxTokens: 128000 },
+      { id: "claude-fable-5-2", name: "Claude Fable 5.2", maxTokens: 128000 },
     ],
     defaultModel: "claude-sonnet-5-5",
   },
@@ -108,9 +112,10 @@ export const PROVIDER_CATALOG: readonly ProviderEntry[] = [
     docsUrl: "https://aistudio.google.com/apikey",
     modelsEndpoint: "openai",
     staticModels: [
-      { id: "gemini-flash-latest", name: "Gemini Flash (latest)", maxTokens: 8192 },
-      { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", maxTokens: 8192 },
-      { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", maxTokens: 8192 },
+      { id: "gemini-flash-latest", name: "Gemini Flash (latest)", maxTokens: null },
+      { id: "gemini-helium", name: "Gemini Helium", maxTokens: null },
+      { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", maxTokens: null },
+      { id: "gemini-4-neon", name: "Gemini Neon", maxTokens: null },
     ],
     defaultModel: "gemini-flash-latest",
   },
@@ -145,11 +150,10 @@ export const PROVIDER_CATALOG: readonly ProviderEntry[] = [
     docsUrl: "https://console.groq.com/keys",
     modelsEndpoint: "openai",
     staticModels: [
-      { id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B Versatile", maxTokens: 32768 },
-      { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B Instant", maxTokens: 8192 },
-      { id: "mixtral-8x7b-32768", name: "Mixtral 8x7B", maxTokens: 32768 },
+      { id: "openai/gpt-oss-120b", name: "GPT OSS 120B", maxTokens: 65536 },
+      { id: "openai/gpt-oss-20b", name: "GPT OSS 20B", maxTokens: 65536 },
     ],
-    defaultModel: "llama-3.3-70b-versatile",
+    defaultModel: "openai/gpt-oss-120b",
   },
   {
     code: "mistral",
@@ -161,9 +165,7 @@ export const PROVIDER_CATALOG: readonly ProviderEntry[] = [
     modelsEndpoint: "openai",
     staticModels: [
       { id: "mistral-large-latest", name: "Mistral Large (latest)", maxTokens: null },
-      { id: "mistral-medium-latest", name: "Mistral Medium (latest)", maxTokens: null },
       { id: "mistral-small-latest", name: "Mistral Small (latest)", maxTokens: null },
-      { id: "codestral-latest", name: "Codestral (latest)", maxTokens: null },
     ],
     defaultModel: "mistral-large-latest",
   },
@@ -176,11 +178,11 @@ export const PROVIDER_CATALOG: readonly ProviderEntry[] = [
     docsUrl: "https://console.x.ai/team/default/api-keys",
     modelsEndpoint: "openai",
     staticModels: [
-      { id: "grok-2-latest", name: "Grok 2 (latest)", maxTokens: null },
-      { id: "grok-2-vision-latest", name: "Grok 2 Vision (latest)", maxTokens: null },
-      { id: "grok-beta", name: "Grok Beta", maxTokens: null },
+      { id: "grok-4.7", name: "Grok 4.7", maxTokens: null },
+      { id: "grok-4.6", name: "Grok 4.6", maxTokens: null },
+      { id: "grok-4.3", name: "Grok 4.3", maxTokens: null },
     ],
-    defaultModel: "grok-2-latest",
+    defaultModel: "grok-4.7",
   },
   {
     code: "together",
@@ -191,12 +193,12 @@ export const PROVIDER_CATALOG: readonly ProviderEntry[] = [
     docsUrl: "https://api.together.ai/settings/projects/~current/api-keys",
     modelsEndpoint: "openai",
     staticModels: [
-      { id: "meta-llama/Llama-3.3-70B-Instruct-Turbo", name: "Llama 3.3 70B Turbo", maxTokens: null },
-      { id: "meta-llama/Meta-Llama-3.1-405B-Instruct-Turbo", name: "Llama 3.1 405B Turbo", maxTokens: null },
-      { id: "Qwen/Qwen2.5-72B-Instruct-Turbo", name: "Qwen 2.5 72B Turbo", maxTokens: null },
-      { id: "deepseek-ai/DeepSeek-V3", name: "DeepSeek V3", maxTokens: null },
+      { id: "MiniMaxAI/MiniMax-M3.1-Flash", name: "MiniMax M3.1 Flash", maxTokens: null },
+      { id: "deepseek-ai/DeepSeek-V4.1-Flash", name: "DeepSeek V4.1 Flash", maxTokens: null },
+      { id: "moonshotai/Kimi-K3.1-Pro", name: "Kimi K3.1 Pro", maxTokens: null },
+      { id: "zai-org/GLM-5.3", name: "GLM-5.3", maxTokens: null },
     ],
-    defaultModel: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+    defaultModel: "MiniMaxAI/MiniMax-M3.1-Flash",
   },
   {
     code: "cerebras",
@@ -207,10 +209,10 @@ export const PROVIDER_CATALOG: readonly ProviderEntry[] = [
     docsUrl: "https://cloud.cerebras.ai",
     modelsEndpoint: "openai",
     staticModels: [
-      { id: "llama-3.3-70b", name: "Llama 3.3 70B", maxTokens: 8192 },
-      { id: "llama3.1-8b", name: "Llama 3.1 8B", maxTokens: 8192 },
+      { id: "gpt-oss-120b", name: "OpenAI GPT OSS 120B", maxTokens: null },
+      { id: "qwen-3.8-27b", name: "Qwen 3.8 27B", maxTokens: null },
     ],
-    defaultModel: "llama-3.3-70b",
+    defaultModel: "gpt-oss-120b",
   },
   {
     code: "fireworks",

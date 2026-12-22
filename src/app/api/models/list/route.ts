@@ -52,7 +52,7 @@ async function fetchOpenAIModels(apiKey: string, baseUrl: string): Promise<Model
   });
   if (!res.ok) throw new Error(`OpenAI API ${res.status}`);
   const data = await res.json();
-  const chatPrefixes = ["gpt-4", "gpt-5", "gpt-3.5", "o1", "o3", "o4", "o5"];
+  const chatPrefixes = ["gpt-4", "gpt-5", "gpt-6", "gpt-3.5", "o1", "o3", "o4", "o5"];
   const models: ModelEntry[] = (data.data ?? [])
     .filter((m: { id: string }) =>
       chatPrefixes.some((p) => m.id.startsWith(p)),
