@@ -88,7 +88,13 @@ export function GithubSyncStatus({
     return (
       <div className={cn("grid gap-2 rounded-lg border border-[var(--accent-ring)] bg-[var(--accent-soft)] px-3 py-2 text-xs", className)}>
         <p className="font-medium text-foreground">{d.syncOfferTitle.replace("{repo}", repoName)}</p>
-        <p className="text-[11px] text-muted-foreground">{d.syncOfferDesc}</p>
+        {/* Phones: the public-repo warning stays in view, the rest folds away so the offer does not fill the screen. */}
+        <p className="text-[11px] text-muted-foreground md:hidden">{d.syncOfferPublic}</p>
+        <details className="text-[11px] text-muted-foreground md:hidden">
+          <summary className="w-fit cursor-pointer py-1 font-medium text-foreground">{d.syncOfferWhat}</summary>
+          <p className="mt-1">{d.syncOfferDesc}</p>
+        </details>
+        <p className="hidden text-[11px] text-muted-foreground md:block">{d.syncOfferDesc}</p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => setAutoSave(true)} disabled={busy}>
             {busy && <Loader2 className="animate-spin" />}

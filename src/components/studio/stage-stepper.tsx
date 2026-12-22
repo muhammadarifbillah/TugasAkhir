@@ -7,7 +7,7 @@ import { navDirection } from "@/lib/nav-direction";
 import type { StudioStageLink, StudioStageLinkInput } from "@/lib/studio-layout";
 import { cn } from "@/lib/utils";
 
-/** Level stepper: "LV n · short name" on screen, the full stage name and sub-step progress in title. */
+/** Level stepper: "LV n · short name" on screen, the full stage name and sub-step progress in title; progress also as sr-only text. */
 export function StageStepper({
   dict,
   links,
@@ -45,6 +45,7 @@ export function StageStepper({
                   <PixelIcon name="lock" className="shrink-0" />
                   <span className="sr-only">{dict.studio.lockHint}: </span>
                   {label}
+                  {progress && <span className="sr-only">{progress}</span>}
                 </span>
               ) : (
                 <Link
@@ -57,6 +58,7 @@ export function StageStepper({
                 >
                   {s.completed && !s.active && <PixelIcon name="star" className="shrink-0" />}
                   {label}
+                  {progress && <span className="sr-only">{progress}</span>}
                 </Link>
               )}
             </li>

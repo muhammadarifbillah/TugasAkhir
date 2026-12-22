@@ -1814,7 +1814,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   return (
     <div className="flex h-auto min-h-0 flex-col md:h-[calc(100dvh-3.5rem)]">
       <h1 ref={stageTitleRef} tabIndex={-1} className="sr-only">
-        {project.name} - {stage.name}
+        {project.name} - {stageName(stage.code)}
       </h1>
       {/* Top bar + stepper + next action */}
       <div
@@ -2086,7 +2086,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                         : s.met
                           ? "border-success/35 bg-card/85 shadow-[var(--fuse-sheen,none)] hover:border-success/55 hover:bg-card"
                           : s.locked
-                            ? "opacity-80 border-[var(--border-subtle)] bg-[var(--surface-inset)]"
+                            ? "border-[var(--border-subtle)] bg-[var(--surface-inset)]"
                             : "border-[var(--border-subtle)] bg-card/70 shadow-[var(--fuse-sheen,none)] hover:border-[var(--border-strong)] hover:bg-card",
                     )}
                     aria-current={s.current ? "step" : undefined}
@@ -2151,7 +2151,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     <p
                       className={cn(
                         "mt-1.5 text-xs font-semibold leading-snug",
-                        s.locked ? "text-muted-foreground/75" : "text-foreground",
+                        s.locked ? "text-muted-foreground" : "text-foreground",
                       )}
                     >
                       {meta.label}
