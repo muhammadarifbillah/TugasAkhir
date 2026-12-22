@@ -21,6 +21,7 @@ import {
   monstersByProject,
   monstersOf,
 } from "./gamification";
+import { GUIDE } from "./guide";
 import { SITE_THEMES } from "./site-themes";
 
 const stages = (done: number) =>
@@ -87,6 +88,25 @@ describe("catalog wording", () => {
     expect(guide).not.toMatch(/\["(Monster|Bos|Boss)"/);
     expect(guide).toContain('["Temuan terbuka"');
     expect(guide).toContain('["Open findings"');
+  });
+
+  it("no user-visible game string or guide text uses Monster/Bos/Boss as a word", () => {
+    const word = /\b(monsters?|bos|boss(es)?)\b/i;
+    const strings = (o: unknown): string[] =>
+      typeof o === "string" ? [o] : o && typeof o === "object" ? Object.values(o).flatMap(strings) : [];
+    for (const [lang, dict] of [["en", en], ["id", id]] as const) {
+      expect(strings(dict.game).filter((s) => word.test(s)), `game.* ${lang}`).toEqual([]);
+      expect(strings(GUIDE[lang]).filter((s) => word.test(s)), `guide ${lang}`).toEqual([]);
+    }
+  });
+
+  it("the guide's badge paragraph names the badge exactly as the dictionary does", () => {
+    for (const [lang, dict] of [["en", en], ["id", id]] as const) {
+      const game = GUIDE[lang].find((s) => s.id === "game")!;
+      expect(JSON.stringify(game.blocks)).toContain(dict.game.badges.noBoss.name);
+    }
+    expect(id.game.badges.noBoss.name).toBe("Tanpa kritis-tinggi");
+    expect(en.game.badges.noBoss.name).toBe("No critical-high");
   });
 });
 
