@@ -26,6 +26,12 @@ export function baseUrlChangeError(input: {
   return null;
 }
 
+/** Keyless local servers (Ollama, LM Studio) may be saved without a key; every other provider needs one. */
+export function apiKeyInputError(providerCode: string, apiKey: string | undefined): "API_KEY_REQUIRED" | null {
+  const keyRequired = findProvider(providerCode)?.keyRequired ?? true;
+  return keyRequired && !apiKey?.trim() ? "API_KEY_REQUIRED" : null;
+}
+
 /** The base URL a request uses: the key's own for the custom provider, the operator's provider row otherwise. */
 export function requestBaseUrl(
   providerCode: string,

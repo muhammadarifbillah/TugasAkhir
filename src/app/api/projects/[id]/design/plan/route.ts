@@ -9,7 +9,7 @@ import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { loadStageGuardByCode, stageWriteError } from "@/lib/stage-guard";
 import { resolveUserModel } from "@/lib/ai/resolve-model";
-import { classifyProviderError, EmptyModelOutputError } from "@/lib/ai/errors";
+import { classifyProviderError, EmptyModelOutputError, logAiError } from "@/lib/ai/errors";
 import { recordAiUsage } from "@/lib/ai/usage";
 import { extractJson } from "@/lib/ai/result";
 import { reopenNote } from "@/lib/reopen";
@@ -177,7 +177,7 @@ export async function POST(request: Request, { params }: RouteProps) {
         { status: classified.status },
       );
     }
-    console.error("[api/projects/[id]/design/plan]", err);
+    logAiError("[api/projects/[id]/design/plan]", err);
     return NextResponse.json({ error: "Failed to generate plan." }, { status: 500 });
   }
 }

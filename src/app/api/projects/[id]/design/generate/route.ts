@@ -9,7 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { loadStageGuardByCode, stageWriteError } from "@/lib/stage-guard";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { resolveUserModel } from "@/lib/ai/resolve-model";
-import { classifyProviderError, EmptyModelOutputError } from "@/lib/ai/errors";
+import { classifyProviderError, EmptyModelOutputError, logAiError } from "@/lib/ai/errors";
 import { recordAiUsage } from "@/lib/ai/usage";
 import { reopenNote } from "@/lib/reopen";
 import { projectBrief } from "@/lib/project-brief";
@@ -261,7 +261,7 @@ export async function POST(request: Request, { params }: RouteProps) {
         { status: classified.status },
       );
     }
-    console.error("[api/projects/[id]/design/generate]", err);
+    logAiError("[api/projects/[id]/design/generate]", err);
     return NextResponse.json({ error: "Failed to generate design." }, { status: 500 });
   }
 }

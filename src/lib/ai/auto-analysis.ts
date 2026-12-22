@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { runStageTurn } from "@/lib/ai/engine";
 import { NoModelConfiguredError } from "@/lib/ai/resolve-model";
+import { logAiError } from "@/lib/ai/errors";
 import { projectBrief } from "@/lib/project-brief";
 import en from "@/dictionaries/en.json";
 
@@ -53,6 +54,6 @@ export async function runInitialAnalysis(projectId: string): Promise<void> {
     });
   } catch (err) {
     if (err instanceof NoModelConfiguredError) return;
-    console.warn("[ai/auto-analysis]", err instanceof Error ? err.message : err);
+    logAiError("[ai/auto-analysis]", err, "warn");
   }
 }

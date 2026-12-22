@@ -67,7 +67,7 @@ test("tells a wrong key apart from a model that is gone", () => {
     classifyProviderError(apiError(404, '{"error":{"message":"The model `x` does not exist","code":"model_not_found"}}'))?.code,
     "AI_MODEL",
   );
-  assert.equal(classifyProviderError(apiError(400, '{"error":{"message":"model is not supported"}}'))?.code, "AI_MODEL");
+  assert.equal(classifyProviderError(apiError(400, '{"error":{"message":"Invalid model: foo-1"}}'))?.code, "AI_MODEL");
 });
 
 test("classifies no credit before the generic quota/rate-limit rule", () => {

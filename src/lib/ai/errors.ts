@@ -25,7 +25,8 @@ export type EndpointBlockReason =
   | "fragment"
   | "dns_failed"
   | "blocked_address"
-  | "redirect";
+  | "redirect"
+  | "too_large";
 
 // Fixed sentences only: never echo the host, a resolved address or a response body.
 const ENDPOINT_MESSAGES: Record<EndpointBlockReason, string> = {
@@ -36,6 +37,7 @@ const ENDPOINT_MESSAGES: Record<EndpointBlockReason, string> = {
   dns_failed: "The base URL host could not be found.",
   blocked_address: "The base URL points to a local or internal network address, which is not allowed.",
   redirect: "The endpoint answered with a redirect, which is not followed.",
+  too_large: "The endpoint sent a response that is too large.",
 };
 
 /** Raised by the endpoint guard when a user-supplied base URL is refused. */
@@ -60,8 +62,16 @@ export const PROVIDER_ERROR_CODES = [
   "AI_AUTH",
   "AI_MODEL",
   "AI_BASE_URL",
+  "AI_ENDPOINT",
+  "AI_INVALID_URL",
   "AI_BLOCKED_ENDPOINT",
+  "AI_TOO_LARGE",
 ] as const;
+
+export interface ClassifyContext {
+  /** The base URL came from the user (custom provider), so "check the base URL" is actionable. */
+  customEndpoint?: boolean;
+}
 
 export interface ProviderErrorInfo {
   status: number;
@@ -92,7 +102,7 @@ function findApiCallError(err: unknown): Record<string, unknown> | null {
  * Maps an AI provider error to a clear HTTP status + user-facing message.
  * Returns null for unclassified errors so callers can fall back to a generic 500.
  */
-export function classifyProviderError(err: unknown): ProviderErrorInfo | null {
+export function classifyProviderError(err: unknown, context: ClassifyContext = {}): ProviderErrorInfo | null {
   if (err instanceof NoModelConfiguredError) {
     return { status: 400, code: "NO_MODEL_CONFIGURED", message: err.message };
   }
@@ -103,10 +113,14 @@ export function classifyProviderError(err: unknown): ProviderErrorInfo | null {
   const chain = errorChain(err);
   const blocked = chain.find((e) => e.name === "EndpointBlockedError") as EndpointBlockedError | undefined;
   if (blocked) {
-    const unreachable = blocked.reason === "invalid_url" || blocked.reason === "dns_failed";
+    const codes: Partial<Record<EndpointBlockReason, ProviderErrorInfo["code"]>> = {
+      invalid_url: "AI_INVALID_URL",
+      dns_failed: "AI_BASE_URL",
+      too_large: "AI_TOO_LARGE",
+    };
     return {
       status: 400,
-      code: unreachable ? "AI_BASE_URL" : "AI_BLOCKED_ENDPOINT",
+      code: codes[blocked.reason] ?? "AI_BLOCKED_ENDPOINT",
       message: ENDPOINT_MESSAGES[blocked.reason] ?? ENDPOINT_MESSAGES.blocked_address,
     };
   }
@@ -161,7 +175,7 @@ export function classifyProviderError(err: unknown): ProviderErrorInfo | null {
       message: "The AI provider rejected the API key. Check it in Settings.",
     };
   }
-  if ((status === 400 || status === 404) && /model/.test(text)) {
+  if ((status === 400 || status === 404) && isUnknownModelAnswer(body)) {
     return {
       status: 400,
       code: "AI_MODEL",
@@ -174,11 +188,64 @@ export function classifyProviderError(err: unknown): ProviderErrorInfo | null {
     /AI_JSONParseError/.test(names) ||
     /cannot connect to api|fetch failed|enotfound|econnrefused|eai_again|getaddrinfo|certificate/.test(text)
   ) {
-    return {
-      status: 502,
-      code: "AI_BASE_URL",
-      message: "The AI provider could not be reached at its address. Check the base URL and your network.",
-    };
+    return context.customEndpoint
+      ? {
+          status: 502,
+          code: "AI_BASE_URL",
+          message: "The AI provider could not be reached at its address. Check the base URL and your network.",
+        }
+      : {
+          status: 502,
+          code: "AI_ENDPOINT",
+          message: "The AI provider's service could not be used right now. Try again later, or pick another model or provider.",
+        };
   }
   return null;
+}
+
+// "model" as a word (not a /models path segment), optionally "models/<id>", then a not-found phrase in the same sentence.
+const MODEL_GONE =
+  /(?<![\w/.:-])models?(?:\/[\w.-]+)?\b(?:[^.\n]|\.(?=\w)){0,80}?\b(?:does not exist|not found|is not available|no longer available|has been (?:deprecated|decommissioned|retired|removed)|is (?:deprecated|decommissioned|retired))/i;
+
+/** Only a JSON error that names an unknown or retired model counts; HTML pages and echoed paths do not. */
+function isUnknownModelAnswer(body: string): boolean {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return false;
+  }
+  const values: string[] = [];
+  const walk = (v: unknown, depth: number) => {
+    if (depth > 4 || v === null) return;
+    if (typeof v === "string") values.push(v);
+    else if (Array.isArray(v)) v.forEach((x) => walk(x, depth + 1));
+    else if (typeof v === "object") for (const k of ["error", "code", "type", "message", "detail"]) walk((v as Record<string, unknown>)[k], depth + 1);
+  };
+  walk(parsed, 0);
+  if (values.includes("model_not_found")) return true;
+  if (values.includes("not_found_error") && values.some((s) => /^model: /.test(s))) return true;
+  return values.some((s) => MODEL_GONE.test(s) || /\b(?:unknown|invalid|unsupported) model\b/i.test(s));
+}
+
+/**
+ * One log line for an AI failure: error names, HTTP status, our classification and a few
+ * stack frames. Never the message, response body, URL or request: those can carry
+ * provider-controlled text, internal addresses or the user's prompt.
+ */
+export function aiErrorLogLine(err: unknown, context: ClassifyContext = {}): string {
+  const names = errorChain(err)
+    .map((e) => (typeof e.name === "string" ? e.name : "?"))
+    .join(">");
+  const statusCode = findApiCallError(err)?.statusCode;
+  const code = classifyProviderError(err, context)?.code ?? "UNCLASSIFIED";
+  const frames =
+    err instanceof Error && err.stack
+      ? err.stack.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("at ")).slice(0, 3).join(" | ")
+      : "";
+  return `name=${names || "?"} status=${typeof statusCode === "number" ? statusCode : "-"} code=${code}${frames ? ` ${frames}` : ""}`;
+}
+
+export function logAiError(tag: string, err: unknown, level: "error" | "warn" = "error"): void {
+  console[level](`${tag} ${aiErrorLogLine(err)}`);
 }

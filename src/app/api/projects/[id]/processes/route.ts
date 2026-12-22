@@ -7,7 +7,7 @@ import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { effectiveDesignPlan } from "@/lib/design";
 import { resolveUserModel } from "@/lib/ai/resolve-model";
-import { classifyProviderError } from "@/lib/ai/errors";
+import { classifyProviderError, logAiError } from "@/lib/ai/errors";
 import { recordAiUsage } from "@/lib/ai/usage";
 import { buildProcessesPrompt, parseProcesses } from "@/lib/ai/processes";
 import { reopenNote } from "@/lib/reopen";
@@ -126,7 +126,7 @@ export async function POST(request: Request, ctx: RouteProps) {
         { status: classified.status },
       );
     }
-    console.error("[api/projects/[id]/processes]", err);
+    logAiError("[api/projects/[id]/processes]", err);
     return NextResponse.json({ error: "Failed to generate business processes." }, { status: 500 });
   }
 }

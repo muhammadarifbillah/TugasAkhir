@@ -9,7 +9,7 @@ import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { loadStageGuard, stageWriteError } from "@/lib/stage-guard";
 import { resolveUserModel } from "@/lib/ai/resolve-model";
-import { classifyProviderError } from "@/lib/ai/errors";
+import { classifyProviderError, logAiError } from "@/lib/ai/errors";
 import { recordAiUsage } from "@/lib/ai/usage";
 import { buildFixPrompt, fixTargetFile, parseFixPatch } from "@/lib/fix-prompt";
 import { reopenNote } from "@/lib/reopen";
@@ -173,7 +173,7 @@ export async function POST(request: Request, ctx: RouteProps) {
         { status: classified.status },
       );
     }
-    console.error("[api/projects/[id]/fix]", err);
+    logAiError("[api/projects/[id]/fix]", err);
     return NextResponse.json({ error: "Failed to generate a patch." }, { status: 500 });
   }
 }

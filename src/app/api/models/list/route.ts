@@ -173,7 +173,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ models });
     } catch (err) {
       // No raw error text: it could carry a response body or a resolved internal address.
-      const info = classifyProviderError(err);
+      const info = classifyProviderError(err, { customEndpoint: true });
       return NextResponse.json(
         { error: info?.message ?? "Failed to fetch models", code: info?.code ?? "AI_UNKNOWN", models: [] },
         { status: 400 },

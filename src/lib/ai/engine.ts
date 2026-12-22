@@ -1,6 +1,8 @@
 import { generateText } from "ai";
 import { prisma } from "@/lib/prisma";
 import { resolveUserModel } from "@/lib/ai/resolve-model";
+import { logAiError } from "@/lib/ai/errors";
+import { AI_TURN_TIMEOUT_MS } from "@/lib/ai/provider";
 import { approvedDesignReference } from "@/lib/ai/design-reference";
 import { projectContext } from "@/lib/ai/context";
 import { stageGuidance, withGuidance } from "@/lib/ai/guidance";
@@ -162,10 +164,11 @@ async function correctiveRetry(opts: {
       temperature: opts.resolved.temperature,
       maxOutputTokens: opts.resolved.maxTokens,
       maxRetries: 1,
+      abortSignal: AbortSignal.timeout(AI_TURN_TIMEOUT_MS),
     });
     return parseStageResult(text) ? text : null;
   } catch (err) {
-    console.warn("[ai/engine] corrective retry failed:", err instanceof Error ? err.message : err);
+    logAiError("[ai/engine] corrective retry failed:", err, "warn");
     return null;
   }
 }
@@ -289,6 +292,7 @@ export async function runStageTurn(input: {
     temperature: resolved.temperature,
     maxOutputTokens: resolved.maxTokens,
     maxRetries: 1,
+    abortSignal: AbortSignal.timeout(AI_TURN_TIMEOUT_MS),
   });
   let text = genResult.text;
   const usage = genResult.usage;
@@ -526,6 +530,7 @@ Rules:
     temperature: resolved.temperature,
     maxOutputTokens: resolved.maxTokens,
     maxRetries: 1,
+    abortSignal: AbortSignal.timeout(AI_TURN_TIMEOUT_MS),
   });
 
   // Persist the turn so the plan survives reload and can be re-parsed.
@@ -679,6 +684,7 @@ Rules:
     temperature: resolved.temperature,
     maxOutputTokens: resolved.maxTokens,
     maxRetries: 1,
+    abortSignal: AbortSignal.timeout(AI_TURN_TIMEOUT_MS),
   });
   let text = genResult.text;
   const usage = genResult.usage;
@@ -861,6 +867,7 @@ Do not repeat the recommendations that already exist. Write human-readable conte
       temperature: opts.resolved.temperature,
       maxOutputTokens: 6000,
       maxRetries: 2,
+      abortSignal: AbortSignal.timeout(AI_TURN_TIMEOUT_MS),
     });
     const parsed = parseStageResult(text);
     if (!parsed?.recommendations?.length) return [];
@@ -878,7 +885,7 @@ Do not repeat the recommendations that already exist. Write human-readable conte
     });
     return persisted.recommendations;
   } catch (err) {
-    console.warn(`[ai/engine] Recommendation top-up failed for ${opts.stageCode}:`, err);
+    logAiError(`[ai/engine] Recommendation top-up failed for ${opts.stageCode}:`, err, "warn");
     return [];
   }
 }

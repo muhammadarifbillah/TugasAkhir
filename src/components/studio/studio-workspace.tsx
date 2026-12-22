@@ -89,7 +89,7 @@ import {
 import { menuKeyNav, tabKeyNav } from "@/components/studio/tab-key-nav";
 import { FixPatchDialog, type FixTarget } from "@/components/studio/fix-patch-dialog";
 import { csrfFetch } from "@/lib/csrf-client";
-import { isOwnStageLock, stageBlockedText, stageErrorText } from "@/lib/stage-locked";
+import { aiErrorText, isOwnStageLock, stageBlockedText, stageErrorText } from "@/lib/stage-locked";
 import {
   normalizePlan,
   normalizeScreens,
@@ -899,7 +899,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           setMessages((m) => m.filter((x) => x.id !== userMsg.id));
           setInput((cur) => (cur.trim() ? cur : prompt));
         } else {
-          fail(data.message ?? data.error ?? dict.studio.requestFailed);
+          fail(aiErrorText(data, dict.settings.reasons.AI_TIMEOUT, dict.studio.requestFailed));
         }
         return;
       }

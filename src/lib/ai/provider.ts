@@ -5,6 +5,9 @@ import { NoModelConfiguredError } from "@/lib/ai/errors";
 import { guardedFetch } from "@/lib/ai/endpoint-guard";
 import { getProvider } from "@/lib/ai/provider-catalog";
 
+/** Upper bound for one stage turn (incl. long build turns); a stuck endpoint must not hold the request forever. */
+export const AI_TURN_TIMEOUT_MS = 300_000;
+
 /** Accepts both "http://host:11434" (native API base) and ".../v1" and returns the /v1 base. */
 function localV1BaseUrl(baseUrl: string): string {
   const base = baseUrl.replace(/\/+$/, "");

@@ -18,8 +18,8 @@ interface RouteProps {
 const patchSchema = z.object({
   isActive: z.boolean().optional(),
   label: z.string().max(80).optional(),
-  baseUrl: z.string().max(2048).optional(),
-  apiKey: z.string().optional(),
+  baseUrl: z.string().max(512).optional(),
+  apiKey: z.string().max(512).optional(),
 });
 
 export async function PATCH(request: Request, { params }: RouteProps) {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { runStageTurn } from "@/lib/ai/engine";
-import { classifyProviderError } from "@/lib/ai/errors";
+import { classifyProviderError, logAiError } from "@/lib/ai/errors";
 import { rateLimitedAny } from "@/lib/rate-limit";
 import { requestIp } from "@/lib/audit";
 import { chatPromptSchema, parseJsonBody } from "@/lib/api-schemas";
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
         { status: classified.status },
       );
     }
-    console.error("[api/chat]", err);
+    logAiError("[api/chat]", err);
     return NextResponse.json(
       { error: "AI request failed. Please try again." },
       { status: 500 },

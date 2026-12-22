@@ -37,6 +37,12 @@ export function apiErrorText(
   return data.message ?? data.error ?? fallback;
 }
 
+/** Error text for a failed AI turn; a timeout shows the localized sentence, not the server's English message. */
+export function aiErrorText(data: ApiError, timeoutText: string, fallback: string): string {
+  if (data.error === "AI_TIMEOUT") return timeoutText;
+  return data.message ?? data.error ?? fallback;
+}
+
 export interface StageErrorTexts {
   readOnly: string;
   projectLocked: string;

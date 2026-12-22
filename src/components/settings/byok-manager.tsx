@@ -221,7 +221,7 @@ export function ByokManager({
   }
 
   async function testKey() {
-    if (!keyValue.trim()) return;
+    if (keyEntry?.keyRequired !== false && !keyValue.trim()) return;
     setTestState("testing");
     setTestError(null);
     setTestCode(null);
@@ -404,7 +404,7 @@ export function ByokManager({
               )}
               <div className="grid gap-2">
                 <Label htmlFor="apiKey">{dict.settings.apiKey}</Label>
-                <Input id="apiKey" name="apiKey" type="password" aria-label={dict.settings.apiKey} aria-describedby={keyEntry && keyHintMismatch(keyEntry, keyValue) ? "apiKeyHint" : undefined} value={keyValue} onChange={(e) => changeKeyValue(e.target.value)} required placeholder={keyEntry?.keyHint ?? dict.settings.phApiKey} />
+                <Input id="apiKey" name="apiKey" type="password" aria-label={dict.settings.apiKey} aria-describedby={keyEntry && keyHintMismatch(keyEntry, keyValue) ? "apiKeyHint" : undefined} value={keyValue} onChange={(e) => changeKeyValue(e.target.value)} required={keyEntry?.keyRequired !== false} placeholder={keyEntry?.keyHint ?? dict.settings.phApiKey} />
                 {keyEntry && keyHintMismatch(keyEntry, keyValue) && (
                   <p id="apiKeyHint" className="text-xs text-muted-foreground">
                     {dict.settings.keyHintWarning.replace("{hint}", keyEntry.keyHint ?? "")}
@@ -444,7 +444,7 @@ export function ByokManager({
                   variant="outline"
                   size="sm"
                   onClick={testKey}
-                  disabled={testState === "testing" || !keyValue.trim()}
+                  disabled={testState === "testing" || (keyEntry?.keyRequired !== false && !keyValue.trim())}
                 >
                   {testState === "testing" ? <Loader2 className="animate-spin" /> : <Check className="size-3.5" />}
                   {dict.settings.testConnection}

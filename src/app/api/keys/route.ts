@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { encryptSecret, maskSecret } from "@/lib/crypto";
 import { assertSafeEndpoint } from "@/lib/ai/endpoint-guard";
 import { classifyProviderError } from "@/lib/ai/errors";
-import { baseUrlInputError } from "@/lib/ai/key-base-url";
+import { apiKeyInputError, baseUrlInputError } from "@/lib/ai/key-base-url";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
 import { createKeySchema, parseJsonBody } from "@/lib/api-schemas";
@@ -34,6 +34,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unknown provider" }, { status: 400 });
   }
 
+  if (apiKeyInputError(provider.code, body.apiKey)) {
+    return NextResponse.json({ error: "providerCode and apiKey are required", code: "API_KEY_REQUIRED" }, { status: 400 });
+  }
   const ruleError = baseUrlInputError(provider.code, body.baseUrl);
   if (ruleError) {
     return NextResponse.json({ error: "Base URL is required for the custom provider and not allowed for others.", code: ruleError }, { status: 400 });

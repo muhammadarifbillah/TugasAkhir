@@ -1,7 +1,8 @@
 import { generateText } from "ai";
 import { prisma } from "@/lib/prisma";
 import { resolveUserModel, NoModelConfiguredError } from "@/lib/ai/resolve-model";
-import { classifyProviderError } from "@/lib/ai/errors";
+import { logAiError } from "@/lib/ai/errors";
+import { AI_TURN_TIMEOUT_MS } from "@/lib/ai/provider";
 import { parseStageResult } from "@/lib/ai/result";
 import { recordAiUsage } from "@/lib/ai/usage";
 import { sanitizePrompt } from "@/lib/sanitize";
@@ -35,6 +36,7 @@ export async function recommendStackForProject(projectId: string): Promise<void>
       messages: [{ role: "user", content: "Recommend the stack now." }],
       maxOutputTokens: 1024,
       maxRetries: 2,
+      abortSignal: AbortSignal.timeout(AI_TURN_TIMEOUT_MS),
       temperature: 0.4,
     });
 
@@ -65,11 +67,7 @@ export async function recommendStackForProject(projectId: string): Promise<void>
     if (err instanceof NoModelConfiguredError) {
       console.log("[ai/recommend-stack] no model configured — skipping background recommendation.");
     } else {
-      const classified = classifyProviderError(err);
-      console.warn(
-        "[ai/recommend-stack]",
-        classified ? `${classified.code}: ${classified.message}` : err instanceof Error ? err.message : err,
-      );
+      logAiError("[ai/recommend-stack]", err, "warn");
     }
   }
 }

@@ -15,8 +15,8 @@ import { validateCsrfRequest } from "@/lib/validate-csrf";
 
 const bodySchema = z.object({
   providerCode: z.string().min(1),
-  apiKey: z.string().optional(),
-  baseUrl: z.string().max(2048).optional(),
+  apiKey: z.string().max(512).optional(),
+  baseUrl: z.string().max(512).optional(),
   modelName: z.string().optional(),
 });
 
@@ -80,13 +80,16 @@ export async function POST(request: Request) {
       model,
       messages: [{ role: "user", content: "ping" }],
       maxOutputTokens: 1024,
+      // No retries, so the 20 s budget is the whole test and "timeout" is a reachable reason.
+      maxRetries: 0,
+      abortSignal: AbortSignal.timeout(20_000),
     });
     const latency = Date.now() - started;
     await writeAudit(session.user.id, "TEST_CONNECTION", { providerCode, modelName: resolvedModelName, ok: true }, requestIp(request));
     return NextResponse.json({ ok: true, latency, modelName: resolvedModelName });
   } catch (err) {
     // Only the classified sentence goes back: raw errors can carry response bodies or internal addresses.
-    const classified = classifyProviderError(err);
+    const classified = classifyProviderError(err, { customEndpoint: entry.baseUrlEditable });
     await writeAudit(
       session.user.id,
       "TEST_CONNECTION",

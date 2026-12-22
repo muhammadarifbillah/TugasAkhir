@@ -13,9 +13,10 @@ export const chatPromptSchema = z.object({
 
 export const createKeySchema = z.object({
   providerCode: z.string().min(1, "providerCode and apiKey are required"),
-  apiKey: z.string().min(1, "providerCode and apiKey are required"),
+  // May be empty for keyless local providers; the route checks it against the catalog.
+  apiKey: z.string({ error: "providerCode and apiKey are required" }).max(512, "API key is too long"),
   label: z.string().optional(),
-  baseUrl: z.string().max(2048).optional(),
+  baseUrl: z.string().max(512).optional(),
 });
 
 export const createProjectSchema = z.object({

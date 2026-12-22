@@ -24,7 +24,9 @@ export function ProviderSetupCard({
     ? [s.setupKeyless]
     : entry.baseUrlEditable
       ? [s.setupStepBaseUrl, s.setupStepCustomKey]
-      : [named(entry.docsUrl ? s.setupStepOpenPage : s.setupStepDashboard), s.setupStepCopy, s.setupStepPaste];
+      : entry.docsUrl
+        ? [named(s.setupStepOpenPage), s.setupStepCopy, s.setupStepPaste]
+        : [named(s.setupStepDashboard), s.setupStepPaste];
 
   return (
     <div className="flex flex-col gap-2.5 rounded-[10px] border border-[var(--border-subtle)] bg-secondary/40 p-3 text-xs">

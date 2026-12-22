@@ -131,7 +131,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "note",
-          text: "“Kustom (OpenAI-compatible)” untuk endpoint lain yang mengikuti API OpenAI: isi base URL (https, biasanya berakhiran /v1), kunci API dan nama model. Base URL disimpan bersama kuncinya; untuk mengubahnya, kunci harus dimasukkan lagi. Demi keamanan, alamat lokal atau jaringan internal (localhost, 10.x, 192.168.x, 169.254.x, dan sejenisnya) ditolak, kecuali operator server mengisi ALLOW_LOCAL_AI_ENDPOINTS=true.",
+          text: "“Kustom (OpenAI-compatible)” untuk endpoint lain yang mengikuti API OpenAI: isi base URL (https, biasanya berakhiran /v1), kunci API dan nama model. Base URL disimpan bersama kuncinya; untuk mengubahnya, kunci harus dimasukkan lagi. Demi keamanan, alamat lokal atau jaringan internal (localhost, 10.x, 192.168.x, dan sejenisnya) ditolak, kecuali operator server mengisi ALLOW_LOCAL_AI_ENDPOINTS=true. Alamat link-local (169.254.x termasuk metadata cloud, dan IPv6 fe80) selalu ditolak.",
         },
       ],
     },
@@ -434,7 +434,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             [
               "ALLOW_LOCAL_AI_ENDPOINTS",
               "false",
-              "true mengizinkan base URL provider Kustom (OpenAI-compatible) ke alamat lokal atau jaringan internal, dan http hanya ke alamat itu. Biarkan false di server bersama. Ollama dan LM Studio bawaan tidak terpengaruh.",
+              "true mengizinkan base URL provider Kustom (OpenAI-compatible) ke alamat lokal atau jaringan internal, dan http hanya ke alamat itu. Link-local (169.254.x, IPv6 fe80) tetap ditolak. Biarkan false di server bersama. Ollama dan LM Studio bawaan tidak terpengaruh.",
             ],
           ],
         },
@@ -568,7 +568,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "note",
-          text: "“Custom (OpenAI-compatible)” is for any other endpoint that follows the OpenAI API: enter the base URL (https, usually ending in /v1), the API key and a model name. The base URL is stored with its key; changing it requires entering the key again. For safety, local or internal network addresses (localhost, 10.x, 192.168.x, 169.254.x and the like) are refused unless the server operator sets ALLOW_LOCAL_AI_ENDPOINTS=true.",
+          text: "“Custom (OpenAI-compatible)” is for any other endpoint that follows the OpenAI API: enter the base URL (https, usually ending in /v1), the API key and a model name. The base URL is stored with its key; changing it requires entering the key again. For safety, local or internal network addresses (localhost, 10.x, 192.168.x and the like) are refused unless the server operator sets ALLOW_LOCAL_AI_ENDPOINTS=true. Link-local addresses (169.254.x including cloud metadata, and IPv6 fe80) are always refused.",
         },
       ],
     },
@@ -871,7 +871,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             [
               "ALLOW_LOCAL_AI_ENDPOINTS",
               "false",
-              "true lets the Custom (OpenAI-compatible) provider's base URL reach local or internal network addresses, and http only to those. Keep false on a shared server. The built-in Ollama and LM Studio are not affected.",
+              "true lets the Custom (OpenAI-compatible) provider's base URL reach local or internal network addresses, and http only to those. Link-local (169.254.x, IPv6 fe80) stays refused. Keep false on a shared server. The built-in Ollama and LM Studio are not affected.",
             ],
           ],
         },
