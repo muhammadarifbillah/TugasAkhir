@@ -15,6 +15,7 @@ import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
 import type { CategoryId } from "@/lib/site-categories";
 import { SITE_FEATURES } from "@/lib/site-features";
+import { cn } from "@/lib/utils";
 
 type FeatureCopy = Record<string, { name: string; desc: string }>;
 
@@ -128,11 +129,10 @@ function FeatureForm({
         })}
       </ul>
 
-      {selected.size === 0 && (
-        <p id="feature-pick-hint" role="status" className="text-xs font-medium text-warning">
-          {dict.wizard.pickOneFeature}
-        </p>
-      )}
+      {/* Always mounted so screen readers announce the text when the last box is unticked. */}
+      <p id="feature-pick-hint" role="status" className={cn("text-xs font-medium text-warning", selected.size > 0 && "sr-only")}>
+        {selected.size === 0 ? dict.wizard.pickOneFeature : ""}
+      </p>
 
       <DialogFooter className="gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>

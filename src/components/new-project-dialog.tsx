@@ -13,7 +13,7 @@ import {
   shouldWarnGithubEmpty,
   wantsGithubConnect,
 } from "@/components/new-project/github-choice";
-import { isPresetEdited } from "@/components/new-project/preset";
+import { templateChangeAction } from "@/components/new-project/preset";
 import { ThemePicker, type ThemeValue } from "@/components/new-project/theme-picker";
 import { ThemePreview } from "@/components/new-project/theme-preview";
 import { CategoryIcon } from "@/components/site-art/category-icon";
@@ -110,16 +110,20 @@ export function NewProjectDialog({
 
   function chooseTemplate(code: string, picked: string[] | null) {
     // Re-picking the same type keeps what the user already typed.
-    const changed = code !== template;
-    const edited = template !== null && isPresetEdited({ description, requirements }, presetFor(template));
+    const action = templateChangeAction(
+      template,
+      code,
+      { description, requirements },
+      template === null ? null : presetFor(template),
+    );
     setTemplate(code);
     setFeatures(picked);
-    if (changed && edited) {
+    if (action === "ask") {
       // Never overwrite typed text silently: stay on step 1 and ask inline.
       setReplaceAsk(code);
       return;
     }
-    if (changed) applyPreset(code);
+    if (action === "apply") applyPreset(code);
     go(2);
   }
 
@@ -133,6 +137,7 @@ export function NewProjectDialog({
     if (!template) return;
     if (shouldWarnGithubEmpty(githubChoice, githubWarned)) {
       setGithubWarned(true);
+      document.getElementById("githubExistingRepo")?.focus();
       return;
     }
     setLoading(true);
@@ -276,6 +281,8 @@ export function NewProjectDialog({
                   );
                 })}
               </div>
+              {/* Always mounted so the question is announced when it appears. */}
+              <p role="status" className="sr-only">{replaceAsk ? dict.wizard.replaceDescConfirm : ""}</p>
               {replaceAsk && (
                 <div role="group" aria-label={dict.wizard.replaceDescConfirm} className="grid gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sub)]/60 p-4">
                   <p className="text-sm leading-relaxed">{dict.wizard.replaceDescConfirm}</p>

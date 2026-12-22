@@ -71,6 +71,7 @@ export function GithubChoice({
   emptyHint: boolean;
 }) {
   const set = (patch: Partial<GithubChoiceValue>) => onChange({ ...value, ...patch });
+  const showEmptyHint = emptyHint && !wantsGithubConnect(value);
   const options = [
     { mode: "now" as const, label: dict.dashboard.githubRepoNow },
     { mode: "later" as const, label: dict.dashboard.githubRepoLater },
@@ -142,11 +143,10 @@ export function GithubChoice({
             </div>
           </div>
           <p className="text-[11px] text-muted-foreground">{dict.dashboard.githubRepoHint}</p>
-          {emptyHint && !wantsGithubConnect(value) && (
-            <p role="status" className="text-[11px] font-medium text-warning">
-              {dict.dashboard.githubRepoEmpty}
-            </p>
-          )}
+          {/* Always mounted so screen readers announce the text once the first submit is held back. */}
+          <p role="status" className={cn("text-[11px] font-medium text-warning", !showEmptyHint && "sr-only")}>
+            {showEmptyHint ? dict.dashboard.githubRepoEmpty : ""}
+          </p>
         </div>
       )}
     </div>

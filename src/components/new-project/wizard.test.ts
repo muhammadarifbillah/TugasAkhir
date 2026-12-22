@@ -221,7 +221,7 @@ describe("NewProjectDialog wizard", () => {
   });
 
   it("asks inline before replacing an edited description, in both languages", () => {
-    expect(src).toContain("isPresetEdited");
+    expect(src).toContain("templateChangeAction");
     expect(src).toContain("dict.wizard.replaceDescConfirm");
     expect(src).not.toContain("window.confirm");
     expect(src).toMatch(/<p[^>]*role="status"[^>]*>\{replaceAsk \? dict\.wizard\.replaceDescConfirm : ""\}<\/p>/);
