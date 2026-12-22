@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { PROVIDER_CATALOG } from "@/lib/ai/provider-catalog";
 import { locales } from "@/lib/i18n";
 import { AI_PROVIDERS, GATE_MAPPING, LANDING_FACTS, SCORE_WEIGHTS, TEMPER, gateFacts } from "./landing-facts";
 
@@ -17,10 +18,10 @@ describe("LANDING_FACTS", () => {
     expect(LANDING_FACTS.nistTasks).toBe(codes.size);
   });
 
-  it("lists exactly the providers buildModel handles", () => {
-    const cases = [...read("src/lib/ai/provider.ts").matchAll(/case "([a-z]+)":/g)].map((m) => m[1]);
-    expect(AI_PROVIDERS.map((p) => p.toLowerCase()).sort()).toEqual([...cases].sort());
-    expect(LANDING_FACTS.providers).toBe(cases.length);
+  it("lists exactly the providers in the catalog buildModel reads", () => {
+    const codes = PROVIDER_CATALOG.map((p) => p.code);
+    expect(AI_PROVIDERS.map((p) => p.toLowerCase().replace(/[^a-z]/g, "")).sort()).toEqual([...codes].sort());
+    expect(LANDING_FACTS.providers).toBe(codes.length);
   });
 
   it("matches the supported locales", () => {

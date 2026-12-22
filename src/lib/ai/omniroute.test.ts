@@ -19,19 +19,26 @@ describe("omnirouteBaseUrl", () => {
 });
 
 describe("single source of the OmniRoute address", () => {
-  for (const path of ["src/lib/ai/provider.ts", "src/app/api/models/list/route.ts", "prisma/seed.ts"]) {
+  for (const path of [
+    "src/lib/ai/provider.ts",
+    "src/app/api/models/list/route.ts",
+    "src/lib/ai/provider-catalog.ts",
+    "prisma/seed.ts",
+  ]) {
     it(`${path} does not hard-code the host`, () => {
-      const source = readFileSync(path, "utf8");
-      expect(source).not.toContain("router.bullsh.id");
-      expect(source).toMatch(/omniroute"/);
+      expect(readFileSync(path, "utf8")).not.toContain("router.bullsh.id");
     });
   }
 
-  it("seed imports the helper relatively (tsx runs it outside Next) and calls it for the omniroute row", () => {
+  it("the catalog takes the omniroute row from the helper", () => {
+    const catalog = readFileSync("src/lib/ai/provider-catalog.ts", "utf8");
+    expect(catalog).toMatch(/import \{ omnirouteBaseUrl \} from "\.\/omniroute"/);
+    expect(catalog).toMatch(/code: "omniroute",[\s\S]{0,120}baseUrl: omnirouteBaseUrl\(\)/);
+  });
+
+  it("seed loads .env before the catalog (tsx runs it outside Next)", () => {
     const seed = readFileSync("prisma/seed.ts", "utf8");
-    expect(seed).toMatch(/import \{ omnirouteBaseUrl \} from "\.\.\/src\/lib\/ai\/omniroute"/);
-    expect(seed).toMatch(/code: "omniroute".*baseUrl: omnirouteBaseUrl\(\)/);
-    expect(seed.indexOf('import "dotenv/config"')).toBeLessThan(seed.indexOf("omnirouteBaseUrl()"));
+    expect(seed.indexOf('import "dotenv/config"')).toBeLessThan(seed.indexOf("provider-catalog"));
   });
 });
 
