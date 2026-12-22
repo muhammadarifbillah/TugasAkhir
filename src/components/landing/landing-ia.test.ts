@@ -54,9 +54,9 @@ const RETIRED = [
 ];
 
 const FINAL_KEYS = [
-  "books", "closingHighlights", "closingLede", "closingProblem", "closingTitle", "comparison", "ctaDashboard", "ctaGates", "ctaPrimary", "deliverableSummaries", "facts", "factsLede", "faq", "faqHeading", "faqHelp", "faqLede", "faqScope", "figure",
+  "closingHighlights", "closingLede", "closingProblem", "closingTitle", "comparison", "ctaDashboard", "ctaGates", "ctaPrimary", "deliverableSummaries", "facts", "factsLede", "faq", "faqHeading", "faqHelp", "faqLede", "faqScope",
   "gallery", "gates", "loop", "mapArtifact", "mapIso", "mapNist", "newTab",
-  "pills", "previewShots", "previewTitle", "problemEngine", "problemLede", "problemStat", "problemStatShow", "problemStatSource",
+  "previewShots", "previewTitle", "problemEngine", "problemLede", "problemStat", "problemStatShow", "problemStatSource",
   "problemStatUrl", "problemTitle", "sandboxLead", "statNist", "statProviders", "statStages", "statSubsteps", "steps",
   "stripItems", "stripLabel", "studioHotspots",
 ];
@@ -147,7 +147,6 @@ describe("landing copy", () => {
     for (const lang of ["id", "en"] as const) {
       const l = landing(lang);
       expect(Object.keys(l).sort(), lang).toEqual(FINAL_KEYS);
-      expect(Object.keys(l.pills as Record<string, Json>).sort()).toEqual(["faq", "gates", "problem", "results", "start", "studio"]);
       const faq = l.faq as { q: string; a: string }[];
       expect(faq).toHaveLength(7);
       expect(faq[0].q).toContain("ISO 27001");
@@ -173,7 +172,6 @@ describe("landing copy", () => {
         id: "Lima gerbang menuju kode siap rilis.",
         en: "Five gates to release-ready code.",
       },
-      "books.title": { id: "Alat yang bekerja di dalam studio.", en: "Tools that work inside the studio." },
       faqHeading: {
         id: "Cakupan, standar, dan batasan yang jujur.",
         en: "Scope, standards, and clear boundaries.",
@@ -223,6 +221,19 @@ describe("landing copy", () => {
     expect(existsSync(join(ROOT, "src/app/[lang]/guide/page.tsx"))).toBe(true);
   });
 
+  it("landing.loop keeps its count placeholders and names the return to Analysis, not a revision", () => {
+    for (const lang of ["id", "en"] as const) {
+      const loop = landing(lang).loop as Record<string, string>;
+      for (const k of ["substeps", "download"]) expect(loop[k], `${lang}.${k}`).toContain("{count}");
+      expect(loop.returnLabel + loop.returnNote, lang).not.toMatch(/revisi|revision/i);
+      const words = ["certification", "sertifikasi resmi", "patuh", "aman 100%", "dijamin"];
+      const hits = Object.values(loop).flatMap((s) => words.filter((w) => s.toLowerCase().includes(w)).map((w) => `${w}: ${s}`));
+      expect(hits, lang).toEqual([]);
+    }
+    expect((landing("id").loop as Record<string, string>).returnLabel).toContain("Analisis");
+    expect((landing("en").loop as Record<string, string>).returnLabel).toContain("Analysis");
+  });
+
   it("landing copy has no forbidden phrases", () => {
     const forbidden = [
       "bersertifikat",
@@ -244,9 +255,8 @@ describe("landing copy", () => {
 });
 
 describe("kept landing components", () => {
-  it("StandardsStrip, ProductPreview and Faq keep their contracts", async () => {
+  it("StandardsStrip and Faq keep their contracts", async () => {
     const { StandardsStrip } = await import("@/components/landing/standards-strip");
-    const { ProductPreview } = await import("@/components/landing/product-preview");
     const { Faq } = await import("@/components/landing/faq");
 
     const plain = renderToStaticMarkup(
@@ -258,34 +268,18 @@ describe("kept landing components", () => {
     expect(plain).toContain(">npm-audit<");
     expect(plain.match(/<strong/g) ?? []).toEqual([]);
 
-    const shots = [0, 1, 2].map((i) => ({ src: `/landing/shot-${i}.jpg`, width: 400, height: 300, alt: `Alt ${i}`, caption: `Caption ${i}` }));
-    const figureLabels = ["Fig 1", "Fig 2", "Fig 3"];
-    const preview = renderToStaticMarkup(createElement(ProductPreview, { shots, figureLabels }));
-    expect(preview.match(/<img/g)).toHaveLength(3);
-    for (const s of shots) {
-      expect(preview).toContain(`alt="${s.alt}"`);
-      expect(preview).toContain(s.caption);
-    }
-    for (const f of figureLabels) expect(preview).toContain(f);
-
     const faq = renderToStaticMarkup(
       createElement(Faq, { items: [{ q: "Q1", a: "A1" }, { q: "Q2", a: "A2" }, { q: "Q3", a: "A3" }], defaultOpen: 0 }),
     );
     expect(faq.match(/<details[^>]*\sopen=""/g)).toHaveLength(1);
     expect(faq.indexOf('open=""')).toBeLessThan(faq.indexOf("Q2"));
-    // Three dynamic imports of heavy landing components; on a busy machine the
+    // Dynamic imports of landing components; on a busy machine the
     // default 20s expires in the parallel full-suite run.
   }, 60_000);
 
-  it("product preview bezel paints the gradient card surface as a background, not a colour", () => {
-    const src = read("src/components/landing/product-preview.tsx");
-    for (const s of ["bg-[var(--fuse-card-bg)]", "var(--fuse-card-bg)_", 'stroke="var(--fuse-card-bg)"']) expect(src, s).not.toContain(s);
-    expect(src).toContain("[background:var(--fuse-card-bg)]");
-  });
-
   it("blueprint describes the final landing and its motion", () => {
     const bp = read("DESIGN-BLUEPRINT.md");
-    for (const s of ["gate-loop", "book-shelf", "| M12 |", "| M13 |", "| M14 |"]) expect(bp, s).toContain(s);
+    for (const s of ["| M14 |"]) expect(bp, s).toContain(s);
     for (const s of ["Pita Pindai stage", "| M1 | Hero Pita Pindai", "gate-coupons"]) expect(bp, s).not.toContain(s);
   });
 });

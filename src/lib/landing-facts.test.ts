@@ -35,6 +35,7 @@ describe("gateFacts", () => {
     const g = gateFacts();
     expect(g).toHaveLength(5);
     expect(g.reduce((n, s) => n + s.steps.length, 0)).toBe(26);
+    expect(g.map((s) => s.steps.length)).toEqual([5, 6, 6, 4, 5]);
     expect(g[2].nist).toEqual(["PS.1.1", "PW.4.2", "PW.5.1", "PW.6.1", "PW.6.2"]);
   });
 

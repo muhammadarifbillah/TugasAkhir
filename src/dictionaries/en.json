@@ -247,20 +247,11 @@
     "problemStatSource": "Veracode, 2025 GenAI Code Security Report (October 2025 update)",
     "problemStatUrl": "https://www.veracode.com/resources/analyst-reports/2025-genai-code-security-report/",
     "newTab": "(opens in a new tab)",
-    "figure": "Fig. {n}",
     "stripLabel": "Mapped to",
     "stripItems": [
       "ISO/IEC 27001:2022 Annex A",
       "NIST SSDF SP 800-218 (complement)"
     ],
-    "pills": {
-      "problem": "The problem",
-      "gates": "Workflow",
-      "studio": "Studio",
-      "results": "Results",
-      "faq": "FAQ",
-      "start": "Start"
-    },
     "faqHeading": "Scope, standards, and clear boundaries.",
     "faqHelp": {
       "title": "Still have questions?",
@@ -297,8 +288,6 @@
       "title": "Five gates to release-ready code.",
       "lede": "The server locks the next stage until prior evidence is complete. Before the project is finished you can go back to an earlier stage without losing results.",
       "hint": "Pick a stage to see its controls and sub-steps.",
-      "total": "{count} sub-steps across five stages",
-      "stationLabel": "Stage {n}: {title}",
       "substeps": "{count} sub-steps",
       "substepsTitle": "Sub-steps",
       "returnLabel": "Before the project is finished you can go back to any stage, including Analysis",
@@ -310,62 +299,6 @@
       "statusFail": "Failed",
       "statusLocked": "Locked",
       "exampleNote": "Example status: stage 4 fails because a high finding is still open."
-    },
-    "books": {
-      "title": "Tools that work inside the studio.",
-      "lede": "Six tools available while the project runs. Open a book to see what it does, what is inside, and when you can use it.",
-      "shelfStudio": "Used in the studio",
-      "shelfStudioLede": "Tools that work inside the studio while the project runs.",
-      "open": "Open the {title} book",
-      "close": "Close the book",
-      "contents": "Contents",
-      "format": "Format",
-      "when": "When you get it",
-      "stage": "Source stage",
-      "items": {
-        "scanReport": {
-          "title": "Security scan report",
-          "explain": "Shows what Semgrep and Trivy found in your code, ordered from the most dangerous, so you know what to fix first.",
-          "contents": "Semgrep & Trivy findings by severity and the project's security score.",
-          "format": "Studio panel",
-          "when": "Once the Development stage has produced code; the scanners run in containers, so the host needs Docker."
-        },
-        "mockup": {
-          "title": "Clickable design mockup",
-          "explain": "Sample screens you can click. Use them to approve the page layout before any code is written.",
-          "contents": "Clickable sample screens for web and mobile, following the project's target.",
-          "format": "Interactive preview in the studio",
-          "when": "Created in the Design stage."
-        },
-        "threatModel": {
-          "title": "Threat model & architecture",
-          "explain": "A list of the threats that could hit your app and how each one is handled, plus the architecture diagram for reference.",
-          "contents": "A STRIDE threat table with likelihood, impact and mitigation, plus architecture diagrams.",
-          "format": "Table + Mermaid diagrams in the studio",
-          "when": "Created in the Design stage; shown in the studio only."
-        },
-        "runPreview": {
-          "title": "Running app preview",
-          "explain": "Runs the AI-built app inside the studio so you can try the flow yourself, with live logs.",
-          "contents": "The AI-built app runs so you can try it, with live logs.",
-          "format": "Running app + logs in the studio",
-          "when": "Needs code and Docker on the FUSE host."
-        },
-        "database": {
-          "title": "Managed database",
-          "explain": "A database prepared for your app that you can manage from the studio once the project is finalised.",
-          "contents": "A persistent database for your app, managed from the studio.",
-          "format": "Studio service",
-          "when": "After the project is finalised; runs on the Docker runner."
-        },
-        "snapshots": {
-          "title": "Version history",
-          "explain": "A copy of the project at a point in time. If a later change goes wrong, you can go back to that copy.",
-          "contents": "Project snapshots you can restore when a change goes wrong.",
-          "format": "Snapshot list in the studio",
-          "when": "Throughout the project; restore any time from the studio."
-        }
-      }
     }
   },
   "nav": {

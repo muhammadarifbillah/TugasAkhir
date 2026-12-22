@@ -247,20 +247,11 @@
     "problemStatSource": "Veracode, 2025 GenAI Code Security Report (pembaruan Oktober 2025)",
     "problemStatUrl": "https://www.veracode.com/resources/analyst-reports/2025-genai-code-security-report/",
     "newTab": "(membuka tab baru)",
-    "figure": "Gbr. {n}",
     "stripLabel": "Dipetakan ke",
     "stripItems": [
       "ISO/IEC 27001:2022 Annex A",
       "NIST SSDF SP 800-218 (pelengkap)"
     ],
-    "pills": {
-      "problem": "Masalahnya",
-      "gates": "Alur kerja",
-      "studio": "Studio",
-      "results": "Hasil",
-      "faq": "FAQ",
-      "start": "Mulai"
-    },
     "faqHeading": "Cakupan, standar, dan batasan yang jujur.",
     "faqHelp": {
       "title": "Masih ada pertanyaan?",
@@ -297,8 +288,6 @@
       "title": "Lima gerbang menuju kode siap rilis.",
       "lede": "Server mengunci tahap berikutnya sampai bukti tahap sebelumnya lengkap. Sebelum proyek selesai, Anda bisa kembali ke tahap sebelumnya tanpa kehilangan hasil.",
       "hint": "Pilih tahap untuk melihat kontrol dan sub-langkahnya.",
-      "total": "{count} sub-langkah di lima tahap",
-      "stationLabel": "Tahap {n}: {title}",
       "substeps": "{count} sub-langkah",
       "substepsTitle": "Sub-langkah",
       "returnLabel": "Sebelum proyek selesai, Anda bisa kembali ke tahap mana pun, termasuk Analisis",
@@ -310,62 +299,6 @@
       "statusFail": "Gagal",
       "statusLocked": "Terkunci",
       "exampleNote": "Contoh status: tahap 4 gagal karena temuan tinggi masih terbuka."
-    },
-    "books": {
-      "title": "Alat yang bekerja di dalam studio.",
-      "lede": "Enam alat yang tersedia selama proyek berjalan. Buka bukunya untuk tahu fungsinya, isinya, dan kapan bisa dipakai.",
-      "shelfStudio": "Dipakai di studio",
-      "shelfStudioLede": "Alat yang bekerja di dalam studio selama proyek berjalan.",
-      "open": "Buka buku {title}",
-      "close": "Tutup buku",
-      "contents": "Isi",
-      "format": "Format",
-      "when": "Kapan tersedia",
-      "stage": "Tahap asal",
-      "items": {
-        "scanReport": {
-          "title": "Laporan pindai keamanan",
-          "explain": "Menunjukkan temuan Semgrep dan Trivy pada kode Anda, diurutkan dari yang paling berbahaya, supaya Anda tahu bagian mana yang perlu diperbaiki lebih dulu.",
-          "contents": "Temuan Semgrep & Trivy per tingkat keparahan dan skor keamanan proyek.",
-          "format": "Panel di studio",
-          "when": "Setelah ada kode dari tahap Pengembangan; pemindai berjalan di kontainer, jadi host butuh Docker."
-        },
-        "mockup": {
-          "title": "Mockup desain klik-able",
-          "explain": "Contoh tampilan aplikasi yang bisa diklik. Pakai untuk menyetujui susunan halaman sebelum kode ditulis.",
-          "contents": "Layar contoh yang bisa diklik, untuk web dan mobile sesuai target proyek.",
-          "format": "Pratinjau interaktif di studio",
-          "when": "Dibuat di tahap Desain."
-        },
-        "threatModel": {
-          "title": "Threat model & arsitektur",
-          "explain": "Daftar ancaman yang mungkin menyerang aplikasi Anda beserta cara menanganinya, ditambah diagram arsitektur sebagai rujukan.",
-          "contents": "Tabel ancaman STRIDE dengan kemungkinan, dampak, dan mitigasi, ditambah diagram arsitektur.",
-          "format": "Tabel + diagram Mermaid di studio",
-          "when": "Dibuat di tahap Desain; hanya tampil di studio."
-        },
-        "runPreview": {
-          "title": "Pratinjau aplikasi berjalan",
-          "explain": "Menjalankan aplikasi hasil AI di dalam studio agar Anda bisa mencoba alurnya sendiri, lengkap dengan log.",
-          "contents": "Aplikasi hasil AI dijalankan agar bisa Anda coba langsung, lengkap dengan log.",
-          "format": "Aplikasi berjalan + log di studio",
-          "when": "Butuh kode dan Docker di host FUSE."
-        },
-        "database": {
-          "title": "Database terkelola",
-          "explain": "Database yang disiapkan untuk aplikasi Anda dan bisa dikelola dari studio setelah proyek difinalisasi.",
-          "contents": "Database tetap untuk aplikasi Anda, dikelola dari studio.",
-          "format": "Layanan di studio",
-          "when": "Setelah proyek difinalisasi; berjalan di runner Docker."
-        },
-        "snapshots": {
-          "title": "Riwayat versi",
-          "explain": "Salinan proyek pada titik tertentu. Kalau perubahan berikutnya tidak sesuai, Anda bisa kembali ke salinan itu.",
-          "contents": "Snapshot proyek yang bisa dipulihkan bila perubahan tidak sesuai harapan.",
-          "format": "Daftar snapshot di studio",
-          "when": "Selama proyek berjalan; pulihkan kapan saja dari studio."
-        }
-      }
     }
   },
   "nav": {

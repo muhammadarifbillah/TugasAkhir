@@ -8,7 +8,6 @@ import { buildLoopGates, buildMatrix, buildPreviewShots, type LoopGate } from ".
 import { ClosingSection } from "./closing-section";
 import { FaqSection } from "./faq-section";
 import { GatesSection } from "./gates-section";
-import { isoPoint } from "./iso-figures";
 import { KeyFacts } from "./key-facts";
 import { SectionTitle } from "../landing-section";
 import { ProblemSection } from "./problem-section";
@@ -238,13 +237,6 @@ describe("landing sections", () => {
     expect(html).toContain('href="#tahap"');
     expect(html.match(/<li[\s>]/g)).toHaveLength(3);
     for (const s of ['data-visual="release-pass"', "data-status=", "91/100", "<input"]) expect(html, s).not.toContain(s);
-  });
-
-  it("projects world axes onto the 30° isometric screen axes", () => {
-    const near = (p: readonly [number, number], q: [number, number]) => p.forEach((v, i) => expect(v).toBeCloseTo(q[i]!, 2));
-    near(isoPoint(10, 0, 0), [8.66, 5]);
-    near(isoPoint(0, 10, 0), [-8.66, 5]);
-    near(isoPoint(0, 0, 10), [0, -10]);
   });
 
   it("builds 26 sub-steps across five gates", () => {

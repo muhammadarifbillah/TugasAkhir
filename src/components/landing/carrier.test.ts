@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -75,25 +75,6 @@ describe("gsap/lenis/three import discipline", () => {
     };
     const names = [...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.devDependencies ?? {})];
     expect(names).toEqual(expect.arrayContaining(["gsap", "lenis", "three"]));
-  });
-});
-
-describe("anatomy kit", () => {
-  it("anatomy kit is copied with its MIT notice", () => {
-    const license = read("src/components/iso/LICENSE");
-    expect(license).toContain("MIT License");
-    expect(license).toContain("Copyright (c) 2026 Ryan");
-
-    for (const file of [
-      "src/components/iso/iso-kit.ts",
-      "src/components/iso/react/draw.tsx",
-      "src/components/iso/react/live.tsx",
-    ]) {
-      expect(existsSync(join(ROOT, file))).toBe(true);
-      const head = read(file).split(/\r?\n/).slice(0, 5).join("\n");
-      expect(head).toContain("anatomy");
-      expect(head).toContain("MIT");
-    }
   });
 });
 

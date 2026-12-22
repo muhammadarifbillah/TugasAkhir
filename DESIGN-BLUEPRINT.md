@@ -128,7 +128,7 @@ Strip       ISO/IEC 27001:2022 Annex A · NIST SSDF SP 800-218 (complement) · S
 - Container `max-w-7xl px-4`; sections `py-24 md:py-32`, centred pill label + H2 + lede (`components/landing/clay-section.tsx`), alternate sections on `--clay-bg-2`.
 - Type: Archivo width axis, `.font-wide` for H1/H2/figures; Geist Mono only for real codes.
 - Surfaces (`globals.css`): `.clay-card` (24px radius, gradient, outer + inner double shadow, faint 1px edge), `.clay-btn` (violet gradient pill, glow, press squash), `.clay-btn-ghost`, `.clay-chip`, `.clay-pill`. No backdrop blur; glow is `box-shadow` only; high contrast drops shadows for 2px borders. Text pairs pinned in `src/lib/contrast.test.ts`.
-- Components: `gallery/*` (hero wall, category viewer, template shelf), `standards-strip`, `problem-section`, `loop/gate-loop`, `product-preview`, `books/book-shelf`, `faq`. Result books list only what the code delivers: each book in `books/book-list.ts` names the source file and a literal that proves it, pinned by `books.test.ts`.
+- Components: `lorong/lorong-suite` (corridor hero), `standards-strip`, `sections/*` (problem, gates, studio, results, FAQ, closing), `matrix-download`, `faq`.
 - OG image (`src/app/opengraph-image.tsx`): navy with violet glow, the five temper colours with hallmarks and temperatures, "Mapped to NIST SP 800-218 v1.1 and ISO/IEC 27001:2022 Annex A".
 
 ### 2.2 Dashboard
@@ -636,7 +636,7 @@ Motion is there to make the app feel responsive, not to decorate it. It uses thr
 | Route change | React `<ViewTransition>` (`components/page-transition.tsx`) | Landing, dashboard, studio pages |
 | In-app | `motion` (`motion/react`) via `LazyMotion strict` + `domMax` loaded async (`components/motion-provider.tsx`) | Tab indicators, toasts, menus, chat messages, plan/build cards, score, sub-step icons, project grid, landing reveals |
 
-**Landing motion** (`components/landing/`, easing `EASE = [0.16, 1, 0.3, 1]` in `motion.ts`). One load-time moment; everything else answers the user. **Desktop only (≥ 1024px):** below that `LandingMotion` sets `MotionConfig skipAnimations`, timers check `isDesktop()`, and the page renders final states (no auto-advance, no pause buttons).
+**Landing motion** (`components/landing/`, `LANDING_MOTION_QUERY` in `motion.ts`). One load-time moment; everything else answers the user. **Desktop only (≥ 1024px):** below that the page renders final states (no auto-advance, no pause buttons).
 
 | # | Element | Trigger | Motion | Reduced motion |
 |---|---|---|---|---|
@@ -644,14 +644,7 @@ Motion is there to make the app feel responsive, not to decorate it. It uses thr
 | M4 | Clay cards / buttons | Hover, focus / press | cards lift 4 px with a deeper shadow; buttons squash (`translateY(1px) scale(.98)`) | shadow/colour only |
 | M6 | Facts numbers | First in view | count-up | kept |
 | M7 | Route change | Navigation | existing `<ViewTransition>` types | crossfade |
-| M9 | Hero gallery wall | Hover/focus (all widths); pointer under `LANDING_MOTION_QUERY` | portrait panels on a coverflow panorama (rotateY up to 39°, edges pushed back to −216 px, centre pair scaled 1.06); panel art scrolls up on hover; wall tilts ≤ 3° with the pointer; mobile carousel centre panel grows via scroll-driven `animation-timeline: view(inline)` | flat row, no tilt, no scroll-driven scale |
-| M10 | Category viewer | Open / page change (all widths) | scale + fade in 0.32 s; page crossfade + 40 px slide | crossfade only |
-| M11 | Template shelf book | Hover/focus (all widths) | upright 2:3 book on an embossed plank rises 8 px and tilts 2° | none |
-| M12 | Gate loop | First in view (`LANDING_MOTION_QUERY` only) | centre line draws (pathLength, 1.4 s, once); one light dot travels the loop once (SMIL animateMotion, 4.5 s, no repeat) | static final path, no dot |
-| M13 | Result book | Click (all widths) | cover swings open (rotateY −165°, 0.7 s) to a two-page spread; hover pulls the book 8 px out of the shelf | spread crossfades in, no rotation |
 | M14 | Studio preview | First in view | bezel zooms 0.96 → 1 once | opacity only |
-
-Gallery interactions (M9 lift, M10, M11), the gate loop panel and the result books (M13) run at every width inside their own MotionConfig skipAnimations={false}; the M9 tilt is the only parallax and stays behind LANDING_MOTION_QUERY.
 
 Removed from the landing page: aurora, card tilt, parallax, bento spotlight/lift, whole-section fade-ups (only the H2 heading enters, see M2) and the looping hero demo; the shield emblem, the wordmark and the typing caret (M3). Scroll-linked animation is CSS only, as described under "Landing scroll (native)" below.
 
@@ -661,7 +654,6 @@ Removed from the landing page: aurora, card tilt, parallax, bento spotlight/lift
 - **M2 entrance.** CSS `animation-timeline: view()` inside `@supports (animation-timeline: view())` and `@media` `LANDING_MOTION_QUERY` (`(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)`, `motion.ts`). Browsers without support, phones, coarse pointers and reduced motion show the heading static.
 - **Limits.** No pins, no snap, no automatic `scrollTo`.
 - **Reduced motion: reduce, not remove.** Fades and colour changes may stay; no information disappears; no automatic loop.
-- **Licences.** Anatomy kit (`components/iso/`): MIT.
 
 Tokens (`globals.css`): `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`, `--dur-fast: 120ms`, `--dur-base: 200ms`, `--dur-slow: 300ms`. In-app interactions stay within 120–300 ms and never block input.
 

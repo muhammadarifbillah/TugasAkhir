@@ -194,7 +194,7 @@ describe("brand name", () => {
 
   // rename Saksi → FUSE 2026-11-27: product outputs, package name and docs now carry FUSE.
   it("product outputs use FUSE", () => {
-    expect(read("src/components/landing/loop/gate-loop.tsx")).toContain('"fuse-matriks-nist-iso.csv"');
+    expect(read("src/components/landing/matrix-download.tsx")).toContain('"fuse-matriks-nist-iso.csv"');
     const panel = read("src/components/studio/deliverables-panel.tsx");
     expect(panel).toContain('"fuse-website"');
     expect(panel).toContain("fuse-${projectId}.zip");
