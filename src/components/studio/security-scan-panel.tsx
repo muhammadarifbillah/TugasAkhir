@@ -19,6 +19,8 @@ export interface SecurityScanLabels {
   running: string;
   empty: string;
   failed: string;
+  /** No scanner could run on this host: what the user can do about it. */
+  unavailable: string;
   needCode: string;
   skipped: string;
   filterSeverity: string;
@@ -143,10 +145,15 @@ export function SecurityScanPanel({
         error?: string;
         message?: string;
         stage?: string;
+        code?: string;
       };
       if (!res.ok) {
         if (isOwnStageLock(data, stageCode)) onStageLocked?.();
-        setError(apiErrorText(data, labels.stageLocked, labels.failed, labels.stageBlocked));
+        setError(
+          data.code === "SCANNER_UNAVAILABLE"
+            ? labels.unavailable
+            : apiErrorText(data, labels.stageLocked, labels.failed, labels.stageBlocked),
+        );
         return;
       }
       const nextFindings = data.findings ?? [];

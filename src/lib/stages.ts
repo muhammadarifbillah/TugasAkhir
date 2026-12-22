@@ -1,4 +1,5 @@
 import { generateErdFromSchema } from "@/lib/erd";
+import { scanIsStale } from "@/lib/project-stats";
 
 export interface StageStep {
   /** Stable machine id, also the dict key: dict.stages.<code>.steps.<id>.label/.detail */
@@ -416,6 +417,8 @@ export function completionGaps(
   const codeArtifacts = (asRecord(spec.codeArtifacts) as Record<string, string> | null) ?? {};
   const artifactCount = Object.keys(codeArtifacts).length;
   const recsMet = (ctx.recommendationCount ?? 0) >= 3;
+  // A scan of older code proves nothing about the current code, whatever it found.
+  const staleScan = stageCode === "testing" && scanIsStale(spec);
   const steps = getStageDefinition(stageCode).steps;
   const unmet = new Set<string>();
 
@@ -507,10 +510,10 @@ export function completionGaps(
         met[step.id] = Array.isArray(stage.findings) || typeof stage.scanScore === "number";
         break;
       case "score":
-        met[step.id] = typeof stage.securityScore === "number" || typeof stage.scanScore === "number";
+        met[step.id] = !staleScan && (typeof stage.securityScore === "number" || typeof stage.scanScore === "number");
         break;
       case "remediation":
-        met[step.id] = asRecord(stage.fixedArtifacts) !== null && openSevereFindings(stage) === 0;
+        met[step.id] = !staleScan && asRecord(stage.fixedArtifacts) !== null && openSevereFindings(stage) === 0;
         break;
       case "manual":
         met[step.id] = Boolean(stage.manualBook && String(stage.manualBook).trim().length > 0);

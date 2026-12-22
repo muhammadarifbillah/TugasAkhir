@@ -34,6 +34,14 @@ export function artifactsFingerprint(artifacts: Record<string, string> | null | 
   return `${entries.length}:${hash.toString(16)}`;
 }
 
+/** True when the last scan saw other code than the current tree; a scan without a fingerprint (older rows) is never stale. */
+export function scanIsStale(globalSpec: unknown): boolean {
+  const gs = (globalSpec as Record<string, unknown> | null) ?? {};
+  const scan = ((gs.testing as Record<string, unknown> | null)?.scan as Record<string, unknown> | null) ?? null;
+  const fingerprint = typeof scan?.codeFingerprint === "string" ? scan.codeFingerprint : null;
+  return fingerprint != null && fingerprint !== artifactsFingerprint(gs.codeArtifacts as Record<string, string> | null);
+}
+
 export interface ScoreInfo {
   score: number | null;
   /** "scanner" = deterministic Semgrep/Trivy result, "ai" = model estimate. */
@@ -49,13 +57,11 @@ export function getScoreInfo(globalSpec: Prisma.JsonValue | null): ScoreInfo {
   const scan = (testing.scan as Record<string, unknown> | null) ?? null;
   const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
   if (typeof testing.scanScore === "number") {
-    const fingerprint = typeof scan?.codeFingerprint === "string" ? scan.codeFingerprint : null;
-    const current = artifactsFingerprint(gs.codeArtifacts as Record<string, string> | null);
     return {
       score: clamp(testing.scanScore),
       source: "scanner",
       scannedAt: typeof scan?.scannedAt === "string" ? scan.scannedAt : null,
-      stale: fingerprint != null && fingerprint !== current,
+      stale: scanIsStale(gs),
     };
   }
   if (typeof testing.securityScore === "number") {

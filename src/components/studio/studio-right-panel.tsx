@@ -423,6 +423,7 @@ function FindingsSection(props: StudioRightPanelProps) {
         running: dict.studio.scanRunning,
         empty: dict.studio.scanEmpty,
         failed: dict.studio.scanFailed,
+        unavailable: dict.studio.scanUnavailable,
         needCode: dict.studio.scanNeedCode,
         skipped: dict.studio.scanSkipped,
         filterSeverity: w.filterSeverity,

@@ -102,6 +102,7 @@ export async function POST(request: Request, { params }: RouteProps) {
     return NextResponse.json(
       {
         error: "Security scanners are unavailable (no scanner executed).",
+        code: "SCANNER_UNAVAILABLE",
         score: null,
         counts,
         findings: [],

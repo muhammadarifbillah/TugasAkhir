@@ -1944,6 +1944,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           onAskAi={askAiForStep}
           onViewResult={openStepResult}
         />
+        {stage.code === "testing" && scoreInfo.stale && !projectCompleted && completionGaps.includes("score") && (
+          <InlineAlert className="mx-4 mb-2" tone="warning" message={w.scanStaleGap}>
+            <Button size="sm" variant="outline" className="ms-2 h-7" onClick={() => showPanelTab("findings")}>
+              {dict.studio.scanRun}
+            </Button>
+          </InlineAlert>
+        )}
         {errors.stage && (
           <InlineAlert
             className="mx-4 mb-2"
