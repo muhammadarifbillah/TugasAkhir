@@ -69,6 +69,7 @@ import type { ScanFinding } from "@/components/studio/security-scan-panel";
 import { StepResultDialog } from "@/components/studio/step-result-dialog";
 import { getStepResultContent, downloadBpmnProcess } from "@/components/studio/step-results";
 import { BpmnViewer } from "@/components/studio/bpmn-viewer";
+import { StageStepper } from "@/components/studio/stage-stepper";
 import { StudioComposer } from "@/components/studio/studio-composer";
 import { useResolvedWorkspaceSurface } from "@/components/workspace-surface-provider";
 import { setWorkspaceSurfacePref } from "@/lib/workspace-surface";
@@ -686,6 +687,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const stepperNavRef = useRef<HTMLElement>(null);
+  const stageTitleRef = useRef<HTMLHeadingElement>(null);
+  const reopenedRef = useRef(false);
   useEffect(() => {
     if (activeCenterTab === "chat") messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading, activeCenterTab]);
@@ -1033,6 +1036,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       }
       // The reopened stage is the one on screen, so a refresh is the navigation.
       router.refresh();
+      reopenedRef.current = true;
+      stageTitleRef.current?.focus();
     } catch {
       setAreaError("stage", dict.studio.networkError);
     } finally {
@@ -1799,7 +1804,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
   return (
     <div className="flex h-auto min-h-0 flex-col md:h-[calc(100dvh-3.5rem)]">
-      <h1 className="sr-only">
+      <h1 ref={stageTitleRef} tabIndex={-1} className="sr-only">
         {project.name} - {stage.name}
       </h1>
       {/* Top bar + stepper + next action */}
@@ -1883,45 +1888,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           </div>
 
           <div className="col-span-2 row-start-2 flex min-w-0 justify-center min-[1200px]:mx-auto min-[1200px]:flex-1 min-[1360px]:col-span-1 min-[1360px]:col-start-2 min-[1360px]:row-start-1">
-            <nav ref={stepperNavRef} aria-label={w.stepperLabel} className="px-steps max-w-full overflow-x-auto bg-[var(--surface-inset)] p-0.5 scrollbar-none">
-              <ol className="flex w-max items-center gap-0.5">
-                {stageLinks.map((s) => {
-                  const levelLabel = `${fmt(dict.game.level, { n: s.orderIndex + 1 })} · ${stageName(s.code)}`;
-                  const linkClass = cn(
-                    "flex shrink-0 items-center gap-1 whitespace-nowrap px-1.5 py-1 text-[11px] font-medium transition-colors 2xl:px-2",
-                    s.active
-                      ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-ink)] ring-1 ring-inset ring-[var(--accent-ring)]"
-                      : s.completed
-                        ? "text-success hover:bg-secondary"
-                        : s.locked
-                          ? "cursor-not-allowed text-muted-foreground"
-                          : "text-foreground/90 hover:text-foreground hover:bg-secondary",
-                  );
-                  return (
-                    <li key={s.code}>
-                      {s.locked ? (
-                        <span className={linkClass} title={dict.studio.lockHint} aria-disabled="true">
-                          <PixelIcon name="lock" className="size-3 shrink-0" />
-                          <span className="sr-only">{dict.studio.lockHint}: </span>
-                          {levelLabel}
-                        </span>
-                      ) : (
-                        <Link
-                          href={s.href}
-                          transitionTypes={[navDirection(stage.orderIndex, s.orderIndex)]}
-                          className={linkClass}
-                          aria-current={s.active ? "step" : undefined}
-                          aria-keyshortcuts={`Alt+${s.orderIndex + 1}`}
-                        >
-                          {s.completed && !s.active && <PixelIcon name="star" className="size-3 shrink-0" />}
-                          {levelLabel}
-                        </Link>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            </nav>
+            <StageStepper dict={dict} links={stageLinks} currentOrderIndex={stage.orderIndex} navRef={stepperNavRef} />
           </div>
 
           <Button
@@ -3275,6 +3242,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         open={confirmReopen && !projectCompleted && !showDesignCanvas}
         onOpenChange={setConfirmReopen}
         onConfirm={() => void reopenStage()}
+        // Radix would return focus to the (now gone) "Kembali ke tahap" button; send it to the stage title instead.
+        onCloseAutoFocus={(e) => {
+          if (!reopenedRef.current) return;
+          reopenedRef.current = false;
+          e.preventDefault();
+          stageTitleRef.current?.focus();
+        }}
         busy={reopening}
       />
       <ConfirmDialog

@@ -1175,6 +1175,7 @@
   "stages": {
     "analysis": {
       "name": "Analysis & Requirements",
+      "short": "Analysis",
       "desc": "Scope the website, recommend language/stack, define security requirements & data classification.",
       "secureParams": [
         "scope refinement",
@@ -1207,6 +1208,7 @@
     },
     "design": {
       "name": "Design & Architecture",
+      "short": "Design",
       "desc": "UI/UX layout, threat model, architecture diagram, database schema and auth flow design.",
       "secureParams": [
         "UI/UX layout",
@@ -1244,6 +1246,7 @@
     },
     "development": {
       "name": "Secure Development",
+      "short": "Development",
       "desc": "Implement UI/frontend pages and generate secure source code with NIST PW.5 secure coding.",
       "secureParams": [
         "frontend implementation",
@@ -1282,6 +1285,7 @@
     },
     "testing": {
       "name": "Security Testing & Audit",
+      "short": "Testing",
       "desc": "Scan for vulnerabilities, assess security score, and auto-fix issues.",
       "secureParams": [
         "OWASP review",
@@ -1311,6 +1315,7 @@
     },
     "handover": {
       "name": "Handover & Deliverables",
+      "short": "Handover",
       "desc": "Export source code to ZIP or push to GitHub with full documentation and ISO report.",
       "secureParams": [
         "secure defaults",
@@ -2243,6 +2248,7 @@
   },
   "game": {
     "level": "Level {n}",
+    "levelShort": "LV {n}",
     "levelMap": "Level map",
     "quests": "Quests",
     "monsters": "{n} monsters",

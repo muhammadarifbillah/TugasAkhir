@@ -162,8 +162,10 @@ describe("ProjectCard game strip", () => {
 describe("studio wiring", () => {
   it("stepper says Level, sub-steps are quests, right panel carries the badges", () => {
     const ws = read("src/components/studio/studio-workspace.tsx");
-    expect(ws).toContain("px-steps");
-    expect(ws).toContain("game.level");
+    expect(ws).toContain("<StageStepper");
+    const stepper = read("src/components/studio/stage-stepper.tsx");
+    expect(stepper).toContain("px-steps");
+    expect(stepper).toContain("game.levelShort");
     expect(ws).toContain("game.quests");
     expect(ws).toContain("deriveBadges(");
     expect(read("src/components/studio/studio-right-panel.tsx")).toContain("<BadgePanel");

@@ -10,18 +10,19 @@ import { buildStudioStageLinks } from "@/lib/studio-layout";
 import { StageStepper } from "./stage-stepper";
 
 const CODES = ["analysis", "design", "development", "testing", "handover"] as const;
-const stages = CODES.map((code, orderIndex) => ({
-  code,
-  orderIndex,
-  status: orderIndex === 0 ? "completed" : "in_progress",
-  complete: orderIndex === 0,
-}));
+const stagesWith = (complete: (i: number) => boolean) =>
+  CODES.map((code, orderIndex) => ({
+    code,
+    orderIndex,
+    status: complete(orderIndex) ? "completed" : "in_progress",
+    complete: complete(orderIndex),
+  }));
 
-const render = (dict: Dictionary) =>
+const render = (dict: Dictionary, complete: (i: number) => boolean = () => true) =>
   renderToStaticMarkup(
     createElement(StageStepper, {
       dict,
-      links: buildStudioStageLinks(stages, "design", "id", "p1"),
+      links: buildStudioStageLinks(stagesWith(complete), "design", "id", "p1"),
       currentOrderIndex: 1,
     }),
   );
@@ -39,6 +40,12 @@ describe("StageStepper labels", () => {
       expect(html).not.toContain(`>${fmt(d.game.level, { n: 2 })} · ${d.stages.design.name}`);
     });
   }
+
+  it("a locked stage still exposes its full name to screen readers", () => {
+    const html = render(id as unknown as Dictionary, (i) => i === 0);
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain(`${id.studio.lockHint}: ${fmt(id.game.levelShort, { n: 3 })} · ${id.stages.development.name}`);
+  });
 
   it("short names are shorter than the full names", () => {
     for (const d of [id, en]) for (const code of CODES) expect(d.stages[code].short.length).toBeLessThan(d.stages[code].name.length);

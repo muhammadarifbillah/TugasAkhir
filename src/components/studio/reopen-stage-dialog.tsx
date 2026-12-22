@@ -22,6 +22,7 @@ export function ReopenStageDialog({
   open,
   onOpenChange,
   onConfirm,
+  onCloseAutoFocus,
   busy,
 }: {
   dict: Dictionary;
@@ -31,12 +32,13 @@ export function ReopenStageDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
   busy: boolean;
 }) {
   const w = dict.workspace;
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-md" role="alertdialog">
+      <DialogContent className="sm:max-w-md" role="alertdialog" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{fmt(w.reopenDialogTitle, { stage: stageName })}</DialogTitle>
           <DialogDescription>{fmt(w.reopenDialogBody, { stage: stageName })}</DialogDescription>

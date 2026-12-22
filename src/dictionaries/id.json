@@ -1175,6 +1175,7 @@
   "stages": {
     "analysis": {
       "name": "Analisis & Kebutuhan",
+      "short": "Analisis",
       "desc": "Tentukan ruang lingkup website, rekomendasikan bahasa/stack, serta tetapkan kebutuhan keamanan & klasifikasi data.",
       "secureParams": [
         "penajaman ruang lingkup",
@@ -1207,6 +1208,7 @@
     },
     "design": {
       "name": "Desain & Arsitektur",
+      "short": "Desain",
       "desc": "Desain tata letak UI/UX, threat model, diagram arsitektur, skema database dan alur autentikasi.",
       "secureParams": [
         "tata letak UI/UX",
@@ -1244,6 +1246,7 @@
     },
     "development": {
       "name": "Pengembangan Aman",
+      "short": "Pengembangan",
       "desc": "Implementasikan halaman UI/frontend dan hasilkan kode sumber aman dengan pemrograman aman NIST PW.5.",
       "secureParams": [
         "implementasi frontend",
@@ -1282,6 +1285,7 @@
     },
     "testing": {
       "name": "Pengujian & Audit Keamanan",
+      "short": "Pengujian",
       "desc": "Pindai kerentanan, nilai skor keamanan, dan perbaiki masalah secara otomatis.",
       "secureParams": [
         "review OWASP",
@@ -1311,6 +1315,7 @@
     },
     "handover": {
       "name": "Serah Terima & Hasil Akhir",
+      "short": "Serah Terima",
       "desc": "Ekspor kode sumber ke ZIP atau dorong ke GitHub beserta dokumentasi lengkap dan laporan ISO.",
       "secureParams": [
         "default aman",
@@ -2243,6 +2248,7 @@
   },
   "game": {
     "level": "Level {n}",
+    "levelShort": "LV {n}",
     "levelMap": "Peta level",
     "quests": "Quest",
     "monsters": "{n} monster",
