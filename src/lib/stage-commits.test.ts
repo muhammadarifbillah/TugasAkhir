@@ -35,8 +35,10 @@ describe("stageCommits", () => {
     expect(commits).toEqual([{ message: "stage/3-development: development snapshot", files: { "ok.ts": "1" } }]);
   });
 
-  it("is fed only the newest snapshot of each stage by the push route", () => {
+  it("is fed only the newest snapshot of each stage by the push route and auto-save", () => {
     const route = readFileSync(join(process.cwd(), "src/app/api/github/push/route.ts"), "utf8");
-    expect(route).toMatch(/distinct: \["projectStageId"\],\s*orderBy: \{ createdAt: "desc" \}/);
+    expect(route).toMatch(/loadStageCommits\(projectId\)/);
+    const job = readFileSync(join(process.cwd(), "src/lib/github-sync-job.ts"), "utf8");
+    expect(job).toMatch(/distinct: \["projectStageId"\],\s*orderBy: \{ createdAt: "desc" \}/);
   });
 });

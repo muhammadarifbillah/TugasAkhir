@@ -306,7 +306,7 @@ for (const locale of ["id", "en"] as const) {
     const push = source("src/app/api/github/push/route.ts");
     assert.match(push, /`fuse\/\$\{project\.currentVersion\}`/);
     assert.match(push, /pushViaPullRequest\(/);
-    assert.match(push, /if \(!project\.githubRepo\)/);
+    assert.match(push, /if \(!project\.githubRepo \|\| sameRepo\)/);
     const handover = sectionText("handover");
     assert.equal(handover.split("Pull Request").length - 1, 3, "PR dibuka lalu dipakai ulang");
     for (const needle of ["ZIP", "SBOM", "PDF", "fuse/", "Pull Request", ".env", "repo", "workflow"]) {
