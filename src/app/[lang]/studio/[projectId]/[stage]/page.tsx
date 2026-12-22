@@ -12,6 +12,7 @@ import { extractJson, planResultSchema, type PlanResult } from "@/lib/ai/result"
 import { getScoreInfo } from "@/lib/project-stats";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { monstersOf } from "@/lib/gamification";
+import { parseGithubSync } from "@/lib/github-sync";
 
 interface StudioPageProps {
   params: Promise<{ lang: string; projectId: string; stage: string }>;
@@ -137,6 +138,7 @@ export default async function StudioPage(props: StudioPageProps) {
           status: project.status,
           badgePublic: project.badgePublic,
           githubRepo: project.githubRepo,
+          githubSync: parseGithubSync(project.githubSync),
           targets: project.targets,
           finalizedAt: project.finalizedAt ? project.finalizedAt.toISOString() : null,
           database: (() => {

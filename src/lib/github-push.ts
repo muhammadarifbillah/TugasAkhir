@@ -78,7 +78,7 @@ export async function pushFiles(
   baseSha: string | null,
   files: Record<string, string>,
   message: string,
-  opts: { keepExisting?: boolean } = {},
+  opts: { keepExisting?: boolean; skipUnchanged?: boolean } = {},
 ): Promise<string> {
   const treeItems = Object.entries(files).map(([path, content]) => ({
     path,
@@ -93,6 +93,8 @@ export async function pushFiles(
     baseTree = (await octokit.rest.git.getCommit({ owner, repo, commit_sha: baseSha })).data.tree.sha;
   }
   const tree = await octokit.rest.git.createTree({ owner, repo, tree: treeItems, base_tree: baseTree });
+  // Trees are content-addressed: the same SHA means these files change nothing, so the head stays.
+  if (opts.skipUnchanged && baseTree && baseSha && tree.data.sha === baseTree) return baseSha;
   const commit = await octokit.rest.git.createCommit({
     owner,
     repo,
@@ -177,7 +179,7 @@ export async function pushViaPullRequest(
 }
 
 /** Deletes a branch this push created only while it still points at its base; any doubt keeps it. */
-async function deleteIfEmpty(octokit: Octokit, owner: string, repo: string, branch: string, baseSha: string) {
+export async function deleteIfEmpty(octokit: Octokit, owner: string, repo: string, branch: string, baseSha: string) {
   try {
     const ref = await octokit.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
     if (ref.data.object.sha === baseSha) await octokit.rest.git.deleteRef({ owner, repo, ref: `heads/${branch}` });

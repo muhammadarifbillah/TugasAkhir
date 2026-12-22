@@ -274,6 +274,7 @@ model Project {
   targets           String[] @default(["web", "mobile"]) // mockup platforms the project needs
   badgePublic       Boolean       @default(false) // user opt-in for the public badge
   githubRepo        String? // connected GitHub repo (canonical html_url)
+  githubSync        Json? // auto-save per stage: { auto, branch, sha, last } (src/lib/github-sync.ts)
   finalizedAt       DateTime? // user marked the project as final (unlocks DB provisioning)
   database          Json? // provisioned persistent database (encrypted connection)
   languagePlan      Json? // recommended stack + final user decision

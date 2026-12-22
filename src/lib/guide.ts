@@ -273,6 +273,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           items: [
             "Repo baru: isi nama repositori dan visibilitas, lalu “Push ke GitHub”. Kode dikirim ke cabang utama repo baru itu.",
             "Repo yang sudah ada atau yang sudah tersambung ke proyek: FUSE membuat cabang fuse/<versi> (misalnya fuse/v1.0) dan membuka Pull Request untuk ditinjau. Selama Pull Request itu masih terbuka, push berikutnya menambah commit ke cabang dan Pull Request yang sama. Bila cabang fuse/<versi> sudah ada tanpa PR terbuka, FUSE membuat cabang baru berstempel waktu UTC, misalnya fuse/v1.0-20261222-1430. Cabang utama tidak ditimpa.",
+            "Simpan otomatis: selama repo tersambung dan sakelar “Simpan otomatis tiap tahap selesai” aktif (bawaan), setiap tahap yang selesai di-commit ke cabang kerja fuse/<versi> dengan pesan stage/<n>-<kode>, di atas isi cabang terbaru dan tanpa menghapus berkas lain. Cabang utama tidak pernah ditulis dan simpan otomatis tidak membuka pull request; push di sini melanjutkan cabang itu dan membuka (atau memakai) pull request-nya. Bila simpan otomatis gagal, tahap tetap selesai dan panel ini menampilkan sebabnya beserta tombol “Coba lagi”.",
             "Repo bisa disambungkan saat membuat proyek atau di sini lewat “Sambungkan repo”. Bila belum ada, repo dari push pertama (repo baru atau URL repo yang ada) otomatis tersimpan sebagai repo proyek.",
           ],
         },
@@ -710,6 +711,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           items: [
             "New repo: enter the repository name and visibility, then “Push to GitHub”. The code goes to the default branch of that new repo.",
             "Existing repo, or the repo already connected to the project: FUSE creates the branch fuse/<version> (for example fuse/v1.0) and opens a Pull Request for review. While that Pull Request is open, later pushes add commits to the same branch and Pull Request. If fuse/<version> already exists without an open PR, FUSE creates a new branch stamped with the UTC time, for example fuse/v1.0-20261222-1430. The default branch is never overwritten.",
+            "Auto-save: while a repo is connected and the switch “Auto-save after each completed stage” is on (the default), each completed stage is committed to the work branch fuse/<version> with the message stage/<n>-<code>, on top of the branch's latest state and without deleting other files. The default branch is never written and auto-save never opens a pull request; a push here continues that branch and opens (or reuses) its pull request. If an auto-save fails, the stage stays completed and this panel shows why, with a “Try again” button.",
             "The repo can be connected when creating the project or here with “Connect repo”. If none is connected yet, the repo of the first push (a new repo or the URL of an existing one) is saved as the project repo.",
           ],
         },

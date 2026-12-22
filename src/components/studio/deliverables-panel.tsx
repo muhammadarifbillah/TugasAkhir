@@ -27,7 +27,9 @@ import {
 } from "@/components/ui/select";
 import { csrfFetch } from "@/lib/csrf-client";
 import { connectErrorText } from "@/lib/github-push-error";
+import type { GithubSync } from "@/lib/github-sync";
 import type { Dictionary } from "@/lib/i18n";
+import { GithubSyncStatus } from "./github-sync-status";
 
 const noopSubscribe = () => () => {};
 const getClientOrigin = () => window.location.origin;
@@ -39,6 +41,8 @@ export function DeliverablesPanel({
   codeArtifacts,
   badgePublic,
   githubRepo,
+  githubSync,
+  stageLabel,
   projectStatus,
   completedStages,
   totalStages,
@@ -50,6 +54,8 @@ export function DeliverablesPanel({
   codeArtifacts: Record<string, string> | null;
   badgePublic: boolean;
   githubRepo: string | null;
+  githubSync: GithubSync;
+  stageLabel: (code: string) => string;
   projectStatus: string;
   completedStages: number;
   totalStages: number;
@@ -68,6 +74,8 @@ export function DeliverablesPanel({
   const [error, setError] = useState<string | null>(null);
   const [github, setGithub] = useState<{ connected: boolean; username: string | null } | null>(null);
 
+  const [autoSave, setAutoSave] = useState(githubSync.auto !== false);
+  const [autoSaving, setAutoSaving] = useState(false);
   const [badgeCopied, setBadgeCopied] = useState(false);
   const [badgeOn, setBadgeOn] = useState(badgePublic);
   const [badgeSaving, setBadgeSaving] = useState(false);
@@ -233,6 +241,25 @@ export function DeliverablesPanel({
       `${name}.${format}`,
       `${kind}-${format}`,
     );
+  }
+
+  async function toggleAutoSave() {
+    const next = !autoSave;
+    setAutoSaving(true);
+    setError(null);
+    try {
+      const res = await csrfFetch(`/api/projects/${projectId}/github/sync`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ auto: next }),
+      });
+      if (res.ok) setAutoSave(next);
+      else setError(dict.studio.requestFailed);
+    } catch {
+      setError(dict.studio.networkError);
+    } finally {
+      setAutoSaving(false);
+    }
   }
 
   async function toggleBadge() {
@@ -417,6 +444,27 @@ export function DeliverablesPanel({
                     {dict.deliverables.disconnectRepo}
                   </Button>
                 </div>
+              ) : null}
+              {connectedRepo ? (
+                <div className="grid gap-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 shadow-[var(--fuse-sheen,none)]">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                    <input
+                      id="githubAutoSave"
+                      name="githubAutoSave"
+                      type="checkbox"
+                      checked={autoSave}
+                      onChange={toggleAutoSave}
+                      disabled={autoSaving}
+                      className="size-3.5 accent-primary"
+                    />
+                    {dict.deliverables.autoSaveLabel}
+                    {autoSaving && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
+                  </label>
+                  <p className="text-[11px] text-muted-foreground">{dict.deliverables.autoSaveDesc}</p>
+                  {connectedRepo === githubRepo && (
+                    <GithubSyncStatus projectId={projectId} sync={githubSync} stageLabel={stageLabel} dict={dict} />
+                  )}
+                </div>
               ) : (
               <>
               <div className="grid gap-2 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 shadow-[var(--fuse-sheen,none)]">
@@ -454,6 +502,7 @@ export function DeliverablesPanel({
                   {connecting ? <Loader2 className="animate-spin" /> : <GitBranch className="size-4" />}
                   {dict.deliverables.connectRepo}
                 </Button>
+                <p className="text-[11px] text-muted-foreground">{dict.deliverables.autoSaveConnectNote}</p>
               </div>
               </>
               )}

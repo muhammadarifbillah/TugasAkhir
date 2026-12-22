@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
 import type { Prisma } from "@/generated/prisma/client";
@@ -9,6 +9,7 @@ import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { completeRefusal, completionGaps, stageProgress } from "@/lib/stages";
 import { countHandoverDeliverables } from "@/lib/deliverables";
+import { runStageSync } from "@/lib/github-sync-job";
 
 const bodySchema = z.object({
   projectStageId: z.string().min(1),
@@ -131,6 +132,13 @@ export async function POST(request: Request) {
       stage: projectStage.stage.code,
       projectCompleted: completedAfter,
     }, requestIp(request));
+
+    // Auto-save to the connected repo after the response; its outcome never changes this result.
+    if (projectStage.project.githubRepo) {
+      const userId = session.user.id;
+      const stage = { code: projectStage.stage.code, orderIndex: projectStage.stage.orderIndex };
+      after(() => runStageSync(projectStage.projectId, userId, stage).then(() => undefined, () => undefined));
+    }
 
     return NextResponse.json({ ok: true, projectCompleted: completedAfter });
   } catch (err) {

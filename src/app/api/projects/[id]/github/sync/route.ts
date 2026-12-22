@@ -1,0 +1,60 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { auth } from "@/auth";
+import type { Prisma } from "@/generated/prisma/client";
+import { requestIp, writeAudit } from "@/lib/audit";
+import { parseGithubSync } from "@/lib/github-sync";
+import { runStageSync } from "@/lib/github-sync-job";
+import { parseJsonBody } from "@/lib/http";
+import { prisma } from "@/lib/prisma";
+import { rateLimited } from "@/lib/rate-limit";
+import { validateCsrfRequest } from "@/lib/validate-csrf";
+
+interface RouteProps {
+  params: Promise<{ id: string }>;
+}
+
+async function owned(request: Request, params: RouteProps["params"]) {
+  const csrfError = await validateCsrfRequest(request, "/api/projects/[id]/github/sync");
+  if (csrfError) return { error: csrfError };
+  const session = await auth();
+  if (!session?.user?.id) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+  if (rateLimited(`push:${session.user.id}`, 5, 60_000)) {
+    return { error: NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 }) };
+  }
+  const { id } = await params;
+  const project = await prisma.project.findUnique({ where: { id }, select: { userId: true, githubSync: true } });
+  if (!project || project.userId !== session.user.id) {
+    return { error: NextResponse.json({ error: "Not found" }, { status: 404 }) };
+  }
+  return { userId: session.user.id, id, sync: parseGithubSync(project.githubSync) };
+}
+
+/** "Try again": runs the auto-save of the last recorded stage now and answers with its outcome. */
+export async function POST(request: Request, { params }: RouteProps) {
+  const ctx = await owned(request, params);
+  if ("error" in ctx) return ctx.error;
+  const code = ctx.sync.last?.stage;
+  const stage = code ? await prisma.stage.findUnique({ where: { code }, select: { code: true, orderIndex: true } }) : null;
+  if (!stage) return NextResponse.json({ error: "Nothing to retry." }, { status: 409 });
+  const last = await runStageSync(ctx.id, ctx.userId, stage, { retry: true });
+  return NextResponse.json({ ok: Boolean(last?.ok), last });
+}
+
+const patchSchema = z.object({ auto: z.boolean() });
+
+/** The per-project auto-save switch. */
+export async function PATCH(request: Request, { params }: RouteProps) {
+  const ctx = await owned(request, params);
+  if ("error" in ctx) return ctx.error;
+  const raw = await parseJsonBody(request);
+  if (!raw.ok) return raw.response;
+  const parsed = patchSchema.safeParse(raw.data);
+  if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+  await prisma.project.update({
+    where: { id: ctx.id },
+    data: { githubSync: { ...ctx.sync, auto: parsed.data.auto } as Prisma.InputJsonValue },
+  });
+  await writeAudit(ctx.userId, "UPDATE_PROJECT", { projectId: ctx.id, action: "github_auto_save", auto: parsed.data.auto }, requestIp(request));
+  return NextResponse.json({ ok: true, auto: parsed.data.auto });
+}

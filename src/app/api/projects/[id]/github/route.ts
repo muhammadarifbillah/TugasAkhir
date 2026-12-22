@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { decryptSecret } from "@/lib/crypto";
 import { parseRepoUrl, resolveTarget } from "@/lib/github-push";
 import { githubPushError, githubPushErrorCode } from "@/lib/github-push-error";
+import { parseGithubSync, resetSyncForRepo } from "@/lib/github-sync";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
@@ -44,7 +45,7 @@ export async function POST(request: Request, { params }: RouteProps) {
   }
 
   const { id } = await params;
-  const project = await prisma.project.findUnique({ where: { id }, select: { userId: true, name: true } });
+  const project = await prisma.project.findUnique({ where: { id }, select: { userId: true, name: true, githubRepo: true, githubSync: true } });
   if (!project || project.userId !== session.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
@@ -81,7 +82,14 @@ export async function POST(request: Request, { params }: RouteProps) {
       visibility,
       projectName: project.name,
     });
-    await prisma.project.update({ where: { id }, data: { githubRepo: target.repoUrl } });
+    await prisma.project.update({
+      where: { id },
+      data: {
+        githubRepo: target.repoUrl,
+        // Reconnecting the same repo keeps its work branch.
+        ...(target.repoUrl !== project.githubRepo && { githubSync: resetSyncForRepo(parseGithubSync(project.githubSync)) }),
+      },
+    });
     await writeAudit(
       session.user.id,
       "UPDATE_PROJECT",
@@ -112,11 +120,14 @@ export async function DELETE(request: Request, { params }: RouteProps) {
   if (rateLimited(`push:${session.user.id}`, 5, 60_000)) {
     return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
   }
-  const project = await prisma.project.findUnique({ where: { id }, select: { userId: true } });
+  const project = await prisma.project.findUnique({ where: { id }, select: { userId: true, githubSync: true } });
   if (!project || project.userId !== session.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  await prisma.project.update({ where: { id }, data: { githubRepo: null } });
+  await prisma.project.update({
+    where: { id },
+    data: { githubRepo: null, githubSync: resetSyncForRepo(parseGithubSync(project.githubSync)) },
+  });
   await writeAudit(session.user.id, "UPDATE_PROJECT", { projectId: id, action: "disconnect_repo" }, requestIp(request));
   return NextResponse.json({ ok: true });
 }

@@ -252,8 +252,8 @@
     "focused": "Puts clarity first: short sections, compact lists or tables, and single-column details. Fits when visitors come to get something done quickly, such as signing up or looking something up."
   },
   "github": {
-    "now": "Once the project is created, FUSE creates a new repo in your GitHub account or checks the repo whose URL you entered, then saves it as the project's repo. Code is sent there when you push in the Handover stage.",
-    "later": "The project is created without a repo, and you can connect one later in the Handover stage with “Connect repo”. If none is connected by then, the repo of your first push is saved as the project's repo automatically."
+    "now": "Once the project is created, FUSE creates a new repo in your GitHub account or checks the repo whose URL you entered, then saves it as the project's repo. From then on each completed stage is auto-saved as a commit (code, documents and security workflow, without secret files) to the work branch fuse/<version>, never to the default branch; a push in the Handover stage continues that branch and opens a pull request, and auto-save can be turned off there.",
+    "later": "The project is created without a repo and nothing is sent to GitHub until you connect one in the Handover stage with “Connect repo”, after which completed stages are auto-saved to it. If none is connected by then, the repo of your first push is saved as the project's repo automatically."
   },
   "language": {
     "affects": "Sets the language the AI uses for page text, sample content and documentation of the finished site. You can still change it later in the studio.",

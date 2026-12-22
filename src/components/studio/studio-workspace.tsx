@@ -57,6 +57,8 @@ import { MonacoDiff, inferLanguage } from "@/components/studio/code-editor";
 import { CodeWorkspace } from "@/components/studio/code-workspace";
 import { CommandPalette, type PaletteCommand } from "@/components/studio/command-palette";
 import { DeliverablesPanel } from "@/components/studio/deliverables-panel";
+import { GithubSyncStatus } from "@/components/studio/github-sync-status";
+import type { GithubSync } from "@/lib/github-sync";
 import { DesignScreen } from "@/components/studio/design-screen";
 import { DesignStudioDialog } from "@/components/studio/design-studio-dialog";
 import { FullscreenViewer } from "@/components/studio/fullscreen-viewer";
@@ -190,6 +192,7 @@ export interface StudioWorkspaceProps {
     status: string;
     badgePublic: boolean;
     githubRepo: string | null;
+    githubSync: GithubSync;
     finalizedAt: string | null;
     database: DatabaseInfo | null;
     /** Platforms the project needs (web/mobile); unlocks the mockup viewports. */
@@ -1949,6 +1952,16 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             dismissLabel={w.dismiss}
           />
         )}
+        {project.githubRepo && (
+          <GithubSyncStatus
+            className="mx-4 mb-2"
+            projectId={project.id}
+            sync={project.githubSync}
+            stageLabel={stageName}
+            dict={dict}
+            onlyFailure
+          />
+        )}
 
         {/* Mobile tab bar */}
         <div
@@ -2735,6 +2748,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   codeArtifacts={codeArtifacts}
                   badgePublic={project.badgePublic}
                   githubRepo={project.githubRepo}
+                  githubSync={project.githubSync}
+                  stageLabel={stageName}
                   projectStatus={project.status}
                   completedStages={stages.filter((s) => s.complete).length}
                   totalStages={stages.length}

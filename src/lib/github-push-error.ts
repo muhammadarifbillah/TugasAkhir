@@ -33,6 +33,26 @@ export function patCheckErrorCode(err: unknown): "TOKEN_INVALID" | "GITHUB_UNREA
   return typeof status === "number" && status >= 400 && status < 500 ? "TOKEN_INVALID" : "GITHUB_UNREACHABLE";
 }
 
+/** Every code an auto-save can record; the handover panel has a sentence for each (deliverables.syncReasons). */
+export const SYNC_ERROR_CODES = ["NO_TOKEN", "AUTH", "FORBIDDEN", "REPO_NOT_FOUND", "CONFLICT", "TIMEOUT", "FAILED"] as const;
+export type SyncErrorCode = (typeof SYNC_ERROR_CODES)[number];
+
+export function isNonFastForward(err: unknown): boolean {
+  const { status, message } = (err ?? {}) as { status?: unknown; message?: unknown };
+  return status === 422 && /fast[- ]forward/i.test(String(message));
+}
+
+/** Only the status and error name are read: GitHub's response body never reaches the log or the database. */
+export function syncErrorCode(err: unknown): SyncErrorCode {
+  const { status, name } = (err ?? {}) as { status?: unknown; name?: unknown };
+  if (name === "AbortError" || name === "TimeoutError") return "TIMEOUT";
+  if (status === 401) return "AUTH";
+  if (status === 403) return "FORBIDDEN";
+  if (status === 404) return "REPO_NOT_FOUND";
+  if (isNonFastForward(err)) return "CONFLICT";
+  return "FAILED";
+}
+
 /** Dictionary text for a connect-route error code; null means the API text is shown. */
 export function connectErrorText(
   code: unknown,
