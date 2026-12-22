@@ -6,10 +6,10 @@ import { describe, expect, it } from "vitest";
 import { contrastRatio } from "@/lib/contrast";
 import { fmt } from "@/lib/format";
 import { PALETTE } from "@/lib/palette";
-import { SITE_CATEGORIES } from "@/lib/site-categories";
-import { SITE_TEMPLATES } from "@/lib/site-templates";
+import { SHELF_ORDER, SITE_CATEGORIES } from "@/lib/site-categories";
+import { PHOTO_CATEGORIES, templatesFor } from "@/lib/site-templates";
 import { GalleryProvider } from "./gallery-provider";
-import { SHELF_ORDER, groupByShelf, searchCategories } from "./gallery-logic";
+import { groupByShelf, searchCategories } from "./gallery-logic";
 import { TemplateShelf } from "./template-shelf";
 
 type Json = Record<string, unknown>;
@@ -58,12 +58,14 @@ describe("template shelf", () => {
     const groups = groupByShelf(SITE_CATEGORIES);
     expect(groups.map((g) => [g.shelf, ids(g.items)])).toEqual([
       ["sell", ["marketplace", "ecommerce"]],
-      ["learn", ["lms", "news"]],
-      ["business", ["saas", "clinic", "company"]],
-      ["tech", ["api"]],
+      ["learn", ["lms", "school"]],
+      ["business", ["saas", "company", "portfolio"]],
+      ["tech", ["api", "docs"]],
+      ["community", ["news", "blog", "nonprofit", "community", "jobs"]],
+      ["service", ["clinic", "restaurant", "hotel", "event"]],
     ]);
-    const noApi = groupByShelf(SITE_CATEGORIES.filter((c) => c.id !== "api"));
-    expect(noApi.map((g) => g.shelf)).toEqual(["sell", "learn", "business"]);
+    const noTech = groupByShelf(SITE_CATEGORIES.filter((c) => c.shelf !== "tech"));
+    expect(noTech.map((g) => g.shelf)).toEqual(["sell", "learn", "business", "community", "service"]);
   });
 
   it("searchCategories filters by name, pages and features in each language", () => {
@@ -90,7 +92,7 @@ describe("template shelf", () => {
     expect(ids(SITE_CATEGORIES)).toEqual(before);
   });
 
-  it("TemplateShelf renders four shelves of covers that open the viewer", () => {
+  it("TemplateShelf renders the photographed site types on six shelves of covers that open the viewer", () => {
     const d = DICTS.id;
     const gallery = d.landing.gallery as ProviderProps["copy"];
     const copy = d.landing.shelf as ShelfCopy;
@@ -102,12 +104,12 @@ describe("template shelf", () => {
         createElement(TemplateShelf, { copy }),
       ),
     );
-    expect(html.match(/<h3/g)?.length).toBe(4);
+    expect(html.match(/<h3/g)?.length).toBe(6);
     for (const name of Object.values(labels.shelves)) expect(html).toMatch(new RegExp(`<h3[^>]*>${escape(name)}</h3>`));
     const covers = [...html.matchAll(/<button[^>]*data-shelf-cover[^>]*>/g)].map((m) => m[0]);
     expect(covers).toHaveLength(8);
     const labelsSeen = covers.map((tag) => /aria-label="([^"]*)"/.exec(tag)?.[1]);
-    const expected = SITE_CATEGORIES.map((c) => escape(fmt(gallery.openPanel, { category: itemOf("id", c.id).name })));
+    const expected = PHOTO_CATEGORIES.map((c) => escape(fmt(gallery.openPanel, { category: itemOf("id", c.id).name })));
     expect([...labelsSeen].sort()).toEqual([...expected].sort());
     for (const tag of covers) expect(tag).toContain('type="button"');
     const input = /<input[^>]*type="search"[^>]*>/.exec(html)?.[0];
@@ -132,12 +134,12 @@ describe("template shelf", () => {
         createElement(TemplateShelf, { copy }),
       ),
     );
-    expect(html.match(/<h3/g)?.length).toBe(4);
+    expect(html.match(/<h3/g)?.length).toBe(6);
     expect(html.match(/<button[^>]*data-shelf-cover/g)?.length).toBe(8);
     for (const attr of ["data-book=", "data-book-spine", "data-book-title"]) expect(html.split(attr).length - 1, attr).toBe(8);
-    expect(html.match(/data-shelf-plank/g)?.length).toBe(4);
+    expect(html.match(/data-shelf-plank/g)?.length).toBe(6);
     const seeAll = [...html.matchAll(/<button[^>]*data-see-all[^>]*>([\s\S]*?)<\/button>/g)];
-    expect(seeAll).toHaveLength(4);
+    expect(seeAll).toHaveLength(6);
     const want = SHELF_ORDER.map((s) => labels.shelves[s]).map((shelf) => `aria-label="${escape(fmt(copy.seeAllShelf, { shelf }))}"`);
     seeAll.forEach((m, i) => {
       expect(m[0]).toContain(want[i]);
@@ -186,17 +188,17 @@ describe("template shelf", () => {
   it("shelf header fits a 390px column: section min-w-0, title may wrap, see-all shrink-0", () => {
     const html = renderShelf();
     const sections = [...html.matchAll(/<section[^>]*data-shelf[^>]*>/g)].map((m) => classOf(m[0]));
-    expect(sections).toHaveLength(4);
+    expect(sections).toHaveLength(6);
     for (const c of sections) expect(c).toContain("min-w-0");
     const titles = [...html.matchAll(/<h3[^>]*>/g)].map((m) => classOf(m[0]));
-    expect(titles).toHaveLength(4);
+    expect(titles).toHaveLength(6);
     for (const c of titles) {
       expect(c).toContain("min-w-0");
       expect(c).not.toContain("truncate");
       expect(c).not.toContain("whitespace-nowrap");
     }
     const seeAll = [...html.matchAll(/<button[^>]*data-see-all[^>]*>/g)].map((m) => classOf(m[0]));
-    expect(seeAll).toHaveLength(4);
+    expect(seeAll).toHaveLength(6);
     for (const c of seeAll) for (const k of ["shrink-0", "whitespace-nowrap"]) expect(c).toContain(k);
   });
 
@@ -229,7 +231,7 @@ describe("template shelf", () => {
   it("plank spans the full panel width and scrolls with the row on mobile", () => {
     const html = renderShelf();
     const bodies = sectionBodies(html);
-    expect(bodies).toHaveLength(4);
+    expect(bodies).toHaveLength(6);
     for (const body of bodies) {
       const m = /(<div[^>]*data-shelf-scroll[^>]*>)<div class="([^"]*)"><ul[^>]*>[\s\S]*?<\/ul>(<div[^>]*data-shelf-plank[^>]*>)<\/div><\/div><\/div>$/.exec(body);
       expect(m, "scroll > wrapper > ul + plank").not.toBeNull();
@@ -246,7 +248,7 @@ describe("template shelf", () => {
   it("shelf row scrolls in data-shelf-scroll, never wraps, and book items stay shrink-0", () => {
     const html = renderShelf();
     const rows = [...html.matchAll(/<section[^>]*data-shelf[^>]*>[\s\S]*?(<div[^>]*data-shelf-scroll[^>]*>)[\s\S]*?(<ul[^>]*>)([\s\S]*?)<\/ul>/g)];
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(6);
     for (const [, scroll, ul, body] of rows) {
       for (const k of ["overflow-x-auto", "snap-x"]) expect(classOf(scroll)).toContain(k);
       const c = classOf(ul);
@@ -265,7 +267,7 @@ describe("template shelf", () => {
     expect(panels).toHaveLength(1);
     for (const k of ["rounded-[2rem]", "bg-[#111723]", "border-[#6E7C94]/25"]) expect(classOf(panels[0][0])).toContain(k);
     const sections = [...html.matchAll(/<section[^>]*data-shelf/g)];
-    expect(sections).toHaveLength(4);
+    expect(sections).toHaveLength(6);
     // the panel is the root element, so every section is inside it
     expect(panels[0].index).toBe(0);
     expect(html.endsWith("</div>")).toBe(true);
@@ -305,7 +307,7 @@ describe("template shelf", () => {
       expect(t).toBeDefined();
       titles.push(t!);
     }
-    expect(titles.sort()).toEqual(SITE_CATEGORIES.map((c) => escape(itemOf("id", c.id).name)).sort());
+    expect(titles.sort()).toEqual(PHOTO_CATEGORIES.map((c) => escape(itemOf("id", c.id).name)).sort());
     const books = [...html.matchAll(/<span[^>]*data-book=""[^>]*>/g)].map((m) => classOf(m[0]));
     for (const c of books) for (const k of ["w-24", "sm:w-28", "aspect-[2/3]"]) expect(c).toContain(k);
     expect(html).not.toContain(escape(copy.pagesCount));
@@ -315,13 +317,13 @@ describe("template shelf", () => {
   it("each cover is the mobile screenshot of the category's first template: lazy next/image, empty alt, no SiteArt", () => {
     const covers = [...renderShelf().matchAll(/<button[^>]*data-shelf-cover[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]);
     expect(covers).toHaveLength(8);
-    const order = groupByShelf(SITE_CATEGORIES).flatMap((g) => g.items);
+    const order = groupByShelf(PHOTO_CATEGORIES).flatMap((g) => g.items);
     covers.forEach((body, i) => {
       const imgs = [...body.matchAll(/<img[^>]*>/g)].map((m) => m[0]);
       expect(imgs, `${order[i].id} one img`).toHaveLength(1);
       const img = imgs[0];
       const src = decodeURIComponent(/ src="([^"]*)"/.exec(img)![1].replace(/&amp;/g, "&"));
-      expect(src).toContain(SITE_TEMPLATES[order[i].id][0].mobile);
+      expect(src).toContain(templatesFor(order[i].id)[0].mobile);
       expect(img).toContain("/_next/image?url=");
       expect(img).toContain('alt=""');
       expect(img).toContain('loading="lazy"');
@@ -419,7 +421,7 @@ describe("template shelf", () => {
 
   it("plank is painted with opaque palette colours", () => {
     const planks = [...renderShelf().matchAll(/<div[^>]*data-shelf-plank[^>]*>/g)].map((m) => classOf(m[0]));
-    expect(planks).toHaveLength(4);
+    expect(planks).toHaveLength(6);
     for (const c of planks) {
       // R27: the plank stays mist in both themes; snow read as a bright empty strip under two books.
       expect(c).toContain("bg-[#B8C4D9]");

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import { SITE_CATEGORIES } from "./site-categories";
-import { SITE_TEMPLATES, templatesFor } from "./site-templates";
+import { PHOTO_CATEGORIES, SITE_TEMPLATES, TEMPLATE_PAGE_IDS, templatesFor } from "./site-templates";
 
 const root = process.cwd();
 const PUBLIC = join(root, "public");
@@ -13,8 +13,8 @@ const OLD_CREDITS = join(PUBLIC, "templates", "CREDITS.md");
 
 const DICTS = { en, id } as unknown as Record<string, Record<string, unknown>>;
 const MAIN_PAGES = ["home", "overview", "intro"];
-const CATEGORY_IDS = SITE_CATEGORIES.map((c) => c.id);
-const all = () => CATEGORY_IDS.flatMap((c) => [...SITE_TEMPLATES[c]]);
+const OLD_IDS = ["marketplace", "ecommerce", "lms", "saas", "clinic", "company", "news", "api"] as const;
+const all = () => OLD_IDS.flatMap((c) => [...SITE_TEMPLATES[c]]);
 const THIRD_PARTY = /github\.com|htmlcodex|\bMIT\b/i;
 const FILLER = /lorem|placeholder/i;
 // Common Indonesian function words; an Indonesian sentence uses at least one of them.
@@ -59,14 +59,28 @@ function walk(dir: string): string[] {
 
 describe("site templates (FUSE examples)", () => {
   // §6A-1
-  it("has 8 categories x exactly 3 templates, unique slugs, SITE_CATEGORIES order, mood only on the first", () => {
-    expect(Object.keys(SITE_TEMPLATES)).toEqual(CATEGORY_IDS);
-    for (const c of CATEGORY_IDS) {
+  it("has the 8 photographed categories x exactly 3 templates, unique slugs, SITE_CATEGORIES order, mood only on the first", () => {
+    expect(Object.keys(SITE_TEMPLATES)).toEqual([...OLD_IDS]);
+    for (const c of OLD_IDS) {
       expect(SITE_TEMPLATES[c]).toHaveLength(3);
       expect(templatesFor(c)).toBe(SITE_TEMPLATES[c]);
       expect(SITE_TEMPLATES[c].map((t) => t.mood), c).toEqual([true, false, false]);
     }
     expect(new Set(all().map((t) => t.slug)).size).toBe(24);
+    expect(PHOTO_CATEGORIES.map((c) => c.id)).toEqual([...OLD_IDS]);
+  });
+
+  it("new site types have no photo templates (no borrowed screenshots) but 4-6 starting pages", () => {
+    const fresh = SITE_CATEGORIES.filter((c) => !(OLD_IDS as readonly string[]).includes(c.id));
+    expect(fresh).toHaveLength(10);
+    for (const c of fresh) {
+      expect(templatesFor(c.id), c.id).toEqual([]);
+      const pages = TEMPLATE_PAGE_IDS[c.id];
+      expect(pages.length, c.id).toBeGreaterThanOrEqual(4);
+      expect(pages.length, c.id).toBeLessThanOrEqual(6);
+      expect(new Set(pages).size, c.id).toBe(pages.length);
+    }
+    expect(Object.keys(TEMPLATE_PAGE_IDS).sort()).toEqual(SITE_CATEGORIES.map((c) => c.id).sort());
   });
 
   // §6A-2

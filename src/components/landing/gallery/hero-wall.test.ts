@@ -4,8 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { fmt } from "@/lib/format";
-import { SITE_CATEGORIES } from "@/lib/site-categories";
-import { SITE_TEMPLATES } from "@/lib/site-templates";
+import { PHOTO_CATEGORIES, templatesFor } from "@/lib/site-templates";
 import { GalleryProvider } from "./gallery-provider";
 import { HeroWall } from "./hero-wall";
 
@@ -40,7 +39,7 @@ const reflectionOf = (s: string) => s.slice(s.lastIndexOf("<", s.indexOf("data-p
 const imgs = (s: string) => [...s.matchAll(/<img[^>]*>/g)].map((m) => m[0]);
 const srcOf = (tag: string) => decodeURIComponent(tag.match(/ src="([^"]*)"/)![1].replace(/&amp;/g, "&"));
 const cls = (tag: string) => (tag.match(/class="([^"]*)"/)?.[1] ?? "").split(/\s+/);
-const page = (i: number) => SITE_TEMPLATES[SITE_CATEGORIES[i].id][0].pages[0].src;
+const page = (i: number) => templatesFor(PHOTO_CATEGORIES[i].id)[0].pages[0].src;
 
 describe("hero wall (r28: wide media cards in a running row, download.jpeg)", () => {
   // 6A-1
@@ -70,14 +69,14 @@ describe("hero wall (r28: wide media cards in a running row, download.jpeg)", ()
   it("an overlay inside the card holds an icon badge, the category name and a meta line", () => {
     real().forEach((s, i) => {
       const b = buttonOf(s);
-      const c = SITE_CATEGORIES[i].id;
+      const c = PHOTO_CATEGORIES[i].id;
       const badge = b.indexOf("data-card-badge");
       const title = b.match(/<[a-z]+[^>]*data-card-title[^>]*>([^<]*)</);
       const meta = b.match(/<[a-z]+[^>]*data-card-meta[^>]*>([^<]*)</);
       expect(badge, `${i} badge`).toBeGreaterThan(-1);
       expect(b.slice(badge)).toContain("<svg");
       expect(title?.[1]).toBe(escape(names[c].name));
-      expect(meta?.[1]).toBe(escape(fmt(copy.heroMeta, { n: SITE_TEMPLATES[c].length, license: SITE_TEMPLATES[c][0].license })));
+      expect(meta?.[1]).toBe(escape(fmt(copy.heroMeta, { n: templatesFor(c).length, license: templatesFor(c)[0].license })));
       expect(cls(title![0])).toContain("line-clamp-2");
       expect(cls(meta![0])).toContain("truncate");
       // The overlay sits inside the card, after the screenshot.
@@ -135,7 +134,7 @@ describe("hero wall (r28: wide media cards in a running row, download.jpeg)", ()
     const r = real();
     r.forEach((s, i) => {
       const tag = openTag(buttonOf(s));
-      const name = names[SITE_CATEGORIES[i].id].name;
+      const name = names[PHOTO_CATEGORIES[i].id].name;
       expect(tag).toContain('type="button"');
       expect(tag).toContain(`aria-label="${escape(fmt(copy.openPanel, { category: name }))}"`);
       const refl = reflectionOf(s);

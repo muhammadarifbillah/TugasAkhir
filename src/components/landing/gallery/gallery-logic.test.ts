@@ -75,18 +75,18 @@ describe("gallery logic", () => {
     const before = SITE_CATEGORIES.map((c) => c.id);
     const all = filterByShelf(SITE_CATEGORIES, null);
     expect(all.map((c) => c.id)).toEqual(before);
-    expect(all).toHaveLength(8);
+    expect(all).toHaveLength(18);
     expect(all).not.toBe(SITE_CATEGORIES);
-    expect(filterByShelf(SITE_CATEGORIES, "learn").map((c) => c.id)).toEqual(["lms", "news"]);
-    expect(filterByShelf(SITE_CATEGORIES, "tech").map((c) => c.id)).toEqual(["api"]);
+    expect(filterByShelf(SITE_CATEGORIES, "learn").map((c) => c.id)).toEqual(["lms", "school"]);
+    expect(filterByShelf(SITE_CATEGORIES, "tech").map((c) => c.id)).toEqual(["api", "docs"]);
     expect(SITE_CATEGORIES.map((c) => c.id)).toEqual(before);
   });
 
   it("visibleCategories filters by shelf only in the all view", () => {
-    expect(visibleCategories(SITE_CATEGORIES, "all", "learn").map((c) => c.id)).toEqual(["lms", "news"]);
-    expect(visibleCategories(SITE_CATEGORIES, "all", null)).toHaveLength(8);
-    expect(visibleCategories(SITE_CATEGORIES, "shelves", "learn")).toHaveLength(8);
-    expect(visibleCategories(SITE_CATEGORIES, "shelves", null)).toHaveLength(8);
+    expect(visibleCategories(SITE_CATEGORIES, "all", "learn").map((c) => c.id)).toEqual(["lms", "school"]);
+    expect(visibleCategories(SITE_CATEGORIES, "all", null)).toHaveLength(18);
+    expect(visibleCategories(SITE_CATEGORIES, "shelves", "learn")).toHaveLength(18);
+    expect(visibleCategories(SITE_CATEGORIES, "shelves", null)).toHaveLength(18);
   });
 
   // r28: the hero became a running row of wide cards (download.jpeg); the concave-wall pose and pointer parallax had no

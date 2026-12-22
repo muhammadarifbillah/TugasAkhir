@@ -6,14 +6,18 @@ import { describe, expect, it, vi } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
-import { SITE_CATEGORIES } from "@/lib/site-categories";
+import { fmt } from "@/lib/format";
+import { SHELF_ORDER, SITE_CATEGORIES } from "@/lib/site-categories";
 import { SITE_FEATURES } from "@/lib/site-features";
+import { TEMPLATE_PAGE_IDS, templatesFor } from "@/lib/site-templates";
+import { NewProjectDialog } from "../new-project-dialog";
 import { SITE_THEMES } from "@/lib/site-themes";
 import { FeaturePickerDialog } from "./feature-picker-dialog";
 import { GITHUB_CHOICE_DEFAULT, GithubChoice, type GithubChoiceValue, shouldWarnGithubEmpty } from "./github-choice";
 import { isPresetEdited, templateChangeAction } from "./preset";
 import { ThemePicker } from "./theme-picker";
 import { ThemePreview } from "./theme-preview";
+import { TypeSkeleton } from "./type-skeleton";
 
 // Radix portals render nothing without a DOM; flatten the dialog so its content reaches the markup.
 vi.mock("@/components/ui/dialog", () => {
@@ -28,6 +32,8 @@ vi.mock("@/components/ui/dialog", () => {
     DialogClose: pass,
   };
 });
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh: () => {} }) }));
 
 const dict = en as unknown as Dictionary;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -195,6 +201,76 @@ describe("isPresetEdited", () => {
     expect(isPresetEdited({ description: "d", requirements: "r" }, preset)).toBe(false);
     expect(isPresetEdited({ description: "d!", requirements: "r" }, preset)).toBe(true);
     expect(isPresetEdited({ description: "d", requirements: "" }, preset)).toBe(true);
+  });
+});
+
+describe("NewProjectDialog step 1: shelves and search", () => {
+  const render = (d: Dictionary) => renderToStaticMarkup(createElement(NewProjectDialog, { dict: d, lang: "en", preferredLanguage: "en" }));
+  const cardsOf = (html: string) => [...html.matchAll(/<button[^>]*data-type-card="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)];
+
+  it("shows all 18 types plus Custom in 1 / 2 / 3 columns", () => {
+    const html = render(dict);
+    const cards = cardsOf(html);
+    expect(cards.map((m) => m[1]).sort()).toEqual([...SITE_CATEGORIES.map((c) => c.templates[0]), "custom"].sort());
+    expect(cards.at(-1)![1]).toBe("custom");
+    const grid = html.match(/<div[^>]*class="([^"]*)"[^>]*>\s*<button[^>]*data-type-card/)![1];
+    for (const k of ["grid-cols-1", "sm:grid-cols-2", "lg:grid-cols-3"]) expect(grid).toContain(k);
+  });
+
+  it("has a labelled search box, pressed-state shelf chips for every non-empty shelf, and an announced count", () => {
+    for (const d of [en, id] as unknown as Dictionary[]) {
+      const html = render(d);
+      const input = html.match(/<input[^>]*type="search"[^>]*>/)?.[0];
+      expect(input).toBeDefined();
+      const inputId = input!.match(/id="([^"]+)"/)![1];
+      expect(html).toContain(`<label for="${inputId}"`);
+      expect(html).toContain(esc(d.wizard.typeSearchLabel));
+      const group = html.match(/<div[^>]*role="group"[^>]*aria-label="([^"]*)"[^>]*>([\s\S]*?)<\/div>/)!;
+      expect(group[1]).toBe(esc(d.wizard.typeShelvesLabel));
+      const chips = [...group[2].matchAll(/<button[^>]*aria-pressed="(true|false)"[^>]*>([^<]*)<\/button>/g)];
+      expect(chips.map((m) => m[2])).toEqual([d.wizard.typeShelfAll, ...SHELF_ORDER.map((s) => d.categories.shelves[s])].map(esc));
+      expect(chips.map((m) => m[1])).toEqual(["true", ...SHELF_ORDER.map(() => "false")]);
+      expect(html).toMatch(new RegExp(`<p[^>]*aria-live="polite"[^>]*>${esc(fmt(d.wizard.typeCount, { n: 18 }))}</p>`));
+    }
+  });
+
+  it("old types show their photo, new types a drawn page skeleton (no borrowed screenshot)", () => {
+    for (const [code, body] of cardsOf(render(dict)).map((m) => [m[1], m[2]])) {
+      const cat = SITE_CATEGORIES.find((c) => c.templates[0] === code);
+      if (!cat) continue;
+      if (templatesFor(cat.id).length > 0) {
+        expect(body, code).toContain("<img");
+        expect(body, code).not.toContain("data-type-skeleton");
+      } else {
+        expect(body, code).not.toContain("<img");
+        expect(body, code).toContain("data-type-skeleton");
+      }
+    }
+  });
+
+  it("the wizard source keeps the pick when filtered out, offers a clear action on no result and copy exists in both languages", () => {
+    const src = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
+    expect(src).toContain("filterTypeCards(");
+    expect(src).toContain("dict.wizard.typeEmpty");
+    expect(src).toContain("dict.wizard.typeClear");
+    expect(src).toContain("dict.wizard.typeSelectedHidden");
+    for (const d of [en, id] as unknown as { wizard: Record<string, unknown> }[])
+      for (const k of ["typeSearchLabel", "typeSearchPlaceholder", "typeShelvesLabel", "typeShelfAll", "typeCount", "typeEmpty", "typeClear", "typeSelectedHidden"])
+        expect(typeof d.wizard[k] === "string" && (d.wizard[k] as string).trim(), k).toBeTruthy();
+  });
+});
+
+describe("TypeSkeleton", () => {
+  it("draws the type's starting pages as an aria-hidden skeleton in FUSE neutral tokens, no image or hex", () => {
+    for (const c of SITE_CATEGORIES) {
+      const html = renderToStaticMarkup(createElement(TypeSkeleton, { category: c.id }));
+      expect(html).toContain('aria-hidden="true"');
+      expect(html).not.toContain("<img");
+      expect((html.match(/data-skeleton-tab/g) ?? []).length, c.id).toBe(TEMPLATE_PAGE_IDS[c.id].length);
+    }
+    const src = readFileSync(join(process.cwd(), "src/components/new-project/type-skeleton.tsx"), "utf8");
+    expect(src).not.toMatch(/#[0-9A-Fa-f]{3,8}\b/);
+    expect(src).toContain("var(--surface-");
   });
 });
 

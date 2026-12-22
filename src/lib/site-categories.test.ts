@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import { STAGE_DEFINITIONS } from "@/lib/stages";
-import { SITE_CATEGORIES, categoryForTemplate } from "./site-categories";
+import { SHELF_ORDER, SITE_CATEGORIES, categoryForTemplate } from "./site-categories";
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
@@ -24,8 +24,8 @@ describe("site categories", () => {
   // removed; the page ids stay because the shelf search matches the page names (gallery-logic searchCategories).
   it("SiteArt and its illustration data are gone; the data the viewer and shelf use stays", () => {
     expect(existsSync(join(process.cwd(), "src/components/site-art/site-art.tsx"))).toBe(false);
-    expect(SITE_CATEGORIES).toHaveLength(8);
-    expect(new Set(SITE_CATEGORIES.map((c) => c.id)).size).toBe(8);
+    expect(SITE_CATEGORIES).toHaveLength(18);
+    expect(new Set(SITE_CATEGORIES.map((c) => c.id)).size).toBe(18);
     for (const c of SITE_CATEGORIES) {
       expect(Object.keys(c).sort(), c.id).toEqual(["checks", "features", "id", "pages", "shelf", "stack", "templates"]);
       expect(c.pages).toHaveLength(3);
@@ -36,6 +36,27 @@ describe("site categories", () => {
     }
     const src = read("src/lib/site-categories.ts");
     for (const s of ["tone", "blocks", "BLOCK_KINDS", "CategoryTone", "./palette"]) expect(src, s).not.toContain(s);
+  });
+
+  it("the 18 site types sit on the confirmed shelves; no shelf is empty and there is no public shelf yet", () => {
+    const placement = Object.fromEntries(SHELF_ORDER.map((s) => [s, SITE_CATEGORIES.filter((c) => c.shelf === s).map((c) => c.id).sort()]));
+    expect(placement).toEqual({
+      sell: ["ecommerce", "marketplace"],
+      learn: ["lms", "school"],
+      business: ["company", "portfolio", "saas"],
+      tech: ["api", "docs"],
+      community: ["blog", "community", "jobs", "news", "nonprofit"],
+      service: ["clinic", "event", "hotel", "restaurant"],
+    });
+    expect(SHELF_ORDER).toEqual(["sell", "learn", "business", "tech", "community", "service"]);
+    for (const c of SITE_CATEGORIES) expect(SHELF_ORDER, c.id).toContain(c.shelf);
+  });
+
+  it("new site types use their id as template code; old codes stay unchanged", () => {
+    for (const id of ["portfolio", "blog", "restaurant", "hotel", "event", "nonprofit", "community", "jobs", "school", "docs"] as const) {
+      expect(categoryForTemplate(id)?.id, id).toBe(id);
+      expect(SITE_CATEGORIES.find((c) => c.id === id)?.templates, id).toEqual([id]);
+    }
   });
 
   it("no source under src still references SiteArt or the illustration data", () => {
@@ -88,7 +109,9 @@ describe("site categories", () => {
     // ...and every allowed code can be picked in the new-project dialog, with its label in both dictionaries.
     const dialog = read("src/components/new-project-dialog.tsx");
     for (const t of templates) expect(dialog, t).toContain(`code: "${t}"`);
-    for (const k of ["templateMarketplace", "templateClinic", "templateCompany", "templateNews"])
+    const labels = [...dialog.matchAll(/label: "(template\w+)"/g)].map((x) => x[1]).filter((k) => k !== "templateCustom");
+    expect(labels).toHaveLength(SITE_CATEGORIES.length);
+    for (const k of labels)
       for (const d of [en, id] as unknown as { dashboard: Record<string, string> }[]) {
         for (const key of [k, `${k}Desc`, `${k}Req`]) expect(d.dashboard[key]?.trim(), key).toBeTruthy();
       }
@@ -106,7 +129,8 @@ describe("site categories", () => {
       str("galleryLabel");
       // R27: artLabel only labelled the SiteArt illustration.
       expect(at(cat, "artLabel"), lang).toBeUndefined();
-      for (const shelf of ["sell", "learn", "business", "tech"]) str(`shelves.${shelf}`);
+      for (const shelf of SHELF_ORDER) str(`shelves.${shelf}`);
+      expect(Object.keys(at(cat, "shelves") as object).sort(), lang).toEqual([...SHELF_ORDER].sort());
       for (const c of SITE_CATEGORIES) {
         str(`items.${c.id}.name`);
         str(`items.${c.id}.desc`);
@@ -116,7 +140,7 @@ describe("site categories", () => {
       }
     }
     expect(keys(DICTS.id.categories).sort()).toEqual(keys(DICTS.en.categories).sort());
-    for (const shelf of ["sell", "learn", "business", "tech"])
+    for (const shelf of SHELF_ORDER)
       expect(SITE_CATEGORIES.some((c) => c.shelf === shelf), shelf).toBe(true);
   });
 

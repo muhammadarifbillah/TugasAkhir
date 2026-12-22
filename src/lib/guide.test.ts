@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { findProvider } from "./ai/provider-catalog";
 import { GUIDE, type GuideSection } from "./guide";
 import { panelTabsFor, type PanelTab } from "./panel-tabs";
+import { SITE_CATEGORIES } from "./site-categories";
 import { SITE_THEMES } from "./site-themes";
 
 test("kedua locale punya urutan id bagian yang sama", () => {
@@ -103,7 +104,6 @@ for (const locale of ["id", "en"] as const) {
 
   test(`${locale}: tidak ada klaim yang tidak sesuai aplikasi`, () => {
     for (const stale of [
-      /Komunitas|Community|Dokumentasi|Documentation/,
       /Node\.js 20/,
       /cd fuse/,
       /::/,
@@ -138,7 +138,7 @@ for (const locale of ["id", "en"] as const) {
 
   test(`${locale}: semua jenis situs di dialog Proyek Baru tercantum`, () => {
     const keys = [...source("src/components/new-project-dialog.tsx").matchAll(/label: "(template\w+)"/g)].map((m) => m[1]);
-    assert.equal(keys.length, 9);
+    assert.equal(keys.length, SITE_CATEGORIES.length + 1);
     assert.ok(keys.includes("templateCustom"));
     const newProject = sectionText("new-project");
     for (const key of keys) assert.ok(newProject.includes(dict.dashboard[key]), key);

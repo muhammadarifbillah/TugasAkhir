@@ -4,8 +4,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { fmt } from "@/lib/format";
-import { SITE_CATEGORIES, type SiteCategory } from "@/lib/site-categories";
-import { SITE_TEMPLATES } from "@/lib/site-templates";
+import type { SiteCategory } from "@/lib/site-categories";
+import { PHOTO_CATEGORIES, templatesFor } from "@/lib/site-templates";
 import { STAGE_DEFINITIONS } from "@/lib/stages";
 import { FuseLockup } from "@/components/brand/fuse-lockup";
 import { ViewerBody } from "./category-viewer";
@@ -48,7 +48,7 @@ const render = (lang: "id" | "en", c: SiteCategory, page = 0, template = 0) =>
       onPrev: noop,
     }),
   );
-const tplOf = (c: SiteCategory, t = 0) => SITE_TEMPLATES[c.id][t];
+const tplOf = (c: SiteCategory, t = 0) => templatesFor(c.id)[t];
 const pageNamesOf = (lang: "id" | "en", c: SiteCategory, t = 0) => tplOf(c, t).pages.map((p) => DICTS[lang].templatePages[p.id]);
 const srcOf = (tag: string) => decodeURIComponent(tag.match(/ src="([^"]*)"/)![1].replace(/&amp;/g, "&"));
 
@@ -119,7 +119,7 @@ const FORBIDDEN = [
 describe("category viewer", () => {
   it("ViewerBody shows the category, every page of the active template and the current page", () => {
     for (const lang of LANGS) {
-      for (const c of SITE_CATEGORIES)
+      for (const c of PHOTO_CATEGORIES)
         for (const page of [0, 1] as const) {
           const html = render(lang, c, page);
           const item = itemOf(lang, c);
@@ -134,7 +134,7 @@ describe("category viewer", () => {
   // R26 §6A-2: three template tabs (name + small licence), the active one aria-selected, wired to a tabpanel.
   it("template tabs: tablist with three tabs, aria-selected on the active one, tabpanel wired both ways", () => {
     for (const lang of LANGS)
-      for (const c of SITE_CATEGORIES)
+      for (const c of PHOTO_CATEGORIES)
         for (const t of [0, 2]) {
           const html = render(lang, c, 0, t);
           const list = section(html, 'role="tablist"');
@@ -178,7 +178,7 @@ describe("category viewer", () => {
   // R26 §6A-3: a real screenshot of the active page inside a palette browser frame.
   it("preview is a next/image screenshot of the active template page inside a browser frame", () => {
     for (const lang of LANGS)
-      for (const c of SITE_CATEGORIES)
+      for (const c of PHOTO_CATEGORIES)
         for (const [t, page] of [[0, 0], [1, 2]] as const) {
           const html = render(lang, c, page, t);
           const tpl = tplOf(c, t);
@@ -202,7 +202,7 @@ describe("category viewer", () => {
   // R26 §6A-4: the rail holds every page of the active template.
   it("thumbnail rail lists every page of the active template by name, with its thumb image", () => {
     for (const lang of LANGS)
-      for (const c of SITE_CATEGORIES)
+      for (const c of PHOTO_CATEGORIES)
         for (const t of [0, 1, 2]) {
           const page = 1;
           const html = render(lang, c, page, t);
@@ -216,14 +216,14 @@ describe("category viewer", () => {
             expect(th.slice(0, th.indexOf(">")).includes('aria-current="true"')).toBe(i === page);
           });
         }
-    const rail = tagOf(render("id", SITE_CATEGORIES[0]), `aria-label="${escape(copyOf("id").thumbsLabel)}"`);
+    const rail = tagOf(render("id", PHOTO_CATEGORIES[0]), `aria-label="${escape(copyOf("id").thumbsLabel)}"`);
     for (const k of ["overflow-x-auto", "lg:overflow-y-auto", "lg:max-h-"]) expect(rail, k).toContain(k);
   });
 
   // R26 §6A-5: caption and spec row use the real page count and names.
   it("page caption counts the template's real pages and the spec Pages row lists their names", () => {
     for (const lang of LANGS)
-      for (const c of SITE_CATEGORIES)
+      for (const c of PHOTO_CATEGORIES)
         for (const t of [0, 2]) {
           const html = render(lang, c, 1, t);
           const names = pageNamesOf(lang, c, t);
@@ -238,7 +238,7 @@ describe("category viewer", () => {
     expect(copyOf("id").viewerMadeBy).toBe("Contoh template buatan FUSE");
     expect(copyOf("en").viewerMadeBy).toBeTruthy();
     for (const lang of LANGS)
-      for (const c of SITE_CATEGORIES)
+      for (const c of PHOTO_CATEGORIES)
         for (const t of [0, 1, 2]) {
           const tpl = tplOf(c, t);
           const html = render(lang, c, 0, t);
@@ -257,7 +257,7 @@ describe("category viewer", () => {
   // R26 §6A-7: the lede is the active template's description; the category description follows.
   it("lede is the active template's description and the gallery label says screenshots of FUSE example templates", () => {
     for (const lang of LANGS)
-      for (const c of SITE_CATEGORIES)
+      for (const c of PHOTO_CATEGORIES)
         for (const t of [0, 1]) {
           const html = render(lang, c, 0, t);
           const lede = escape(DICTS[lang].templates[tplOf(c, t).slug].desc);
@@ -269,7 +269,7 @@ describe("category viewer", () => {
         }
     expect(copyOf("id").viewerGalleryLabel).toBe("Tangkapan layar contoh template buatan FUSE, bukan situs klien");
     expect(copyOf("en").viewerGalleryLabel).toBe("Screenshots of example templates made by FUSE, not client sites");
-    for (const lang of LANGS) expect(render(lang, SITE_CATEGORIES[0])).toContain(escape(copyOf(lang).viewerGalleryLabel));
+    for (const lang of LANGS) expect(render(lang, PHOTO_CATEGORIES[0])).toContain(escape(copyOf(lang).viewerGalleryLabel));
   });
 
   it("the viewer no longer uses SiteArt", () => {
@@ -280,7 +280,7 @@ describe("category viewer", () => {
 
   it("ViewerBody lists three checks whose NIST and ISO codes exist in stages.ts", () => {
     for (const lang of LANGS)
-      for (const c of SITE_CATEGORIES) {
+      for (const c of PHOTO_CATEGORIES) {
         const html = render(lang, c);
         const item = itemOf(lang, c);
         expect(html.match(/data-viewer-check(?!s)/g)?.length, `${lang}/${c.id}`).toBe(3);
@@ -301,7 +301,7 @@ describe("category viewer", () => {
 
   it("ViewerBody has the spec table and the template CTA", () => {
     for (const lang of LANGS)
-      for (const c of SITE_CATEGORIES) {
+      for (const c of PHOTO_CATEGORIES) {
         const html = render(lang, c);
         const item = itemOf(lang, c);
         expect(html).toContain("<table");
@@ -317,7 +317,7 @@ describe("category viewer", () => {
     const texts = LANGS.flatMap((lang) => [
       ...strings(DICTS[lang].landing.gallery),
       ...strings(DICTS[lang].categories),
-      ...SITE_CATEGORIES.flatMap((c) => [render(lang, c, 0), render(lang, c, 1)]),
+      ...PHOTO_CATEGORIES.flatMap((c) => [render(lang, c, 0), render(lang, c, 1)]),
     ]);
     expect(strings(DICTS.id.landing.gallery).length).toBeGreaterThan(0);
     const hits = texts
@@ -392,7 +392,7 @@ describe("category viewer", () => {
 
   it("ViewerBody has a top bar with the FUSE lockup, the gallery title and a template CTA", () => {
     for (const lang of LANGS)
-      for (const c of SITE_CATEGORIES) {
+      for (const c of PHOTO_CATEGORIES) {
         const html = render(lang, c);
         expect(html.match(/data-viewer-bar/g)?.length, `${lang}/${c.id}`).toBe(1);
         const bar = section(html, "data-viewer-bar");
@@ -405,7 +405,7 @@ describe("category viewer", () => {
 
   it("preview sits on a mist circle with a small caps hint", () => {
     for (const lang of LANGS) {
-      const html = render(lang, SITE_CATEGORIES[0]);
+      const html = render(lang, PHOTO_CATEGORIES[0]);
       const circle = tagOf(html, "data-viewer-circle");
       expect(circle).toContain("rounded-full");
       expect(circle).toContain("bg-[#ECEEF3]");
@@ -418,7 +418,7 @@ describe("category viewer", () => {
 
   it("title block shows byline, italic lede and intro paragraph", () => {
     for (const lang of LANGS)
-      for (const c of SITE_CATEGORIES) {
+      for (const c of PHOTO_CATEGORIES) {
         const html = render(lang, c);
         const copy = copyOf(lang);
         expect(section(html, "data-viewer-byline")).toContain(escape(fmt(copy.byline, { name: DICTS[lang].app.name, n: 3 })));
@@ -432,7 +432,7 @@ describe("category viewer", () => {
 
   it("spec table has three rows of two label/value pairs", () => {
     for (const lang of LANGS)
-      for (const c of SITE_CATEGORIES) {
+      for (const c of PHOTO_CATEGORIES) {
         const html = render(lang, c);
         const copy = copyOf(lang);
         const at = html.indexOf("<table");
@@ -461,7 +461,7 @@ describe("category viewer", () => {
 
   it("reviewed-by block replaces a testimonial: FUSE mark avatar, name line, scanner line, three mapped checks", () => {
     for (const lang of LANGS)
-      for (const c of SITE_CATEGORIES) {
+      for (const c of PHOTO_CATEGORIES) {
         const html = render(lang, c);
         const copy = copyOf(lang);
         const at = html.indexOf("data-viewer-review");
@@ -476,9 +476,9 @@ describe("category viewer", () => {
 
   it("thumbnail rail marks the active page with mist and a 3px steel left bar", () => {
     for (const page of [0, 2] as const) {
-      const html = render("id", SITE_CATEGORIES[0], page);
+      const html = render("id", PHOTO_CATEGORIES[0], page);
       const thumbs = html.match(/<button[^>]*data-viewer-thumb[^>]*>/g) ?? [];
-      expect(thumbs).toHaveLength(tplOf(SITE_CATEGORIES[0]).pages.length);
+      expect(thumbs).toHaveLength(tplOf(PHOTO_CATEGORIES[0]).pages.length);
       for (const t of thumbs)
         for (const k of ["aria-[current=true]:bg-[#ECEEF3]", "aria-[current=true]:border-l-[3px]", "aria-[current=true]:border-l-[#1D4ED8]"])
           expect(t, k).toContain(k);
@@ -488,7 +488,7 @@ describe("category viewer", () => {
 
   it("vertical see-all label is a button that leads to the shelf", () => {
     for (const lang of LANGS) {
-      const html = render(lang, SITE_CATEGORIES[0]);
+      const html = render(lang, PHOTO_CATEGORIES[0]);
       const tag = tagOf(html, "data-viewer-see-all");
       expect(tag.startsWith('<button type="button"')).toBe(true);
       expect(tag).toContain("lg:[writing-mode:vertical-rl]");
@@ -501,7 +501,7 @@ describe("category viewer", () => {
 
   it("viewer body uses palette literals, never theme tokens that vanish on the snow panel", () => {
     for (const lang of LANGS)
-      for (const c of SITE_CATEGORIES) {
+      for (const c of PHOTO_CATEGORIES) {
         const html = render(lang, c);
         for (const t of ["text-foreground", "text-muted-foreground", "border-border", "bg-card", "var(--fuse-accent-text)", "clay-btn", "hover:bg-muted"])
           expect(html, `${lang}/${c.id}: ${t}`).not.toContain(t);
@@ -520,7 +520,7 @@ describe("category viewer", () => {
   });
 
   it("every viewer grid column has min-w-0 and the preview is w-full max-w-full, so 390 px never overflows", () => {
-    const html = render("id", SITE_CATEGORIES[0]);
+    const html = render("id", PHOTO_CATEGORIES[0]);
     const grid = tagOf(html, "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_8.5rem]");
     const at = html.indexOf(grid) + grid.length;
     for (const order of ["order-1", "order-2", "order-3"]) {
@@ -533,13 +533,13 @@ describe("category viewer", () => {
 
   it("preview hint is painted above the mist circle (relative z-10)", () => {
     for (const lang of LANGS) {
-      const hint = tagOf(render(lang, SITE_CATEGORIES[0]), "data-viewer-preview-hint");
+      const hint = tagOf(render(lang, PHOTO_CATEGORIES[0]), "data-viewer-preview-hint");
       for (const k of ["relative", "z-10"]) expect(hint, k).toMatch(new RegExp(`class="[^"]*\\b${k}(?=[\\s"])`));
     }
   });
 
   it("spec table stacks label/value pairs full width below sm and stays a fixed table from sm", () => {
-    const html = render("id", SITE_CATEGORIES[0]);
+    const html = render("id", PHOTO_CATEGORIES[0]);
     const table = section(html, "data-viewer-specs");
     const open = table.slice(0, table.indexOf(">"));
     for (const k of ["max-sm:block", "sm:table", "table-fixed"]) expect(open, k).toContain(k);
@@ -550,7 +550,7 @@ describe("category viewer", () => {
 
   it("spec table keeps explicit ARIA table roles so WebKit does not drop semantics when stacked", () => {
     for (const lang of LANGS)
-      for (const c of SITE_CATEGORIES) {
+      for (const c of PHOTO_CATEGORIES) {
         const table = section(render(lang, c), "data-viewer-specs");
         const tag = (name: string) => [...table.matchAll(new RegExp(`<${name}[\\s>][^>]*>`, "g"))].map((m) => m[0]);
         expect(tag("table")[0]).toContain('role="table"');
@@ -566,7 +566,7 @@ describe("category viewer", () => {
   });
 
   it("each spec td points via headers to exactly its own th in the same row, and ids are unique", () => {
-    const html = render("id", SITE_CATEGORIES[0]);
+    const html = render("id", PHOTO_CATEGORIES[0]);
     const table = section(html, "data-viewer-specs");
     const allIds = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
     expect(new Set(allIds).size).toBe(allIds.length);
@@ -593,8 +593,8 @@ describe("category viewer", () => {
 
   it("page caption sits after the mist circle on an opaque snow panel above it", () => {
     for (const lang of LANGS) {
-      const html = render(lang, SITE_CATEGORIES[0]);
-      const text = escape(fmt(copyOf(lang).pageOf, { n: 1, total: tplOf(SITE_CATEGORIES[0]).pages.length }));
+      const html = render(lang, PHOTO_CATEGORIES[0]);
+      const text = escape(fmt(copyOf(lang).pageOf, { n: 1, total: tplOf(PHOTO_CATEGORIES[0]).pages.length }));
       const at = html.indexOf(`>${text}<`);
       expect(at, text).toBeGreaterThan(html.indexOf("data-viewer-circle"));
       const tag = html.slice(html.lastIndexOf("<", at), at + 1);

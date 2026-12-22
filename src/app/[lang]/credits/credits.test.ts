@@ -6,7 +6,7 @@ import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import { findOffPalette } from "@/lib/palette";
 import { SITE_CATEGORIES } from "@/lib/site-categories";
-import { SITE_TEMPLATES } from "@/lib/site-templates";
+import { PHOTO_CATEGORIES, templatesFor } from "@/lib/site-templates";
 import CreditsPage, { generateMetadata } from "./page";
 
 const DICTS = { en, id };
@@ -14,7 +14,7 @@ type Descs = Record<string, { desc: string }>;
 const escape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
 const render = async (lang: "en" | "id") => renderToStaticMarkup(await CreditsPage({ params: Promise.resolve({ lang }) }));
-const ALL = SITE_CATEGORIES.flatMap((c) => SITE_TEMPLATES[c.id].map((t) => ({ c, t })));
+const ALL = PHOTO_CATEGORIES.flatMap((c) => templatesFor(c.id).map((t) => ({ c, t })));
 
 describe("example templates page (/credits)", () => {
   // R29 §6A-7
@@ -24,7 +24,10 @@ describe("example templates page (/credits)", () => {
       const html = await render(lang);
       const d = DICTS[lang];
       const groups = [...html.matchAll(/<section[^>]*data-credit-group="([^"]+)"/g)].map((m) => m[1]);
-      expect(groups).toEqual(SITE_CATEGORIES.map((c) => c.id));
+      // Site types without photo templates get no (empty) group.
+      expect(groups).toEqual(PHOTO_CATEGORIES.map((c) => c.id));
+      expect(SITE_CATEGORIES.length).toBeGreaterThan(groups.length);
+      for (const g of html.split("<section").slice(1)) expect(g, "group has items").toContain("data-credit-item=");
       const items = [...html.matchAll(/<li[^>]*data-credit-item="([^"]+)"[^>]*>([\s\S]*?)<\/li>/g)];
       expect(items.map((r) => r[1])).toEqual(ALL.map((x) => x.t.slug));
       items.forEach(([, , body], i) => {
@@ -32,7 +35,7 @@ describe("example templates page (/credits)", () => {
         expect(body).toContain(escape(t.name));
         expect(body).toContain(escape((d.templates as Descs)[t.slug].desc));
       });
-      for (const c of SITE_CATEGORIES) expect(html).toContain(escape(d.categories.items[c.id].name));
+      for (const c of PHOTO_CATEGORIES) expect(html).toContain(escape(d.categories.items[c.id].name));
     }
   });
 
