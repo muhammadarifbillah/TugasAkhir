@@ -58,6 +58,7 @@ const picker = (initial: string[] | null = null) =>
   renderToStaticMarkup(
     createElement(FeaturePickerDialog, {
       dict,
+      help,
       category: "ecommerce",
       initial,
       open: true,
@@ -102,9 +103,9 @@ describe("FeaturePickerDialog", () => {
   });
 
   it("groups features under real headings in the order core, additional, AI, common", () => {
-    for (const d of [en, id] as unknown as Dictionary[]) {
+    for (const [d, h] of [[en, helpEn], [id, helpId]] as unknown as [Dictionary, WizardHelp][]) {
       const html = renderToStaticMarkup(
-        createElement(FeaturePickerDialog, { dict: d, category: "ecommerce", initial: null, open: true, onOpenChange: () => {}, onAgree: () => {} }),
+        createElement(FeaturePickerDialog, { dict: d, help: h, category: "ecommerce", initial: null, open: true, onOpenChange: () => {}, onAgree: () => {} }),
       );
       const headings = [...html.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
       expect(headings).toHaveLength(4);
@@ -161,7 +162,7 @@ describe("FeaturePickerDialog", () => {
     expect(scroll).not.toContain(esc(en.wizard.cancel));
     expect(scroll).not.toContain(esc(en.wizard.agree));
     const src = readFileSync(join(process.cwd(), "src/components/new-project/feature-picker-dialog.tsx"), "utf8");
-    expect(src).toMatch(/<DialogContent\s+className="[^"]*flex[^"]*flex-col[^"]*max-h-\[90dvh\]/);
+    expect(src).toMatch(/<DialogContent\s+className=\{cn\("flex flex-col max-h-\[90dvh\] max-w-xl", sideBySide && "max-w-\[60rem\]"\)\}/);
     expect(src).toMatch(/data-feature-scroll[^>]*min-h-0[^>]*overflow-y-auto/);
   });
 
@@ -209,6 +210,47 @@ describe("FeaturePickerDialog", () => {
     const some = picker(["shipping"]);
     expect(agreeButton(some)).not.toContain('disabled=""');
     expect(some).not.toContain(esc(en.wizard.pickOneFeature));
+  });
+
+  it("every feature row has an info button named after it, beside its label and not inside it", () => {
+    const html = picker();
+    const buttons = [...html.matchAll(/<button[^>]*aria-label="Info: [^"]*"[^>]*>/g)].map((m) => m[0]);
+    const all = featuresFor("ecommerce");
+    expect(buttons.map((b) => b.match(/aria-label="Info: ([^"]*)"/)![1])).toEqual(all.map((f) => esc(copyOf(f.id).name)));
+    for (const b of buttons) {
+      expect(b).toContain('type="button"');
+      expect(b).toContain('aria-expanded="false"');
+      expect(b).toMatch(/aria-controls="feature-info-ecommerce"/);
+      expect(b).toMatch(/size-7/);
+    }
+    for (const f of all) {
+      const inputId = inputs(html).find((b) => b.includes(`value="${f.id}"`))!.match(/id="([^"]+)"/)![1];
+      const labelAt = html.indexOf(`<label for="${inputId}"`);
+      const label = elementAt(html, labelAt, "label");
+      expect(label, f.id).not.toContain("<button");
+      // The info button comes right after the label, in the same row.
+      const next = html.slice(labelAt + label.length, labelAt + label.length + 400);
+      expect(next, f.id).toMatch(new RegExp(`^<button[^>]*aria-label="Info: ${esc(copyOf(f.id).name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
+    }
+  });
+
+  it("the explanation opens beside the list on wide screens and under the row on phones, Esc closes it before the dialog, focus goes back to its button", () => {
+    const src = readFileSync(join(process.cwd(), "src/components/new-project/feature-picker-dialog.tsx"), "utf8");
+    expect(src).toContain("const wide = useMinWidth(1024);");
+    expect(src).toContain("const sideBySide = wide && infoId !== null;");
+    // Radix closes on Esc from a capture listener: the dialog's own handler must close the explanation first.
+    expect(src).toMatch(/onEscapeKeyDown=\{\(e\) => \{\s*if \(infoId\) \{\s*e\.preventDefault\(\);\s*closeInfo\(\);/);
+    expect(src).toMatch(/function closeInfo\(\) \{\s*setInfoId\(null\);\s*if \(infoTrigger\.current\?\.isConnected\) infoTrigger\.current\.focus\(\);/);
+    expect(src).toMatch(/\{!wide && infoId === f\.id && panel\}/);
+    expect(src).toMatch(/\{sideBySide && <div className="[^"]*w-\[22rem\][^"]*shrink-0[^"]*">\{panel\}<\/div>\}/);
+    // One always-mounted live region announces the explanation's title; opening never moves focus.
+    expect(src).toMatch(/<p aria-live="polite" className="sr-only">\{content\?\.title \?\? ""\}<\/p>/);
+    const open = src.match(/open: \(item, el\) => \{[\s\S]*?\n {4}\},/)![0];
+    expect(open).not.toContain("focus(");
+    // Reset when the dialog closes, so the next opening starts without an explanation.
+    expect(src).toMatch(/onCloseAutoFocus=\{\(e\) => \{\s*setInfoId\(null\);/);
+    const wizard = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
+    expect(wizard).toMatch(/<FeaturePickerDialog\s+dict=\{dict\}\s+help=\{help\}/);
   });
 
   it("the hint's live region is always mounted so unticking the last box is announced", () => {

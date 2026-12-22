@@ -7,7 +7,7 @@ import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { fmt } from "./format";
 import { LAYOUT_IDS, recommendedLayout } from "./layout-styles";
 import { SITE_CATEGORIES } from "./site-categories";
-import { SITE_FEATURES, featuresFor } from "./site-features";
+import { COMMON_CHECKS, COMMON_FEATURES, DATA_TAGS, LLM_CHECKS, SITE_FEATURES, featuresFor } from "./site-features";
 import { GUIDE } from "./guide";
 import { TEMPLATE_PAGE_IDS, pageName } from "./site-templates";
 import { SITE_THEMES, recommendedThemes } from "./site-themes";
@@ -72,6 +72,45 @@ describe("wizard help texts", () => {
     expect(helpId.types.community.summary).not.toMatch(/menutup/i);
     expect(helpEn.types.community.summary).toMatch(/hide posts, handle reports and ban members/);
     expect(helpId.types.community.summary).toMatch(/menyembunyikan postingan, menangani laporan, dan memblokir anggota/);
+  });
+
+  it("every feature has one example sentence per language: at most 160 characters, not its description again, none twice in a type", () => {
+    const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+    const words = (s: string) => new Set(fold(s).match(/\p{L}{4,}/gu) ?? []);
+    for (const [lang, dict, help] of LANGS) {
+      const ex = help.examples as Record<string, Record<string, string>>;
+      expect(Object.keys(ex).sort(), lang).toEqual([...SITE_CATEGORIES.map((c) => c.id), "common"].sort());
+      expect(Object.keys(ex.common).sort(), lang).toEqual(COMMON_FEATURES.map((f) => f.id.slice(7)).sort());
+      for (const c of SITE_CATEGORIES) {
+        expect(Object.keys(ex[c.id]).sort(), `${lang} ${c.id}`).toEqual(SITE_FEATURES[c.id].map((f) => f.id).sort());
+        const shown: string[] = [];
+        for (const f of featuresFor(c.id)) {
+          const common = f.id.startsWith("common.");
+          const key = f.id.replace(/^common\./, "");
+          const text = ex[common ? "common" : c.id][key];
+          const label = `${lang} ${c.id}.${f.id}`;
+          expect(text.length, label).toBeLessThanOrEqual(160);
+          expect(text.endsWith("."), label).toBe(true);
+          expect(text.slice(0, -1), label).not.toMatch(/[.!?]\s/);
+          const desc = ((common ? dict.wizard.features.common : dict.wizard.features[c.id]) as Record<string, { desc: string }>)[key].desc;
+          expect(fold(text), label).not.toBe(fold(desc));
+          // Largely repeating: at most half of the example's words also stand in the description.
+          const own = words(text);
+          const shared = [...own].filter((w) => words(desc).has(w)).length;
+          expect(shared / own.size, `${label}: ${text}`).toBeLessThan(0.5);
+          shown.push(fold(text));
+        }
+        expect(new Set(shown).size, `${lang} ${c.id}`).toBe(shown.length);
+      }
+    }
+  });
+
+  it("every data tag and every AI risk has words in both languages", () => {
+    for (const [lang, , help] of LANGS) {
+      expect(Object.keys(help.dataTags).sort(), lang).toEqual([...DATA_TAGS].sort());
+      expect(Object.keys(help.risks).sort(), lang).toEqual([...LLM_CHECKS].sort());
+      for (const v of Object.values(help.risks)) expect(sentences(v), v).toBe(1);
+    }
   });
 
   it("the guide link is named after the guide section it opens", () => {
@@ -278,7 +317,72 @@ describe("infoContent", () => {
     expect(c.sections[1]).toEqual({ title: helpId.ui.languageNotAffects, text: helpId.language.notAffects });
   });
 
+  it("feature: what it does, the example, the data it handles and its checks with codes", () => {
+    for (const [lang, dict, help] of LANGS) {
+      const u = help.ui;
+      const c = infoContent({ kind: "feature", category: "ecommerce", featureId: "checkout" }, dict, help, lang);
+      const copy = dict.wizard.features.ecommerce.checkout;
+      expect(c.title).toBe(copy.name);
+      expect(titles(c)).toEqual([u.whatItDoes, u.example, u.dataHandled, u.checks, u.ownAccount]);
+      const [what, example, data, checks, account] = c.sections;
+      expect(what.text).toBe(copy.desc);
+      expect(example.text).toBe(help.examples.ecommerce.checkout);
+      expect(data.items!.map((i) => i.text)).toEqual(SITE_FEATURES.ecommerce.find((f) => f.id === "checkout")!.data.map((t) => help.dataTags[t]));
+      const cat = SITE_CATEGORIES.find((x) => x.id === "ecommerce")!;
+      expect(checks.items).toEqual(
+        ["checkoutCsrf", "clientPrice"].map((id) => {
+          const k = cat.checks.find((x) => x.id === id)!;
+          return { text: (dict.categories.items.ecommerce.checks as Record<string, string>)[id], meta: fmt(u.checkCodes, { stage: dict.stages[k.stage].name, nist: k.nist, iso: k.iso }) };
+        }),
+      );
+      expect(account.text).toBe(dict.wizard.needsOwnAccount);
+    }
+    // Shared feature without checks or account: no empty sections.
+    const dark = infoContent({ kind: "feature", category: "blog", featureId: "common.darkMode" }, en as unknown as Dictionary, helpEn, "en");
+    expect(titles(dark)).toEqual([helpEn.ui.whatItDoes, helpEn.ui.example, helpEn.ui.dataHandled]);
+    expect(dark.sections[1].text).toBe(helpEn.examples.common.darkMode);
+    expect(dark.sections[2].items).toEqual([{ text: helpEn.dataTags.none }]);
+  });
+
+  it("AI feature: own AI key, the main risk in plain words, and the safeguards FUSE asks for without claiming the risk is gone", () => {
+    for (const [lang, dict, help] of LANGS) {
+      const u = help.ui;
+      const c = infoContent({ kind: "feature", category: "saas", featureId: "aiCopilot" }, dict, help, lang);
+      expect(titles(c)).toEqual([u.whatItDoes, u.example, u.dataHandled, u.checks, u.aiKey, u.aiRisk, u.aiSafeguard]);
+      const [, , , checks, key, risk, safeguard] = c.sections;
+      // The LLM checks move to the safeguards; the type's own check stays.
+      expect(checks.items!.map((i) => i.text)).toEqual([(dict.categories.items.saas.checks as Record<string, string>).tenantIsolation]);
+      expect(key.text).toBe(dict.wizard.aiKeyNote);
+      expect(risk.text).toBe(help.risks.promptInjection);
+      expect(safeguard.text).toBe(u.safeguardNote);
+      expect(safeguard.items).toEqual(
+        ["promptInjection", "llmOutputHandling"].map((id) => {
+          const k = COMMON_CHECKS.find((x) => x.id === id)!;
+          return { text: (dict.wizard.commonChecks as Record<string, string>)[id], meta: fmt(u.checkCodes, { stage: dict.stages[k.stage].name, nist: k.nist, iso: k.iso }) };
+        }),
+      );
+    }
+    expect(helpEn.ui.safeguardNote).toMatch(/do not remove/);
+    expect(helpId.ui.safeguardNote).toMatch(/tidak menghilangkannya/);
+    for (const t of [helpEn.ui.safeguardNote, ...Object.values(helpEn.risks)]) expect(t).not.toMatch(/eliminat|guarantee|fully safe|no risk/i);
+    // An AI feature with only LLM checks has no separate checks section.
+    const chat = infoContent({ kind: "feature", category: "blog", featureId: "common.aiChatbot" }, en as unknown as Dictionary, helpEn, "en");
+    expect(titles(chat)).toEqual([helpEn.ui.whatItDoes, helpEn.ui.example, helpEn.ui.dataHandled, helpEn.ui.aiKey, helpEn.ui.aiRisk, helpEn.ui.aiSafeguard]);
+    expect(chat.sections[4].text).toBe(helpEn.risks.promptInjection);
+  });
+
+  it("every feature of every type builds its panel in both languages", () => {
+    for (const [lang, dict, help] of LANGS)
+      for (const c of SITE_CATEGORIES)
+        for (const f of featuresFor(c.id)) {
+          const content = infoContent({ kind: "feature", category: c.id, featureId: f.id }, dict, help, lang);
+          for (const s of content.sections) expect(Boolean(s.text || s.items?.length), `${lang} ${c.id}.${f.id} ${s.title}`).toBe(true);
+          for (const i of content.sections.flatMap((s) => s.items ?? [])) expect(i.text, `${lang} ${c.id}.${f.id}`).toBeTruthy();
+        }
+  });
+
   it("keys tell items apart", () => {
+    expect(infoKey({ kind: "feature", category: "blog", featureId: "common.darkMode" })).toBe("feature:common.darkMode");
     expect(infoKey({ kind: "type", code: "blog", name: "x" })).toBe("type:blog");
     expect(infoKey({ kind: "palette", themeId: "glass", paletteId: "glass-ocean" })).toBe("palette:glass-ocean");
     expect(infoKey({ kind: "layout", layoutId: "auto", category: null })).toBe("layout:auto");

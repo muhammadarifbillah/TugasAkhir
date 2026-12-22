@@ -5,7 +5,7 @@ import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import { STAGE_DEFINITIONS } from "@/lib/stages";
 import { SITE_CATEGORIES } from "./site-categories";
-import { COMMON_CHECKS, COMMON_FEATURES, MAX_FEATURES, SITE_FEATURES, featureIdsFor, featuresFor } from "./site-features";
+import { COMMON_CHECKS, COMMON_FEATURES, DATA_TAGS, MAX_FEATURES, SITE_FEATURES, featureIdsFor, featuresFor } from "./site-features";
 
 type Tree = { [key: string]: Tree | string };
 const DICTS = { en, id } as unknown as Record<string, { wizard?: Tree }>;
@@ -109,7 +109,7 @@ describe("site features", () => {
     const EXTERNAL: Record<string, string[]> = {
       marketplace: ["payments"],
       ecommerce: ["checkout", "shipping"],
-      lms: ["enrollment"],
+      lms: ["enrollment", "video"],
       saas: ["billing", "teamInvites", "notifications"],
       clinic: ["locationContact", "reminders"],
       company: [],
@@ -161,6 +161,51 @@ describe("site features", () => {
     for (const gone of ["aiSlotSuggestions", "aiWaitEstimate"]) expect(featureIdsFor("clinic").has(gone), gone).toBe(false);
   });
 
+
+  it("texts and flags agree: hotel booking confirms by email, lessons stream from the owner's video account, read-aloud uses an AI voice", () => {
+    const desc = (d: typeof en, cat: string, fid: string) => String(at(d.wizard as unknown as Tree, `features.${cat}.${fid}.desc`));
+    expect(SITE_FEATURES.hotel.find((f) => f.id === "booking")?.external).toBe(true);
+    expect(desc(en, "hotel", "booking")).toMatch(/by email/);
+    expect(desc(id, "hotel", "booking")).toMatch(/lewat email/);
+    expect(SITE_FEATURES.lms.find((f) => f.id === "video")?.external).toBe(true);
+    expect(desc(en, "lms", "video")).toMatch(/video hosting account/);
+    expect(desc(id, "lms", "video")).toMatch(/akun layanan video/);
+    expect(SITE_FEATURES.news.find((f) => f.id === "aiReadAloud")?.ai).toBe(true);
+    expect(desc(en, "news", "aiReadAloud")).toMatch(/AI voice/);
+    expect(desc(id, "news", "aiReadAloud")).toMatch(/suara AI/);
+    expect(desc(en, "news", "aiReadAloud")).not.toMatch(/computer voice/);
+  });
+
+  it("every feature names the data it handles from the tag set; none stands alone", () => {
+    const all = [...COMMON_FEATURES, ...Object.values(SITE_FEATURES).flat()];
+    for (const f of all) {
+      expect(f.data.length, f.id).toBeGreaterThan(0);
+      expect(new Set(f.data).size, f.id).toBe(f.data.length);
+      for (const t of f.data) expect(DATA_TAGS, f.id).toContain(t);
+      if (f.data.includes("none")) expect(f.data, f.id).toEqual(["none"]);
+    }
+    // A check about a kind of data means the feature handles that data.
+    const RULES: [string[], string][] = [
+      [["healthData", "recordAuth"], "health"],
+      [["fileUpload", "cvFile", "docUpload", "imageUpload"], "files"],
+      [["paymentWebhook", "gatewayWebhook", "checkoutCsrf", "donationAmount"], "payment"],
+      [["guestIdData"], "identity"],
+      [["contactSpam", "formAbuse", "applicantData", "attendeeData", "supporterData", "guestData"], "contact"],
+    ];
+    for (const f of all) for (const [checks, tag] of RULES) if (f.checks?.some((c) => checks.includes(c))) expect(f.data, `${f.id} ${tag}`).toContain(tag);
+    const tags = (cat: keyof typeof SITE_FEATURES | "common", fid: string) =>
+      (cat === "common" ? COMMON_FEATURES : SITE_FEATURES[cat]).find((f) => f.id === fid)!.data;
+    for (const [cat, fid] of [["clinic", "records"], ["clinic", "appointments"], ["clinic", "reminders"], ["clinic", "aiBookingAssistant"]] as const) expect(tags(cat, fid), fid).toContain("health");
+    for (const [cat, fid] of [["marketplace", "payments"], ["ecommerce", "checkout"], ["saas", "billing"], ["hotel", "payments"], ["event", "ticketing"], ["nonprofit", "donations"], ["lms", "enrollment"], ["common", "common.qrisPayment"]] as const)
+      expect(tags(cat, fid), fid).toContain("payment");
+    for (const [cat, fid] of [["lms", "assignments"], ["jobs", "cvUpload"], ["school", "admissionDocs"], ["hotel", "onlineCheckIn"], ["news", "media"], ["blog", "postImages"], ["common", "common.aiAltText"]] as const)
+      expect(tags(cat, fid), fid).toContain("files");
+    for (const [cat, fid] of [["company", "contactForm"], ["portfolio", "contactForm"], ["common", "common.contactForm"]] as const) expect(tags(cat, fid), fid).toContain("contact");
+    expect(tags("common", "common.darkMode")).toEqual(["none"]);
+    expect(tags("common", "common.accessibility")).toEqual(["none"]);
+    expect(tags("common", "common.signIn")).toContain("account");
+    expect(tags("common", "common.map")).toContain("location");
+  });
 
   it("MAX_FEATURES is the largest selection any type allows", () => {
     expect(MAX_FEATURES).toBe(Math.max(...SITE_CATEGORIES.map((c) => featuresFor(c.id).length)));

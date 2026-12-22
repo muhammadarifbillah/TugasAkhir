@@ -158,6 +158,9 @@ for (const locale of ["id", "en"] as const) {
     for (const section of ["summary", "suitedFor", "pages", "coreFeatures", "aiFeatures", "checks", "character", "visual"] as const)
       assert.ok(newProject.toLowerCase().includes(help.ui[section].toLowerCase()), section);
     assert.ok(newProject.includes("ⓘ"));
+    // The feature pop-up's explanations.
+    for (const section of ["example", "dataHandled", "aiRisk", "aiSafeguard"] as const)
+      assert.ok(newProject.toLowerCase().includes(help.ui[section].toLowerCase()), section);
     assert.ok(newProject.includes(`“${dict.dashboard.githubRepoNow}”`));
     assert.ok(newProject.includes(`“${dict.dashboard.githubRepoLater}”`));
   });
