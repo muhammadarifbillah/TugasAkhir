@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
-import { aiErrorText } from "@/lib/stage-locked";
+import { aiErrorText, apiErrorText } from "@/lib/stage-locked";
 import { AI_TURN_TIMEOUT_MS } from "./provider";
 
 const read = (p: string) => readFileSync(p, "utf8");
@@ -35,6 +35,22 @@ describe("AI calls cannot hang forever", () => {
     expect(aiErrorText({}, "t", "fallback")).toBe("fallback");
     expect(read("src/components/studio/studio-workspace.tsx")).toContain(
       "fail(aiErrorText(data, dict.settings.reasons.AI_TIMEOUT, dict.studio.requestFailed))",
+    );
+  });
+
+  it("processes, fix and Design Studio show the localized timeout text too", () => {
+    const timeout = { error: "AI_TIMEOUT", message: "The AI provider took too long to respond. Please try again." };
+    expect(apiErrorText(timeout, "locked", "fallback", undefined, id.settings.reasons.AI_TIMEOUT)).toBe(id.settings.reasons.AI_TIMEOUT);
+    expect(apiErrorText({ error: "STAGE_LOCKED" }, "locked", "fallback", undefined, "t")).toBe("locked");
+    expect(apiErrorText({ message: "m" }, "locked", "fallback", undefined, "t")).toBe("m");
+
+    const studio = read("src/components/studio/studio-workspace.tsx");
+    expect(studio).toContain("aiErrorText(data, dict.settings.reasons.AI_TIMEOUT, dict.studio.requestFailed)"); // processes
+    expect(studio).toContain("aiErrorText(data, dict.settings.reasons.AI_TIMEOUT, dict.studio.fixNoPatch)"); // fix a recommendation
+    expect(studio).toContain("aiTimeout: dict.settings.reasons.AI_TIMEOUT"); // Design Studio labels
+    expect(read("src/components/studio/fix-patch-dialog.tsx")).toContain("dict.settings.reasons.AI_TIMEOUT");
+    expect(read("src/components/studio/design-studio-dialog.tsx")).toMatch(
+      /apiErrorText\(data, labels\.stageLocked, labels\.error, labels\.stageBlocked, labels\.aiTimeout\)/,
     );
   });
 });

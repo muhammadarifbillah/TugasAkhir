@@ -1,7 +1,31 @@
-import { describe, expect, it } from "vitest";
+import { generateText } from "ai";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AI_PROVIDERS } from "@/lib/landing-facts";
-import { NoModelConfiguredError } from "./errors";
+import { classifyProviderError, NoModelConfiguredError } from "./errors";
 import { buildModel } from "./provider";
+
+describe("custom-endpoint errors are recognisable wherever they are classified", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const notFound = async () => new Response("<html><a href='/models'>Models</a> 404</html>", { status: 404 });
+
+  it("a 404 from the custom base URL says 'check the base URL' without a flag from the route", async () => {
+    vi.stubGlobal("fetch", vi.fn(notFound));
+    // IP literal: the guard needs no DNS; it is public, so the request reaches the stubbed fetch.
+    const model = buildModel("custom", "my-model", "sk-test", "https://93.184.216.34/v1");
+    const err = await generateText({ model, prompt: "ping", maxRetries: 0 }).catch((e: unknown) => e);
+    expect(classifyProviderError(err)?.code).toBe("AI_BASE_URL");
+  });
+
+  it("the same 404 from a built-in provider stays neutral", async () => {
+    vi.stubGlobal("fetch", vi.fn(notFound));
+    const model = buildModel("openai", "gpt-6-luna", "sk-test");
+    const err = await generateText({ model, prompt: "ping", maxRetries: 0 }).catch((e: unknown) => e);
+    expect(classifyProviderError(err)?.code).toBe("AI_ENDPOINT");
+  });
+});
 
 describe("buildModel", () => {
   it("routes omniroute through the OpenAI-compatible client", () => {

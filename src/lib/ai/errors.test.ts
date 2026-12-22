@@ -8,6 +8,7 @@ import {
   classifyProviderError,
   EmptyModelOutputError,
   EndpointBlockedError,
+  markCustomEndpoint,
   NoModelConfiguredError,
   PROVIDER_ERROR_CODES,
 } from "./errors";
@@ -161,7 +162,69 @@ test("the log line carries only name, status and our code: no body, URL or provi
   assert.match(line, /404/);
   assert.match(line, /AI_BASE_URL/);
   for (const leak of ["evil", "secret-host", "attacker", "user prompt"]) assert.doesNotMatch(line, new RegExp(leak));
-  assert.doesNotMatch(aiErrorLogLine(new Error("db password=hunter2")), /hunter2/);
+});
+
+test("fake stack frames inside a provider message never reach the log, also when wrapped", () => {
+  const direct = new Error("boom\n    at SECRET1 (evil.js:1:1)");
+  assert.doesNotMatch(aiErrorLogLine(direct), /SECRET1/);
+  assert.match(aiErrorLogLine(direct), / at /); // real frames stay
+
+  const inner = Object.assign(new Error("Bad Request\n    at SECRET2 (evil.js:1:1)"), { name: "AI_APICallError", statusCode: 400 });
+  const outer = Object.assign(new Error("Failed after 3 attempts. Last error: Bad Request\n    at SECRET3 (evil.js:2:2)"), {
+    name: "AI_RetryError",
+    lastError: inner,
+    errors: [inner],
+  });
+  const line = aiErrorLogLine(outer);
+  assert.doesNotMatch(line, /SECRET2|SECRET3/);
+  assert.doesNotMatch(aiErrorLogLine(inner), /SECRET2/);
+});
+
+test("our own error message is logged, collapsed and cut to 200 characters", () => {
+  assert.match(aiErrorLogLine(new Error("Project stage not found")), /msg=Project stage not found/);
+  const long = aiErrorLogLine(new Error(`line one\n\n   line two ${"x".repeat(400)}`));
+  const msg = /msg=(.*?)(?: at |$)/.exec(long)?.[1] ?? "";
+  assert.ok(msg.startsWith("line one line two "), msg);
+  assert.ok(msg.length <= 200, String(msg.length));
+});
+
+test("messages that can carry prompts, provider text or addresses are not logged", () => {
+  const prisma = Object.assign(new Error("Invalid `prisma.message.create()` invocation: secret prompt text"), {
+    name: "PrismaClientKnownRequestError",
+    code: "P2002",
+  });
+  const prismaLine = aiErrorLogLine(prisma);
+  assert.doesNotMatch(prismaLine, /secret prompt|msg=/);
+  assert.match(prismaLine, /P2002/);
+
+  assert.doesNotMatch(aiErrorLogLine(new SyntaxError("Unexpected token in JSON at position 3: my private prompt")), /private prompt|msg=/);
+
+  const fetchFailed = new TypeError("fetch failed", {
+    cause: Object.assign(new Error("connect ECONNREFUSED 10.1.2.3:443"), { code: "ECONNREFUSED", address: "10.1.2.3" }),
+  });
+  assert.doesNotMatch(aiErrorLogLine(fetchFailed), /10\.1\.2\.3/);
+
+  for (const err of [
+    Object.assign(new Error("provider said: leak"), { name: "AI_APICallError" }),
+    Object.assign(new Error("provider said: leak"), { statusCode: 500 }),
+    Object.assign(new Error("provider said: leak"), { url: "https://x" }),
+    Object.assign(new Error("provider said: leak"), { responseBody: "b" }),
+    Object.assign(new Error("provider said: leak"), { requestBodyValues: {} }),
+    new EndpointBlockedError("blocked_address"),
+    Object.assign(new Error("provider said: leak"), { name: "TimeoutError" }),
+    Object.assign(new Error("provider said: leak"), { name: "AbortError" }),
+    new Error("wrapper", { cause: Object.assign(new Error("provider said: leak"), { statusCode: 500 }) }),
+  ]) {
+    assert.doesNotMatch(aiErrorLogLine(err), /msg=/, err.name);
+  }
+});
+
+test("an error tagged as coming from the custom endpoint gets 'check the base URL'", () => {
+  const err = Object.assign(new Error("Not Found"), { name: "AI_APICallError", statusCode: 404, responseBody: "<html></html>" });
+  markCustomEndpoint(err);
+  assert.equal(classifyProviderError(err)?.code, "AI_BASE_URL");
+  const wrapped = Object.assign(new Error("Failed"), { name: "AI_RetryError", lastError: err, errors: [err] });
+  assert.equal(classifyProviderError(wrapped)?.code, "AI_BASE_URL");
 });
 
 test("classifies a blocked endpoint, also when wrapped, without leaking the address", () => {
