@@ -149,6 +149,20 @@ describe("FeaturePickerDialog", () => {
     expect(src).toMatch(/data-feature-scroll[^>]*min-h-0[^>]*overflow-y-auto/);
   });
 
+  it("labels checks as a security check and claims only what FUSE does with them, in both languages and the guide", () => {
+    expect(en.wizard.willCheck).toBe("Security check:");
+    expect(id.wizard.willCheck).toBe("Pemeriksaan keamanan:");
+    expect(en.wizard.featuresHint).toContain("For features with a security check, FUSE asks the AI to cover it and scans the code in the Testing stage.");
+    expect(id.wizard.featuresHint).toContain("Untuk fitur yang punya pemeriksaan keamanan, FUSE meminta AI menanganinya dan memindai kode di Tahap Pengujian.");
+    const guide = readFileSync(join(process.cwd(), "src/lib/guide.ts"), "utf8");
+    for (const old of ["Will be checked", "Akan diperiksa", "for each feature", "tiap fitur", "each one"]) {
+      expect(guide, old).not.toContain(old);
+      expect(en.wizard.featuresHint + id.wizard.featuresHint, old).not.toContain(old);
+    }
+    expect(guide).toContain("asks the AI to cover it and scans the code in the Testing stage");
+    expect(guide).toContain("meminta AI menanganinya dan memindai kode di Tahap Pengujian");
+  });
+
   it("group copy exists in both dictionaries", () => {
     for (const d of [en, id] as unknown as { wizard: Record<string, unknown> }[])
       for (const k of ["groupCore", "groupMore", "groupAi", "groupCommon", "groupCount", "aiBadge", "aiKeyNote", "needsOwnAccount"])

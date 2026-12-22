@@ -88,7 +88,7 @@ describe("projectBrief", () => {
     );
     const f = en.wizard.features;
     expect(b).toContain(`- Core: ${f.ecommerce.cart.name}.`);
-    expect(b).toContain(`- Additional: ${f.ecommerce.shipping.name}.`);
+    expect(b).toContain(`- Additional: ${f.ecommerce.shipping.name} [owner's own account].`);
     expect(b).toContain(`- AI: ${f.ecommerce.aiRecommendations.name}.`);
     expect(b).toContain(`- Common: ${f.common.whatsapp.name} [owner's own account], ${f.common.aiChatbot.name} [AI].`);
     expect(b.indexOf("- Core:")).toBeLessThan(b.indexOf("- Additional:"));
@@ -106,6 +106,7 @@ describe("projectBrief", () => {
   it("carries the people-related AI limits of clinic, jobs, school, nonprofit and marketplace", () => {
     const b = (template: string, features: string[]) => projectBrief({ template, features, theme: null }, en);
     expect(b("clinic", ["aiBookingAssistant"])).toMatch(/no diagnosis or treatment advice/);
+    expect(b("clinic", ["aiBookingAssistant"])).toMatch(/Patient-facing AI handles scheduling and general information only/);
     // The limit also holds when the only AI feature is a shared one.
     expect(b("clinic", ["common.aiChatbot"])).toMatch(/no diagnosis or treatment advice/);
     expect(b("clinic", ["schedule"])).not.toMatch(/diagnosis/);
@@ -113,6 +114,30 @@ describe("projectBrief", () => {
     expect(b("school", ["aiAdmissionsHelper"])).toMatch(/no automated decisions about people/);
     expect(b("nonprofit", ["aiDonorThanks"])).toMatch(/no automated decisions about people/);
     expect(b("marketplace", ["aiFraudFlags"])).toMatch(/only flag/);
+  });
+
+  it("lists the distinct checks of the chosen features once each, by stage, with their NIST/ISO codes", () => {
+    const b = projectBrief({ template: "e-commerce", features: ["cart", "checkout", "common.aiSummary"], theme: null }, en);
+    const items = en.categories.items.ecommerce.checks;
+    expect(b).toContain("Security checks to cover");
+    expect(b.split(`${items.clientPrice} (PW.5.1, A.8.28)`)).toHaveLength(2);
+    expect(b).toContain(`${items.checkoutCsrf} (RV.1.2, A.8.29)`);
+    expect(b).toContain(`${en.wizard.commonChecks.promptInjection} (RV.1.2, A.8.29)`);
+    expect(b).toContain(`${en.wizard.commonChecks.llmOutputHandling} (PW.5.1, A.8.28)`);
+    const order = ["- Analysis:", "- Development:", "- Testing:"].map((s) => b.indexOf(s));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((x, y) => x - y)).toEqual(order);
+  });
+
+  it("keeps the type's own three checks when no feature is ticked", () => {
+    const b = projectBrief({ template: "e-commerce", features: [], theme: null }, en);
+    for (const text of Object.values(en.categories.items.ecommerce.checks)) expect(b).toContain(text);
+  });
+
+  it("keeps saved picks that the picker now hides for the type", () => {
+    // common.aiChatbot is no longer offered to clinics, but a stored pick must not vanish from the brief.
+    const b = projectBrief({ template: "clinic", features: ["common.aiChatbot"], theme: null }, en);
+    expect(b).toContain(en.wizard.features.common.aiChatbot.name);
   });
 
   it("stays compact with every feature of the largest type selected", () => {
@@ -133,7 +158,7 @@ describe("prompt call sites", () => {
     "src/app/api/projects/[id]/design/plan/route.ts",
     "src/app/api/projects/[id]/design/generate/route.ts",
     "src/lib/ai/auto-analysis.ts",
-    "src/lib/ai/engine.ts",
+    "src/lib/ai/system-prompt.ts",
   ])("%s calls projectBrief(", (file) => {
     expect(readFileSync(file, "utf8")).toContain("projectBrief(");
   });

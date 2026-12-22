@@ -46,7 +46,7 @@ function expectOneSentence(text: unknown, label: string) {
 }
 
 describe("site features", () => {
-  it("every category has 10–14 unique features, 3–4 of them AI, and checks from its own category or the shared list", () => {
+  it("every category has 10–14 unique features, 2–4 of them AI, and checks from its own category or the shared list", () => {
     expect(Object.keys(SITE_FEATURES).sort()).toEqual(SITE_CATEGORIES.map((c) => c.id).sort());
     const common = COMMON_CHECKS.map((k) => k.id);
     for (const c of SITE_CATEGORIES) {
@@ -55,7 +55,7 @@ describe("site features", () => {
       expect(list.length, c.id).toBeLessThanOrEqual(14);
       expect(new Set(list.map((f) => f.id)).size, c.id).toBe(list.length);
       const ai = list.filter((f) => f.ai);
-      expect(ai.length, c.id).toBeGreaterThanOrEqual(3);
+      expect(ai.length, c.id).toBeGreaterThanOrEqual(2);
       expect(ai.length, c.id).toBeLessThanOrEqual(4);
       const checkIds = c.checks.map((k) => k.id);
       for (const f of list) {
@@ -97,7 +97,37 @@ describe("site features", () => {
     }
     expect(COMMON_FEATURES.filter((f) => f.ai)).toHaveLength(6);
     const external = COMMON_FEATURES.filter((f) => f.external).map((f) => f.id).sort();
-    expect(external).toEqual(["common.map", "common.notifications", "common.qrisPayment", "common.signIn", "common.whatsapp"]);
+    expect(external).toEqual(["common.map", "common.notifications", "common.privacyAnalytics", "common.qrisPayment", "common.signIn", "common.whatsapp"]);
+    // Text and flag agree: these descriptions name the owner's account.
+    for (const fid of ["map", "privacyAnalytics", "qrisPayment", "notifications", "signIn"]) {
+      expect(en.wizard.features.common[fid as keyof typeof en.wizard.features.common].desc, fid).toMatch(/account/);
+      expect(id.wizard.features.common[fid as keyof typeof id.wizard.features.common].desc, fid).toMatch(/akun/);
+    }
+  });
+
+  it("marks every type feature that sends email or push, takes payment or calls a courier, map or sign-in service as external", () => {
+    const EXTERNAL: Record<string, string[]> = {
+      marketplace: ["payments"],
+      ecommerce: ["checkout", "shipping"],
+      lms: ["enrollment"],
+      saas: ["billing", "teamInvites", "notifications"],
+      clinic: ["locationContact", "reminders"],
+      company: [],
+      news: ["newsletter"],
+      api: [],
+      portfolio: [],
+      blog: ["newsletter"],
+      restaurant: ["locationHours", "onlineOrder"],
+      hotel: ["booking", "payments"],
+      event: ["ticketing", "registration", "reminders"],
+      nonprofit: ["donations", "newsletter"],
+      community: [],
+      jobs: ["jobAlerts"],
+      school: [],
+      docs: [],
+    };
+    for (const c of SITE_CATEGORIES)
+      expect(SITE_FEATURES[c.id].filter((f) => f.external).map((f) => f.id).sort(), c.id).toEqual([...EXTERNAL[c.id]].sort());
   });
 
   it("features of a type are its own list plus the shared ones, minus shared ones it already has in its own words", () => {
@@ -116,8 +146,21 @@ describe("site features", () => {
     expect(featureIdsFor("blog").has("common.contactForm")).toBe(true);
     expect(featureIdsFor("saas").has("common.notifications")).toBe(false);
     expect(featureIdsFor("hotel").has("common.qrisPayment")).toBe(false);
-    expect(featureIdsFor("nonprofit").has("common.qrisPayment")).toBe(true);
+    expect(featureIdsFor("nonprofit").has("common.qrisPayment")).toBe(false);
+    expect(featureIdsFor("event").has("common.qrisPayment")).toBe(false);
+    expect(featureIdsFor("school").has("common.qrisPayment")).toBe(true);
+    // The clinic's own booking assistant carries the no-diagnosis wording; the general chatbot does not.
+    expect(featureIdsFor("clinic").has("common.aiChatbot")).toBe(false);
+    expect(featureIdsFor("community").has("common.aiSummary")).toBe(false);
+    expect(featureIdsFor("news").has("common.aiSummary")).toBe(true);
   });
+
+  it("clinic AI features are the booking assistant and notice drafts only; the queue status is not AI", () => {
+    expect(SITE_FEATURES.clinic.filter((f) => f.ai).map((f) => f.id)).toEqual(["aiBookingAssistant", "aiNoticeWriter"]);
+    expect(SITE_FEATURES.clinic.find((f) => f.id === "queueStatus")?.ai).toBeUndefined();
+    for (const gone of ["aiSlotSuggestions", "aiWaitEstimate"]) expect(featureIdsFor("clinic").has(gone), gone).toBe(false);
+  });
+
 
   it("MAX_FEATURES is the largest selection any type allows", () => {
     expect(MAX_FEATURES).toBe(Math.max(...SITE_CATEGORIES.map((c) => featuresFor(c.id).length)));
