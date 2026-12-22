@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
@@ -47,7 +47,7 @@ describe("PixelPageHead", () => {
 
 describe("PixelFrame window controls", () => {
   it("are decorative: aria-hidden, no pointer, no hover", () => {
-    const html = renderToStaticMarkup(createElement(PixelFrame, { title: "x", children: "y" }));
+    const html = renderToStaticMarkup(createElement(PixelFrame, { title: "x" } as ComponentProps<typeof PixelFrame>, "y"));
     const tag = html.slice(html.lastIndexOf("<", html.indexOf("data-px-controls")), html.indexOf(">", html.indexOf("data-px-controls")));
     for (const s of ['aria-hidden="true"', "pointer-events-none", "select-none"]) expect(tag).toContain(s);
   });

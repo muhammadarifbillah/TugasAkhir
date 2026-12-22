@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Activity } from "lucide-react";
 import { auth } from "@/auth";
+import { PixelEmpty } from "@/components/pixel/pixel-empty";
 import {
   ActivityFeed,
   type ActivityDetailItem,
   type SerializedActivityLog,
 } from "@/components/studio/activity-feed";
-import { EmptyState } from "@/components/ui/empty-state";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
 
@@ -97,7 +96,7 @@ export default async function ActivityPage(props: ActivityPageProps) {
       </div>
 
       {serializedLogs.length === 0 ? (
-        <EmptyState icon={Activity} description={activity.empty} className="mt-6" />
+        <PixelEmpty icon="scanner" text={activity.empty} next={activity.emptyNext} className="mt-6" />
       ) : (
         <ActivityFeed logs={serializedLogs} labels={activity} />
       )}

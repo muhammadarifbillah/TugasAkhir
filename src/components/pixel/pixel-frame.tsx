@@ -15,7 +15,7 @@ export function PixelFrame({
       {title && (
         <div className="px-titlebar">
           <span className="truncate">{title}</span>
-          <span data-px-controls="" aria-hidden="true" className="flex shrink-0 gap-1">
+          <span data-px-controls="" aria-hidden="true" className="pointer-events-none flex shrink-0 select-none gap-1">
             <span>─</span>
             <span>□</span>
             <span>✕</span>

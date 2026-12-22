@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Database, Loader2, Trash2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
+import { PixelEmpty } from "@/components/pixel/pixel-empty";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { EmptyState } from "@/components/ui/empty-state";
 import { csrfFetch } from "@/lib/csrf-client";
 
 export interface DatabaseRow {
@@ -20,6 +20,7 @@ interface DatabaseListProps {
   rows: DatabaseRow[];
   labels: {
     empty: string;
+    emptyNext: string;
     delete: string;
     deleteTitle: string;
     deleteDesc: string;
@@ -56,11 +57,7 @@ export function DatabaseList({ rows, labels }: DatabaseListProps) {
 
   if (items.length === 0) {
     return (
-      <EmptyState
-        icon={Database}
-        description={labels.empty}
-        className="border-0 bg-transparent py-8 shadow-none bg-none"
-      />
+      <PixelEmpty icon="terminal" text={labels.empty} next={labels.emptyNext} />
     );
   }
 

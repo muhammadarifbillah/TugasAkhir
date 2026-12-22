@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, History } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { auth } from "@/auth";
 import { Hallmark } from "@/components/landing/hallmark";
+import { PixelEmpty } from "@/components/pixel/pixel-empty";
+import { PixelPageHead } from "@/components/pixel/pixel-page-head";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { fmt } from "@/lib/format";
@@ -63,19 +64,12 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
         <ArrowLeft className="size-3.5" aria-hidden="true" /> {dict.history.back}
       </Link>
 
-      <div className="mb-5 flex items-start gap-3.5">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/12 text-primary">
-          <History className="size-5" aria-hidden="true" />
-        </span>
-        <div>
-          <h1 className="display-type text-2xl">{dict.history.title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{dict.history.subtitle}</p>
-        </div>
+      <div className="mb-6">
+        <PixelPageHead bar={dict.settings.title} title={dict.history.title} lede={dict.history.subtitle} icon="file" />
       </div>
-      <div className="satin-foil-rule mb-6 w-full" aria-hidden="true" />
 
       {projects.length === 0 ? (
-        <EmptyState icon={History} description={dict.history.empty} />
+        <PixelEmpty icon="file" text={dict.history.empty} next={dict.history.emptyNext} />
       ) : (
         <div className="space-y-4">
           {projects.map((project) => {

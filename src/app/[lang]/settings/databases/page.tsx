@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Database } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { auth } from "@/auth";
+import { PixelPageHead } from "@/components/pixel/pixel-page-head";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DatabaseList, type DatabaseRow } from "@/components/settings/database-list";
 import { prisma } from "@/lib/prisma";
@@ -44,16 +45,9 @@ export default async function DatabasesPage({ params }: DatabasesPageProps) {
         <ArrowLeft className="size-3.5" aria-hidden="true" /> {dict.databases.back}
       </Link>
 
-      <div className="mb-5 flex items-start gap-3.5">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/12 text-primary">
-          <Database className="size-5" aria-hidden="true" />
-        </span>
-        <div>
-          <h1 className="display-type text-2xl">{dict.databases.title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{dict.databases.subtitle}</p>
-        </div>
+      <div className="mb-6">
+        <PixelPageHead bar={dict.settings.title} title={dict.databases.title} lede={dict.databases.subtitle} icon="terminal" />
       </div>
-      <div className="satin-foil-rule mb-6 w-full" aria-hidden="true" />
 
       <Card>
         <CardHeader className="fuse-card-header pb-4">
@@ -64,6 +58,7 @@ export default async function DatabasesPage({ params }: DatabasesPageProps) {
             rows={rows}
             labels={{
               empty: dict.databases.empty,
+              emptyNext: dict.databases.emptyNext,
               delete: dict.databases.delete,
               deleteTitle: dict.databases.deleteTitle,
               deleteDesc: dict.databases.deleteDesc,

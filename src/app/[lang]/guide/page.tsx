@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageTransition } from "@/components/page-transition";
+import { PixelPageHead } from "@/components/pixel/pixel-page-head";
 import { CopyButton } from "@/components/ui/copy-button";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { GUIDE, type GuideBlock, type GuideSection } from "@/lib/guide";
@@ -113,11 +114,9 @@ export default async function GuidePage(props: GuidePageProps) {
   return (
     <PageTransition>
       <div className="mx-auto w-full max-w-6xl px-4 py-12">
-        <div className="fuse-hero-banner p-6 sm:p-8">
-          <h1 className="display-type text-3xl text-fuse-snow sm:text-4xl">{dict.guide.title}</h1>
-          <p className="mt-3 max-w-prose text-fuse-mist">{dict.guide.intro}</p>
-          <p className="mt-2 text-xs text-fuse-mist/85">{dict.guide.note}</p>
-        </div>
+        <PixelPageHead bar={dict.app.name} title={dict.guide.title} lede={dict.guide.intro} icon="file">
+          <p className="mt-2 text-xs text-muted-foreground">{dict.guide.note}</p>
+        </PixelPageHead>
 
         <TocDetails className="mt-8 rounded-[14px] border bg-card p-4 border-[var(--border-strong)] lg:hidden">
           <summary className="cursor-pointer text-sm font-semibold">{dict.guide.toc}</summary>

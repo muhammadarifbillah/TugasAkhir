@@ -2,8 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { auth } from "@/auth";
-import { HeroBannerBackdrop } from "@/components/hero-banner-backdrop";
-import { Corak } from "@/components/landing/corak";
+import { PixelPageHead } from "@/components/pixel/pixel-page-head";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,7 +35,6 @@ export default async function ProfilePage(props: ProfilePageProps) {
   if (!user) notFound();
 
   const p = dict.profile;
-  const monogram = (user.name ?? user.email ?? "F").trim().charAt(0).toUpperCase() || "F";
   const fields = [
     { label: p.name, value: user.name ?? p.noName },
     { label: p.email, value: user.email ?? "-" },
@@ -47,33 +45,21 @@ export default async function ProfilePage(props: ProfilePageProps) {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8">
-      <div
-        className="fuse-hero-banner flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"
-        style={{ "--corak-accent": "#6AA8FF", "--corak-foil": "#93C0FF", "--corak-steel": "#5A76A3" } as React.CSSProperties}
+      <PixelPageHead
+        bar={dict.app.name}
+        title={p.title}
+        lede={p.subtitle}
+        icon="star"
+        actions={
+          <Button asChild size="sm">
+            <Link href={`/${lang}/settings`}>{p.editSettings}</Link>
+          </Button>
+        }
       >
-        <Corak variant="lipat" base={false} className="pointer-events-none absolute inset-0 opacity-65" />
-        <HeroBannerBackdrop variant="profile" />
-        <div className="relative z-10 flex items-center gap-4">
-          <span
-            aria-hidden="true"
-            className="font-wide flex size-14 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary text-xl text-primary-foreground shadow-[0_8px_18px_-10px_rgb(9_17_34/0.65)]"
-          >
-            {monogram}
-          </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="display-type text-2xl text-[#F4F7FC]">{p.title}</h1>
-              <Badge variant="outline" className="border-[#6AA8FF]/50 bg-[#111C33]/85 font-mono text-[11px] uppercase tracking-wider text-[#93C0FF]">
-                {user.role}
-              </Badge>
-            </div>
-            <p className="mt-1 text-sm text-[#9FB3D4]">{p.subtitle}</p>
-          </div>
-        </div>
-        <Button asChild size="sm" className="relative z-10 shrink-0">
-          <Link href={`/${lang}/settings`}>{p.editSettings}</Link>
-        </Button>
-      </div>
+        <Badge variant="outline" className="mt-2 border-[var(--border-strong)] font-mono text-[11px] uppercase tracking-wider text-[var(--accent-ink)]">
+          {user.role}
+        </Badge>
+      </PixelPageHead>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[1.35fr_0.9fr] lg:items-start">
         <Card>

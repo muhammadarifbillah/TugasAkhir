@@ -2,8 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight, Database, History, ShieldCheck } from "lucide-react";
 import { auth, githubConfigured } from "@/auth";
-import { HeroBannerBackdrop } from "@/components/hero-banner-backdrop";
-import { Corak } from "@/components/landing/corak";
+import { PixelPageHead } from "@/components/pixel/pixel-page-head";
 import { AppearanceCard } from "@/components/settings/appearance-card";
 import { ByokManager } from "@/components/settings/byok-manager";
 import { GithubActions } from "@/components/settings/github-actions";
@@ -93,52 +92,47 @@ export default async function SettingsPage({ params }: SettingsProps) {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <div className="fuse-framed-shell mb-6">
-        <div className="fuse-framed-inner">
-          <div
-            className="fuse-hero-banner rounded-none border-0 border-b border-[#9FB3D4]/18 px-6 py-6 md:px-8"
-            style={{ "--corak-accent": "#6AA8FF", "--corak-foil": "#93C0FF", "--corak-steel": "#5A76A3" } as React.CSSProperties}
-          >
-            <Corak variant="lipat" base={false} className="pointer-events-none absolute inset-0 opacity-65" />
-            <HeroBannerBackdrop variant="settings" />
-            <div className="relative z-10">
-              <h1 className="display-type text-2xl text-[#F4F7FC] sm:text-3xl">{dict.settings.title}</h1>
-              <p className="mt-1.5 text-sm text-[#9FB3D4]">{dict.settings.aiModelsSubtitle}</p>
+      <div className="mb-6">
+        <PixelPageHead
+          bar={dict.app.name}
+          title={dict.settings.title}
+          lede={dict.settings.aiModelsSubtitle}
+          icon="lock"
+          footer={
+            <div className="satin-plinth grid gap-2.5 border-t-2 border-[var(--border-strong)] p-4 sm:grid-cols-3">
+              <Link
+                href={`/${lang}/settings/audit`}
+                className="group flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-card bg-[image:var(--surface-card-gradient)] px-4 py-3 text-sm font-medium text-foreground shadow-[var(--fuse-sheen,none)] transition-all hover:-translate-y-0.5 hover:border-primary/60"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-mid)] ring-1 ring-inset ring-[var(--accent-ring)] transition-transform group-hover:scale-105">
+                  <ShieldCheck className="size-4" aria-hidden="true" />
+                </span>
+                <span className="truncate">{dict.audit.title}</span>
+                <ChevronRight className="ms-auto size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+              </Link>
+              <Link
+                href={`/${lang}/settings/databases`}
+                className="group flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-card bg-[image:var(--surface-card-gradient)] px-4 py-3 text-sm font-medium text-foreground shadow-[var(--fuse-sheen,none)] transition-all hover:-translate-y-0.5 hover:border-primary/60"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-mid)] ring-1 ring-inset ring-[var(--accent-ring)] transition-transform group-hover:scale-105">
+                  <Database className="size-4" aria-hidden="true" />
+                </span>
+                <span className="truncate">{dict.databases.title}</span>
+                <ChevronRight className="ms-auto size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+              </Link>
+              <Link
+                href={`/${lang}/settings/history`}
+                className="group flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-card bg-[image:var(--surface-card-gradient)] px-4 py-3 text-sm font-medium text-foreground shadow-[var(--fuse-sheen,none)] transition-all hover:-translate-y-0.5 hover:border-primary/60"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-mid)] ring-1 ring-inset ring-[var(--accent-ring)] transition-transform group-hover:scale-105">
+                  <History className="size-4" aria-hidden="true" />
+                </span>
+                <span className="truncate">{dict.history.title}</span>
+                <ChevronRight className="ms-auto size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+              </Link>
             </div>
-          </div>
-          <div className="satin-plinth grid gap-2.5 p-4 sm:grid-cols-3">
-            <Link
-              href={`/${lang}/settings/audit`}
-              className="group flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-card bg-[image:var(--surface-card-gradient)] px-4 py-3 text-sm font-medium text-foreground shadow-[var(--fuse-sheen,none)] transition-all hover:-translate-y-0.5 hover:border-primary/60"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-mid)] ring-1 ring-inset ring-[var(--accent-ring)] transition-transform group-hover:scale-105">
-                <ShieldCheck className="size-4" aria-hidden="true" />
-              </span>
-              <span className="truncate">{dict.audit.title}</span>
-              <ChevronRight className="ms-auto size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
-            </Link>
-            <Link
-              href={`/${lang}/settings/databases`}
-              className="group flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-card bg-[image:var(--surface-card-gradient)] px-4 py-3 text-sm font-medium text-foreground shadow-[var(--fuse-sheen,none)] transition-all hover:-translate-y-0.5 hover:border-primary/60"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-mid)] ring-1 ring-inset ring-[var(--accent-ring)] transition-transform group-hover:scale-105">
-                <Database className="size-4" aria-hidden="true" />
-              </span>
-              <span className="truncate">{dict.databases.title}</span>
-              <ChevronRight className="ms-auto size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
-            </Link>
-            <Link
-              href={`/${lang}/settings/history`}
-              className="group flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-card bg-[image:var(--surface-card-gradient)] px-4 py-3 text-sm font-medium text-foreground shadow-[var(--fuse-sheen,none)] transition-all hover:-translate-y-0.5 hover:border-primary/60"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-mid)] ring-1 ring-inset ring-[var(--accent-ring)] transition-transform group-hover:scale-105">
-                <History className="size-4" aria-hidden="true" />
-              </span>
-              <span className="truncate">{dict.history.title}</span>
-              <ChevronRight className="ms-auto size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
+          }
+        />
       </div>
 
       <div className="mb-6 flex flex-col gap-6">

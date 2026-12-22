@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { auth } from "@/auth";
+import { PixelEmpty } from "@/components/pixel/pixel-empty";
+import { PixelPageHead } from "@/components/pixel/pixel-page-head";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
 
@@ -34,16 +35,9 @@ export default async function AuditPage({ params }: AuditPageProps) {
         <ArrowLeft className="size-3.5" aria-hidden="true" /> {dict.audit.back}
       </Link>
 
-      <div className="mb-5 flex items-start gap-3.5">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/35 bg-primary/12 text-primary">
-          <ShieldCheck className="size-5" aria-hidden="true" />
-        </span>
-        <div>
-          <h1 className="display-type text-2xl">{dict.audit.title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{dict.audit.subtitle}</p>
-        </div>
+      <div className="mb-6">
+        <PixelPageHead bar={dict.settings.title} title={dict.audit.title} lede={dict.audit.subtitle} icon="shield" />
       </div>
-      <div className="satin-foil-rule mb-6 w-full" aria-hidden="true" />
 
       <Card>
         <CardHeader className="fuse-card-header flex flex-row items-center justify-between gap-2 pb-4">
@@ -54,11 +48,7 @@ export default async function AuditPage({ params }: AuditPageProps) {
         </CardHeader>
         <CardContent className="pt-4">
           {logs.length === 0 ? (
-            <EmptyState
-              icon={ShieldCheck}
-              description={dict.audit.empty}
-              className="border-0 bg-transparent py-8 shadow-none bg-none"
-            />
+            <PixelEmpty icon="shield" text={dict.audit.empty} next={dict.audit.emptyNext} />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[520px] text-left text-xs">

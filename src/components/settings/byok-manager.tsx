@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { EmptyState } from "@/components/ui/empty-state";
+import { PixelEmpty } from "@/components/pixel/pixel-empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -475,7 +475,7 @@ export function ByokManager({
           )}
 
           {keys.length === 0 ? (
-            <EmptyState icon={KeyRound} description={dict.settings.noApiKeys} className="border-0 py-6" />
+            <PixelEmpty icon="lock" text={dict.settings.noApiKeys} next={dict.settings.noApiKeysNext} />
           ) : (
             <div className="flex flex-col gap-2">
               {keys.map((k) => (
@@ -685,7 +685,7 @@ export function ByokManager({
           )}
 
           {modelRows.length === 0 ? (
-            <EmptyState icon={Cpu} description={dict.settings.noModels} className="border-0 py-6" />
+            <PixelEmpty icon="scanner" text={dict.settings.noModels} />
           ) : (
             <div className="flex flex-col gap-2">
               {modelRows.map((m) => (
