@@ -27,30 +27,37 @@ describe("AI calls cannot hang forever", () => {
     expect(call).toContain("maxRetries: 0");
   });
 
-  it("a timed-out turn shows the localized timeout text, not the server's English sentence", () => {
-    const data = { error: "AI_TIMEOUT", message: "The AI provider took too long to respond. Please try again." };
-    expect(aiErrorText(data, id.settings.reasons.AI_TIMEOUT, "x")).toBe(id.settings.reasons.AI_TIMEOUT);
-    expect(aiErrorText(data, en.settings.reasons.AI_TIMEOUT, "x")).toBe(en.settings.reasons.AI_TIMEOUT);
-    expect(aiErrorText({ error: "OTHER", message: "m" }, "t", "x")).toBe("m");
-    expect(aiErrorText({}, "t", "fallback")).toBe("fallback");
+  it("a failed turn shows the localized Settings reason, never the server's English sentence (M1)", () => {
+    for (const code of ["AI_TIMEOUT", "AI_AUTH", "AI_RATE_LIMITED", "AI_UPSTREAM", "AI_BAD_RESPONSE", "AI_BASE_URL"] as const) {
+      const data = { error: code, message: "English server sentence" };
+      expect(aiErrorText(data, id.settings.reasons, "x")).toBe(id.settings.reasons[code]);
+      expect(aiErrorText(data, en.settings.reasons, "x")).toBe(en.settings.reasons[code]);
+    }
+    expect(aiErrorText({ error: "AI request failed. Please try again." }, id.settings.reasons, "gagal")).toBe("gagal");
+    expect(aiErrorText({ error: "OTHER", message: "m" }, id.settings.reasons, "x")).toBe("x");
+    expect(aiErrorText({ error: "toString" }, id.settings.reasons, "x")).toBe("x");
+    expect(aiErrorText({}, id.settings.reasons, "fallback")).toBe("fallback");
+    // stageFetch already swapped the 409 message for a localized one.
+    expect(aiErrorText({ error: "STAGE_BLOCKED", message: "lokal" }, id.settings.reasons, "x")).toBe("lokal");
     expect(read("src/components/studio/studio-workspace.tsx")).toContain(
-      "fail(aiErrorText(data, dict.settings.reasons.AI_TIMEOUT, dict.studio.requestFailed))",
+      "fail(aiErrorText(data, dict.settings.reasons, dict.studio.requestFailed))",
     );
   });
 
-  it("processes, fix and Design Studio show the localized timeout text too", () => {
-    const timeout = { error: "AI_TIMEOUT", message: "The AI provider took too long to respond. Please try again." };
-    expect(apiErrorText(timeout, "locked", "fallback", undefined, id.settings.reasons.AI_TIMEOUT)).toBe(id.settings.reasons.AI_TIMEOUT);
-    expect(apiErrorText({ error: "STAGE_LOCKED" }, "locked", "fallback", undefined, "t")).toBe("locked");
-    expect(apiErrorText({ message: "m" }, "locked", "fallback", undefined, "t")).toBe("m");
+  it("processes, fix and Design Studio show the localized reasons too", () => {
+    const auth = { error: "AI_AUTH", message: "The AI provider rejected the API key. Check it in Settings." };
+    expect(apiErrorText(auth, "locked", "fallback", undefined, id.settings.reasons)).toBe(id.settings.reasons.AI_AUTH);
+    expect(apiErrorText({ error: "STAGE_LOCKED" }, "locked", "fallback", undefined, id.settings.reasons)).toBe("locked");
+    expect(apiErrorText({ message: "m" }, "locked", "fallback", undefined, id.settings.reasons)).toBe("fallback");
 
     const studio = read("src/components/studio/studio-workspace.tsx");
-    expect(studio).toContain("aiErrorText(data, dict.settings.reasons.AI_TIMEOUT, dict.studio.requestFailed)"); // processes
-    expect(studio).toContain("aiErrorText(data, dict.settings.reasons.AI_TIMEOUT, dict.studio.fixNoPatch)"); // fix a recommendation
-    expect(studio).toContain("aiTimeout: dict.settings.reasons.AI_TIMEOUT"); // Design Studio labels
-    expect(read("src/components/studio/fix-patch-dialog.tsx")).toContain("dict.settings.reasons.AI_TIMEOUT");
+    expect(studio).not.toContain("dict.settings.reasons.AI_TIMEOUT");
+    expect(studio).toContain("aiErrorText(data, dict.settings.reasons, dict.studio.requestFailed)"); // processes
+    expect(studio).toContain("aiErrorText(data, dict.settings.reasons, dict.studio.fixNoPatch)"); // fix a recommendation
+    expect(studio).toContain("aiReasons: dict.settings.reasons"); // Design Studio labels
+    expect(read("src/components/studio/fix-patch-dialog.tsx")).toContain("dict.settings.reasons,");
     expect(read("src/components/studio/design-studio-dialog.tsx")).toMatch(
-      /apiErrorText\(data, labels\.stageLocked, labels\.error, labels\.stageBlocked, labels\.aiTimeout\)/,
+      /apiErrorText\(data, labels\.stageLocked, labels\.error, labels\.stageBlocked, labels\.aiReasons\)/,
     );
   });
 });

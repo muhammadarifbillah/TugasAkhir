@@ -123,7 +123,7 @@ describe("studio call sites", () => {
 
   it("the Design Studio names the blocking stage from the 409 body, not a fixed one", () => {
     const dialog = src("src/components/studio/design-studio-dialog.tsx");
-    expect(dialog).toContain("labels.stageBlocked, labels.aiTimeout)");
+    expect(dialog).toContain("labels.stageBlocked, labels.aiReasons)");
     expect(dialog).not.toContain("() => labels.stageBlocked");
     const workspace = src("src/components/studio/studio-workspace.tsx");
     expect(workspace).toContain("stageBlockedText(w.stageBlocked, dict.stages, w.stageBlockedUnknown)");

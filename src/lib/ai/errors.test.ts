@@ -98,7 +98,40 @@ test("classifies an unreachable or wrong base URL (custom endpoint)", () => {
     classifyProviderError(apiError(undefined, "", "Cannot connect to API: getaddrinfo ENOTFOUND llm.example.com"), custom)?.code,
     "AI_BASE_URL",
   );
-  assert.equal(classifyProviderError(Object.assign(new Error("bad json"), { name: "AI_JSONParseError" }), custom)?.code, "AI_BASE_URL");
+});
+
+test("an upstream 5xx is the provider's own problem (M2)", () => {
+  for (const status of [500, 502, 504]) {
+    const info = classifyProviderError(apiError(status, '{"error":{"message":"Internal error"}}'));
+    assert.equal(info?.code, "AI_UPSTREAM", String(status));
+    assert.equal(info?.status, 502);
+  }
+  // 503 keeps its own "overloaded" reason.
+  assert.equal(classifyProviderError(apiError(503, ""))?.code, "AI_OVERLOADED");
+});
+
+test("a 200 with a broken body is a format problem, not a base-URL problem (M3)", () => {
+  const custom = { customEndpoint: true };
+  const invalidJson = (responseBody: string) =>
+    Object.assign(new Error("Invalid JSON response"), {
+      name: "AI_APICallError",
+      statusCode: 200,
+      responseBody,
+      cause: Object.assign(new Error("JSON parsing failed"), { name: "AI_JSONParseError", text: responseBody }),
+    });
+  assert.equal(classifyProviderError(invalidJson("{not json"), custom)?.code, "AI_BAD_RESPONSE");
+  assert.equal(classifyProviderError(invalidJson("{not json"))?.code, "AI_BAD_RESPONSE");
+  const wrongShape = Object.assign(new Error("Invalid JSON response"), {
+    name: "AI_APICallError",
+    statusCode: 200,
+    responseBody: '{"hello":1}',
+    cause: Object.assign(new Error("Type validation failed"), { name: "AI_TypeValidationError" }),
+  });
+  assert.equal(classifyProviderError(wrongShape, custom)?.code, "AI_BAD_RESPONSE");
+  assert.equal(classifyProviderError(Object.assign(new Error("bad json"), { name: "AI_JSONParseError" }), custom)?.code, "AI_BAD_RESPONSE");
+  // An HTML page on a custom endpoint usually means the base URL points at a website.
+  assert.equal(classifyProviderError(invalidJson("<!DOCTYPE html><html></html>"), custom)?.code, "AI_BASE_URL");
+  assert.equal(classifyProviderError(invalidJson("<!DOCTYPE html><html></html>"))?.code, "AI_BAD_RESPONSE");
 });
 
 test("a built-in provider's 404 or unreachable address gets a neutral reason, not 'check the base URL'", () => {
