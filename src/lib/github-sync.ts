@@ -46,23 +46,40 @@ export function parseGithubSync(raw: unknown): GithubSync {
  */
 export type GithubSyncPatch = { set: GithubSync; resetFor?: string };
 
-export function mergeGithubSync(current: unknown, patch: GithubSyncPatch): GithubSync {
+/**
+ * `projectRepo` is the project's githubRepo before the write: a row without a `repo` key
+ * (written before it was stored) belongs to that repo. On a repo change a yes is dropped
+ * (it was given for the other repo) unless the patch carries the user's new answer.
+ */
+export function mergeGithubSync(current: unknown, patch: GithubSyncPatch, projectRepo: string | null = null): GithubSync {
   const base: Record<string, unknown> =
     current && typeof current === "object" && !Array.isArray(current) ? { ...(current as Record<string, unknown>) } : {};
-  if (patch.resetFor !== undefined && base.repo !== patch.resetFor) {
+  const storedRepo = typeof base.repo === "string" ? base.repo : projectRepo;
+  if (patch.resetFor !== undefined && storedRepo !== patch.resetFor) {
     delete base.branch;
     delete base.last;
+    if (base.auto !== false) delete base.auto;
   }
   return { ...base, ...patch.set } as GithubSync;
 }
 
+/** The stored state as it applies to `repoUrl`: all of it for its own repo, otherwise only an explicit off. */
+export function syncForRepo(sync: GithubSync, repoUrl: string | null): GithubSync {
+  if (sync.repo === undefined || sync.repo === repoUrl) return sync;
+  return sync.auto === false ? { auto: false } : {};
+}
+
 export type AutoSaveDecision = "push" | "no_repo" | "ask" | "off" | "no_token";
 
-/** Pushes only after an explicit yes; a project that never answered (e.g. connected before auto-save existed) is asked. */
-export function autoSaveDecision(p: { githubRepo: string | null; hasToken: boolean; sync: GithubSync }): AutoSaveDecision {
+/**
+ * Pushes only after an explicit yes; a project that never answered (e.g. connected before
+ * auto-save existed) is asked. `retry` is a clicked "Try again": it runs once even while
+ * the switch is off, but never for a project that was not asked yet.
+ */
+export function autoSaveDecision(p: { githubRepo: string | null; hasToken: boolean; sync: GithubSync; retry?: boolean }): AutoSaveDecision {
   if (!p.githubRepo) return "no_repo";
   if (p.sync.auto === undefined) return "ask";
-  if (!p.sync.auto) return "off";
+  if (!p.sync.auto && !p.retry) return "off";
   return p.hasToken ? "push" : "no_token";
 }
 
@@ -119,6 +136,27 @@ export async function usableRecordedBranch(
   return cmp.data.status === "behind" || cmp.data.status === "identical" ? null : { branch, head };
 }
 
+/** Whether a pull request from a FUSE branch of this version (`name`, `name-stamp`…) in this repo was merged into `base`. */
+export async function mergedWorkBranchExists(octokit: Octokit, owner: string, repo: string, base: string, name: string): Promise<boolean> {
+  const closed = await octokit.rest.pulls.list({ owner, repo, state: "closed", base, per_page: 100 });
+  const ours = workBranchPattern(name);
+  return closed.data.some(
+    (p) => p.merged_at && p.head.repo?.full_name?.toLowerCase() === `${owner}/${repo}`.toLowerCase() && ours.test(p.head.ref),
+  );
+}
+
+/** Whether a version branch was recorded (and is therefore merged or gone when it is not usable) or one was merged. */
+export async function needsStampedName(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  sync: GithubSync,
+  base: string,
+  name: string,
+): Promise<boolean> {
+  return Boolean(sync.branch && workBranchPattern(name).test(sync.branch)) || (await mergedWorkBranchExists(octokit, owner, repo, base, name));
+}
+
 /** Whether recent commits of `branch` already include FUSE stage commits (e.g. a merged auto-save branch). */
 export async function hasStageCommits(octokit: Octokit, owner: string, repo: string, branch: string): Promise<boolean> {
   const log = await octokit.rest.repos.listCommits({ owner, repo, sha: branch, per_page: 100 });
@@ -164,8 +202,8 @@ async function chooseSyncBranch(
   const open = await findOpenWorkBranch(octokit, owner, repo, defaultBranch, name);
   if (open && open.branch !== defaultBranch) return { branch: open.branch, head: open.sha, fresh: false, defaultBranch };
   const base = (await octokit.rest.git.getRef({ owner, repo, ref: `heads/${defaultBranch}` })).data.object.sha;
-  // A branch of this version was recorded but is merged or gone: never reuse its plain name.
-  const stampedOnly = Boolean(sync.branch && workBranchPattern(name).test(sync.branch));
+  // A branch of this version was recorded but is merged or gone, or one was merged: never reuse the plain name.
+  const stampedOnly = await needsStampedName(octokit, owner, repo, sync, defaultBranch, name);
   const branch = await openWorkBranch(octokit, owner, repo, { branch: defaultBranch, sha: base }, name, now, stampedOnly);
   return { branch, head: base, fresh: true, defaultBranch };
 }

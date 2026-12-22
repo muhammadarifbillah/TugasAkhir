@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { decryptSecret } from "@/lib/crypto";
 import { parseRepoUrl, resolveTarget } from "@/lib/github-push";
 import { githubErrorLogLine, githubPushError, githubPushErrorCode } from "@/lib/github-push-error";
+import { parseGithubSync, syncForRepo } from "@/lib/github-sync";
 import { patchGithubSync } from "@/lib/github-sync-job";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
@@ -98,7 +99,14 @@ export async function POST(request: Request, { params }: RouteProps) {
       { projectId: id, action: "connect_repo", repo: target.repoUrl, created: target.created, ...(autoSave !== undefined && { autoSave }) },
       requestIp(request),
     );
-    return NextResponse.json({ ok: true, githubRepo: target.repoUrl, created: target.created });
+    // The panel shows exactly what is stored now (e.g. an earlier explicit off), never an assumed value.
+    const stored = await prisma.project.findUnique({ where: { id }, select: { githubSync: true } });
+    return NextResponse.json({
+      ok: true,
+      githubRepo: target.repoUrl,
+      created: target.created,
+      githubSync: syncForRepo(parseGithubSync(stored?.githubSync), target.repoUrl),
+    });
   } catch (err) {
     console.error(`[api/projects/github] ${githubErrorLogLine(err)}`);
     return NextResponse.json(
@@ -122,12 +130,15 @@ export async function DELETE(request: Request, { params }: RouteProps) {
   if (rateLimited(`push:${session.user.id}`, 5, 60_000)) {
     return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
   }
-  const project = await prisma.project.findUnique({ where: { id }, select: { userId: true } });
+  const project = await prisma.project.findUnique({ where: { id }, select: { userId: true, githubRepo: true } });
   if (!project || project.userId !== session.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  // githubSync stays: reconnecting the same repo continues its branch and knows its stage commits.
-  await prisma.project.update({ where: { id }, data: { githubRepo: null } });
+  // githubSync stays, tagged with the repo it belongs to, so reconnecting the same repo continues
+  // its branch and a different repo cannot inherit its yes.
+  if (project.githubRepo) {
+    await patchGithubSync(id, { resetFor: project.githubRepo, set: { repo: project.githubRepo } }, { githubRepo: null });
+  }
   await writeAudit(session.user.id, "UPDATE_PROJECT", { projectId: id, action: "disconnect_repo" }, requestIp(request));
   return NextResponse.json({ ok: true });
 }

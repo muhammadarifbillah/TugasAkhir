@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
-import { parseGithubSync } from "@/lib/github-sync";
+import { parseGithubSync, syncForRepo } from "@/lib/github-sync";
 import { patchGithubSync, runStageSync } from "@/lib/github-sync-job";
 import { parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
@@ -22,17 +22,26 @@ async function owned(request: Request, params: RouteProps["params"]) {
     return { error: NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 }) };
   }
   const { id } = await params;
-  const project = await prisma.project.findUnique({ where: { id }, select: { userId: true, githubSync: true } });
-  if (!project || project.userId !== session.user.id) {
+  const project = await prisma.project.findUnique({ where: { id }, select: { userId: true, githubRepo: true, githubSync: true } });
+  if (!project || project.userId !== session.user.id || !project.githubRepo) {
     return { error: NextResponse.json({ error: "Not found" }, { status: 404 }) };
   }
-  return { userId: session.user.id, id, sync: parseGithubSync(project.githubSync) };
+  return {
+    userId: session.user.id,
+    id,
+    repo: project.githubRepo,
+    sync: syncForRepo(parseGithubSync(project.githubSync), project.githubRepo),
+  };
 }
 
 /** "Try again": runs the auto-save of the last recorded stage now and answers with its outcome. */
 export async function POST(request: Request, { params }: RouteProps) {
   const ctx = await owned(request, params);
   if ("error" in ctx) return ctx.error;
+  // A project that was never asked answers the offer first; a retry is no way around it.
+  if (ctx.sync.auto === undefined) {
+    return NextResponse.json({ error: "Answer the auto-save question first.", code: "NOT_ANSWERED" }, { status: 409 });
+  }
   const code = ctx.sync.last?.stage;
   const stage = code ? await prisma.stage.findUnique({ where: { code }, select: { code: true, orderIndex: true } }) : null;
   if (!stage) return NextResponse.json({ error: "Nothing to retry." }, { status: 409 });
@@ -51,7 +60,8 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   const parsed = patchSchema.safeParse(raw.data);
   if (!parsed.success) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   // Only `auto` changes, in one statement: a running auto-save keeps its branch and result.
-  await patchGithubSync(ctx.id, { set: { auto: parsed.data.auto } });
+  // The answer is for the connected repo, so it is stored with that repo.
+  await patchGithubSync(ctx.id, { resetFor: ctx.repo, set: { repo: ctx.repo, auto: parsed.data.auto } }, { whenRepo: ctx.repo });
   await writeAudit(ctx.userId, "UPDATE_PROJECT", { projectId: ctx.id, action: "github_auto_save", auto: parsed.data.auto }, requestIp(request));
   return NextResponse.json({ ok: true, auto: parsed.data.auto });
 }

@@ -10,6 +10,7 @@ import {
   commitStage,
   parseGithubSync,
   stageCommitMessage,
+  syncForRepo,
   withProjectLock,
   type GithubSync,
   type GithubSyncPatch,
@@ -30,16 +31,23 @@ const OBJECT_OR_EMPTY = Prisma.sql`(CASE WHEN jsonb_typeof("githubSync") = 'obje
 export async function patchGithubSync(
   projectId: string,
   patch: GithubSyncPatch,
-  opts: { whenRepo?: string; githubRepo?: string } = {},
+  opts: { whenRepo?: string; githubRepo?: string | null; onlyIfUnset?: boolean } = {},
 ): Promise<number> {
+  // In SET, "githubRepo" is the value before this statement: a row without `repo` belongs to it.
+  // A repo change drops branch, last and a yes; only an explicit false survives (mergeGithubSync).
   const base =
     patch.resetFor !== undefined
-      ? Prisma.sql`(CASE WHEN ${OBJECT_OR_EMPTY}->>'repo' IS DISTINCT FROM ${patch.resetFor} THEN ${OBJECT_OR_EMPTY} - 'branch' - 'last' ELSE ${OBJECT_OR_EMPTY} END)`
+      ? Prisma.sql`(CASE WHEN COALESCE(${OBJECT_OR_EMPTY}->>'repo', "githubRepo") IS DISTINCT FROM ${patch.resetFor}
+          THEN (${OBJECT_OR_EMPTY} - 'branch' - 'last' - 'auto') || (CASE WHEN ${OBJECT_OR_EMPTY}->'auto' = 'false'::jsonb THEN '{"auto":false}'::jsonb ELSE '{}'::jsonb END)
+          ELSE ${OBJECT_OR_EMPTY} END)`
       : OBJECT_OR_EMPTY;
   const json = JSON.stringify(patch.set);
-  const setRepo = opts.githubRepo !== undefined ? Prisma.sql`, "githubRepo" = ${opts.githubRepo}` : Prisma.empty;
+  // Connecting or disconnecting a repo is a project change, so it bumps updatedAt like a Prisma update would.
+  const setRepo = opts.githubRepo !== undefined ? Prisma.sql`, "githubRepo" = ${opts.githubRepo}, "updatedAt" = now()` : Prisma.empty;
   const whenRepo = opts.whenRepo !== undefined ? Prisma.sql` AND "githubRepo" = ${opts.whenRepo}` : Prisma.empty;
-  return prisma.$executeRaw`UPDATE projects SET "githubSync" = ${base} || ${json}::jsonb${setRepo} WHERE id = ${projectId}${whenRepo}`;
+  const unset =
+    opts.onlyIfUnset && opts.githubRepo ? Prisma.sql` AND ("githubRepo" IS NULL OR "githubRepo" = ${opts.githubRepo})` : Prisma.empty;
+  return prisma.$executeRaw`UPDATE projects SET "githubSync" = ${base} || ${json}::jsonb${setRepo} WHERE id = ${projectId}${whenRepo}${unset}`;
 }
 
 /** One commit per stage from the stored snapshots, optionally only the stages before `beforeOrderIndex`. */
@@ -80,18 +88,18 @@ export async function runStageSync(
     });
     if (!project || project.userId !== userId) return null;
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { githubAccessTokenEncrypted: true } });
-    const sync = parseGithubSync(project.githubSync);
-    const decision = autoSaveDecision({
-      githubRepo: project.githubRepo,
-      hasToken: Boolean(user?.githubAccessTokenEncrypted),
-      sync: opts.retry ? { ...sync, auto: true } : sync,
-    });
     const repoUrl = project.githubRepo;
+    // A yes, branch or result recorded for another repo means nothing here.
+    const current = syncForRepo(parseGithubSync(project.githubSync), repoUrl);
+    const decision = autoSaveDecision({
+      githubRepo: repoUrl,
+      hasToken: Boolean(user?.githubAccessTokenEncrypted),
+      sync: current,
+      retry: opts.retry,
+    });
     const target = repoUrl ? parseRepoUrl(repoUrl) : null;
     if (decision !== "push" && decision !== "no_token") return null;
     if (!repoUrl || !target) return null;
-    // A branch recorded for another repo means nothing here.
-    const current: GithubSync = sync.repo === repoUrl ? sync : { auto: sync.auto };
 
     let code: SyncErrorCode | undefined;
     let result: Awaited<ReturnType<typeof commitStage>> | undefined;

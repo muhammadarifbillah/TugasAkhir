@@ -168,6 +168,7 @@ export async function pushViaPullRequest(
   pr: { title: string; body: string },
   commit: (branch: string, parent: string, fresh: boolean) => Promise<unknown>,
   now: Date = new Date(),
+  stampedOnly = false,
 ): Promise<string> {
   const { owner, repo } = target;
   const open = await findOpenWorkBranch(octokit, owner, repo, target.branch, name);
@@ -175,7 +176,7 @@ export async function pushViaPullRequest(
     await commit(open.branch, open.sha, false);
     return open.prUrl;
   }
-  const branch = await openWorkBranch(octokit, owner, repo, { branch: target.branch, sha: target.baseSha }, name, now);
+  const branch = await openWorkBranch(octokit, owner, repo, { branch: target.branch, sha: target.baseSha }, name, now, stampedOnly);
   try {
     await commit(branch, target.baseSha, true);
     return await openPullRequest(octokit, owner, repo, branch, target.branch, pr.title, pr.body);

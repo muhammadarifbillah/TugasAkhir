@@ -8,8 +8,10 @@ import { githubErrorLogLine, githubPushError, githubPushErrorCode } from "@/lib/
 import {
   commitOnBranch,
   hasStageCommits,
+  needsStampedName,
   openOrReusePullRequest,
   parseGithubSync,
+  syncForRepo,
   usableRecordedBranch,
   withProjectLock,
   type GithubSync,
@@ -126,7 +128,8 @@ export async function POST(request: Request) {
       // The recorded branch belongs to the repo it was recorded for; another target starts without it.
       const sameRepo = project.githubRepo === target.repoUrl;
       const stored = parseGithubSync(project.githubSync);
-      const sync: GithubSync = stored.repo === target.repoUrl ? stored : {};
+      // A row without `repo` belongs to the project's current repo.
+      const sync: GithubSync = stored.repo === undefined && !sameRepo ? {} : syncForRepo(stored, target.repoUrl);
       let work: { branch: string } | undefined;
       if (target.created || !target.baseSha) {
         const parent = await replay(target.branch, target.baseSha);
@@ -144,6 +147,9 @@ export async function POST(request: Request) {
           work = { branch: recorded.branch };
           prUrl = await openOrReusePullRequest(octokit, target.owner, target.repo, recorded.branch, target.branch, pr);
         } else {
+          // After a merge (branch kept or deleted by GitHub) the plain name is never reused.
+          // (needsStampedName = a recorded version branch, or mergedWorkBranchExists for this version.)
+          const stampedOnly = await needsStampedName(octokit, target.owner, target.repo, sync, target.branch, name);
           prUrl = await pushViaPullRequest(
             octokit,
             { owner: target.owner, repo: target.repo, branch: target.branch, baseSha: target.baseSha },
@@ -158,19 +164,23 @@ export async function POST(request: Request) {
               await pushFiles(octokit, target.owner, target.repo, branch, head, files, message, { keepExisting: true });
               work = { branch };
             },
+            new Date(),
+            stampedOnly,
           );
         }
       }
       const repoUrl = target.repoUrl;
       // The first pushed repo, new or typed in, becomes the project's repo so later pushes reuse its PR,
       // and auto-save continues the branch this push used. `auto` is not touched: this screen asks nothing.
+      // A first repo is recorded only while githubRepo is still NULL (or already this repo) at write time.
       if (!project.githubRepo || sameRepo) {
         await patchGithubSync(
           projectId,
           { resetFor: repoUrl, set: { repo: repoUrl, ...(work && { branch: work.branch }) } },
-          sameRepo ? { whenRepo: repoUrl } : { githubRepo: repoUrl },
+          sameRepo ? { whenRepo: repoUrl } : { githubRepo: repoUrl, onlyIfUnset: true },
         );
       }
+      const stored2 = await prisma.project.findUnique({ where: { id: projectId }, select: { githubRepo: true, githubSync: true } });
 
       await prisma.deliverable.create({
         data: {
@@ -190,6 +200,9 @@ export async function POST(request: Request) {
         owner: target.owner,
         repo: target.repo,
         ...(prUrl && { prUrl }),
+        // The project's repo and its stored auto-save state, so the panel mirrors what was saved.
+        githubRepo: stored2?.githubRepo ?? null,
+        githubSync: syncForRepo(parseGithubSync(stored2?.githubSync), stored2?.githubRepo ?? null),
         ...(secretsDropped.length > 0 && {
           warning: `Secret files were not pushed: ${secretsDropped.join(", ")}`,
         }),

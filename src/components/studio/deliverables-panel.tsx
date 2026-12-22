@@ -67,6 +67,10 @@ export function DeliverablesPanel({
   const [visibility, setVisibility] = useState<"private" | "public">("private");
   const [commitMessage, setCommitMessage] = useState("");
   const [connectedRepo, setConnectedRepo] = useState(githubRepo);
+  /** The stored auto-save state, as the server last reported it. */
+  const [sync, setSync] = useState<GithubSync>(githubSync);
+  // Under the connect notice: an explicit off stays off; nothing stored means on.
+  const [connectAuto, setConnectAuto] = useState(githubSync.auto !== false);
   const [connecting, setConnecting] = useState(false);
   const [pushing, setPushing] = useState(false);
   const [pushed, setPushed] = useState<{ repoUrl: string; prUrl?: string } | null>(null);
@@ -122,16 +126,19 @@ export function DeliverablesPanel({
       const res = await csrfFetch(`/api/projects/${projectId}/github`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // The auto-save notice sits right under this button, so connecting here is the yes.
+        // The answer of the checkbox right under the auto-save notice.
         body: JSON.stringify(
-          url ? { existingRepoUrl: url, visibility, autoSave: true } : { repoName: repoName.trim(), visibility, autoSave: true },
+          url
+            ? { existingRepoUrl: url, visibility, autoSave: connectAuto }
+            : { repoName: repoName.trim(), visibility, autoSave: connectAuto },
         ),
       });
-      const data = (await res.json()) as { githubRepo?: string; error?: string; code?: string };
+      const data = (await res.json()) as { githubRepo?: string; githubSync?: GithubSync; error?: string; code?: string };
       if (!res.ok || !data.githubRepo) {
         setError(connectErrorText(data.code, dict) ?? data.error ?? dict.studio.requestFailed);
       } else {
         setConnectedRepo(data.githubRepo);
+        setSync(data.githubSync ?? {});
       }
     } catch {
       setError(dict.studio.networkError);
@@ -173,7 +180,14 @@ export function DeliverablesPanel({
           existingRepoUrl: usingExisting ? existingRepoUrl.trim() : undefined,
         }),
       });
-      const data = (await res.json()) as { repoUrl?: string; prUrl?: string; error?: string; code?: string };
+      const data = (await res.json()) as {
+        repoUrl?: string;
+        prUrl?: string;
+        githubRepo?: string | null;
+        githubSync?: GithubSync;
+        error?: string;
+        code?: string;
+      };
       if (!res.ok) {
         setError(
           data.code === "REPO_NOT_FOUND"
@@ -182,8 +196,9 @@ export function DeliverablesPanel({
         );
       } else if (data.repoUrl) {
         setPushed({ repoUrl: data.repoUrl, prUrl: data.prUrl });
-        // The server saves the first pushed repo (new or typed); mirror that so the next push goes through its PR.
-        if (!connectedRepo) setConnectedRepo(data.repoUrl);
+        // The server saves the first pushed repo (new or typed); mirror what it stored so the next push goes through its PR.
+        if (data.githubRepo !== undefined) setConnectedRepo(data.githubRepo);
+        if (data.githubSync) setSync(data.githubSync);
       }
     } catch {
       setError(dict.deliverables.errPush);
@@ -429,12 +444,12 @@ export function DeliverablesPanel({
               ) : null}
               {connectedRepo ? (
                 <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 shadow-[var(--fuse-sheen,none)]">
-                  {/* A repo connected here just answered yes under the notice; remount so the switch starts from that. */}
+                  {/* Remount when the stored answer changes, so the switch starts from what the server holds. */}
                   <GithubSyncStatus
-                    key={connectedRepo}
+                    key={`${connectedRepo}|${String(sync.auto)}`}
                     projectId={projectId}
                     repo={connectedRepo}
-                    sync={connectedRepo === githubRepo ? githubSync : { auto: true }}
+                    sync={sync}
                     stageLabel={stageLabel}
                     dict={dict}
                   />
@@ -477,6 +492,16 @@ export function DeliverablesPanel({
                   {dict.deliverables.connectRepo}
                 </Button>
                 <p className="text-[11px] text-muted-foreground">{dict.deliverables.autoSaveConnectNote}</p>
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                  <input
+                    id="githubAutoSaveConnect"
+                    type="checkbox"
+                    checked={connectAuto}
+                    onChange={(e) => setConnectAuto(e.target.checked)}
+                    className="size-3.5 accent-primary"
+                  />
+                  {dict.dashboard.githubAutoSave}
+                </label>
               </div>
               </>
               )}
