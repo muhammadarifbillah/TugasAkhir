@@ -10,7 +10,8 @@ import { SITE_CATEGORIES } from "@/lib/site-categories";
 import { SITE_FEATURES } from "@/lib/site-features";
 import { SITE_THEMES } from "@/lib/site-themes";
 import { FeaturePickerDialog } from "./feature-picker-dialog";
-import { GITHUB_CHOICE_DEFAULT, GithubChoice, type GithubChoiceValue } from "./github-choice";
+import { GITHUB_CHOICE_DEFAULT, GithubChoice, type GithubChoiceValue, shouldWarnGithubEmpty } from "./github-choice";
+import { isPresetEdited } from "./preset";
 import { ThemePicker } from "./theme-picker";
 import { ThemePreview } from "./theme-preview";
 
@@ -74,6 +75,17 @@ describe("FeaturePickerDialog", () => {
     expect(boxes).toHaveLength(1);
     expect(boxes[0]).toContain('value="shipping"');
   });
+
+  it("Agree is disabled with a hint when no feature is ticked, enabled otherwise", () => {
+    const agreeButton = (html: string) =>
+      [...html.matchAll(/<button[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]).find((b) => b.includes(esc(en.wizard.agree)))!;
+    const empty = picker([]);
+    expect(agreeButton(empty)).toContain("disabled");
+    expect(empty).toContain(esc(en.wizard.pickOneFeature));
+    const some = picker(["shipping"]);
+    expect(agreeButton(some)).not.toContain("disabled");
+    expect(some).not.toContain(esc(en.wizard.pickOneFeature));
+  });
 });
 
 describe("ThemePicker and ThemePreview", () => {
@@ -87,6 +99,14 @@ describe("ThemePicker and ThemePreview", () => {
     expect(html).toMatch(/data-theme-id="minimal"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-theme-id="minimal"/);
     expect((html.match(/data-palette-id="/g) ?? []).length).toBe(2);
     expect(html).toContain(esc(en.wizard.palettes["minimal-ink"]));
+  });
+
+  it("theme cards sit in two columns at every width", () => {
+    const html = renderToStaticMarkup(
+      createElement(ThemePicker, { dict, value: { themeId: "minimal", paletteId: "minimal-ink" }, onChange: () => {} }),
+    );
+    expect(html).toContain("grid-cols-2");
+    expect(html).not.toContain("grid-cols-1");
   });
 
   it("the preview is a token-drawn skeleton (no image), hidden from assistive tech", () => {
@@ -112,15 +132,38 @@ describe("ThemePicker and ThemePreview", () => {
 });
 
 describe("GithubChoice", () => {
-  const render = (value: Partial<GithubChoiceValue>) =>
-    renderToStaticMarkup(createElement(GithubChoice, { dict, value: { ...GITHUB_CHOICE_DEFAULT, ...value }, onChange: () => {} }));
+  const render = (value: Partial<GithubChoiceValue>, emptyHint = true) =>
+    renderToStaticMarkup(
+      createElement(GithubChoice, { dict, value: { ...GITHUB_CHOICE_DEFAULT, ...value }, onChange: () => {}, emptyHint }),
+    );
 
-  it("says what is missing when Connect now has no repo filled in", () => {
+  it("says what is missing when Connect now has no repo filled in and a submit was tried", () => {
     expect(render({ mode: "now" })).toContain(esc(en.dashboard.githubRepoEmpty));
     expect(render({ mode: "now", repoName: "app" })).not.toContain(esc(en.dashboard.githubRepoEmpty));
     expect(render({ mode: "now", existingRepoUrl: "https://github.com/a/b" })).not.toContain(esc(en.dashboard.githubRepoEmpty));
     expect(render({ mode: "later" })).not.toContain(esc(en.dashboard.githubRepoEmpty));
     expect(typeof id.dashboard.githubRepoEmpty).toBe("string");
+  });
+
+  it("stays quiet before any submit", () => {
+    expect(render({ mode: "now" }, false)).not.toContain(esc(en.dashboard.githubRepoEmpty));
+  });
+
+  it("the first submit with Connect now left empty only warns; the second goes through", () => {
+    const now = { ...GITHUB_CHOICE_DEFAULT, mode: "now" as const };
+    expect(shouldWarnGithubEmpty(now, false)).toBe(true);
+    expect(shouldWarnGithubEmpty(now, true)).toBe(false);
+    expect(shouldWarnGithubEmpty({ ...now, repoName: "app" }, false)).toBe(false);
+    expect(shouldWarnGithubEmpty(GITHUB_CHOICE_DEFAULT, false)).toBe(false);
+  });
+});
+
+describe("isPresetEdited", () => {
+  const preset = { description: "d", requirements: "r" };
+  it("is false for the untouched preset and true once either field differs", () => {
+    expect(isPresetEdited({ description: "d", requirements: "r" }, preset)).toBe(false);
+    expect(isPresetEdited({ description: "d!", requirements: "r" }, preset)).toBe(true);
+    expect(isPresetEdited({ description: "d", requirements: "" }, preset)).toBe(true);
   });
 });
 
@@ -141,9 +184,20 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toContain('code: "custom"');
   });
 
+  it("the theme preview goes beside the cards only from xl up", () => {
+    expect(src).toContain("xl:grid-cols-[1fr_1fr]");
+    expect(src).not.toContain("lg:grid-cols-[1fr_1fr]");
+  });
+
+  it("asks inline before replacing an edited description, in both languages", () => {
+    expect(src).toContain("isPresetEdited");
+    expect(src).toContain("dict.wizard.replaceDescConfirm");
+    expect(src).not.toContain("window.confirm");
+  });
+
   it("wizard copy exists in both dictionaries", () => {
     for (const d of [en, id] as unknown as { wizard: Record<string, unknown> }[]) {
-      for (const k of ["stepType", "stepTheme", "stepDetails", "steps", "back", "next", "cancel", "agree", "willCheck", "featuresTitle", "featuresHint", "typeTitle", "themeTitle", "previewLabel"])
+      for (const k of ["stepType", "stepTheme", "stepDetails", "steps", "back", "next", "cancel", "agree", "willCheck", "featuresTitle", "featuresHint", "typeTitle", "themeTitle", "previewLabel", "pickOneFeature", "replaceDescConfirm", "replaceDescReplace", "replaceDescKeep"])
         expect(typeof d.wizard[k] === "string" && (d.wizard[k] as string).trim(), k).toBeTruthy();
     }
   });
