@@ -603,6 +603,9 @@ describe("InfoPanel and info buttons", () => {
     const layouts = renderToStaticMarkup(createElement(LayoutPicker, { dict, category: "news", value: "auto", onChange: () => {}, info: control() }));
     expect(infoButtons(layouts).map((b) => b.match(/aria-label="Info: ([^"]*)"/)![1])).toEqual(LAYOUT_IDS.map((l) => esc(en.wizard.layouts[l].name)));
     for (const b of infoButtons(layouts)) expect(sized(b)).toBe(true);
+    // Where focus goes when the open card is gone: the theme filter chips, the layout options.
+    expect(themes).toMatch(new RegExp(`<div role="group" aria-label="${esc(en.wizard.themeGroupsLabel)}" data-info-fallback="theme"`));
+    expect(layouts).toMatch(/<div role="group"[^>]*data-info-fallback="layout"/);
   });
 
   it("the GitHub choice has an info button; the inline panel slot renders under the chosen item", () => {
@@ -646,6 +649,9 @@ describe("InfoPanel and info buttons", () => {
     const src = readFileSync(join(process.cwd(), "src/components/new-project/info-panel.tsx"), "utf8");
     expect(src).toContain("tabIndex={overflow ? 0 : undefined}");
     expect(src).toContain("el.scrollHeight > el.clientHeight");
+    // Measured again only when the content really changes: the content object is new on every render.
+    expect(src).not.toMatch(/\[contained, content\]/);
+    expect(src).toMatch(/\}, \[contained, measureKey\]\);/);
     const cols = readFileSync(join(process.cwd(), "src/components/new-project/step-columns.tsx"), "utf8");
     expect(cols).not.toContain("overflow-y-auto");
   });
@@ -790,9 +796,11 @@ describe("NewProjectDialog wizard", () => {
     const close = src.match(/function closeInfo[\s\S]*?\n {2}\}/)![0];
     expect(close).toMatch(/trigger\.current\?\.isConnected[\s\S]*aria-expanded="true"[\s\S]*el\?\.focus\(\)/);
     // A type card hidden by the filter: focus goes to the search box instead of <body>.
-    expect(close).toMatch(/\?\?\s*\(info\?\.kind === "type" \? document\.getElementById\(typeSearchId\) : null\)/);
-    // Opening another card drops a pending replace question; it shows only while the selected card is the agreed type.
-    expect(open).toContain("setReplaceAsk(null)");
+    expect(close).toMatch(/\?\?\s*\(info\?\.kind === "type"\s*\? document\.getElementById\(typeSearchId\)/);
+    // A theme or layout card gone from view: focus goes to the group's pressed chip or option, never to <body>.
+    expect(close).toMatch(/info\?\.kind === "theme" \|\| info\?\.kind === "layout"[\s\S]*data-info-fallback="\$\{info\.kind\}"\] \[aria-pressed="true"\]/);
+    // Opening another card drops a pending replace question, the card that raised it keeps it; it shows only while the selected card is the agreed type.
+    expect(open).toContain('if (item.kind === "type" && item.code !== replaceAsk) setReplaceAsk(null);');
     expect(src).toContain("replaceQuestion(replaceAsk, picked, template)");
     // One polite live region, always mounted, announces the title.
     expect(src).toMatch(/<p aria-live="polite" className="sr-only">\{info \? content\?\.title : ""\}<\/p>/);

@@ -61,6 +61,15 @@ describe("filterTypeCards", () => {
     expect(typeSearchText("custom", "Custom", "", en as unknown as Dictionary)).toBe("Custom");
   });
 
+  it("booking page names in the search text are the per-type page names, so the words on the page find the type", () => {
+    const find = (d: typeof en, q: string) => codes(filterTypeCards(TEMPLATES, null, q, (t) => cardText(t, d as unknown as Dictionary)));
+    for (const d of [en, id]) for (const c of ["hotel", "clinic"] as const) expect(d.categories.items[c].pages.booking).toBe(d.templatePageOverrides[c].booking);
+    expect(find(id, "pesan kamar")).toContain("hotel");
+    expect(find(id, "buat janji")).toContain("clinic");
+    expect(find(en, "book a room")).toContain("hotel");
+    expect(find(en, "book an appointment")).toContain("clinic");
+  });
+
   it("says whether a shelf hides matches that exist on other shelves", () => {
     const text = textIn(en);
     expect(noMatchReason(cards, "tech", "hotel", text)).toBe("otherShelves");

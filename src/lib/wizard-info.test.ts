@@ -67,6 +67,13 @@ describe("wizard help texts", () => {
     }
   });
 
+  it("the community summary gives moderators what the Moderation feature does: hide posts, handle reports, ban members", () => {
+    expect(helpEn.types.community.summary).not.toMatch(/close/i);
+    expect(helpId.types.community.summary).not.toMatch(/menutup/i);
+    expect(helpEn.types.community.summary).toMatch(/hide posts, handle reports and ban members/);
+    expect(helpId.types.community.summary).toMatch(/menyembunyikan postingan, menangani laporan, dan memblokir anggota/);
+  });
+
   it("the guide link is named after the guide section it opens", () => {
     for (const [lang, , help] of LANGS) {
       const title = GUIDE[lang].find((s) => s.id === "handover")!.title;
