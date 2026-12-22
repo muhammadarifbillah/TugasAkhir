@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { buildModel } from "@/lib/ai/provider";
 import { NoModelConfiguredError } from "@/lib/ai/errors";
 import { getProvider } from "@/lib/ai/provider-catalog";
+import { requestBaseUrl } from "@/lib/ai/key-base-url";
 import type { LanguageModel } from "ai";
 
 export interface ResolvedModel {
@@ -52,7 +53,7 @@ export async function resolveUserModel(userId: string): Promise<ResolvedModel> {
         userModel.providerCode,
         userModel.modelName,
         apiKey,
-        userModel.provider.baseUrl ?? undefined,
+        requestBaseUrl(userModel.providerCode, userModel.provider.baseUrl, userModel.apiKey?.baseUrl),
       ),
       providerCode: userModel.providerCode,
       modelName: userModel.modelName,

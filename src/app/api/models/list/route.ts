@@ -3,7 +3,9 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { decryptSecret } from "@/lib/crypto";
 import { findProvider } from "@/lib/ai/provider-catalog";
-import { fetchOpenAICompatibleModels } from "@/lib/ai/provider-models";
+import { guardedFetch } from "@/lib/ai/endpoint-guard";
+import { classifyProviderError } from "@/lib/ai/errors";
+import { fetchOpenAICompatibleModels, isOpenAIChatModelId } from "@/lib/ai/provider-models";
 import { prisma } from "@/lib/prisma";
 import { parseJsonBody } from "@/lib/http";
 import { rateLimited } from "@/lib/rate-limit";
@@ -52,11 +54,8 @@ async function fetchOpenAIModels(apiKey: string, baseUrl: string): Promise<Model
   });
   if (!res.ok) throw new Error(`OpenAI API ${res.status}`);
   const data = await res.json();
-  const chatPrefixes = ["gpt-4", "gpt-5", "gpt-6", "gpt-3.5", "o1", "o3", "o4", "o5"];
   const models: ModelEntry[] = (data.data ?? [])
-    .filter((m: { id: string }) =>
-      chatPrefixes.some((p) => m.id.startsWith(p)),
-    )
+    .filter((m: { id: string }) => isOpenAIChatModelId(m.id))
     .map((m: { id: string }) => ({
       id: m.id,
       name: m.id,
@@ -163,6 +162,24 @@ export async function POST(request: Request) {
   }
 
   const apiKey = decryptSecret(keyRecord.keyEncrypted);
+
+  // Custom endpoint: only the URL stored with this key, re-checked by the SSRF guard.
+  if (entry.baseUrlEditable) {
+    if (!keyRecord.baseUrl) {
+      return NextResponse.json({ error: "This key has no base URL. Re-add it.", code: "BASE_URL_REQUIRED", models: [] }, { status: 400 });
+    }
+    try {
+      const models = await fetchOpenAICompatibleModels(apiKey, keyRecord.baseUrl, guardedFetch());
+      return NextResponse.json({ models });
+    } catch (err) {
+      // No raw error text: it could carry a response body or a resolved internal address.
+      const info = classifyProviderError(err);
+      return NextResponse.json(
+        { error: info?.message ?? "Failed to fetch models", code: info?.code ?? "AI_UNKNOWN", models: [] },
+        { status: 400 },
+      );
+    }
+  }
 
   try {
     let models: ModelEntry[];

@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { generateText } from "ai";
 import { auth } from "@/auth";
+import { assertSafeEndpoint } from "@/lib/ai/endpoint-guard";
 import { buildModel } from "@/lib/ai/provider";
 import { findProvider } from "@/lib/ai/provider-catalog";
 import { classifyProviderError } from "@/lib/ai/errors";
+import { baseUrlInputError } from "@/lib/ai/key-base-url";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
 import { parseJsonBody } from "@/lib/http";
@@ -14,37 +16,9 @@ import { validateCsrfRequest } from "@/lib/validate-csrf";
 const bodySchema = z.object({
   providerCode: z.string().min(1),
   apiKey: z.string().optional(),
-  baseUrl: z.string().optional(),
+  baseUrl: z.string().max(2048).optional(),
   modelName: z.string().optional(),
 });
-
-/** Only https endpoints on known provider hosts (or localhost for local servers) may be probed. */
-function safeBaseUrl(
-  input: string | undefined,
-  providerBaseUrl: string | null,
-  local: boolean,
-): string | undefined {
-  if (!input?.trim()) return undefined;
-  let url: URL;
-  try {
-    url = new URL(input.trim());
-  } catch {
-    return undefined;
-  }
-  if (local) {
-    if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
-    if (url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname.endsWith(".localhost")) {
-      return url.toString();
-    }
-    return undefined;
-  }
-  if (url.protocol !== "https:") return undefined;
-  const providerHost = providerBaseUrl ? new URL(providerBaseUrl).host : null;
-  if (providerHost && (url.host === providerHost || url.host.endsWith(`.${providerHost}`))) {
-    return url.toString();
-  }
-  return undefined;
-}
 
 export async function POST(request: Request) {
   const csrfError = await validateCsrfRequest(request, "/api/keys/test");
@@ -75,18 +49,30 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unknown provider" }, { status: 400 });
   }
 
-  const restrictedBaseUrl = safeBaseUrl(baseUrl, provider.baseUrl, !entry.keyRequired);
-  if (baseUrl?.trim() && !restrictedBaseUrl) {
-    return NextResponse.json({ error: "Custom base URL must be https on a known provider host." }, { status: 400 });
+  // Only the custom provider takes a URL from the client; for every other one it is refused.
+  const ruleError = baseUrlInputError(providerCode, baseUrl);
+  if (ruleError) {
+    return NextResponse.json({ ok: false, code: ruleError, error: "Base URL is required for the custom provider and not allowed for others." }, { status: 400 });
+  }
+  let resolvedBaseUrl = provider.baseUrl || undefined;
+  if (entry.baseUrlEditable) {
+    try {
+      resolvedBaseUrl = await assertSafeEndpoint(baseUrl!);
+    } catch (err) {
+      const info = classifyProviderError(err);
+      return NextResponse.json({ ok: false, code: info?.code ?? "AI_BASE_URL", error: info?.message ?? "Invalid base URL" }, { status: 400 });
+    }
   }
 
   // Default to the provider's own default model so every provider is tested
-  // against a real, working model (e.g. gemini-flash-latest, claude-sonnet-5-5).
+  // against a real, working model. The custom provider has none: the user names it.
   const resolvedModelName = modelName?.trim() || provider.defaultModel || entry.defaultModel;
+  if (!resolvedModelName) {
+    return NextResponse.json({ ok: false, code: "MODEL_REQUIRED", error: "Enter a model name to test." }, { status: 400 });
+  }
   const resolvedKey = apiKey?.trim() || undefined;
-  const resolvedBaseUrl = restrictedBaseUrl || provider.baseUrl || undefined;
 
-  // The key is never persisted by this endpoint — it only pings the provider.
+  // The key is never persisted by this endpoint: it only pings the provider.
   const started = Date.now();
   try {
     const model = buildModel(providerCode, resolvedModelName, resolvedKey, resolvedBaseUrl);
@@ -97,14 +83,24 @@ export async function POST(request: Request) {
     });
     const latency = Date.now() - started;
     await writeAudit(session.user.id, "TEST_CONNECTION", { providerCode, modelName: resolvedModelName, ok: true }, requestIp(request));
-    return NextResponse.json({ ok: true, latency });
+    return NextResponse.json({ ok: true, latency, modelName: resolvedModelName });
   } catch (err) {
+    // Only the classified sentence goes back: raw errors can carry response bodies or internal addresses.
     const classified = classifyProviderError(err);
-    const message =
-      classified?.message ?? (err instanceof Error ? err.message : "Connection failed");
-    // Keep the raw message short; it is only shown in the user's own settings UI.
-    const safeMessage = message.length > 200 ? `${message.slice(0, 200)}…` : message;
-    await writeAudit(session.user.id, "TEST_CONNECTION", { providerCode, modelName: resolvedModelName, ok: false }, requestIp(request));
-    return NextResponse.json({ ok: false, error: safeMessage }, { status: 400 });
+    await writeAudit(
+      session.user.id,
+      "TEST_CONNECTION",
+      { providerCode, modelName: resolvedModelName, ok: false, code: classified?.code ?? "AI_UNKNOWN" },
+      requestIp(request),
+    );
+    return NextResponse.json(
+      {
+        ok: false,
+        code: classified?.code ?? "AI_UNKNOWN",
+        error: classified?.message ?? "Connection failed",
+        modelName: resolvedModelName,
+      },
+      { status: 400 },
+    );
   }
 }

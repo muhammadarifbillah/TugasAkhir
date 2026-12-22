@@ -13,6 +13,8 @@ export interface ProviderEntry {
   name: string;
   kind: "openai-compatible" | "anthropic";
   baseUrl: string;
+  /** Custom endpoint: the base URL is stored on the user's key and checked by the endpoint guard. */
+  baseUrlEditable?: boolean;
   /** false = local server; buildModel sends a placeholder so the SDK never reads the operator's env key. */
   keyRequired: boolean;
   /** Key prefix as shown in the provider's own docs. */
@@ -75,12 +77,14 @@ export const PROVIDER_CATALOG: readonly ProviderEntry[] = [
     keyHint: "sk-ant-...",
     docsUrl: "https://platform.claude.com/keys/api-keys",
     modelsEndpoint: "static",
+    // maxTokens null: a value is copied into the user's model and sent as maxOutputTokens on
+    // every request, so only limits at or below the default cap (16384) are listed.
     staticModels: [
-      { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", maxTokens: 128000 },
-      { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", maxTokens: 128000 },
-      { id: "claude-opus-5-6", name: "Claude Opus 5.6", maxTokens: 128000 },
-      { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", maxTokens: 128000 },
-      { id: "claude-fable-5-2", name: "Claude Fable 5.2", maxTokens: 128000 },
+      { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", maxTokens: null },
+      { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", maxTokens: null },
+      { id: "claude-opus-5-6", name: "Claude Opus 5.6", maxTokens: null },
+      { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", maxTokens: null },
+      { id: "claude-fable-5-2", name: "Claude Fable 5.2", maxTokens: null },
     ],
     defaultModel: "claude-sonnet-5-5",
   },
@@ -91,7 +95,7 @@ export const PROVIDER_CATALOG: readonly ProviderEntry[] = [
     baseUrl: "https://api.deepseek.com/v1",
     keyRequired: true,
     modelsEndpoint: "openai",
-    staticModels: [{ id: "deepseek-flash", name: "DeepSeek Flash", maxTokens: 393216 }],
+    staticModels: [{ id: "deepseek-flash", name: "DeepSeek Flash", maxTokens: null }],
     defaultModel: "deepseek-flash",
   },
   {
@@ -150,8 +154,8 @@ export const PROVIDER_CATALOG: readonly ProviderEntry[] = [
     docsUrl: "https://console.groq.com/keys",
     modelsEndpoint: "openai",
     staticModels: [
-      { id: "openai/gpt-oss-120b", name: "GPT OSS 120B", maxTokens: 65536 },
-      { id: "openai/gpt-oss-20b", name: "GPT OSS 20B", maxTokens: 65536 },
+      { id: "openai/gpt-oss-120b", name: "GPT OSS 120B", maxTokens: null },
+      { id: "openai/gpt-oss-20b", name: "GPT OSS 20B", maxTokens: null },
     ],
     defaultModel: "openai/gpt-oss-120b",
   },
@@ -364,6 +368,19 @@ export const PROVIDER_CATALOG: readonly ProviderEntry[] = [
     modelsEndpoint: "openai",
     defaultModel: "ibm/granite-4-micro",
   },
+  {
+    // The row exists because keys reference it. baseUrl and defaultModel stay empty on purpose:
+    // the URL comes only from the user's key, and buildModel refuses an empty one (the SDK
+    // would otherwise fall back to api.openai.com and send the user's key there).
+    code: "custom",
+    name: "Custom (OpenAI-compatible)",
+    kind: "openai-compatible",
+    baseUrl: "",
+    baseUrlEditable: true,
+    keyRequired: true,
+    modelsEndpoint: "openai",
+    defaultModel: "",
+  },
 ];
 
 export function findProvider(code: string): ProviderEntry | undefined {
@@ -382,8 +399,14 @@ export function providerSeedRows() {
   return PROVIDER_CATALOG.map((p) => ({
     code: p.code,
     name: p.name,
-    baseUrl: p.baseUrl,
+    baseUrl: p.baseUrl || null,
     requiresKey: p.keyRequired,
-    defaultModel: p.defaultModel,
+    defaultModel: p.defaultModel || null,
   }));
+}
+
+/** Soft check against the documented prefix ("sk-or-..."): the UI only warns, never blocks. */
+export function keyHintMismatch(entry: ProviderEntry, key: string): boolean {
+  const prefix = entry.keyHint?.replace(/\.+$/, "");
+  return Boolean(prefix && key.trim() && !key.trim().startsWith(prefix));
 }

@@ -15,6 +15,7 @@ export const createKeySchema = z.object({
   providerCode: z.string().min(1, "providerCode and apiKey are required"),
   apiKey: z.string().min(1, "providerCode and apiKey are required"),
   label: z.string().optional(),
+  baseUrl: z.string().max(2048).optional(),
 });
 
 export const createProjectSchema = z.object({

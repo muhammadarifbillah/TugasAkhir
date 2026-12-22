@@ -203,7 +203,7 @@ describe("buildModel reads the catalog", () => {
   it("never lets an empty custom base URL reach the SDK (it would default to api.openai.com)", () => {
     expect(() => buildModel("custom", "my-model", "sk-test")).toThrow(NoModelConfiguredError);
     expect(() => buildModel("custom", "my-model", "sk-test", "")).toThrow(NoModelConfiguredError);
-    const model = buildModel("custom", "my-model", "sk-test", "https://llm.example.com/v1") as {
+    const model = buildModel("custom", "my-model", "sk-test", "https://llm.example.com/v1") as unknown as {
       modelId: string;
       config: { url: (o: { path: string }) => string; fetch?: unknown };
     };

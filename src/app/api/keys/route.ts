@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { encryptSecret, maskSecret } from "@/lib/crypto";
+import { assertSafeEndpoint } from "@/lib/ai/endpoint-guard";
+import { classifyProviderError } from "@/lib/ai/errors";
+import { baseUrlInputError } from "@/lib/ai/key-base-url";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
 import { createKeySchema, parseJsonBody } from "@/lib/api-schemas";
@@ -31,6 +34,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unknown provider" }, { status: 400 });
   }
 
+  const ruleError = baseUrlInputError(provider.code, body.baseUrl);
+  if (ruleError) {
+    return NextResponse.json({ error: "Base URL is required for the custom provider and not allowed for others.", code: ruleError }, { status: 400 });
+  }
+  let baseUrl: string | null = null;
+  if (body.baseUrl?.trim()) {
+    try {
+      baseUrl = await assertSafeEndpoint(body.baseUrl);
+    } catch (err) {
+      const info = classifyProviderError(err);
+      return NextResponse.json({ error: info?.message ?? "Invalid base URL", code: info?.code ?? "AI_BASE_URL" }, { status: 400 });
+    }
+  }
+
   const key = await prisma.userApiKey.create({
     data: {
       userId: session.user.id,
@@ -38,6 +55,7 @@ export async function POST(request: Request) {
       keyEncrypted: encryptSecret(body.apiKey),
       keyMasked: maskSecret(body.apiKey),
       label: body.label?.slice(0, 80) ?? null,
+      baseUrl,
       isActive: true,
     },
   });
@@ -45,7 +63,14 @@ export async function POST(request: Request) {
   await writeAudit(session.user.id, "ADD_API_KEY", { providerCode: provider.code }, requestIp(request));
 
   return NextResponse.json(
-    { id: key.id, providerCode: key.providerCode, keyMasked: key.keyMasked, label: key.label, isActive: key.isActive },
+    {
+      id: key.id,
+      providerCode: key.providerCode,
+      keyMasked: key.keyMasked,
+      label: key.label,
+      baseUrl: key.baseUrl,
+      isActive: key.isActive,
+    },
     { status: 201 },
   );
 }

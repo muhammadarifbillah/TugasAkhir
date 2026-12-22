@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
+import { assertSafeEndpoint } from "@/lib/ai/endpoint-guard";
+import { classifyProviderError } from "@/lib/ai/errors";
+import { baseUrlChangeError, baseUrlInputError } from "@/lib/ai/key-base-url";
+import { encryptSecret, maskSecret } from "@/lib/crypto";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
 import { parseJsonBody } from "@/lib/http";
@@ -14,6 +18,8 @@ interface RouteProps {
 const patchSchema = z.object({
   isActive: z.boolean().optional(),
   label: z.string().max(80).optional(),
+  baseUrl: z.string().max(2048).optional(),
+  apiKey: z.string().optional(),
 });
 
 export async function PATCH(request: Request, { params }: RouteProps) {
@@ -39,21 +45,48 @@ export async function PATCH(request: Request, { params }: RouteProps) {
 
   const existing = await prisma.userApiKey.findFirst({
     where: { id, userId: session.user.id },
-    select: { id: true, providerCode: true },
+    select: { id: true, providerCode: true, baseUrl: true },
   });
   if (!existing) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  const { apiKey, baseUrl, ...flags } = parsed.data;
+  let nextBaseUrl: string | undefined;
+  if (baseUrl !== undefined) {
+    if (baseUrlInputError(existing.providerCode, baseUrl) === "BASE_URL_NOT_ALLOWED") {
+      return NextResponse.json({ error: "This provider has a fixed base URL.", code: "BASE_URL_NOT_ALLOWED" }, { status: 400 });
+    }
+    try {
+      nextBaseUrl = await assertSafeEndpoint(baseUrl);
+    } catch (err) {
+      const info = classifyProviderError(err);
+      return NextResponse.json({ error: info?.message ?? "Invalid base URL", code: info?.code ?? "AI_BASE_URL" }, { status: 400 });
+    }
+  }
+  const ruleError = baseUrlChangeError({
+    providerCode: existing.providerCode,
+    storedBaseUrl: existing.baseUrl,
+    nextBaseUrl,
+    apiKey,
+  });
+  if (ruleError) {
+    return NextResponse.json({ error: "Enter the API key again to change the base URL.", code: ruleError }, { status: 400 });
+  }
+
   const key = await prisma.userApiKey.update({
     where: { id },
-    data: parsed.data,
+    data: {
+      ...flags,
+      ...(nextBaseUrl !== undefined ? { baseUrl: nextBaseUrl } : {}),
+      ...(apiKey?.trim() ? { keyEncrypted: encryptSecret(apiKey.trim()), keyMasked: maskSecret(apiKey.trim()) } : {}),
+    },
   });
 
   await writeAudit(session.user.id, "UPDATE_MODEL", {
     apiKeyId: id,
     providerCode: existing.providerCode,
-    changes: parsed.data,
+    changes: { ...flags, baseUrlChanged: nextBaseUrl !== undefined && nextBaseUrl !== existing.baseUrl, keyReplaced: Boolean(apiKey?.trim()) },
   }, requestIp(request));
 
   return NextResponse.json({ ok: true, isActive: key.isActive });

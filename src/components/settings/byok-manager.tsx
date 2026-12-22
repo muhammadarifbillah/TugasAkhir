@@ -16,7 +16,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { findProvider } from "@/lib/ai/provider-catalog";
+import { findProvider, keyHintMismatch } from "@/lib/ai/provider-catalog";
+import { ProviderSetupCard } from "./provider-setup-card";
 import { csrfFetch } from "@/lib/csrf-client";
 import type { Dictionary } from "@/lib/i18n";
 
@@ -30,6 +31,7 @@ interface ApiKeyRow {
   providerCode: string;
   keyMasked: string;
   label: string | null;
+  baseUrl: string | null;
   isActive: boolean;
 }
 interface ModelRow {
@@ -67,11 +69,18 @@ export function ByokManager({
   const [testState, setTestState] = useState<"idle" | "testing" | "ok" | "fail">("idle");
   const [testLatency, setTestLatency] = useState<number | null>(null);
   const [testError, setTestError] = useState<string | null>(null);
+  const [testCode, setTestCode] = useState<string | null>(null);
+  const [testModel, setTestModel] = useState("");
 
   // Add key form state
   const [keyProvider, setKeyProvider] = useState(providers[0]?.code ?? "");
   const [keyValue, setKeyValue] = useState("");
   const [keyLabel, setKeyLabel] = useState("");
+  const [keyBaseUrl, setKeyBaseUrl] = useState("");
+  const keyEntry = findProvider(keyProvider);
+  const reasons = dict.settings.reasons as Record<string, string>;
+  const reasonText = (code: string | undefined, fallback: string) => (code && reasons[code]) || fallback;
+  const providerLabel = (p: ProviderRow) => (findProvider(p.code)?.baseUrlEditable ? dict.settings.customProvider : p.name);
 
   // Add model form state
   const [modelProvider, setModelProvider] = useState(providers[0]?.code ?? "");
@@ -125,17 +134,18 @@ export function ByokManager({
       const data = (await res.json()) as {
         models?: { id: string; name: string; maxTokens: number | null }[];
         error?: string;
+        code?: string;
         fallback?: boolean;
       };
       setModelList(data.models ?? []);
       if (data.fallback) setModelListError(dict.settings.fetchModelsFallback);
-      else if (data.error) setModelListError(data.error);
+      else if (data.error) setModelListError((data.code && (dict.settings.reasons as Record<string, string>)[data.code]) || data.error);
     } catch {
       setModelList([]);
       setModelListError(dict.settings.fetchModelsFailed);
     }
     setLoadingModels(false);
-  }, [dict.settings.fetchModelsFailed, dict.settings.fetchModelsFallback]);
+  }, [dict.settings.fetchModelsFailed, dict.settings.fetchModelsFallback, dict.settings.reasons]);
 
   // Debounced fetch when provider or key changes inside the opened form
   useEffect(() => {
@@ -151,18 +161,28 @@ export function ByokManager({
     };
   }, [modelProvider, modelKey, fetchModels, customModelMode, showModelForm]);
 
-  function changeKeyProvider(v: string) {
-    setKeyProvider(v);
+  function resetTest() {
     setTestState("idle");
     setTestLatency(null);
     setTestError(null);
+    setTestCode(null);
+  }
+
+  function changeKeyProvider(v: string) {
+    setKeyProvider(v);
+    setKeyBaseUrl("");
+    setTestModel("");
+    resetTest();
   }
 
   function changeKeyValue(v: string) {
     setKeyValue(v);
-    setTestState("idle");
-    setTestLatency(null);
-    setTestError(null);
+    resetTest();
+  }
+
+  function changeKeyBaseUrl(v: string) {
+    setKeyBaseUrl(v);
+    resetTest();
   }
 
   async function addKey(e: React.FormEvent) {
@@ -173,16 +193,23 @@ export function ByokManager({
       const res = await csrfFetch("/api/keys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ providerCode: keyProvider, apiKey: keyValue, label: keyLabel }),
+        body: JSON.stringify({
+          providerCode: keyProvider,
+          apiKey: keyValue,
+          label: keyLabel,
+          ...(keyEntry?.baseUrlEditable ? { baseUrl: keyBaseUrl } : {}),
+        }),
       });
       if (!res.ok) {
-        setKeyError(((await res.json()) as { error?: string }).error ?? dict.settings.failedAddKey);
+        const data = (await res.json()) as { error?: string; code?: string };
+        setKeyError(reasonText(data.code, data.error ?? dict.settings.failedAddKey));
         return;
       }
       const key = (await res.json()) as ApiKeyRow;
       setKeys((prev) => [key, ...prev]);
       setKeyValue("");
       setKeyLabel("");
+      setKeyBaseUrl("");
       setShowKeyForm(false);
     } catch {
       // Without this the rejection is unhandled and `busy` stays true forever,
@@ -197,20 +224,27 @@ export function ByokManager({
     if (!keyValue.trim()) return;
     setTestState("testing");
     setTestError(null);
+    setTestCode(null);
     setTestLatency(null);
     try {
       const res = await csrfFetch("/api/keys/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ providerCode: keyProvider, apiKey: keyValue }),
+        body: JSON.stringify({
+          providerCode: keyProvider,
+          apiKey: keyValue,
+          ...(keyEntry?.baseUrlEditable ? { baseUrl: keyBaseUrl } : {}),
+          ...(testModel.trim() ? { modelName: testModel.trim() } : {}),
+        }),
       });
-      const data = (await res.json()) as { ok?: boolean; latency?: number; error?: string };
+      const data = (await res.json()) as { ok?: boolean; latency?: number; error?: string; code?: string };
       if (res.ok && data.ok) {
         setTestState("ok");
         setTestLatency(data.latency ?? null);
       } else {
         setTestState("fail");
-        setTestError(data.error ?? dict.settings.connectionFailed);
+        setTestCode(data.code ?? null);
+        setTestError(reasonText(data.code, data.error ?? dict.settings.connectionFailed));
       }
     } catch {
       setTestState("fail");
@@ -354,15 +388,47 @@ export function ByokManager({
                   <SelectTrigger id="keyProvider"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {providers.map((p) => (
-                      <SelectItem key={p.code} value={p.code}>{p.name}</SelectItem>
+                      <SelectItem key={p.code} value={p.code}>{providerLabel(p)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
+              {keyEntry && (
+                <ProviderSetupCard
+                  entry={keyEntry}
+                  providerName={keyEntry.baseUrlEditable ? dict.settings.customProvider : (providers.find((p) => p.code === keyProvider)?.name ?? keyEntry.name)}
+                  dict={dict}
+                  baseUrl={keyBaseUrl}
+                  onBaseUrlChange={changeKeyBaseUrl}
+                />
+              )}
               <div className="grid gap-2">
                 <Label htmlFor="apiKey">{dict.settings.apiKey}</Label>
-                <Input id="apiKey" name="apiKey" type="password" aria-label={dict.settings.apiKey} value={keyValue} onChange={(e) => changeKeyValue(e.target.value)} required placeholder={dict.settings.phApiKey} />
+                <Input id="apiKey" name="apiKey" type="password" aria-label={dict.settings.apiKey} aria-describedby={keyEntry && keyHintMismatch(keyEntry, keyValue) ? "apiKeyHint" : undefined} value={keyValue} onChange={(e) => changeKeyValue(e.target.value)} required placeholder={keyEntry?.keyHint ?? dict.settings.phApiKey} />
+                {keyEntry && keyHintMismatch(keyEntry, keyValue) && (
+                  <p id="apiKeyHint" className="text-xs text-muted-foreground">
+                    {dict.settings.keyHintWarning.replace("{hint}", keyEntry.keyHint ?? "")}
+                  </p>
+                )}
               </div>
+              {(keyEntry?.baseUrlEditable || testCode === "AI_MODEL") && (
+                <div className="grid gap-2">
+                  <Label htmlFor="testModel">{dict.settings.testModel}</Label>
+                  <Input
+                    id="testModel"
+                    list="testModelOptions"
+                    autoComplete="off"
+                    value={testModel}
+                    onChange={(e) => setTestModel(e.target.value)}
+                    placeholder={dict.settings.phModelName}
+                  />
+                  <datalist id="testModelOptions">
+                    {(keyEntry?.staticModels ?? []).map((m) => (
+                      <option key={m.id} value={m.id}>{m.name}</option>
+                    ))}
+                  </datalist>
+                </div>
+              )}
               <div className="grid gap-2">
                 <Label htmlFor="apiKeyLabel">{dict.settings.keyLabel}</Label>
                 <Input
@@ -390,7 +456,9 @@ export function ByokManager({
                   </span>
                 )}
                 {testState === "fail" && (
-                  <span className="text-xs text-destructive">{dict.settings.testFailed}{testError ? `: ${testError}` : ""}</span>
+                  <span role="status" className={`text-xs ${testCode === "AI_MODEL" ? "text-foreground" : "text-destructive"}`}>
+                    {testCode === "AI_MODEL" ? testError : `${dict.settings.testFailed}${testError ? `: ${testError}` : ""}`}
+                  </span>
                 )}
               </div>
               <Button type="submit" disabled={busy} className="w-full">
@@ -420,6 +488,7 @@ export function ByokManager({
                   <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <Badge variant="secondary">{k.providerCode}</Badge>
                     <code className="font-mono text-xs text-muted-foreground truncate">{k.keyMasked}</code>
+                    {k.baseUrl && <code className="font-mono text-xs text-muted-foreground truncate">{k.baseUrl}</code>}
                     {k.label && <span className="text-xs text-muted-foreground truncate">{k.label}</span>}
                     {!k.isActive && <Badge variant="muted">{dict.settings.inactive}</Badge>}
                   </div>
@@ -475,7 +544,7 @@ export function ByokManager({
                   <SelectTrigger id="modelProvider"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {providers.map((p) => (
-                      <SelectItem key={p.code} value={p.code}>{p.name}</SelectItem>
+                      <SelectItem key={p.code} value={p.code}>{providerLabel(p)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

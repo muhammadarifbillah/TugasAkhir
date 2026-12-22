@@ -26,8 +26,9 @@ export interface GuideSection {
 
 const PROVIDER_COUNT = PROVIDER_CATALOG.length;
 
+// The custom provider has no base URL in .env; each user sets it up in Settings.
 const providerRows = (local: string, noKey: string) =>
-  PROVIDER_CATALOG.map((p) => [
+  PROVIDER_CATALOG.filter((p) => !p.baseUrlEditable).map((p) => [
     p.name.replace("(local)", local),
     p.code,
     p.defaultModel,
@@ -123,6 +124,14 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         {
           kind: "p",
           text: "Kunci dienkripsi dengan AES-256-GCM dan tidak pernah dikirim ke browser. Tanpa kunci (dan tanpa DEFAULT_AI_API_KEY di server), chat AI di studio tidak bisa dipakai.",
+        },
+        {
+          kind: "p",
+          text: "Setelah memilih penyedia, kartu petunjuk menampilkan langkah singkat, tautan “Ambil API key” (bila halaman kuncinya diketahui) dan contoh format kunci (bila didokumentasikan). Bila uji gagal, pesannya menyebut sebabnya: kunci salah, saldo habis, wilayah diblokir, model tidak tersedia, base URL salah, waktu habis, atau alamat diblokir. Bila kunci valid tetapi modelnya sudah tidak tersedia, pilih atau ketik model lain di “Model untuk uji”.",
+        },
+        {
+          kind: "note",
+          text: "“Kustom (OpenAI-compatible)” untuk endpoint lain yang mengikuti API OpenAI: isi base URL (https, biasanya berakhiran /v1), kunci API dan nama model. Base URL disimpan bersama kuncinya; untuk mengubahnya, kunci harus dimasukkan lagi. Demi keamanan, alamat lokal atau jaringan internal (localhost, 10.x, 192.168.x, 169.254.x, dan sejenisnya) ditolak, kecuali operator server mengisi ALLOW_LOCAL_AI_ENDPOINTS=true.",
         },
       ],
     },
@@ -422,9 +431,14 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
               "Batas pratinjau aplikasi hasil (Run), bukan pindai.",
             ],
             ["OMNIROUTE_BASE_URL", "Opsional", "Tidak ada di template. Alamat OmniRoute, dipakai saat database di-seed: setelah mengubahnya, jalankan npm run db:seed lagi. Kosong = bawaan https://router.bullsh.id/v1."],
+            [
+              "ALLOW_LOCAL_AI_ENDPOINTS",
+              "false",
+              "true mengizinkan base URL provider Kustom (OpenAI-compatible) ke alamat lokal atau jaringan internal, dan http hanya ke alamat itu. Biarkan false di server bersama. Ollama dan LM Studio bawaan tidak terpengaruh.",
+            ],
           ],
         },
-        { kind: "p", text: "Pilihan penyedia untuk kunci AI bawaan:" },
+        { kind: "p", text: "Pilihan penyedia untuk kunci AI bawaan (Kustom (OpenAI-compatible) tidak ada di sini karena base URL-nya diisi tiap pengguna di Pengaturan):" },
         { kind: "table", head: providersId.head, rows: providersId.rows },
         { kind: "p", text: "Contoh untuk Gemini:" },
         { kind: "code", text: CODE.gemini },
@@ -547,6 +561,14 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         {
           kind: "p",
           text: "Keys are encrypted with AES-256-GCM and never sent to the browser. Without a key (and without DEFAULT_AI_API_KEY on the server), the studio AI chat cannot be used.",
+        },
+        {
+          kind: "p",
+          text: "After you pick a provider, a setup card shows short steps, a “Get API key” link (when the key page is known) and an example key format (when documented). When the test fails, the message names the cause: wrong key, no credit, blocked region, model not available, wrong base URL, timeout, or blocked address. When the key works but the model is no longer available, pick or type another model in “Model to test”.",
+        },
+        {
+          kind: "note",
+          text: "“Custom (OpenAI-compatible)” is for any other endpoint that follows the OpenAI API: enter the base URL (https, usually ending in /v1), the API key and a model name. The base URL is stored with its key; changing it requires entering the key again. For safety, local or internal network addresses (localhost, 10.x, 192.168.x, 169.254.x and the like) are refused unless the server operator sets ALLOW_LOCAL_AI_ENDPOINTS=true.",
         },
       ],
     },
@@ -846,9 +868,14 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
               "Limits for previewing the generated app (Run), not for scans.",
             ],
             ["OMNIROUTE_BASE_URL", "Optional", "Not in the template. The OmniRoute address, applied when the database is seeded: after changing it, run npm run db:seed again. Empty = the default https://router.bullsh.id/v1."],
+            [
+              "ALLOW_LOCAL_AI_ENDPOINTS",
+              "false",
+              "true lets the Custom (OpenAI-compatible) provider's base URL reach local or internal network addresses, and http only to those. Keep false on a shared server. The built-in Ollama and LM Studio are not affected.",
+            ],
           ],
         },
-        { kind: "p", text: "Provider options for the built-in AI key:" },
+        { kind: "p", text: "Provider options for the built-in AI key (Custom (OpenAI-compatible) is not listed: each user enters its base URL in Settings):" },
         { kind: "table", head: providersEn.head, rows: providersEn.rows },
         { kind: "p", text: "Example for Gemini:" },
         { kind: "code", text: CODE.gemini },

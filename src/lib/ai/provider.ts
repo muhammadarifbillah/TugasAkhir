@@ -2,6 +2,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import type { LanguageModel } from "ai";
 import { NoModelConfiguredError } from "@/lib/ai/errors";
+import { guardedFetch } from "@/lib/ai/endpoint-guard";
 import { getProvider } from "@/lib/ai/provider-catalog";
 
 /** Accepts both "http://host:11434" (native API base) and ".../v1" and returns the /v1 base. */
@@ -44,10 +45,20 @@ export function buildModel(
       name: entry.code,
     }).chat(modelName);
   } else {
+    // An empty baseURL makes the SDK default to api.openai.com, which would send the
+    // custom provider's key to OpenAI. The custom URL comes only from the user's key.
+    const url = entry.baseUrlEditable ? baseUrl : baseUrl || entry.baseUrl;
+    if (!url) {
+      throw new NoModelConfiguredError(
+        `${entry.name} needs a base URL. Re-add the key with its base URL in Settings.`,
+      );
+    }
     model = createOpenAI({
       apiKey,
-      baseURL: baseUrl ?? entry.baseUrl,
+      baseURL: url,
       name: entry.code,
+      // A user-supplied URL is re-checked (SSRF guard) before every request.
+      fetch: entry.baseUrlEditable ? guardedFetch() : undefined,
     }).chat(modelName);
   }
   return model as LanguageModel;

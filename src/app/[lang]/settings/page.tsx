@@ -35,6 +35,7 @@ export default async function SettingsPage({ params }: SettingsProps) {
         providerCode: true,
         keyMasked: true,
         label: true,
+        baseUrl: true,
         isActive: true,
         createdAt: true,
       },
@@ -224,6 +225,7 @@ export default async function SettingsPage({ params }: SettingsProps) {
           providerCode: k.providerCode,
           keyMasked: k.keyMasked,
           label: k.label,
+          baseUrl: k.baseUrl,
           isActive: k.isActive,
         }))}
         models={models.map((m) => ({

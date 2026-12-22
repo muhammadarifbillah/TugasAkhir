@@ -191,6 +191,7 @@ model UserApiKey {
   keyEncrypted Bytes         // AES-256-GCM encrypted API key
   keyMasked    String // e.g. "sk-proj-...a8f1"
   label        String?
+  baseUrl      String? // only for the custom provider; changing it requires the key again
   isActive     Boolean       @default(true)
   createdAt    DateTime      @default(now())
 
