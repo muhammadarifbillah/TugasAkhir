@@ -116,6 +116,8 @@ export function RecommendationCard({
   onApply,
   onAutoFix,
   onEdit,
+  showNotApplied,
+  defaultEditing = false,
 }: {
   rec: RecommendationRow;
   dict: Dictionary;
@@ -124,8 +126,13 @@ export function RecommendationCard({
   onApply?: (rec: RecommendationRow) => void | Promise<unknown>;
   onAutoFix?: (rec: RecommendationRow) => void;
   onEdit?: (rec: RecommendationRow, patch: RecommendationEdit) => void;
+  /** Read-only view: an unapplied recommendation gets a muted label instead of a toggle. */
+  showNotApplied?: boolean;
+  defaultEditing?: boolean;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(defaultEditing);
+  // The form needs a live onEdit; the draft state below is kept so it is back if the stage is reopened.
+  const showForm = editing && !!onEdit;
   const [applying, setApplying] = useState(false);
   const [title, setTitle] = useState(rec.title);
   const [content, setContent] = useState(rec.content);
@@ -157,7 +164,7 @@ export function RecommendationCard({
             {rec.nistControl.taskCode}
           </Badge>
         )}
-        {onEdit && !editing && (
+        {onEdit && !showForm && (
           <button
             type="button"
             onClick={startEdit}
@@ -182,7 +189,7 @@ export function RecommendationCard({
             disabled={applying}
             aria-pressed={rec.isApplied}
             title={rec.isApplied ? dict.studio.markNotApplied : dict.studio.markApplied}
-            className={`${onEdit && !editing ? "" : "ms-auto "}inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
+            className={`${onEdit && !showForm ? "" : "ms-auto "}inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
               rec.isApplied
                 ? "border-success/40 bg-success/10 text-success hover:bg-success/15"
                 : "border-border/35 text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -204,14 +211,19 @@ export function RecommendationCard({
                   : dict.workspace.notApplied}
           </button>
         ) : (
-          rec.isApplied && (
-            <Badge variant="success" className="ms-auto">
-              {dict.workspace.applied}
-            </Badge>
-          )
+          <>
+            {rec.isApplied && (
+              <Badge variant="success" className="ms-auto">
+                {dict.workspace.applied}
+              </Badge>
+            )}
+            {!rec.isApplied && showNotApplied && (
+              <span className="ms-auto text-[11px] text-muted-foreground">{dict.workspace.notApplied}</span>
+            )}
+          </>
         )}
       </div>
-      {editing ? (
+      {showForm ? (
         <div className="mt-1 space-y-2">
           <div className="space-y-1">
             <label htmlFor={`rec-title-${rec.id}`} className="text-[11px] font-medium text-muted-foreground">
@@ -282,6 +294,7 @@ export function RecommendationList({
   onApply,
   onAutoFix,
   onEdit,
+  showNotApplied,
 }: {
   recommendations: RecommendationRow[];
   dict: Dictionary;
@@ -289,12 +302,13 @@ export function RecommendationList({
   onApply?: (rec: RecommendationRow) => void | Promise<unknown>;
   onAutoFix?: (rec: RecommendationRow) => void;
   onEdit?: (rec: RecommendationRow, patch: RecommendationEdit) => void;
+  showNotApplied?: boolean;
 }) {
   const sorted = [...recommendations].sort((a, b) => severityRank(a.severity) - severityRank(b.severity));
   return (
     <div className="flex flex-col gap-2">
       {sorted.map((r) => (
-        <RecommendationCard key={r.id} rec={r} dict={dict} onToggleApplied={onToggleApplied} onApply={onApply} onAutoFix={onAutoFix} onEdit={onEdit} />
+        <RecommendationCard key={r.id} rec={r} dict={dict} onToggleApplied={onToggleApplied} onApply={onApply} onAutoFix={onAutoFix} onEdit={onEdit} showNotApplied={showNotApplied} />
       ))}
     </div>
   );

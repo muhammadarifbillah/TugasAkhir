@@ -102,7 +102,7 @@ export function FixPatchDialog({
                 data,
                 dict.workspace.stageReadOnly,
                 dict.studio.fixNoPatch,
-                stageBlockedText(dict.workspace.stageBlocked, dict.stages),
+                stageBlockedText(dict.workspace.stageBlocked, dict.stages, dict.workspace.stageBlockedUnknown),
               ),
         );
         return;
@@ -113,7 +113,7 @@ export function FixPatchDialog({
     return () => {
       cancelled = true;
     };
-  }, [attempt, projectId, projectStageId, target.kind, target.id, dict.studio.fixNoPatch, dict.studio.networkError, dict.settings.noModels, dict.workspace.stageReadOnly, dict.workspace.stageBlocked, dict.stages]);
+  }, [attempt, projectId, projectStageId, target.kind, target.id, dict.studio.fixNoPatch, dict.studio.networkError, dict.settings.noModels, dict.workspace.stageReadOnly, dict.workspace.stageBlocked, dict.workspace.stageBlockedUnknown, dict.stages]);
 
   useEffect(() => {
     closeRef.current = applying ? null : onClose;
@@ -151,7 +151,7 @@ export function FixPatchDialog({
             data,
             dict.workspace.stageReadOnly,
             dict.studio.requestFailed,
-            stageBlockedText(dict.workspace.stageBlocked, dict.stages),
+            stageBlockedText(dict.workspace.stageBlocked, dict.stages, dict.workspace.stageBlockedUnknown),
           ),
         );
         return;

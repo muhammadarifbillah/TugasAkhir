@@ -1069,6 +1069,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       projectLocked: w.projectLocked,
       otherReadOnly: w.stageReadOnlyOther,
       blocked: w.stageBlocked,
+      blockedUnknown: w.stageBlockedUnknown,
       stageNames: dict.stages,
     });
     if (message === null) return res;

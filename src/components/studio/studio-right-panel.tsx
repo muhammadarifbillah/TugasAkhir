@@ -438,7 +438,7 @@ function FindingsSection(props: StudioRightPanelProps) {
         openLocation: w.openLocation,
         dismiss: w.dismiss,
         stageLocked: w.stageReadOnly,
-        stageBlocked: stageBlockedText(w.stageBlocked, dict.stages),
+        stageBlocked: stageBlockedText(w.stageBlocked, dict.stages, w.stageBlockedUnknown),
         severityLabel: (s) => levelLabel(s, dict),
       }}
     />
@@ -497,6 +497,7 @@ function RecommendationsSection(props: StudioRightPanelProps) {
             onApply={isCodeStage && !readOnly ? props.onApplyRecommendation : undefined}
             onAutoFix={isCodeStage && !readOnly ? props.onAutoFix : undefined}
             onEdit={readOnly ? undefined : props.onEditRecommendation}
+            showNotApplied={readOnly}
           />
         </>
       )}

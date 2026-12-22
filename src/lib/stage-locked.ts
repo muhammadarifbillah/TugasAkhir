@@ -44,6 +44,8 @@ export interface StageErrorTexts {
   otherReadOnly: string;
   /** `{stage}` = name of the stage to finish first. */
   blocked: string;
+  /** Generic STAGE_BLOCKED text for a missing or unknown stage code. */
+  blockedUnknown?: string;
   stageNames: StageNames;
 }
 
@@ -54,7 +56,7 @@ export function stageErrorText(
   projectCompleted: boolean,
   t: StageErrorTexts,
 ): string | null {
-  if (isStageBlocked(data)) return stageBlockedText(t.blocked, t.stageNames)(data?.stage);
+  if (isStageBlocked(data)) return stageBlockedText(t.blocked, t.stageNames, t.blockedUnknown)(data?.stage);
   if (!isStageLocked(data)) return null;
   if (projectCompleted) return t.projectLocked;
   if (!isOwnStageLock(data, currentStage)) return t.otherReadOnly.replace("{stage}", stageName(t.stageNames, data?.stage));
