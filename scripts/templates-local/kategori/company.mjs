@@ -12,10 +12,10 @@ const SERVICES = [
 const WORKS = [
   ["Kopi Senja Ladang", "Identitas visual", "2026"],
   ["Bank Daerah Lestari", "Situs & produk digital", "2025"],
-  ["Batik Sekar Jagad", "Strategi merek", "2025"],
-  ["Festival Musik Danau Toba", "Kampanye & konten", "2024"],
+  ["Batik Kupu Tujuh", "Strategi merek", "2025"],
+  ["Festival Musik Tepi Danau", "Kampanye & konten", "2024"],
   ["Rumah Sakit Teratai Sejahtera", "Desain ruang", "2024"],
-  ["Koperasi Tani Makmur", "Identitas visual", "2023"],
+  ["Koperasi Tani Embun Pagi", "Identitas visual", "2023"],
 ];
 const TEAM = [["Galih Pramudya", "Direktur kreatif"], ["Citra Ayuningtyas", "Kepala strategi"], ["Reza Firmansyah", "Desainer senior"], ["Dewi Anggraini", "Manajer proyek"]];
 

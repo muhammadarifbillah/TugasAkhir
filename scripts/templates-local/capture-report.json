@@ -135,7 +135,7 @@
     "pages": [
       {
         "id": "home",
-        "std": 94.6
+        "std": 94.7
       },
       {
         "id": "doctors",
@@ -164,7 +164,7 @@
     ],
     "mobile": {
       "id": "home",
-      "std": 94.6
+      "std": 95.3
     }
   },
   "clinic/klinik-sehati": {
@@ -279,7 +279,7 @@
     "pages": [
       {
         "id": "home",
-        "std": 76.7
+        "std": 76.9
       },
       {
         "id": "services",
@@ -308,7 +308,7 @@
     ],
     "mobile": {
       "id": "home",
-      "std": 78.2
+      "std": 79.0
     }
   },
   "ecommerce/butik-putih": {
@@ -387,7 +387,7 @@
     "pages": [
       {
         "id": "home",
-        "std": 73.1
+        "std": 73.4
       },
       {
         "id": "catalog",
@@ -416,14 +416,14 @@
     ],
     "mobile": {
       "id": "home",
-      "std": 72.5
+      "std": 73.9
     }
   },
   "lms/akademi-curug": {
     "pages": [
       {
         "id": "home",
-        "std": 40.9
+        "std": 41.0
       },
       {
         "id": "courses",
@@ -455,11 +455,11 @@
     "pages": [
       {
         "id": "home",
-        "std": 54.9
+        "std": 55.0
       },
       {
         "id": "courses",
-        "std": 57.7
+        "std": 57.8
       },
       {
         "id": "course",
@@ -491,7 +491,7 @@
       },
       {
         "id": "courses",
-        "std": 51.3
+        "std": 51.2
       },
       {
         "id": "course",
@@ -519,7 +519,7 @@
     "pages": [
       {
         "id": "home",
-        "std": 59.9
+        "std": 60.0
       },
       {
         "id": "catalog",
@@ -527,11 +527,11 @@
       },
       {
         "id": "product",
-        "std": 55.2
+        "std": 55.3
       },
       {
         "id": "cart",
-        "std": 35.1
+        "std": 35.2
       },
       {
         "id": "checkout",
@@ -539,7 +539,7 @@
       },
       {
         "id": "seller",
-        "std": 47.2
+        "std": 47.6
       },
       {
         "id": "login",
@@ -548,26 +548,26 @@
     ],
     "mobile": {
       "id": "home",
-      "std": 62.1
+      "std": 62.0
     }
   },
   "marketplace/lapak-terang": {
     "pages": [
       {
         "id": "home",
-        "std": 41.7
+        "std": 41.8
       },
       {
         "id": "catalog",
-        "std": 35.8
+        "std": 36.0
       },
       {
         "id": "product",
-        "std": 43.1
+        "std": 43.2
       },
       {
         "id": "cart",
-        "std": 33.0
+        "std": 33.1
       },
       {
         "id": "checkout",
@@ -575,7 +575,7 @@
       },
       {
         "id": "seller",
-        "std": 36.3
+        "std": 37.0
       },
       {
         "id": "login",
@@ -584,26 +584,26 @@
     ],
     "mobile": {
       "id": "home",
-      "std": 52.2
+      "std": 51.8
     }
   },
   "marketplace/pasar-padang": {
     "pages": [
       {
         "id": "home",
-        "std": 72.9
+        "std": 73.0
       },
       {
         "id": "catalog",
-        "std": 39.5
+        "std": 39.6
       },
       {
         "id": "product",
-        "std": 38.8
+        "std": 38.9
       },
       {
         "id": "cart",
-        "std": 30.3
+        "std": 30.4
       },
       {
         "id": "checkout",
@@ -611,7 +611,7 @@
       },
       {
         "id": "seller",
-        "std": 71.7
+        "std": 71.5
       },
       {
         "id": "login",
@@ -620,7 +620,7 @@
     ],
     "mobile": {
       "id": "home",
-      "std": 77.2
+      "std": 77.4
     }
   },
   "news/harian-senyap": {
@@ -643,7 +643,7 @@
       },
       {
         "id": "search",
-        "std": 34.6
+        "std": 34.5
       }
     ],
     "mobile": {
@@ -687,7 +687,7 @@
       },
       {
         "id": "article",
-        "std": 53.4
+        "std": 53.3
       },
       {
         "id": "category",
@@ -699,7 +699,7 @@
       },
       {
         "id": "search",
-        "std": 38.8
+        "std": 38.7
       }
     ],
     "mobile": {
@@ -711,7 +711,7 @@
     "pages": [
       {
         "id": "overview",
-        "std": 32.7
+        "std": 33.0
       },
       {
         "id": "analytics",
@@ -743,7 +743,7 @@
     "pages": [
       {
         "id": "overview",
-        "std": 35.4
+        "std": 35.7
       },
       {
         "id": "analytics",
@@ -775,7 +775,7 @@
     "pages": [
       {
         "id": "overview",
-        "std": 35.4
+        "std": 35.7
       },
       {
         "id": "analytics",

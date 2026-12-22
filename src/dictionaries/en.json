@@ -2008,7 +2008,7 @@
       "desc": "Indonesian example template: a sunny small-business marketplace in butter yellow and honey brown."
     },
     "bursa-malam": {
-      "desc": "Indonesian example template: a craft and food marketplace in night plum with lantern orange."
+      "desc": "Indonesian example template: a craft and food marketplace in dark maroon with lantern orange."
     },
     "toko-bahari": {
       "desc": "Indonesian example template: a casual clothing shop in sea blue."
@@ -2084,7 +2084,7 @@
   },
   "credits": {
     "title": "Example templates",
-    "intro": "These 24 examples were made by FUSE to show the page types each kind of website can have. When you start a New Project, the wizard only uses an example's page list and theme: the site FUSE generates for you will look different. All copy is fictional and in Indonesian, and the illustrations are drawn in CSS, with no photos or code from anyone else.",
+    "intro": "These 24 examples were made by FUSE. The three examples of a website type share one page list: the pages FUSE suggests for that type. You choose the look yourself in New Project, so the generated website will look different. All copy is fictional and in Indonesian, and the illustrations are drawn in CSS, with no photos or code from anyone else.",
     "thumbAlt": "Preview of the {page} page of the {name} example template",
     "pageAlt": "{page} page of the {name} example template",
     "showPages": "View the {count} pages of {name}"

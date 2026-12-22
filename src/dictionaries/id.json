@@ -2008,7 +2008,7 @@
       "desc": "Marketplace UMKM yang cerah, dengan latar kuning mentega, aksen cokelat madu, dan judul sans yang tegas."
     },
     "bursa-malam": {
-      "desc": "Bursa kriya dan kuliner bernuansa malam, dengan latar ungu tua, aksen jingga lentera, dan judul serif."
+      "desc": "Bursa kriya dan kuliner bernuansa malam, dengan latar merah marun gelap, aksen jingga lentera, dan judul serif."
     },
     "toko-bahari": {
       "desc": "Toko pakaian santai bernuansa biru laut, dengan hero bergradasi ombak dan foto produk besar."
@@ -2084,7 +2084,7 @@
   },
   "credits": {
     "title": "Contoh template",
-    "intro": "Kedua puluh empat contoh ini dibuat sendiri oleh FUSE untuk memperlihatkan jenis halaman yang bisa dimiliki tiap jenis website. Saat Anda membuat Proyek Baru, FUSE hanya memakai daftar halaman dan tema dari contoh ini; website yang dihasilkan untuk Anda akan terlihat berbeda. Semua teksnya fiktif dan berbahasa Indonesia, ilustrasinya digambar dengan CSS, tanpa foto atau kode dari pihak lain.",
+    "intro": "Kedua puluh empat contoh ini dibuat oleh FUSE. Ketiga contoh dari satu jenis website memakai daftar halaman yang sama: itulah halaman yang disarankan FUSE untuk jenis tersebut. Tampilannya Anda pilih sendiri di Proyek Baru, jadi website yang dihasilkan akan terlihat berbeda. Semua teks fiktif dan berbahasa Indonesia, ilustrasinya digambar dengan CSS, tanpa foto atau kode dari pihak lain.",
     "thumbAlt": "Pratinjau halaman {page} contoh template {name}",
     "pageAlt": "Halaman {page} contoh template {name}",
     "showPages": "Lihat {count} halaman {name}"

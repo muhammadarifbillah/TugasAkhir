@@ -1,12 +1,17 @@
 """Photograph the FUSE example templates written by generate.mjs.
 
+Needs Python 3 with the packages `playwright` and `Pillow` (pip install playwright Pillow), then
+`python -m playwright install chromium`.
+
 Usage:
-    npm run templates:build                                         # generate.mjs + this script
+    npm run templates:build                                         # generate.mjs + this script (calls `python`)
+    # where only `python3` exists (many Linux systems), run the two halves yourself:
+    #   npx tsx scripts/templates-local/generate.mjs && python3 scripts/templates-local/capture.py
     python scripts/templates-local/capture.py                       # every template
     python scripts/templates-local/capture.py --only news/kabar-fajar
 
 Serves scripts/templates-local/site/ on a local port, shoots each page at 1440x900 (scale 1, reduced motion) with
-Playwright's Chromium (`python -m playwright install chromium`; Edge as fallback), and writes public/templates-local/<category>/<slug>/<page>.webp (1200x750, q72), <page>@thumb.webp (400x250,
+Playwright's Chromium (Microsoft Edge as fallback), and writes public/templates-local/<category>/<slug>/<page>.webp (1200x750, q72), <page>@thumb.webp (400x250,
 q70) and, for the first page, home@m.webp (390x844 viewport -> 360x780). Pages that come out blank (luminance
 stddev < 6) are rejected. Every page is recorded in scripts/templates-local/capture-report.json.
 """

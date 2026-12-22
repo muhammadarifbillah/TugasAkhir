@@ -22,8 +22,11 @@ export const FONTS = {
 
 const LIGHT = { surface: "#FFFFFF", accentInk: "#FFFFFF", up: "#2F7D5B", down: "#B0413E", code: "#14181F", nav: "line", body: "grotesk", weight: 700, track: "-.01em", upper: false };
 const DARK = { ...LIGHT, up: "#7FD3A0", down: "#FF9A8F" };
-const light = (t) => ({ ...LIGHT, navBg: t.surface ?? LIGHT.surface, navInk: t.ink, ...t });
-const dark = (t) => ({ ...DARK, navBg: t.surface, navInk: t.ink, ...t });
+const light = (t) => ({ ...LIGHT, navBg: t.surface ?? LIGHT.surface, navInk: t.ink, heroBtn: t.accent, heroBtnInk: t.accentInk ?? LIGHT.accentInk, ...t });
+const dark = (t) => ({ ...DARK, navBg: t.surface, navInk: t.ink, heroBtn: t.accent, heroBtnInk: t.accentInk, ...t });
+
+/** Rating stars: one amber that reads (3:1) on every theme's light and dark surfaces. */
+export const STARS = "#B07A00";
 
 /**
  * One theme per template (slug). The first template of a category keeps the hero mood of the FUSE landing page.
@@ -32,7 +35,7 @@ const dark = (t) => ({ ...DARK, navBg: t.surface, navInk: t.ink, ...t });
  */
 export const THEMES = {
   "pasar-padang": light({ bg: "#F1F7EC", ink: "#16301C", muted: "#4F6B55", accent: "#2E7D3A", line: "#CFE3C6", soft: "#E1F0D6",
-    hero: { angle: 165, stops: ["#3F7F35", "#2E6B33", "#1F4B25"] }, heroInk: "#FFFFFF", art: ["#2E7D3A", "#8BC46A", "#E9D77A", "#5E9E4A"],
+    hero: { angle: 165, stops: ["#3F7F35", "#2E6B33", "#1F4B25"] }, heroInk: "#FFFFFF", heroBtn: "#FFFFFF", heroBtnInk: "#2E7D3A", art: ["#2E7D3A", "#8BC46A", "#E9D77A", "#5E9E4A"],
     radius: "16px", btn: "999px", head: "humanist" }),
   "lapak-terang": light({ bg: "#FFFBEA", ink: "#2B2205", muted: "#6B5A1E", accent: "#8A5A00", line: "#F0E2A8", soft: "#FFF1BF",
     hero: { angle: 180, stops: ["#FFF6CC", "#FFE68A"] }, heroInk: "#2B2205", art: ["#E0A526", "#F6CF5E", "#FFF1BF", "#8A5A00"],
@@ -42,7 +45,7 @@ export const THEMES = {
     art: ["#FFB454", "#E2674A", "#7A2E3E", "#F6D7A8"], radius: "4px", btn: "4px", head: "palatino", nav: "solid", navBg: "#140A0E" }),
 
   "toko-bahari": light({ bg: "#EEF5FA", ink: "#0B2A40", muted: "#4A6478", accent: "#0E5E8E", line: "#C6DCEA", soft: "#DCEBF5",
-    hero: { angle: 170, stops: ["#1F6E9E", "#145985", "#0B3D63"] }, heroInk: "#FFFFFF", art: ["#0E5E8E", "#5FB0DA", "#F2D9A4", "#0B3D63"],
+    hero: { angle: 170, stops: ["#1F6E9E", "#145985", "#0B3D63"] }, heroInk: "#FFFFFF", heroBtn: "#FFFFFF", heroBtnInk: "#0E5E8E", art: ["#0E5E8E", "#5FB0DA", "#F2D9A4", "#0B3D63"],
     radius: "16px", btn: "999px", head: "grotesk" }),
   "butik-putih": light({ bg: "#FBF8F5", ink: "#1F1A17", muted: "#6A5F57", accent: "#8C3B4A", line: "#E8DFD8", soft: "#F4ECE6",
     hero: { angle: 180, stops: ["#FBF8F5", "#F1E6DE"] }, heroInk: "#1F1A17", art: ["#D9B8A8", "#EFD9CC", "#F7EEE8", "#8C3B4A"],
@@ -63,7 +66,7 @@ export const THEMES = {
     art: ["#E3C77B", "#5E8C6A", "#2C4033", "#C9D8B6"], radius: "6px", btn: "4px", head: "bookman", weight: 600, track: "0", nav: "rule" }),
 
   "dasbor-senja": light({ bg: "#FFF6EF", ink: "#2A1A12", muted: "#7A5A48", accent: "#B4471A", line: "#F1D6C4", soft: "#FCE6D6",
-    hero: { angle: 160, stops: ["#FFE2B8", "#FFC88A", "#F7A866"] }, heroInk: "#2A1A12", art: ["#D9622B", "#F6A65A", "#FFD9A0", "#9C3A1E"],
+    hero: { angle: 160, stops: ["#FFE2B8", "#FFC88A", "#F7A866"] }, heroInk: "#2A1A12", heroBtn: "#2A1A12", heroBtnInk: "#FFF6EF", art: ["#D9622B", "#F6A65A", "#FFD9A0", "#9C3A1E"],
     radius: "16px", btn: "999px", head: "grotesk" }),
   "panel-jernih": light({ bg: "#F5F7F9", ink: "#1A2129", muted: "#56606B", accent: "#B0306A", line: "#DDE2E8", soft: "#ECEFF3",
     hero: { angle: 135, stops: ["#FFFFFF", "#F6E1EB"] }, heroInk: "#1A2129", art: ["#B0306A", "#E895B9", "#ECEFF3", "#56606B"],
@@ -73,7 +76,7 @@ export const THEMES = {
     art: ["#5EE0C8", "#2E8C82", "#1D4A4E", "#C8F2EA"], radius: "4px", btn: "4px", head: "mono", track: "0", nav: "solid", navBg: "#071012" }),
 
   "klinik-samudra": light({ bg: "#EAF3F6", ink: "#062636", muted: "#44606C", accent: "#0F6E84", line: "#C3DDE4", soft: "#D6EAF0",
-    hero: { angle: 170, stops: ["#1C7C93", "#0B4A63", "#04202F"] }, heroInk: "#FFFFFF", art: ["#0F6E84", "#57B3C6", "#BFE4EC", "#063A4E"],
+    hero: { angle: 170, stops: ["#1C7C93", "#0B4A63", "#04202F"] }, heroInk: "#FFFFFF", heroBtn: "#FFFFFF", heroBtnInk: "#0F6E84", art: ["#0F6E84", "#57B3C6", "#BFE4EC", "#063A4E"],
     radius: "16px", btn: "999px", head: "grotesk" }),
   "klinik-sehati": light({ bg: "#FFF7F8", ink: "#2E0F17", muted: "#73505A", accent: "#C02650", line: "#F3D5DC", soft: "#FDE7EC",
     hero: { angle: 180, stops: ["#FFF1F4", "#FBD3DD"] }, heroInk: "#2E0F17", art: ["#C02650", "#F48FA8", "#FDE7EC", "#7A1A33"],
@@ -83,7 +86,7 @@ export const THEMES = {
     radius: "6px", btn: "6px", head: "cambria", track: "0", nav: "rule" }),
 
   "studio-savana": light({ bg: "#FBF2EC", ink: "#2E140D", muted: "#7A4B3C", accent: "#B23A22", line: "#EED3C6", soft: "#F7E0D3",
-    hero: { angle: 165, stops: ["#B5512A", "#A33A1E", "#7E2414"] }, heroInk: "#FFFFFF", art: ["#B23A22", "#E58A4E", "#F3CF94", "#6E2A1A"],
+    hero: { angle: 165, stops: ["#B5512A", "#A33A1E", "#7E2414"] }, heroInk: "#FFFFFF", heroBtn: "#FFFFFF", heroBtnInk: "#B23A22", art: ["#B23A22", "#E58A4E", "#F3CF94", "#6E2A1A"],
     radius: "16px", btn: "999px", head: "grotesk" }),
   "karya-lapang": light({ bg: "#F4F3EE", ink: "#22221C", muted: "#5E5D52", accent: "#5A6B1F", line: "#DEDCD0", soft: "#EAE8DE",
     hero: { angle: 180, stops: ["#F4F3EE", "#E3E0D2"] }, heroInk: "#22221C", art: ["#5A6B1F", "#A9B57A", "#E3E0D2", "#3A3A30"],
@@ -139,7 +142,7 @@ function css(t) {
   return `
 :root{--bg:${t.bg};--surface:${t.surface};--ink:${t.ink};--muted:${t.muted};--accent:${t.accent};--accent-ink:${t.accentInk};
 --line:${t.line};--soft:${t.soft};--hero:${hero};--hero-ink:${t.heroInk};--a0:${t.art[0]};--a1:${t.art[1]};--a2:${t.art[2]};--a3:${t.art[3]};--r:${r};
---nav-bg:${t.navBg};--nav-ink:${t.navInk};--up:${t.up};--down:${t.down};--code:${t.code};--fh:${FONTS[t.head]};--fm:${FONTS.mono}}
+--nav-bg:${t.navBg};--nav-ink:${t.navInk};--up:${t.up};--down:${t.down};--code:${t.code};--hero-btn:${t.heroBtn};--hero-btn-ink:${t.heroBtnInk};--fh:${FONTS[t.head]};--fm:${FONTS.mono}}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scrollbar-width:none}::-webkit-scrollbar{display:none}
 body{background:var(--bg);color:var(--ink);font:15px/1.55 ${FONTS[t.body]};-webkit-font-smoothing:antialiased}
@@ -169,6 +172,8 @@ a{color:inherit;text-decoration:none}
 .chip.on{background:var(--accent);color:var(--accent-ink)}
 .hero{background:var(--hero);color:var(--hero-ink)}
 .hero .muted{color:var(--hero-ink)}
+.hero .btn:not(.ghost){background:var(--hero-btn);color:var(--hero-btn-ink);border-color:var(--hero-btn)}
+.hero .card .btn:not(.ghost){background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .sec{padding-top:44px;padding-bottom:44px}.sec.tight{padding-top:28px;padding-bottom:28px}
 .hgrid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
 .art{position:relative;overflow:hidden;border-radius:var(--r);background:linear-gradient(135deg,var(--a2),var(--a1));min-height:120px}
@@ -177,7 +182,7 @@ a{color:inherit;text-decoration:none}
 .art i{position:absolute;border-radius:50%;background:var(--surface);opacity:.35}
 .art b{position:absolute;border-radius:var(--r);background:var(--a3);opacity:.55}
 .price{font-weight:700;font-size:17px}.strike{text-decoration:line-through;color:var(--muted);font-size:13px;margin-left:6px}
-.stars{color:#E0A526;letter-spacing:2px;font-size:13px}
+.stars{color:${STARS};letter-spacing:2px;font-size:13px}
 .field{display:block;margin-top:14px}.field span{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
 .input{height:44px;border:1px solid var(--line);border-radius:${t.btn === "999px" ? "10px" : t.btn};background:var(--surface);padding:0 14px;display:flex;align-items:center;color:var(--muted);font-size:14px}
 .input.area{height:96px;align-items:flex-start;padding-top:12px}

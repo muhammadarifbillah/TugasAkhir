@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { PageTransition } from "@/components/page-transition";
@@ -69,9 +70,14 @@ export default async function CreditsPage({ params }: CreditsPageProps) {
                         <p className="mt-0.5 text-sm text-muted-foreground">{descs[t.slug]?.desc}</p>
                       </div>
                     </div>
-                    {/* Native disclosure: keyboard-ready without client JS, and lazy images inside stay unloaded while closed. */}
-                    <details className="mt-2">
-                      <summary className="flex min-h-11 cursor-pointer items-center rounded-md text-sm font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    {/* Native disclosure, no client JS. With JavaScript on, browsers defer the lazy images inside until it opens;
+                        with JavaScript off they load them eagerly. */}
+                    <details className="group mt-2">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-md text-sm font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="size-4 shrink-0 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
+                        />
                         {fmt(dict.credits.showPages, { name: t.name, count: t.pages.length })}
                       </summary>
                       <div className="mt-2 grid gap-3 sm:grid-cols-2">

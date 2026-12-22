@@ -2,14 +2,14 @@ import { art, field, footer, loginPage, rp, stars, topnav } from "../lib.mjs";
 
 const NAV = ["Beranda", "Kategori", "Promo", "Toko Pilihan", "Bantuan"];
 const PRODUCTS = [
-  ["Tas Anyaman Pandan Lombok", "Kriya Sasak", 349000, 425000, 5, "Mataram"],
-  ["Kopi Arabika Gayo 500 g", "Kebun Takengon", 128000, 0, 5, "Aceh Tengah"],
-  ["Kain Tenun Ikat Sumba", "Rumah Tenun Waingapu", 1250000, 0, 5, "Sumba Timur"],
-  ["Sambal Roa Botol 200 ml", "Dapur Manado", 54000, 65000, 4, "Manado"],
-  ["Sandal Kulit Garut", "Garut Leather", 189000, 0, 4, "Garut"],
-  ["Madu Hutan Sumbawa 1 L", "Lebah Tambora", 215000, 240000, 5, "Sumbawa"],
-  ["Batik Tulis Pekalongan", "Griya Batik Kauman", 675000, 0, 5, "Pekalongan"],
-  ["Keripik Tempe Malang", "Camilan Bu Tini", 32000, 0, 4, "Malang"],
+  ["Tas Anyaman Pandan Lombok", "Anyaman Teluk Biru", 349000, 425000, 5, "Mataram"],
+  ["Kopi Arabika Gayo 500 g", "Kebun Kabut Pagi", 128000, 0, 5, "Aceh Tengah"],
+  ["Kain Tenun Ikat Sumba", "Tenun Bintang Timur", 1250000, 0, 5, "Sumba Timur"],
+  ["Sambal Roa Botol 200 ml", "Dapur Cakalang Senja", 54000, 65000, 4, "Manado"],
+  ["Sandal Kulit Garut", "Sandal Kijang Muda", 189000, 0, 4, "Garut"],
+  ["Madu Hutan Sumbawa 1 L", "Madu Lereng Sunyi", 215000, 240000, 5, "Sumbawa"],
+  ["Batik Tulis Pekalongan", "Batik Kupu Tujuh", 675000, 0, 5, "Pekalongan"],
+  ["Keripik Tempe Malang", "Camilan Rumah Petak", 32000, 0, 4, "Malang"],
 ];
 
 const productCard = ([name, shop, price, old, st, city], i) => `<div class="card" style="padding:12px">
@@ -57,9 +57,9 @@ export function build(ctx) {
 <p class="label" style="margin-top:22px">Warna</p><div class="row" style="margin-top:8px">${["Natural", "Cokelat tua", "Hitam"].map((c, i) => `<span class="chip${i === 0 ? " on" : ""}">${c}</span>`).join("")}</div>
 <p class="muted" style="margin-top:18px">Dianyam tangan dari daun pandan pilihan oleh perajin Desa Sukarara. Lapisan dalam kain katun, tali kulit sintetis, ukuran 38 × 30 × 12 cm.</p>
 <div class="row" style="margin-top:22px"><a class="btn">Beli sekarang</a><a class="btn ghost">+ Keranjang</a></div>
-<div class="card row" style="margin-top:24px"><span class="avatar"></span><div style="flex:1"><b>Kriya Sasak</b><p class="small muted">Mataram, NTB · Aktif 5 menit lalu</p></div><a class="btn ghost sm">Kunjungi toko</a></div></div></div></div></main>`),
+<div class="card row" style="margin-top:24px"><span class="avatar"></span><div style="flex:1"><b>Anyaman Teluk Biru</b><p class="small muted">Mataram, NTB · Aktif 5 menit lalu</p></div><a class="btn ghost sm">Kunjungi toko</a></div></div></div></div></main>`),
     cart: shell(ctx, "Beranda", `<main class="sec"><div class="wrap"><h2>Keranjang belanja</h2><div class="side" style="margin-top:18px"><div class="stack">
-${[["Kriya Sasak", "Mataram", [PRODUCTS[0]]], ["Kebun Takengon", "Aceh Tengah", [PRODUCTS[1], PRODUCTS[3]]]].map(([shop, city, items], s) => `<div class="card"><p><b>${shop}</b> <span class="small muted">· ${city}</span></p>
+${[["Anyaman Teluk Biru", "Mataram", [PRODUCTS[0]]], ["Kebun Kabut Pagi", "Aceh Tengah", [PRODUCTS[1], PRODUCTS[3]]]].map(([shop, city, items], s) => `<div class="card"><p><b>${shop}</b> <span class="small muted">· ${city}</span></p>
 ${items.map((p, i) => `<div class="row" style="margin-top:14px"><div style="width:84px">${art(s + i, 84)}</div><div style="flex:1"><h4>${p[0]}</h4><p class="small muted">Jumlah: ${i + 1}</p></div><span class="price">${rp(p[2])}</span></div>`).join("")}</div>`).join("")}
 </div><div>${summary}<a class="btn block" style="margin-top:18px">Lanjut ke pembayaran</a></div></div></div></div></main>`),
     checkout: shell(ctx, "Beranda", `<main class="sec"><div class="wrap"><h2>Pembayaran</h2><div class="side" style="margin-top:18px"><div class="stack">
@@ -68,7 +68,7 @@ ${items.map((p, i) => `<div class="row" style="margin-top:14px"><div style="widt
 <div class="card"><h3>Pengiriman</h3><p class="muted small" style="margin-top:6px">Reguler 2–4 hari · ${rp(24000)}</p></div>
 </div><div>${summary}<a class="btn block" style="margin-top:18px">Bayar ${rp(726000)}</a></div></div></div></div></main>`),
     seller: shell(ctx, "Toko Pilihan", `<section class="hero"><div class="wrap sec row" style="gap:24px"><span class="avatar lg"></span><div style="flex:1"><span class="chip">Toko pilihan</span>
-<h1 style="margin-top:10px;font-size:38px">Kriya Sasak</h1><p class="muted">Kerajinan anyaman dari Desa Sukarara, Lombok Tengah · Bergabung sejak 2021</p></div>
+<h1 style="margin-top:10px;font-size:38px">Anyaman Teluk Biru</h1><p class="muted">Kerajinan anyaman dari Desa Sukarara, Lombok Tengah · Bergabung sejak 2021</p></div>
 <div class="hide-m row"><a class="btn">Ikuti toko</a><a class="btn ghost" style="color:inherit">Chat penjual</a></div></div></section>
 <section class="sec tight"><div class="wrap grid g4 keep-m">${[["4,9", "Rating toko"], ["18.420", "Produk terjual"], ["± 1 jam", "Waktu balas"], ["98%", "Pesanan tepat waktu"]].map(([k, l]) => `<div class="card"><p class="kpi">${k}</p><p class="small muted">${l}</p></div>`).join("")}</div></section>
 <section><div class="wrap"><div class="row"><span class="chip on">Semua produk</span><span class="chip">Tas</span><span class="chip">Hiasan dinding</span><span class="chip">Ulasan</span></div>
