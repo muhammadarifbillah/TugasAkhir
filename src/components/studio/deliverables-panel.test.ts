@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -41,5 +42,15 @@ describe("DeliverablesPanel auto-save", () => {
     expect(render(repo, {})).toContain(en.deliverables.syncOfferYes);
     expect(render(repo, { auto: false })).not.toContain(en.deliverables.syncOfferYes);
     expect(render(repo, { auto: false })).toMatch(/<input[^>]*type="checkbox"(?![^>]*checked)[^>]*>/);
+  });
+});
+
+describe("M5: Handover progress follows a download", () => {
+  it("a successful download refreshes the server data (the ZIP and docs record a deliverable)", () => {
+    const source = readFileSync("src/components/studio/deliverables-panel.tsx", "utf8");
+    const body = source.slice(source.indexOf("async function downloadBlob"), source.indexOf("function downloadZip"));
+    expect(source).toContain("const router = useRouter();");
+    expect(body.indexOf("router.refresh()")).toBeGreaterThan(body.indexOf("link.click()"));
+    expect(body.slice(0, body.indexOf("link.click()"))).not.toContain("router.refresh()");
   });
 });

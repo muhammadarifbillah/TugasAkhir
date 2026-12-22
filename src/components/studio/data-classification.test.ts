@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import en from "@/dictionaries/en.json";
+import id from "@/dictionaries/id.json";
+import type { Dictionary } from "@/lib/i18n";
+import { classifyData, levelLabel } from "./studio-views";
+
+describe("M9: data classification reads Indonesian and English labels", () => {
+  it.each([
+    ["Menu dan harga: publik", "public"],
+    ["Menu prices: public", "public"],
+    ["Catatan staf: internal", "internal"],
+    ["Kata sandi admin: rahasia", "confidential"],
+    ["Admin password hash: confidential", "confidential"],
+    ["Email admin: sensitif", "sensitive"],
+    ["Reservation phone: sensitive", "sensitive"],
+    ["Nama pelanggan: pribadi", "sensitive"],
+    ["Customer name (PII)", "sensitive"],
+    ["Personal data", "sensitive"],
+    ["Riwayat alergi: kesehatan", "restricted"],
+    ["Health records (PHI)", "restricted"],
+  ])("%s -> %s", (item, level) => {
+    expect(classifyData(item)).toBe(level);
+  });
+
+  it("an unknown label is shown as written, never as Internal", () => {
+    expect(classifyData("Foto menu: semi-terbuka")).toBe("semi-terbuka");
+    expect(classifyData("Foto menu")).toBe("");
+    expect(classifyData("Republic day banner")).toBe("");
+    expect(levelLabel("semi-terbuka", id as unknown as Dictionary)).toBe("semi-terbuka");
+  });
+
+  it("confidential has a localized label", () => {
+    expect(levelLabel("confidential", id as unknown as Dictionary)).toBe("Rahasia");
+    expect(levelLabel("confidential", en as unknown as Dictionary)).toBe("Confidential");
+  });
+});
