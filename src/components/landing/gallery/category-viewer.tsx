@@ -11,14 +11,14 @@ import id from "@/dictionaries/id.json";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
 import type { SiteCategory } from "@/lib/site-categories";
-import { PHOTO_CATEGORIES, templatesFor } from "@/lib/site-templates";
+import { PHOTO_CATEGORIES, pageName, templatesFor } from "@/lib/site-templates";
 import { EASE } from "../motion";
 import { keyToAction, tabKey, type ViewerAction, type ViewerState } from "./gallery-logic";
 
 type Labels = Dictionary["categories"];
 type Copy = Dictionary["landing"]["gallery"];
 type Item = { name: string; desc: string; features: Record<string, string>; checks: Record<string, string> };
-type TemplateCopy = { templatePages: Record<string, string>; templates: Record<string, { desc: string }> };
+type TemplateCopy = Parameters<typeof pageName>[0] & { templates: Record<string, { desc: string }> };
 
 // shortcut: both dictionaries ship to the client for these two subtrees; pass them through GalleryProvider once page.tsx may change.
 const TEMPLATE_COPY: Record<string, TemplateCopy> = { id, en };
@@ -73,7 +73,7 @@ export function ViewerBody({
   const names = TEMPLATE_COPY[lang] ?? TEMPLATE_COPY.en;
   const templates = templatesFor(category.id);
   const tpl = templates[template];
-  const pageNames = tpl.pages.map((p) => names.templatePages[p.id]);
+  const pageNames = tpl.pages.map((p) => pageName(names, category.id, p.id));
   const specs = [
     [copy.specPages, pageNames.join(" · "), copy.specFeatures, category.features.map((f) => item.features[f]).join(" · ")],
     [copy.specStack, category.stack.join(" · "), copy.specChecks, fmt(copy.checksCount, { n: category.checks.length })],

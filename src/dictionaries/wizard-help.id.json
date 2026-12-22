@@ -37,7 +37,7 @@
     "patterns": "Pola per jenis halaman",
     "fixedPages": "Halaman yang tetap baku",
     "token": "Token yang dibutuhkan",
-    "guideLink": "Baca panduan: Serah terima dan GitHub",
+    "guideLink": "Baca panduan “Serah terima: unduhan dan GitHub”",
     "languageAffects": "Yang diatur",
     "languageNotAffects": "Yang tidak berubah"
   },
@@ -71,19 +71,33 @@
       "mono": "Huruf monospace ala mesin ketik",
       "rounded": "Huruf membulat yang ramah",
       "heavy": "Huruf tebal dan padat"
+    },
+    "surface": {
+      "frosted": "Panel buram tembus pandang"
+    },
+    "background": {
+      "soft-gradient": "Latar bergradasi lembut",
+      "aurora": "Gradasi warna ala aurora di latar",
+      "grid": "Grid kolom yang tegas sebagai dasar tata letak",
+      "confetti": "Bentuk geometris ceria di latar",
+      "blobs": "Bentuk gumpalan lembut di latar",
+      "pixel-grid": "Pola kotak-kotak piksel di latar",
+      "scanlines": "Garis pindai halus di latar",
+      "glow": "Cahaya warna aksen di latar",
+      "satin": "Kilau satin yang halus"
     }
   },
   "types": {
     "marketplace": {
-      "summary": "Situs tempat banyak penjual membuka toko masing-masing, sementara pembeli belanja dari semua toko lewat satu keranjang. Anda mengelola situsnya, penjual mengelola produk dan pesanannya sendiri.",
+      "summary": "Situs tempat banyak penjual punya toko dan produk sendiri, sementara pembeli menelusuri katalog, memberi ulasan, dan membayar lewat satu keranjang. Dasbor penjual dan lacak pesanan bisa ditambahkan.",
       "suitedFor": "Pengelola pasar daring untuk satu daerah, komunitas perajin, atau kelompok UMKM yang ingin berjualan bersama."
     },
     "ecommerce": {
-      "summary": "Toko online untuk satu usaha: pembeli melihat katalog, memasukkan produk ke keranjang, lalu checkout. Anda mengatur produk, harga, dan pesanan dari satu tempat.",
+      "summary": "Toko online untuk satu usaha: pembeli mencari di katalog, mengisi keranjang, membayar, lalu melihat riwayat pesanannya. Pengelolaan produk dan stok serta pilihan pengiriman bisa ditambahkan.",
       "suitedFor": "Usaha yang menjual produknya sendiri, misalnya toko pakaian, kue, kerajinan, atau produk kecantikan."
     },
     "lms": {
-      "summary": "Tempat belajar daring berisi kursus, materi pelajaran, dan kuis. Peserta mengikuti materi sesuai urutan, pengajar mengelola isi kursus.",
+      "summary": "Situs kursus online berisi katalog kursus, pelajaran video, serta kuis dengan nilai. Pendaftaran kursus, catatan kemajuan belajar, dan sertifikat bisa ditambahkan.",
       "suitedFor": "Lembaga kursus, pelatih, atau pengajar yang ingin membuka kelas online."
     },
     "school": {
@@ -91,7 +105,7 @@
       "suitedFor": "Sekolah, madrasah, pesantren, atau kampus yang ingin informasi dan pendaftarannya bisa diakses online."
     },
     "saas": {
-      "summary": "Aplikasi web berlangganan dengan dasbor, pengaturan tim, dan halaman tagihan. Setiap organisasi pelanggan hanya melihat datanya sendiri.",
+      "summary": "Aplikasi web berlangganan dengan halaman ringkasan, tim, tagihan, dan pengaturan, serta peran pengguna yang mengatur siapa boleh melakukan apa. Setiap organisasi pelanggan hanya melihat datanya sendiri.",
       "suitedFor": "Pembuat layanan perangkat lunak yang dipakai banyak pelanggan, misalnya aplikasi kasir, absensi, atau pencatatan."
     },
     "company": {
@@ -99,23 +113,23 @@
       "suitedFor": "Usaha jasa, kantor konsultan, kontraktor, atau perusahaan kecil yang ingin tampil terpercaya di internet."
     },
     "portfolio": {
-      "summary": "Situs satu orang untuk memamerkan karya pilihan, cerita singkat tentang diri Anda, dan cara menghubungi Anda. Setiap karya bisa punya halaman studi kasus sendiri.",
+      "summary": "Situs pribadi untuk memamerkan karya pilihan, cerita singkat tentang diri Anda, dan formulir kontak. Studi kasus yang lengkap dan CV yang bisa diunduh bisa ditambahkan.",
       "suitedFor": "Desainer, fotografer, penulis, pengembang, atau pekerja lepas yang mencari klien atau pekerjaan."
     },
     "api": {
-      "summary": "Backend tanpa tampilan yang menyediakan data dan fungsi untuk aplikasi lain lewat endpoint. Hasilnya juga berisi halaman referensi, contoh kode, dan cara memakai kunci API.",
+      "summary": "Server data untuk aplikasi seluler atau web Anda: aplikasi itu memanggilnya lewat alamat-alamat khusus (endpoint) dengan kunci API, dan jumlah permintaannya dibatasi. Pengunjung biasa tidak melihat tampilan apa pun, sedangkan pengembang mendapat dokumentasi referensinya.",
       "suitedFor": "Tim yang sudah punya atau sedang membuat aplikasi seluler atau web dan butuh server untuk datanya."
     },
     "docs": {
-      "summary": "Kumpulan panduan dan artikel bantuan yang tersusun rapi dan mudah dicari. Pembaca menemukan jawaban sendiri tanpa harus bertanya.",
+      "summary": "Kumpulan panduan dan artikel bantuan dengan daftar isi di samping halaman dan kotak pencarian. Pembaca menemukan jawaban sendiri tanpa harus bertanya.",
       "suitedFor": "Pemilik produk atau layanan yang ingin menyediakan panduan pemakaian, tanya jawab, atau catatan perubahan."
     },
     "news": {
-      "summary": "Portal berita dengan beranda, halaman artikel, kategori, dan profil penulis. Redaksi menulis, menyunting, dan menerbitkan berita dengan peran yang berbeda.",
+      "summary": "Portal berita dengan beranda, artikel per rubrik, galeri foto dan video, serta profil penulis. Redaksi menulis, menyunting, dan menerbitkan berita dengan peran yang berbeda.",
       "suitedFor": "Media lokal, redaksi kampus, atau organisasi yang rutin menerbitkan berita dengan beberapa penulis dan editor."
     },
     "blog": {
-      "summary": "Tempat Anda menerbitkan tulisan secara rutin, dikelompokkan per kategori, dan ditanggapi pembaca lewat komentar. Alurnya sederhana: tulis, terbitkan, lalu baca tanggapannya.",
+      "summary": "Tempat Anda menerbitkan tulisan yang dikelompokkan per kategori dan tag, lalu ditanggapi pembaca lewat komentar. Alurnya sederhana: tulis, terbitkan, lalu baca tanggapannya.",
       "suitedFor": "Penulis, pemilik usaha yang ingin berbagi tips, atau tim kecil yang menulis tanpa editor khusus."
     },
     "community": {
@@ -123,15 +137,15 @@
       "suitedFor": "Komunitas hobi, alumni, kelompok belajar, atau pengguna sebuah produk yang ingin berdiskusi di tempat sendiri."
     },
     "nonprofit": {
-      "summary": "Situs yayasan yang menampilkan program, formulir donasi, dan laporan penggunaan dana. Donatur bisa melihat ke mana sumbangannya dipakai.",
+      "summary": "Situs yayasan yang menampilkan program kegiatan, formulir donasi online, dan laporan penerimaan serta penggunaan dana yang terbuka untuk umum. Kampanye galang dana dan pendaftaran relawan bisa ditambahkan.",
       "suitedFor": "Yayasan, lembaga amal, masjid, panti, atau gerakan sosial yang menggalang dana dari masyarakat."
     },
     "jobs": {
-      "summary": "Papan lowongan tempat perusahaan memasang lowongan, sementara pelamar mencari dan mengirim lamaran. Pemberi kerja melihat lamaran yang masuk di dasbornya.",
+      "summary": "Papan lowongan tempat pelamar menelusuri dan mencari lowongan, lalu mengirim lamaran secara online. Unggah CV dan dasbor untuk perusahaan bisa ditambahkan.",
       "suitedFor": "Bursa kerja kampus, agen penyalur tenaga kerja, atau perusahaan yang sering merekrut."
     },
     "clinic": {
-      "summary": "Situs klinik tempat pasien melihat daftar dokter beserta jadwalnya, lalu membuat janji temu. Klinik menerima janji yang masuk dan melihat riwayat kunjungan.",
+      "summary": "Situs klinik tempat pasien melihat jadwal dokter, membuat janji temu, dan melihat riwayat kunjungannya. Pengingat janji dan status antrean bisa ditambahkan.",
       "suitedFor": "Klinik umum, dokter gigi, bidan, fisioterapi, atau praktik dokter yang ingin pasien bisa membuat janji sendiri."
     },
     "restaurant": {
@@ -139,15 +153,15 @@
       "suitedFor": "Restoran, kafe, warung, atau kedai kopi yang ingin menunya mudah ditemukan dan mejanya bisa dipesan."
     },
     "hotel": {
-      "summary": "Situs penginapan dengan daftar kamar, cek ketersediaan tanggal, dan pemesanan kamar langsung. Tamu bisa melihat pesanannya setelah masuk.",
+      "summary": "Situs penginapan dengan daftar kamar, cek ketersediaan tanggal, dan pemesanan kamar langsung. Akun tamu dan check-in online bisa ditambahkan.",
       "suitedFor": "Hotel kecil, guest house, homestay, atau vila yang ingin menerima pesanan langsung dari tamu."
     },
     "event": {
-      "summary": "Situs untuk mengumumkan acara dan menjual tiketnya, lengkap dengan halaman detail tiap acara. Pengunjung memilih acara, membeli tiket, lalu menunjukkan tiketnya di lokasi.",
+      "summary": "Situs untuk mengumumkan acara beserta jadwal dan rundown-nya, lalu menjual tiket secara online. Pendaftaran peserta dan check-in dengan kode QR bisa ditambahkan.",
       "suitedFor": "Penyelenggara seminar, workshop, konser, lomba, atau acara komunitas."
     },
     "custom": {
-      "summary": "Mulai dari brief kosong tanpa daftar fitur bawaan. Anda menjelaskan sendiri situs yang diinginkan di langkah Detail.",
+      "summary": "Mulai tanpa teks isian dan tanpa daftar fitur bawaan. Anda menjelaskan sendiri situs yang diinginkan di langkah Detail.",
       "suitedFor": "Ide yang tidak cocok dengan jenis lain, atau bila Anda sudah tahu persis halaman dan fitur yang dibutuhkan."
     }
   },
@@ -167,7 +181,7 @@
     "organic": "Terasa alami, hangat, dan menenangkan. Cocok untuk usaha yang dekat dengan kesehatan, makanan, alam, atau kepedulian sosial.",
     "retro-pixel": "Terasa nostalgia dan jenaka, mengingatkan pada gim lama. Cocok untuk komunitas gim atau hobi yang suka suasana main-main.",
     "terminal": "Terasa teknis dan apa adanya, seperti layar konsol pengembang. Cocok bila pembaca Anda kebanyakan programmer.",
-    "neon": "Terasa futuristis dan hidup seperti suasana malam. Cocok untuk produk teknologi, gim, atau acara musik yang ingin tampil mencolok.",
+    "neon": "Terasa futuristis dan hidup seperti kota di malam hari. Cocok untuk produk teknologi, gim, atau acara musik yang ingin tampil mencolok.",
     "luxury": "Terasa eksklusif, tenang, dan berkelas. Cocok untuk merek yang ingin kesan premium, seperti hotel, restoran, atau butik."
   },
   "palettes": {

@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { Info, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { infoKey, type InfoContent, type InfoItem } from "@/lib/wizard-info";
@@ -45,6 +45,7 @@ export function InfoPanel({
   onClose,
   action,
   startRef,
+  contained,
 }: {
   id: string;
   content: InfoContent;
@@ -54,19 +55,36 @@ export function InfoPanel({
   /** Primary button, placed at the top so it is in view as soon as the panel is. */
   action?: ReactNode;
   startRef?: Ref<HTMLDivElement>;
+  /** In the right column: scrolls inside itself when taller than the screen. */
+  contained?: boolean;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  // Measured when the content changes and on resize; a scroller must be keyboard reachable.
+  useEffect(() => {
+    const el = box.current;
+    const measure = () => setOverflow(Boolean(contained && el && el.scrollHeight > el.clientHeight + 1));
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [contained, content]);
   return (
     <div
+      ref={box}
       id={id}
       role="region"
       aria-labelledby={`${id}-title`}
+      tabIndex={overflow ? 0 : undefined}
       onKeyDown={(e) => {
         if (e.key === "Escape" && onClose) {
           e.stopPropagation();
           onClose();
         }
       }}
-      className="grid gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-inset)] p-4"
+      className={cn(
+        "grid content-start gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-inset)] p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        contained && "lg:min-h-0 lg:overflow-y-auto",
+      )}
     >
       <div ref={startRef} className="grid gap-2 scroll-mb-4">
         <div className="flex items-start justify-between gap-2">

@@ -8,7 +8,7 @@ import { patternKey, patternText, recommendedLayout, type LayoutId } from "./lay
 import { FIXED_ROLES, PAGE_ROLES, PAGE_ROLE_ORDER, hasFlexiblePages, type PageRole } from "./page-roles";
 import { categoryForTemplate, type CategoryId } from "./site-categories";
 import { SITE_FEATURES, featuresFor, type FeatureDef } from "./site-features";
-import { TEMPLATE_PAGE_IDS } from "./site-templates";
+import { TEMPLATE_PAGE_IDS, pageName } from "./site-templates";
 import { SITE_THEMES, recommendedThemes, type SiteTheme, type ThemeId } from "./site-themes";
 
 export type InfoItem =
@@ -43,7 +43,15 @@ export type VisualTraits = {
   shadow: "none" | "subtle" | "soft" | "hard" | "glow" | "embossed" | "puffy";
   border: "faint" | "clear" | "line" | "thick" | "dashed" | "accent";
   font: "sans" | "serif" | "mono" | "rounded" | "heavy";
+  surface?: "frosted";
+  /** The page texture when it shapes the look; "frosted" is told by `surface`. */
+  background?: Exclude<SiteTheme["tokens"]["texture"], "none" | "frosted">;
 };
+
+/** Last index of the row holding `index` in a grid of `cols` columns, so a panel placed after it keeps visual and tab order equal. */
+export function rowEnd(index: number, cols: number, count: number): number {
+  return Math.min(Math.floor(index / cols) * cols + cols - 1, count - 1);
+}
 
 /** Plain-word traits read from a theme's tokens, so no theme needs hand-written traits. */
 export function visualTraits(tokens: SiteTheme["tokens"]): VisualTraits {
@@ -80,7 +88,10 @@ export function visualTraits(tokens: SiteTheme["tokens"]): VisualTraits {
     : f.endsWith("serif") && !f.endsWith("sans-serif") ? "serif"
     : "sans";
 
-  return { radius, shadow, border, font };
+  const traits: VisualTraits = { radius, shadow, border, font };
+  if (parseFloat(tokens.blur) > 0) traits.surface = "frosted";
+  if (tokens.texture !== "none" && tokens.texture !== "frosted") traits.background = tokens.texture;
+  return traits;
 }
 
 /** WCAG relative luminance of a #RRGGBB colour. */
@@ -99,7 +110,6 @@ function featureName(dict: Dictionary, category: CategoryId, f: FeatureDef): str
 
 export function infoContent(item: InfoItem, dict: Dictionary, help: WizardHelp, lang: string): InfoContent {
   const u = help.ui;
-  const pageNames = dict.templatePages as Record<string, string>;
   const themeName = (id: ThemeId) => dict.wizard.themes[id].name;
   const paletteNames = dict.wizard.palettes as Record<string, string>;
   const moods = help.palettes as Record<string, string>;
@@ -117,7 +127,7 @@ export function infoContent(item: InfoItem, dict: Dictionary, help: WizardHelp, 
         const checkNames = dict.categories.items[cat.id].checks as Record<string, string>;
         const layout = recommendedLayout(cat.id);
         sections.push(
-          { title: u.pages, items: list(TEMPLATE_PAGE_IDS[cat.id].map((p) => pageNames[p])) },
+          { title: u.pages, items: list(TEMPLATE_PAGE_IDS[cat.id].map((p) => pageName(dict, cat.id, p))) },
           { title: u.coreFeatures, items: list(SITE_FEATURES[cat.id].filter((f) => f.core).map((f) => featureName(dict, cat.id, f))) },
           { title: u.aiFeatures, text: dict.wizard.aiKeyNote, items: list(featuresFor(cat.id).filter((f) => f.ai).map((f) => featureName(dict, cat.id, f))) },
           {
@@ -139,6 +149,8 @@ export function infoContent(item: InfoItem, dict: Dictionary, help: WizardHelp, 
       const t = SITE_THEMES.find((x) => x.id === item.themeId) ?? SITE_THEMES[0];
       const tr = visualTraits(t.tokens);
       const traits = [help.traits.radius[tr.radius], help.traits.shadow[tr.shadow], help.traits.border[tr.border], help.traits.font[tr.font]];
+      if (tr.surface) traits.push(help.traits.surface[tr.surface]);
+      if (tr.background) traits.push((help.traits.background as Record<string, string>)[tr.background]);
       if (t.googleFont) traits.push(fmt(u.webFont, { family: t.googleFont.family, role: u.fontRoles[t.googleFont.role] }));
       return {
         title: themeName(t.id),
@@ -174,7 +186,7 @@ export function infoContent(item: InfoItem, dict: Dictionary, help: WizardHelp, 
       const line = (role: PageRole, meta: string): InfoEntry => {
         const label = dict.wizard.pageRoles[role];
         if (!category) return { text: label, meta };
-        const pages = TEMPLATE_PAGE_IDS[category].filter((p) => PAGE_ROLES[category][p] === role).map((p) => pageNames[p]);
+        const pages = TEMPLATE_PAGE_IDS[category].filter((p) => PAGE_ROLES[category][p] === role).map((p) => pageName(dict, category, p));
         return { text: `${label} (${pages.join(", ")})`, meta };
       };
       const flexible = roles.filter((r) => !FIXED_ROLES.includes(r));

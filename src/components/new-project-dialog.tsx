@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Loader2, Rocket } from "lucide-react";
 import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
 import {
@@ -15,7 +15,8 @@ import {
 } from "@/components/new-project/github-choice";
 import { InfoButton, InfoPanel, type InfoControl } from "@/components/new-project/info-panel";
 import { LayoutPicker } from "@/components/new-project/layout-picker";
-import { templateChangeAction } from "@/components/new-project/preset";
+import { replaceQuestion, templateChangeAction } from "@/components/new-project/preset";
+import { useMinWidth } from "@/components/new-project/use-min-width";
 import { ThemePicker, type ThemeValue } from "@/components/new-project/theme-picker";
 import { StepColumns } from "@/components/new-project/step-columns";
 import { ThemePreview } from "@/components/new-project/theme-preview";
@@ -41,14 +42,7 @@ import { SHELF_ORDER, categoryForTemplate, type ShelfId } from "@/lib/site-categ
 import { templatesFor } from "@/lib/site-templates";
 import { SITE_THEMES, themeForType } from "@/lib/site-themes";
 import { cn } from "@/lib/utils";
-import { infoContent, infoKey, type InfoItem } from "@/lib/wizard-info";
-
-const WIDE = "(min-width: 1024px)";
-function subscribeWide(onChange: () => void) {
-  const query = matchMedia(WIDE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
+import { infoContent, infoKey, rowEnd, type InfoItem } from "@/lib/wizard-info";
 
 // Grouped by shelf (SHELF_ORDER), Custom last.
 export const TEMPLATES = [
@@ -118,7 +112,8 @@ export function NewProjectDialog({
   const trigger = useRef<HTMLElement | null>(null);
   const panelStart = useRef<HTMLDivElement>(null);
   const panelId = `${useId()}-info`;
-  const wide = useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => false);
+  const wide = useMinWidth(1024);
+  const sm = useMinWidth(640);
   const openKey = info ? infoKey(info) : null;
 
   // Keyboard and screen-reader users land on the new step's heading, not on <body>.
@@ -142,14 +137,17 @@ export function NewProjectDialog({
 
   function openInfo(item: InfoItem, el: HTMLElement) {
     trigger.current = el;
+    // A replace question belongs to the type that raised it, not to the card opened now.
+    if (item.kind === "type") setReplaceAsk(null);
     setInfo(item);
   }
 
   function closeInfo() {
-    // A filter may have remounted the trigger; then its new copy is the one marked expanded.
+    // A filter may have remounted the trigger (its new copy is marked expanded) or hidden it (then the search box).
     const el = trigger.current?.isConnected
       ? trigger.current
-      : document.querySelector<HTMLElement>(`[aria-controls="${panelId}"][aria-expanded="true"]`);
+      : (document.querySelector<HTMLElement>(`[aria-controls="${panelId}"][aria-expanded="true"]`) ??
+        (info?.kind === "type" ? document.getElementById(typeSearchId) : null));
     setInfo(null);
     el?.focus();
   }
@@ -278,6 +276,7 @@ export function NewProjectDialog({
   const missReason = noMatchReason(TEMPLATES, typeShelf, typeQuery, typeText);
   // The selected card: the one whose panel is open, else the agreed type.
   const picked = info?.kind === "type" ? info.code : template;
+  const question = replaceQuestion(replaceAsk, picked, template);
   const hiddenPick = picked && !visibleTypes.some((t) => t.code === picked) ? TEMPLATES.find((t) => t.code === picked) : undefined;
   const clearTypeFilter = () => {
     setTypeQuery("");
@@ -304,10 +303,12 @@ export function NewProjectDialog({
       onClose={info ? closeInfo : undefined}
       action={typeAction || undefined}
       startRef={panelStart}
+      contained={wide}
     />
   );
-  // Below lg the type panel opens right under its card; a card hidden by the filter leaves it at the top.
-  const panelAt = !wide && info?.kind === "type" ? (visibleTypes.some((t) => t.code === info.code) ? info.code : "top") : null;
+  // Below lg the type panel opens after the chosen card's row (1 column, 2 from sm); a card hidden by the filter leaves it at the top.
+  const typeIndex = info?.kind === "type" ? visibleTypes.findIndex((t) => t.code === info.code) : -1;
+  const panelAt = wide || info?.kind !== "type" ? null : typeIndex < 0 ? "top" : rowEnd(typeIndex, sm ? 2 : 1, visibleTypes.length);
   const inlinePanel = !wide && info ? panel : undefined;
 
   return (
@@ -392,16 +393,9 @@ export function NewProjectDialog({
                   </div>
                 )}
               </div>
-              {/* Dense flow lets the next card fill the gap beside a card whose panel opens below it. */}
-              <div
-                className={cn(
-                  "grid grid-cols-1 gap-3 sm:grid-cols-2",
-                  panelAt && "grid-flow-row-dense",
-                  wide && info ? "lg:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4",
-                )}
-              >
+              <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", wide && info ? "lg:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4")}>
                 {panelAt === "top" && <div className="col-span-full">{panel}</div>}
-                {visibleTypes.map((t) => {
+                {visibleTypes.map((t, i) => {
                   const active = picked === t.code;
                   const open = info?.kind === "type" && info.code === t.code;
                   const cat = categoryForTemplate(t.code);
@@ -453,15 +447,15 @@ export function NewProjectDialog({
                         </span>
                       </span>
                     </button>
-                    {panelAt === t.code && <div className="col-span-full">{panel}</div>}
+                    {panelAt === i && <div className="col-span-full">{panel}</div>}
                     </Fragment>
                   );
                 })}
               </div>
               </StepColumns>
               {/* Always mounted so the question is announced when it appears. */}
-              <p role="status" className="sr-only">{replaceAsk ? dict.wizard.replaceDescConfirm : ""}</p>
-              {replaceAsk && (
+              <p role="status" className="sr-only">{question ? dict.wizard.replaceDescConfirm : ""}</p>
+              {question && (
                 <div role="group" aria-label={dict.wizard.replaceDescConfirm} className="grid gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sub)]/60 p-4">
                   <p className="text-sm leading-relaxed">{dict.wizard.replaceDescConfirm}</p>
                   <div className="flex flex-wrap justify-end gap-2">
@@ -476,7 +470,7 @@ export function NewProjectDialog({
                     <Button
                       type="button"
                       onClick={() => {
-                        applyPreset(replaceAsk);
+                        applyPreset(question);
                         go(2);
                       }}
                     >
@@ -485,7 +479,7 @@ export function NewProjectDialog({
                   </div>
                 </div>
               )}
-              {template && !replaceAsk && picked === template && (
+              {template && !question && picked === template && (
                 <div className="flex justify-end">
                   <Button type="button" onClick={() => go(2)}>
                     {dict.wizard.next} <ArrowRight className="size-4" aria-hidden="true" />
@@ -499,7 +493,7 @@ export function NewProjectDialog({
             <>
               <StepColumns
                 aside={
-                  <div className="grid gap-3">
+                  <div className="grid min-h-0 gap-3 lg:grid-rows-[auto_minmax(0,1fr)]">
                     <ThemePreview
                       dict={dict}
                       category={category?.id ?? null}

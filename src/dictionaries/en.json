@@ -2060,6 +2060,16 @@
       }
     }
   },
+  "templatePageOverrides": {
+    "clinic": {
+      "booking": "Book an appointment",
+      "confirmation": "Appointment confirmation"
+    },
+    "hotel": {
+      "booking": "Book a room",
+      "confirmation": "Booking confirmation"
+    }
+  },
   "templatePages": {
     "about": "About",
     "account": "Account & orders",

@@ -6,6 +6,7 @@ import { LAYOUT_IDS, recommendedLayout, type LayoutId } from "@/lib/layout-style
 import { hasFlexiblePages } from "@/lib/page-roles";
 import type { CategoryId } from "@/lib/site-categories";
 import { cn } from "@/lib/utils";
+import { rowEnd } from "@/lib/wizard-info";
 import { InfoButton, type InfoControl } from "./info-panel";
 
 /** Optional layout style under the theme; auto stays selected unless the user picks another. */
@@ -34,13 +35,15 @@ export function LayoutPicker({
     );
   }
   const recommended = category ? recommendedLayout(category) : null;
-  const panelAt = panel ? info.openKey : null;
+  // Two columns: the panel follows the row of the style whose info is open.
+  const openIndex = panel ? LAYOUT_IDS.findIndex((l) => info.openKey === `layout:${l}`) : -1;
+  const panelAfter = openIndex < 0 ? -1 : rowEnd(openIndex, 2, LAYOUT_IDS.length);
   return (
     <div className="grid gap-2">
       <p id="layout-label" className="text-xs font-semibold">{dict.wizard.layoutLabel}</p>
       <p id="layout-hint" className="text-[11.5px] leading-relaxed text-muted-foreground">{dict.wizard.layoutHint}</p>
-      <div role="group" aria-labelledby="layout-label" aria-describedby="layout-hint" className={cn("grid grid-cols-2 gap-2", panelAt && "grid-flow-row-dense")}>
-        {LAYOUT_IDS.map((l) => {
+      <div role="group" aria-labelledby="layout-label" aria-describedby="layout-hint" className="grid grid-cols-2 gap-2">
+        {LAYOUT_IDS.map((l, i) => {
           const active = l === value;
           return (
             <Fragment key={l}>
@@ -69,7 +72,7 @@ export function LayoutPicker({
                 </button>
                 <InfoButton info={info} item={{ kind: "layout", layoutId: l, category }} name={dict.wizard.layouts[l].name} className="absolute right-2 top-2" />
               </div>
-              {panelAt === `layout:${l}` && <div className="col-span-full">{panel}</div>}
+              {panelAfter === i && <div className="col-span-full">{panel}</div>}
             </Fragment>
           );
         })}

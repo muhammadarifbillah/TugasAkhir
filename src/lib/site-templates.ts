@@ -44,6 +44,13 @@ export const TEMPLATE_PAGE_IDS: Record<CategoryId, readonly string[]> = {
   docs: ["intro", "quickstart", "guide", "search", "changelog"],
 };
 
+type PageNames = { templatePages: Record<string, string>; templatePageOverrides: Partial<Record<CategoryId, Record<string, string>>> };
+
+/** A starting page's readable name: the type's own wording when it has one, else the shared name. */
+export function pageName(names: PageNames, category: CategoryId, id: string): string {
+  return names.templatePageOverrides[category]?.[id] ?? names.templatePages[id];
+}
+
 function example(category: PhotoCategoryId, slug: string, name: string, mood: boolean): SiteTemplate {
   const dir = `/templates-local/${category}/${slug}`;
   return {

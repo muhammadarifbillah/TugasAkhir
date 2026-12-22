@@ -6,7 +6,9 @@ import type { Dictionary } from "@/lib/i18n";
 import type { CategoryId } from "@/lib/site-categories";
 import { SITE_THEMES, THEME_GROUPS, recommendedThemes, type ThemeGroup, type ThemeId } from "@/lib/site-themes";
 import { cn } from "@/lib/utils";
+import { rowEnd } from "@/lib/wizard-info";
 import { InfoButton, type InfoControl } from "./info-panel";
+import { useMinWidth } from "./use-min-width";
 import { ThemeSwatch } from "./theme-preview";
 
 export type ThemeValue = { themeId: ThemeId; paletteId: string };
@@ -39,6 +41,7 @@ export function ThemePicker({
   panel?: ReactNode;
 }) {
   const panelAt = panel ? info.openKey : null;
+  const sm = useMinWidth(640);
   const recommended = recommendedThemes(category);
   const [filter, setFilter] = useState<Filter>(recommended.length > 0 ? "recommended" : "all");
   const theme = SITE_THEMES.find((t) => t.id === value.themeId) ?? SITE_THEMES[0];
@@ -49,6 +52,9 @@ export function ThemePicker({
   );
   // The chosen theme stays on screen even when the filter would hide it.
   const shown = matches.includes(theme) ? matches : [...matches, theme];
+  // Below lg (2 columns, 3 from sm) the panel follows the row of the theme whose info is open.
+  const openIndex = shown.findIndex((t) => panelAt === `theme:${t.id}`);
+  const themeRowEnd = openIndex < 0 ? -1 : rowEnd(openIndex, sm ? 3 : 2, shown.length);
 
   return (
     <div className="grid gap-4">
@@ -69,9 +75,8 @@ export function ThemePicker({
           </div>
           <p aria-live="polite" className="text-xs text-muted-foreground">{fmt(dict.wizard.themeCount, { n: shown.length })}</p>
         </div>
-        {/* Dense flow lets the next card fill the gap left beside a card whose panel opens below it. */}
-        <div className={cn("grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4", panelAt && "grid-flow-row-dense")}>
-          {shown.map((t) => {
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+          {shown.map((t, i) => {
             const active = t.id === theme.id;
             const name = dict.wizard.themes[t.id].name;
             return (
@@ -97,13 +102,13 @@ export function ThemePicker({
                   </button>
                   <InfoButton info={info} item={{ kind: "theme", themeId: t.id }} name={name} className="absolute right-3 top-3" />
                 </div>
-                {panelAt === `theme:${t.id}` && <div className="col-span-full">{panel}</div>}
+                {themeRowEnd === i && <div className="col-span-full">{panel}</div>}
               </Fragment>
             );
           })}
         </div>
         {/* Its card was filtered out: the panel stays, under the grid. */}
-        {panelAt?.startsWith("theme:") && !shown.some((t) => panelAt === `theme:${t.id}`) && panel}
+        {panelAt?.startsWith("theme:") && openIndex < 0 && panel}
       </div>
 
       <div className="grid gap-2">

@@ -2060,6 +2060,16 @@
       }
     }
   },
+  "templatePageOverrides": {
+    "clinic": {
+      "booking": "Buat janji",
+      "confirmation": "Konfirmasi janji"
+    },
+    "hotel": {
+      "booking": "Pesan kamar",
+      "confirmation": "Konfirmasi pemesanan"
+    }
+  },
   "templatePages": {
     "about": "Tentang",
     "account": "Akun & pesanan",

@@ -37,7 +37,7 @@
     "patterns": "Pattern per page kind",
     "fixedPages": "Pages that keep a fixed pattern",
     "token": "Token needed",
-    "guideLink": "Read the guide: Handover, downloads and GitHub",
+    "guideLink": "Read the guide “Handover: downloads and GitHub”",
     "languageAffects": "What it sets",
     "languageNotAffects": "What stays the same"
   },
@@ -71,19 +71,33 @@
       "mono": "Monospace, typewriter-like letters",
       "rounded": "Friendly rounded letters",
       "heavy": "Heavy, dense letters"
+    },
+    "surface": {
+      "frosted": "Frosted see-through panels"
+    },
+    "background": {
+      "soft-gradient": "A soft gradient background",
+      "aurora": "An aurora-like colour gradient behind the page",
+      "grid": "A strict column grid under the layout",
+      "confetti": "Cheerful geometric shapes in the background",
+      "blobs": "Soft blob shapes in the background",
+      "pixel-grid": "A pixel grid pattern in the background",
+      "scanlines": "Faint scan lines in the background",
+      "glow": "Accent-coloured light in the background",
+      "satin": "A subtle satin sheen"
     }
   },
   "types": {
     "marketplace": {
-      "summary": "A site where many sellers each run their own store while buyers shop from all of them through one cart. You run the site; sellers manage their own products and orders.",
+      "summary": "A site where many sellers each have their own store and products while buyers browse the catalog, leave reviews and pay through one cart. A seller dashboard and order tracking can be added.",
       "suitedFor": "Someone running an online market for one area, a group of craftspeople, or small businesses that want to sell together."
     },
     "ecommerce": {
-      "summary": "An online store for one business: buyers browse the catalog, add products to the cart and check out. You manage products, prices and orders in one place.",
+      "summary": "An online store for one business: buyers search the catalog, fill a cart, pay and then see their order history. Product and stock management and shipping options can be added.",
       "suitedFor": "A business selling its own products, such as clothing, cakes, crafts or beauty products."
     },
     "lms": {
-      "summary": "An online learning place with courses, lessons and quizzes. Students work through the material in order; teachers manage the course content.",
+      "summary": "A website for online courses with a course catalog, video lessons and quizzes with grades. Course enrolment, learning progress and certificates can be added.",
       "suitedFor": "Course providers, trainers or teachers who want to run classes online."
     },
     "school": {
@@ -91,7 +105,7 @@
       "suitedFor": "Schools, Islamic schools, boarding schools or campuses that want their information and admissions online."
     },
     "saas": {
-      "summary": "A subscription web app with a dashboard, team settings and a billing page. Each customer organisation sees only its own data.",
+      "summary": "A subscription web app with overview, team, billing and settings pages, and user roles that decide who may do what. Each customer organisation sees only its own data.",
       "suitedFor": "Makers of software used by many customers, such as point-of-sale, attendance or record-keeping apps."
     },
     "company": {
@@ -99,23 +113,23 @@
       "suitedFor": "Service businesses, consultancies, contractors or small companies that want a trustworthy presence online."
     },
     "portfolio": {
-      "summary": "A one-person site to show selected work, a short story about you and how to reach you. Each piece of work can have its own case-study page.",
+      "summary": "A personal website to show selected work, a short story about you and a contact form. Full case studies and a downloadable CV can be added.",
       "suitedFor": "Designers, photographers, writers, developers or freelancers looking for clients or jobs."
     },
     "api": {
-      "summary": "A backend with no screens that offers data and functions to other apps through endpoints. The result also includes reference pages, code examples and how to use API keys.",
+      "summary": "A data server for your mobile or web app: the app calls it at set addresses (endpoints) with an API key, and the number of requests is limited. Ordinary visitors see no screens, while developers get its reference documentation.",
       "suitedFor": "Teams that have or are building a mobile or web app and need a server for its data."
     },
     "docs": {
-      "summary": "A tidy collection of guides and help articles that is easy to search. Readers find answers themselves without having to ask.",
+      "summary": "A collection of guides and help articles with a table of contents beside the page and a search box. Readers find answers themselves without having to ask.",
       "suitedFor": "Owners of a product or service who want to offer user guides, FAQs or release notes."
     },
     "news": {
-      "summary": "A news portal with a front page, article pages, categories and author profiles. The newsroom writes, edits and publishes with different roles.",
+      "summary": "A news portal with a front page, articles by section, a photo and video gallery, and author profiles. The newsroom writes, edits and publishes with different roles.",
       "suitedFor": "Local media, campus newsrooms or organisations that publish news regularly with several writers and editors."
     },
     "blog": {
-      "summary": "A place to publish your writing regularly, grouped by category, with readers responding in the comments. The flow is simple: write, publish, then read the responses.",
+      "summary": "A place to publish your writing, grouped by category and tag, with readers responding in the comments. The flow is simple: write, publish, then read the responses.",
       "suitedFor": "Writers, business owners who want to share tips, or small teams writing without a dedicated editor."
     },
     "community": {
@@ -123,15 +137,15 @@
       "suitedFor": "Hobby groups, alumni, study groups or users of a product who want their own place to talk."
     },
     "nonprofit": {
-      "summary": "A foundation site that shows its programs, a donation form and reports on how funds are used. Donors can see where their gifts go.",
+      "summary": "A foundation site that shows its programs, an online donation form and public reports on funds received and spent. Fundraising campaigns and volunteer sign-up can be added.",
       "suitedFor": "Foundations, charities, mosques, care homes or social movements that raise funds from the public."
     },
     "jobs": {
-      "summary": "A job board where companies post openings while applicants search and apply. Employers see incoming applications in their dashboard.",
+      "summary": "A job board where applicants browse and search openings, then apply online. CV upload and a dashboard for employers can be added.",
       "suitedFor": "Campus career centres, recruitment agencies or companies that hire often."
     },
     "clinic": {
-      "summary": "A clinic site where patients see the doctors and their schedules, then book an appointment. The clinic receives the bookings and sees visit history.",
+      "summary": "A clinic site where patients see doctors' schedules, book an appointment and see their visit history. Appointment reminders and queue status can be added.",
       "suitedFor": "General clinics, dentists, midwives, physiotherapists or doctors' practices that want patients to book on their own."
     },
     "restaurant": {
@@ -139,15 +153,15 @@
       "suitedFor": "Restaurants, cafés, small eateries or coffee shops that want their menu easy to find and their tables bookable."
     },
     "hotel": {
-      "summary": "A lodging site with a room list, date availability and direct room booking. Guests can see their bookings after signing in.",
+      "summary": "A lodging site with a room list, date availability and direct room booking. A guest account and online check-in can be added.",
       "suitedFor": "Small hotels, guest houses, homestays or villas that want to take bookings directly from guests."
     },
     "event": {
-      "summary": "A site to announce events and sell their tickets, with a detail page for each event. Visitors pick an event, buy a ticket and show it at the venue.",
+      "summary": "A site to announce events with their schedule and rundown, and to sell tickets online. Attendee registration and QR check-in can be added.",
       "suitedFor": "Organisers of seminars, workshops, concerts, competitions or community events."
     },
     "custom": {
-      "summary": "Start from an empty brief with no preset feature list. You describe the site you want yourself in the Details step.",
+      "summary": "Start with no prefilled text and no preset feature list. You describe the site you want yourself in the Details step.",
       "suitedFor": "Ideas that fit none of the other types, or when you already know exactly which pages and features you need."
     }
   },
