@@ -1,4 +1,7 @@
 {
+  "common": {
+    "close": "Close"
+  },
   "a11y": {
     "skipToContent": "Skip to content",
     "title": "Accessibility",
@@ -2237,6 +2240,10 @@
     "next": "Next",
     "cancel": "Cancel",
     "agree": "Agree",
+    "pickOneFeature": "Pick at least one feature to continue.",
+    "replaceDescConfirm": "You edited the description or requirements. Replace them with the preset for the new site type?",
+    "replaceDescReplace": "Replace",
+    "replaceDescKeep": "Keep mine",
     "willCheck": "Will be checked:",
     "core": "Core",
     "typeTitle": "What kind of site are you building?",

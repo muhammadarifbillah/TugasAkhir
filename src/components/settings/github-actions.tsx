@@ -71,6 +71,7 @@ export function GithubActions({
             description={dict.settings.githubDisconnectDesc}
             confirmLabel={dict.settings.githubDisconnect}
             cancelLabel={dict.settings.cancel}
+            closeLabel={dict.common.close}
             variant="destructive"
             onConfirm={disconnect}
           />

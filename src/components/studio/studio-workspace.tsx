@@ -3189,6 +3189,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       >
         <DialogContent
           hideClose={fullscreenOpen}
+          closeLabel={dict.common.close}
           className={
             maximized
               ? "inset-0 left-0 top-0 h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 gap-0 rounded-none border-0 p-0 sm:rounded-none"
@@ -3234,6 +3235,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         }
         confirmLabel={completeLabel}
         cancelLabel={w.cancel}
+        closeLabel={dict.common.close}
         busy={completing}
         onConfirm={completeStage}
       />
@@ -3266,6 +3268,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         })}
         confirmLabel={w.fixAllConfirm}
         cancelLabel={w.cancel}
+        closeLabel={dict.common.close}
         busy={fixingAll}
         onConfirm={applyAllFixes}
       />
@@ -3276,6 +3279,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         description={w.confirmDeleteDbDesc}
         confirmLabel={w.delete}
         cancelLabel={w.cancel}
+        closeLabel={dict.common.close}
         variant="destructive"
         busy={dbBusy}
         onConfirm={deleteDatabase}
@@ -3289,6 +3293,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         description={w.confirmRestoreDesc}
         confirmLabel={dict.studio.restore}
         cancelLabel={w.cancel}
+        closeLabel={dict.common.close}
         busy={restoringId !== null}
         onConfirm={async () => {
           if (confirmRestore) await restoreSnapshot(confirmRestore.id);

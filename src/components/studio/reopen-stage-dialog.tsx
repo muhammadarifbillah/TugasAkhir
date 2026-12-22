@@ -38,7 +38,7 @@ export function ReopenStageDialog({
   const w = dict.workspace;
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-md" role="alertdialog" onCloseAutoFocus={onCloseAutoFocus}>
+      <DialogContent className="sm:max-w-md" role="alertdialog" closeLabel={dict.common.close} onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{fmt(w.reopenDialogTitle, { stage: stageName })}</DialogTitle>
           <DialogDescription>{fmt(w.reopenDialogBody, { stage: stageName })}</DialogDescription>

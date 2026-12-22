@@ -27,7 +27,7 @@ export function ThemePicker({
 
   return (
     <div className="grid gap-4">
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2.5">
         {SITE_THEMES.map((t) => {
           const active = t.id === theme.id;
           return (

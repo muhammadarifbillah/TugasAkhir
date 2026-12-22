@@ -680,6 +680,7 @@ export function ByokManager({
         description={dict.settings.deleteKeyDesc}
         confirmLabel={dict.settings.delete}
         cancelLabel={dict.settings.cancel}
+        closeLabel={dict.common.close}
         variant="destructive"
         onConfirm={async () => {
           if (!confirmDeleteKey) return;
@@ -696,6 +697,7 @@ export function ByokManager({
         description={dict.settings.deleteModelDesc}
         confirmLabel={dict.settings.delete}
         cancelLabel={dict.settings.cancel}
+        closeLabel={dict.common.close}
         variant="destructive"
         onConfirm={async () => {
           if (!confirmDeleteModel) return;

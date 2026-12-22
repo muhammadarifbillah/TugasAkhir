@@ -36,7 +36,7 @@ export function FeaturePickerDialog({
 }) {
   return (
     <Dialog open={open && category !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto" closeLabel={dict.common.close}>
         {/* Mounted only while open, so each opening starts from `initial`. */}
         {category && (
           <FeatureForm
@@ -128,11 +128,22 @@ function FeatureForm({
         })}
       </ul>
 
+      {selected.size === 0 && (
+        <p id="feature-pick-hint" role="status" className="text-xs font-medium text-warning">
+          {dict.wizard.pickOneFeature}
+        </p>
+      )}
+
       <DialogFooter className="gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>
           {dict.wizard.cancel}
         </Button>
-        <Button type="button" onClick={() => onAgree(features.filter((f) => selected.has(f.id)).map((f) => f.id))}>
+        <Button
+          type="button"
+          disabled={selected.size === 0}
+          aria-describedby={selected.size === 0 ? "feature-pick-hint" : undefined}
+          onClick={() => onAgree(features.filter((f) => selected.has(f.id)).map((f) => f.id))}
+        >
           {dict.wizard.agree} <ArrowRight className="size-4" aria-hidden="true" />
         </Button>
       </DialogFooter>

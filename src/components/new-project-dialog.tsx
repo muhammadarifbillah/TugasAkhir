@@ -10,8 +10,10 @@ import {
   GithubChoice,
   type GithubChoiceValue,
   connectProjectRepo,
+  shouldWarnGithubEmpty,
   wantsGithubConnect,
 } from "@/components/new-project/github-choice";
+import { isPresetEdited } from "@/components/new-project/preset";
 import { ThemePicker, type ThemeValue } from "@/components/new-project/theme-picker";
 import { ThemePreview } from "@/components/new-project/theme-preview";
 import { CategoryIcon } from "@/components/site-art/category-icon";
@@ -65,6 +67,9 @@ export function NewProjectDialog({
   const [features, setFeatures] = useState<string[] | null>(null);
   /** Template code whose feature pop-up is open; the type only changes on Setuju. */
   const [pendingCode, setPendingCode] = useState<string | null>(null);
+  /** Site type waiting for the user to decide whether its preset replaces their edited text. */
+  const [replaceAsk, setReplaceAsk] = useState<string | null>(null);
+  const [githubWarned, setGithubWarned] = useState(false);
   const [theme, setTheme] = useState<ThemeValue>({ themeId: SITE_THEMES[0].id, paletteId: SITE_THEMES[0].palettes[0].id });
   const [name, setName] = useState("");
   const [outputLanguage, setOutputLanguage] = useState(preferredLanguage === "id" ? "id" : "en");
@@ -85,18 +90,36 @@ export function NewProjectDialog({
   function go(next: Step) {
     moved.current = true;
     setError(null);
+    setReplaceAsk(null);
     setStep(next);
+  }
+
+  function presetFor(code: string) {
+    const preset = TEMPLATES.find((t) => t.code === code);
+    return {
+      description: preset?.desc ? dict.dashboard[preset.desc] : "",
+      requirements: preset?.req ? dict.dashboard[preset.req] : "",
+    };
+  }
+
+  function applyPreset(code: string) {
+    const preset = presetFor(code);
+    setDescription(preset.description);
+    setRequirements(preset.requirements);
   }
 
   function chooseTemplate(code: string, picked: string[] | null) {
     // Re-picking the same type keeps what the user already typed.
-    if (code !== template) {
-      const preset = TEMPLATES.find((t) => t.code === code);
-      setDescription(preset?.desc ? dict.dashboard[preset.desc] : "");
-      setRequirements(preset?.req ? dict.dashboard[preset.req] : "");
-    }
+    const changed = code !== template;
+    const edited = template !== null && isPresetEdited({ description, requirements }, presetFor(template));
     setTemplate(code);
     setFeatures(picked);
+    if (changed && edited) {
+      // Never overwrite typed text silently: stay on step 1 and ask inline.
+      setReplaceAsk(code);
+      return;
+    }
+    if (changed) applyPreset(code);
     go(2);
   }
 
@@ -108,6 +131,10 @@ export function NewProjectDialog({
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!template) return;
+    if (shouldWarnGithubEmpty(githubChoice, githubWarned)) {
+      setGithubWarned(true);
+      return;
+    }
     setLoading(true);
     setError(null);
 
@@ -249,7 +276,31 @@ export function NewProjectDialog({
                   );
                 })}
               </div>
-              {template && (
+              {replaceAsk && (
+                <div role="group" aria-label={dict.wizard.replaceDescConfirm} className="grid gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sub)]/60 p-4">
+                  <p className="text-sm leading-relaxed">{dict.wizard.replaceDescConfirm}</p>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      autoFocus
+                      onClick={() => go(2)}
+                    >
+                      {dict.wizard.replaceDescKeep}
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        applyPreset(replaceAsk);
+                        go(2);
+                      }}
+                    >
+                      {dict.wizard.replaceDescReplace}
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {template && !replaceAsk && (
                 <div className="flex justify-end">
                   <Button type="button" onClick={() => go(2)}>
                     {dict.wizard.next} <ArrowRight className="size-4" aria-hidden="true" />
@@ -261,7 +312,7 @@ export function NewProjectDialog({
 
           {step === 2 && (
             <>
-              <div className="grid gap-5 lg:grid-cols-[1fr_1fr] lg:items-start">
+              <div className="grid gap-5 xl:grid-cols-[1fr_1fr] xl:items-start">
                 <ThemePicker dict={dict} value={theme} onChange={setTheme} />
                 <ThemePreview dict={dict} category={category?.id ?? null} themeId={theme.themeId} paletteId={theme.paletteId} />
               </div>
@@ -358,7 +409,7 @@ export function NewProjectDialog({
                 />
                 <p className="text-[11px] text-muted-foreground">{dict.dashboard.githubPatHint}</p>
                 <div className="border-t border-[var(--border-subtle)] pt-3">
-                  <GithubChoice dict={dict} value={githubChoice} onChange={setGithubChoice} />
+                  <GithubChoice dict={dict} value={githubChoice} onChange={setGithubChoice} emptyHint={githubWarned} />
                 </div>
               </div>
 

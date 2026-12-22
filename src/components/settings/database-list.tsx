@@ -24,6 +24,7 @@ interface DatabaseListProps {
     deleteTitle: string;
     deleteDesc: string;
     cancel: string;
+    close: string;
     failed: string;
     networkError: string;
   };
@@ -116,6 +117,7 @@ export function DatabaseList({ rows, labels }: DatabaseListProps) {
         description={labels.deleteDesc}
         confirmLabel={labels.delete}
         cancelLabel={labels.cancel}
+        closeLabel={labels.close}
         variant="destructive"
         onConfirm={async () => {
           if (!confirmId) return;

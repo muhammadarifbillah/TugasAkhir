@@ -19,6 +19,7 @@ export interface ConfirmDialogProps {
   description?: React.ReactNode;
   confirmLabel: string;
   cancelLabel: string;
+  closeLabel: string;
   /** "destructive" only for irreversible deletes. */
   variant?: "default" | "destructive";
   busy?: boolean;
@@ -32,6 +33,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   cancelLabel,
+  closeLabel,
   variant = "default",
   busy,
   onConfirm,
@@ -41,7 +43,7 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !isBusy && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-md" role="alertdialog">
+      <DialogContent className="sm:max-w-md" role="alertdialog" closeLabel={closeLabel}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}

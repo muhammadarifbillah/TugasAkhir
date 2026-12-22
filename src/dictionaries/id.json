@@ -1,4 +1,7 @@
 {
+  "common": {
+    "close": "Tutup"
+  },
   "a11y": {
     "skipToContent": "Lewati ke konten",
     "title": "Aksesibilitas",
@@ -2237,6 +2240,10 @@
     "next": "Lanjut",
     "cancel": "Batal",
     "agree": "Setuju",
+    "pickOneFeature": "Pilih minimal satu fitur untuk melanjutkan.",
+    "replaceDescConfirm": "Anda sudah mengubah deskripsi atau persyaratan. Ganti dengan isian bawaan untuk jenis situs baru?",
+    "replaceDescReplace": "Ganti",
+    "replaceDescKeep": "Pertahankan punya saya",
     "willCheck": "Akan diperiksa:",
     "core": "Inti",
     "typeTitle": "Situs apa yang ingin Anda buat?",

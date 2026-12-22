@@ -32,6 +32,11 @@ export function wantsGithubConnect(value: GithubChoiceValue) {
   return value.mode === "now" && Boolean(value.existingRepoUrl.trim() || value.repoName.trim());
 }
 
+/** The first submit with "connect now" left empty only warns; a second one creates the project without a repo. */
+export function shouldWarnGithubEmpty(value: GithubChoiceValue, alreadyWarned: boolean) {
+  return value.mode === "now" && !wantsGithubConnect(value) && !alreadyWarned;
+}
+
 /** Connects the repo to a just-created project; returns the error message, or null on success. */
 export async function connectProjectRepo(projectId: string, value: GithubChoiceValue): Promise<string | null> {
   const existingRepoUrl = value.existingRepoUrl.trim();
@@ -57,10 +62,13 @@ export function GithubChoice({
   dict,
   value,
   onChange,
+  emptyHint,
 }: {
   dict: Dictionary;
   value: GithubChoiceValue;
   onChange: (value: GithubChoiceValue) => void;
+  /** Set once a submit was held back for an empty repo; the hint never shows before that. */
+  emptyHint: boolean;
 }) {
   const set = (patch: Partial<GithubChoiceValue>) => onChange({ ...value, ...patch });
   const options = [
@@ -134,7 +142,7 @@ export function GithubChoice({
             </div>
           </div>
           <p className="text-[11px] text-muted-foreground">{dict.dashboard.githubRepoHint}</p>
-          {!wantsGithubConnect(value) && (
+          {emptyHint && !wantsGithubConnect(value) && (
             <p role="status" className="text-[11px] font-medium text-warning">
               {dict.dashboard.githubRepoEmpty}
             </p>

@@ -68,6 +68,7 @@ export default async function DatabasesPage({ params }: DatabasesPageProps) {
               deleteTitle: dict.databases.deleteTitle,
               deleteDesc: dict.databases.deleteDesc,
               cancel: dict.databases.cancel,
+              close: dict.common.close,
               failed: dict.databases.deleteFailed,
               networkError: dict.studio.networkError,
             }}

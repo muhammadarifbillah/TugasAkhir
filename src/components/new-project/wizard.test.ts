@@ -80,10 +80,10 @@ describe("FeaturePickerDialog", () => {
     const agreeButton = (html: string) =>
       [...html.matchAll(/<button[^>]*>[\s\S]*?<\/button>/g)].map((m) => m[0]).find((b) => b.includes(esc(en.wizard.agree)))!;
     const empty = picker([]);
-    expect(agreeButton(empty)).toContain("disabled");
+    expect(agreeButton(empty)).toContain('disabled=""');
     expect(empty).toContain(esc(en.wizard.pickOneFeature));
     const some = picker(["shipping"]);
-    expect(agreeButton(some)).not.toContain("disabled");
+    expect(agreeButton(some)).not.toContain('disabled=""');
     expect(some).not.toContain(esc(en.wizard.pickOneFeature));
   });
 });
