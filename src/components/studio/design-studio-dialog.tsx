@@ -90,8 +90,8 @@ export interface DesignStudioLabels {
   stageLocked: string;
   /** Shown instead of the server's message; receives the code of the stage to finish first. */
   stageBlocked: (stage?: string) => string;
-  /** Shown instead of the server's English message when the AI call timed out. */
-  aiTimeout: string;
+  /** Localized provider reasons (dict.settings.reasons), shown instead of the server's English message. */
+  aiReasons: Record<string, string>;
 }
 
 interface DesignStudioDialogProps {
@@ -170,9 +170,9 @@ export function DesignStudioDialog({
   const failWith = useCallback(
     (data: ApiError) => {
       if (isStageLocked(data)) onStageLockedRef.current?.();
-      setError(apiErrorText(data, labels.stageLocked, labels.error, labels.stageBlocked, labels.aiTimeout));
+      setError(apiErrorText(data, labels.stageLocked, labels.error, labels.stageBlocked, labels.aiReasons));
     },
-    [labels.stageLocked, labels.error, labels.stageBlocked, labels.aiTimeout],
+    [labels.stageLocked, labels.error, labels.stageBlocked, labels.aiReasons],
   );
 
   const activeRole: DesignPlanRole | null =

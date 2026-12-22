@@ -56,6 +56,8 @@ export const PROVIDER_ERROR_CODES = [
   "EMPTY_OUTPUT",
   "AI_TIMEOUT",
   "AI_OVERLOADED",
+  "AI_UPSTREAM",
+  "AI_BAD_RESPONSE",
   "AI_RATE_LIMITED",
   "AI_NO_CREDIT",
   "AI_REGION",
@@ -182,13 +184,32 @@ export function classifyProviderError(err: unknown, context: ClassifyContext = {
       message: "The selected model was rejected. Pick another model in Settings.",
     };
   }
+  if (status !== undefined && status >= 500) {
+    return {
+      status: 502,
+      code: "AI_UPSTREAM",
+      message: "The AI provider has a problem on its side. Try again, or choose another model.",
+    };
+  }
+  const custom = context.customEndpoint || chain.some((e) => e.customEndpoint === true);
+  if (/AI_JSONParseError|AI_TypeValidationError/.test(names)) {
+    const raw = body || String(chain.find((e) => typeof e.text === "string")?.text ?? "");
+    // The endpoint answered; only an HTML page on a user-typed address still points at the base URL.
+    if (!(custom && /^\s*</.test(raw))) {
+      return {
+        status: 502,
+        code: "AI_BAD_RESPONSE",
+        message: "The AI provider answered, but not in the expected format. Try again or choose another model.",
+      };
+    }
+  }
   if (
     status === 404 ||
     status === 405 ||
     /AI_JSONParseError/.test(names) ||
     /cannot connect to api|fetch failed|enotfound|econnrefused|eai_again|getaddrinfo|certificate/.test(text)
   ) {
-    return context.customEndpoint || chain.some((e) => e.customEndpoint === true)
+    return custom
       ? {
           status: 502,
           code: "AI_BASE_URL",

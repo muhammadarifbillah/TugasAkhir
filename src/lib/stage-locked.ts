@@ -31,18 +31,22 @@ export function apiErrorText(
   lockedText: string,
   fallback: string,
   blockedText?: (stage?: string) => string,
-  aiTimeoutText?: string,
+  aiReasons?: Record<string, string>,
 ): string {
   if (isStageLocked(data)) return lockedText;
   if (blockedText && isStageBlocked(data)) return blockedText(data.stage);
-  if (aiTimeoutText) return aiErrorText(data, aiTimeoutText, fallback);
+  if (aiReasons) return aiErrorText(data, aiReasons, fallback);
   return data.message ?? data.error ?? fallback;
 }
 
-/** Error text for a failed AI turn; a timeout shows the localized sentence, not the server's English message. */
-export function aiErrorText(data: ApiError, timeoutText: string, fallback: string): string {
-  if (data.error === "AI_TIMEOUT") return timeoutText;
-  return data.message ?? data.error ?? fallback;
+/**
+ * Error text for a failed AI call: the localized Settings reason for a provider code (dict.settings.reasons),
+ * otherwise the localized fallback; never the server's English sentence. A 409 message was already localized by stageFetch.
+ */
+export function aiErrorText(data: ApiError, reasons: Record<string, string>, fallback: string): string {
+  if (data.error && Object.hasOwn(reasons, data.error)) return reasons[data.error];
+  if ((isStageLocked(data) || isStageBlocked(data)) && data.message) return data.message;
+  return fallback;
 }
 
 export interface StageErrorTexts {

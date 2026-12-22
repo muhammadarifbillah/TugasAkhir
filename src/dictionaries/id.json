@@ -798,6 +798,8 @@
       "EMPTY_OUTPUT": "AI mengirim jawaban kosong. Coba lagi atau pilih model lain.",
       "AI_TIMEOUT": "Layanan AI terlalu lama menjawab. Coba lagi sebentar lagi.",
       "AI_OVERLOADED": "Layanan AI sedang sibuk. Coba lagi sebentar lagi.",
+      "AI_UPSTREAM": "Penyedia AI sedang bermasalah di pihaknya. Coba lagi, atau pilih model lain.",
+      "AI_BAD_RESPONSE": "Penyedia AI menjawab, tetapi tidak dalam format yang diharapkan. Coba lagi, atau pilih model lain.",
       "AI_RATE_LIMITED": "Terlalu banyak permintaan dengan kunci ini untuk saat ini. Tunggu sebentar, lalu coba lagi.",
       "AI_NO_CREDIT": "Kuncinya benar, tetapi saldo akun habis. Isi ulang saldo di penyedia.",
       "AI_REGION": "Penyedia ini tidak menerima permintaan dari wilayah Anda. Coba penyedia lain.",

@@ -798,6 +798,8 @@
       "EMPTY_OUTPUT": "The AI sent back an empty answer. Try again or choose another model.",
       "AI_TIMEOUT": "The AI service took too long to answer. Please try again in a moment.",
       "AI_OVERLOADED": "The AI service is busy right now. Please try again in a moment.",
+      "AI_UPSTREAM": "The AI provider has a problem on its side. Try again, or choose another model.",
+      "AI_BAD_RESPONSE": "The AI provider answered, but not in the expected format. Try again, or choose another model.",
       "AI_RATE_LIMITED": "Too many requests with this key for now. Wait a little and try again.",
       "AI_NO_CREDIT": "The key works, but the account has no credit left. Top up your balance with the provider.",
       "AI_REGION": "This provider does not accept requests from your region. Try another provider.",

@@ -902,7 +902,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           setMessages((m) => m.filter((x) => x.id !== userMsg.id));
           setInput((cur) => (cur.trim() ? cur : prompt));
         } else {
-          fail(aiErrorText(data, dict.settings.reasons.AI_TIMEOUT, dict.studio.requestFailed));
+          fail(aiErrorText(data, dict.settings.reasons, dict.studio.requestFailed));
         }
         return;
       }
@@ -933,22 +933,26 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       if (data.recommendations?.length) setRecommendations(data.recommendations);
 
       if (plan) {
-        const changed = Object.keys(data.result?.codeArtifacts ?? {});
-        const before = codeArtifacts ?? {};
-        const filesCreated = changed.filter((f) => !Object.hasOwn(before, f));
-        const filesModified = changed.filter((f) => Object.hasOwn(before, f));
-        setBuildResult({
-          actionsExecuted: plan.actions.length,
-          filesCreated,
-          filesModified,
-          recommendationsCount: data.recommendations?.length ?? 0,
-          securityScore: data.securityScore ?? null,
-        });
-        addToast(
-          "success",
-          fmt(w.buildComplete, { created: filesCreated.length, modified: filesModified.length }),
-        );
-        setActivePlan(null);
+        if (!data.result) {
+          setStructuredWarning(true);
+        } else {
+          const changed = Object.keys(data.result.codeArtifacts ?? {});
+          const before = codeArtifacts ?? {};
+          const filesCreated = changed.filter((f) => !Object.hasOwn(before, f));
+          const filesModified = changed.filter((f) => Object.hasOwn(before, f));
+          setBuildResult({
+            actionsExecuted: plan.actions.length,
+            filesCreated,
+            filesModified,
+            recommendationsCount: data.recommendations?.length ?? 0,
+            securityScore: data.securityScore ?? null,
+          });
+          addToast(
+            "success",
+            fmt(w.buildComplete, { created: filesCreated.length, modified: filesModified.length }),
+          );
+          setActivePlan(null);
+        }
         setChatMode("plan");
       } else {
         setStructuredWarning(!data.result);
@@ -1120,7 +1124,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           "error",
           data.error === "NO_MODEL_CONFIGURED"
             ? dict.settings.noModels
-            : aiErrorText(data, dict.settings.reasons.AI_TIMEOUT, dict.studio.requestFailed),
+            : aiErrorText(data, dict.settings.reasons, dict.studio.requestFailed),
         );
         return;
       }
@@ -1223,7 +1227,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             ? dict.settings.noModels
             : res.status === 429
               ? dict.studio.rateLimited
-              : aiErrorText(data, dict.settings.reasons.AI_TIMEOUT, dict.studio.fixNoPatch),
+              : aiErrorText(data, dict.settings.reasons, dict.studio.fixNoPatch),
         );
         return null;
       }
@@ -3398,7 +3402,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             planPageHelp: dict.studio.designPageHelp,
             stageLocked: w.stageReadOnly,
             stageBlocked: stageBlockedText(w.stageBlocked, dict.stages, w.stageBlockedUnknown),
-            aiTimeout: dict.settings.reasons.AI_TIMEOUT,
+            aiReasons: dict.settings.reasons,
           }}
         />
       )}
