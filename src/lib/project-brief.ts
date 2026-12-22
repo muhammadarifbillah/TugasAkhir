@@ -1,10 +1,10 @@
 import type { Dictionary } from "@/lib/i18n";
 import { COMMON_CHECKS, COMMON_FEATURES, SITE_FEATURES, featureIdsFor, type FeatureDef } from "./site-features";
 import { categoryForTemplate, type CategoryId, type StageCode } from "./site-categories";
-import { TEMPLATE_PAGE_IDS } from "./site-templates";
+import { isLayoutId, layoutBrief, type LayoutId } from "./layout-styles";
 import { findTheme, type ThemeId } from "./site-themes";
 
-export type ProjectTheme = { themeId: ThemeId; paletteId: string };
+export type ProjectTheme = { themeId: ThemeId; paletteId: string; layoutId?: LayoutId };
 
 type Choices =
   | { ok: true; features: string[] | null; theme: ProjectTheme | null }
@@ -25,10 +25,14 @@ export function validateProjectChoices(template: string, features: unknown, them
 
   let checkedTheme: ProjectTheme | null = null;
   if (theme) {
-    const t = theme as { themeId?: unknown; paletteId?: unknown };
+    const t = theme as { themeId?: unknown; paletteId?: unknown; layoutId?: unknown };
     const found = typeof t.themeId === "string" && typeof t.paletteId === "string" ? findTheme(t.themeId, t.paletteId) : null;
     if (!found) return { ok: false, error: "Unknown theme or palette." };
     checkedTheme = { themeId: found.theme.id, paletteId: found.palette.id };
+    if (t.layoutId !== undefined) {
+      if (!isLayoutId(t.layoutId)) return { ok: false, error: "Unknown layout style." };
+      checkedTheme.layoutId = t.layoutId;
+    }
   }
   return { ok: true, features: checkedFeatures, theme: checkedTheme };
 }
@@ -112,10 +116,12 @@ export function projectBrief(
       if (AI_LIMITS[category.id]) lines.push(AI_LIMITS[category.id]!);
     }
     lines.push(securityChecksBrief(p, dictEn));
-    lines.push(`Starting pages: ${TEMPLATE_PAGE_IDS[category.id].join(", ")}.`);
   }
 
-  const t = p.theme as { themeId?: unknown; paletteId?: unknown } | null;
+  const t = p.theme as { themeId?: unknown; paletteId?: unknown; layoutId?: unknown } | null;
+  // Saved before layout styles existed (or a stale id): behave as auto.
+  const layout = layoutBrief(category?.id ?? null, isLayoutId(t?.layoutId) ? t.layoutId : "auto", dictEn);
+  if (layout) lines.push(layout);
   const found = t && typeof t.themeId === "string" && typeof t.paletteId === "string" ? findTheme(t.themeId, t.paletteId) : null;
   if (found) {
     const { theme, palette } = found;

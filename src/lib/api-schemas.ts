@@ -32,7 +32,7 @@ export const createProjectSchema = z.object({
   uiPreferences: z.string().optional(),
   outputLanguage: z.string().optional(),
   features: z.array(z.string().max(60)).max(MAX_FEATURES).nullish(),
-  theme: z.object({ themeId: z.string().max(60), paletteId: z.string().max(60) }).nullish(),
+  theme: z.object({ themeId: z.string().max(60), paletteId: z.string().max(60), layoutId: z.string().max(60).optional() }).nullish(),
 });
 
 export const updateRecommendationSchema = z

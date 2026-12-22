@@ -3130,6 +3130,32 @@
     "themeTitle": "Pilih tampilan situs Anda",
     "paletteLabel": "Palet warna",
     "previewLabel": "Pratinjau: {theme}, palet {palette}",
+    "layoutLabel": "Gaya tata letak (opsional)",
+    "layoutHint": "Lewati saja bila ragu: AI lalu memilih pola untuk tiap halaman. Artikel, formulir, dan dasbor selalu memakai pola baku.",
+    "layoutRecommended": "Disarankan",
+    "layoutAiPick": "dipilih AI",
+    "layoutFixed": "(baku)",
+    "layoutPreviewLabel": "Tata letak: {style}. {pages}.",
+    "layouts": {
+      "auto": { "name": "Biarkan AI memilih", "desc": "AI memilih pola untuk tiap halaman." },
+      "visual": { "name": "Visual (galeri)", "desc": "Gambar besar dan grid galeri." },
+      "editorial": { "name": "Editorial", "desc": "Berita utama, daftar bercuplikan." },
+      "focused": { "name": "Ringkas", "desc": "Seksi singkat, daftar ringkas." }
+    },
+    "layoutPatterns": {
+      "visual": { "home": "hero besar + grid bento", "list": "grid bergambar", "detail": "terbagi, media kiri, info kanan" },
+      "editorial": { "home": "berita utama + kolom samping", "list": "daftar bertumpuk + cuplikan", "detail": "satu kolom + terkait di samping" },
+      "focused": { "home": "hero singkat + seksi bertumpuk", "list": "daftar ringkas atau tabel", "detail": "satu kolom + tab" },
+      "fixed": { "longform": "satu kolom lebar baca nyaman", "form": "formulir satu kolom", "dashboard": "sidebar + konten" }
+    },
+    "pageRoles": {
+      "home": "Beranda",
+      "list": "Daftar",
+      "detail": "Detail",
+      "longform": "Artikel",
+      "form": "Formulir",
+      "dashboard": "Dasbor"
+    },
     "commonChecks": {
       "promptInjection": "Diperiksa ketahanan AI terhadap perintah tersembunyi di pesan pengguna atau isi halaman.",
       "llmDataLeak": "Dipetakan data pribadi atau rahasia mana yang boleh sampai ke model AI dan jawabannya.",

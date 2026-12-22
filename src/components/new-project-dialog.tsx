@@ -13,6 +13,7 @@ import {
   shouldWarnGithubEmpty,
   wantsGithubConnect,
 } from "@/components/new-project/github-choice";
+import { LayoutPicker } from "@/components/new-project/layout-picker";
 import { templateChangeAction } from "@/components/new-project/preset";
 import { ThemePicker, type ThemeValue } from "@/components/new-project/theme-picker";
 import { ThemePreview } from "@/components/new-project/theme-preview";
@@ -33,6 +34,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { csrfFetch } from "@/lib/csrf-client";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
+import type { LayoutId } from "@/lib/layout-styles";
 import { SHELF_ORDER, categoryForTemplate, type ShelfId } from "@/lib/site-categories";
 import { templatesFor } from "@/lib/site-templates";
 import { SITE_THEMES } from "@/lib/site-themes";
@@ -84,6 +86,7 @@ export function NewProjectDialog({
   const [replaceAsk, setReplaceAsk] = useState<string | null>(null);
   const [githubWarned, setGithubWarned] = useState(false);
   const [theme, setTheme] = useState<ThemeValue>({ themeId: SITE_THEMES[0].id, paletteId: SITE_THEMES[0].palettes[0].id });
+  const [layoutId, setLayoutId] = useState<LayoutId>("auto");
   const [name, setName] = useState("");
   const [outputLanguage, setOutputLanguage] = useState(preferredLanguage === "id" ? "id" : "en");
   const [description, setDescription] = useState("");
@@ -192,7 +195,7 @@ export function NewProjectDialog({
           uiPreferences: uiPreferences.trim(),
           outputLanguage,
           features: template === "custom" ? null : features,
-          theme,
+          theme: { ...theme, layoutId },
         }),
       });
       const data = (await res.json()) as { project?: { id: string }; error?: string };
@@ -401,8 +404,17 @@ export function NewProjectDialog({
           {step === 2 && (
             <>
               <div className="grid gap-5 xl:grid-cols-[1fr_1fr] xl:items-start">
-                <ThemePicker dict={dict} value={theme} onChange={setTheme} />
-                <ThemePreview dict={dict} category={category?.id ?? null} themeId={theme.themeId} paletteId={theme.paletteId} />
+                <div className="grid gap-5">
+                  <ThemePicker dict={dict} value={theme} onChange={setTheme} />
+                  <LayoutPicker dict={dict} category={category?.id ?? null} value={layoutId} onChange={setLayoutId} />
+                </div>
+                <ThemePreview
+                  dict={dict}
+                  category={category?.id ?? null}
+                  themeId={theme.themeId}
+                  paletteId={theme.paletteId}
+                  layoutId={layoutId}
+                />
               </div>
               <div className="flex justify-between gap-2">
                 <Button type="button" variant="ghost" onClick={() => go(1)}>

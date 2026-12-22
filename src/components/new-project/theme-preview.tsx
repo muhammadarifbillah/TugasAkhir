@@ -1,8 +1,11 @@
 import type { CSSProperties } from "react";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
+import { patternKey, patternText, type LayoutId } from "@/lib/layout-styles";
+import { previewRoles } from "@/lib/page-roles";
 import type { CategoryId } from "@/lib/site-categories";
 import { SITE_THEMES, findTheme, type PaletteDef, type SiteTheme } from "@/lib/site-themes";
+import { PagePattern, type Paint } from "./page-pattern";
 
 function textureOf(theme: SiteTheme, p: PaletteDef): CSSProperties {
   switch (theme.tokens.texture) {
@@ -20,16 +23,18 @@ function textureOf(theme: SiteTheme, p: PaletteDef): CSSProperties {
   }
 }
 
-/** A first-page skeleton of the user's site drawn from the theme tokens and palette (no image). */
+/** Two pages of the user's site (home and list, or other roles the type has) drawn from the theme tokens, palette and layout style (no image). */
 export function ThemePreview({
   category,
   themeId,
   paletteId,
+  layoutId = "auto",
   dict,
 }: {
   category: CategoryId | null;
   themeId: string;
   paletteId: string;
+  layoutId?: LayoutId;
   dict: Dictionary;
 }) {
   const found = findTheme(themeId, paletteId) ?? { theme: SITE_THEMES[0], palette: SITE_THEMES[0].palettes[0] };
@@ -43,80 +48,61 @@ export function ThemePreview({
     backdropFilter: t.blur !== "0" ? `blur(${t.blur})` : undefined,
     transition: `all ${t.motion}`,
   };
-  const bar = (width: string, color = p.muted, height = 6): CSSProperties => ({
+  // Miniature pages: a 16-20px radius would turn small tiles into circles.
+  const small = `min(${t.radius}, 6px)`;
+  const paint: Paint = {
+    panel: { ...panel, borderRadius: small },
+    ink: p.ink,
+    muted: p.muted,
+    accent: p.accent,
+    media: { background: p.accent, opacity: 0.35, borderRadius: small },
+    pill: t.radius !== "0",
+  };
+  const dot = (width: string, color = p.muted, height = 4): CSSProperties => ({
     width,
     height,
     background: color,
-    borderRadius: t.radius === "0" ? 0 : 999,
+    borderRadius: paint.pill ? 999 : 0,
     opacity: color === p.muted ? 0.6 : 1,
   });
-  const button: CSSProperties = {
-    background: p.accent,
-    color: p.accentInk,
-    borderRadius: t.radius,
-    boxShadow: t.shadow,
-    border: t.border,
-    padding: "4px 12px",
-    fontSize: 10,
-    fontWeight: 600,
-  };
-  // Shops show product images on their cards; an API site shows code.
-  const media = category === "ecommerce" || category === "marketplace" || category === "news" || category === "lms";
+  const roles = previewRoles(category);
+  const pages = roles
+    .map((role) => {
+      const key = patternKey(role, layoutId);
+      const pattern = key ? `${patternText(dict, key)}${key.startsWith("fixed.") ? ` ${dict.wizard.layoutFixed}` : ""}` : dict.wizard.layoutAiPick;
+      return `${dict.wizard.pageRoles[role]}: ${pattern}`;
+    })
+    .join("; ");
 
   return (
     <figure className="grid gap-2">
       <div
         aria-hidden="true"
-        className="overflow-hidden rounded-xl border border-[var(--border-subtle)]"
+        className="grid grid-cols-2 gap-2 overflow-hidden rounded-xl border border-[var(--border-subtle)] p-2"
         style={{ background: p.bg, color: p.ink, fontFamily: t.font, ...textureOf(theme, p) }}
       >
-        <div className="flex flex-col gap-3 p-3">
-          <div className="flex items-center justify-between px-3 py-2 motion-reduce:transition-none!" style={panel}>
-            <span style={bar("22%", p.ink, 8)} />
-            <span className="flex gap-2">
-              <span style={bar("28px")} />
-              <span style={bar("28px")} />
-              <span style={bar("28px")} />
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3 p-4 motion-reduce:transition-none!" style={panel}>
-            <div className="flex flex-1 flex-col gap-2">
-              <span style={bar("80%", p.ink, 10)} />
-              <span style={bar("60%", p.ink, 10)} />
-              <span style={bar("90%")} />
-              <span className="mt-1 self-start" style={button}>
-                {"→"}
+        {roles.map((role, i) => (
+          <div key={i} className="flex min-h-40 flex-col gap-1.5">
+            <div className="flex items-center justify-between px-1.5 py-1 motion-reduce:transition-none!" style={panel}>
+              <span style={dot("30%", p.ink, 5)} />
+              <span className="flex gap-1">
+                <span style={dot("10px")} />
+                <span style={dot("10px")} />
+                <span style={dot("10px", p.accent)} />
               </span>
             </div>
-            {category === "api" ? (
-              <div className="flex w-2/5 flex-col gap-1.5 p-2" style={{ background: p.bg, borderRadius: t.radius, border: t.border }}>
-                <span style={bar("70%", p.accent, 4)} />
-                <span style={bar("90%", p.muted, 4)} />
-                <span style={bar("50%", p.muted, 4)} />
-                <span style={bar("80%", p.accent, 4)} />
-              </div>
-            ) : (
-              <div className="aspect-[4/3] w-2/5" style={{ background: p.accent, opacity: 0.35, borderRadius: t.radius }} />
-            )}
+            <PagePattern role={role} layout={layoutId} paint={paint} />
           </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="flex flex-col gap-1.5 p-2 motion-reduce:transition-none!" style={panel}>
-                {media && <div className="aspect-[4/3] w-full" style={{ background: p.muted, opacity: 0.3, borderRadius: t.radius }} />}
-                <span style={bar("80%", p.ink)} />
-                <span style={bar("55%")} />
-              </div>
-            ))}
-          </div>
-        </div>
+        ))}
       </div>
-      <figcaption className="text-xs text-muted-foreground">
-        {fmt(dict.wizard.previewLabel, {
-          theme: dict.wizard.themes[theme.id].name,
-          palette: (dict.wizard.palettes as Record<string, string>)[p.id],
-        })}
+      <figcaption className="grid gap-0.5 text-xs text-muted-foreground">
+        <span>
+          {fmt(dict.wizard.previewLabel, {
+            theme: dict.wizard.themes[theme.id].name,
+            palette: (dict.wizard.palettes as Record<string, string>)[p.id],
+          })}
+        </span>
+        <span>{fmt(dict.wizard.layoutPreviewLabel, { style: dict.wizard.layouts[layoutId].name, pages })}</span>
       </figcaption>
     </figure>
   );

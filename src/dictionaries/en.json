@@ -3130,6 +3130,32 @@
     "themeTitle": "Choose the look of your site",
     "paletteLabel": "Colour palette",
     "previewLabel": "Preview: {theme}, {palette} palette",
+    "layoutLabel": "Layout style (optional)",
+    "layoutHint": "Skip it if unsure: the AI then picks a pattern for each page. Articles, forms and dashboards always keep a fixed pattern.",
+    "layoutRecommended": "Recommended",
+    "layoutAiPick": "chosen by the AI",
+    "layoutFixed": "(fixed)",
+    "layoutPreviewLabel": "Layout: {style}. {pages}.",
+    "layouts": {
+      "auto": { "name": "Let the AI choose", "desc": "The AI picks a pattern for each page." },
+      "visual": { "name": "Visual (gallery)", "desc": "Large images and gallery grids." },
+      "editorial": { "name": "Editorial", "desc": "A lead story, lists with excerpts." },
+      "focused": { "name": "Focused", "desc": "Short sections, compact lists." }
+    },
+    "layoutPatterns": {
+      "visual": { "home": "hero + bento grid", "list": "image grid", "detail": "split, media left, info right" },
+      "editorial": { "home": "lead story + side column", "list": "stacked list with excerpts", "detail": "single column + related aside" },
+      "focused": { "home": "short hero + stacked sections", "list": "compact list or table", "detail": "single column + tabs" },
+      "fixed": { "longform": "single readable column", "form": "single-column form", "dashboard": "sidebar + content" }
+    },
+    "pageRoles": {
+      "home": "Home",
+      "list": "List",
+      "detail": "Detail",
+      "longform": "Article",
+      "form": "Form",
+      "dashboard": "Dashboard"
+    },
     "commonChecks": {
       "promptInjection": "Checks how the AI resists instructions hidden in user messages or page content.",
       "llmDataLeak": "Maps which personal or secret data may reach the AI model and its answers.",

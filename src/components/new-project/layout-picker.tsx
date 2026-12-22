@@ -1,0 +1,57 @@
+"use client";
+
+import type { Dictionary } from "@/lib/i18n";
+import { LAYOUT_IDS, recommendedLayout, type LayoutId } from "@/lib/layout-styles";
+import type { CategoryId } from "@/lib/site-categories";
+import { cn } from "@/lib/utils";
+
+/** Optional layout style under the theme; auto stays selected unless the user picks another. */
+export function LayoutPicker({
+  dict,
+  category,
+  value,
+  onChange,
+}: {
+  dict: Dictionary;
+  category: CategoryId | null;
+  value: LayoutId;
+  onChange: (value: LayoutId) => void;
+}) {
+  const recommended = category ? recommendedLayout(category) : null;
+  return (
+    <div className="grid gap-2">
+      <p id="layout-label" className="text-xs font-semibold">{dict.wizard.layoutLabel}</p>
+      <p id="layout-hint" className="text-[11.5px] leading-relaxed text-muted-foreground">{dict.wizard.layoutHint}</p>
+      <div role="group" aria-labelledby="layout-label" aria-describedby="layout-hint" className="grid grid-cols-2 gap-2">
+        {LAYOUT_IDS.map((l) => {
+          const active = l === value;
+          return (
+            <button
+              key={l}
+              type="button"
+              data-layout-id={l}
+              aria-pressed={active}
+              onClick={() => onChange(l)}
+              className={cn(
+                "min-h-11 rounded-xl border px-3 py-2 text-left transition-[border-color,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+                active
+                  ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-ring)]"
+                  : "border-[var(--border-subtle)] bg-[var(--surface-inset)] hover:border-[var(--border-strong)] hover:bg-secondary/65",
+              )}
+            >
+              <span className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[13px] font-semibold text-foreground">{dict.wizard.layouts[l].name}</span>
+                {l === recommended && (
+                  <span className="rounded-full border border-[var(--accent-ring)] px-1.5 text-[10.5px] font-medium text-foreground">
+                    {dict.wizard.layoutRecommended}
+                  </span>
+                )}
+              </span>
+              <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted-foreground">{dict.wizard.layouts[l].desc}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

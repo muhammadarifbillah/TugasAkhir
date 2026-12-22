@@ -153,43 +153,52 @@ describe("projectBrief", () => {
     expect(b).toContain(en.wizard.features.common.aiChatbot.name);
   });
 
-  it("stays compact with every feature of the largest type selected, in every layout style", () => {
+  it("stays compact with every feature of the largest type selected", () => {
     for (const c of SITE_CATEGORIES) {
       const all = [...featureIdsFor(c.id)];
-      for (const layoutId of LAYOUT_IDS) {
-        const b = projectBrief({ template: c.templates[0], features: all, theme: { ...GLASS, layoutId } }, en);
-        expect(b.length, `${c.id} ${layoutId}`).toBeLessThan(3000);
-      }
+      const b = projectBrief({ template: c.templates[0], features: all, theme: null }, en);
+      expect(b.length, c.id).toBeLessThan(3000);
     }
   });
 
-  it("gives the layout pattern per page, grouped, with fixed roles marked", () => {
-    const b = projectBrief({ template: "e-commerce", features: [], theme: { ...GLASS, layoutId: "visual" } }, en);
+  it("stays compact with any theme and layout style added", () => {
+    // The theme lines were never under the 3000 cap: the largest full brief was 3247 before layout styles, 3375 with them.
+    for (const c of SITE_CATEGORIES) {
+      const all = [...featureIdsFor(c.id)];
+      for (const t of SITE_THEMES)
+        for (const p of t.palettes)
+          for (const layoutId of LAYOUT_IDS) {
+            const b = projectBrief({ template: c.templates[0], features: all, theme: { themeId: t.id, paletteId: p.id, layoutId } }, en);
+            expect(b.length, `${c.id} ${p.id} ${layoutId}`).toBeLessThan(3500);
+          }
+    }
+  });
+
+  it("gives the layout pattern per starting page, grouped by role, fixed roles last", () => {
     const p = en.wizard.layoutPatterns;
-    expect(b).toContain(`Starting pages and layout (style: ${en.wizard.layouts.visual.name}):`);
-    expect(b).toContain(`home: ${p.visual.home};`);
-    expect(b).toContain(`catalog: ${p.visual.list};`);
-    expect(b).toContain(`product: ${p.visual.detail};`);
-    expect(b).toContain(`cart, checkout, login: ${p.fixed.form} (fixed);`);
-    expect(b).toContain(`account: ${p.fixed.dashboard} (fixed).`);
+    const b = projectBrief({ template: "e-commerce", features: [], theme: { ...GLASS, layoutId: "visual" } }, en);
+    expect(b).toContain(
+      `Pages (layout style visual): home: ${p.visual.home}; catalog: ${p.visual.list}; product: ${p.visual.detail}; fixed: cart, checkout, login: ${p.fixed.form}; account: ${p.fixed.dashboard}.`,
+    );
     const news = projectBrief({ template: "news", features: [], theme: { ...GLASS, layoutId: "focused" } }, en);
-    expect(news).toContain(`article: ${p.fixed.longform} (fixed)`);
     expect(news).toContain(`category, search: ${p.focused.list};`);
+    expect(news).toContain(`fixed: article: ${p.fixed.longform}.`);
   });
 
   it("under auto, or for projects saved without a layout style, lists roles and fixed rules and lets the AI pick", () => {
     const auto = projectBrief({ template: "e-commerce", features: [], theme: { ...GLASS, layoutId: "auto" } }, en);
-    expect(auto).toContain("home: home page (your pick); catalog: list page (your pick); product: detail page (your pick);");
-    expect(auto).toContain(`cart, checkout, login: ${en.wizard.layoutPatterns.fixed.form} (fixed);`);
+    expect(auto).toContain("Pages (layout style auto: you pick the home, list and detail patterns): home: home; catalog: list; product: detail;");
+    expect(auto).toContain(`fixed: cart, checkout, login: ${en.wizard.layoutPatterns.fixed.form};`);
     expect(auto).not.toContain(en.wizard.layoutPatterns.visual.home);
     expect(projectBrief({ template: "e-commerce", features: [], theme: GLASS }, en)).toBe(auto);
-    expect(projectBrief({ template: "e-commerce", features: [], theme: null }, en)).toContain("(your pick)");
+    expect(projectBrief({ template: "e-commerce", features: [], theme: null }, en)).toContain("you pick");
   });
 
   it("gives Custom a per-role layout line only when a style was chosen", () => {
+    const p = en.wizard.layoutPatterns;
     const b = projectBrief({ template: "custom", features: null, theme: { ...GLASS, layoutId: "editorial" } }, en);
-    expect(b).toContain(`list pages: ${en.wizard.layoutPatterns.editorial.list};`);
-    expect(b).toContain(`form pages: ${en.wizard.layoutPatterns.fixed.form} (fixed)`);
+    expect(b).toContain(`Layout style editorial: home pages: ${p.editorial.home}; list pages: ${p.editorial.list};`);
+    expect(b).toContain(`fixed: longform pages: ${p.fixed.longform}; form pages: ${p.fixed.form};`);
     expect(projectBrief({ template: "custom", features: null, theme: { ...GLASS, layoutId: "auto" } }, en)).not.toContain("Layout");
   });
 

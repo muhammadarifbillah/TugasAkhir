@@ -298,7 +298,7 @@ describe("LayoutPicker and the two-page preview", () => {
       expect(caption).toContain(esc(d.wizard.layouts.visual.name));
       expect(caption).toContain(esc(`${d.wizard.pageRoles.home}: ${d.wizard.layoutPatterns.visual.home}`));
       expect(caption).toContain(esc(`${d.wizard.pageRoles.list}: ${d.wizard.layoutPatterns.visual.list}`));
-      expect(esc(preview(d, "auto"))).toContain(esc(d.wizard.layoutAiPick));
+      expect(preview(d, "auto")).toContain(esc(d.wizard.layoutAiPick));
       expect(preview(d, "auto", "saas")).toContain(esc(d.wizard.layoutFixed));
     }
     expect(preview(dict, "visual")).toMatch(/<div aria-hidden="true"/);
