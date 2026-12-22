@@ -110,18 +110,18 @@ Bayangan memakai utilitas `shadow` bawaan Tailwind 4 dan kelas `.card-elevated` 
 
 ### 2.1 Landing Page
 
-Concept "Dark Clay" (PRD `docs/prd/2026-11-25-landing-claymorphism-prd.md`): claymorphism on a deep navy base with violet neon, after two cyber-security references. It follows the theme toggle, with Dark Clay as the default (`defaultTheme="dark"` app-wide): `html.dark:has(.landing)` gives Dark Clay and `html:not(.dark):has(.landing)` gives Light Clay (lavender paper, same layout and accents), each swapping the tokens for the whole document (header and footer included); other pages are unaffected, and high contrast overrides both. The five gates keep the steel temper colours (dark variants on Dark Clay, deepened light variants on Light Clay so they stay ≥ 4.5:1) and hallmark shapes (◇ ○ △ □ ⬡). The hero is fully server-rendered and visible without JavaScript: the gallery H1 and sub-headline come first and are the LCP element, then the curved gallery wall of the eight categories; there is no route `loading.tsx` above the landing. Every number and standard code is derived from code (`src/lib/landing-facts.ts`: `gateFacts()`, `GATE_MAPPING` = original seed crosswalk, `SCORE_WEIGHTS`) and pinned by tests. No testimonials, customer logos, awards or blog; the reference sections are replaced by real equivalents and the page states its limits.
+Concept "Dark Clay" (PRD `docs/prd/2026-11-25-landing-claymorphism-prd.md`): claymorphism on a deep navy base with violet neon, after two cyber-security references. It follows the theme toggle, with Dark Clay as the default (`defaultTheme="dark"` app-wide): `html.dark:has(.landing)` gives Dark Clay and `html:not(.dark):has(.landing)` gives Light Clay (lavender paper, same layout and accents), each swapping the tokens for the whole document (header and footer included); other pages are unaffected, and high contrast overrides both. The five gates keep the steel temper colours (dark variants on Dark Clay, deepened light variants on Light Clay so they stay ≥ 4.5:1) and hallmark shapes (◇ ○ △ □ ⬡). The hero is the corridor (`lorong/lorong-suite`): its kicker, H1, sub-headline and CTA are text rendered on the server, with the 3D corridor behind them; there is no route `loading.tsx` above the landing. Every number and standard code is derived from code (`src/lib/landing-facts.ts`: `gateFacts()`, `GATE_MAPPING` = original seed crosswalk, `SCORE_WEIGHTS`) and pinned by tests. No testimonials, customer logos, awards or blog; the reference sections are replaced by real equivalents and the page states its limits.
 
 ```
-#mulai-hero  gallery H1 · sub-headline · [Start a free project → /register] [Templates → #rak] · curved gallery wall (8 categories, opens the category viewer)
-Strip       ISO/IEC 27001:2022 Annex A · NIST SSDF SP 800-218 (complement) · Semgrep · Trivy (text chips) · 4 facts (count-up)
-#rak         template shelf (shelves / all tabs, search)
-#masalah     cited Veracode figure (45% of tests) + 3 problems
-#gerbang     gate loop: 5 stations left to right, revision lane back to Analysis · detail panel (NIST/ISO, artefact, sub-steps) · CSV of 26 sub-steps
-#pratinjau   studio screenshot in a raised bezel + 2 label cards
-#hasil       two book shelves: "Take home" (6) and "Used in the studio" (6), each book opens into a spread
-#batasan     limits · 5 FAQ (ISO certificate question open)
-#mulai       clay CTA panel with edge glow
+hero         corridor (lorong): kicker · H1 · sub-headline · CTA, 3D corridor behind the text
+Strip        ISO/IEC 27001:2022 Annex A · NIST SSDF SP 800-218 (complement) · Semgrep · Trivy (text chips)
+#masalah     cited Veracode figure · comparison table · live security sandbox
+Facts        4 key facts (static figures)
+#tahap       verdict board of the 5 gates (NIST/ISO, artefact, sub-steps)
+#studio      studio screenshots (light / dark)
+#hasil       deliverables list · NIST/ISO matrix CSV download
+#faq         limits · FAQ
+#mulai       closing CTA panel
 ```
 
 **Spesifikasi:**
@@ -642,7 +642,6 @@ Motion is there to make the app feel responsive, not to decorate it. It uses thr
 |---|---|---|---|---|
 | M2 | Section headings (H2) | Scroll into view (`LANDING_MOTION_QUERY`) | fade + rise 16 px, CSS `animation-timeline: view()`, range `entry 0% entry 40%` | none (heading always visible; nothing is hidden without JavaScript) |
 | M4 | Clay cards / buttons | Hover, focus / press | cards lift 4 px with a deeper shadow; buttons squash (`translateY(1px) scale(.98)`) | shadow/colour only |
-| M6 | Facts numbers | First in view | count-up | kept |
 | M7 | Route change | Navigation | existing `<ViewTransition>` types | crossfade |
 | M14 | Studio preview | First in view | bezel zooms 0.96 → 1 once | opacity only |
 
@@ -679,7 +678,7 @@ Tokens (`globals.css`): `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`, `--dur-fas
 **Rules**
 - Animate only `transform`, `opacity` and colour.
 - Never put `layout`, `layoutId` or a transformed `m.*` on an ancestor of Monaco (`CodeWorkspace`, `MonacoDiff`, `RunWorkspace`), because it breaks cursor and click positions.
-- `prefers-reduced-motion: reduce` means **reduce, not remove** (Windows sets it whenever "Animation effects" is off). Removed: slides, zoom, bounce/ping, layout travel, page slides (they become a crossfade) and scroll snap. Kept: fades, colour changes, the score and landing count-ups, the temper rail (colour only), the gate loop detail panel and the result book spread (crossfades). Implemented in `globals.css` (tw-animate translate/scale vars zeroed, view-transition overrides) and `MotionConfig reducedMotion="user"` (Motion drops transforms, keeps opacity).
+- `prefers-reduced-motion: reduce` means **reduce, not remove** (Windows sets it whenever "Animation effects" is off). Removed: slides, zoom, bounce/ping, layout travel, page slides (they become a crossfade) and scroll snap. Kept: fades, colour changes, the score count-up and the temper rail (colour only). Implemented in `globals.css` (tw-animate translate/scale vars zeroed, view-transition overrides) and `MotionConfig reducedMotion="user"` (Motion drops transforms, keeps opacity).
 - No glassmorphism (`backdrop-blur`). No GSAP, Lenis or other scroll library; scroll-linked motion is CSS (see "Landing scroll (native)").
 - `prefers-contrast: more` / high-contrast toggle: landing card shadows removed and borders at full strength.
 
