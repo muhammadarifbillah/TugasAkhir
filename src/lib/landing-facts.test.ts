@@ -19,7 +19,8 @@ describe("LANDING_FACTS", () => {
   });
 
   it("lists exactly the providers in the catalog buildModel reads", () => {
-    const codes = PROVIDER_CATALOG.map((p) => p.code);
+    // The custom endpoint is a slot for the user's own URL, not a named provider.
+    const codes = PROVIDER_CATALOG.filter((p) => !p.baseUrlEditable).map((p) => p.code);
     expect(AI_PROVIDERS.map((p) => p.toLowerCase().replace(/[^a-z]/g, "")).sort()).toEqual([...codes].sort());
     expect(LANDING_FACTS.providers).toBe(codes.length);
   });

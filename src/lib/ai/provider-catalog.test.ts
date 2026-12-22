@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { GUIDE } from "@/lib/guide";
 import { NoModelConfiguredError } from "./errors";
 import { buildModel } from "./provider";
-import { PROVIDER_CATALOG, findProvider, getProvider, providerSeedRows } from "./provider-catalog";
+import { PROVIDER_CATALOG, findProvider, getProvider, keyHintMismatch, providerSeedRows } from "./provider-catalog";
 
 const EXISTING = {
   openai: "OpenAI",
@@ -26,8 +26,9 @@ describe("PROVIDER_CATALOG", () => {
       expect(p.code, p.code).toMatch(/^[a-z]+$/);
       expect(p.name.trim(), p.code).not.toBe("");
       expect(["openai-compatible", "anthropic"], p.code).toContain(p.kind);
-      expect(() => new URL(p.baseUrl), p.code).not.toThrow();
       expect(["openai", "static"], p.code).toContain(p.modelsEndpoint);
+      if (p.baseUrlEditable) continue; // checked in "has one custom provider"
+      expect(() => new URL(p.baseUrl), p.code).not.toThrow();
       expect(p.defaultModel.trim(), p.code).not.toBe("");
       if (p.modelsEndpoint === "static") expect(p.staticModels?.length, p.code).toBeGreaterThan(0);
       if (p.docsUrl) expect(p.docsUrl, p.code).toMatch(/^https:\/\//);
@@ -39,9 +40,33 @@ describe("PROVIDER_CATALOG", () => {
     expect(new Set(codes).size).toBe(codes.length);
   });
 
+  it("has one custom provider whose base URL comes only from the user's key", () => {
+    const editable = PROVIDER_CATALOG.filter((p) => p.baseUrlEditable);
+    expect(editable.map((p) => p.code)).toEqual(["custom"]);
+    const custom = editable[0];
+    // Empty on purpose: there is no operator URL to fall back to, and buildModel refuses an empty one.
+    expect(custom.baseUrl).toBe("");
+    expect(custom.defaultModel).toBe("");
+    expect(custom.staticModels).toBeUndefined();
+    expect(custom.keyRequired).toBe(true);
+    expect(custom.kind).toBe("openai-compatible");
+    expect(custom.modelsEndpoint).toBe("openai");
+    expect(custom.docsUrl).toBeUndefined();
+    expect(custom.keyHint).toBeUndefined();
+  });
+
+  it("keeps static maxTokens within the default output cap, or null", () => {
+    for (const p of PROVIDER_CATALOG) {
+      for (const m of p.staticModels ?? []) {
+        if (m.maxTokens !== null) expect(m.maxTokens, `${p.code} ${m.id}`).toBeLessThanOrEqual(16384);
+      }
+    }
+  });
+
   it("uses https except for local keyless providers on localhost", () => {
     for (const p of PROVIDER_CATALOG) {
-      if (p.keyRequired) expect(p.baseUrl, p.code).toMatch(/^https:\/\//);
+      if (p.baseUrlEditable) expect(p.baseUrl, p.code).toBe("");
+      else if (p.keyRequired) expect(p.baseUrl, p.code).toMatch(/^https:\/\//);
       else expect(new URL(p.baseUrl).hostname, p.code).toBe("localhost");
     }
   });
@@ -54,7 +79,8 @@ describe("PROVIDER_CATALOG", () => {
 
   it("gives every keyed provider a verified key page, except the ones whose page could not be confirmed", () => {
     // deepseek: docs unreachable when verified; omniroute: operator's router, no public docs.
-    const unconfirmed = ["deepseek", "omniroute"];
+    // custom: the user's own endpoint has no key page.
+    const unconfirmed = ["deepseek", "omniroute", "custom"];
     for (const p of PROVIDER_CATALOG.filter((p) => p.keyRequired && !unconfirmed.includes(p.code))) {
       expect(p.docsUrl, p.code).toMatch(/^https:\/\//);
     }
@@ -74,6 +100,20 @@ describe("PROVIDER_CATALOG", () => {
   it("throws for an unknown code", () => {
     expect(findProvider("nope")).toBeUndefined();
     expect(() => getProvider("nope")).toThrow(NoModelConfiguredError);
+  });
+});
+
+describe("keyHintMismatch", () => {
+  it("only flags a key that does not start with the documented prefix", () => {
+    const openrouter = getProvider("openrouter");
+    expect(keyHintMismatch(openrouter, "sk-or-v1-abc")).toBe(false);
+    expect(keyHintMismatch(openrouter, "pplx-abc")).toBe(true);
+    expect(keyHintMismatch(openrouter, "")).toBe(false);
+  });
+
+  it("never flags a provider without a hint", () => {
+    expect(keyHintMismatch(getProvider("groq"), "anything")).toBe(false);
+    expect(keyHintMismatch(getProvider("custom"), "anything")).toBe(false);
   });
 });
 
@@ -154,10 +194,22 @@ describe("buildModel reads the catalog", () => {
   });
 
   it("builds every keyed provider with a key", () => {
-    for (const p of PROVIDER_CATALOG.filter((p) => p.keyRequired)) {
+    for (const p of PROVIDER_CATALOG.filter((p) => p.keyRequired && !p.baseUrlEditable)) {
       const model = buildModel(p.code, p.defaultModel, "sk-test") as { modelId: string };
       expect(model.modelId, p.code).toBe(p.defaultModel);
     }
+  });
+
+  it("never lets an empty custom base URL reach the SDK (it would default to api.openai.com)", () => {
+    expect(() => buildModel("custom", "my-model", "sk-test")).toThrow(NoModelConfiguredError);
+    expect(() => buildModel("custom", "my-model", "sk-test", "")).toThrow(NoModelConfiguredError);
+    const model = buildModel("custom", "my-model", "sk-test", "https://llm.example.com/v1") as {
+      modelId: string;
+      config: { url: (o: { path: string }) => string; fetch?: unknown };
+    };
+    expect(model.modelId).toBe("my-model");
+    expect(model.config.url({ path: "/chat/completions" })).toBe("https://llm.example.com/v1/chat/completions");
+    expect(typeof model.config.fetch).toBe("function");
   });
 });
 
@@ -167,11 +219,12 @@ describe("single source of truth", () => {
       PROVIDER_CATALOG.map((p) => ({
         code: p.code,
         name: p.name,
-        baseUrl: p.baseUrl,
+        baseUrl: p.baseUrl || null,
         requiresKey: p.keyRequired,
-        defaultModel: p.defaultModel,
+        defaultModel: p.defaultModel || null,
       })),
     );
+    expect(providerSeedRows().find((r) => r.code === "custom")).toMatchObject({ baseUrl: null, defaultModel: null });
     const seed = readFileSync("prisma/seed.ts", "utf8");
     expect(seed).toMatch(/import \{ providerSeedRows \} from "\.\.\/src\/lib\/ai\/provider-catalog"/);
     expect(seed).toContain("providerSeedRows()");
@@ -186,7 +239,7 @@ describe("single source of truth", () => {
   ]) {
     it(`${path} repeats no catalog base URL or default model`, () => {
       const source = readFileSync(path, "utf8");
-      for (const p of PROVIDER_CATALOG) {
+      for (const p of PROVIDER_CATALOG.filter((p) => !p.baseUrlEditable)) {
         expect(source, `${p.code} baseUrl`).not.toContain(`"${p.baseUrl}"`);
         expect(source, `${p.code} defaultModel`).not.toContain(`"${p.defaultModel}"`);
       }
@@ -205,15 +258,29 @@ describe("single source of truth", () => {
     expect(text("en")).not.toMatch(/\b12 (AI )?providers\b/);
   });
 
-  it("the guide table lists every catalog provider", () => {
+  it("the guide table lists every catalog provider usable from .env", () => {
+    // custom has no base URL in .env, so it can only be set up per user in Settings.
+    const envUsable = PROVIDER_CATALOG.filter((p) => !p.baseUrlEditable);
     for (const locale of ["en", "id"] as const) {
       const table = GUIDE[locale]
         .flatMap((s) => s.blocks)
         .find((b) => b.kind === "table" && b.head.includes("DEFAULT_AI_PROVIDER"));
       expect(table?.kind).toBe("table");
       if (table?.kind !== "table") return;
-      expect(table.rows.map((r) => r[1])).toEqual(PROVIDER_CATALOG.map((p) => p.code));
-      expect(table.rows.map((r) => r[2])).toEqual(PROVIDER_CATALOG.map((p) => p.defaultModel));
+      expect(table.rows.map((r) => r[1])).toEqual(envUsable.map((p) => p.code));
+      expect(table.rows.map((r) => r[2])).toEqual(envUsable.map((p) => p.defaultModel));
     }
+  });
+
+  it("the guide documents the custom provider and ALLOW_LOCAL_AI_ENDPOINTS in both languages", () => {
+    const en = JSON.stringify(GUIDE.en);
+    const id = JSON.stringify(GUIDE.id);
+    expect(en).toContain("Custom (OpenAI-compatible)");
+    expect(id).toContain("Kustom (OpenAI-compatible)");
+    for (const text of [en, id]) {
+      expect(text).toContain("ALLOW_LOCAL_AI_ENDPOINTS");
+      expect(text).toContain("base URL");
+    }
+    expect(readFileSync(".env.example", "utf8")).toMatch(/^ALLOW_LOCAL_AI_ENDPOINTS="false"$/m);
   });
 });

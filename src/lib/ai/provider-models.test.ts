@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchOpenAICompatibleModels } from "./provider-models";
+import { fetchOpenAICompatibleModels, isOpenAIChatModelId } from "./provider-models";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -8,7 +8,32 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("isOpenAIChatModelId", () => {
+  it("keeps chat models with the allowed prefixes", () => {
+    for (const id of ["gpt-6-luna", "gpt-6.3-astra", "gpt-5", "gpt-4.1-mini", "o3", "o5-pro"]) {
+      expect(isOpenAIChatModelId(id), id).toBe(true);
+    }
+  });
+
+  it("drops non-chat ids that share those prefixes", () => {
+    for (const id of [
+      "gpt-4o-mini-tts", "gpt-4o-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-realtime-preview",
+      "gpt-realtime", "gpt-4o-audio-preview", "gpt-5-image", "gpt-4o-search-preview", "gpt-5-cyber",
+      "dall-e-3", "text-embedding-3-small", "whisper-1",
+    ]) {
+      expect(isOpenAIChatModelId(id), id).toBe(false);
+    }
+  });
+});
+
 describe("fetchOpenAICompatibleModels", () => {
+  it("sends the request through an injected fetch (the SSRF guard)", async () => {
+    const fetchImpl = vi.fn(async () => json({ data: [{ id: "my-model" }] }));
+    const models = await fetchOpenAICompatibleModels("sk-test", "https://llm.example.com/v1", fetchImpl);
+    expect(models.map((m) => m.id)).toEqual(["my-model"]);
+    expect(fetchImpl).toHaveBeenCalledOnce();
+  });
+
   it("keeps router ids that are not gpt/o-series (OmniRoute catalog)", async () => {
     vi.stubGlobal(
       "fetch",
