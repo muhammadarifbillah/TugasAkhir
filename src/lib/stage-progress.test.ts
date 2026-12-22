@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { completionGaps, progressFromGaps, stageProgress } from "./stages";
+import { completionGaps, progressFromGaps, stageProgress, stageUsesDeliverables } from "./stages";
 
 const fullAnalysis = {
   analysis: {
@@ -50,6 +50,37 @@ describe("stageProgress", () => {
 
 describe("one shared number in studio, dashboard and admin", () => {
   const read = (p: string) => readFileSync(p, "utf8");
+
+  it("stageProgress (dashboard, admin, writers) equals progressFromGaps over completionGaps (studio)", () => {
+    const handover = {
+      handover: { manualBook: "# Manual", complianceReport: "# ISO", releaseChecklist: ["backups"] },
+    };
+    const cases: [string, Record<string, unknown>, { recommendationCount?: number; deliverableCount?: number }][] = [
+      ["analysis", fullAnalysis, { recommendationCount: 3 }],
+      ["design", { design: { uiDesign: ["Home"], architecture: ["Web → API"] } }, {}],
+      ["handover", handover, { recommendationCount: 3, deliverableCount: 0 }],
+      ["handover", handover, { recommendationCount: 3, deliverableCount: 1 }],
+    ];
+    for (const [code, spec, ctx] of cases) {
+      expect(stageProgress(code, spec, ctx), code).toBe(progressFromGaps(code, completionGaps(code, spec, ctx)).percent);
+    }
+    expect(stageProgress("handover", handover, { recommendationCount: 3, deliverableCount: 0 })).toBe(60);
+    expect(stageProgress("handover", handover, { recommendationCount: 3, deliverableCount: 1 })).toBe(100);
+  });
+
+  it("only stages whose gaps read the deliverable count query deliverables in the AI turn", () => {
+    const spec = { handover: { manualBook: "m", complianceReport: "c", releaseChecklist: ["x"] } };
+    for (const code of ["analysis", "design", "development", "testing", "handover"]) {
+      const differs =
+        completionGaps(code, spec, { recommendationCount: 3, deliverableCount: 0 }).join() !==
+        completionGaps(code, spec, { recommendationCount: 3, deliverableCount: 1 }).join();
+      expect(stageUsesDeliverables(code), code).toBe(code === "handover");
+      if (differs) expect(stageUsesDeliverables(code), code).toBe(true);
+    }
+    expect(read("src/lib/ai/result.ts")).toContain(
+      "stageUsesDeliverables(stageCode) ? await countHandoverDeliverables(project.id, tx) : 0",
+    );
+  });
 
   it("studio, dashboard and admin read the computed progress, not the stored column", () => {
     expect(read("src/app/[lang]/studio/[projectId]/[stage]/page.tsx")).toContain("progressFromGaps(");
