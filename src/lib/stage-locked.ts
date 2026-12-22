@@ -31,9 +31,11 @@ export function apiErrorText(
   lockedText: string,
   fallback: string,
   blockedText?: (stage?: string) => string,
+  aiTimeoutText?: string,
 ): string {
   if (isStageLocked(data)) return lockedText;
   if (blockedText && isStageBlocked(data)) return blockedText(data.stage);
+  if (aiTimeoutText) return aiErrorText(data, aiTimeoutText, fallback);
   return data.message ?? data.error ?? fallback;
 }
 

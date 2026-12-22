@@ -1117,7 +1117,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           "error",
           data.error === "NO_MODEL_CONFIGURED"
             ? dict.settings.noModels
-            : data.message ?? data.error ?? dict.studio.requestFailed,
+            : aiErrorText(data, dict.settings.reasons.AI_TIMEOUT, dict.studio.requestFailed),
         );
         return;
       }
@@ -1220,7 +1220,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             ? dict.settings.noModels
             : res.status === 429
               ? dict.studio.rateLimited
-              : data.message ?? data.error ?? dict.studio.fixNoPatch,
+              : aiErrorText(data, dict.settings.reasons.AI_TIMEOUT, dict.studio.fixNoPatch),
         );
         return null;
       }
@@ -3373,6 +3373,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             planPageHelp: dict.studio.designPageHelp,
             stageLocked: w.stageReadOnly,
             stageBlocked: stageBlockedText(w.stageBlocked, dict.stages, w.stageBlockedUnknown),
+            aiTimeout: dict.settings.reasons.AI_TIMEOUT,
           }}
         />
       )}

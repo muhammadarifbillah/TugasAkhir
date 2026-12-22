@@ -1,7 +1,7 @@
 import { createOpenAI } from "@ai-sdk/openai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import type { LanguageModel } from "ai";
-import { NoModelConfiguredError } from "@/lib/ai/errors";
+import { markCustomEndpoint, NoModelConfiguredError } from "@/lib/ai/errors";
 import { guardedFetch } from "@/lib/ai/endpoint-guard";
 import { getProvider } from "@/lib/ai/provider-catalog";
 
@@ -56,13 +56,26 @@ export function buildModel(
         `${entry.name} needs a base URL. Re-add the key with its base URL in Settings.`,
       );
     }
-    model = createOpenAI({
+    const chat = createOpenAI({
       apiKey,
       baseURL: url,
       name: entry.code,
       // A user-supplied URL is re-checked (SSRF guard) before every request.
       fetch: entry.baseUrlEditable ? guardedFetch() : undefined,
     }).chat(modelName);
+    if (entry.baseUrlEditable) {
+      // Tag failures so every route's classifyProviderError can say "check the base URL".
+      const doGenerate = chat.doGenerate.bind(chat);
+      chat.doGenerate = async (options) => {
+        try {
+          return await doGenerate(options);
+        } catch (err) {
+          markCustomEndpoint(err);
+          throw err;
+        }
+      };
+    }
+    model = chat;
   }
   return model as LanguageModel;
 }

@@ -188,7 +188,7 @@ export function classifyProviderError(err: unknown, context: ClassifyContext = {
     /AI_JSONParseError/.test(names) ||
     /cannot connect to api|fetch failed|enotfound|econnrefused|eai_again|getaddrinfo|certificate/.test(text)
   ) {
-    return context.customEndpoint
+    return context.customEndpoint || chain.some((e) => e.customEndpoint === true)
       ? {
           status: 502,
           code: "AI_BASE_URL",
@@ -228,22 +228,65 @@ function isUnknownModelAnswer(body: string): boolean {
   return values.some((s) => MODEL_GONE.test(s) || /\b(?:unknown|invalid|unsupported) model\b/i.test(s));
 }
 
+/** Marks an error raised while talking to the user's custom endpoint, so any caller can say "check the base URL". */
+export function markCustomEndpoint(err: unknown): void {
+  if (err && typeof err === "object" && Object.isExtensible(err)) {
+    Object.defineProperty(err, "customEndpoint", { value: true, enumerable: false });
+  }
+}
+
+/** Stack frames without the "Name: message" header, which can hold provider text with fake "at" lines. */
+function stackFrames(err: unknown): string {
+  if (!(err instanceof Error) || !err.stack) return "";
+  const message = String(err.message ?? "");
+  let rest: string;
+  if (message) {
+    const at = err.stack.indexOf(message);
+    if (at < 0) return ""; // header not recognisable: drop the frames rather than risk the message
+    rest = err.stack.slice(at + message.length);
+  } else {
+    rest = err.stack;
+  }
+  return rest
+    .split("\n")
+    .slice(1) // the remainder of the header line
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith("at "))
+    .slice(0, 3)
+    .join(" | ");
+}
+
+const UNSAFE_ERROR_NAME = /^(?:AI_|Prisma)|^(?:EndpointBlockedError|SyntaxError|AbortError|TimeoutError)$/;
+const PROVIDER_FIELDS = ["statusCode", "responseBody", "url", "requestBodyValues"];
+
 /**
- * One log line for an AI failure: error names, HTTP status, our classification and a few
- * stack frames. Never the message, response body, URL or request: those can carry
- * provider-controlled text, internal addresses or the user's prompt.
+ * One log line for an AI failure: error names, HTTP status, our classification, a few
+ * stack frames, a Prisma error code and, only for FUSE's own errors, the outermost message.
+ * Provider errors, parse errors and Prisma errors can carry provider text, internal
+ * addresses or the user's prompt, so their messages (and every cause's) are never logged.
  */
 export function aiErrorLogLine(err: unknown, context: ClassifyContext = {}): string {
-  const names = errorChain(err)
-    .map((e) => (typeof e.name === "string" ? e.name : "?"))
-    .join(">");
+  const chain = errorChain(err);
+  const names = chain.map((e) => (typeof e.name === "string" ? e.name : "?")).join(">");
   const statusCode = findApiCallError(err)?.statusCode;
   const code = classifyProviderError(err, context)?.code ?? "UNCLASSIFIED";
-  const frames =
-    err instanceof Error && err.stack
-      ? err.stack.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("at ")).slice(0, 3).join(" | ")
-      : "";
-  return `name=${names || "?"} status=${typeof statusCode === "number" ? statusCode : "-"} code=${code}${frames ? ` ${frames}` : ""}`;
+  const prismaCode = chain.find((e) => typeof e.name === "string" && e.name.startsWith("Prisma") && typeof e.code === "string")?.code;
+  const unsafe = chain.some(
+    (e) => (typeof e.name === "string" && UNSAFE_ERROR_NAME.test(e.name)) || PROVIDER_FIELDS.some((k) => k in e),
+  );
+  const outer = chain[0]?.message;
+  const msg = !unsafe && typeof outer === "string" ? outer.replace(/\s+/g, " ").trim().slice(0, 200) : "";
+  const frames = stackFrames(err);
+  return [
+    `name=${names || "?"}`,
+    `status=${typeof statusCode === "number" ? statusCode : "-"}`,
+    `code=${code}`,
+    prismaCode ? `prisma=${String(prismaCode).slice(0, 16)}` : "",
+    frames,
+    msg ? `msg=${msg}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function logAiError(tag: string, err: unknown, level: "error" | "warn" = "error"): void {

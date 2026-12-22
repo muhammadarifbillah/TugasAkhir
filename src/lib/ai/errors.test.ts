@@ -165,7 +165,8 @@ test("the log line carries only name, status and our code: no body, URL or provi
 });
 
 test("fake stack frames inside a provider message never reach the log, also when wrapped", () => {
-  const direct = new Error("boom\n    at SECRET1 (evil.js:1:1)");
+  // A provider error: its message is never logged, so only the stack frames could leak it.
+  const direct = Object.assign(new Error("boom\n    at SECRET1 (evil.js:1:1)"), { name: "AI_TypeValidationError" });
   assert.doesNotMatch(aiErrorLogLine(direct), /SECRET1/);
   assert.match(aiErrorLogLine(direct), / at /); // real frames stay
 
