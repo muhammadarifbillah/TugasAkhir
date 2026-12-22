@@ -2,6 +2,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 
 import { chatPromptSchema, createKeySchema, createProjectSchema, githubPatSchema, parseJsonBody, updateRecommendationSchema } from "./api-schemas";
+import { MAX_FEATURES } from "./site-features";
 
 const req = (body: string) => new Request("http://x/api", { method: "POST", body, headers: { "content-type": "application/json" } });
 
@@ -28,8 +29,11 @@ test("createProjectSchema takes optional features and theme", async () => {
   );
   assert.equal(ok.ok, true);
   assert.equal((await parseJsonBody(req(JSON.stringify({ name: "A", features: null, theme: null })), createProjectSchema)).ok, true);
-  const many = Array.from({ length: 21 }, (_, i) => `f${i}`);
-  assert.equal((await parseJsonBody(req(JSON.stringify({ name: "A", features: many })), createProjectSchema)).ok, false);
+  // The cap follows the catalogue: the largest type's full selection fits, one more does not.
+  const list = (n: number) => Array.from({ length: n }, (_, i) => `f${i}`);
+  assert.ok(MAX_FEATURES > 20);
+  assert.equal((await parseJsonBody(req(JSON.stringify({ name: "A", features: list(MAX_FEATURES) })), createProjectSchema)).ok, true);
+  assert.equal((await parseJsonBody(req(JSON.stringify({ name: "A", features: list(MAX_FEATURES + 1) })), createProjectSchema)).ok, false);
   assert.equal((await parseJsonBody(req(JSON.stringify({ name: "A", theme: { themeId: "glass" } })), createProjectSchema)).ok, false);
 });
 

@@ -1,54 +1,193 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
+import { STAGE_DEFINITIONS } from "@/lib/stages";
 import { SITE_CATEGORIES } from "./site-categories";
-import { SITE_FEATURES, featureIdsFor } from "./site-features";
+import { COMMON_CHECKS, COMMON_FEATURES, MAX_FEATURES, SITE_FEATURES, featureIdsFor, featuresFor } from "./site-features";
 
 type Tree = { [key: string]: Tree | string };
 const DICTS = { en, id } as unknown as Record<string, { wizard?: Tree }>;
 const at = (tree: Tree | undefined, path: string): unknown =>
   path.split(".").reduce<unknown>((node, key) => (node && typeof node === "object" ? (node as Tree)[key] : undefined), tree);
+const LLM_CHECKS = ["promptInjection", "llmDataLeak", "llmOutputHandling", "llmUsageLimit"];
+
+// Every id that existed before T10, with its core flag: saved projects keep these, so none may be renamed or removed.
+const OLD: Record<string, string> = {
+  marketplace: "multiSeller* payments* reviews* productSearch sellerDashboard orderTracking vouchers",
+  ecommerce: "catalogSearch* cart* checkout* orders* customerAccount productAdmin shipping promoCodes",
+  lms: "courses* video* quizzes* enrollment progress assignments certificates",
+  saas: "tenants* roles* billing* analytics teamInvites auditLog notifications",
+  clinic: "schedule* appointments* records* services locationContact adminDashboard reminders",
+  company: "profile* services* contactForm* portfolio team testimonials blog",
+  news: "articles* editorRoles* media* search popular comments newsletter",
+  api: "endpoints* apiKeys* rateLimits* codeExamples errorCodes tryIt changelog",
+  portfolio: "projects* about* contactForm* caseStudies resume testimonials socialLinks",
+  blog: "posts* tags* comments* postImages authorPage search rssFeed newsletter",
+  restaurant: "menu* reservations* locationHours* onlineOrder gallery reviews promos",
+  hotel: "rooms* availability* booking* guestAccount onlineCheckIn payments facilities reviews",
+  event: "eventList* ticketing* schedule* registration qrCheckIn speakers reminders",
+  nonprofit: "programs* donations* transparency* campaigns volunteers donorWall newsletter",
+  community: "forum* profiles* moderation* reactions search notifications directMessages",
+  jobs: "jobList* jobSearch* applications* cvUpload employerDashboard jobAlerts companyProfiles",
+  school: "schoolProfile* admissions* announcements* admissionDocs teachers calendar gallery",
+  docs: "articles* docSearch* navigation* privateSpaces versions codeBlocks feedback",
+};
+
+function expectOneSentence(text: unknown, label: string) {
+  expect(typeof text, label).toBe("string");
+  const s = (text as string).trim();
+  expect(s.length, label).toBeGreaterThan(0);
+  expect(s.length, label).toBeLessThanOrEqual(160);
+  expect(s.endsWith("."), label).toBe(true);
+  // One sentence: no full stop followed by another sentence inside.
+  expect(s.slice(0, -1), label).not.toMatch(/[.!?]\s/);
+}
 
 describe("site features", () => {
-  it("every category has 6–8 unique features, at least 2 core, and checks from its own category", () => {
+  it("every category has 10–14 unique features, 3–4 of them AI, and checks from its own category or the shared list", () => {
     expect(Object.keys(SITE_FEATURES).sort()).toEqual(SITE_CATEGORIES.map((c) => c.id).sort());
+    const common = COMMON_CHECKS.map((k) => k.id);
     for (const c of SITE_CATEGORIES) {
       const list = SITE_FEATURES[c.id];
-      expect(list.length, c.id).toBeGreaterThanOrEqual(6);
-      expect(list.length, c.id).toBeLessThanOrEqual(8);
+      expect(list.length, c.id).toBeGreaterThanOrEqual(10);
+      expect(list.length, c.id).toBeLessThanOrEqual(14);
       expect(new Set(list.map((f) => f.id)).size, c.id).toBe(list.length);
-      expect(list.filter((f) => f.core).length, c.id).toBeGreaterThanOrEqual(2);
+      const ai = list.filter((f) => f.ai);
+      expect(ai.length, c.id).toBeGreaterThanOrEqual(3);
+      expect(ai.length, c.id).toBeLessThanOrEqual(4);
       const checkIds = c.checks.map((k) => k.id);
-      for (const f of list) for (const k of f.checks ?? []) expect(checkIds, `${c.id}.${f.id}`).toContain(k);
+      for (const f of list) {
+        expect(f.id.startsWith("common."), `${c.id}.${f.id}`).toBe(false);
+        for (const k of f.checks ?? []) expect([...checkIds, ...common], `${c.id}.${f.id}`).toContain(k);
+      }
+      for (const f of ai) {
+        expect(f.core, `${c.id}.${f.id}`).toBe(false);
+        expect(f.checks?.some((k) => LLM_CHECKS.includes(k)), `${c.id}.${f.id}`).toBe(true);
+      }
       // The three headline features on the category card stay the same ids, marked core.
       for (const key of c.features) expect(list.find((f) => f.id === key)?.core, `${c.id}.${key}`).toBe(true);
     }
   });
 
-  it("featureIdsFor returns the category's feature ids", () => {
-    expect(featureIdsFor("clinic")).toEqual(new Set(SITE_FEATURES.clinic.map((f) => f.id)));
+  it("keeps every pre-existing feature id with its core flag, and adds no new core feature", () => {
+    for (const [cat, spec] of Object.entries(OLD)) {
+      const list = SITE_FEATURES[cat as keyof typeof SITE_FEATURES];
+      const old = spec.split(" ");
+      for (const entry of old) {
+        const fid = entry.replace("*", "");
+        expect(list.find((f) => f.id === fid)?.core, `${cat}.${fid}`).toBe(entry.endsWith("*"));
+      }
+      expect(list.filter((f) => f.core).length, cat).toBe(old.filter((e) => e.endsWith("*")).length);
+    }
+  });
+
+  it("has about 18 shared modern features: common.* ids, never core, six of them AI, only non-AI ones marked external", () => {
+    expect(COMMON_FEATURES.length).toBeGreaterThanOrEqual(16);
+    expect(COMMON_FEATURES.length).toBeLessThanOrEqual(20);
+    expect(new Set(COMMON_FEATURES.map((f) => f.id)).size).toBe(COMMON_FEATURES.length);
+    for (const f of COMMON_FEATURES) {
+      expect(f.id, f.id).toMatch(/^common\.[a-zA-Z]+$/);
+      expect(f.core, f.id).toBe(false);
+      for (const k of f.checks ?? []) expect(COMMON_CHECKS.map((x) => x.id), f.id).toContain(k);
+      if (f.ai) expect(f.checks?.some((k) => LLM_CHECKS.includes(k)), f.id).toBe(true);
+      // The AI key is stated once per group, so AI features do not repeat the own-account note.
+      if (f.ai) expect(f.external, f.id).toBeUndefined();
+    }
+    expect(COMMON_FEATURES.filter((f) => f.ai)).toHaveLength(6);
+    const external = COMMON_FEATURES.filter((f) => f.external).map((f) => f.id).sort();
+    expect(external).toEqual(["common.map", "common.notifications", "common.qrisPayment", "common.signIn", "common.whatsapp"]);
+  });
+
+  it("features of a type are its own list plus the shared ones, minus shared ones it already has in its own words", () => {
+    for (const c of SITE_CATEGORIES) {
+      const own = SITE_FEATURES[c.id];
+      const all = featuresFor(c.id);
+      expect(all.slice(0, own.length), c.id).toEqual(own);
+      for (const f of all.slice(own.length)) expect(f.id.startsWith("common."), c.id).toBe(true);
+      expect(featureIdsFor(c.id), c.id).toEqual(new Set(all.map((f) => f.id)));
+    }
     expect(featureIdsFor("clinic").has("appointments")).toBe(true);
     expect(featureIdsFor("clinic").has("cart")).toBe(false);
+    expect(featureIdsFor("clinic").has("common.whatsapp")).toBe(true);
+    expect(featureIdsFor("clinic").has("common.map")).toBe(false);
+    expect(featureIdsFor("company").has("common.contactForm")).toBe(false);
+    expect(featureIdsFor("blog").has("common.contactForm")).toBe(true);
+    expect(featureIdsFor("saas").has("common.notifications")).toBe(false);
+    expect(featureIdsFor("hotel").has("common.qrisPayment")).toBe(false);
+    expect(featureIdsFor("nonprofit").has("common.qrisPayment")).toBe(true);
+  });
+
+  it("MAX_FEATURES is the largest selection any type allows", () => {
+    expect(MAX_FEATURES).toBe(Math.max(...SITE_CATEGORIES.map((c) => featuresFor(c.id).length)));
+  });
+
+  it("no type feature repeats a shared one it is offered next to under the same name", () => {
+    for (const [lang, d] of Object.entries(DICTS))
+      for (const c of SITE_CATEGORIES) {
+        const all = featuresFor(c.id);
+        const commonNames = new Set(
+          all.filter((f) => f.id.startsWith("common.")).map((f) => String(at(d.wizard, `features.common.${f.id.slice(7)}.name`)).toLowerCase()),
+        );
+        for (const f of all.filter((x) => !x.id.startsWith("common.")))
+          expect(commonNames.has(String(at(d.wizard, `features.${c.id}.${f.id}.name`)).toLowerCase()), `${lang}:${c.id}.${f.id}`).toBe(false);
+      }
   });
 
   it("every feature has a name and a one-sentence desc in both dictionaries", () => {
     for (const [lang, d] of Object.entries(DICTS)) {
-      for (const c of SITE_CATEGORIES) {
-        for (const f of SITE_FEATURES[c.id]) {
-          const key = `features.${c.id}.${f.id}`;
-          const name = at(d.wizard, `${key}.name`);
-          const desc = at(d.wizard, `${key}.desc`);
-          expect(typeof name, `${lang}:${key}.name`).toBe("string");
-          expect((name as string).trim(), `${lang}:${key}.name`).not.toBe("");
-          expect(typeof desc, `${lang}:${key}.desc`).toBe("string");
-          const s = (desc as string).trim();
-          expect(s.length, `${lang}:${key}.desc`).toBeGreaterThan(0);
-          expect(s.length, `${lang}:${key}.desc`).toBeLessThanOrEqual(160);
-          expect(s.endsWith("."), `${lang}:${key}.desc`).toBe(true);
-          // One sentence: no full stop followed by another sentence inside.
-          expect(s.slice(0, -1), `${lang}:${key}.desc`).not.toMatch(/[.!?]\s/);
-        }
+      const keys = [
+        ...SITE_CATEGORIES.flatMap((c) => SITE_FEATURES[c.id].map((f) => `features.${c.id}.${f.id}`)),
+        ...COMMON_FEATURES.map((f) => `features.common.${f.id.slice(7)}`),
+      ];
+      for (const key of keys) {
+        const name = at(d.wizard, `${key}.name`);
+        expect(typeof name, `${lang}:${key}.name`).toBe("string");
+        expect((name as string).trim(), `${lang}:${key}.name`).not.toBe("");
+        expectOneSentence(at(d.wizard, `${key}.desc`), `${lang}:${key}.desc`);
       }
+      for (const k of COMMON_CHECKS) expectOneSentence(at(d.wizard, `commonChecks.${k.id}`), `${lang}:commonChecks.${k.id}`);
+    }
+  });
+
+  it("AI features that touch people state their limit in both languages", () => {
+    const desc = (lang: "en" | "id", cat: string, fid: string) =>
+      String(at((lang === "en" ? en : id).wizard as unknown as Tree, `features.${cat}.${fid}.desc`));
+    for (const f of SITE_FEATURES.clinic.filter((x) => x.ai)) {
+      expect(desc("en", "clinic", f.id), f.id).toMatch(/medical advice/);
+      expect(desc("id", "clinic", f.id), f.id).toMatch(/saran medis/);
+    }
+    expect(desc("en", "jobs", "aiCandidateMatch")).toMatch(/rejected automatically/);
+    expect(desc("id", "jobs", "aiCandidateMatch")).toMatch(/ditolak otomatis/);
+    expect(desc("en", "marketplace", "aiFraudFlags")).toMatch(/review/);
+    expect(desc("id", "marketplace", "aiFraudFlags")).toMatch(/ditinjau/);
+  });
+});
+
+describe("shared security checks", () => {
+  it("cover the LLM risks and the shared features, with ids no category uses", () => {
+    const ids = COMMON_CHECKS.map((k) => k.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const k of ["promptInjection", "llmDataLeak", "llmOutputHandling"]) expect(ids).toContain(k);
+    const categoryIds = new Set(SITE_CATEGORIES.flatMap((c) => c.checks.map((k) => k.id)));
+    for (const k of ids) expect(categoryIds.has(k), k).toBe(false);
+    // Every shared check is used by at least one feature.
+    const used = new Set([...COMMON_FEATURES, ...Object.values(SITE_FEATURES).flat()].flatMap((f) => f.checks ?? []));
+    for (const k of ids) expect(used.has(k), k).toBe(true);
+  });
+
+  it("name a NIST task and ISO control of their own stage that prisma/seed.ts maps together, with no stretches", () => {
+    const seed = readFileSync(join(process.cwd(), "prisma/seed.ts"), "utf8");
+    const isoOf = new Map(
+      [...seed.matchAll(/taskCode: "([A-Z]{2}\.\d\.\d)"[^\n]*?iso: \[([^\]]*)\]/g)].map((m) => [m[1], [...m[2].matchAll(/"([^"]+)"/g)].map((x) => x[1])]),
+    );
+    for (const k of COMMON_CHECKS) {
+      const stage = STAGE_DEFINITIONS.find((s) => s.code === k.stage);
+      expect(stage, k.id).toBeDefined();
+      expect(stage!.nistTasks, k.id).toContain(k.nist);
+      expect(stage!.isoControls, k.id).toContain(k.iso);
+      expect(isoOf.get(k.nist), k.id).toContain(k.iso);
     }
   });
 });

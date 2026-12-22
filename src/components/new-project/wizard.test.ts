@@ -8,7 +8,7 @@ import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
 import { fmt } from "@/lib/format";
 import { SHELF_ORDER, SITE_CATEGORIES } from "@/lib/site-categories";
-import { SITE_FEATURES } from "@/lib/site-features";
+import { SITE_FEATURES, featuresFor } from "@/lib/site-features";
 import { TEMPLATE_PAGE_IDS, templatesFor } from "@/lib/site-templates";
 import { NewProjectDialog } from "../new-project-dialog";
 import { SITE_THEMES } from "@/lib/site-themes";
@@ -50,21 +50,109 @@ const picker = (initial: string[] | null = null) =>
     }),
   );
 
+/** The element starting at `start` (an index of "<tag") up to its matching close tag. */
+function elementAt(html: string, start: number, tag: string): string {
+  const re = new RegExp(`<${tag}[\\s>]|</${tag}>`, "g");
+  re.lastIndex = start;
+  let depth = 0;
+  for (let m = re.exec(html); m; m = re.exec(html)) {
+    depth += m[0].startsWith("</") ? -1 : 1;
+    if (depth === 0) return html.slice(start, m.index + m[0].length);
+  }
+  throw new Error("unclosed");
+}
+
 describe("FeaturePickerDialog", () => {
-  it("lists every ecommerce feature as a real checkbox, core features pre-checked, with the dictionary desc", () => {
+  const copyOf = (fid: string) =>
+    fid.startsWith("common.")
+      ? en.wizard.features.common[fid.slice(7) as keyof typeof en.wizard.features.common]
+      : en.wizard.features.ecommerce[fid as keyof typeof en.wizard.features.ecommerce];
+
+  it("lists every ecommerce and shared feature as a real checkbox, only core features pre-checked, with the dictionary desc", () => {
     const html = picker();
     const boxes = inputs(html).filter((t) => t.includes('type="checkbox"'));
-    expect(boxes).toHaveLength(SITE_FEATURES.ecommerce.length);
-    for (const f of SITE_FEATURES.ecommerce) {
+    const all = featuresFor("ecommerce");
+    expect(boxes).toHaveLength(all.length);
+    expect(all.length).toBeGreaterThan(SITE_FEATURES.ecommerce.length);
+    for (const f of all) {
       const box = boxes.find((b) => b.includes(`value="${f.id}"`));
       expect(box, f.id).toBeDefined();
       expect(box!.includes('checked=""'), f.id).toBe(f.core);
-      const copy = en.wizard.features.ecommerce[f.id as keyof typeof en.wizard.features.ecommerce];
-      expect(html, f.id).toContain(esc(copy.name));
-      expect(html, f.id).toContain(esc(copy.desc));
+      expect(html, f.id).toContain(esc(copyOf(f.id).name));
+      expect(html, f.id).toContain(esc(copyOf(f.id).desc));
       // Each checkbox has its own label.
       expect(html, f.id).toMatch(new RegExp(`<label[^>]*for="${box!.match(/id="([^"]+)"/)![1]}"`));
     }
+  });
+
+  it("groups features under real headings in the order core, additional, AI, common", () => {
+    for (const d of [en, id] as unknown as Dictionary[]) {
+      const html = renderToStaticMarkup(
+        createElement(FeaturePickerDialog, { dict: d, category: "ecommerce", initial: null, open: true, onOpenChange: () => {}, onAgree: () => {} }),
+      );
+      const headings = [...html.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
+      expect(headings).toHaveLength(4);
+      expect(headings[0]).toBe(esc(d.wizard.groupCore));
+      expect(headings[1]).toBe(esc(d.wizard.groupMore));
+      expect(headings[2]).toBe(esc(d.wizard.groupAi));
+      expect(headings[3]).toContain(esc(d.wizard.groupCommon));
+      // Each group's checkboxes sit after its own heading and before the next one.
+      const at3 = [...html.matchAll(/<h3/g)].map((m) => m.index!);
+      const groupOf = (fid: string) => at3.filter((i) => i < html.indexOf(`value="${fid}"`)).length - 1;
+      expect(groupOf("cart")).toBe(0);
+      expect(groupOf("shipping")).toBe(1);
+      expect(groupOf("aiRecommendations")).toBe(2);
+      expect(groupOf("common.whatsapp")).toBe(3);
+      expect(groupOf("common.aiChatbot")).toBe(3);
+    }
+  });
+
+  it("marks AI features with a text badge, states the AI key once per group and notes own-account features in words", () => {
+    const html = picker();
+    const labelOf = (fid: string) => {
+      const inputId = inputs(html).find((b) => b.includes(`value="${fid}"`))!.match(/id="([^"]+)"/)![1];
+      return elementAt(html, html.indexOf(`<label for="${inputId}"`), "label");
+    };
+    for (const fid of ["aiRecommendations", "common.aiChatbot"]) expect(labelOf(fid), fid).toMatch(new RegExp(`>${esc(en.wizard.aiBadge)}<`));
+    expect(labelOf("cart")).not.toMatch(new RegExp(`>${esc(en.wizard.aiBadge)}<`));
+    expect(labelOf("common.whatsapp")).toContain(esc(en.wizard.needsOwnAccount));
+    expect(labelOf("common.aiChatbot")).not.toContain(esc(en.wizard.needsOwnAccount));
+    expect(labelOf("common.darkMode")).not.toContain(esc(en.wizard.needsOwnAccount));
+    // Once under the AI heading and once in the common group, never inside a feature's label.
+    expect(html.split(esc(en.wizard.aiKeyNote)).length - 1).toBe(2);
+    expect(labelOf("aiRecommendations")).not.toContain(esc(en.wizard.aiKeyNote));
+  });
+
+  it("the common group starts collapsed behind a heading button that shows the count and the number selected", () => {
+    const total = featuresFor("ecommerce").filter((f) => f.id.startsWith("common.")).length;
+    const toggle = (html: string) => html.match(/<h3[^>]*><button[^>]*aria-expanded="(true|false)"[^>]*aria-controls="([^"]+)"[^>]*>([\s\S]*?)<\/button><\/h3>/)!;
+    const closed = picker();
+    const t = toggle(closed);
+    expect(t[1]).toBe("false");
+    expect(t[0]).toContain('type="button"');
+    expect(t[3]).toContain(esc(fmt(en.wizard.groupCount, { n: total, selected: 0 })));
+    const region = closed.match(new RegExp(`<[a-z]+[^>]*id="${t[2]}"[^>]*>`))![0];
+    expect(region).toContain("hidden");
+    // A hidden pick is still counted on the button.
+    expect(toggle(picker(["cart", "common.whatsapp"]))[3]).toContain(esc(fmt(en.wizard.groupCount, { n: total, selected: 1 })));
+  });
+
+  it("the list scrolls inside the dialog while the Batal / Setuju footer stays outside the scroll area", () => {
+    const html = picker();
+    const scroll = elementAt(html, html.indexOf("<div data-feature-scroll"), "div");
+    expect(scroll).toMatch(/class="[^"]*overflow-y-auto/);
+    expect(scroll).toContain('value="common.aiChatbot"');
+    expect(scroll).not.toContain(esc(en.wizard.cancel));
+    expect(scroll).not.toContain(esc(en.wizard.agree));
+    const src = readFileSync(join(process.cwd(), "src/components/new-project/feature-picker-dialog.tsx"), "utf8");
+    expect(src).toMatch(/<DialogContent className="[^"]*flex[^"]*flex-col[^"]*max-h-\[90dvh\]/);
+    expect(src).toMatch(/data-feature-scroll[^>]*min-h-0[^>]*overflow-y-auto/);
+  });
+
+  it("group copy exists in both dictionaries", () => {
+    for (const d of [en, id] as unknown as { wizard: Record<string, unknown> }[])
+      for (const k of ["groupCore", "groupMore", "groupAi", "groupCommon", "groupCount", "aiBadge", "aiKeyNote", "needsOwnAccount"])
+        expect(typeof d.wizard[k] === "string" && (d.wizard[k] as string).trim(), k).toBeTruthy();
   });
 
   it("notes the security check a feature brings and offers Batal / Setuju", () => {

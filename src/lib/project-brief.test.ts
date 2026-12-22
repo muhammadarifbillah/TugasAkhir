@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
+import { SITE_CATEGORIES } from "./site-categories";
+import { featureIdsFor } from "./site-features";
 import { SITE_THEMES } from "./site-themes";
 import { TEMPLATE_PAGE_IDS } from "./site-templates";
 import { projectBrief, validateProjectChoices } from "./project-brief";
@@ -36,6 +38,17 @@ describe("validateProjectChoices", () => {
   it("drops duplicates", () => {
     expect(validateProjectChoices("e-commerce", ["cart", "cart"], null)).toMatchObject({ ok: true, features: ["cart"] });
   });
+
+  it("accepts shared common.* features for every type but custom, and AI features of the type", () => {
+    expect(validateProjectChoices("e-commerce", ["cart", "common.whatsapp", "aiRecommendations"], null)).toMatchObject({
+      ok: true,
+      features: ["cart", "common.whatsapp", "aiRecommendations"],
+    });
+    expect(validateProjectChoices("custom", ["common.whatsapp"], null).ok).toBe(false);
+    // Company already has its own contact form, so the shared one is not offered there.
+    expect(validateProjectChoices("company", ["common.contactForm"], null).ok).toBe(false);
+    expect(validateProjectChoices("e-commerce", ["common.nope"], null).ok).toBe(false);
+  });
 });
 
 describe("projectBrief", () => {
@@ -66,6 +79,48 @@ describe("projectBrief", () => {
   it("is empty without choices", () => {
     expect(projectBrief({ template: "custom", features: null, theme: null }, en)).toBe("");
     expect(projectBrief({ template: null, features: null, theme: null }, en)).toBe("");
+  });
+
+  it("groups the chosen features and marks AI and own-account ones", () => {
+    const b = projectBrief(
+      { template: "e-commerce", features: ["cart", "shipping", "aiRecommendations", "common.whatsapp", "common.aiChatbot"], theme: null },
+      en,
+    );
+    const f = en.wizard.features;
+    expect(b).toContain(`- Core: ${f.ecommerce.cart.name}.`);
+    expect(b).toContain(`- Additional: ${f.ecommerce.shipping.name}.`);
+    expect(b).toContain(`- AI: ${f.ecommerce.aiRecommendations.name}.`);
+    expect(b).toContain(`- Common: ${f.common.whatsapp.name} [owner's own account], ${f.common.aiChatbot.name} [AI].`);
+    expect(b.indexOf("- Core:")).toBeLessThan(b.indexOf("- Additional:"));
+    expect(b.indexOf("- Additional:")).toBeLessThan(b.indexOf("- AI:"));
+    expect(b.indexOf("- AI:")).toBeLessThan(b.indexOf("- Common:"));
+  });
+
+  it("adds the AI security notes only when an AI feature was chosen", () => {
+    const withAi = projectBrief({ template: "e-commerce", features: ["cart", "common.aiSummary"], theme: null }, en);
+    expect(withAi).toContain("AI security");
+    for (const s of ["untrusted", "secrets", "rate limit", "human"]) expect(withAi, s).toContain(s);
+    expect(projectBrief({ template: "e-commerce", features: ["cart", "common.whatsapp"], theme: null }, en)).not.toContain("AI security");
+  });
+
+  it("carries the people-related AI limits of clinic, jobs, school, nonprofit and marketplace", () => {
+    const b = (template: string, features: string[]) => projectBrief({ template, features, theme: null }, en);
+    expect(b("clinic", ["aiBookingAssistant"])).toMatch(/no diagnosis or treatment advice/);
+    // The limit also holds when the only AI feature is a shared one.
+    expect(b("clinic", ["common.aiChatbot"])).toMatch(/no diagnosis or treatment advice/);
+    expect(b("clinic", ["schedule"])).not.toMatch(/diagnosis/);
+    expect(b("jobs", ["aiCandidateMatch"])).toMatch(/never reject/);
+    expect(b("school", ["aiAdmissionsHelper"])).toMatch(/no automated decisions about people/);
+    expect(b("nonprofit", ["aiDonorThanks"])).toMatch(/no automated decisions about people/);
+    expect(b("marketplace", ["aiFraudFlags"])).toMatch(/only flag/);
+  });
+
+  it("stays compact with every feature of the largest type selected", () => {
+    for (const c of SITE_CATEGORIES) {
+      const all = [...featureIdsFor(c.id)];
+      const b = projectBrief({ template: c.templates[0], features: all, theme: null }, en);
+      expect(b.length, c.id).toBeLessThan(3000);
+    }
   });
 
   it("ignores stored values that no longer exist", () => {
