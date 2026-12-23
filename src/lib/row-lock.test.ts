@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { stackPlanToWrite } from "./ai/recommend-stack";
+import { lockedAfterWait, StageLockedError } from "./stage-guard";
 
 const read = (p: string) => readFileSync(p, "utf8");
 const LOCK = /FOR UPDATE/;
@@ -77,5 +78,54 @@ describe("round 3 (c): the scan's requirement-link updates join its transaction"
     expect(src.indexOf("tx.requirementLink.updateMany")).toBeGreaterThan(tx);
     expect(src).not.toContain("prisma.requirementLink.updateMany");
     expect(src).not.toContain("prisma.securityRequirement.findMany");
+  });
+});
+
+describe("final wave A2: a stage or project completed while a turn or an apply waited is not written", () => {
+  it("lockedAfterWait answers STAGE_LOCKED for a completed stage or project, null otherwise", () => {
+    expect(lockedAfterWait("testing", "active", "in_progress")).toBeNull();
+    expect(lockedAfterWait("testing", "completed", "in_progress")).toMatchObject({
+      status: 409,
+      body: { error: "STAGE_LOCKED", stage: "testing" },
+    });
+    expect(lockedAfterWait("handover", "active", "completed")?.body.error).toBe("STAGE_LOCKED");
+    const err = new StageLockedError(lockedAfterWait("design", "completed", "in_progress")!.body);
+    expect(err.body).toMatchObject({ error: "STAGE_LOCKED", stage: "design" });
+  });
+
+  it("persistStageResult re-reads stage and project after the lock and throws before any write", () => {
+    const src = read("src/lib/ai/result.ts");
+    const fn = src.slice(src.indexOf("export async function persistStageResult"));
+    const lock = fn.search(LOCK);
+    const check = fn.indexOf("lockedAfterWait(stageCode, stageNow.status, project.status)");
+    expect(check).toBeGreaterThan(lock);
+    expect(fn.indexOf("tx.projectStage.findUniqueOrThrow")).toBeGreaterThan(lock);
+    expect(fn.indexOf("throw new StageLockedError")).toBeGreaterThan(check);
+    expect(fn.indexOf("throw new StageLockedError")).toBeLessThan(fn.indexOf("tx.websiteSnapshot.create"));
+  });
+
+  for (const route of ["src/app/api/artifacts/apply/route.ts", "src/app/api/projects/[id]/recommendations/apply/route.ts"]) {
+    it(`${route} checks under the lock and answers 409 without writing`, () => {
+      const src = read(route);
+      const lock = src.search(LOCK);
+      const check = src.indexOf("lockedAfterWait(");
+      expect(check).toBeGreaterThan(lock);
+      expect(check).toBeLessThan(src.indexOf("tx.websiteSnapshot.create"));
+      expect(src).toContain("NextResponse.json(outcome.locked.body, { status: outcome.locked.status })");
+    });
+  }
+
+  for (const route of ["src/app/api/chat/route.ts", "src/app/api/chat/build/route.ts", "src/app/api/chat/reparse/route.ts"]) {
+    it(`${route} turns StageLockedError into the shared 409 (the reply is already saved as chat text)`, () => {
+      expect(read(route)).toContain("if (err instanceof StageLockedError) return NextResponse.json(err.body, { status: 409 });");
+    });
+  }
+
+  it("the chat turns save the reply with its usage before persisting", () => {
+    const src = read("src/lib/ai/engine.ts");
+    for (const name of ["export async function runStageTurn", "export async function runBuildTurn"]) {
+      const fn = src.slice(src.indexOf(name));
+      expect(fn.indexOf("usage: usage ? { prompt: usage.inputTokens")).toBeLessThan(fn.indexOf("persistStageResult("));
+    }
   });
 });
