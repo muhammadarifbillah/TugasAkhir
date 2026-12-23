@@ -9,10 +9,8 @@ describe("final wave A4: minor server fixes", () => {
     expect(src).toContain("}, { timeout: 20_000 }).then(");
   });
 
-  it("the badge marks a score of older code as stale", () => {
-    const src = read("src/app/api/badge/[projectId]/route.ts");
-    expect(src).toContain("getScoreInfo(project.globalSpec)");
-    expect(src).toContain("scoreStale: score.stale");
+  it("fix round 1 (7): the badge answer carries no scoreStale, nothing reads it", () => {
+    expect(read("src/app/api/badge/[projectId]/route.ts")).not.toContain("scoreStale");
   });
 
   it("models/list refuses a deactivated key", () => {
