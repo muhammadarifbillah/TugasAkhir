@@ -56,4 +56,38 @@ describe("Dockerfile runtime stage", () => {
     const missing = files.filter((f) => !copies.some((c) => f === c || f.startsWith(`${c}/`)));
     expect(missing).toEqual([]);
   });
+
+  it(".dockerignore keeps out the bulky non-build folders but nothing the build, typecheck or runtime needs", () => {
+    const rules = readFileSync(join(ROOT, ".dockerignore"), "utf8")
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#") && !l.startsWith("!"));
+    const glob = (rule: string) => new RegExp(`^${rule.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*")}(/|$)`);
+    const ignored = (path: string) => rules.some((r) => glob(r).test(path));
+    for (const dir of ["LaporanTA", "docs", ".superpowers", ".playwright-mcp", ".next", ".next-admin", "referensi", "coverage"]) {
+      expect(ignored(`${dir}/x`), dir).toBe(true);
+    }
+    const needed = [
+      "package.json",
+      "package-lock.json",
+      "tsconfig.json",
+      "next-env.d.ts",
+      "next.config.ts",
+      "postcss.config.mjs",
+      "prisma.config.ts",
+      "vitest.config.ts",
+      "src/app/globals.css",
+      "src/app/fonts",
+      "src/dictionaries/id.json",
+      "prisma/schema.prisma",
+      "prisma/seed.ts",
+      "prisma/migrations",
+      "public/sw.js",
+      "public/templates-local",
+      "public/videos",
+      "scripts/copy-monaco.mjs",
+    ];
+    for (const path of needed) expect(existsSync(join(ROOT, path)), path).toBe(true);
+    expect(needed.filter(ignored)).toEqual([]);
+  });
 });
