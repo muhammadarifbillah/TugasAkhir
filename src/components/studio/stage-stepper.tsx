@@ -20,7 +20,7 @@ export function StageStepper({
   navRef?: Ref<HTMLElement>;
 }) {
   return (
-    <nav ref={navRef} aria-label={dict.workspace.stepperLabel} className="px-steps max-w-full overflow-x-auto bg-[var(--surface-inset)] p-0.5 scrollbar-none">
+    <nav ref={navRef} aria-label={dict.workspace.stepperLabel} className="px-steps relative max-w-full overflow-x-auto bg-[var(--surface-inset)] p-0.5 scrollbar-none">
       <ol className="flex w-max items-center gap-0.5">
         {links.map((s) => {
           const stageDict = dict.stages[s.code as keyof Dictionary["stages"]];
