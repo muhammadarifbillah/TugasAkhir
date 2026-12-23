@@ -1,5 +1,5 @@
 import { Octokit } from "octokit";
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/audit";
 import { decryptSecret } from "@/lib/crypto";
 import { buildProjectFiles } from "@/lib/export-files";
@@ -32,6 +32,7 @@ export async function patchGithubSync(
   projectId: string,
   patch: GithubSyncPatch,
   opts: { whenRepo?: string; githubRepo?: string | null; onlyIfUnset?: boolean } = {},
+  db: Pick<PrismaClient, "$executeRaw"> = prisma,
 ): Promise<number> {
   // In SET, "githubRepo" is the value before this statement: a row without `repo` belongs to it.
   // A repo change drops branch, last and a yes; only an explicit false survives (mergeGithubSync).
@@ -53,7 +54,7 @@ export async function patchGithubSync(
   const whenRepo = opts.whenRepo !== undefined ? Prisma.sql` AND "githubRepo" = ${opts.whenRepo}` : Prisma.empty;
   const unset =
     opts.onlyIfUnset && opts.githubRepo ? Prisma.sql` AND ("githubRepo" IS NULL OR "githubRepo" = ${opts.githubRepo})` : Prisma.empty;
-  return prisma.$executeRaw`UPDATE projects SET "githubSync" = ${dropped} || ${json}::jsonb${setRepo} WHERE id = ${projectId}${whenRepo}${unset}`;
+  return db.$executeRaw`UPDATE projects SET "githubSync" = ${dropped} || ${json}::jsonb${setRepo} WHERE id = ${projectId}${whenRepo}${unset}`;
 }
 
 /** One commit per stage from the stored snapshots, optionally only the stages before `beforeOrderIndex`. */
