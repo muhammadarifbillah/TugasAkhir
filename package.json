@@ -23,7 +23,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "db:backfill-requirements": "tsx scripts/backfill-requirements.ts",
-    "templates:build": "tsx scripts/templates-local/generate.mjs && python scripts/templates-local/capture.py",
+    "templates:build": "tsx scripts/templates-local/generate.mjs && node -e \"process.exit(require('child_process').spawnSync(process.platform==='win32'?'python':'python3',['scripts/templates-local/capture.py'],{stdio:'inherit'}).status??1)\"",
     "docs:tech": "tsx scripts/generate-docs.ts teknologi-shieldforge.md instrumen-pengumpulan-data.md instrumen-wawancara.md"
   },
   "dependencies": {

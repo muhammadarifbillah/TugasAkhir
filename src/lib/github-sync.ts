@@ -171,6 +171,7 @@ export async function needsStampedName(
 
 /** Whether recent commits of `branch` already include FUSE stage commits (e.g. a merged auto-save branch). */
 export async function hasStageCommits(octokit: Octokit, owner: string, repo: string, branch: string): Promise<boolean> {
+  // shortcut: only the last 100 commits are read, paginate if stage commits sit deeper in real histories.
   const log = await octokit.rest.repos.listCommits({ owner, repo, sha: branch, per_page: 100 });
   return log.data.some((c) => c.commit.message.startsWith("stage/"));
 }

@@ -257,6 +257,7 @@ export async function findOpenWorkBranch(
   base: string,
   name: string,
 ): Promise<{ branch: string; sha: string; prUrl: string } | null> {
+  // shortcut: only the first 100 open PRs are searched, paginate if repos with more open PRs show up.
   const pulls = await octokit.rest.pulls.list({ owner, repo, state: "open", base, per_page: 100 });
   const ours = workBranchPattern(name);
   const pr = pulls.data.find(
