@@ -25,6 +25,8 @@ COPY --from=build /app/.next ./.next
 COPY --from=build /app/public ./public
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/src/generated ./src/generated
+# prisma/seed.ts reads the provider catalog (and its two imports) at container start.
+COPY --from=build /app/src/lib/ai/provider-catalog.ts /app/src/lib/ai/errors.ts /app/src/lib/ai/omniroute.ts ./src/lib/ai/
 COPY --from=build /app/scripts ./scripts
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/next.config.ts ./next.config.ts
