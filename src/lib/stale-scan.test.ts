@@ -122,6 +122,10 @@ describe("H1 dead ends", () => {
     // A hosted user cannot start Docker: they get a step they can take.
     expect(id.studio.scanUnavailable).toMatch(/hubungi pengelola server/);
     expect(en.studio.scanUnavailable).toMatch(/contact the server administrator/);
+    // Round 2: the sentence for people who do not run the server comes first.
+    expect(id.studio.scanUnavailable.indexOf("pengelola server")).toBeLessThan(id.studio.scanUnavailable.indexOf("Docker"));
+    expect(en.studio.scanUnavailable.indexOf("server administrator")).toBeLessThan(en.studio.scanUnavailable.indexOf("Docker"));
+    expect(id.studio.sessionExpired).toBe("Sesi Anda sudah berakhir. Masuk kembali, lalu coba lagi.");
   });
 
   it("the stale-scan note exists in both languages", () => {

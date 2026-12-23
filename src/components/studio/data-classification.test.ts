@@ -42,6 +42,14 @@ describe("M9: data classification reads Indonesian and English labels", () => {
     expect(classifyData(item)).toBe(level);
   });
 
+  it.each([
+    ["Data non-pribadi: rahasia", "confidential"],
+    ["Data non-pribadi: publik", "public"],
+    ["Data tidak sensitif lagi: internal", "internal"],
+  ])("round 2: only the label part decides: %s -> %s", (item, level) => {
+    expect(classifyData(item)).toBe(level);
+  });
+
   it("a negated label never shows as Publik or Sensitif", () => {
     expect(levelLabel(classifyData("Menu: non-publik"), id as unknown as Dictionary)).toBe("Internal");
     expect(levelLabel(classifyData("Foto: tidak sensitif"), id as unknown as Dictionary)).toBe("tidak sensitif");

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { artifactsFingerprint } from "./project-stats";
 import { blockReason, blockingStageOf, scanGuard, stageWriteError, type StageGuard } from "./stage-guard";
 import { stageErrorText } from "./stage-locked";
+import en from "@/dictionaries/en.json";
+import id from "@/dictionaries/id.json";
 
 const guard = (over: Partial<StageGuard>): StageGuard => ({
   projectStageId: "x",
@@ -66,11 +68,22 @@ describe("round 1: completing a stage uses the same guard (CRITICAL 1)", () => {
 
   it("the complete route refuses through the guard before anything is written or auto-saved", () => {
     const src = readFileSync("src/app/api/stages/complete/route.ts", "utf8");
-    const guardAt = src.indexOf("stageWriteError(await loadStageGuard(projectStage.id, session.user.id))");
+    const guardAt = src.indexOf("stageWriteError(await loadStageGuard(fresh.id, userId, tx))");
     expect(guardAt).toBeGreaterThan(-1);
-    expect(guardAt).toBeLessThan(src.indexOf("prisma.$transaction"));
+    expect(guardAt).toBeLessThan(src.indexOf("tx.projectStage.update("));
     expect(guardAt).toBeLessThan(src.indexOf("after(() =>"));
     expect(src).not.toContain('siblings.some((s) => s.status !== "completed")');
+  });
+
+  it("round 2: guard and update run in one transaction behind the project row lock; the reopen marker uses the fresh read", () => {
+    const src = readFileSync("src/app/api/stages/complete/route.ts", "utf8");
+    const tx = src.indexOf("prisma.$transaction(async (tx) =>");
+    const lock = src.indexOf('FOR UPDATE');
+    expect(tx).toBeGreaterThan(-1);
+    expect(lock).toBeGreaterThan(tx);
+    expect(lock).toBeLessThan(src.indexOf("stageWriteError(await loadStageGuard(fresh.id, userId, tx))"));
+    expect(src).toContain("reopenPendingAfterComplete(fresh.project.globalSpec,");
+    expect(src).not.toContain("projectStage.project.globalSpec");
   });
 
   it("the studio shows the server's localized message for a refused complete, and a stale scan says to scan again", () => {
@@ -98,6 +111,39 @@ describe("round 1: a completed Testing stage can be rescanned (IMPORTANT 2)", ()
     const ws = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
     expect(ws).toContain('{stage.code === "testing" && scoreInfo.stale && completionGaps.includes("score") && (');
     expect(ws).toContain("w.testingReopenToFix");
+  });
+
+  it("round 2: a finished project whose rescan found problems says it cannot be changed any more", () => {
+    const ws = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
+    expect(ws).toMatch(/storedStatus === "completed" &&\s*!scoreInfo\.stale &&\s*completionGaps\.length > 0 &&\s*projectCompleted && \(/);
+    expect(ws).toContain("w.testingFinishedProblems");
+    expect(id.workspace.testingFinishedProblems).toMatch(/selesai/);
+    expect(en.workspace.testingFinishedProblems).toMatch(/finished/);
+  });
+});
+
+describe("round 2: the auto-save retry pushes only code that passed its checks (MINOR 5)", () => {
+  it("a retried Testing save is blocked once code changed after the scan", () => {
+    const code = { "package.json": "{}" };
+    const stale = {
+      codeArtifacts: { ...code, ".env": "X=1" },
+      testing: { findings: [], fixedArtifacts: {}, scanScore: 80, scan: { counts: { high: 0 }, codeFingerprint: artifactsFingerprint(code) } },
+    };
+    const rows = [{ code: "testing", orderIndex: 3, status: "completed", recommendationCount: 3 }];
+    // "through testing" = every stage up to and including the retried one.
+    expect(blockingStageOf(rows, 3 + 1, stale, 0)).toBe("testing");
+    expect(blockReason("testing", stale)).toBe("STALE_SCAN");
+  });
+
+  it("the sync retry route refuses with STAGE_BLOCKED before pushing, and the status box localizes it", () => {
+    const src = readFileSync("src/app/api/projects/[id]/github/sync/route.ts", "utf8");
+    const check = src.indexOf("await loadBlockingThrough(ctx.id, stage.orderIndex)");
+    expect(check).toBeGreaterThan(-1);
+    expect(check).toBeLessThan(src.indexOf("runStageSync(ctx.id"));
+    expect(src).toContain('error: "STAGE_BLOCKED"');
+    const box = readFileSync("src/components/studio/github-sync-status.tsx", "utf8");
+    expect(box).toContain('data?.reason === "STALE_SCAN"');
+    expect(box).toContain("dict.workspace.scanStaleBlocked");
   });
 });
 

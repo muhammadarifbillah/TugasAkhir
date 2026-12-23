@@ -31,7 +31,7 @@ describe("completeRefusal", () => {
     const route = src("src/app/api/stages/complete/route.ts");
     expect(route).toContain("completeRefusal(");
     expect(route).not.toContain("Stage has not been started");
-    expect(route).toMatch(/startedAt: projectStage\.startedAt \?\? new Date\(\)/);
+    expect(route).toMatch(/startedAt: fresh\.startedAt \?\? new Date\(\)/);
   });
 });
 
