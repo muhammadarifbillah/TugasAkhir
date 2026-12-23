@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getScoreInfo } from "@/lib/project-stats";
+import { getProjectScore } from "@/lib/project-stats";
 
 interface RouteProps {
   params: Promise<{ projectId: string }>;
@@ -20,7 +20,6 @@ export async function GET(_request: Request, { params }: RouteProps) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const score = getScoreInfo(project.globalSpec);
   return NextResponse.json(
     {
       ok: true,
@@ -28,9 +27,7 @@ export async function GET(_request: Request, { params }: RouteProps) {
         name: project.name,
         version: project.currentVersion,
         status: project.status,
-        securityScore: score.score,
-        // The code changed after the scan that produced this score.
-        scoreStale: score.stale,
+        securityScore: getProjectScore(project),
         stageProgress: project.projectStages.filter((s) => s.status === "completed").length,
         stageCount: project.projectStages.length,
         updatedAt: project.updatedAt.toISOString(),
