@@ -1,7 +1,8 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { chatPromptSchema, createKeySchema, createProjectSchema, githubPatSchema, parseJsonBody, updateRecommendationSchema } from "./api-schemas";
+import { chatPromptSchema, createKeySchema, createProjectSchema, githubPatSchema, updateRecommendationSchema } from "./api-schemas";
+import { parseJsonBody } from "./http";
 import { MAX_FEATURES } from "./site-features";
 
 const req = (body: string) => new Request("http://x/api", { method: "POST", body, headers: { "content-type": "application/json" } });
@@ -11,8 +12,16 @@ test("parseJsonBody rejects malformed JSON with 400", async () => {
   assert.equal(r.ok, false);
   if (!r.ok) {
     assert.equal(r.response.status, 400);
-    assert.deepEqual(await r.response.json(), { error: "Invalid JSON", code: "INVALID_INPUT" });
+    assert.deepEqual(await r.response.json(), { error: "Invalid JSON body", code: "INVALID_INPUT" });
   }
+});
+
+test("one parseJsonBody: api-schemas holds schemas only", async () => {
+  const { readFileSync } = await import("node:fs");
+  assert.doesNotMatch(readFileSync("src/lib/api-schemas.ts", "utf8"), /parseJsonBody/);
+  const complete = readFileSync("src/app/api/stages/complete/route.ts", "utf8");
+  assert.match(complete, /parseJsonBody\(request, bodySchema\)/);
+  assert.doesNotMatch(complete, /request\.json\(\)/);
 });
 
 test("chatPromptSchema rejects blank and oversized prompts", async () => {

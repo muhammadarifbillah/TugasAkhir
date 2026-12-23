@@ -77,7 +77,7 @@ describe("AI calls cannot hang forever", () => {
     }
     for (const route of routes.slice(0, 3)) expect(read(route), route).toContain('code: "PROMPT_REJECTED"');
     expect(read("src/app/api/chat/build/route.ts")).not.toMatch(/\{ error: "[^"]+" \}, \{ status: 400 \}/);
-    expect(read("src/lib/api-schemas.ts")).toContain('code: "INVALID_INPUT"');
+    expect(read("src/lib/http.ts")).toContain('code: "INVALID_INPUT"');
     const studio = read("src/components/studio/studio-workspace.tsx");
     expect(studio).not.toContain("aiErrorText(data, dict.settings.reasons");
     expect(studio).toContain("aiReasons: aiReasons(dict)");
