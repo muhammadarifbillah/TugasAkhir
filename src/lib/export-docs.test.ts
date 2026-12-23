@@ -607,8 +607,11 @@ describe("development book file list", () => {
     expect(dev).toContain("`.env.example`");
     for (const leak of ["`.env`", "server.key", "id_rsa"]) expect(dev).not.toContain(leak);
     const pdf = pdfText(buildDevelopmentBookPdf(project));
-    expect(pdf).toContain("/.env.example");
-    for (const leak of ["/.env (", "server.key", "id_rsa"]) expect(pdf).not.toContain(leak);
+    // The PDF prints the path as its own text node.
+    const nodes = pdf.split("\n");
+    expect(nodes).toContain(".env.example");
+    expect(nodes).not.toContain(".env");
+    for (const leak of ["server.key", "id_rsa"]) expect(pdf).not.toContain(leak);
   });
 });
 
