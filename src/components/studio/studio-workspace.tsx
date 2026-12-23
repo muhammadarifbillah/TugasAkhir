@@ -1943,15 +1943,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             }}
             aria-controls="studio-security-panel"
             aria-expanded={panelOpen || rightDesktopOpen}
-            aria-label={w.toggleSecurityPanel}
-            title={w.toggleSecurityPanel}
           >
             {rightDesktopOpen ? (
               <PanelRightOpen className="size-3.5 shrink-0" aria-hidden="true" />
             ) : (
               <ShieldCheck className="size-3.5 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />
             )}
-            <span>{w.toggleSecurityPanel}</span>
+            <span>{dict.studio.securityPanel}</span>
           </Button>
         </div>
 

@@ -341,7 +341,7 @@ function ScoreSection(props: StudioRightPanelProps) {
               </div>
             </div>
             <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-1.5 py-2 text-center shadow-[var(--fuse-sheen,none)] transition-colors hover:border-[var(--border-strong)]">
-              <div className="truncate text-[10px] font-semibold uppercase tracking-[0.02em] text-muted-foreground">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.02em] text-muted-foreground [overflow-wrap:anywhere]">
                 {w.applied}
               </div>
               <div className="mt-0.5 font-wide text-base tabular-nums text-[var(--accent-ink)]">

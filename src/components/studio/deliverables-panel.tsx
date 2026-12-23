@@ -421,6 +421,7 @@ export function DeliverablesPanel({
                     {badgeCopied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
                     {badgeCopied ? dict.deliverables.ok : dict.deliverables.copy}
                   </Button>
+                  <span role="status" className="sr-only">{badgeCopied ? dict.deliverables.badgeCopied : ""}</span>
                 </div>
               )}
               {!projectDone && (

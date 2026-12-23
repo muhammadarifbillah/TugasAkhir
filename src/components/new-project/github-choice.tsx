@@ -14,6 +14,7 @@ import { connectErrorText } from "@/lib/github-push-error";
 import type { Dictionary } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { InfoButton, type InfoControl } from "./info-panel";
+import { tabKeyNav } from "@/components/studio/tab-key-nav";
 
 export interface GithubChoiceValue {
   mode: "now" | "later";
@@ -100,7 +101,12 @@ export function GithubChoice({
         </Label>
         <InfoButton info={info} item={{ kind: "github" }} name={dict.dashboard.githubRepoTitle} />
       </div>
-      <div role="radiogroup" aria-labelledby="github-repo-label" className="flex flex-wrap gap-2">
+      <div
+        role="radiogroup"
+        onKeyDown={(e) => tabKeyNav(e, options.map((o) => o.mode), value.mode, (mode) => set({ mode }))}
+        aria-labelledby="github-repo-label"
+        className="flex flex-wrap gap-2"
+      >
         {options.map((o) => {
           const active = value.mode === o.mode;
           return (
@@ -109,6 +115,7 @@ export function GithubChoice({
               type="button"
               role="radio"
               aria-checked={active}
+              tabIndex={active ? 0 : -1}
               onClick={() => set({ mode: o.mode })}
               className={cn(
                 "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
