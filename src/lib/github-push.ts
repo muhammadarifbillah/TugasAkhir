@@ -1,4 +1,5 @@
 import type { Octokit } from "octokit";
+import { filterExportFiles } from "@/lib/artifact-paths";
 import { DEFAULT_ENV_EXAMPLE, FUSE_README_MARK, WORKFLOW_REPLACED, withFuseReadmeSection } from "@/lib/docs";
 
 /** Parses https://github.com/owner/repo (optional ".git" / trailing slash); null for anything else. */
@@ -126,6 +127,8 @@ export async function pushFiles(
   message: string,
   opts: { keepExisting?: boolean; skipUnchanged?: boolean } = {},
 ): Promise<string> {
+  // Last gate for every Git write (push, auto-save, replayed stages): no secret file, no raw env template.
+  files = filterExportFiles(files).files;
   if (opts.keepExisting && baseSha) files = await keepRepositoryFiles(octokit, owner, repo, baseSha, files);
   const treeItems = Object.entries(files).map(([path, content]) => ({
     path,

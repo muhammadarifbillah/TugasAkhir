@@ -1,6 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import en from "@/dictionaries/en.json";
-import { filterExportFiles, filterSafeArtifacts } from "@/lib/artifact-paths";
+import { filterExportFiles, filterSafeArtifacts, sanitizeEnvExample } from "@/lib/artifact-paths";
 import { getProjectScore, getProjectStack, scanEvidence, scanIsStale } from "@/lib/project-stats";
 import { normalizeRecommendationTitle, recommendationKey } from "@/lib/ai/recommendation-plan";
 import { STAGE_DEFINITIONS, completionGaps } from "@/lib/stages";
@@ -104,31 +104,13 @@ function runLines(run: RunInfo, steps: RunStep[]): string[] {
   return [...(commands.length > 0 ? ["```bash", ...commands, "```", ""] : []), ...(note ? [note, ""] : [])];
 }
 
-const SECRET_NAME = /SECRET|TOKEN|KEY|PASSWORD|PASS|PRIVATE|CREDENTIAL/i;
-const URL_CREDENTIALS = /([a-z][a-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/@]*@/gi;
-
-/**
- * `.env.example` as it leaves FUSE: secret-like names (also in commented-out assignments)
- * and URLs with user:password@ keep their name with an empty value; other values stay.
- */
-export function sanitizeEnvExample(text: string): string {
-  return text
-    .split(/\r?\n/)
-    .map((line) => {
-      const m = /^(\s*(?:#\s*)?(?:export\s+)?)([A-Za-z_][A-Za-z0-9_]*)(\s*=)(.*)$/.exec(line);
-      if (m && (SECRET_NAME.test(m[2]) || new RegExp(URL_CREDENTIALS.source, "i").test(m[4]))) return `${m[1]}${m[2]}=`;
-      return line.replace(URL_CREDENTIALS, "$1");
-    })
-    .join("\n");
-}
-
-/** Comments and assignments of the project's `.env.example`, cleaned by sanitizeEnvExample; null when the project has none. */
+/** The non-empty lines of the project's `.env.example`, cleaned by sanitizeEnvExample; null when the project has none. */
 export function envExampleLines(files: Record<string, string>): string[] | null {
   if (!Object.hasOwn(files, ".env.example")) return null;
-  return sanitizeEnvExample(files[".env.example"]).split("\n").flatMap((raw) => {
-    const line = raw.trim().replaceAll("`", "'");
-    return line.startsWith("#") || /^(?:export\s+)?[A-Za-z_][A-Za-z0-9_]*\s*=/.test(line) ? [line] : [];
-  });
+  return sanitizeEnvExample(files[".env.example"])
+    .split("\n")
+    .map((raw) => raw.trim().replaceAll("`", "'"))
+    .filter(Boolean);
 }
 
 /** One sentence and the `.env.example` lines to show under it (shared by Markdown and PDF). */
@@ -1133,9 +1115,8 @@ export function buildExportFiles(project: ComplianceProject & { requirements: Tr
   });
   files["docs/DEVELOPMENT-BOOK.md"] = buildDevelopmentBook(project);
   files[WORKFLOW_PATH] = workflow;
-  files[".env.example"] = Object.hasOwn(artifacts, ".env.example")
-    ? sanitizeEnvExample(artifacts[".env.example"])
-    : DEFAULT_ENV_EXAMPLE;
+  // Project env templates were already cleaned by filterExportFiles (exportArtifacts).
+  files[".env.example"] ??= DEFAULT_ENV_EXAMPLE;
   return { files, rejected, secretsDropped };
 }
 

@@ -6,9 +6,9 @@ import {
   buildExportFiles,
   buildManualBook,
   complianceFacts,
-  sanitizeEnvExample,
   withFuseReadmeSection,
 } from "./docs";
+import { sanitizeEnvExample } from "./artifact-paths";
 import { buildComplianceReportPdf, buildManualBookPdf } from "./pdf";
 
 /** Test fixture shaped like the real "UJI Satu Siklus" export (Express app, no lockfile, no build script, no database). */

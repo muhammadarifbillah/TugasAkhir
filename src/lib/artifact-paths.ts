@@ -99,7 +99,16 @@ export function isSecretPath(path: string): boolean {
   return SECRET_NAME.test(name);
 }
 
-/** Removes secret files from an export file map and reports which were dropped. */
+/** True for an env template (.env.example, .env.sample, .env.local.example, nested ones) that leaves in an export. */
+export function isEnvTemplatePath(path: string): boolean {
+  const name = path.split("/").pop() ?? "";
+  return ENV_FILE.test(name) && ENV_TEMPLATE.test(name);
+}
+
+/**
+ * The one filter for every file set that leaves FUSE (ZIP, push, auto-save, replayed
+ * stage commits): secret files are dropped and env templates cleaned by sanitizeEnvExample.
+ */
 export function filterExportFiles(files: Record<string, string>): {
   files: Record<string, string>;
   secretsDropped: string[];
@@ -108,9 +117,71 @@ export function filterExportFiles(files: Record<string, string>): {
   const secretsDropped: string[] = [];
   for (const [path, content] of Object.entries(files)) {
     if (isSecretPath(path)) secretsDropped.push(path);
-    else kept[path] = content;
+    else kept[path] = isEnvTemplatePath(path) ? sanitizeEnvExample(content) : content;
   }
   return { files: kept, secretsDropped };
+}
+
+const SECRET_SEGMENTS = new Set([
+  "SECRET", "SECRETS", "TOKEN", "TOKENS", "KEY", "KEYS", "APIKEY", "PASSWORD", "PASSWORDS", "PASSWD", "PASS",
+  "PASSPHRASE", "PWD", "PRIVATE", "CREDENTIAL", "CREDENTIALS", "CREDS", "SK", "PAT", "SALT", "HMAC",
+]);
+const URL_USERINFO = /([a-z][a-z0-9+.-]*:\/\/)[^\s/?#@]+@/gi;
+const SECRET_VALUE = [
+  /[a-z][a-z0-9+.-]*:\/\/[^\s/?#@]+@/i,
+  /[?&](password|passwd|pwd|token|access_token|key|api_key|apikey|secret|client_secret|sig|signature)=[^&\s]/i,
+  /hooks\.slack\.com\/services\//i,
+  /discord(app)?\.com\/api\/webhooks\//i,
+  /^(sk_live_|sk_test_|rk_live_|sk-|ghp_|gho_|ghs_|github_pat_|AKIA|xox[abpr]-|AIza)/,
+];
+const HARMLESS_VALUE = /^(-?\d+(\.\d+)?|true|false|yes|no|on|off|[a-z][a-z0-9+.-]*:\/\/\S*)$/i;
+
+function unquote(value: string): string {
+  return value.trim().replace(/^(["'])([\s\S]*)\1$/, "$2");
+}
+
+/** Whether one assignment's value must leave FUSE empty. */
+function secretAssignment(name: string, value: string): boolean {
+  const v = unquote(value);
+  if (v === "") return false;
+  if (SECRET_VALUE.some((re) => re.test(v))) return true;
+  if (/^(NEXT_PUBLIC|PUBLIC)_/i.test(name)) return false;
+  if (HARMLESS_VALUE.test(v)) return false;
+  return name.toUpperCase().split(/[^A-Z0-9]+/).some((segment) => SECRET_SEGMENTS.has(segment));
+}
+
+/**
+ * An env template as it leaves FUSE. A secret-like assignment (also commented out) keeps its
+ * name with an empty value, continuation lines of a multi-line quoted value included: secret
+ * value shapes (URL userinfo, credential query parameters, webhook URLs, known token prefixes)
+ * always, other values when a name segment says secret, unless the name is public or the value
+ * is a number, a boolean or a URL without credentials. Credentials in comment URLs are removed.
+ */
+export function sanitizeEnvExample(text: string): string {
+  const lines = text.split(/\r?\n/);
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^(\s*(?:#\s*)?(?:export\s+)?)([A-Za-z_][A-Za-z0-9_.-]*)(\s*=\s*)(.*)$/.exec(lines[i]);
+    if (!m) {
+      out.push(lines[i].replace(URL_USERINFO, "$1"));
+      continue;
+    }
+    // A quoted value without its closing quote continues on the next lines.
+    let value = m[4];
+    let end = i;
+    const quote = /^\s*(["'])/.exec(value)?.[1];
+    if (quote && !value.trimStart().slice(1).includes(quote)) {
+      while (end + 1 < lines.length) {
+        end++;
+        value += `\n${lines[end]}`;
+        if (lines[end].includes(quote)) break;
+      }
+    }
+    if (secretAssignment(m[2], value)) out.push(`${m[1]}${m[2]}=`);
+    else out.push(...lines.slice(i, end + 1));
+    i = end;
+  }
+  return out.join("\n");
 }
 
 /**
