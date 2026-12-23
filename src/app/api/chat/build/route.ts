@@ -7,7 +7,7 @@ import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { planResultSchema } from "@/lib/ai/result";
 import { scanPromptInjection } from "@/lib/sanitize";
-import { loadStageGuard, stageWriteError } from "@/lib/stage-guard";
+import { loadStageGuard, StageLockedError, stageWriteError } from "@/lib/stage-guard";
 
 export async function POST(request: Request) {
   const csrfError = await validateCsrfRequest(request, "/api/chat/build");
@@ -71,6 +71,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(result);
   } catch (err) {
+    if (err instanceof StageLockedError) return NextResponse.json(err.body, { status: 409 });
     const classified = classifyProviderError(err);
     if (classified) {
       return NextResponse.json(

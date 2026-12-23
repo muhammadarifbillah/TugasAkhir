@@ -85,6 +85,22 @@ export function stageWriteError(guard: StageGuard | null): StageWriteError | nul
   return null;
 }
 
+/**
+ * Re-check under the project row lock: a stage (or the project) completed while a long AI turn or an
+ * apply waited gets no spec, code or recommendation write.
+ */
+export function lockedAfterWait(stageCode: string, stageStatus: string, projectStatus: string): StageWriteError | null {
+  if (stageStatus !== "completed" && projectStatus !== "completed") return null;
+  return stageWriteError({ projectStageId: "", stageCode, blockingStage: null, completed: true });
+}
+
+/** Thrown inside a write transaction so the route can answer the shared STAGE_LOCKED 409. */
+export class StageLockedError extends Error {
+  constructor(readonly body: StageWriteError["body"]) {
+    super(body.message);
+  }
+}
+
 export interface GuardSibling {
   code: string;
   orderIndex: number;

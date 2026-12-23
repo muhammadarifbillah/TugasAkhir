@@ -3,7 +3,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { rateLimited } from "@/lib/rate-limit";
 import { parseJsonBody } from "@/lib/http";
-import { loadStageGuard, stageWriteError } from "@/lib/stage-guard";
+import { loadStageGuard, StageLockedError, stageWriteError } from "@/lib/stage-guard";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { extractJson, parseStageResult, persistStageResult, planResultSchema } from "@/lib/ai/result";
@@ -72,11 +72,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const persisted = await persistStageResult({
-    projectStageId: projectStage.id,
-    userId: session.user.id,
-    result,
-  });
-
-  return NextResponse.json({ ok: true, result, ...persisted });
+  try {
+    const persisted = await persistStageResult({
+      projectStageId: projectStage.id,
+      userId: session.user.id,
+      result,
+    });
+    return NextResponse.json({ ok: true, result, ...persisted });
+  } catch (err) {
+    if (err instanceof StageLockedError) return NextResponse.json(err.body, { status: 409 });
+    throw err;
+  }
 }

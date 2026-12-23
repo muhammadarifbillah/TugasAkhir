@@ -8,6 +8,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { stageProgress, stageUsesDeliverables } from "@/lib/stages";
+import { lockedAfterWait, StageLockedError } from "@/lib/stage-guard";
 import { requirementIdFor, surplusRequirementIds } from "@/lib/requirement-id";
 import { planRecommendations, rebuiltLinkStatus, recommendationKey } from "@/lib/ai/recommendation-plan";
 import { normalizePlan } from "@/lib/design";
@@ -401,6 +402,9 @@ export async function persistStageResult(input: {
     const project = await tx.project.findUniqueOrThrow({
       where: { id: projectStage.projectId },
     });
+    const stageNow = await tx.projectStage.findUniqueOrThrow({ where: { id: projectStage.id }, select: { status: true } });
+    const lockedNow = lockedAfterWait(stageCode, stageNow.status, project.status);
+    if (lockedNow) throw new StageLockedError(lockedNow.body);
 
     const globalSpec = (project.globalSpec as Record<string, unknown> | null) ?? {};
     const existingArtifacts =

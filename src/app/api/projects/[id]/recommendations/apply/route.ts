@@ -8,7 +8,7 @@ import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { validateArtifactPath } from "@/lib/artifact-paths";
-import { loadStageGuard, stageWriteError } from "@/lib/stage-guard";
+import { loadStageGuard, lockedAfterWait, stageWriteError } from "@/lib/stage-guard";
 
 const bodySchema = z
   .object({
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
 
   const projectStage = await prisma.projectStage.findUnique({
     where: { id: parsed.data.projectStageId },
-    include: { project: true },
+    include: { project: true, stage: true },
   });
   if (!projectStage || projectStage.project.userId !== session.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -89,12 +89,15 @@ export async function POST(request: Request) {
   const files = [...new Set(items.map((i) => i.file))];
 
   // Lock the project row and merge into the spec as it is now, so a concurrent write is not undone.
-  await prisma.$transaction(async (tx) => {
+  const outcome = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "projects" WHERE "id" = ${projectStage.projectId} FOR UPDATE`;
     const fresh = await tx.project.findUniqueOrThrow({
       where: { id: projectStage.projectId },
-      select: { globalSpec: true, currentVersion: true },
+      select: { globalSpec: true, currentVersion: true, status: true },
     });
+    const stageNow = await tx.projectStage.findUniqueOrThrow({ where: { id: projectStage.id }, select: { status: true } });
+    const locked = lockedAfterWait(projectStage.stage.code, stageNow.status, fresh.status);
+    if (locked) return { locked };
     const freshSpec = (fresh.globalSpec as Record<string, unknown> | null) ?? {};
     const merged = { ...((freshSpec.codeArtifacts as Record<string, string> | null) ?? {}) };
     for (const item of items) merged[item.file] = item.content;
@@ -124,7 +127,9 @@ export async function POST(request: Request) {
         data: { isApplied: true, suggestedCode: item.content, filePath: item.file },
       });
     }
+    return { locked: null };
   });
+  if (outcome.locked) return NextResponse.json(outcome.locked.body, { status: outcome.locked.status });
 
   await writeAudit(
     session.user.id,
