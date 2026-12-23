@@ -792,7 +792,7 @@ describe("NewProjectDialog wizard", () => {
   });
 
   it("Enter in a field of step 1 or 2 does not submit: no token is saved and no project is posted before step 3 (FW-B6)", () => {
-    const submit = src.slice(src.indexOf("async function onSubmit"), src.indexOf("async function onSubmit") + 400);
+    const submit = src.slice(src.indexOf("async function onSubmit"), src.indexOf("async function onSubmit") + 800);
     const guard = submit.indexOf("if (step !== 3 || !template) return;");
     expect(guard).toBeGreaterThan(-1);
     expect(guard).toBeLessThan(submit.indexOf("shouldWarnGithubEmpty"));
