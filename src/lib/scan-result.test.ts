@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { artifactsFingerprint, scanIsStale } from "./project-stats";
-import { withScanResult } from "./scan-result";
+import { scanSaveFailure, withScanResult } from "./scan-result";
+import en from "@/dictionaries/en.json";
+import id from "@/dictionaries/id.json";
 import { completionGaps } from "./stages";
 
 const scanned = { "package.json": '{"express":"4.21.2"}', "src/server.js": "app.listen()" };
@@ -14,6 +16,26 @@ const result = {
   findingCount: 6,
   durationMs: 20_000,
 };
+
+describe("round 3 (a): a failed save after the scan answers cleanly", () => {
+  it("project gone → 404; anything else → 500 with a code; the log line carries no message", () => {
+    expect(scanSaveFailure(new Error("PROJECT_GONE")).status).toBe(404);
+    expect(scanSaveFailure(Object.assign(new Error("No record"), { name: "PrismaClientKnownRequestError", code: "P2025" })).status).toBe(404);
+    const other = scanSaveFailure(Object.assign(new Error("deadlock on secret-host:5432"), { name: "PrismaClientKnownRequestError", code: "P2034" }));
+    expect(other.status).toBe(500);
+    expect(other.body).toEqual({ error: "The scan result could not be saved.", code: "SCAN_SAVE_FAILED" });
+    expect(other.log).toBe("name=PrismaClientKnownRequestError code=P2034");
+    expect(other.log).not.toContain("secret-host");
+  });
+
+  it("the route catches the transaction and the panel localizes the code", () => {
+    const src = readFileSync("src/app/api/projects/[id]/scan/route.ts", "utf8");
+    expect(src).toContain("const failure = scanSaveFailure(err);");
+    expect(readFileSync("src/components/studio/security-scan-panel.tsx", "utf8")).toContain('data.code === "SCAN_SAVE_FAILED"');
+    expect(id.studio.scanSaveFailed).toMatch(/gagal disimpan/);
+    expect(en.studio.scanSaveFailed).toMatch(/could not be saved/);
+  });
+});
 
 describe("round 2: a scan never undoes what was saved while it ran (IMPORTANT 1)", () => {
   it("keeps code, AI results and the reopen marker saved meanwhile; only testing.scan and scanScore change", () => {

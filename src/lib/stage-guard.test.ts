@@ -145,6 +145,17 @@ describe("round 2: the auto-save retry pushes only code that passed its checks (
     expect(box).toContain('data?.reason === "STALE_SCAN"');
     expect(box).toContain("dict.workspace.scanStaleBlocked");
   });
+
+  it("round 3 (d): a refused retry outside the stale case has its own retry wording", () => {
+    const box = readFileSync("src/components/studio/github-sync-status.tsx", "utf8");
+    expect(box).toContain("stageBlockedText(d.syncRetryBlocked, dict.stages, d.syncRetryBlockedUnknown)(data.stage)");
+    expect(box).not.toContain("dict.workspace.stageBlocked,");
+    expect(id.deliverables.syncRetryBlocked).toContain("{stage}");
+    expect(id.deliverables.syncRetryBlocked).not.toMatch(/sebelum mengubah tahap ini/);
+    expect(en.deliverables.syncRetryBlocked).toContain("{stage}");
+    expect(id.deliverables.syncRetryBlockedUnknown).toBeTruthy();
+    expect(en.deliverables.syncRetryBlockedUnknown).toBeTruthy();
+  });
 });
 
 describe("route coverage", () => {
