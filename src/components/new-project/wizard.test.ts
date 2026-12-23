@@ -170,7 +170,7 @@ describe("FeaturePickerDialog", () => {
     expect(en.wizard.willCheck).toBe("Security check:");
     expect(id.wizard.willCheck).toBe("Pemeriksaan keamanan:");
     // FW-B5 approved text: the checks go to the AI per feature, the scanners check the whole code.
-    const hintEn = "Each feature's security checks are sent to the AI and reviewed in the Testing stage; the automatic scanners check the whole code, not each feature.";
+    const hintEn = "Each feature's security checks go to the AI and are reviewed in the Testing stage; the automatic scanners check the whole code, not each feature.";
     const hintId = "Pemeriksaan keamanan tiap fitur dikirim ke AI dan ditinjau di Tahap Pengujian; pemindai otomatis memeriksa seluruh kode, bukan per fitur.";
     expect(en.wizard.featuresHint).toBe(`Core features are already ticked; add or remove what you need. ${hintEn}`);
     expect(id.wizard.featuresHint).toBe(`Fitur inti sudah dicentang; tambah atau kurangi sesuai kebutuhan. ${hintId}`);
