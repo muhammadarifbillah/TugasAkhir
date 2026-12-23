@@ -16,6 +16,13 @@ test("notSavedNote is localised and says why and what to do", () => {
   assert.match(notSavedNote("en"), /Reopen the stage/);
 });
 
+test("notSavedNote names a stale scan as the reason when the refusal says so", () => {
+  assert.match(notSavedNote("id", "STALE_SCAN"), /pindai/);
+  assert.match(notSavedNote("id", "STALE_SCAN"), /tidak disimpan/);
+  assert.match(notSavedNote("en", "STALE_SCAN"), /changed after the last scan/);
+  assert.doesNotMatch(notSavedNote("en", "STALE_SCAN"), /Reopen/);
+});
+
 test("withGuidance inserts before a raw JSON block and is idempotent", () => {
   const out = withGuidance('Prose here.\n\n{"summary":"x"}', "GUIDE");
   assert.equal(out, 'Prose here.\n\nGUIDE\n{"summary":"x"}');

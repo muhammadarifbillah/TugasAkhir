@@ -29,6 +29,17 @@ describe("final wave A4: minor server fixes", () => {
     expect(src).toContain('owned(request, params, "github-auto-save:", 20)');
   });
 
+  it("closer 1: database POST counts one rate-limit hit", () => {
+    const src = read("src/app/api/projects/[id]/database/route.ts");
+    const post = src.slice(src.indexOf("export async function POST"), src.indexOf("export async function DELETE"));
+    expect(post.match(/rateLimited\(/g)).toHaveLength(1);
+    expect(post).toContain('{ error: "Too many requests. Slow down." }, { status: 429 }');
+  });
+
+  it("closer 3: RESCAN_FIRST says the scanner must be available on the server", () => {
+    expect(read("src/app/api/stages/reopen/route.ts")).toMatch(/RESCAN_FIRST:\s*"[^"]*scanner must be available on this server/);
+  });
+
   it("finalize uses blockingThrough instead of its own checklist loop", () => {
     const src = read("src/app/api/projects/[id]/finalize/route.ts");
     expect(src).toContain("loadBlockingThrough(id, Infinity)");

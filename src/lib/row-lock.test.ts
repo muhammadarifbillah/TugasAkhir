@@ -137,6 +137,7 @@ describe("final wave A2: a stage or project completed while a turn or an apply w
       const persist = fn.indexOf("persistStageResult(");
       expect(fn.indexOf(".catch(noteRefusal(chat.id, project.outputLanguage))")).toBeGreaterThan(persist);
     }
+    expect(src).toContain("notSavedNote(outputLanguage, err.body.reason)");
   });
 
   it("the chat turns save the reply with its usage before persisting", () => {
