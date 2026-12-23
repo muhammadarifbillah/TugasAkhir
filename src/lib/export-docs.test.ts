@@ -301,6 +301,24 @@ describe("compliance report", () => {
     expect(text).not.toContain("→");
   });
 
+  it("counts a repeated recommendation once per stage; an applied row wins", () => {
+    const project = ujiProject();
+    const design = project.projectStages[1];
+    const [r1, r2] = design.recommendations;
+    design.recommendations = [
+      ...design.recommendations,
+      { ...r1, title: "  design   RECOMMENDATION 1 ", isApplied: true },
+      { ...r2 },
+    ];
+    const md = buildComplianceReport(project);
+    // 15 distinct titles; Testing 1 and the applied Design 1 duplicate are applied.
+    expect(md).toContain("**Recommendations applied:** 2 of 15 (13 open)");
+    expect(md.match(/Design recommendation 2/g)?.length).toBe(1);
+    const open = md.slice(md.indexOf("### Open recommendations"));
+    expect(open).not.toMatch(/design\s+recommendation 1/i);
+    expect(md).toContain("Repeated recommendations (the same title in the same stage) are counted once");
+  });
+
   it("the PDF replaces characters Helvetica cannot draw in project text", () => {
     const project = { ...ujiProject(), name: "Kafe → Toko ≥ 2 “baru” ‘x’ ▪ ok" } as ReturnType<typeof ujiProject>;
     const text = pdfText(buildComplianceReportPdf(project));

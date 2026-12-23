@@ -506,8 +506,8 @@ export function completionGaps(
         );
         break;
       case "owasp":
-        // An audit that found nothing is still an audit that ran.
-        met[step.id] = Array.isArray(stage.findings) || typeof stage.scanScore === "number";
+        // An audit that found nothing is still an audit that ran, but not one of older code.
+        met[step.id] = !staleScan && (Array.isArray(stage.findings) || typeof stage.scanScore === "number");
         break;
       case "score":
         met[step.id] = !staleScan && (typeof stage.securityScore === "number" || typeof stage.scanScore === "number");

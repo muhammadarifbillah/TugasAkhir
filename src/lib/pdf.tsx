@@ -22,8 +22,10 @@ import {
   exportArtifacts,
   handoverManual,
   lockfileNote,
+  manualFileList,
   recommendationDetail,
   runPlan,
+  traceStatusLabel,
   type ComplianceFacts,
   type ComplianceProject,
   type TraceRequirement,
@@ -57,9 +59,9 @@ const styles = StyleSheet.create({
   },
   coverBrandRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
   coverBannerKicker: { fontSize: 8.5, letterSpacing: 2, color: "#6AA8FF" },
-  coverTitle: { fontSize: 22, fontWeight: 700, color: "#F4F7FC", marginBottom: 3 },
+  coverTitle: { fontSize: 22, lineHeight: 1.3, fontWeight: 700, color: "#F4F7FC", marginBottom: 3 },
   coverSubtitle: { fontSize: 12, color: "#93C0FF" },
-  title: { fontSize: 20, fontWeight: 700, color: "#111723", marginBottom: 4 },
+  title: { fontSize: 20, lineHeight: 1.3, fontWeight: 700, color: "#111723", marginBottom: 4 },
   subtitle: { fontSize: 10, color: "#3B4C6B", marginBottom: 10 },
   ramp: { flexDirection: "row", height: 3, marginBottom: 14 },
   rampCell: { flex: 1 },
@@ -94,6 +96,43 @@ const styles = StyleSheet.create({
 });
 
 const RAMP = ["#5A76A3", "#3D5478", "#163A82", "#1D4ED8", "#6AA8FF"];
+
+const PDF_CHAR: Record<string, string> = {
+  "→": "->",
+  "←": "<-",
+  "⇒": "=>",
+  "≥": ">=",
+  "≤": "<=",
+  "≠": "!=",
+  "‘": "'",
+  "’": "'",
+  "“": '"',
+  "”": '"',
+  "▪": "-",
+  "◦": "-",
+  "‣": "-",
+  "●": "-",
+  "■": "-",
+  "✓": "v",
+  "✔": "v",
+};
+
+/** The built-in Helvetica draws Latin-1 plus a few WinAnsi signs; everything else is replaced by a readable stand-in or "?". */
+export function pdfSafe(text: string): string {
+  return text.replace(/[^\x00-\xff•–—…€™]/gu, (ch) => PDF_CHAR[ch] ?? "?");
+}
+
+/** Applies pdfSafe to every string of a PDF tree, expanding this file's own function components. */
+function pdfSafeTree(node: React.ReactNode): React.ReactNode {
+  if (typeof node === "string") return pdfSafe(node);
+  if (Array.isArray(node)) return node.map(pdfSafeTree);
+  if (!React.isValidElement(node)) return node;
+  const el = node as React.ReactElement<{ children?: React.ReactNode }>;
+  if (typeof el.type === "function") return pdfSafeTree((el.type as (p: unknown) => React.ReactNode)(el.props));
+  return el.props.children === undefined ? el : React.cloneElement(el, undefined, pdfSafeTree(el.props.children));
+}
+
+const safeDocument = (doc: PdfDocument) => pdfSafeTree(doc) as PdfDocument;
 
 /** The five-stage forge ramp, the same mark the web header carries. */
 function StageRamp() {
@@ -238,7 +277,7 @@ function RunBlock({ plan }: { plan: { commands: string[]; note: string | null } 
 export function buildManualBookPdf(project: ProjectWithData): PdfDocument {
   const stack = getProjectStack(project);
   const { files } = exportArtifacts(project);
-  const fileList = Object.keys(files).sort();
+  const fileList = manualFileList(files);
   const run = detectRun(files);
   const env = envPlan(files);
   const hasEnv = envExampleLines(files) !== null;
@@ -246,7 +285,7 @@ export function buildManualBookPdf(project: ProjectWithData): PdfDocument {
   const aiManual = handoverManual(project);
   const n = aiManual ? 7 : 6;
 
-  return (
+  return safeDocument(
     <Document>
       <Cover
         project={project}
@@ -282,18 +321,12 @@ export function buildManualBookPdf(project: ProjectWithData): PdfDocument {
         </Text>
 
         <Text style={styles.h2}>2. Project Structure</Text>
-        {fileList.length === 0 ? (
-          <Text style={styles.paragraph}>(no files yet)</Text>
-        ) : (
-          fileList.map((f) => (
-            <Text key={f} style={styles.bullet}>
-              • /{f}
-            </Text>
-          ))
-        )}
-        <Text style={styles.paragraph}>
-          The export also contains the FUSE documents in docs/ and the security pipeline .github/workflows/security.yml.
-        </Text>
+        {fileList.map(({ path, fuse }) => (
+          <Text key={path} style={styles.bullet}>
+            {`• /${path}${fuse ? " (security pipeline written by FUSE)" : ""}`}
+          </Text>
+        ))}
+        <Text style={styles.paragraph}>The export also contains the FUSE documents in docs/.</Text>
 
         <Text style={styles.h2}>3. Getting Started</Text>
         <Text style={styles.paragraph}>1. Copy the project files.</Text>
@@ -357,9 +390,14 @@ export function buildComplianceReportPdf(project: ComplianceProject): PdfDocumen
   );
   const appliedRecs = f.recommendations.filter((r) => r.applied);
   const openRecs = f.recommendations.filter((r) => !r.applied);
-  const gapTasks = f.tasks.filter((t) => !t.covered);
+  const recRow = headline[2];
+  const taskLine = (t: ComplianceFacts["tasks"][number], text: string) => (
+    <Text key={t.task} style={styles.bullet}>{`• ${t.task} (${t.iso.join(", ") || "—"}): ${text}`}</Text>
+  );
+  const gapTasks = f.tasks.filter((t) => t.status === "none");
+  const recsOnlyTasks = f.tasks.filter((t) => t.status === "recommendations");
 
-  return (
+  return safeDocument(
     <Document>
       <Cover
         project={project}
@@ -381,11 +419,13 @@ export function buildComplianceReportPdf(project: ComplianceProject): PdfDocumen
         {headline.map(([label, value]) => (
           <Text key={label} style={styles.bullet}>{`${label}: ${value}`}</Text>
         ))}
+        <Text style={styles.paragraph}>{T.denominator(f)}</Text>
 
         <Text style={styles.h2}>Scope and Method</Text>
         {T.method.map((p) => (
           <Text key={p} style={styles.paragraph}>{p}</Text>
         ))}
+        {f.stageOnly.length > 0 ? <Text style={styles.paragraph}>{T.stageOnly(f)}</Text> : null}
 
         <Text style={styles.h2}>Last Security Scan</Text>
         {scanRows ? (
@@ -398,6 +438,7 @@ export function buildComplianceReportPdf(project: ComplianceProject): PdfDocumen
             {f.aiScore != null ? <Text style={styles.paragraph}>{T.aiScore(f.aiScore)}</Text> : null}
           </>
         )}
+        {f.aiOnlyTestingTasks ? <Text style={styles.paragraph}>{T.aiOnly(f.aiOnlyTestingTasks)}</Text> : null}
         {f.scan?.stale ? <Text style={styles.paragraph}>{T.staleScan}</Text> : null}
 
         <Text style={styles.h2}>Crosswalk Matrix</Text>
@@ -413,7 +454,7 @@ export function buildComplianceReportPdf(project: ComplianceProject): PdfDocumen
               <Text style={styles.colTask}>{t.task}</Text>
               <Text style={styles.colTitle}>{t.title}</Text>
               <Text style={styles.colIso}>{t.iso.join(", ") || "—"}</Text>
-              <Text style={styles.colStatus}>{t.covered ? T.passed : T.notPassed}</Text>
+              <Text style={styles.colStatus}>{T.status[t.status]}</Text>
             </View>
           ))}
         </View>
@@ -428,25 +469,23 @@ export function buildComplianceReportPdf(project: ComplianceProject): PdfDocumen
               <Text style={styles.paragraph}>{T.noPassedStep}</Text>
             ) : (
               e.steps.map((s) => (
-                <Text key={s.label} style={styles.bullet}>{`• ${s.label}: ${s.tasks.join(", ")}`}</Text>
+                <Text key={s.label} style={styles.bullet}>{`• ${T.stepLine(s)}`}</Text>
               ))
             )}
           </View>
         ))}
 
         <Text style={styles.h2}>Recommendations</Text>
-        <Text style={styles.paragraph}>{`${headline[1][0]}: ${headline[1][1]}`}</Text>
+        <Text style={styles.paragraph}>{`${recRow[0]}: ${recRow[1]}`}</Text>
         <Text style={styles.h3}>{T.appliedHeading}</Text>
         {appliedRecs.length > 0 ? appliedRecs.map(recLine) : <Text style={styles.paragraph}>{T.noneApplied}</Text>}
 
         <Text style={styles.h2}>Gap Analysis</Text>
         <Text style={styles.h3}>{T.gapTasksHeading}</Text>
-        {gapTasks.length > 0 ? (
-          gapTasks.map((t) => (
-            <Text key={t.task} style={styles.bullet}>
-              {`• ${t.task} (${t.iso.join(", ") || "—"}): ${t.title}`}
-            </Text>
-          ))
+        {gapTasks.length > 0 ? gapTasks.map((t) => taskLine(t, T.gapTask(t))) : <Text style={styles.paragraph}>{T.none}</Text>}
+        <Text style={styles.h3}>{T.recsOnlyHeading}</Text>
+        {recsOnlyTasks.length > 0 ? (
+          recsOnlyTasks.map((t) => taskLine(t, t.title))
         ) : (
           <Text style={styles.paragraph}>{T.none}</Text>
         )}
@@ -499,7 +538,7 @@ export function buildDevelopmentBookPdf(
         : null;
   const skipped = Array.isArray(scan.toolsSkipped) ? scan.toolsSkipped.map(rec) : [];
 
-  return (
+  return safeDocument(
     <Document>
       <Cover
         project={project}
@@ -625,7 +664,7 @@ export function buildDevelopmentBookPdf(
               <View key={row.reqId} style={styles.row}>
                 <Text style={styles.colTraceReq}>{row.reqId}</Text>
                 <Text style={styles.colTraceNist}>{row.nist || "—"}</Text>
-                <Text style={styles.colTraceStatus}>{row.status}</Text>
+                <Text style={styles.colTraceStatus}>{traceStatusLabel(row)}</Text>
               </View>
             ))
           )}

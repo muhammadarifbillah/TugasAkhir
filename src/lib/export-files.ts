@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { countHandoverDeliverables } from "@/lib/deliverables";
-import { STAGE_CHECK_TASKS, buildExportFiles } from "@/lib/docs";
+import { buildExportFiles } from "@/lib/docs";
 
 /**
  * Loads a project (ownership-checked) with everything the generated documents read,
@@ -27,10 +27,8 @@ export async function loadExportProject(projectId: string, userId: string) {
 
   const [handoverDeliverables, nistControls] = await Promise.all([
     countHandoverDeliverables(projectId),
-    prisma.nistSsdfControl.findMany({
-      where: { taskCode: { in: STAGE_CHECK_TASKS } },
-      select: { taskCode: true, title: true, iso27001Mapping: true },
-    }),
+    // The whole SSDF catalogue (42 rows): the report also names tasks a stage lists but no sub-step checks.
+    prisma.nistSsdfControl.findMany({ select: { taskCode: true, title: true, iso27001Mapping: true } }),
   ]);
   return { ...project, handoverDeliverables, nistControls };
 }

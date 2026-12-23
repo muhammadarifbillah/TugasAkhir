@@ -2,6 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import en from "@/dictionaries/en.json";
 import { filterExportFiles, filterSafeArtifacts } from "@/lib/artifact-paths";
 import { getProjectScore, getProjectStack, scanEvidence, scanIsStale } from "@/lib/project-stats";
+import { normalizeRecommendationTitle } from "@/lib/ai/recommendation-plan";
 import { STAGE_DEFINITIONS, completionGaps } from "@/lib/stages";
 
 type ProjectWithData = Prisma.ProjectGetPayload<{
@@ -161,6 +162,12 @@ function safeEmbeddedMarkdown(text: string): string[] {
   return lines;
 }
 
+/** The exported source files, sorted, with the security workflow FUSE writes (it replaces a project file at that path). */
+export function manualFileList(files: Record<string, string>): { path: string; fuse: boolean }[] {
+  const wf = ".github/workflows/security.yml";
+  return [...new Set([...Object.keys(files), wf])].sort().map((path) => ({ path, fuse: path === wf }));
+}
+
 export function handoverManual(project: { globalSpec: Prisma.JsonValue | null }): string | null {
   const text = asRecord(asRecord(project.globalSpec).handover).manualBook;
   return typeof text === "string" && text.trim() ? text : null;
@@ -220,6 +227,10 @@ function revisionHistory(version: string, description: string): string[] {
   ];
 }
 
+function listOr(items: string[], empty: string): string[] {
+  return items.length > 0 ? items : [empty];
+}
+
 function contents(items: string[]): string[] {
   return ["## Contents", "", ...items.map((item, i) => `${i + 1}. ${item}`), ""];
 }
@@ -270,9 +281,8 @@ export function buildManualBook(project: ProjectWithData): string {
   const run = detectRun(files);
   const hasEnv = envExampleLines(files) !== null;
   const aiManual = handoverManual(project);
-  const fileList = Object.keys(files)
-    .sort()
-    .map((f) => `  - \`${escapeMd(f)}\``)
+  const fileList = manualFileList(files)
+    .map(({ path, fuse }) => `  - \`${escapeMd(path)}\`${fuse ? " (security pipeline written by FUSE)" : ""}`)
     .join("\n");
   const n = aiManual ? 7 : 6;
 
@@ -324,7 +334,7 @@ export function buildManualBook(project: ProjectWithData): string {
     "",
     fileList || "  - (no files yet)",
     "",
-    "The export also contains the FUSE documents in `docs/` and the security pipeline `.github/workflows/security.yml`.",
+    "The export also contains the FUSE documents in `docs/`.",
     "",
     "## 3. Getting Started",
     "",
@@ -373,13 +383,40 @@ function stepLabel(stageCode: string, stepId: string): string {
   return (STEP_DICT[stageCode]?.steps[stepId]?.label ?? stepId).replace(/\s*\(≥\d+\)$/, "");
 }
 
+/** NIST SP 800-218 v1.1 defines 42 tasks (PO.1.1 to RV.3.4); prisma/seed.ts stores the same 42. */
+export const SSDF_V11_TASK_COUNT = 42;
+
+/** The sub-step whose check only counts stored AI recommendations (`recsMet` in completionGaps): no evidence for a task. */
+const RECOMMENDATIONS_STEP = "recommendations";
+
+/** Tasks a stage lists in its definition that no sub-step of any stage checks. */
+const STAGE_ONLY_TASKS = [
+  ...new Map(
+    STAGE_DEFINITIONS.flatMap((stage) =>
+      stage.nistTasks.filter((t) => !STAGE_CHECK_TASKS.includes(t)).map((task) => [task, stage.name] as const),
+    ),
+  ),
+].map(([task, stage]) => ({ task, stage }));
+
+/** covered: every linked check passes; recommendations: linked only to recommendation sub-steps, which all pass. */
+export type TaskStatus = "covered" | "recommendations" | "none";
+
 export interface ComplianceFacts {
   stagesCompleted: number;
   stagesTotal: number;
   covered: number;
+  recommendationsOnly: number;
   total: number;
-  tasks: { task: string; title: string; iso: string[]; covered: boolean }[];
-  evidence: { stage: string; completed: boolean; completedAt: string | null; steps: { label: string; tasks: string[] }[] }[];
+  tasks: { task: string; title: string; iso: string[]; status: TaskStatus; failing: string[] }[];
+  stageOnly: { task: string; title: string; stage: string }[];
+  /** Testing tasks whose checks rest on the AI review because no scanner ran; null when a scan is recorded. */
+  aiOnlyTestingTasks: string[] | null;
+  evidence: {
+    stage: string;
+    completed: boolean;
+    completedAt: string | null;
+    steps: { label: string; tasks: string[]; recommendationsOnly: boolean }[];
+  }[];
   recommendations: { stage: string; title: string; task: string | null; severity: string; applied: boolean }[];
   applied: number;
   open: number;
@@ -396,15 +433,17 @@ export interface ComplianceFacts {
 
 /**
  * The numbers of the compliance report (Markdown, PDF and the ZIP copy). A task is
- * covered only when its stage is completed and a linked sub-step passes
- * `completionGaps` on the data stored now; recommendations are counted as stored.
+ * covered only when every sub-step linked to it, in every stage, belongs to a
+ * completed stage and passes `completionGaps` on the data stored now; sub-steps that
+ * only count recommendations are no evidence. Recommendations are counted as stored.
  */
 export function complianceFacts(project: ComplianceProject): ComplianceFacts {
   const spec = asRecord(project.globalSpec);
   const stages = [...project.projectStages].sort((a, b) => a.stage.orderIndex - b.stage.orderIndex);
   const stageName = (code: string, fallback: string) => STAGE_DEFINITIONS.find((d) => d.code === code)?.name ?? fallback;
-  const coveredTasks = new Set<string>();
 
+  /** "stage/step" ids that pass now: the stage is completed and the sub-step is not a gap. */
+  const passed = new Set<string>();
   const evidence = stages.map((ps) => {
     const def = STAGE_DEFINITIONS.find((d) => d.code === ps.stage.code);
     const stage = stageName(ps.stage.code, ps.stage.name);
@@ -413,30 +452,63 @@ export function complianceFacts(project: ComplianceProject): ComplianceFacts {
       recommendationCount: ps.recommendations.length,
       deliverableCount: project.handoverDeliverables,
     });
-    const steps = def.steps
-      .filter((step) => !gaps.includes(step.id))
-      .map((step) => ({ label: stepLabel(def.code, step.id), tasks: step.nistTasks }));
-    for (const step of steps) for (const task of step.tasks) coveredTasks.add(task);
-    return { stage, completed: true, completedAt: ps.completedAt ? ps.completedAt.toISOString().slice(0, 10) : null, steps };
+    const steps = def.steps.filter((step) => !gaps.includes(step.id));
+    for (const step of steps) passed.add(`${def.code}/${step.id}`);
+    return {
+      stage,
+      completed: true,
+      completedAt: ps.completedAt ? ps.completedAt.toISOString().slice(0, 10) : null,
+      steps: steps.map((step) => ({
+        label: stepLabel(def.code, step.id),
+        tasks: step.nistTasks,
+        recommendationsOnly: step.id === RECOMMENDATIONS_STEP,
+      })),
+    };
   });
 
+  const links = STAGE_DEFINITIONS.flatMap((def) =>
+    def.steps.map((step) => ({
+      tasks: step.nistTasks,
+      name: `${def.name} / ${stepLabel(def.code, step.id)}`,
+      check: step.id !== RECOMMENDATIONS_STEP,
+      passed: passed.has(`${def.code}/${step.id}`),
+    })),
+  );
   const controls = new Map(project.nistControls.map((c) => [c.taskCode, c]));
-  const tasks = STAGE_CHECK_TASKS.map((task) => ({
-    task,
-    title: controls.get(task)?.title ?? "—",
-    iso: asStrings(controls.get(task)?.iso27001Mapping),
-    covered: coveredTasks.has(task),
-  }));
+  const tasks = STAGE_CHECK_TASKS.map((task) => {
+    const linked = links.filter((l) => l.tasks.includes(task));
+    const checks = linked.filter((l) => l.check);
+    const counted = checks.length > 0 ? checks : linked;
+    const failing = counted.filter((l) => !l.passed).map((l) => l.name);
+    const status: TaskStatus = failing.length > 0 ? "none" : checks.length > 0 ? "covered" : "recommendations";
+    return {
+      task,
+      title: controls.get(task)?.title ?? "—",
+      iso: asStrings(controls.get(task)?.iso27001Mapping),
+      status,
+      failing,
+    };
+  });
+  const testingDef = STAGE_DEFINITIONS.find((d) => d.code === "testing");
+  const testingTasks = [
+    ...new Set((testingDef?.steps ?? []).filter((s) => s.id !== RECOMMENDATIONS_STEP).flatMap((s) => s.nistTasks)),
+  ];
 
-  const recommendations = stages.flatMap((ps) =>
-    ps.recommendations.map((rec) => ({
+  // Older rows may repeat a title within a stage: one entry per normalized title, an applied row wins.
+  const recommendations = stages.flatMap((ps) => {
+    const byTitle = new Map<string, (typeof ps.recommendations)[number]>();
+    for (const rec of ps.recommendations) {
+      const key = normalizeRecommendationTitle(rec.title);
+      if (!byTitle.has(key) || (rec.isApplied && !byTitle.get(key)!.isApplied)) byTitle.set(key, rec);
+    }
+    return [...byTitle.values()].map((rec) => ({
       stage: stageName(ps.stage.code, ps.stage.name),
       title: rec.title,
       task: rec.nistControl?.taskCode ?? null,
       severity: String(rec.severity),
       applied: rec.isApplied,
-    })),
-  );
+    }));
+  });
   const applied = recommendations.filter((r) => r.applied).length;
 
   const testing = asRecord(spec.testing);
@@ -458,9 +530,12 @@ export function complianceFacts(project: ComplianceProject): ComplianceFacts {
   return {
     stagesCompleted: stages.filter((ps) => ps.status === "completed").length,
     stagesTotal: stages.length,
-    covered: tasks.filter((t) => t.covered).length,
+    covered: tasks.filter((t) => t.status === "covered").length,
+    recommendationsOnly: tasks.filter((t) => t.status === "recommendations").length,
     total: tasks.length,
     tasks,
+    stageOnly: STAGE_ONLY_TASKS.map((s) => ({ ...s, title: controls.get(s.task)?.title ?? "—" })),
+    aiOnlyTestingTasks: scan ? null : testingTasks,
     evidence,
     recommendations,
     applied,
@@ -488,25 +563,37 @@ export const COMPLIANCE_TEXT = {
   summary:
     "This report separates two facts: the NIST SSDF tasks covered by FUSE stage checks that pass on the stored project data, and the security recommendations as recorded in FUSE. The Scope and Method section explains what a stage check does and does not show.",
   method: [
-    "Each FUSE stage has sub-steps, and FUSE's stage definitions link every sub-step to one or more NIST SSDF tasks. A task counts as covered when its stage is completed and at least one linked sub-step passes its check on the project data stored when this document was generated. A check that no longer passes, for example one that needs a scan of the current code, does not count.",
+    "Each FUSE stage has sub-steps, and FUSE's stage definitions link every sub-step to one or more NIST SSDF tasks. A task counts as covered only when every sub-step linked to it, in all stages, belongs to a completed stage and passes its check on the project data stored when this document was generated. A check that no longer passes, for example one that needs a scan of the current code, does not count.",
+    'A sub-step that only counts the recommendations the AI generated is no evidence for a task. A task linked only to such sub-steps is shown as "Recommendations only" and is not counted as covered.',
     "A stage check is a rule-based test: it confirms that the required stage output exists, for example a threat model, a scan result or a manual. It does not confirm that the output is correct or that a control is effective.",
-    "The total counts only the NIST SSDF tasks linked to at least one FUSE sub-step; other SSDF tasks are outside this report. ISO/IEC 27001:2022 Annex A controls are listed from FUSE's stored NIST-to-ISO crosswalk; this report does not count or assess them.",
-    "A recommendation counts as applied only when it was marked as applied in FUSE. FUSE does not record dismissed recommendations, so every recommendation not marked as applied is counted as open.",
+    "The Testing checks also accept the output of the AI review (findings and a score written by the model). When no scanner ran, the Last Security Scan section says so and names the tasks concerned.",
+    `The total counts only the NIST SSDF tasks linked to at least one FUSE sub-step; SSDF v1.1 defines ${SSDF_V11_TASK_COUNT} tasks, and the others are outside this report. ISO/IEC 27001:2022 Annex A controls are listed from FUSE's stored NIST-to-ISO crosswalk; this report does not count or assess them.`,
+    "Task titles are FUSE's short forms of the NIST task names, not NIST's wording.",
+    "A recommendation counts as applied only when it was marked as applied in FUSE. FUSE does not record dismissed recommendations, so every recommendation not marked as applied is counted as open. Repeated recommendations (the same title in the same stage) are counted once; if one of them is applied, it counts as applied.",
     "The mapping is a crosswalk for planning and evidence collection. It is not an audit opinion.",
   ],
+  denominator: (f: ComplianceFacts) =>
+    `${f.total} SSDF tasks are linked to FUSE sub-steps; SSDF v1.1 defines ${SSDF_V11_TASK_COUNT} tasks.`,
+  stageOnly: (f: ComplianceFacts) =>
+    `Listed for a stage but checked by no sub-step: ${f.stageOnly.map((s) => `${s.task} ${s.title} (${s.stage})`).join(", ")}.`,
   noScan: "No scanner run recorded.",
+  aiOnly: (tasks: string[]) => `The Testing checks for ${tasks.join(", ")} rest on the AI review only.`,
   staleScan: "The code changed after this scan, so these results describe earlier code.",
   aiScore: (score: number) => `AI-estimated security score: ${score}/100 (a model estimate, not a scanner result).`,
-  matrixHead: ["NIST SSDF Task", "Title", "ISO 27001:2022 Annex A", "Stage check"],
-  passed: "Check passed",
-  notPassed: "No passed check",
+  matrixHead: ["NIST SSDF Task", "Title (FUSE short form)", "ISO 27001:2022 Annex A", "Stage check"],
+  status: { covered: "Check passed", recommendations: "Recommendations only", none: "Not covered" } satisfies Record<TaskStatus, string>,
   stageHeading: (e: ComplianceFacts["evidence"][number]) =>
     e.completed ? `${e.stage} — completed ${e.completedAt ?? "(date not recorded)"}` : `${e.stage} — not completed`,
+  stepLine: (s: ComplianceFacts["evidence"][number]["steps"][number]) =>
+    `${s.label}${s.recommendationsOnly ? " (recommendations only)" : ""}: ${s.tasks.join(", ")}`,
   noPassedStep: "No sub-step check passes on the current data.",
   notCompleted: "Its checks do not count until the stage is completed.",
   appliedHeading: "Applied",
   noneApplied: "None marked as applied.",
   gapTasksHeading: "NIST SSDF tasks without a passed stage check",
+  gapTask: (t: ComplianceFacts["tasks"][number]) =>
+    `${t.title}${t.failing.length > 0 ? `; not passing: ${t.failing.join("; ")}` : ""}`,
+  recsOnlyHeading: "Supported only by generated recommendations",
   openHeading: "Open recommendations",
   none: "None.",
   disclaimer:
@@ -518,6 +605,7 @@ export const COMPLIANCE_TEXT = {
 export function complianceHeadline(f: ComplianceFacts): [string, string][] {
   return [
     ["NIST SSDF tasks covered by passed stage checks", `${f.covered} of ${f.total}`],
+    ["Supported only by generated recommendations", String(f.recommendationsOnly)],
     ["Recommendations applied", `${f.applied} of ${f.recommendations.length} (${f.open} open)`],
     ["Stages completed", `${f.stagesCompleted} of ${f.stagesTotal}`],
   ];
@@ -554,7 +642,10 @@ export function buildComplianceReport(project: ComplianceProject): string {
     `- **${escapeMd(r.stage)}**: ${escapeMd(r.title)} (${escapeMd(recommendationDetail(r))})`;
   const appliedRecs = f.recommendations.filter((r) => r.applied);
   const openRecs = f.recommendations.filter((r) => !r.applied);
-  const gapTasks = f.tasks.filter((t) => !t.covered);
+  const headline = complianceHeadline(f);
+  const recRow = headline[2];
+  const task = (t: ComplianceFacts["tasks"][number], text: string) =>
+    `- **${escapeMd(t.task)}** (${escapeMd(t.iso.join(", ") || "—")}): ${escapeMd(text)}`;
 
   const lines = [
     `# ${escapeMd(project.name)} — ${T.title}`,
@@ -578,15 +669,19 @@ export function buildComplianceReport(project: ComplianceProject): string {
     "",
     T.summary,
     "",
-    ...complianceHeadline(f).flatMap(([label, value]) => [`**${label}:** ${value}`, ""]),
+    ...headline.flatMap(([label, value]) => [`**${label}:** ${value}`, ""]),
+    T.denominator(f),
+    "",
     "## Scope and Method",
     "",
     ...T.method.flatMap((p) => [p, ""]),
+    ...(f.stageOnly.length > 0 ? [escapeMd(T.stageOnly(f)), ""] : []),
     "## Last Security Scan",
     "",
     ...(scanRows
       ? [...scanRows.map(([label, value]) => `- **${label}:** ${escapeMd(value)}`), ""]
       : [T.noScan, "", ...(f.aiScore != null ? [T.aiScore(f.aiScore), ""] : [])]),
+    ...(f.aiOnlyTestingTasks ? [T.aiOnly(f.aiOnlyTestingTasks), ""] : []),
     ...(f.scan?.stale ? [T.staleScan, ""] : []),
     "## Crosswalk Matrix",
     "",
@@ -594,7 +689,7 @@ export function buildComplianceReport(project: ComplianceProject): string {
     "|---|---|---|---|",
     ...f.tasks.map(
       (t) =>
-        `| ${escapeMd(t.task)} | ${escapeMd(t.title)} | ${escapeMd(t.iso.join(", ") || "—")} | ${t.covered ? T.passed : T.notPassed} |`,
+        `| ${escapeMd(t.task)} | ${escapeMd(t.title)} | ${escapeMd(t.iso.join(", ") || "—")} | ${T.status[t.status]} |`,
     ),
     "",
     "## Stage-Check Evidence",
@@ -606,12 +701,12 @@ export function buildComplianceReport(project: ComplianceProject): string {
         ? [T.notCompleted]
         : e.steps.length === 0
           ? [T.noPassedStep]
-          : e.steps.map((s) => `- ${escapeMd(s.label)}: ${s.tasks.join(", ")}`)),
+          : e.steps.map((s) => `- ${escapeMd(T.stepLine(s))}`)),
       "",
     ]),
     "## Recommendations",
     "",
-    `**${complianceHeadline(f)[1][0]}:** ${complianceHeadline(f)[1][1]}`,
+    `**${recRow[0]}:** ${recRow[1]}`,
     "",
     `### ${T.appliedHeading}`,
     "",
@@ -621,9 +716,11 @@ export function buildComplianceReport(project: ComplianceProject): string {
     "",
     `### ${T.gapTasksHeading}`,
     "",
-    ...(gapTasks.length > 0
-      ? gapTasks.map((t) => `- **${escapeMd(t.task)}** (${escapeMd(t.iso.join(", ") || "—")}): ${escapeMd(t.title)}`)
-      : [T.none]),
+    ...listOr(f.tasks.filter((t) => t.status === "none").map((t) => task(t, T.gapTask(t))), T.none),
+    "",
+    `### ${T.recsOnlyHeading}`,
+    "",
+    ...listOr(f.tasks.filter((t) => t.status === "recommendations").map((t) => task(t, t.title)), T.none),
     "",
     `### ${T.openHeading}`,
     "",
@@ -676,7 +773,19 @@ export interface TraceRow {
   iso: string[];
   files: string[];
   status: RequirementStatus;
+  /** A link the scan marked "verified": no high/critical finding for the NIST task after an applied change. */
+  verified?: boolean;
 }
+
+const TRACE_VERIFIED = "Verified by scan (no high/critical)";
+
+/** The status word the exported documents print; "Implemented" (UI) means an AI change was written to a linked file. */
+export function traceStatusLabel(row: TraceRow): string {
+  if (row.status !== "Implemented") return row.status;
+  return row.verified ? TRACE_VERIFIED : "Change applied";
+}
+
+const TRACE_STATUS_NOTE = `Statuses: Change applied = an AI change was written to a linked file; ${TRACE_VERIFIED} = after that change, the last scan reported no high or critical finding for the requirement's NIST task; Partial = a recommendation exists but no change was applied; Gap = no linked recommendation; Issue = the scan reported a high or critical finding for the requirement's NIST task.`;
 
 /** Builds structured traceability rows (shared by the Markdown export and the API/UI). */
 export function buildTraceabilityRows(requirements: TraceRequirement[]): TraceRow[] {
@@ -697,6 +806,7 @@ export function buildTraceabilityRows(requirements: TraceRequirement[]): TraceRo
       iso,
       files,
       status: requirementStatus(req.links),
+      verified: req.links.some((l) => l.status === "verified"),
     };
   });
 }
@@ -713,7 +823,8 @@ export function buildTraceabilityMatrix(input: {
 }): string {
   const rows = buildTraceabilityRows(input.requirements);
 
-  const implemented = rows.filter((r) => r.status === "Implemented").length;
+  const verified = rows.filter((r) => r.status === "Implemented" && r.verified).length;
+  const applied = rows.filter((r) => r.status === "Implemented" && !r.verified).length;
   const partial = rows.filter((r) => r.status === "Partial").length;
   const gaps = rows.filter((r) => r.status === "Gap").length;
   const issues = rows.filter((r) => r.status === "Issue").length;
@@ -739,10 +850,13 @@ export function buildTraceabilityMatrix(input: {
     "## Summary",
     "",
     `- **Total requirements:** ${rows.length}`,
-    `- **Implemented:** ${implemented}`,
+    `- **${TRACE_VERIFIED}:** ${verified}`,
+    `- **Change applied:** ${applied}`,
     `- **Partial (recommended, not yet applied):** ${partial}`,
     `- **Gap (no mapped recommendation):** ${gaps}`,
     `- **Issue (scanner found high/critical findings):** ${issues}`,
+    "",
+    TRACE_STATUS_NOTE,
     "",
     "## Matrix",
     "",
@@ -750,7 +864,7 @@ export function buildTraceabilityMatrix(input: {
     "|---|---|---|---|---|---|",
     ...rows.map(
       (r) =>
-        `| ${escapeMd(r.reqId)} | ${escapeMd(r.text)} | ${escapeMd(r.nist)} | ${escapeMd(r.iso.join(", ") || "—")} | ${escapeMd(r.files.join(", ") || "—")} | ${r.status} |`,
+        `| ${escapeMd(r.reqId)} | ${escapeMd(r.text)} | ${escapeMd(r.nist)} | ${escapeMd(r.iso.join(", ") || "—")} | ${escapeMd(r.files.join(", ") || "—")} | ${traceStatusLabel(r)} |`,
     ),
     "",
     "## Gaps & Issues",
@@ -763,7 +877,7 @@ export function buildTraceabilityMatrix(input: {
               ? `- **${escapeMd(r.reqId)}**: ${escapeMd(r.text)} — scanner reported high/critical findings for ${escapeMd(r.nist)}.`
               : `- **${escapeMd(r.reqId)}**: ${escapeMd(r.text)} — no linked recommendation yet.`,
           )
-      : ["- None. Every requirement is mapped to at least one implementation."]),
+      : ["- None. Every requirement has at least one linked recommendation and no scan issue."]),
     "",
     "## Approval",
     "",
@@ -857,7 +971,7 @@ export function buildSecurityWorkflowYaml(paths: string[]): string {
   ].join("\n");
 }
 
-export function buildReadme(project: ProjectWithData): string {
+export function buildReadme(project: ProjectWithData, workflowReplaced = false): string {
   const score = getProjectScore(project);
   const { files } = exportArtifacts(project);
   const run = detectRun(files);
@@ -916,8 +1030,9 @@ export function buildReadme(project: ProjectWithData): string {
     "",
     "## 4. Security Pipeline",
     "",
-    `A security pipeline runs on every push (\`.github/workflows/security.yml\`): ${pipeline}.`,
+    `A security pipeline (\`.github/workflows/security.yml\`) runs on pushes to main or master and on pull requests: ${pipeline}.`,
     "",
+    ...(workflowReplaced ? [WORKFLOW_REPLACED, ""] : []),
     "## 5. Support",
     "",
     "Re-open the project in FUSE to review the evidence or ask the AI about a change.",
@@ -928,6 +1043,7 @@ export function buildReadme(project: ProjectWithData): string {
 const README_BEGIN = "<!-- FUSE:BEGIN -->";
 const README_END = "<!-- FUSE:END -->";
 const WORKFLOW_PATH = ".github/workflows/security.yml";
+const WORKFLOW_REPLACED = `\`${WORKFLOW_PATH}\` is FUSE's security pipeline (actions pinned to commit SHAs; token permissions limited to \`contents: read\` and \`security-events: write\`). It replaced the project's own file at that path.`;
 const DEFAULT_ENV_EXAMPLE = "# Copy to .env and set your values.\n# FUSE detected no environment variables for this project.\n";
 
 /** The project's own README with one marked FUSE section at the end; an earlier FUSE section is replaced, never repeated. */
@@ -941,13 +1057,8 @@ export function withFuseReadmeSection(readme: string, workflowReplaced: boolean)
     README_BEGIN,
     "## Documentation generated by FUSE",
     "",
-    "FUSE is the secure software development tool this project was built with. It follows NIST SP 800-218 (SSDF) and maps it to ISO/IEC 27001:2022 Annex A. The generated documents are listed in [`docs/README.md`](docs/README.md).",
-    ...(workflowReplaced
-      ? [
-          "",
-          `\`${WORKFLOW_PATH}\` is FUSE's security pipeline (actions pinned to commit SHAs; token permissions limited to \`contents: read\` and \`security-events: write\`). It replaced the project's own file at that path.`,
-        ]
-      : []),
+    "FUSE is the secure software development tool this project was built with. It organizes its stages around NIST SP 800-218 (SSDF) and maps the SSDF tasks to ISO/IEC 27001:2022 Annex A. The generated documents are listed in [`docs/README.md`](docs/README.md).",
+    ...(workflowReplaced ? ["", WORKFLOW_REPLACED] : []),
     README_END,
     "",
   ].join("\n");
@@ -961,7 +1072,8 @@ export function buildExportFiles(project: ComplianceProject & { requirements: Tr
   const workflowReplaced = Object.hasOwn(artifacts, WORKFLOW_PATH) && artifacts[WORKFLOW_PATH] !== workflow;
 
   const files: Record<string, string> = { ...artifacts };
-  files["README.md"] = ownReadme !== null ? withFuseReadmeSection(ownReadme, workflowReplaced) : buildReadme(project);
+  files["README.md"] =
+    ownReadme !== null ? withFuseReadmeSection(ownReadme, workflowReplaced) : buildReadme(project, workflowReplaced);
   files["docs/README.md"] = buildDocsIndex(project);
   files["docs/MANUAL-BOOK.md"] = buildManualBook(project);
   files["docs/ISO-27001-COMPLIANCE.md"] = buildComplianceReport(project);
@@ -1184,7 +1296,7 @@ export function buildDevelopmentBook(
     "| Requirement | NIST | Status |",
     "|---|---|---|",
     ...(traceRows.length > 0
-      ? traceRows.map((row) => `| ${escapeMd(row.reqId)} | ${escapeMd(row.nist || "-")} | ${row.status} |`)
+      ? traceRows.map((row) => `| ${escapeMd(row.reqId)} | ${escapeMd(row.nist || "-")} | ${traceStatusLabel(row)} |`)
       : ["| (none recorded) | - | - |"]),
     "",
     "## Deployment",
