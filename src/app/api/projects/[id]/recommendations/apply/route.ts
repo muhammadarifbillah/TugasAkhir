@@ -8,7 +8,7 @@ import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { validateArtifactPath } from "@/lib/artifact-paths";
-import { loadStageGuard, lockedAfterWait, stageWriteError } from "@/lib/stage-guard";
+import { loadStageGuard, stageWriteError, writeErrorUnderLock } from "@/lib/stage-guard";
 
 const bodySchema = z
   .object({
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
 
   const projectStage = await prisma.projectStage.findUnique({
     where: { id: parsed.data.projectStageId },
-    include: { project: true, stage: true },
+    include: { project: true },
   });
   if (!projectStage || projectStage.project.userId !== session.user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -93,10 +93,9 @@ export async function POST(request: Request) {
     await tx.$queryRaw`SELECT "id" FROM "projects" WHERE "id" = ${projectStage.projectId} FOR UPDATE`;
     const fresh = await tx.project.findUniqueOrThrow({
       where: { id: projectStage.projectId },
-      select: { globalSpec: true, currentVersion: true, status: true },
+      select: { globalSpec: true, currentVersion: true },
     });
-    const stageNow = await tx.projectStage.findUniqueOrThrow({ where: { id: projectStage.id }, select: { status: true } });
-    const locked = lockedAfterWait(projectStage.stage.code, stageNow.status, fresh.status);
+    const locked = await writeErrorUnderLock(projectStage.id, session.user.id, tx);
     if (locked) return { locked };
     const freshSpec = (fresh.globalSpec as Record<string, unknown> | null) ?? {};
     const merged = { ...((freshSpec.codeArtifacts as Record<string, string> | null) ?? {}) };

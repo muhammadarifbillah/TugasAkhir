@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { resolveUserModel } from "@/lib/ai/resolve-model";
 import { logAiError } from "@/lib/ai/errors";
 import { AI_TURN_TIMEOUT_MS } from "@/lib/ai/provider";
-import { stageGuidance, withGuidance } from "@/lib/ai/guidance";
+import { notSavedNote, stageGuidance, withGuidance } from "@/lib/ai/guidance";
+import { StageLockedError } from "@/lib/stage-guard";
 import { completionGaps, stepsTouchedByResult } from "@/lib/stages";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { sanitizePrompt } from "@/lib/sanitize";
@@ -318,7 +319,7 @@ export async function runStageTurn(input: {
     projectStageId: projectStage.id,
     userId: input.userId,
     result,
-  });
+  }).catch(noteRefusal(chat.id, project.outputLanguage));
 
   // Second pass: guarantee a minimum of 3 actionable recommendations per stage.
   const extra = persisted.recommendations.length >= 3
@@ -714,7 +715,7 @@ Rules:
     projectStageId: projectStage.id,
     userId: input.userId,
     result,
-  });
+  }).catch(noteRefusal(chat.id, project.outputLanguage));
 
   const extra = persisted.recommendations.length >= 3
     ? []
@@ -767,6 +768,21 @@ Rules:
     usage: usage
       ? { promptTokens: usage.inputTokens ?? 0, completionTokens: usage.outputTokens ?? 0 }
       : null,
+  };
+}
+
+/** A refused persist leaves the saved reply with a note why its results are missing, then fails as before. */
+function noteRefusal(chatId: string, outputLanguage: string) {
+  return async (err: unknown): Promise<never> => {
+    if (err instanceof StageLockedError) {
+      const last = await prisma.message.findFirst({ where: { chatId, role: "assistant" }, orderBy: { createdAt: "desc" } });
+      if (last) {
+        await prisma.message
+          .update({ where: { id: last.id }, data: { content: withGuidance(last.content, notSavedNote(outputLanguage)) } })
+          .catch(() => undefined);
+      }
+    }
+    throw err;
   };
 }
 

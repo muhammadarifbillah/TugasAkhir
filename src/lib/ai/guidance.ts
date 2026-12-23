@@ -12,6 +12,14 @@ export function stageGuidance(outputLanguage: string): string {
     : "📌 The results above are saved. Review each part in the sub-steps on the left panel — click the eye icon (👁) on a flagged sub-step to open its result.";
 }
 
+/** Note on a saved reply whose results were refused because the stage changed while the AI answered. */
+export function notSavedNote(outputLanguage: string): string {
+  const isIndonesian = (outputLanguage || "en").toLowerCase().startsWith("id");
+  return isIndonesian
+    ? "⚠️ Hasil di atas tidak disimpan: tahap ini selesai, atau tahap sebelumnya dibuka lagi, saat AI sedang menjawab. Buka lagi tahap ini (atau selesaikan dulu tahap sebelumnya), lalu kirim ulang permintaan."
+    : "⚠️ The results above were not saved: this stage was completed, or an earlier stage was reopened, while the AI was answering. Reopen the stage (or finish the earlier stage first), then send the request again.";
+}
+
 /**
  * Inserts `guidance` before the structured `stage_result` block (so it survives
  * the JSON-stripping in the chat view) and is idempotent. Falls back to

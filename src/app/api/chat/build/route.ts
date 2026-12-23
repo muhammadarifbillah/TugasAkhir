@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(result);
   } catch (err) {
-    if (err instanceof StageLockedError) return NextResponse.json(err.body, { status: 409 });
+    if (err instanceof StageLockedError) return NextResponse.json(err.body, { status: err.status });
     const classified = classifyProviderError(err);
     if (classified) {
       return NextResponse.json(

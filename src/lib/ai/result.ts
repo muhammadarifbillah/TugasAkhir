@@ -8,7 +8,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { stageProgress, stageUsesDeliverables } from "@/lib/stages";
-import { lockedAfterWait, StageLockedError } from "@/lib/stage-guard";
+import { StageLockedError, writeErrorUnderLock } from "@/lib/stage-guard";
 import { requirementIdFor, surplusRequirementIds } from "@/lib/requirement-id";
 import { planRecommendations, rebuiltLinkStatus, recommendationKey } from "@/lib/ai/recommendation-plan";
 import { normalizePlan } from "@/lib/design";
@@ -365,10 +365,10 @@ export async function persistStageResult(input: {
   projectStageId: string;
   userId: string;
   result: StageResult;
-}): Promise<PersistedResult> {
+}, db: PrismaClient = prisma): Promise<PersistedResult> {
   const { result } = input;
 
-  const projectStage = await prisma.projectStage.findUnique({
+  const projectStage = await db.projectStage.findUnique({
     where: { id: input.projectStageId },
     include: { stage: true },
   });
@@ -385,9 +385,9 @@ export async function persistStageResult(input: {
 
   const newArtifacts: Record<string, string> = { ...(result.codeArtifacts ?? {}) };
   const recs = result.recommendations ?? [];
-  const nistMap = await lookupNistIds(recs.map((r) => r.nistTask ?? "").filter(Boolean));
+  const nistMap = await lookupNistIds(recs.map((r) => r.nistTask ?? "").filter(Boolean), db);
 
-  return prisma.$transaction(async (tx) => {
+  return db.$transaction(async (tx) => {
     // Lock the project row so a concurrent persist cannot interleave its
     // read-modify-write of globalSpec with ours.
     const locked = await tx.$queryRaw<{ id: string; userId: string }[]>`
@@ -402,9 +402,8 @@ export async function persistStageResult(input: {
     const project = await tx.project.findUniqueOrThrow({
       where: { id: projectStage.projectId },
     });
-    const stageNow = await tx.projectStage.findUniqueOrThrow({ where: { id: projectStage.id }, select: { status: true } });
-    const lockedNow = lockedAfterWait(stageCode, stageNow.status, project.status);
-    if (lockedNow) throw new StageLockedError(lockedNow.body);
+    const refused = await writeErrorUnderLock(projectStage.id, input.userId, tx);
+    if (refused) throw new StageLockedError(refused);
 
     const globalSpec = (project.globalSpec as Record<string, unknown> | null) ?? {};
     const existingArtifacts =

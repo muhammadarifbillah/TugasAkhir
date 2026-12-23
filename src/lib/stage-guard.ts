@@ -94,10 +94,32 @@ export function lockedAfterWait(stageCode: string, stageStatus: string, projectS
   return stageWriteError({ projectStageId: "", stageCode, blockingStage: null, completed: true });
 }
 
-/** Thrown inside a write transaction so the route can answer the shared STAGE_LOCKED 409. */
+/**
+ * The write check as it is after the project row lock: the transaction-aware guard (an earlier stage
+ * reopened, or this stage completed, meanwhile) and the project's own status.
+ */
+export async function writeErrorUnderLock(
+  projectStageId: string,
+  userId: string,
+  tx: GuardDb,
+): Promise<StageWriteError | null> {
+  const guardError = stageWriteError(await loadStageGuard(projectStageId, userId, tx));
+  if (guardError) return guardError;
+  const stage = await tx.projectStage.findUniqueOrThrow({
+    where: { id: projectStageId },
+    select: { status: true, stage: { select: { code: true } }, project: { select: { status: true } } },
+  });
+  return lockedAfterWait(stage.stage.code, stage.status, stage.project.status);
+}
+
+/** Thrown inside a write transaction so the route can answer the guard's 404/409. */
 export class StageLockedError extends Error {
-  constructor(readonly body: StageWriteError["body"]) {
-    super(body.message);
+  readonly body: StageWriteError["body"];
+  readonly status: StageWriteError["status"];
+  constructor(error: StageWriteError) {
+    super(error.body.message);
+    this.body = error.body;
+    this.status = error.status;
   }
 }
 
