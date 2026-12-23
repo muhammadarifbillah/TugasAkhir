@@ -41,87 +41,92 @@ export async function POST(request: Request) {
   }
 
   try {
-    const projectStage = await prisma.projectStage.findUnique({
-      where: { id: check.data.projectStageId },
-      include: { project: true, stage: true },
-    });
-    if (!projectStage || projectStage.project.userId !== session.user.id) {
-      return NextResponse.json({ error: "NOT_FOUND", message: "Not found" }, { status: 404 });
-    }
+    const userId = session.user.id;
+    // Project row first (same order as complete and scan, so they cannot deadlock), then a fresh
+    // read; the marker is merged into the spec as it is now, not into a copy read before the lock.
+    const outcome = await prisma.$transaction(async (tx) => {
+      const target = await tx.projectStage.findUnique({ where: { id: check.data.projectStageId }, select: { projectId: true } });
+      if (!target) return { kind: "notFound" as const };
+      await tx.$queryRaw`SELECT "id" FROM "projects" WHERE "id" = ${target.projectId} FOR UPDATE`;
+      const fresh = await tx.project.findUnique({
+        where: { id: target.projectId },
+        select: { id: true, userId: true, status: true, globalSpec: true },
+      });
+      if (!fresh || fresh.userId !== userId) return { kind: "notFound" as const };
 
-    const siblings = await prisma.projectStage.findMany({
-      where: { projectId: projectStage.projectId },
-      include: {
-        stage: { select: { code: true, orderIndex: true } },
-        _count: { select: { recommendations: true } },
-      },
-      orderBy: { stage: { orderIndex: "asc" } },
-    });
-    const rows = siblings.map((s) => ({
-      id: s.id,
-      code: s.stage.code,
-      orderIndex: s.stage.orderIndex,
-      status: s.status,
-    }));
-
-    const plan = reopenPlan(projectStage.project.status, rows, projectStage.stage.code);
-    if (!plan.ok) {
-      if (plan.error === "NOT_FOUND") {
-        return NextResponse.json({ error: "NOT_FOUND", message: "Not found" }, { status: 404 });
-      }
-      return NextResponse.json(
-        { error: plan.error, message: reopenMessages[plan.error] },
-        { status: 409 },
+      const siblings = await tx.projectStage.findMany({
+        where: { projectId: fresh.id },
+        include: {
+          stage: { select: { code: true, orderIndex: true } },
+          _count: { select: { recommendations: true } },
+        },
+        orderBy: { stage: { orderIndex: "asc" } },
+      });
+      const code = siblings.find((s) => s.id === check.data.projectStageId)?.stage.code ?? "";
+      const plan = reopenPlan(
+        fresh.status,
+        siblings.map((s) => ({ id: s.id, code: s.stage.code, orderIndex: s.stage.orderIndex, status: s.status })),
+        code,
       );
-    }
-    if (plan.noop) {
-      return NextResponse.json({ ok: true, reopened: [], noop: true });
-    }
+      if (!plan.ok) return { kind: "refused" as const, error: plan.error };
+      if (plan.noop) return { kind: "noop" as const };
 
-    const pending = plan.laterToReset.map((s) => s.code);
-    const spec = reopenMarker(
-      projectStage.project.globalSpec,
-      plan.target.code,
-      pending,
-      new Date().toISOString(),
-    );
-    const deliverableCount = await countHandoverDeliverables(projectStage.projectId);
-    // Results stay after a reopen, so the stored progress follows them instead of dropping to 0.
-    const reset = (id: string, code: string) => ({
-      status: "not_started" as const,
-      completedAt: null,
-      completionPercentage: stageProgress(code, spec, {
-        recommendationCount: siblings.find((s) => s.id === id)?._count.recommendations ?? 0,
-        deliverableCount,
-      }),
-    });
+      const pending = plan.laterToReset.map((s) => s.code);
+      const spec = reopenMarker(fresh.globalSpec, plan.target.code, pending, new Date().toISOString());
+      const deliverableCount = await countHandoverDeliverables(fresh.id, tx);
+      // Results stay after a reopen, so the stored progress follows them instead of dropping to 0.
+      const reset = (id: string, stageCode: string) => ({
+        status: "not_started" as const,
+        completedAt: null,
+        completionPercentage: stageProgress(stageCode, spec, {
+          recommendationCount: siblings.find((s) => s.id === id)?._count.recommendations ?? 0,
+          deliverableCount,
+        }),
+      });
 
-    await prisma.$transaction([
-      prisma.projectStage.update({
+      await tx.projectStage.update({
         where: { id: plan.target.id },
         data: { ...reset(plan.target.id, plan.target.code), status: "active" },
-      }),
-      ...plan.laterToReset.map((s) =>
-        prisma.projectStage.update({ where: { id: s.id }, data: reset(s.id, s.code) }),
-      ),
-      prisma.project.update({
-        where: { id: projectStage.projectId },
+      });
+      for (const s of plan.laterToReset) {
+        await tx.projectStage.update({ where: { id: s.id }, data: reset(s.id, s.code) });
+      }
+      await tx.project.update({
+        where: { id: fresh.id },
         data: {
           globalSpec: spec as unknown as Prisma.InputJsonValue,
           currentStageIndex: plan.target.orderIndex,
           updatedAt: new Date(),
         },
-      }),
-    ]);
+      });
+      return {
+        kind: "ok" as const,
+        projectId: fresh.id,
+        stage: plan.target.code,
+        reopened: [plan.target.code, ...pending],
+      };
+    });
 
-    const reopened = [plan.target.code, ...plan.laterToReset.map((s) => s.code)];
-    await writeAudit(session.user.id, "REOPEN_STAGE", {
-      projectId: projectStage.projectId,
-      stage: plan.target.code,
-      reopened,
+    if (outcome.kind === "notFound") {
+      return NextResponse.json({ error: "NOT_FOUND", message: "Not found" }, { status: 404 });
+    }
+    if (outcome.kind === "refused") {
+      if (outcome.error === "NOT_FOUND") {
+        return NextResponse.json({ error: "NOT_FOUND", message: "Not found" }, { status: 404 });
+      }
+      return NextResponse.json({ error: outcome.error, message: reopenMessages[outcome.error] }, { status: 409 });
+    }
+    if (outcome.kind === "noop") {
+      return NextResponse.json({ ok: true, reopened: [], noop: true });
+    }
+
+    await writeAudit(userId, "REOPEN_STAGE", {
+      projectId: outcome.projectId,
+      stage: outcome.stage,
+      reopened: outcome.reopened,
     }, requestIp(request));
 
-    return NextResponse.json({ ok: true, reopened });
+    return NextResponse.json({ ok: true, reopened: outcome.reopened });
   } catch (err) {
     console.error("[api/stages/reopen]", err);
     return NextResponse.json({ error: "Failed to reopen the stage." }, { status: 500 });

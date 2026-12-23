@@ -101,6 +101,7 @@ export async function POST(request: Request, ctx: RouteProps) {
 
     // Re-read inside the transaction so a concurrent stage write is not overwritten.
     await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "projects" WHERE "id" = ${id} FOR UPDATE`;
       const fresh = await tx.project.findUniqueOrThrow({ where: { id }, select: { globalSpec: true } });
       const current = (fresh.globalSpec as Record<string, unknown> | null) ?? {};
       const design = (current.design as Record<string, unknown> | null) ?? {};

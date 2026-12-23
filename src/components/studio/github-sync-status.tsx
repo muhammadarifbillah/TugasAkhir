@@ -80,7 +80,7 @@ export function GithubSyncStatus({
           data?.reason === "STALE_SCAN"
             ? dict.workspace.scanStaleBlocked
             : data?.error === "STAGE_BLOCKED"
-              ? stageBlockedText(dict.workspace.stageBlocked, dict.stages, dict.workspace.stageBlockedUnknown)(data.stage)
+              ? stageBlockedText(d.syncRetryBlocked, dict.stages, d.syncRetryBlockedUnknown)(data.stage)
               : dict.studio.requestFailed,
         );
       }

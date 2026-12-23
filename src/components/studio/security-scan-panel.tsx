@@ -21,6 +21,8 @@ export interface SecurityScanLabels {
   failed: string;
   /** No scanner could run on this host: what the user can do about it. */
   unavailable: string;
+  /** The scan ran but its result could not be stored. */
+  saveFailed: string;
   needCode: string;
   skipped: string;
   filterSeverity: string;
@@ -152,7 +154,9 @@ export function SecurityScanPanel({
         setError(
           data.code === "SCANNER_UNAVAILABLE"
             ? labels.unavailable
-            : apiErrorText(data, labels.stageLocked, labels.failed, labels.stageBlocked),
+            : data.code === "SCAN_SAVE_FAILED"
+              ? labels.saveFailed
+              : apiErrorText(data, labels.stageLocked, labels.failed, labels.stageBlocked),
         );
         return;
       }

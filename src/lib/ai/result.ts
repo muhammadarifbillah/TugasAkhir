@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { stageProgress, stageUsesDeliverables } from "@/lib/stages";
 import { requirementIdFor, surplusRequirementIds } from "@/lib/requirement-id";
+import { normalizeRecommendationTitle, planRecommendations } from "@/lib/ai/recommendation-plan";
 import { normalizePlan } from "@/lib/design";
 import { processSchema } from "@/lib/bpmn";
 import {
@@ -534,23 +535,21 @@ export async function persistStageResult(input: {
     }
 
     let recommendationsSaved = 0;
+    const touchedIds: string[] = [];
     if (recs.length > 0) {
-      // When no assistant message exists the rows are stored with a NULL
-      // originMessageId. A sentinel string can never match NULL, so the scope
-      // switches to "the NULL-origin rows of this stage" instead — otherwise the
-      // rows are written but reported as 0 and never read back.
-      const scope = {
-        projectStageId: projectStage.id,
-        originMessageId: assistantMessage?.id ?? null,
-      };
+      // One row per title in the stage: a stage that runs again (or a reparse, or the top-up)
+      // updates its open recommendations instead of adding copies; applied ones stay as they are.
+      const existingRecs = await tx.aiRecommendation.findMany({
+        where: { projectStageId: projectStage.id },
+        select: { id: true, title: true, isApplied: true },
+        orderBy: { createdAt: "asc" },
+      });
+      const plan = planRecommendations(
+        existingRecs,
+        recs.map((r) => ({ ...r, title: r.title ?? r.threat ?? "Recommendation" })),
+      );
 
-      if (assistantMessage) {
-        // Avoid duplicates when the same assistant message is parsed again
-        // (reparse, repeated runs): replace instead of appending.
-        await tx.aiRecommendation.deleteMany({ where: scope });
-      }
-
-      // Create one-by-one so each row's id is available to build requirement links.
+      // Written one-by-one so each row's id is available to build requirement links.
       const createdRecs: {
         id: string;
         requirementIds: string[];
@@ -558,25 +557,36 @@ export async function persistStageResult(input: {
         filePath: string | null;
         nistControlId: number | null;
       }[] = [];
-      for (const r of recs) {
-        const row = await tx.aiRecommendation.create({
-          data: {
-            projectStageId: projectStage.id,
-            originMessageId: assistantMessage?.id ?? null,
-            category: normalizeCategory(r.category ?? "compliance"),
-            severity: normalizeSeverity(r.severity),
-            nistControlId: r.nistTask ? nistMap.get(r.nistTask) ?? null : null,
-            title: r.title ?? r.threat ?? "Recommendation",
-            content: r.content ?? r.description ?? r.mitigation ?? r.fix ?? "",
-            suggestedCode: r.suggestedCode ?? null,
-            filePath: r.file ?? null,
-            requirementIds: r.requirementIds ?? [],
-          },
-          select: { id: true, requirementIds: true, isApplied: true, filePath: true, nistControlId: true },
-        });
+      const select = { id: true, requirementIds: true, isApplied: true, filePath: true, nistControlId: true } as const;
+      for (const step of plan) {
+        if (step.action === "keep") {
+          touchedIds.push(step.id);
+          continue;
+        }
+        const r = step.rec;
+        const data = {
+          originMessageId: assistantMessage?.id ?? null,
+          category: normalizeCategory(r.category ?? "compliance"),
+          severity: normalizeSeverity(r.severity),
+          nistControlId: r.nistTask ? nistMap.get(r.nistTask) ?? null : null,
+          title: r.title,
+          content: r.content ?? r.description ?? r.mitigation ?? r.fix ?? "",
+          suggestedCode: r.suggestedCode ?? null,
+          filePath: r.file ?? null,
+          requirementIds: r.requirementIds ?? [],
+        };
+        let row;
+        if (step.action === "update") {
+          // The open row takes the new content; its old links are rebuilt from the new requirement ids.
+          await tx.requirementLink.deleteMany({ where: { recommendationId: step.id } });
+          row = await tx.aiRecommendation.update({ where: { id: step.id }, data, select });
+        } else {
+          row = await tx.aiRecommendation.create({ data: { ...data, projectStageId: projectStage.id }, select });
+        }
+        touchedIds.push(row.id);
         createdRecs.push(row);
       }
-      recommendationsSaved = createdRecs.length;
+      recommendationsSaved = plan.length;
 
       const links = createdRecs.flatMap((rec) =>
         rec.requirementIds
@@ -613,7 +623,12 @@ export async function persistStageResult(input: {
     }
 
     // Same transaction and the spec just written, so the stored copy cannot drift or race.
-    const recommendationCount = await tx.aiRecommendation.count({ where: { projectStageId: projectStage.id } });
+    // Distinct titles: copies stored before titles were deduplicated must not satisfy the ">= 3" rule here.
+    const recommendationCount = new Set(
+      (await tx.aiRecommendation.findMany({ where: { projectStageId: projectStage.id }, select: { title: true } })).map((r) =>
+        normalizeRecommendationTitle(r.title),
+      ),
+    ).size;
     const deliverableCount = stageUsesDeliverables(stageCode) ? await countHandoverDeliverables(project.id, tx) : 0;
     await tx.projectStage.update({
       where: { id: projectStage.id },
@@ -621,10 +636,7 @@ export async function persistStageResult(input: {
     });
 
     const created = await tx.aiRecommendation.findMany({
-      where: {
-        projectStageId: projectStage.id,
-        originMessageId: assistantMessage?.id ?? null,
-      },
+      where: { id: { in: touchedIds } },
       include: { nistControl: true },
       orderBy: { createdAt: "desc" },
     });

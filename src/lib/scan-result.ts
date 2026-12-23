@@ -1,5 +1,24 @@
 import { artifactsFingerprint } from "@/lib/project-stats";
 
+/** Answer and log line for a failed save after the scan; the log never carries an error message. */
+export function scanSaveFailure(err: unknown): {
+  status: 404 | 500;
+  body: { error: string; code?: string };
+  log: string;
+} {
+  const e = (err ?? {}) as { name?: unknown; code?: unknown; message?: unknown };
+  const name = typeof e.name === "string" ? e.name : "?";
+  const code = typeof e.code === "string" ? e.code : "-";
+  if (e.message === "PROJECT_GONE" || code === "P2025") {
+    return { status: 404, body: { error: "Not found" }, log: `name=${name} code=${code}` };
+  }
+  return {
+    status: 500,
+    body: { error: "The scan result could not be saved.", code: "SCAN_SAVE_FAILED" },
+    log: `name=${name} code=${code}`,
+  };
+}
+
 export interface ScanOutcome {
   score: number;
   scannedAt: string;

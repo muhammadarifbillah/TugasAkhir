@@ -9,6 +9,18 @@ import { sanitizePrompt } from "@/lib/sanitize";
 import type { Prisma } from "@/generated/prisma/client";
 
 /**
+ * The plan this background call may write: only while the project still has none. A plan that
+ * appeared meanwhile (the user's choice or the analysis turn) is kept as it is.
+ */
+export function stackPlanToWrite(
+  current: unknown,
+  result: { recommendedStack?: unknown; securityRequirements?: string[] },
+): { recommendedStack: unknown; securityRequirements: string[]; decidedByUser: false } | null {
+  if (current != null || !result.recommendedStack) return null;
+  return { recommendedStack: result.recommendedStack, securityRequirements: result.securityRequirements ?? [], decidedByUser: false };
+}
+
+/**
  * One-shot AI call that fills the project's `languagePlan` right after
  * creation (Workstream A). Runs in the background — a missing model config
  * or a transient failure must never block project creation.
@@ -51,18 +63,18 @@ export async function recommendStackForProject(projectId: string): Promise<void>
     });
 
     const result = parseStageResult(text);
-    if (result?.recommendedStack) {
-      await prisma.project.update({
+    if (!result?.recommendedStack) return;
+    // The call took a while: decide on the row as it is now, so a stack chosen or analysed meanwhile stays.
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "projects" WHERE "id" = ${projectId} FOR UPDATE`;
+      const fresh = await tx.project.findUnique({ where: { id: projectId }, select: { languagePlan: true } });
+      const plan = stackPlanToWrite(fresh?.languagePlan ?? null, result);
+      if (!fresh || !plan) return;
+      await tx.project.update({
         where: { id: projectId },
-        data: {
-          languagePlan: {
-            recommendedStack: result.recommendedStack,
-            securityRequirements: result.securityRequirements ?? [],
-            decidedByUser: false,
-          } as unknown as Prisma.InputJsonValue,
-        },
+        data: { languagePlan: plan as unknown as Prisma.InputJsonValue },
       });
-    }
+    });
   } catch (err) {
     if (err instanceof NoModelConfiguredError) {
       console.log("[ai/recommend-stack] no model configured — skipping background recommendation.");

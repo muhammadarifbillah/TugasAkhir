@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { loadStageGuardByCode, scanGuard, stageWriteError } from "@/lib/stage-guard";
 import { scanProjectArtifacts } from "@/lib/scanner/run";
 import { severityCounts } from "@/lib/scanner/score";
-import { withScanResult } from "@/lib/scan-result";
+import { scanSaveFailure, withScanResult } from "@/lib/scan-result";
 import { stageProgress } from "@/lib/stages";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { scanStatusForLinks } from "@/lib/trace-status";
@@ -120,11 +120,12 @@ export async function POST(request: Request, { params }: RouteProps) {
   const scannedAt = new Date().toISOString();
   // The scan took minutes: merge into the spec as it is now, under the row lock, so code, AI results
   // or a reopen marker saved meanwhile survive (and code changed meanwhile shows as stale).
-  await prisma.$transaction(async (tx) => {
+  const saveError = await prisma.$transaction(async (tx) => {
     const locked = await tx.$queryRaw<{ id: string; userId: string }[]>`
       SELECT "id", "userId" FROM "projects" WHERE "id" = ${id} FOR UPDATE
     `;
-    if (locked[0]?.userId !== session.user.id) throw new Error("forbidden");
+    // Deleted (or no longer this user's) while the scan ran.
+    if (locked[0]?.userId !== session.user.id) throw new Error("PROJECT_GONE");
     const fresh = await tx.project.findUniqueOrThrow({ where: { id }, select: { globalSpec: true } });
     const nextSpec = withScanResult(fresh.globalSpec, codeArtifacts, {
       score,
@@ -175,27 +176,19 @@ export async function POST(request: Request, { params }: RouteProps) {
         },
       });
     }
-  });
 
-  const savedFindings = await prisma.securityFinding.findMany({
-    where: { projectId: id },
-    orderBy: { createdAt: "desc" },
-    take: 500,
-  });
-
-  // Traceability: reflect the scan outcome onto the requirement links so the
-  // matrix can mark a requirement verified (no high/critical finding for its
-  // NIST task) or flagged (issues found).
-  const requirements = await prisma.securityRequirement.findMany({
-    where: { projectId: id, nistControlId: { not: null } },
-    include: {
-      nistControl: true,
-      links: {
-        select: { status: true, recommendation: { select: { isApplied: true } } },
+    // Traceability: reflect the scan outcome onto the requirement links so the
+    // matrix can mark a requirement verified (no high/critical finding for its
+    // NIST task) or flagged (issues found). Same transaction: links and findings move together.
+    const requirements = await tx.securityRequirement.findMany({
+      where: { projectId: id, nistControlId: { not: null } },
+      include: {
+        nistControl: true,
+        links: {
+          select: { status: true, recommendation: { select: { isApplied: true } } },
+        },
       },
-    },
-  });
-  if (requirements.length > 0) {
+    });
     const issueTasks = new Set(
       report.findings
         .filter((f) => f.severity === "critical" || f.severity === "high")
@@ -214,12 +207,26 @@ export async function POST(request: Request, { params }: RouteProps) {
       );
       // Nothing applied yet: the scan has no evidence to verify against.
       if (status === "recommended") continue;
-      await prisma.requirementLink.updateMany({
+      await tx.requirementLink.updateMany({
         where: { requirementId: requirement.id, recommendation: { isApplied: true } },
         data: { status },
       });
     }
-  }
+  }).then(
+    () => null,
+    (err: unknown) => {
+      const failure = scanSaveFailure(err);
+      console.error(`[api/projects/[id]/scan] saving the scan failed: ${failure.log}`);
+      return failure;
+    },
+  );
+  if (saveError) return NextResponse.json(saveError.body, { status: saveError.status });
+
+  const savedFindings = await prisma.securityFinding.findMany({
+    where: { projectId: id },
+    orderBy: { createdAt: "desc" },
+    take: 500,
+  });
 
   await writeAudit(session.user.id, "RUN_SCAN", {
     projectId: id,

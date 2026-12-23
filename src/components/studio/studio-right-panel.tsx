@@ -424,6 +424,7 @@ function FindingsSection(props: StudioRightPanelProps) {
         empty: dict.studio.scanEmpty,
         failed: dict.studio.scanFailed,
         unavailable: dict.studio.scanUnavailable,
+        saveFailed: dict.studio.scanSaveFailed,
         needCode: dict.studio.scanNeedCode,
         skipped: dict.studio.scanSkipped,
         filterSeverity: w.filterSeverity,
