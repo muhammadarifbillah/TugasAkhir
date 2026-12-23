@@ -110,7 +110,7 @@ export const BOOKS: readonly BookDef[] = [
     tint: "#111C33",
     title: ["ISO 27001", "Report"],
     chapters: [
-      { title: "Executive Summary", lines: ["Tasks covered by passed checks", "Recommendations applied / open", `Last scan ${SCORE_AFTER}/100`] },
+      { title: "Executive Summary", lines: ["Tasks covered by passed checks", "Recommendations applied / open", "Stages completed: 5 of 5"] },
       { title: "Crosswalk Matrix", lines: ["PW.1.1 · Check passed", "PW.5.1 · Check passed", "PO.4.1 · Recommendations only"] },
       { title: "Stage-Check Evidence", lines: ["Stage, completion date", "and the sub-steps that", "pass on stored data."] },
       {
