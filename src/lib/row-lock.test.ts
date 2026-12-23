@@ -54,6 +54,22 @@ describe("round 3 (b): reopen locks the project row first and merges into a fres
   });
 });
 
+describe("round 4 (3): applying fixes merges codeArtifacts into a fresh read under the row lock", () => {
+  for (const route of ["src/app/api/artifacts/apply/route.ts", "src/app/api/projects/[id]/recommendations/apply/route.ts"]) {
+    it(route, () => {
+      const src = read(route);
+      const tx = src.indexOf("prisma.$transaction(async (tx) =>");
+      const lock = src.search(LOCK);
+      expect(tx).toBeGreaterThan(-1);
+      expect(lock).toBeGreaterThan(tx);
+      const freshRead = src.indexOf("tx.project.findUniqueOrThrow");
+      expect(freshRead).toBeGreaterThan(lock);
+      expect(src).toContain("globalSpec: { ...freshSpec, codeArtifacts: merged }");
+      expect(src).not.toContain("projectStage.project.globalSpec");
+    });
+  }
+});
+
 describe("round 3 (c): the scan's requirement-link updates join its transaction", () => {
   it("uses tx for the links, inside the locked transaction", () => {
     const src = read("src/app/api/projects/[id]/scan/route.ts");

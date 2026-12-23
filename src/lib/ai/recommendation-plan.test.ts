@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { completionGaps } from "@/lib/stages";
-import { normalizeRecommendationTitle, planRecommendations, recommendationKey } from "./recommendation-plan";
+import { normalizeRecommendationTitle, planRecommendations, rebuiltLinkStatus, recommendationKey } from "./recommendation-plan";
 
 type Row = { id: string; title: string; isApplied: boolean };
 
@@ -97,6 +97,16 @@ describe("round 3 (e): a stage that runs again does not store its recommendation
   it("round 4: the stored progress counts distinct keys", () => {
     const src = readFileSync("src/lib/ai/result.ts", "utf8");
     expect(src).toContain("recommendationKey(r)");
+  });
+
+  it("round 4 (2): a rebuilt link that was implemented stays implemented", () => {
+    const before = new Set(["req-1"]);
+    expect(rebuiltLinkStatus(false, before, "req-1")).toBe("implemented");
+    expect(rebuiltLinkStatus(false, before, "req-2")).toBe("recommended");
+    expect(rebuiltLinkStatus(true, undefined, "req-2")).toBe("implemented");
+    const src = readFileSync("src/lib/ai/result.ts", "utf8");
+    expect(src.indexOf('status: "implemented" }')).toBeLessThan(src.indexOf("tx.requirementLink.deleteMany({ where: { recommendationId: step.id } })"));
+    expect(src).toContain("rebuiltLinkStatus(rec.isApplied, implementedBefore.get(rec.id), requirementId)");
   });
 
   it("persistStageResult uses the plan and no longer deletes a message's rows (which also removed applied ones)", () => {

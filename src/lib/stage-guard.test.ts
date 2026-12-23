@@ -152,6 +152,8 @@ describe("round 2: the auto-save retry pushes only code that passed its checks (
     expect(box).not.toContain("dict.workspace.stageBlocked,");
     expect(id.deliverables.syncRetryBlocked).toContain("{stage}");
     expect(id.deliverables.syncRetryBlocked).not.toMatch(/sebelum mengubah tahap ini/);
+    expect(id.deliverables.syncRetryBlocked).toContain("tidak lagi selesai");
+    expect(id.deliverables.syncRetryBlockedUnknown).toContain("tidak lagi selesai");
     expect(en.deliverables.syncRetryBlocked).toContain("{stage}");
     expect(id.deliverables.syncRetryBlockedUnknown).toBeTruthy();
     expect(en.deliverables.syncRetryBlockedUnknown).toBeTruthy();
