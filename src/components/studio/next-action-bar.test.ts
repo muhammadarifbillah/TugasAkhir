@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -52,6 +53,29 @@ describe("NextActionBar on a completed stage", () => {
     expect(html).toContain(id.workspace.projectLocked);
   });
 
+  it("is not green while a problem notice shows below it (FW-B3)", () => {
+    const html = renderToStaticMarkup(
+      createElement(NextActionBar, {
+        dict: id as unknown as Dictionary,
+        stageCompleted: true,
+        projectCompleted: false,
+        problems: true,
+        isHandover: false,
+        gaps: [],
+        currentStep: null,
+        nextStage: null,
+        completing: false,
+        onComplete: noop,
+        onReopen: noop,
+        onAskAi: noop,
+        onViewResult: noop,
+      }),
+    );
+    expect(html).toContain(id.workspace.nextActionDone);
+    expect(html).not.toMatch(/success/);
+    expect(render(id as unknown as Dictionary, false)).toMatch(/bg-success/);
+  });
+
   it("says Tahap, never Stage, in Indonesian", () => {
     expect(id.workspace.nextActionDone).toBe("Tahap ini sudah selesai.");
     for (const key of NEW_KEYS) {
@@ -59,5 +83,44 @@ describe("NextActionBar on a completed stage", () => {
       expect(en.workspace[key]).toBeTruthy();
       expect(id.workspace[key]).not.toMatch(/\bStage\b/);
     }
+  });
+});
+
+describe("studio notices (FW-B3, FW-B4)", () => {
+  const ws = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
+  const stickyStart = ws.indexOf('className="sticky top-0');
+  const noticesAt = ws.indexOf("{/* Notices", stickyStart);
+  const sticky = ws.slice(stickyStart, noticesAt);
+
+  it("the sticky bar holds only the top row, stepper, next-step line and the phone tabs; notices scroll with the content", () => {
+    expect(noticesAt).toBeGreaterThan(stickyStart);
+    expect(noticesAt).toBeLessThan(ws.indexOf("{/* Body:", stickyStart));
+    expect(sticky).toContain("<NextActionBar");
+    expect(sticky).toContain('role="tablist"');
+    for (const notice of ["<InlineAlert", "<GithubSyncStatus", "w.reopenPendingNotice", "w.scanStaleGap"]) expect(sticky, notice).not.toContain(notice);
+  });
+
+  it("notices are ordered most important first: error, problems, stale scan, reopen info, auto-save", () => {
+    const at = (needle: string) => ws.indexOf(needle, ws.indexOf("{/* Notices"));
+    const order = ["message={errors.stage}", "w.testingFinishedProblems", "w.scanStaleGap", "w.reopenPendingNotice", "<GithubSyncStatus"].map(at);
+    for (const i of order) expect(i).toBeGreaterThan(-1);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it("the next-step line knows when a problem notice shows below it", () => {
+    expect(ws).toMatch(/<NextActionBar[\s\S]{0,1000}problems=\{Boolean\(errors\.stage\)/);
+  });
+
+  it("a finished project with new problems gets the reopen dialog; without them it stays closed", () => {
+    expect(ws).toMatch(/open=\{confirmReopen && \(!projectCompleted \|\| testingProblems\) && !showDesignCanvas\}/);
+    const notice = ws.slice(ws.indexOf("{testingProblems && ("), ws.indexOf("{testingProblems && (") + 500);
+    expect(notice).toContain("onClick={openReopenDialog}");
+  });
+
+  it("no text says a stage can never be reopened; the v1.1 branch claim is gone (FW-B4)", () => {
+    const guide = readFileSync("src/lib/guide.ts", "utf8");
+    for (const text of [JSON.stringify(id), guide]) expect(text).not.toMatch(/tidak bisa dibuka lagi/);
+    for (const text of [JSON.stringify(en), guide]) expect(text).not.toMatch(/can no longer be reopened/);
+    expect(guide).not.toContain("v1.1");
   });
 });

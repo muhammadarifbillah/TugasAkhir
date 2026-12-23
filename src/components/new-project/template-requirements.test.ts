@@ -55,8 +55,8 @@ describe("L6: the prefilled requirements promise only the type's core features",
 });
 
 describe("L3: finishing the project warns that stages stay closed", () => {
-  it("both languages say stages cannot be reopened afterwards", () => {
-    expect(id.workspace.confirmFinishDesc).toMatch(/tahap tidak bisa dibuka lagi/i);
-    expect(en.workspace.confirmFinishDesc).toMatch(/can no longer be reopened/i);
+  it("both languages name the one exception: a new scan with new problems (FW-B4)", () => {
+    expect(id.workspace.confirmFinishDesc).toContain("Setelah itu tahap hanya bisa dibuka lagi kalau pindai ulang menemukan masalah baru.");
+    expect(en.workspace.confirmFinishDesc).toContain("After that, a stage can only be reopened when a new scan finds new problems.");
   });
 });

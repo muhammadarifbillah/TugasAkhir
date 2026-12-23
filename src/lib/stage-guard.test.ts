@@ -113,12 +113,16 @@ describe("round 1: a completed Testing stage can be rescanned (IMPORTANT 2)", ()
     expect(ws).toContain("w.testingReopenToFix");
   });
 
-  it("round 2: a finished project whose rescan found problems says it cannot be changed any more", () => {
+  it("FW-B4: a finished project whose rescan found problems offers to reopen Testing", () => {
     const ws = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
-    expect(ws).toMatch(/storedStatus === "completed" &&\s*!scoreInfo\.stale &&\s*completionGaps\.length > 0 &&\s*projectCompleted && \(/);
-    expect(ws).toContain("w.testingFinishedProblems");
-    expect(id.workspace.testingFinishedProblems).toMatch(/selesai/);
-    expect(en.workspace.testingFinishedProblems).toMatch(/finished/);
+    expect(ws).toMatch(/const testingProblems =\s*stage\.code === "testing" && storedStatus === "completed" && !scoreInfo\.stale && completionGaps\.length > 0;/);
+    expect(ws).toContain("message={projectCompleted ? w.testingFinishedProblems : w.testingReopenToFix}");
+    expect(id.workspace.testingFinishedProblems).toBe(
+      "Pindai terbaru menemukan masalah. Buka lagi Tahap Pengujian untuk memperbaikinya; proyek kembali berstatus berjalan.",
+    );
+    expect(en.workspace.testingFinishedProblems).toBe(
+      "The newest scan found problems. Reopen the Testing stage to fix them; the project becomes in progress again.",
+    );
   });
 });
 
