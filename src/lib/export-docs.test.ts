@@ -318,7 +318,19 @@ describe("compliance report", () => {
     expect(md.match(/Design recommendation 2/g)?.length).toBe(1);
     const open = md.slice(md.indexOf("### Open recommendations"));
     expect(open).not.toMatch(/design\s+recommendation 1/i);
-    expect(md).toContain("Repeated recommendations (the same title in the same stage) are counted once");
+    expect(md).toContain("Repeated recommendations (the same title for the same file in the same stage) are counted once");
+  });
+
+  it("the same title for another file is another recommendation, shown with its file", () => {
+    const project = ujiProject();
+    const dev = project.projectStages[2];
+    const [r1] = dev.recommendations;
+    dev.recommendations = [...dev.recommendations, { ...r1, filePath: "src/server.js" }];
+    const md = buildComplianceReport(project);
+    expect(md).toContain("**Recommendations applied:** 1 of 16 (15 open)");
+    expect(md).toContain("- **Secure Development**: Development recommendation 1 (PW.4.2, medium, file: none)");
+    expect(md).toContain("- **Secure Development**: Development recommendation 1 (PW.4.2, medium, file: src/server.js)");
+    expect(md).toContain("- **Secure Development**: Development recommendation 2 (PW.5.1, medium)");
   });
 
   it("the PDF replaces characters Helvetica cannot draw in project text", () => {
