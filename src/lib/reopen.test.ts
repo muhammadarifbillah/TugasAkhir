@@ -40,6 +40,17 @@ describe("reopenPlan", () => {
     expect(reopenPlan("active", stages, "testing")).toEqual({ ok: false, error: "NOT_COMPLETED" });
   });
 
+  it("final wave A3: a finished project reopens only when a stage's checklist has gaps again", () => {
+    const stages = rows(["completed", "completed", "completed", "completed", "completed"]);
+    expect(reopenPlan("completed", stages, "testing", false)).toEqual({ ok: false, error: "PROJECT_COMPLETED" });
+    const plan = reopenPlan("completed", stages, "testing", true);
+    expect(plan.ok && plan.reopensProject).toBe(true);
+    expect(plan.ok && plan.laterToReset.map((s) => s.code)).toEqual(["handover"]);
+    // A project still in progress never flips its status.
+    const running = reopenPlan("active", rows(["completed", "completed", "active", "not_started", "not_started"]), "design", true);
+    expect(running.ok && running.reopensProject).toBe(false);
+  });
+
   it("reports an unknown stage code", () => {
     const stages = rows(["completed", "active", "not_started", "not_started", "not_started"]);
     expect(reopenPlan("active", stages, "nope")).toEqual({ ok: false, error: "NOT_FOUND" });
