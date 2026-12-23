@@ -47,28 +47,3 @@ export const updateRecommendationSchema = z
 export const githubPatSchema = z.object({
   pat: z.string().trim().min(20).max(200),
 });
-
-export async function parseJsonBody<S extends z.ZodType>(
-  request: Request,
-  schema: S,
-): Promise<{ ok: true; data: z.output<S> } | { ok: false; response: Response }> {
-  let json: unknown;
-  try {
-    json = await request.json();
-  } catch {
-    return { ok: false, response: Response.json({ error: "Invalid JSON", code: "INVALID_INPUT" }, { status: 400 }) };
-  }
-
-  const parsed = schema.safeParse(json);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      response: Response.json(
-        { error: parsed.error.issues[0]?.message ?? "Invalid input", code: "INVALID_INPUT" },
-        { status: 400 },
-      ),
-    };
-  }
-
-  return { ok: true, data: parsed.data };
-}

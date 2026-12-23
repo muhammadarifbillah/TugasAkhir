@@ -5,6 +5,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { reopenPendingAfterComplete } from "@/lib/reopen";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
+import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { completeRefusal, completionGaps, stageProgress } from "@/lib/stages";
@@ -30,16 +31,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many stage updates. Slow down." }, { status: 429 });
   }
 
-  let parsed: z.infer<typeof bodySchema>;
-  try {
-    const check = bodySchema.safeParse(await request.json());
-    if (!check.success) {
-      return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-    }
-    parsed = check.data;
-  } catch {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
+  const body = await parseJsonBody(request, bodySchema);
+  if (!body.ok) return body.response;
+  const parsed = body.data;
 
   try {
     const userId = session.user.id;

@@ -14,12 +14,12 @@ interface RouteProps {
   params: Promise<{ id: string }>;
 }
 
-async function owned(request: Request, params: RouteProps["params"]) {
+async function owned(request: Request, params: RouteProps["params"], bucket: string, limit: number) {
   const csrfError = await validateCsrfRequest(request, "/api/projects/[id]/github/sync");
   if (csrfError) return { error: csrfError };
   const session = await auth();
   if (!session?.user?.id) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  if (rateLimited(`push:${session.user.id}`, 5, 60_000)) {
+  if (rateLimited(`${bucket}${session.user.id}`, limit, 60_000)) {
     return { error: NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 }) };
   }
   const { id } = await params;
@@ -37,7 +37,7 @@ async function owned(request: Request, params: RouteProps["params"]) {
 
 /** "Try again": runs the auto-save of the last recorded stage now and answers with its outcome. */
 export async function POST(request: Request, { params }: RouteProps) {
-  const ctx = await owned(request, params);
+  const ctx = await owned(request, params, "push:", 5);
   if ("error" in ctx) return ctx.error;
   // A project that was never asked answers the offer first; a retry is no way around it.
   if (ctx.sync.auto === undefined) {
@@ -63,7 +63,8 @@ const patchSchema = z.object({ auto: z.boolean() });
 
 /** The per-project auto-save switch, also the answer to the studio's one-time offer. */
 export async function PATCH(request: Request, { params }: RouteProps) {
-  const ctx = await owned(request, params);
+  // Flipping the switch pushes nothing, so it must not use up the push budget.
+  const ctx = await owned(request, params, "github-auto-save:", 20);
   if ("error" in ctx) return ctx.error;
   const raw = await parseJsonBody(request);
   if (!raw.ok) return raw.response;

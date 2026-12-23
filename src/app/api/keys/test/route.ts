@@ -17,7 +17,7 @@ const bodySchema = z.object({
   providerCode: z.string().min(1),
   apiKey: z.string().max(512).optional(),
   baseUrl: z.string().max(512).optional(),
-  modelName: z.string().optional(),
+  modelName: z.string().max(200).optional(),
 });
 
 export async function POST(request: Request) {

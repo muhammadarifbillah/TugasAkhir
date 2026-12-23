@@ -6,7 +6,8 @@ import { classifyProviderError } from "@/lib/ai/errors";
 import { apiKeyInputError, baseUrlInputError } from "@/lib/ai/key-base-url";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
-import { createKeySchema, parseJsonBody } from "@/lib/api-schemas";
+import { createKeySchema } from "@/lib/api-schemas";
+import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 

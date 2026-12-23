@@ -120,6 +120,7 @@ export async function POST(request: Request, { params }: RouteProps) {
   const scannedAt = new Date().toISOString();
   // The scan took minutes: merge into the spec as it is now, under the row lock, so code, AI results
   // or a reopen marker saved meanwhile survive (and code changed meanwhile shows as stale).
+  // 20 s instead of Prisma's 5 s default: many findings and requirement links take longer to write.
   const saveError = await prisma.$transaction(async (tx) => {
     const locked = await tx.$queryRaw<{ id: string; userId: string }[]>`
       SELECT "id", "userId" FROM "projects" WHERE "id" = ${id} FOR UPDATE
@@ -212,7 +213,7 @@ export async function POST(request: Request, { params }: RouteProps) {
         data: { status },
       });
     }
-  }).then(
+  }, { timeout: 20_000 }).then(
     () => null,
     (err: unknown) => {
       const failure = scanSaveFailure(err);

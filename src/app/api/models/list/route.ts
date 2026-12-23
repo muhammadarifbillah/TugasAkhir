@@ -160,6 +160,9 @@ export async function POST(request: Request) {
   if (!keyRecord) {
     return NextResponse.json({ error: "API key not found for this provider" }, { status: 404 });
   }
+  if (!keyRecord.isActive) {
+    return NextResponse.json({ error: "This API key is deactivated. Activate it in Settings first.", models: [] }, { status: 409 });
+  }
 
   const apiKey = decryptSecret(keyRecord.keyEncrypted);
 

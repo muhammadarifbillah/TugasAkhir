@@ -8,7 +8,8 @@ import { STAGE_DEFINITIONS } from "@/lib/stages";
 import { locales } from "@/lib/i18n";
 import { recommendStackForProject } from "@/lib/ai/recommend-stack";
 import { runInitialAnalysis } from "@/lib/ai/auto-analysis";
-import { createProjectSchema, parseJsonBody } from "@/lib/api-schemas";
+import { createProjectSchema } from "@/lib/api-schemas";
+import { parseJsonBody } from "@/lib/http";
 import { validateProjectChoices } from "@/lib/project-brief";
 
 const ALLOWED_TEMPLATES = new Set(["custom", "e-commerce", "saas", "rest-api", "lms", "marketplace", "clinic", "company", "news", "portfolio", "blog", "restaurant", "hotel", "event", "nonprofit", "community", "jobs", "school", "docs"]);
