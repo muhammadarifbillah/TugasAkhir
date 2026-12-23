@@ -104,14 +104,30 @@ function runLines(run: RunInfo, steps: RunStep[]): string[] {
   return [...(commands.length > 0 ? ["```bash", ...commands, "```", ""] : []), ...(note ? [note, ""] : [])];
 }
 
-/** Names and comments of the project's `.env.example`, values dropped; null when the project has none. */
+const SECRET_NAME = /SECRET|TOKEN|KEY|PASSWORD|PASS|PRIVATE|CREDENTIAL/i;
+const URL_CREDENTIALS = /([a-z][a-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/@]*@/gi;
+
+/**
+ * `.env.example` as it leaves FUSE: secret-like names (also in commented-out assignments)
+ * and URLs with user:password@ keep their name with an empty value; other values stay.
+ */
+export function sanitizeEnvExample(text: string): string {
+  return text
+    .split(/\r?\n/)
+    .map((line) => {
+      const m = /^(\s*(?:#\s*)?(?:export\s+)?)([A-Za-z_][A-Za-z0-9_]*)(\s*=)(.*)$/.exec(line);
+      if (m && (SECRET_NAME.test(m[2]) || new RegExp(URL_CREDENTIALS.source, "i").test(m[4]))) return `${m[1]}${m[2]}=`;
+      return line.replace(URL_CREDENTIALS, "$1");
+    })
+    .join("\n");
+}
+
+/** Comments and assignments of the project's `.env.example`, cleaned by sanitizeEnvExample; null when the project has none. */
 export function envExampleLines(files: Record<string, string>): string[] | null {
   if (!Object.hasOwn(files, ".env.example")) return null;
-  return files[".env.example"].split(/\r?\n/).flatMap((raw) => {
-    const line = raw.trim();
-    if (line.startsWith("#")) return [line.replaceAll("`", "'")];
-    const name = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/.exec(line)?.[1];
-    return name ? [`${name}=`] : [];
+  return sanitizeEnvExample(files[".env.example"]).split("\n").flatMap((raw) => {
+    const line = raw.trim().replaceAll("`", "'");
+    return line.startsWith("#") || /^(?:export\s+)?[A-Za-z_][A-Za-z0-9_]*\s*=/.test(line) ? [line] : [];
   });
 }
 
@@ -122,7 +138,7 @@ export function envPlan(files: Record<string, string>): { intro: string; lines: 
   if (env.every((l) => l.startsWith("#"))) return { intro: "Environment variables: not detected (`.env.example` names none).", lines: [] };
   return {
     intro:
-      "Names and comments from the project's `.env.example` (values are not copied). Set them in `.env` locally or in the host environment; never commit `.env`.",
+      "Names, comments and example values from the project's `.env.example`; secret-like values are left empty. Set them in `.env` locally or in the host environment; never commit `.env`.",
     lines: env,
   };
 }
@@ -133,32 +149,39 @@ function envLines(files: Record<string, string>): string[] {
 }
 
 /**
- * AI-written Markdown embedded in a FUSE document: no raw HTML, no live links,
- * headings pushed below the host section, and an unclosed code fence closed.
+ * AI-written Markdown embedded in a FUSE document. Outside code fences (CommonMark
+ * rules: up to 3 spaces of indent, closed only by the same character at least as
+ * long with nothing after it) raw HTML is escaped, Markdown links, images and link
+ * definitions are inert, and headings move below the host section. An unclosed
+ * fence is closed with the same fence. Plain web addresses stay as GitHub shows them.
  */
 function safeEmbeddedMarkdown(text: string): string[] {
   let fence: string | null = null;
   const lines: string[] = [];
   for (const line of text.split(/\r?\n/)) {
-    const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1][0];
-    if (marker) {
-      if (fence === null) fence = marker;
-      else if (fence === marker) fence = null;
-      lines.push(line);
-      continue;
-    }
     if (fence !== null) {
+      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line)?.[1];
+      if (close && close[0] === fence[0] && close.length >= fence.length) fence = null;
       lines.push(line);
       continue;
     }
-    lines.push(line
-      .replace(/^(#{1,4})(\s)/, "##$1$2")
-      .replace(/^(\s{0,3})\[([^\]]+)\]:/, "$1\\[$2]:")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll(/\[([^\]]*)\]\((.*?)\)/g, "[$1]&lpar;$2&rpar;"));
+    const open = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    // A backtick fence whose info string holds a backtick is no fence (it is inline code).
+    if (open && !(open[1][0] === "`" && open[2].includes("`"))) {
+      fence = open[1];
+      lines.push(line);
+      continue;
+    }
+    lines.push(
+      line
+        .replace(/^(#{1,4})(\s)/, "##$1$2")
+        .replace(/^(\s{0,3})\[/, "$1\\[")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll("](", "]&lpar;"),
+    );
   }
-  if (fence !== null) lines.push(fence.repeat(3));
+  if (fence !== null) lines.push(fence);
   return lines;
 }
 
@@ -185,7 +208,8 @@ function escapeMd(s: string): string {
     .replaceAll("`", "\\`")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
-    .replaceAll(/\[([^\]]*)\]\((.*?)\)/g, "[$1]&lpar;$2&rpar;");
+    // Every "](": nested brackets cannot form a link either.
+    .replaceAll("](", "]&lpar;");
 }
 
 function slug(s: string): string {
@@ -985,6 +1009,7 @@ export function buildReadme(project: ProjectWithData, workflowReplaced = false):
     "SARIF upload",
   ].join(" + ");
   return [
+    FUSE_README_MARK,
     `# ${escapeMd(project.name)}`,
     "",
     "Generated by FUSE (NIST SP 800-218 engine) · ISO/IEC 27001:2022 crosswalk.",
@@ -1042,20 +1067,31 @@ export function buildReadme(project: ProjectWithData, workflowReplaced = false):
 
 const README_BEGIN = "<!-- FUSE:BEGIN -->";
 const README_END = "<!-- FUSE:END -->";
+const README_HEADING = "## Documentation generated by FUSE";
+const FUSE_BLOCK = new RegExp(
+  `${README_BEGIN}\\r?\\n${README_HEADING}\\r?\\n(?:(?!<!-- FUSE:(?:BEGIN|END) -->)[\\s\\S])*?${README_END}[ \\t]*(?:\\r?\\n)?`,
+  "g",
+);
+/** First line of FUSE's own README (written when the project has none); the push recognises it by this. */
+export const FUSE_README_MARK = "<!-- FUSE:README -->";
 const WORKFLOW_PATH = ".github/workflows/security.yml";
-const WORKFLOW_REPLACED = `\`${WORKFLOW_PATH}\` is FUSE's security pipeline (actions pinned to commit SHAs; token permissions limited to \`contents: read\` and \`security-events: write\`). It replaced the project's own file at that path.`;
-const DEFAULT_ENV_EXAMPLE = "# Copy to .env and set your values.\n# FUSE detected no environment variables for this project.\n";
+export const WORKFLOW_REPLACED = `\`${WORKFLOW_PATH}\` is FUSE's security pipeline (actions pinned to commit SHAs; token permissions limited to \`contents: read\` and \`security-events: write\`). It replaced the project's own file at that path.`;
+export const DEFAULT_ENV_EXAMPLE = "# Copy to .env and set your values.\n# FUSE detected no environment variables for this project.\n";
 
 /** The project's own README with one marked FUSE section at the end; an earlier FUSE section is replaced, never repeated. */
 export function withFuseReadmeSection(readme: string, workflowReplaced: boolean): string {
-  const start = readme.indexOf(README_BEGIN);
-  const end = readme.indexOf(README_END);
-  const own = start >= 0 && end > start ? readme.slice(0, start) + readme.slice(end + README_END.length) : readme;
+  // Only a block FUSE wrote (its heading right after BEGIN, no marker inside) is replaced;
+  // any other marker is dropped and the text around it kept.
+  const own = readme
+    .replace(FUSE_BLOCK, "")
+    .replace(/^[ \t]*<!-- FUSE:(?:BEGIN|END) -->[ \t]*\r?\n?/gm, "")
+    .replaceAll(README_BEGIN, "")
+    .replaceAll(README_END, "");
   return [
     own.trimEnd(),
     "",
     README_BEGIN,
-    "## Documentation generated by FUSE",
+    README_HEADING,
     "",
     "FUSE is the secure software development tool this project was built with. It organizes its stages around NIST SP 800-218 (SSDF) and maps the SSDF tasks to ISO/IEC 27001:2022 Annex A. The generated documents are listed in [`docs/README.md`](docs/README.md).",
     ...(workflowReplaced ? ["", WORKFLOW_REPLACED] : []),
@@ -1084,7 +1120,9 @@ export function buildExportFiles(project: ComplianceProject & { requirements: Tr
   });
   files["docs/DEVELOPMENT-BOOK.md"] = buildDevelopmentBook(project);
   files[WORKFLOW_PATH] = workflow;
-  files[".env.example"] ??= DEFAULT_ENV_EXAMPLE;
+  files[".env.example"] = Object.hasOwn(artifacts, ".env.example")
+    ? sanitizeEnvExample(artifacts[".env.example"])
+    : DEFAULT_ENV_EXAMPLE;
   return { files, rejected, secretsDropped };
 }
 

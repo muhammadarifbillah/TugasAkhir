@@ -671,6 +671,13 @@ test("a push to an existing repository keeps its own README (plus the FUSE block
   assert.ok(gh.calls.includes("getContent:README.md@head1"));
 });
 
+test("a README FUSE wrote in an earlier push is refreshed, not wrapped", async () => {
+  const gh = fakeGitHub({ contents: { "README.md": `${FUSE_README_MARK}\n# app\n\nold` } });
+  gh.refs.set("me/old:heads/fuse/v1.0", "head1");
+  await pushFiles(gh.octokit, "me", "old", "fuse/v1.0", "head1", fallbackFiles, "push", { keepExisting: true });
+  assert.equal(pushed(gh)["README.md"], fallbackFiles["README.md"]);
+});
+
 test("a repository without README or .env.example gets FUSE's", async () => {
   const gh = fakeGitHub();
   gh.refs.set("me/old:heads/fuse/v1.0", "head1");

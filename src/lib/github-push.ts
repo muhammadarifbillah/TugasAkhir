@@ -1,4 +1,5 @@
 import type { Octokit } from "octokit";
+import { DEFAULT_ENV_EXAMPLE, FUSE_README_MARK, WORKFLOW_REPLACED, withFuseReadmeSection } from "@/lib/docs";
 
 /** Parses https://github.com/owner/repo (optional ".git" / trailing slash); null for anything else. */
 export function parseRepoUrl(url: string): { owner: string; repo: string } | null {
@@ -70,6 +71,51 @@ async function initialHead(octokit: Octokit, owner: string, repo: string, branch
   }
 }
 
+/** A file of the repository at `ref`, or null when there is none; any other error is thrown so nothing is overwritten blindly. */
+async function readRepoFile(octokit: Octokit, owner: string, repo: string, ref: string, path: string): Promise<string | null> {
+  try {
+    const { data } = await octokit.rest.repos.getContent({ owner, repo, path, ref });
+    if (Array.isArray(data) || data.type !== "file" || typeof data.content !== "string") return null;
+    return Buffer.from(data.content, "base64").toString("utf8");
+  } catch (err) {
+    if ((err as { status?: unknown }).status === 404) return null;
+    throw err;
+  }
+}
+
+/**
+ * FUSE writes README.md and .env.example only because the project has none. An existing
+ * repository that already holds one keeps it: its README gets the FUSE block appended, and
+ * its .env.example is left out of the tree (base_tree keeps it untouched).
+ */
+async function keepRepositoryFiles(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  ref: string,
+  files: Record<string, string>,
+): Promise<Record<string, string>> {
+  const fallbackReadme = files["README.md"]?.startsWith(FUSE_README_MARK) === true;
+  const fallbackEnv = files[".env.example"] === DEFAULT_ENV_EXAMPLE;
+  if (!fallbackReadme && !fallbackEnv) return files;
+  const out = { ...files };
+  if (fallbackReadme) {
+    const own = await readRepoFile(octokit, owner, repo, ref, "README.md");
+    // A README FUSE wrote earlier is FUSE's to refresh, not the owner's text.
+    if (own !== null && !own.startsWith(FUSE_README_MARK)) {
+      const wf = ".github/workflows/security.yml";
+      const repoWorkflow = await readRepoFile(octokit, owner, repo, ref, wf);
+      const replaced =
+        files["README.md"].includes(WORKFLOW_REPLACED) || (repoWorkflow !== null && repoWorkflow !== files[wf]);
+      out["README.md"] = withFuseReadmeSection(own, replaced);
+    }
+  }
+  if (fallbackEnv && (await readRepoFile(octokit, owner, repo, ref, ".env.example")) !== null) {
+    delete out[".env.example"];
+  }
+  return out;
+}
+
 export async function pushFiles(
   octokit: Octokit,
   owner: string,
@@ -80,6 +126,7 @@ export async function pushFiles(
   message: string,
   opts: { keepExisting?: boolean; skipUnchanged?: boolean } = {},
 ): Promise<string> {
+  if (opts.keepExisting && baseSha) files = await keepRepositoryFiles(octokit, owner, repo, baseSha, files);
   const treeItems = Object.entries(files).map(([path, content]) => ({
     path,
     mode: "100644" as const,
