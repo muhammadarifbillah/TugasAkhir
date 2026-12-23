@@ -18,6 +18,22 @@ dev-server.log
 # regenerated at build time
 public/monaco
 
+# not read by the build, the typecheck or the app: report, docs, notes, tool state
+LaporanTA
+docs
+referensi
+research_notes
+reports
+.superpowers
+.playwright-mcp
+.agents
+.claude
+.windsurf
+.github
+.next-admin
+tsconfig.tsbuildinfo
+Proxmox.png
+
 # editor / OS noise
 .vscode
 .idea
