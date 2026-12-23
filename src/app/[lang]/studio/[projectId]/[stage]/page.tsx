@@ -14,7 +14,7 @@ import { processSchema } from "@/lib/bpmn";
 import { extractJson, planResultSchema, type PlanResult } from "@/lib/ai/result";
 import { getScoreInfo } from "@/lib/project-stats";
 import { countHandoverDeliverables } from "@/lib/deliverables";
-import { reopenPendingFrom } from "@/lib/reopen";
+import { finishedGaps, reopenPendingFrom } from "@/lib/reopen";
 import { monstersOf } from "@/lib/gamification";
 import { parseGithubSync, syncForRepo } from "@/lib/github-sync";
 
@@ -183,6 +183,16 @@ export default async function StudioPage(props: StudioPageProps) {
         }}
         completionGaps={stageGaps}
         reopenedFrom={reopenPendingFrom(globalSpec, stageDef.code)}
+        // The reopen route's own rule, so the studio offers exactly what the server accepts.
+        finishedGaps={
+          project.status === "completed"
+            ? finishedGaps(
+                stages.map((ps) => ({ code: ps.stage.code, orderIndex: ps.stage.orderIndex, recommendationCount: ps.recommendations.length })),
+                globalSpec,
+                deliverableCount,
+              )
+            : null
+        }
         nextStageCode={
           stages.find((ps) => ps.stage.orderIndex === stageDef.orderIndex + 1)?.stage.code ?? null
         }

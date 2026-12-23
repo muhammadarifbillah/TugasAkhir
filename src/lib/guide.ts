@@ -279,7 +279,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "note",
-          text: "Berkas rahasia seperti .env, kunci privat, dan .npmrc tidak pernah ikut diekspor. Nilai yang mirip rahasia di .env.example dikosongkan. Bila proyek tidak membuat README.md atau .env.example sendiri, FUSE memakai versi bawaannya; di repo yang sudah punya berkas itu, README.md hanya mendapat bagian FUSE yang singkat (README bernama lain atau yang terlalu besar dibiarkan) dan .env.example milik repo tidak diubah. Token classic perlu scope repo + workflow; token fine-grained perlu Contents, Workflows, dan Pull requests (read/write), ditambah Administration bila membuat repo baru. Token disimpan di Pengaturan, bagian GitHub.",
+          text: "Berkas rahasia seperti .env, kunci privat, dan .npmrc tidak pernah ikut diekspor. Nilai yang mirip rahasia di .env.example dikosongkan. README.md dan .env.example milik proyek dikirim apa adanya. Hanya bila proyek tidak punya README.md sendiri, README.md yang sudah ada di repo tetap dipakai dan mendapat bagian FUSE yang singkat (README bernama lain atau yang terlalu besar dibiarkan); bila repo juga belum punya, FUSE memakai README bawaannya. Begitu pula bila proyek tidak punya .env.example: .env.example milik repo tidak diubah. Token classic perlu scope repo + workflow; token fine-grained perlu Contents, Workflows, dan Pull requests (read/write), ditambah Administration bila membuat repo baru. Token disimpan di Pengaturan, bagian GitHub.",
         },
       ],
     },
@@ -717,7 +717,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "note",
-          text: "Secret files such as .env, private keys and .npmrc are never exported. Secret-like values in .env.example are left empty. When the project has no README.md or .env.example of its own, FUSE uses its default ones; in a repo that already has them, README.md only gets a short FUSE section (a README under another name or one too large is left alone) and the repo's .env.example is not changed. A classic token needs the repo + workflow scopes; a fine-grained token needs Contents, Workflows and Pull requests (read/write), plus Administration when creating a new repo. The token is saved in Settings, GitHub section.",
+          text: "Secret files such as .env, private keys and .npmrc are never exported. Secret-like values in .env.example are left empty. The project's own README.md and .env.example are sent as they are. Only when the project has no README.md of its own does the repo's existing README.md stay, with a short FUSE section added (a README under another name or one too large is left alone); if the repo has none either, FUSE uses its default README. Likewise, when the project has no .env.example, the repo's .env.example is not changed. A classic token needs the repo + workflow scopes; a fine-grained token needs Contents, Workflows and Pull requests (read/write), plus Administration when creating a new repo. The token is saved in Settings, GitHub section.",
         },
       ],
     },

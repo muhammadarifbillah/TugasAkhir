@@ -327,7 +327,8 @@ function ScoreSection(props: StudioRightPanelProps) {
           </div>
         </div>
         <div className="space-y-3 p-3.5">
-          <div className="grid grid-cols-3 gap-1.5">
+          {/* The third label ("Diterapkan") is the longest; it gets its width so the word is never cut or broken. */}
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-1.5">
             <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-1.5 py-2 text-center shadow-[var(--fuse-sheen,none)] transition-colors hover:border-[var(--border-strong)]">
               <div className="truncate text-[10px] font-semibold uppercase tracking-[0.02em] text-muted-foreground">NIST</div>
               <div className="mt-0.5 font-wide text-base tabular-nums text-foreground">
@@ -341,7 +342,7 @@ function ScoreSection(props: StudioRightPanelProps) {
               </div>
             </div>
             <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-1.5 py-2 text-center shadow-[var(--fuse-sheen,none)] transition-colors hover:border-[var(--border-strong)]">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.02em] text-muted-foreground [overflow-wrap:anywhere]">
+              <div className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.02em] text-muted-foreground">
                 {w.applied}
               </div>
               <div className="mt-0.5 font-wide text-base tabular-nums text-[var(--accent-ink)]">

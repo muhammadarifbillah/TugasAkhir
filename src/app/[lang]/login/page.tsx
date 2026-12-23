@@ -120,9 +120,8 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
           )}
 
           {isAuthMisconfigured && (
-            <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-center text-xs text-destructive">
-              Production sign-in is unavailable: set AUTH_GITHUB_ID and
-              AUTH_GITHUB_SECRET, or the app has no authentication provider.
+            <p className="rounded-lg border border-border/25 bg-muted/50 px-3 py-2 text-center text-[11px] text-muted-foreground">
+              {dict.auth.githubNotConfigured}
             </p>
           )}
 

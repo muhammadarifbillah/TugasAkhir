@@ -215,14 +215,12 @@ export function SecurityScanPanel({
       </div>
       <div className="p-4">
 
-      {readOnlyNote ? (
-        <p className="text-[11px] text-muted-foreground">{readOnlyNote}</p>
-      ) : (
-        <Button size="sm" variant="outline" className="w-full" disabled={loading || !hasCode} onClick={run}>
-          {loading ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}
-          {loading ? labels.running : labels.run}
-        </Button>
-      )}
+      {readOnlyNote && <p className="mb-2 text-[11px] text-muted-foreground">{readOnlyNote}</p>}
+      {/* The scan route accepts a completed Testing stage (rescan); only fixes are read-only there. */}
+      <Button size="sm" variant="outline" className="w-full" disabled={loading || !hasCode} onClick={run}>
+        {loading ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}
+        {loading ? labels.running : labels.run}
+      </Button>
 
       {!readOnlyNote && onFixAllWithAi && findings.length > 0 && (
         <Button

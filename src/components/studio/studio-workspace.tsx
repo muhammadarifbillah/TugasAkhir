@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { AnimatePresence, m } from "motion/react";
-import { ViewTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ViewTransition, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Activity,
   ArrowLeft,
@@ -66,6 +66,9 @@ import { MermaidDiagram } from "@/components/studio/mermaid-diagram";
 import { NextActionBar } from "@/components/studio/next-action-bar";
 import { ReopenStageDialog } from "@/components/studio/reopen-stage-dialog";
 import { reopenErrorText } from "@/components/studio/reopen-error";
+import { finishedAction } from "@/components/studio/finished-state";
+import { finalizeErrorText } from "@/components/studio/finalize-error";
+import type { FinishedGaps, StageRow } from "@/lib/reopen";
 import { PlanCard, BuildResultCard, type PlanCardLabels } from "@/components/studio/plan-card";
 import { RunWorkspace } from "@/components/studio/run-workspace";
 import type { ScanFinding } from "@/components/studio/security-scan-panel";
@@ -204,6 +207,8 @@ export interface StudioWorkspaceProps {
   completionGaps: string[];
   /** Earlier stage whose reopen left this stage waiting for a check (globalSpec.reopen), or null. */
   reopenedFrom?: string | null;
+  /** A finished project's gaps by the reopen route's rule; null while the project is in progress. */
+  finishedGaps?: FinishedGaps | null;
   nextStageCode: string | null;
   stages: StudioStageDef[];
   messages: MessageRow[];
@@ -475,9 +480,33 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const storedStatus = stages.find((s) => s.code === stage.code)?.status ?? "";
   const stageAlreadyCompleted = stageIsComplete(storedStatus, completionGaps);
   const projectCompleted = project.status === "completed";
-  // New problems on a completed Testing stage; the server allows reopening it even on a finished project.
+  // New problems on a completed Testing stage of a project still in progress.
   const testingProblems =
-    stage.code === "testing" && storedStatus === "completed" && !scoreInfo.stale && completionGaps.length > 0;
+    !projectCompleted && stage.code === "testing" && storedStatus === "completed" && !scoreInfo.stale && completionGaps.length > 0;
+  // A finished project with problems: reopen here, go to the stage to reopen, or rescan first (server rule).
+  const finished = finishedAction(
+    project.status,
+    stages.map((s) => ({ id: s.code, code: s.code, orderIndex: s.orderIndex, status: s.status as StageRow["status"] })),
+    stage.code,
+    props.finishedGaps ?? null,
+  );
+  const canReopenHere = !projectCompleted || finished.kind === "reopen";
+  /** The stage of a finished project that has problems again (reopen it there), or null. */
+  const problemStage = finished.kind === "reopen" ? finished.problemStage : finished.kind === "goTo" ? finished.stage : null;
+  // A plain value: calling stageName() (defined further down) with it in JSX made the React Compiler skip this component.
+  const problemStageName = problemStage ? (dict.stages[problemStage as keyof Dictionary["stages"]]?.name ?? problemStage) : "";
+  const staleTesting = stage.code === "testing" && scoreInfo.stale && completionGaps.includes("score");
+  // The server refuses every write on a completed stage (STAGE_LOCKED), so nothing may invite one.
+  const stageLocked = storedStatus === "completed" || projectCompleted;
+  const rescanFirst = finished.kind === "rescan" || (staleTesting && stageLocked);
+  const lockedNote =
+    finished.kind === "goTo"
+      ? fmt(w.reopenEarlierGaps, { stage: problemStageName })
+      : finished.kind === "rescan"
+        ? w.reopenRescanFirst
+        : canReopenHere
+          ? w.stageReadOnly
+          : w.projectLocked;
   /** Repo whose auto-save status shows under the bar; Handover shows the full version in its panel. */
   const syncRepo = isHandover ? null : project.githubRepo;
   const { level, completed: completedStageCount } = levelOf(stages);
@@ -698,6 +727,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const stepperNavRef = useRef<HTMLElement>(null);
+  const noticesRef = useRef<HTMLDivElement>(null);
+  const finalizeReasonId = useId();
   const stageTitleRef = useRef<HTMLHeadingElement>(null);
   const reopenedRef = useRef(false);
   /** Aborts the chat turn in flight ("Batalkan"). */
@@ -705,6 +736,14 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   useEffect(() => {
     if (activeCenterTab === "chat") messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading, activeCenterTab]);
+  // Phones: a failed action in the sticky bar reports below it, possibly off-screen; bring it into view, focus stays.
+  useEffect(() => {
+    if (!errors.stage) return;
+    noticesRef.current?.scrollIntoView({
+      block: "nearest",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }, [errors.stage]);
   useEffect(() => {
     stepperNavRef.current?.querySelector<HTMLElement>('[aria-current="step"]')?.scrollIntoView({
       inline: "center",
@@ -909,8 +948,10 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       });
       const data = (await res.json()) as ChatResponse;
       if (!res.ok) {
+        // The stage or the project changed meanwhile (also finished): show the server's state.
+        if (res.status === 409) router.refresh();
         // STAGE_LOCKED already opened the reopen dialog; only hand the prompt back.
-        if (data.error === "STAGE_LOCKED" && !projectCompleted) {
+        if (data.error === "STAGE_LOCKED" && canReopenHere) {
           setMessages((m) => m.filter((x) => x.id !== userMsg.id));
           setInput((cur) => (cur.trim() ? cur : prompt));
         } else {
@@ -1079,7 +1120,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   }
 
   function handleStageLocked() {
-    if (!projectCompleted) openReopenDialog();
+    if (canReopenHere) openReopenDialog();
     router.refresh();
   }
 
@@ -1431,9 +1472,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ finalized: !finalizedAt }),
       });
-      const data = (await res.json()) as { error?: string; finalizedAt?: string | null };
+      const data = (await res.json().catch(() => ({}))) as { finalizedAt?: string | null };
       if (!res.ok) {
-        setAreaError("stage", data.error ?? dict.studio.requestFailed);
+        setAreaError("stage", finalizeErrorText(res.status, dict));
         return;
       }
       setFinalizedAt(data.finalizedAt ?? null);
@@ -1956,9 +1997,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
         <NextActionBar
           dict={dict}
-          stageCompleted={stageAlreadyCompleted}
-          projectCompleted={projectCompleted}
+          stageCompleted={stageLocked}
+          projectCompleted={!canReopenHere}
+          lockedText={lockedNote}
           onReopen={openReopenDialog}
+          onRescan={rescanFirst && stage.code === "testing" ? () => showPanelTab("findings") : undefined}
           isHandover={isHandover}
           gaps={completionGaps.map((g) => ({ id: g, label: stepMeta(g).label }))}
           currentStep={currentStep ? { id: currentStep.id, label: stepMeta(currentStep.id).label } : null}
@@ -1967,7 +2010,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           onComplete={() => setConfirmComplete(true)}
           onAskAi={askAiForStep}
           onViewResult={openStepResult}
-          problems={Boolean(errors.stage) || (Boolean(syncRepo) && project.githubSync.last?.ok === false)}
+          problems={
+            Boolean(errors.stage) ||
+            testingProblems ||
+            rescanFirst ||
+            finished.kind !== "none" ||
+            (Boolean(syncRepo) && project.githubSync.last?.ok === false)
+          }
         />
 
         {/* Mobile tab bar */}
@@ -2013,8 +2062,14 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         </div>
       </div>
 
-      {/* Notices scroll with the content (only the bar above stays), most important first. */}
-      <div className="shrink-0 pt-2 empty:hidden">
+      {/* Notices: not sticky, most important first; from md up capped with their own scroll so the panes keep their room. */}
+      <div
+        ref={noticesRef}
+        role="region"
+        aria-label={w.noticesLabel}
+        tabIndex={0}
+        className="shrink-0 scroll-mt-28 pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:max-h-[30dvh] md:overflow-y-auto empty:hidden"
+      >
         {errors.stage && (
           <InlineAlert
             className="mx-4 mb-2"
@@ -2024,16 +2079,47 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           />
         )}
         {testingProblems && (
-          <InlineAlert className="mx-4 mb-2" tone="warning" message={projectCompleted ? w.testingFinishedProblems : w.testingReopenToFix}>
+          <InlineAlert className="mx-4 mb-2" tone="warning" message={w.testingReopenToFix}>
             <Button size="sm" variant="outline" className="ms-2 h-7" onClick={openReopenDialog}>
               {w.reopenStage}
             </Button>
           </InlineAlert>
         )}
-        {stage.code === "testing" && scoreInfo.stale && completionGaps.includes("score") && (
+        {problemStage && (
+          <InlineAlert
+            className="mx-4 mb-2"
+            tone="warning"
+            message={
+              problemStage !== stage.code
+                ? fmt(w.finishedProblemsAt, { stage: problemStageName })
+                : stage.code === "testing"
+                  ? w.testingFinishedProblems
+                  : w.finishedProblemsHere
+            }
+          >
+            {finished.kind === "reopen" && (
+              <Button size="sm" variant="outline" className="ms-2 h-7" onClick={openReopenDialog}>
+                {w.reopenStage}
+              </Button>
+            )}
+            {problemStage !== stage.code && (
+              <Button asChild size="sm" variant="outline" className="ms-2 h-7">
+                <Link href={`/${lang}/studio/${project.id}/${problemStage}`}>{fmt(w.goToStage, { stage: problemStageName })}</Link>
+              </Button>
+            )}
+          </InlineAlert>
+        )}
+        {staleTesting && (
           <InlineAlert className="mx-4 mb-2" tone="warning" message={w.scanStaleGap}>
             <Button size="sm" variant="outline" className="ms-2 h-7" onClick={() => showPanelTab("findings")}>
               {dict.studio.scanRun}
+            </Button>
+          </InlineAlert>
+        )}
+        {finished.kind === "rescan" && !staleTesting && (
+          <InlineAlert className="mx-4 mb-2" tone="warning" message={w.reopenRescanFirst}>
+            <Button asChild size="sm" variant="outline" className="ms-2 h-7">
+              <Link href={`/${lang}/studio/${project.id}/testing`}>{fmt(w.goToStage, { stage: dict.stages.testing.name })}</Link>
             </Button>
           </InlineAlert>
         )}
@@ -2341,19 +2427,19 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
               )}
               {(stage.code === "development" || isHandover) && (
                 <>
+                  {finalizedAt && <Badge variant="secondary">{dict.studio.finalizedLabel}</Badge>}
                   <Button
                     size="sm"
-                    variant={finalizedAt ? "secondary" : "outline"}
+                    variant="outline"
                     onClick={toggleFinalize}
                     disabled={dbBusy || (!finalizedAt && !canFinalize)}
-                    title={finalizedAt ? dict.studio.unfinalizeProject : undefined}
-                    aria-pressed={!!finalizedAt}
+                    aria-describedby={!finalizedAt && !canFinalize ? finalizeReasonId : undefined}
                   >
                     <CheckCircle2 className="size-3.5" />
-                    {finalizedAt ? dict.studio.finalizedLabel : dict.studio.finalizeProject}
+                    {finalizedAt ? dict.studio.unfinalizeProject : dict.studio.finalizeProject}
                   </Button>
                   {!finalizedAt && !canFinalize && (
-                    <span className="text-[11px] text-muted-foreground">{dict.studio.finalizeNeedsFinish}</span>
+                    <span id={finalizeReasonId} className="text-[11px] text-muted-foreground">{dict.studio.finalizeNeedsFinish}</span>
                   )}
                   {finalizedAt && !database && (
                     <Button size="sm" onClick={createDatabase} disabled={dbBusy}>
@@ -3127,9 +3213,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             )}
           </div>
 
-          {stageAlreadyCompleted ? (
+          {stageLocked ? (
             <p className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--surface-inset)] px-4 py-2.5 text-xs text-muted-foreground">
-              {projectCompleted ? w.projectLocked : w.stageReadOnly}
+              {lockedNote}
             </p>
           ) : (
             <StudioComposer
@@ -3219,7 +3305,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             onFixAllWithAi={fixAllWithAi}
             onScanComplete={() => router.refresh()}
             onFindingsCountChange={setFindingsCount}
-            readOnlyNote={stageAlreadyCompleted ? (projectCompleted ? w.projectLocked : w.stageReadOnly) : null}
+            readOnlyNote={stageLocked ? lockedNote : null}
             onStageLocked={handleStageLocked}
             game={{ level, monsters, badges }}
             onClose={() => {
@@ -3319,7 +3405,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         version={project.version}
         projectFinished={projectCompleted}
         // The full-screen design studio sits above dialogs; reopen shows once it is closed.
-        open={confirmReopen && (!projectCompleted || testingProblems) && !showDesignCanvas}
+        open={confirmReopen && canReopenHere && !showDesignCanvas}
         onOpenChange={setConfirmReopen}
         onConfirm={() => void reopenStage()}
         // Radix would return focus to the (now gone) "Kembali ke tahap" button; send it to the stage title instead.

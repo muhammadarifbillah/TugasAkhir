@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { m } from "motion/react";
-import { ArrowRight, CheckCheck, CheckCircle2, Eye, Loader2, Lock, Undo2, Wand2 } from "lucide-react";
+import { ArrowRight, CheckCheck, CheckCircle2, Eye, Loader2, Lock, ScanSearch, Undo2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
@@ -23,6 +23,8 @@ export function NextActionBar({
   stageCompleted,
   projectCompleted,
   problems,
+  lockedText,
+  onRescan,
   isHandover,
   gaps,
   currentStep,
@@ -38,7 +40,11 @@ export function NextActionBar({
   projectCompleted: boolean;
   /** A warning or error notice shows below: the done line is then neutral, not green. */
   problems?: boolean;
+  /** Why the stage cannot be reopened here; defaults to the "project finished" note. */
+  lockedText?: string;
   onReopen?: () => void;
+  /** A stale scan blocks this stage: the rescan is the main action. */
+  onRescan?: () => void;
   isHandover: boolean;
   gaps: StepRef[];
   currentStep: StepRef | null;
@@ -62,9 +68,14 @@ export function NextActionBar({
           <CheckCircle2 className="size-4" aria-hidden="true" /> {w.nextActionDone}
         </span>
         <div className="ms-auto flex flex-wrap items-center gap-1.5">
+          {onRescan && (
+            <Button size="sm" className="h-7" onClick={onRescan}>
+              <ScanSearch className="size-3.5" aria-hidden="true" /> {dict.studio.scanRun}
+            </Button>
+          )}
           {projectCompleted ? (
             <span className="flex items-center gap-1.5 text-muted-foreground">
-              <Lock className="size-3.5" aria-hidden="true" /> {w.projectLocked}
+              <Lock className="size-3.5" aria-hidden="true" /> {lockedText ?? w.projectLocked}
             </span>
           ) : (
             onReopen && (

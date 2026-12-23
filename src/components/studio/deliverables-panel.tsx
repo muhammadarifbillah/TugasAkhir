@@ -103,6 +103,7 @@ export function DeliverablesPanel({
 
   const fileCount = codeArtifacts ? Object.keys(codeArtifacts).length : 0;
   const projectDone = projectStatus === "completed";
+  const allDone = completedStages === totalStages;
 
   // Each row: full-width button, label flexes, file-type badge pinned right.
   const downloads: { key: string; label: string; badge: string; run: () => void; hint?: string; requiresComplete?: boolean }[] = [
@@ -308,9 +309,11 @@ export function DeliverablesPanel({
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4">
       {projectDone ? (
-        <div className="rounded-xl border border-success/30 bg-success/5 p-3.5 text-sm">
-          {/* A rescan can reopen problems on a finished project; no congratulation then. */}
-          {completedStages === totalStages && <p className="font-medium">{dict.deliverables.congrats}</p>}
+        <div
+          className={`rounded-xl border p-3.5 text-sm ${allDone ? "border-success/30 bg-success/5" : "border-[var(--border-strong)] bg-[var(--surface-inset)]"}`}
+        >
+          {/* A rescan can reopen problems on a finished project; no congratulation and no success colour then. */}
+          {allDone && <p className="font-medium">{dict.deliverables.congrats}</p>}
           <p className="mt-1 text-xs text-muted-foreground">
             {dict.deliverables.filesReady.replace("{count}", String(fileCount)).replace("{version}", version)}
           </p>
