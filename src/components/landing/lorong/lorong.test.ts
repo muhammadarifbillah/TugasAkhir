@@ -164,22 +164,23 @@ describe("Lorong Bukti: six books", () => {
     expect(new Set(BOOKS.map((b) => b.tint)).size).toBe(BOOKS.length);
   });
 
-  it("keeps the ISO book's gap chapter honest when every control is implemented", () => {
-    const implemented = BOOKS[1].chapters[2].lines.every((l) => l.includes("Implemented"));
-    const gaps = BOOKS[1].chapters[3].lines.join(" ");
-    if (implemented) {
-      expect(gaps).not.toMatch(/·|critical|high|medium|low/);
-      expect(gaps.toLowerCase()).toMatch(/no open gaps|none/);
-    }
+  it("the ISO and matrix books use only the status words the exported documents print", () => {
+    const docs = source("src/lib/docs.ts");
+    const iso = BOOKS[1].chapters.flatMap((c) => c.lines);
+    const statuses = iso.filter((l) => /^[A-Z]{2}\.\d\.\d · /.test(l)).map((l) => l.split(" · ")[1]);
+    expect(statuses.length).toBeGreaterThan(0);
+    for (const s of statuses) expect(docs).toContain(`"${s}"`);
+    const words = [...iso, ...BOOKS[2].chapters.flatMap((c) => c.lines)].join(" ");
+    expect(words).not.toMatch(/implemented|compliant|certified/i);
   });
 
   it("titles the ISO and matrix books after sections docs.ts really writes", () => {
     const docs = source("src/lib/docs.ts");
     const iso = BOOKS[1].chapters.map((c) => c.title);
     const matrix = BOOKS[2].chapters.map((c) => c.title);
-    for (const t of ["Executive Summary", "Crosswalk Matrix", "Gap Analysis"]) {
+    for (const t of ["Executive Summary", "Crosswalk Matrix", "Stage-Check Evidence", "Gap Analysis", "Disclaimer"]) {
       expect(iso).toContain(t);
-      expect(docs).toContain(`## ${t}`);
+      expect(docs).toMatch(new RegExp(`"${t}"|## ${t}`));
     }
     for (const t of ["Summary", "Matrix", "Gaps & Issues"]) {
       expect(matrix).toContain(t);
