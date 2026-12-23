@@ -18,4 +18,10 @@ describe("README matches the code", () => {
     }
     expect(readFileSync("docker-compose.yml", "utf8")).toContain('"127.0.0.1:6001:3000"');
   });
+
+  it("fix round 1 (4): the dev stack trusts its host and the README names the admin login", () => {
+    expect(readFileSync("docker-compose.dev.yml", "utf8")).toMatch(/AUTH_TRUST_HOST: "true"/);
+    expect(readme).toMatch(/ADMIN_EMAIL.*ADMIN_PASSWORD/);
+    expect(readme).not.toContain("menolak melayani (HTTP 503)");
+  });
 });
