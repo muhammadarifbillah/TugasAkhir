@@ -65,6 +65,7 @@ import { FullscreenViewer } from "@/components/studio/fullscreen-viewer";
 import { MermaidDiagram } from "@/components/studio/mermaid-diagram";
 import { NextActionBar } from "@/components/studio/next-action-bar";
 import { ReopenStageDialog } from "@/components/studio/reopen-stage-dialog";
+import { reopenErrorText } from "@/components/studio/reopen-error";
 import { PlanCard, BuildResultCard, type PlanCardLabels } from "@/components/studio/plan-card";
 import { RunWorkspace } from "@/components/studio/run-workspace";
 import type { ScanFinding } from "@/components/studio/security-scan-panel";
@@ -92,7 +93,7 @@ import {
 import { menuKeyNav, tabKeyNav } from "@/components/studio/tab-key-nav";
 import { FixPatchDialog, type FixTarget } from "@/components/studio/fix-patch-dialog";
 import { csrfFetch } from "@/lib/csrf-client";
-import { aiErrorText, aiReasons, isOwnStageLock, stageBlockedText, stageErrorText } from "@/lib/stage-locked";
+import { type ApiError, aiErrorText, aiReasons, isOwnStageLock, stageBlockedText, stageErrorText } from "@/lib/stage-locked";
 import {
   normalizePlan,
   normalizeScreens,
@@ -1055,9 +1056,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectStageId: stage.projectStageId }),
       });
-      const data = (await res.json()) as { ok?: boolean; error?: string; message?: string };
-      if (!res.ok || !data.ok) {
-        setAreaError("stage", data.message ?? w.reopenFailed);
+      const data = (await res.json().catch(() => null)) as ({ ok?: boolean } & ApiError) | null;
+      if (!res.ok || !data?.ok) {
+        setAreaError("stage", reopenErrorText(res.status, data, dict));
         return;
       }
       // The reopened stage is the one on screen, so a refresh is the navigation.
@@ -3316,6 +3317,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         stageName={stageName(stage.code)}
         laterStageNames={stages.filter((s) => s.orderIndex > stage.orderIndex).map((s) => stageName(s.code))}
         version={project.version}
+        projectFinished={projectCompleted}
         // The full-screen design studio sits above dialogs; reopen shows once it is closed.
         open={confirmReopen && (!projectCompleted || testingProblems) && !showDesignCanvas}
         onOpenChange={setConfirmReopen}

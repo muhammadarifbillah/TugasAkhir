@@ -19,6 +19,7 @@ export function ReopenStageDialog({
   stageName,
   laterStageNames,
   version,
+  projectFinished,
   open,
   onOpenChange,
   onConfirm,
@@ -29,6 +30,8 @@ export function ReopenStageDialog({
   stageName: string;
   laterStageNames: string[];
   version: string;
+  /** Reopening a finished project sets it back to in progress and releases the database lock. */
+  projectFinished?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
@@ -56,6 +59,7 @@ export function ReopenStageDialog({
           )}
           <p>{w.reopenDialogKeep}</p>
           <p>{fmt(w.reopenDialogVersion, { version })}</p>
+          {projectFinished && <p>{w.reopenDialogFinished}</p>}
         </div>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy} autoFocus>
