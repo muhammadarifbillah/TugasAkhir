@@ -11,6 +11,7 @@ import {
   connectFailureText,
   githubPushError,
   githubPushErrorCode,
+  pushFailureText,
 } from "./github-push-error";
 
 const fail = (status: number, message: string) => Object.assign(new Error(message), { status });
@@ -50,12 +51,30 @@ test("a 404 says the repository is gone or access was revoked, with a stable cod
 
 test("the push route returns the error code and the panel shows the dictionary text for it", () => {
   const route = readFileSync(join(process.cwd(), "src/app/api/github/push/route.ts"), "utf8");
-  assert.match(route, /code: githubPushErrorCode\(err\)/);
+  assert.match(route, /code: connectErrorCode\(err\)/);
+  assert.equal(route.match(/code: "NO_TOKEN"/g)?.length, 2, "no token and an unreadable token");
   const panel = readFileSync(join(process.cwd(), "src/components/studio/deliverables-panel.tsx"), "utf8");
-  assert.match(panel, /data\.code === "REPO_NOT_FOUND"\s*\?\s*dict\.deliverables\.errRepoNotFound/);
+  assert.match(panel, /setError\(pushFailureText\(data\.code, res\.status, dict\)\)/);
+  // The server's sentences are English; none of them reaches this panel.
+  assert.doesNotMatch(panel, /data\??\.error/);
   for (const lang of ["id", "en"]) {
     const dict = JSON.parse(readFileSync(join(process.cwd(), `src/dictionaries/${lang}.json`), "utf8"));
     assert.ok(dict.deliverables.errRepoNotFound, lang);
+  }
+});
+
+test("pushFailureText: push has its own sentences for a lost, empty or failing repository, the rest is shared", () => {
+  for (const lang of ["id", "en"]) {
+    const dict = JSON.parse(readFileSync(join(process.cwd(), `src/dictionaries/${lang}.json`), "utf8"));
+    assert.equal(pushFailureText("REPO_NOT_FOUND", 400, dict), dict.deliverables.errRepoNotFound);
+    assert.equal(pushFailureText("REPO_EMPTY", 400, dict), dict.deliverables.errRepoEmpty);
+    // The shared FAILED text says "push manually", which makes no sense after a manual push.
+    assert.equal(pushFailureText("FAILED", 400, dict), dict.deliverables.errPushPat);
+    assert.equal(pushFailureText("AUTH", 400, dict), dict.deliverables.syncReasons.AUTH);
+    assert.equal(pushFailureText("FORBIDDEN", 400, dict), dict.deliverables.syncReasons.FORBIDDEN);
+    assert.equal(pushFailureText("NO_TOKEN", 400, dict), dict.deliverables.syncReasons.NO_TOKEN);
+    assert.equal(pushFailureText("REPO_EXISTS", 400, dict), dict.deliverables.errRepoExists);
+    assert.equal(pushFailureText(undefined, 429, dict), dict.studio.rateLimited);
   }
 });
 

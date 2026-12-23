@@ -91,7 +91,15 @@ export function connectFailureText(code: unknown, status: number, dict: Dictiona
   return dict.studio.requestFailed;
 }
 
-/** Dictionary text for a connect-route error code; null means the API text is shown. */
+/** Localized text for a failed manual push; only a lost, empty or failing repository reads differently from a connect. */
+export function pushFailureText(code: unknown, status: number, dict: Dictionary): string {
+  if (code === "REPO_NOT_FOUND") return dict.deliverables.errRepoNotFound;
+  if (code === "REPO_EMPTY") return dict.deliverables.errRepoEmpty;
+  if (code === "FAILED") return dict.deliverables.errPushPat;
+  return connectFailureText(code, status, dict);
+}
+
+/** Dictionary text for a connect-route error code; null when the code has no connect sentence of its own. */
 export function connectErrorText(
   code: unknown,
   dict: { deliverables: { errConnectRepoNotFound: string }; settings: { githubNotLinked: string } },

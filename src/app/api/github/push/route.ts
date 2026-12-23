@@ -4,7 +4,7 @@ import { Octokit } from "octokit";
 import { auth } from "@/auth";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { prepareRepoFiles, pushFiles, pushViaPullRequest, resolveTarget } from "@/lib/github-push";
-import { githubErrorLogLine, githubPushError, githubPushErrorCode } from "@/lib/github-push-error";
+import { connectErrorCode, githubErrorLogLine, githubPushError } from "@/lib/github-push-error";
 import {
   commitOnBranch,
   hasStageCommits,
@@ -70,11 +70,11 @@ export async function POST(request: Request) {
     try {
       token = decryptSecret(user.githubAccessTokenEncrypted);
     } catch {
-      return NextResponse.json({ error: "Failed to decrypt GitHub token." }, { status: 500 });
+      return NextResponse.json({ error: "Failed to decrypt GitHub token.", code: "NO_TOKEN" }, { status: 500 });
     }
   } else {
     return NextResponse.json(
-      { error: "GitHub account not linked and no Personal Access Token provided. Paste a PAT in the panel below: classic needs repo + workflow scopes; fine-grained needs Contents + Workflows + Pull requests (read/write)." },
+      { error: "GitHub account not linked and no Personal Access Token provided. Paste a PAT in the panel below: classic needs repo + workflow scopes; fine-grained needs Contents + Workflows + Pull requests (read/write).", code: "NO_TOKEN" },
       { status: 400 },
     );
   }
@@ -215,7 +215,7 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error(`[api/github/push] ${githubErrorLogLine(err)}`);
     return NextResponse.json(
-      { error: githubPushError(err, { hasWorkflows }), code: githubPushErrorCode(err) },
+      { error: githubPushError(err, { hasWorkflows }), code: connectErrorCode(err) },
       { status: 400 },
     );
   }

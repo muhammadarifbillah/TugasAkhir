@@ -27,7 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { csrfFetch } from "@/lib/csrf-client";
-import { connectFailureText } from "@/lib/github-push-error";
+import { connectFailureText, pushFailureText } from "@/lib/github-push-error";
 import { connectAutoPreset, type GithubSync } from "@/lib/github-sync";
 import type { Dictionary } from "@/lib/i18n";
 import { GithubSyncStatus } from "./github-sync-status";
@@ -195,17 +195,10 @@ export function DeliverablesPanel({
         prUrl?: string;
         githubRepo?: string | null;
         githubSync?: GithubSync;
-        error?: string;
         code?: string;
       };
       if (!res.ok) {
-        setError(
-          data.code === "REPO_NOT_FOUND"
-            ? dict.deliverables.errRepoNotFound
-            : data.code === "REPO_EMPTY"
-              ? dict.deliverables.errRepoEmpty
-              : (data.error ?? dict.deliverables.errPushPat),
-        );
+        setError(pushFailureText(data.code, res.status, dict));
       } else if (data.repoUrl) {
         setPushed({ repoUrl: data.repoUrl, prUrl: data.prUrl });
         // The server saves the first pushed repo (new or typed); mirror what it stored so the next push goes through its PR.
@@ -225,8 +218,7 @@ export function DeliverablesPanel({
     try {
       const res = await fetch(url);
       if (!res.ok) {
-        const data = (await res.json().catch(() => null)) as { error?: string } | null;
-        setError(data?.error ?? dict.studio.requestFailed);
+        setError(connectFailureText(undefined, res.status, dict));
         return;
       }
       const blob = await res.blob();
@@ -283,9 +275,8 @@ export function DeliverablesPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ badgePublic: next }),
       });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok) {
-        setError(data.error ?? dict.studio.requestFailed);
+        setError(dict.studio.requestFailed);
         return;
       }
       setBadgeOn(next);
