@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { completionGaps } from "@/lib/stages";
-import { normalizeRecommendationTitle, planRecommendations } from "./recommendation-plan";
+import { normalizeRecommendationTitle, planRecommendations, recommendationKey } from "./recommendation-plan";
 
 type Row = { id: string; title: string; isApplied: boolean };
 
@@ -54,6 +54,49 @@ describe("round 3 (e): a stage that runs again does not store its recommendation
   it("the >= 3 rule counts distinct recommendations: two titles run twice stay a gap", () => {
     const rows = run(run([], turn), turn);
     expect(completionGaps("analysis", { analysis: { summary: "s", recommendedStack: {}, securityRequirements: ["x"], dataClassification: ["y"] } }, { recommendationCount: rows.length })).toContain("recommendations");
+  });
+
+  it("round 4: same title for two files in one reply → two rows", () => {
+    const plan = planRecommendations([], [
+      { title: "Escape output", filePath: "a.ts", content: "a" },
+      { title: "Escape output", filePath: "b.ts", content: "b" },
+    ]);
+    expect(plan.map((p) => p.action)).toEqual(["create", "create"]);
+  });
+
+  it("round 4: same title for another file in the next turn is added; the first stays untouched", () => {
+    const rows = [{ id: "a", title: "Escape output", filePath: "a.ts", content: "a", isApplied: false }];
+    const plan = planRecommendations(rows, [{ title: "Escape output", filePath: "b.ts", content: "b" }]);
+    expect(plan.map((p) => [p.action, p.id ?? null])).toEqual([["create", null]]);
+  });
+
+  it("round 4: an applied row for a.ts does not swallow advice for b.ts", () => {
+    const rows = [{ id: "a", title: "Escape output", filePath: "a.ts", content: "a", isApplied: true }];
+    const plan = planRecommendations(rows, [
+      { title: "Escape output", filePath: "a.ts", content: "again" },
+      { title: "Escape output", filePath: "b.ts", content: "b" },
+    ]);
+    expect(plan.map((p) => [p.action, p.id ?? null])).toEqual([["keep", "a"], ["create", null]]);
+  });
+
+  it("round 4: untitled advice is keyed by the start of its content, not one shared constant", () => {
+    const a = recommendationKey({ title: null, filePath: null, content: "Use parameterized queries for orders" });
+    const b = recommendationKey({ title: "", filePath: null, content: "Hash passwords with scrypt" });
+    expect(a).not.toBe(b);
+    // The stored placeholder title of an untitled row keys the same way as the incoming untitled advice.
+    expect(recommendationKey({ title: "Recommendation", filePath: null, content: "Use parameterized queries for orders" })).toBe(a);
+    expect(recommendationKey({ title: " Escape  Output ", filePath: undefined, content: "x" })).toBe(
+      recommendationKey({ title: "escape output", filePath: "", content: "y" }),
+    );
+    expect(planRecommendations([], [
+      { title: "", content: "Use parameterized queries for orders" },
+      { title: "", content: "Hash passwords with scrypt" },
+    ])).toHaveLength(2);
+  });
+
+  it("round 4: the stored progress counts distinct keys", () => {
+    const src = readFileSync("src/lib/ai/result.ts", "utf8");
+    expect(src).toContain("recommendationKey(r)");
   });
 
   it("persistStageResult uses the plan and no longer deletes a message's rows (which also removed applied ones)", () => {
