@@ -791,6 +791,13 @@ describe("NewProjectDialog wizard", () => {
     expect(html.indexOf("<b>M</b>")).toBeLessThan(html.indexOf("<i>A</i>"));
   });
 
+  it("opening the info panel keeps the options' element tree, so React does not rebuild the cards and focus stays (FW-B2)", () => {
+    const pathTo = (markup: string) => markup.slice(0, markup.indexOf("<b>M</b>")).match(/<\w+/g);
+    const withAside = renderToStaticMarkup(createElement(StepColumns, { aside: createElement("i", null, "A") }, createElement("b", null, "M")));
+    const bare = renderToStaticMarkup(createElement(StepColumns, null, createElement("b", null, "M")));
+    expect(pathTo(bare)).toEqual(pathTo(withAside));
+  });
+
   it("type cards use up to four columns on wide screens", () => {
     expect(src).toContain("xl:grid-cols-4");
   });
