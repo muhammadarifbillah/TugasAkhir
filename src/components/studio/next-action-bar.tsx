@@ -87,7 +87,8 @@ export function NextActionBar({
 
   if (gaps.length === 0) {
     return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t px-3.5 py-1.5 short:py-1 text-xs border-[var(--border-strong)] bg-secondary/85">
+      // The ping ring keeps its scaled-up end state; clip it so it cannot widen the page.
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 overflow-x-clip border-t px-3.5 py-1.5 short:py-1 text-xs border-[var(--border-strong)] bg-secondary/85">
         <span className="flex items-center gap-1.5 font-medium text-foreground">
           <CheckCircle2 className="size-4 text-success" aria-hidden="true" /> {w.nextActionReady}
         </span>
