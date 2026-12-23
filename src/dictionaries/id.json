@@ -203,7 +203,7 @@
       },
       {
         "q": "Bisakah saya kembali ke tahap sebelumnya?",
-        "a": "Bisa, selama proyek belum selesai. Pilih Kembali ke tahap: tahap itu dan tahap sesudahnya dibuka lagi, hasil tetap tersimpan, dan versi tetap v1.0. Proyek yang sudah selesai hanya bisa dibaca."
+        "a": "Bisa, selama proyek belum selesai. Pilih Kembali ke tahap: tahap itu dan tahap sesudahnya dibuka lagi, hasil tetap tersimpan, dan versi tetap v1.0. Proyek yang sudah selesai hanya bisa dibaca, kecuali pindai ulang menemukan masalah baru."
       }
     ],
     "closingProblem": "Siap merilis kode AI dengan bukti?",
@@ -263,7 +263,7 @@
       "substeps": "{count} sub-langkah",
       "substepsTitle": "Sub-langkah",
       "returnLabel": "Sebelum proyek selesai, Anda bisa kembali ke tahap mana pun, termasuk Analisis",
-      "returnNote": "Tahap itu dan tahap sesudahnya dibuka lagi, hasil tetap tersimpan, dan versi tetap v1.0. Proyek yang sudah selesai hanya bisa dibaca.",
+      "returnNote": "Tahap itu dan tahap sesudahnya dibuka lagi, hasil tetap tersimpan, dan versi tetap v1.0. Proyek yang sudah selesai hanya bisa dibaca, kecuali pindai ulang menemukan masalah baru.",
       "download": "Unduh matriks {count} sub-langkah (CSV)"
     },
     "gates": {
@@ -1370,14 +1370,14 @@
     "nextActionDone": "Tahap ini sudah selesai.",
     "goToNextStage": "Lanjut ke {stage}",
     "reopenStage": "Kembali ke tahap ini",
-    "projectLocked": "Proyek sudah selesai, jadi tahap tidak bisa dibuka lagi.",
+    "projectLocked": "Proyek sudah selesai. Tahap hanya bisa dibuka lagi kalau pindai ulang menemukan masalah baru.",
     "stageReadOnly": "Tahap ini sudah selesai dan hanya bisa dilihat. Pilih \"Kembali ke tahap ini\" untuk mengubahnya.",
     "buildPromptShown": "Jalankan rencana yang disetujui: {summary}",
     "structuredReplyNote": "AI menjawab dengan data terstruktur; hasilnya tampil di kartu dan langkah tahap ini.",
     "reopenPendingNotice": "Tahap {stage} dibuka lagi dan diubah. Periksa apakah hasil tahap ini masih sesuai.",
     "cancelTurn": "Batalkan",
     "cancelTurnLabel": "Batalkan jawaban AI",
-    "testingFinishedProblems": "Pindai terbaru menemukan masalah. Proyek ini sudah selesai, jadi tidak bisa diubah lagi.",
+    "testingFinishedProblems": "Pindai terbaru menemukan masalah. Buka lagi Tahap Pengujian untuk memperbaikinya; proyek kembali berstatus berjalan.",
     "scanStaleBlocked": "Kode berubah setelah pindai terakhir. Buka tahap Pengujian dan pindai lagi sebelum melanjutkan.",
     "testingReopenToFix": "Pindai terbaru menemukan masalah yang belum diperbaiki. Kembali ke tahap Pengujian untuk memperbaikinya, lalu selesaikan tahap itu lagi.",
     "scanStaleGap": "Kode berubah setelah pindai terakhir. Pindai lagi agar tinjauan OWASP, skor, dan perbaikan berlaku untuk kode ini.",
@@ -1392,14 +1392,14 @@
     "reopenDialogVersion": "Versi tetap {version}.",
     "reopenCancel": "Tidak jadi",
     "reopenConfirm": "Kembali ke {stage}",
-    "reopenFailed": "Tahap tidak bisa dibuka lagi.",
+    "reopenFailed": "Tahap gagal dibuka lagi.",
     "gapsRemaining": "{count} syarat tersisa",
     "viewStepResult": "Lihat hasil: {step}",
     "askAiForStep": "Minta AI",
     "stepPrompt": "Selesaikan sub-langkah \"{step}\": {detail}",
     "confirmCompleteTitle": "Selesaikan {stage}?",
     "confirmCompleteDesc": "Tahap akan ditandai selesai dan Anda akan lanjut ke {next}.",
-    "confirmFinishDesc": "Proyek akan ditandai selesai. Setelah itu tahap tidak bisa dibuka lagi.",
+    "confirmFinishDesc": "Proyek akan ditandai selesai. Setelah itu tahap hanya bisa dibuka lagi kalau pindai ulang menemukan masalah baru.",
     "stageCompletedToast": "{stage} selesai",
     "completeFailedGaps": "Belum semua syarat terpenuhi: {gaps}",
     "cancel": "Batal",

@@ -6,6 +6,7 @@ import { ArrowRight, CheckCheck, CheckCircle2, Eye, Loader2, Lock, Undo2, Wand2 
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 interface StepRef {
   id: string;
@@ -21,6 +22,7 @@ export function NextActionBar({
   dict,
   stageCompleted,
   projectCompleted,
+  problems,
   isHandover,
   gaps,
   currentStep,
@@ -34,6 +36,8 @@ export function NextActionBar({
   dict: Dictionary;
   stageCompleted: boolean;
   projectCompleted: boolean;
+  /** A warning or error notice shows below: the done line is then neutral, not green. */
+  problems?: boolean;
   onReopen?: () => void;
   isHandover: boolean;
   gaps: StepRef[];
@@ -48,8 +52,13 @@ export function NextActionBar({
 
   if (stageCompleted) {
     return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t px-3.5 py-1.5 short:py-1 text-xs border-success/35 bg-success/12">
-        <span className="flex items-center gap-1.5 font-medium text-success">
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t px-3.5 py-1.5 short:py-1 text-xs",
+          problems ? "border-[var(--border-strong)] bg-secondary/85" : "border-success/35 bg-success/12",
+        )}
+      >
+        <span className={cn("flex items-center gap-1.5 font-medium", problems ? "text-foreground" : "text-success")}>
           <CheckCircle2 className="size-4" aria-hidden="true" /> {w.nextActionDone}
         </span>
         <div className="ms-auto flex flex-wrap items-center gap-1.5">

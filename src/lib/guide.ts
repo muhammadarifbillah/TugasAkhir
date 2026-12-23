@@ -226,7 +226,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "note",
-          text: "Setelah “Selesaikan Proyek”, proyek selesai dan semua tahap hanya bisa dilihat; tahap tidak bisa dibuka lagi.",
+          text: "Setelah “Selesaikan Proyek”, proyek selesai dan semua tahap hanya bisa dilihat. Satu pengecualian: kalau pindai ulang menemukan masalah baru, Tahap Pengujian bisa dibuka lagi lewat “Kembali ke tahap ini”; proyek kembali berstatus berjalan.",
         },
       ],
     },
@@ -272,7 +272,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           kind: "steps",
           items: [
             "Repo baru: isi nama repositori dan visibilitas, lalu “Push ke GitHub”. Kode dikirim ke cabang utama repo baru itu.",
-            "Repo yang sudah ada atau yang sudah tersambung ke proyek: push membuat atau melanjutkan cabang kerja fuse/<versi> (misalnya fuse/v1.0) dan membuka Pull Request untuk ditinjau; cabang utama tidak ditimpa. Cabang yang dipakai simpan otomatis dilanjutkan selama belum di-merge, dan Pull Request yang masih terbuka dipakai lagi. Setelah Pull Request di-merge, atau bila fuse/<versi> sudah dipakai, FUSE membuat cabang baru berstempel waktu UTC, misalnya fuse/v1.0-20261222-1430; versi baru (misalnya v1.1) memulai cabangnya sendiri.",
+            "Repo yang sudah ada atau yang sudah tersambung ke proyek: push membuat atau melanjutkan cabang kerja fuse/<versi> (misalnya fuse/v1.0) dan membuka Pull Request untuk ditinjau; cabang utama tidak ditimpa. Cabang yang dipakai simpan otomatis dilanjutkan selama belum di-merge, dan Pull Request yang masih terbuka dipakai lagi. Setelah Pull Request di-merge, atau bila fuse/<versi> sudah dipakai, FUSE membuat cabang baru berstempel waktu UTC, misalnya fuse/v1.0-20261222-1430.",
             "Simpan otomatis: hanya bila Anda menyetujuinya (centang di wizard, centang saat menyambungkan repo di sini, atau “Aktifkan” pada tawaran di studio untuk proyek yang tersambung sebelumnya), setiap tahap yang selesai di-commit ke cabang kerja fuse/<versi> dengan pesan stage/<n>-<kode>: kode situs, README.md, docs/, .github/workflows/security.yml, dan .env.example, di atas isi cabang terbaru. Berkas di jalur itu diperbarui, berkas lain tidak dihapus, dan riwayat tidak ditulis ulang; di repo publik commit ini terlihat oleh semua orang. Cabang utama tidak pernah ditulis dan simpan otomatis tidak membuka pull request. Sakelarnya ada di setiap tahap studio; bila simpan otomatis gagal atau terputus, tahap tetap selesai dan studio menampilkan sebabnya beserta tombol “Coba lagi”.",
             "Repo bisa disambungkan saat membuat proyek atau di sini lewat “Sambungkan repo”. Bila belum ada, repo dari push pertama (repo baru atau URL repo yang ada) otomatis tersimpan sebagai repo proyek.",
           ],
@@ -664,7 +664,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "note",
-          text: "After “Finish Project” the project is finished and every stage is read-only; stages can no longer be reopened.",
+          text: "After “Finish Project” the project is finished and every stage is read-only. One exception: when a new scan finds new problems, the Testing stage can be reopened with “Go back to this stage”; the project becomes in progress again.",
         },
       ],
     },
@@ -710,7 +710,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           kind: "steps",
           items: [
             "New repo: enter the repository name and visibility, then “Push to GitHub”. The code goes to the default branch of that new repo.",
-            "Existing repo, or the repo already connected to the project: a push creates or continues the work branch fuse/<version> (for example fuse/v1.0) and opens a Pull Request for review; the default branch is never overwritten. The branch auto-save uses is continued while it is not merged, and a Pull Request that is still open is reused. After a Pull Request is merged, or when fuse/<version> is taken, FUSE creates a new branch stamped with the UTC time, for example fuse/v1.0-20261222-1430; a new version (for example v1.1) starts its own branch.",
+            "Existing repo, or the repo already connected to the project: a push creates or continues the work branch fuse/<version> (for example fuse/v1.0) and opens a Pull Request for review; the default branch is never overwritten. The branch auto-save uses is continued while it is not merged, and a Pull Request that is still open is reused. After a Pull Request is merged, or when fuse/<version> is taken, FUSE creates a new branch stamped with the UTC time, for example fuse/v1.0-20261222-1430.",
             "Auto-save: only when you agreed (the box in the wizard, the box when connecting a repo here, or “Turn on” in the studio's offer for projects connected earlier), each completed stage is committed to the work branch fuse/<version> with the message stage/<n>-<code>: the site code, README.md, docs/, .github/workflows/security.yml and .env.example, on top of the branch's latest state. Files at those paths are updated, other files are not deleted and history is not rewritten; in a public repo these commits are visible to everyone. The default branch is never written and auto-save never opens a pull request. The switch is in every studio stage; if an auto-save fails or is cut off, the stage stays completed and the studio shows why, with a “Try again” button.",
             "The repo can be connected when creating the project or here with “Connect repo”. If none is connected yet, the repo of the first push (a new repo or the URL of an existing one) is saved as the project repo.",
           ],

@@ -474,6 +474,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const storedStatus = stages.find((s) => s.code === stage.code)?.status ?? "";
   const stageAlreadyCompleted = stageIsComplete(storedStatus, completionGaps);
   const projectCompleted = project.status === "completed";
+  // New problems on a completed Testing stage; the server allows reopening it even on a finished project.
+  const testingProblems =
+    stage.code === "testing" && storedStatus === "completed" && !scoreInfo.stale && completionGaps.length > 0;
+  /** Repo whose auto-save status shows under the bar; Handover shows the full version in its panel. */
+  const syncRepo = isHandover ? null : project.githubRepo;
   const { level, completed: completedStageCount } = levelOf(stages);
   const monsters = props.monsters ?? null;
   const badges = deriveBadges({
@@ -1961,56 +1966,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           onComplete={() => setConfirmComplete(true)}
           onAskAi={askAiForStep}
           onViewResult={openStepResult}
+          problems={Boolean(errors.stage) || (Boolean(syncRepo) && project.githubSync.last?.ok === false)}
         />
-        {props.reopenedFrom && !stageAlreadyCompleted && (
-          <InlineAlert className="mx-4 mb-2" tone="info" message={fmt(w.reopenPendingNotice, { stage: stageName(props.reopenedFrom) })} />
-        )}
-        {stage.code === "testing" &&
-          storedStatus === "completed" &&
-          !scoreInfo.stale &&
-          completionGaps.length > 0 &&
-          !projectCompleted && (
-            <InlineAlert className="mx-4 mb-2" tone="warning" message={w.testingReopenToFix}>
-              <Button size="sm" variant="outline" className="ms-2 h-7" onClick={openReopenDialog}>
-                {w.reopenStage}
-              </Button>
-            </InlineAlert>
-          )}
-        {stage.code === "testing" &&
-          storedStatus === "completed" &&
-          !scoreInfo.stale &&
-          completionGaps.length > 0 &&
-          projectCompleted && (
-            <InlineAlert className="mx-4 mb-2" tone="warning" message={w.testingFinishedProblems} />
-          )}
-        {stage.code === "testing" && scoreInfo.stale && completionGaps.includes("score") && (
-          <InlineAlert className="mx-4 mb-2" tone="warning" message={w.scanStaleGap}>
-            <Button size="sm" variant="outline" className="ms-2 h-7" onClick={() => showPanelTab("findings")}>
-              {dict.studio.scanRun}
-            </Button>
-          </InlineAlert>
-        )}
-        {errors.stage && (
-          <InlineAlert
-            className="mx-4 mb-2"
-            message={errors.stage}
-            onDismiss={() => setAreaError("stage", null)}
-            dismissLabel={w.dismiss}
-          />
-        )}
-        {/* Every stage: the offer or the switch plus failures; Handover shows the full version in its panel. */}
-        {project.githubRepo && !isHandover && (
-          <GithubSyncStatus
-            key={`${project.githubRepo}|${String(project.githubSync.auto)}`}
-            className="mx-4 mb-2"
-            projectId={project.id}
-            repo={project.githubRepo}
-            sync={project.githubSync}
-            stageLabel={stageName}
-            dict={dict}
-            compact
-          />
-        )}
 
         {/* Mobile tab bar */}
         <div
@@ -2053,6 +2010,48 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             );
           })}
         </div>
+      </div>
+
+      {/* Notices scroll with the content (only the bar above stays), most important first. */}
+      <div className="shrink-0 pt-2 empty:hidden">
+        {errors.stage && (
+          <InlineAlert
+            className="mx-4 mb-2"
+            message={errors.stage}
+            onDismiss={() => setAreaError("stage", null)}
+            dismissLabel={w.dismiss}
+          />
+        )}
+        {testingProblems && (
+          <InlineAlert className="mx-4 mb-2" tone="warning" message={projectCompleted ? w.testingFinishedProblems : w.testingReopenToFix}>
+            <Button size="sm" variant="outline" className="ms-2 h-7" onClick={openReopenDialog}>
+              {w.reopenStage}
+            </Button>
+          </InlineAlert>
+        )}
+        {stage.code === "testing" && scoreInfo.stale && completionGaps.includes("score") && (
+          <InlineAlert className="mx-4 mb-2" tone="warning" message={w.scanStaleGap}>
+            <Button size="sm" variant="outline" className="ms-2 h-7" onClick={() => showPanelTab("findings")}>
+              {dict.studio.scanRun}
+            </Button>
+          </InlineAlert>
+        )}
+        {props.reopenedFrom && !stageAlreadyCompleted && (
+          <InlineAlert className="mx-4 mb-2" tone="info" message={fmt(w.reopenPendingNotice, { stage: stageName(props.reopenedFrom) })} />
+        )}
+        {/* Every stage but Handover: the offer or the switch plus failures. */}
+        {syncRepo && (
+          <GithubSyncStatus
+            key={`${syncRepo}|${String(project.githubSync.auto)}`}
+            className="mx-4 mb-2"
+            projectId={project.id}
+            repo={syncRepo}
+            sync={project.githubSync}
+            stageLabel={stageName}
+            dict={dict}
+            compact
+          />
+        )}
       </div>
 
       {/* Body: collapsible & resizable panes on md/xl, drawer for security on md..xl, stacked tabs on phones */}
@@ -3324,7 +3323,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         laterStageNames={stages.filter((s) => s.orderIndex > stage.orderIndex).map((s) => stageName(s.code))}
         version={project.version}
         // The full-screen design studio sits above dialogs; reopen shows once it is closed.
-        open={confirmReopen && !projectCompleted && !showDesignCanvas}
+        open={confirmReopen && (!projectCompleted || testingProblems) && !showDesignCanvas}
         onOpenChange={setConfirmReopen}
         onConfirm={() => void reopenStage()}
         // Radix would return focus to the (now gone) "Kembali ke tahap" button; send it to the stage title instead.
