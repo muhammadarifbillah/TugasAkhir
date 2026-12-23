@@ -638,7 +638,7 @@ const ID_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     title: "Laporan Kepatuhan ISO 27001 · PDF",
     summary: "Anda memeriksa dokumen pemetaan konsep antara kontrol Annex A.5 hingga A.8 ISO/IEC 27001:2022 dan bukti tiap tahap proyek Anda.",
     bullets: [
-      "Menampilkan Executive Summary, Crosswalk Matrix, dan Gap Analysis secara jujur.",
+      "Menampilkan Executive Summary, Crosswalk Matrix, Stage-Check Evidence, dan Gap Analysis.",
       "Disiapkan sebagai dokumen pendukung kesiapan audit (bukan sertifikat formal).",
       "Siap diekspor bersama paket dokumentasi proyek.",
     ],
@@ -1256,9 +1256,9 @@ const EN_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     role: "action",
     icon: "book",
     title: "ISO 27001 Compliance Report · PDF",
-    summary: "You review the audit-readiness concept report mapping ISO/IEC 27001:2022 Annex A.5 through A.8 controls to each stage's verified evidence.",
+    summary: "You review the concept report that maps NIST SSDF tasks to ISO/IEC 27001:2022 Annex A controls and shows which tasks pass FUSE's stage checks.",
     bullets: [
-      "Includes Executive Summary, Crosswalk Matrix, Implemented Controls, and Gap Analysis.",
+      "Includes Executive Summary, Crosswalk Matrix, Stage-Check Evidence, and Gap Analysis.",
       "Explicitly notes its status as an implementation aid, not formal certification.",
       "Exportable as PDF or Markdown alongside your source package.",
     ],
