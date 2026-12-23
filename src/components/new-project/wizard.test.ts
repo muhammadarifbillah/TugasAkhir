@@ -791,6 +791,14 @@ describe("NewProjectDialog wizard", () => {
     expect(html.indexOf("<b>M</b>")).toBeLessThan(html.indexOf("<i>A</i>"));
   });
 
+  it("Enter in a field of step 1 or 2 does not submit: no token is saved and no project is posted before step 3 (FW-B6)", () => {
+    const submit = src.slice(src.indexOf("async function onSubmit"), src.indexOf("async function onSubmit") + 400);
+    const guard = submit.indexOf("if (step !== 3 || !template) return;");
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(submit.indexOf("shouldWarnGithubEmpty"));
+    expect(guard).toBeLessThan(submit.indexOf("setLoading(true)"));
+  });
+
   it("opening the info panel keeps the options' element tree, so React does not rebuild the cards and focus stays (FW-B2)", () => {
     const pathTo = (markup: string) => markup.slice(0, markup.indexOf("<b>M</b>")).match(/<\w+/g);
     const withAside = renderToStaticMarkup(createElement(StepColumns, { aside: createElement("i", null, "A") }, createElement("b", null, "M")));
