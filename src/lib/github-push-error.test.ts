@@ -4,7 +4,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { connectErrorText, githubPushError, githubPushErrorCode } from "./github-push-error";
+import {
+  SYNC_ERROR_CODES,
+  connectErrorCode,
+  connectErrorText,
+  connectFailureText,
+  githubPushError,
+  githubPushErrorCode,
+} from "./github-push-error";
 
 const fail = (status: number, message: string) => Object.assign(new Error(message), { status });
 
@@ -69,12 +76,37 @@ test("connectErrorText maps the connect route codes to dictionary text in both l
   }
 });
 
-test("the connect route returns the error code and both connect forms localize it", () => {
+test("the connect route returns a code for every failure and both connect forms use one localized mapping", () => {
   const route = readFileSync(join(process.cwd(), "src/app/api/projects/[id]/github/route.ts"), "utf8");
-  assert.match(route, /error: githubPushError\(err, \{ connecting: true \}\), code: githubPushErrorCode\(err\)/);
+  assert.match(route, /error: githubPushError\(err, \{ connecting: true \}\), code: connectErrorCode\(err\)/);
   const panel = readFileSync(join(process.cwd(), "src/components/studio/deliverables-panel.tsx"), "utf8");
-  assert.match(panel, /connectErrorText\(data\.code, dict\) \?\? data\.error/);
+  assert.match(panel, /setError\(connectFailureText\(data\?\.code, res\.status, dict\)\)/);
+  assert.doesNotMatch(panel.slice(panel.indexOf("async function connectRepo"), panel.indexOf("async function disconnectRepo")), /data\.error/);
   const wizard = readFileSync(join(process.cwd(), "src/components/new-project/github-choice.tsx"), "utf8");
-  // FW-B7: without a known code the wizard says it by status, never the server's English sentence.
-  assert.match(wizard, /connectErrorText\(data\?\.code, dict\) \?\?\s*byCode \?\?\s*\(res\.status === 429 \? dict\.studio\.rateLimited/);
+  assert.match(wizard, /return connectFailureText\(data\?\.code, res\.status, dict\);/);
+});
+
+test("connectErrorCode: every GitHub failure of a connect gets a code, an existing name its own", () => {
+  assert.equal(connectErrorCode(fail(422, 'Repository creation failed.: {"message":"name already exists on this account"}')), "REPO_EXISTS");
+  assert.equal(connectErrorCode(fail(404, "Not Found")), "REPO_NOT_FOUND");
+  assert.equal(connectErrorCode(fail(401, "Bad credentials")), "AUTH");
+  assert.equal(connectErrorCode(fail(403, "Forbidden")), "FORBIDDEN");
+  assert.equal(connectErrorCode(Object.assign(new Error("x"), { name: "TimeoutError" })), "TIMEOUT");
+  assert.equal(connectErrorCode(fail(500, "Server Error")), "FAILED");
+});
+
+test("connectFailureText: a localized sentence for every code the route returns, and by status otherwise", () => {
+  for (const lang of ["id", "en"]) {
+    const dict = JSON.parse(readFileSync(join(process.cwd(), `src/dictionaries/${lang}.json`), "utf8"));
+    // Every code connectErrorCode can return (all sync codes but PENDING/NO_TOKEN), plus the route's own GITHUB_NOT_LINKED.
+    for (const code of [...SYNC_ERROR_CODES.filter((c) => c !== "PENDING" && c !== "NO_TOKEN"), "REPO_EXISTS", "GITHUB_NOT_LINKED"]) {
+      const text = connectFailureText(code, 400, dict);
+      assert.ok(text && text !== dict.studio.requestFailed, `${lang} ${code}`);
+      assert.doesNotMatch(text, /Disconnect it/, `${lang} ${code}`);
+    }
+    assert.equal(connectFailureText("REPO_NOT_FOUND", 400, dict), dict.deliverables.errConnectRepoNotFound);
+    assert.equal(connectFailureText(undefined, 429, dict), dict.studio.rateLimited);
+    assert.equal(connectFailureText(undefined, 401, dict), dict.studio.sessionExpired);
+    assert.equal(connectFailureText(undefined, 500, dict), dict.studio.requestFailed);
+  }
 });

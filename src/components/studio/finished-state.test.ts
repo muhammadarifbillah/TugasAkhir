@@ -1,13 +1,25 @@
 import { readFileSync } from "node:fs";
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
 import type { StageRow } from "@/lib/reopen";
 import { finishedAction } from "./finished-state";
 import { NextActionBar } from "./next-action-bar";
+
+vi.mock("@/components/ui/dialog", () => {
+  const pass = ({ children }: { children?: ReactNode }) => createElement("div", null, children);
+  return {
+    Dialog: ({ open, children }: { open: boolean; children?: ReactNode }) => (open ? createElement("div", null, children) : null),
+    DialogContent: pass,
+    DialogHeader: pass,
+    DialogFooter: pass,
+    DialogTitle: pass,
+    DialogDescription: pass,
+  };
+});
 
 const CODES = ["analysis", "design", "development", "testing", "handover"];
 const rows: StageRow[] = CODES.map((code, orderIndex) => ({ id: code, code, orderIndex, status: "completed" }));
@@ -60,12 +72,75 @@ describe("studio wiring (Fix round 1, items 1 to 5)", () => {
   });
 
   it("from md up the notices are capped with their own keyboard-reachable scroll; on phones a stage error is scrolled into view", () => {
-    expect(ws).toMatch(/<div\s+ref=\{noticesRef\}\s+role="region"\s+aria-label=\{w\.noticesLabel\}\s+tabIndex=\{0\}\s+className="[^"]*md:max-h-\[30dvh\] md:overflow-y-auto[^"]*empty:hidden/);
-    const effect = ws.slice(ws.indexOf("if (!errors.stage) return;") - 80, ws.indexOf("if (!errors.stage) return;") + 300);
-    expect(effect).toContain("noticesRef.current?.scrollIntoView({");
+    expect(ws).toMatch(/<div\s+ref=\{noticesRef\}\s+role="region"\s+aria-label=\{w\.noticesLabel\}\s+className="[^"]*md:max-h-\[30dvh\] md:overflow-y-auto[^"]*empty:hidden/);
+    const effect = ws.slice(ws.indexOf("if (!errors.stage) return;") - 80, ws.indexOf("if (!errors.stage) return;") + 500);
+    expect(effect).toContain("el.scrollIntoView({");
     expect(effect).toContain('block: "nearest"');
     expect(effect).toContain('matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"');
     expect(effect).not.toContain("focus(");
+  });
+});
+
+describe("re-review minors", () => {
+  const ws = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
+
+  it("1: 'go to next stage' only when that stage is really reachable", () => {
+    expect(ws).toContain("nextStage={stageAlreadyCompleted || projectCompleted ? nextStage : null}");
+  });
+
+  it("2: the notice's reopen button only on the stage with the problem; elsewhere only the link", () => {
+    expect(ws).toContain('{finished.kind === "reopen" && problemStage === stage.code && (');
+  });
+
+  it("3: the lock reason names the open problem on a finished project; the Testing reopen dialog says a new scan is needed", () => {
+    expect(id.studio.finalizeNeedsFixing).toContain("{stage}");
+    expect(en.studio.finalizeNeedsFixing).toContain("{stage}");
+    expect(ws).toMatch(/const finalizeReason =\s*projectCompleted && problemStage\s*\?\s*fmt\(dict\.studio\.finalizeNeedsFixing, \{ stage: problemStageName \}\)/);
+    expect(ws).toContain("{finalizeReason}");
+    expect(ws).toContain('needsRescan={stage.code === "testing"}');
+  });
+
+  it("4: the Design Studio buttons follow the lock", () => {
+    expect(ws).toContain("{isDesign && !stageLocked && (");
+    expect(ws).not.toMatch(/isDesign && !stageAlreadyCompleted/);
+    const studio = ws.slice(ws.indexOf("{dict.studio.designStudioTitle}</h3>"), ws.indexOf("{dict.studio.designStudioTitle}</h3>") + 200);
+    expect(studio).toContain("{!stageLocked && (");
+  });
+
+  it("5: the notices start at their top when scrolled into view, are shorter on short screens, and are a tab stop only when they scroll", () => {
+    const effect = ws.slice(ws.indexOf("if (!errors.stage) return;"), ws.indexOf("if (!errors.stage) return;") + 400);
+    expect(effect.indexOf("scrollTop = 0")).toBeGreaterThan(-1);
+    expect(effect.indexOf("scrollTop = 0")).toBeLessThan(effect.indexOf("scrollIntoView"));
+    // The bar is 210-244 px at 375 px (measured), so the margin is its real height, not a fixed scroll-mt.
+    expect(effect).toContain("el.style.scrollMarginTop = `${(topBarRef.current?.offsetHeight ?? 0) + 8}px`;");
+    expect(ws).not.toContain("scroll-mt-28");
+    expect(ws).toMatch(/className="[^"]*md:max-h-\[30dvh\][^"]*short:max-h-\[20dvh\]/);
+    expect(ws).not.toMatch(/aria-label=\{w\.noticesLabel\}\s+tabIndex=\{0\}/);
+    expect(ws).toContain("el.tabIndex = el.scrollHeight > el.clientHeight ? 0 : -1;");
+  });
+});
+
+describe("ReopenStageDialog for Testing (re-review 3)", () => {
+  it("says that completing Testing again needs a new scan", async () => {
+    const { ReopenStageDialog } = await import("./reopen-stage-dialog");
+    const html = (needsRescan: boolean) =>
+      renderToStaticMarkup(
+        createElement(ReopenStageDialog, {
+          dict: id as unknown as Dictionary,
+          stageName: "Pengujian",
+          laterStageNames: [],
+          version: "v1.0",
+          open: true,
+          needsRescan,
+          onOpenChange: () => {},
+          onConfirm: () => {},
+          busy: false,
+        }),
+      );
+    expect(id.workspace.reopenDialogRescan).toBeTruthy();
+    expect(en.workspace.reopenDialogRescan).toBeTruthy();
+    expect(html(true)).toContain(id.workspace.reopenDialogRescan);
+    expect(html(false)).not.toContain(id.workspace.reopenDialogRescan);
   });
 });
 

@@ -74,7 +74,7 @@ describe("FW-B5: Handover texts", () => {
     const ws = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
     expect(ws).toMatch(/disabled=\{dbBusy \|\| \(!finalizedAt && !canFinalize\)\}/);
     expect(ws).toContain("const canFinalize = projectCompleted && allStagesComplete;");
-    expect(ws).toMatch(/\{!finalizedAt && !canFinalize && \(\s*<span[^>]*>\{dict\.studio\.finalizeNeedsFinish\}<\/span>/);
+    expect(ws).toMatch(/\{!finalizedAt && !canFinalize && \(\s*<span[^>]*>\{finalizeReason\}<\/span>/);
   });
 });
 
