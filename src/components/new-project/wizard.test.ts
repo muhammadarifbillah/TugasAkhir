@@ -169,15 +169,18 @@ describe("FeaturePickerDialog", () => {
   it("labels checks as a security check and claims only what FUSE does with them, in both languages and the guide", () => {
     expect(en.wizard.willCheck).toBe("Security check:");
     expect(id.wizard.willCheck).toBe("Pemeriksaan keamanan:");
-    expect(en.wizard.featuresHint).toContain("For features with a security check, FUSE asks the AI to cover it and scans the code in the Testing stage.");
-    expect(id.wizard.featuresHint).toContain("Untuk fitur yang punya pemeriksaan keamanan, FUSE meminta AI menanganinya dan memindai kode di Tahap Pengujian.");
+    // FW-B5 approved text: the checks go to the AI per feature, the scanners check the whole code.
+    const hintEn = "Each feature's security checks are sent to the AI and reviewed in the Testing stage; the automatic scanners check the whole code, not each feature.";
+    const hintId = "Pemeriksaan keamanan tiap fitur dikirim ke AI dan ditinjau di Tahap Pengujian; pemindai otomatis memeriksa seluruh kode, bukan per fitur.";
+    expect(en.wizard.featuresHint).toBe(`Core features are already ticked; add or remove what you need. ${hintEn}`);
+    expect(id.wizard.featuresHint).toBe(`Fitur inti sudah dicentang; tambah atau kurangi sesuai kebutuhan. ${hintId}`);
     const guide = readFileSync(join(process.cwd(), "src/lib/guide.ts"), "utf8");
-    for (const old of ["Will be checked", "Akan diperiksa", "for each feature", "tiap fitur", "each one"]) {
+    for (const old of ["Will be checked", "Akan diperiksa", "for each feature", "each one"]) {
       expect(guide, old).not.toContain(old);
       expect(en.wizard.featuresHint + id.wizard.featuresHint, old).not.toContain(old);
     }
-    expect(guide).toContain("asks the AI to cover it and scans the code in the Testing stage");
-    expect(guide).toContain("meminta AI menanganinya dan memindai kode di Tahap Pengujian");
+    expect(guide).toContain(hintEn);
+    expect(guide).toContain(hintId);
   });
 
   it("group copy exists in both dictionaries", () => {
@@ -789,6 +792,12 @@ describe("NewProjectDialog wizard", () => {
     expect(html).toMatch(/<div class="lg:sticky lg:top-4[^"]*">/);
     // Small screens: the aside follows the options (the layout cards), so a pick's effect is right below it.
     expect(html.indexOf("<b>M</b>")).toBeLessThan(html.indexOf("<i>A</i>"));
+  });
+
+  it("the submit button says what it does: Buat proyek / Create project (FW-B5)", () => {
+    expect(id.wizard.createProject).toBe("Buat proyek");
+    expect(en.wizard.createProject).toBe("Create project");
+    expect(src).toMatch(/<Button type="submit"[\s\S]{0,250}\{dict\.wizard\.createProject\}/);
   });
 
   it("Enter in a field of step 1 or 2 does not submit: no token is saved and no project is posted before step 3 (FW-B6)", () => {

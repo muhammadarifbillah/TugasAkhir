@@ -411,6 +411,21 @@ for (const locale of ["id", "en"] as const) {
     assert.doesNotMatch(body, /revisi|revision|komunitas|community/i);
   });
 
+  test(`${locale}: FW-B5/B8 label wizard, kunci database, Batalkan, pengecualian buka lagi, pindai kedaluwarsa, README`, () => {
+    assert.ok(sectionText("new-project").includes(`“${dict.wizard.createProject}”`));
+    assert.ok(!sectionText("new-project").includes(`klik “${dict.dashboard.newProject}”.`), "tombol akhir wizard bukan Proyek Baru");
+    const handover = sectionText("handover");
+    for (const key of ["finalizeProject", "unfinalizeProject", "createDatabase"]) assert.ok(handover.includes(`“${dict.studio[key]}”`), key);
+    assert.ok(sectionText("studio-basics").includes(`“${dict.workspace.cancelTurn}”`));
+    const reopen = sectionText("reopen");
+    assert.ok(reopen.includes(`“${dict.studio.finishProject}”`) && reopen.includes(`“${dict.workspace.reopenStage}”`));
+    const scan = sectionText("scan");
+    assert.ok(scan.includes(dict.stages.testing.name.split(" ")[0]));
+    assert.match(scan, locale === "id" ? /tahap Pengujian yang sudah selesai/ : /completed Testing stage/);
+    assert.match(handover, locale === "id" ? /bagian FUSE/ : /FUSE section/);
+    assert.match(handover, /\.env\.example/);
+  });
+
   test(`${locale}: teks halaman panduan dan tautan Panduan ada di kamus`, () => {
     for (const key of ["partUse", "partSetup", "toc", "copyLink", "copied"]) {
       assert.equal(typeof dict.guide[key], "string", key);
