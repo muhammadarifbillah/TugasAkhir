@@ -373,10 +373,6 @@ function stepLabel(stageCode: string, stepId: string): string {
   return (STEP_DICT[stageCode]?.steps[stepId]?.label ?? stepId).replace(/\s*\(≥\d+\)$/, "");
 }
 
-function isoList(mapping: unknown): string[] {
-  return asStrings(mapping);
-}
-
 export interface ComplianceFacts {
   stagesCompleted: number;
   stagesTotal: number;
@@ -428,7 +424,7 @@ export function complianceFacts(project: ComplianceProject): ComplianceFacts {
   const tasks = STAGE_CHECK_TASKS.map((task) => ({
     task,
     title: controls.get(task)?.title ?? "—",
-    iso: isoList(controls.get(task)?.iso27001Mapping),
+    iso: asStrings(controls.get(task)?.iso27001Mapping),
     covered: coveredTasks.has(task),
   }));
 
