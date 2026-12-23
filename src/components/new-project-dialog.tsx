@@ -216,7 +216,8 @@ export function NewProjectDialog({
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!template) return;
+    // Enter in a field of step 1 or 2 (type search) submits the form implicitly; only step 3 creates.
+    if (step !== 3 || !template) return;
     if (shouldWarnGithubEmpty(githubChoice, githubWarned)) {
       setGithubWarned(true);
       document.getElementById("githubExistingRepo")?.focus();
