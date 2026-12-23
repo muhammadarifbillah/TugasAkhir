@@ -64,9 +64,10 @@ export async function POST(request: Request, { params }: RouteProps) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  if (!project.finalizedAt) {
+  // A reopened project clears finalizedAt; the status check also covers rows from before that rule.
+  if (project.status !== "completed" || !project.finalizedAt) {
     return NextResponse.json(
-      { error: "Mark the project as fixed before creating a database." },
+      { error: "Finish the project and lock it for the database before creating a database." },
       { status: 400 },
     );
   }

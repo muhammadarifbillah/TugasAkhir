@@ -30,12 +30,8 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   }
 
   const { id } = await params;
-  const raw = await parseJsonBody(request);
-  if (!raw.ok) return raw.response;
-  const parsed = bodySchema.safeParse(raw.data);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
+  const parsed = await parseJsonBody(request, bodySchema);
+  if (!parsed.ok) return parsed.response;
 
   const project = await prisma.project.findUnique({ where: { id } });
   if (!project || project.userId !== session.user.id) {

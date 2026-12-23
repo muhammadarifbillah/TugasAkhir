@@ -6,7 +6,7 @@ import { requestIp, writeAudit } from "@/lib/audit";
 import { parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { rateLimited } from "@/lib/rate-limit";
-import { checklistHasGaps, reopenMarker, reopenPlan } from "@/lib/reopen";
+import { finishedGaps, reopenMarker, reopenPlan } from "@/lib/reopen";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { stageProgress } from "@/lib/stages";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
@@ -17,6 +17,8 @@ const bodySchema = z.object({
 
 const reopenMessages = {
   PROJECT_COMPLETED: "This project is completed and every stage still meets its checklist, so no stage can be reopened.",
+  RESCAN_FIRST: "The code changed after the last scan. Scan again first; reopen only if the new scan finds problems.",
+  EARLIER_STAGE_HAS_GAPS: "An earlier stage has problems. Reopen that stage (or one before it) instead.",
   NOT_COMPLETED: "Only a completed stage can be reopened.",
 } as const;
 
@@ -33,12 +35,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many stage updates. Slow down." }, { status: 429 });
   }
 
-  const raw = await parseJsonBody(request);
-  if (!raw.ok) return raw.response;
-  const check = bodySchema.safeParse(raw.data);
-  if (!check.success) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
+  const check = await parseJsonBody(request, bodySchema);
+  if (!check.ok) return check.response;
 
   try {
     const userId = session.user.id;
@@ -50,7 +48,7 @@ export async function POST(request: Request) {
       await tx.$queryRaw`SELECT "id" FROM "projects" WHERE "id" = ${target.projectId} FOR UPDATE`;
       const fresh = await tx.project.findUnique({
         where: { id: target.projectId },
-        select: { id: true, userId: true, status: true, globalSpec: true },
+        select: { id: true, userId: true, status: true, globalSpec: true, finalizedAt: true },
       });
       if (!fresh || fresh.userId !== userId) return { kind: "notFound" as const };
 
@@ -64,8 +62,8 @@ export async function POST(request: Request) {
       });
       const code = siblings.find((s) => s.id === check.data.projectStageId)?.stage.code ?? "";
       const deliverableCount = await countHandoverDeliverables(fresh.id, tx);
-      const gaps = checklistHasGaps(
-        siblings.map((s) => ({ code: s.stage.code, recommendationCount: s._count.recommendations })),
+      const gaps = finishedGaps(
+        siblings.map((s) => ({ code: s.stage.code, orderIndex: s.stage.orderIndex, recommendationCount: s._count.recommendations })),
         fresh.globalSpec,
         deliverableCount,
       );
@@ -75,7 +73,7 @@ export async function POST(request: Request) {
         code,
         gaps,
       );
-      if (!plan.ok) return { kind: "refused" as const, error: plan.error };
+      if (!plan.ok) return { kind: "refused" as const, error: plan.error, stage: plan.stage };
       if (plan.noop) return { kind: "noop" as const };
 
       const pending = plan.laterToReset.map((s) => s.code);
@@ -102,7 +100,8 @@ export async function POST(request: Request) {
         data: {
           globalSpec: spec as unknown as Prisma.InputJsonValue,
           currentStageIndex: plan.target.orderIndex,
-          ...(plan.reopensProject ? { status: "in_progress" as const } : {}),
+          // The database lock belongs to the finished state; an existing database stays, the user locks again after finishing.
+          ...(plan.reopensProject ? { status: "in_progress" as const, finalizedAt: null } : {}),
           updatedAt: new Date(),
         },
       });
@@ -112,6 +111,7 @@ export async function POST(request: Request) {
         stage: plan.target.code,
         reopened: [plan.target.code, ...pending],
         projectReopened: plan.reopensProject,
+        finalizedCleared: plan.reopensProject && fresh.finalizedAt !== null,
       };
     });
 
@@ -122,7 +122,10 @@ export async function POST(request: Request) {
       if (outcome.error === "NOT_FOUND") {
         return NextResponse.json({ error: "NOT_FOUND", message: "Not found" }, { status: 404 });
       }
-      return NextResponse.json({ error: outcome.error, message: reopenMessages[outcome.error] }, { status: 409 });
+      return NextResponse.json(
+        { error: outcome.error, ...(outcome.stage ? { stage: outcome.stage } : {}), message: reopenMessages[outcome.error] },
+        { status: 409 },
+      );
     }
     if (outcome.kind === "noop") {
       return NextResponse.json({ ok: true, reopened: [], noop: true });
@@ -133,6 +136,7 @@ export async function POST(request: Request) {
       stage: outcome.stage,
       reopened: outcome.reopened,
       projectReopened: outcome.projectReopened,
+      finalizedCleared: outcome.finalizedCleared,
     }, requestIp(request));
 
     return NextResponse.json({ ok: true, reopened: outcome.reopened });
