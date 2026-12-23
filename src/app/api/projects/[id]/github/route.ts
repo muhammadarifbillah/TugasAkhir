@@ -4,7 +4,7 @@ import { Octokit } from "octokit";
 import { auth } from "@/auth";
 import { decryptSecret } from "@/lib/crypto";
 import { parseRepoUrl, resolveTarget } from "@/lib/github-push";
-import { githubErrorLogLine, githubPushError, githubPushErrorCode } from "@/lib/github-push-error";
+import { connectErrorCode, githubErrorLogLine, githubPushError } from "@/lib/github-push-error";
 import { DISCONNECT_PATCH, parseGithubSync, syncForRepo } from "@/lib/github-sync";
 import { patchGithubSync } from "@/lib/github-sync-job";
 import { requestIp, writeAudit } from "@/lib/audit";
@@ -110,7 +110,7 @@ export async function POST(request: Request, { params }: RouteProps) {
   } catch (err) {
     console.error(`[api/projects/github] ${githubErrorLogLine(err)}`);
     return NextResponse.json(
-      { error: githubPushError(err, { connecting: true }), code: githubPushErrorCode(err) },
+      { error: githubPushError(err, { connecting: true }), code: connectErrorCode(err) },
       { status: 400 },
     );
   }

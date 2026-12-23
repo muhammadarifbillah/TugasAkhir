@@ -728,6 +728,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const stepperNavRef = useRef<HTMLElement>(null);
   const noticesRef = useRef<HTMLDivElement>(null);
+  const topBarRef = useRef<HTMLDivElement>(null);
   const finalizeReasonId = useId();
   const stageTitleRef = useRef<HTMLHeadingElement>(null);
   const reopenedRef = useRef(false);
@@ -739,11 +740,22 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   // Phones: a failed action in the sticky bar reports below it, possibly off-screen; bring it into view, focus stays.
   useEffect(() => {
     if (!errors.stage) return;
-    noticesRef.current?.scrollIntoView({
+    const el = noticesRef.current;
+    if (!el) return;
+    // The error is the first notice; a capped list scrolled down would hide it.
+    el.scrollTop = 0;
+    // The sticky bar wraps to 210-244 px at 375 px, so the margin follows its real height.
+    el.style.scrollMarginTop = `${(topBarRef.current?.offsetHeight ?? 0) + 8}px`;
+    el.scrollIntoView({
       block: "nearest",
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
   }, [errors.stage]);
+  // A tab stop only while the capped list really scrolls (md up, many notices).
+  useEffect(() => {
+    const el = noticesRef.current;
+    if (el) el.tabIndex = el.scrollHeight > el.clientHeight ? 0 : -1;
+  });
   useEffect(() => {
     stepperNavRef.current?.querySelector<HTMLElement>('[aria-current="step"]')?.scrollIntoView({
       inline: "center",
@@ -1404,6 +1416,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const allStagesComplete = stages.every((s) => s.complete);
   // The server locks for the database only a finished project without open problems.
   const canFinalize = projectCompleted && allStagesComplete;
+  const finalizeReason =
+    projectCompleted && problemStage ? fmt(dict.studio.finalizeNeedsFixing, { stage: problemStageName }) : dict.studio.finalizeNeedsFinish;
 
   function handleFileChange(file: string, value: string) {
     setDrafts((prev) => ({ ...prev, [file]: value }));
@@ -1885,6 +1899,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       </h1>
       {/* Top bar + stepper + next action */}
       <div
+        ref={topBarRef}
         className="sticky top-0 z-30 border-b backdrop-blur-md border-[var(--border-subtle)] bg-[var(--header-bg)] shadow-[var(--fuse-topbar-shadow)]"
         style={{ viewTransitionName: "studio-topbar" }}
       >
@@ -2005,7 +2020,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           isHandover={isHandover}
           gaps={completionGaps.map((g) => ({ id: g, label: stepMeta(g).label }))}
           currentStep={currentStep ? { id: currentStep.id, label: stepMeta(currentStep.id).label } : null}
-          nextStage={nextStage}
+          // A stage blocked by a stale scan would only bounce the user back here.
+          nextStage={stageAlreadyCompleted || projectCompleted ? nextStage : null}
           completing={completing}
           onComplete={() => setConfirmComplete(true)}
           onAskAi={askAiForStep}
@@ -2067,8 +2083,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         ref={noticesRef}
         role="region"
         aria-label={w.noticesLabel}
-        tabIndex={0}
-        className="shrink-0 scroll-mt-28 pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:max-h-[30dvh] md:overflow-y-auto empty:hidden"
+        className="shrink-0 pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:max-h-[30dvh] md:overflow-y-auto md:short:max-h-[20dvh] empty:hidden"
       >
         {errors.stage && (
           <InlineAlert
@@ -2097,7 +2112,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   : w.finishedProblemsHere
             }
           >
-            {finished.kind === "reopen" && (
+            {finished.kind === "reopen" && problemStage === stage.code && (
               <Button size="sm" variant="outline" className="ms-2 h-7" onClick={openReopenDialog}>
                 {w.reopenStage}
               </Button>
@@ -2439,7 +2454,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     {finalizedAt ? dict.studio.unfinalizeProject : dict.studio.finalizeProject}
                   </Button>
                   {!finalizedAt && !canFinalize && (
-                    <span id={finalizeReasonId} className="text-[11px] text-muted-foreground">{dict.studio.finalizeNeedsFinish}</span>
+                    <span id={finalizeReasonId} className="text-[11px] text-muted-foreground">{finalizeReason}</span>
                   )}
                   {finalizedAt && !database && (
                     <Button size="sm" onClick={createDatabase} disabled={dbBusy}>
@@ -2467,7 +2482,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   )}
                 </>
               )}
-              {isDesign && !stageAlreadyCompleted && (
+              {isDesign && !stageLocked && (
                 <Button size="sm" variant="outline" onClick={() => setShowDesignCanvas(true)}>
                   <Layout className="size-3.5" /> {dict.studio.designStudioOpen}
                   {designScreens.length > 0 && (
@@ -2717,7 +2732,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
                     <div className="fuse-card-header flex items-center justify-between gap-2 px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.designStudioTitle}</h3>
-                      {!stageAlreadyCompleted && (
+                      {!stageLocked && (
                         <Button
                           size="sm"
                           variant="outline"
@@ -3404,6 +3419,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         laterStageNames={stages.filter((s) => s.orderIndex > stage.orderIndex).map((s) => stageName(s.code))}
         version={project.version}
         projectFinished={projectCompleted}
+        needsRescan={stage.code === "testing"}
         // The full-screen design studio sits above dialogs; reopen shows once it is closed.
         open={confirmReopen && canReopenHere && !showDesignCanvas}
         onOpenChange={setConfirmReopen}

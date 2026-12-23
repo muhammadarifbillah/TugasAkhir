@@ -1,3 +1,5 @@
+import type { Dictionary } from "@/lib/i18n";
+
 /** Maps an Octokit push failure to the message shown in the push panel. */
 export function githubPushError(err: unknown, opts?: { hasWorkflows?: boolean; connecting?: boolean }): string {
   const message = err instanceof Error ? err.message : "GitHub push failed";
@@ -65,6 +67,28 @@ export function githubErrorLogLine(err: unknown): string {
   const { status, name } = (err ?? {}) as { status?: unknown; name?: unknown };
   const safeName = typeof name === "string" && /^[A-Za-z]{1,40}$/.test(name) ? name : "unknown";
   return `status=${typeof status === "number" ? status : "none"} name=${safeName} code=${syncErrorCode(err)}`;
+}
+
+/** The connect route's code for a GitHub failure: the auto-save codes, plus REPO_EXISTS for a taken repository name. */
+export function connectErrorCode(err: unknown): SyncErrorCode | "REPO_EXISTS" {
+  const message = err instanceof Error ? err.message : "";
+  if ((err as { status?: unknown } | null)?.status === 422 && message.includes("already exists")) return "REPO_EXISTS";
+  return syncErrorCode(err);
+}
+
+/**
+ * Localized text for a failed repo connection (wizard and Handover panel): by the route's code, else by
+ * HTTP status. The server's English sentence is never shown.
+ */
+export function connectFailureText(code: unknown, status: number, dict: Dictionary): string {
+  const known = connectErrorText(code, dict);
+  if (known) return known;
+  if (code === "REPO_EXISTS") return dict.deliverables.errRepoExists;
+  const reasons = dict.deliverables.syncReasons as Record<string, string>;
+  if (typeof code === "string" && code !== "PENDING" && Object.hasOwn(reasons, code)) return reasons[code];
+  if (status === 429) return dict.studio.rateLimited;
+  if (status === 401) return dict.studio.sessionExpired;
+  return dict.studio.requestFailed;
 }
 
 /** Dictionary text for a connect-route error code; null means the API text is shown. */

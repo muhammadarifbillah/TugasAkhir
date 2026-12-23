@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { csrfFetch } from "@/lib/csrf-client";
-import { connectErrorText } from "@/lib/github-push-error";
+import { connectFailureText } from "@/lib/github-push-error";
 import type { Dictionary } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { InfoButton, type InfoControl } from "./info-panel";
@@ -62,14 +62,7 @@ export async function connectProjectRepo(
     });
     if (res.ok) return null;
     const data = (await res.json().catch(() => null)) as { code?: string } | null;
-    // Without a known code the server's sentence is English: say it by status instead.
-    const reasons = dict.deliverables.syncReasons;
-    const byCode = data?.code === "REPO_EMPTY" || data?.code === "AUTH" || data?.code === "FORBIDDEN" ? reasons[data.code] : null;
-    return (
-      connectErrorText(data?.code, dict) ??
-      byCode ??
-      (res.status === 429 ? dict.studio.rateLimited : res.status === 401 ? dict.studio.sessionExpired : dict.studio.requestFailed)
-    );
+    return connectFailureText(data?.code, res.status, dict);
   } catch {
     return dict.studio.networkError;
   }

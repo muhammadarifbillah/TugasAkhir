@@ -20,6 +20,7 @@ export function ReopenStageDialog({
   laterStageNames,
   version,
   projectFinished,
+  needsRescan,
   open,
   onOpenChange,
   onConfirm,
@@ -32,6 +33,8 @@ export function ReopenStageDialog({
   version: string;
   /** Reopening a finished project sets it back to in progress and releases the database lock. */
   projectFinished?: boolean;
+  /** Testing completes again only after a new scan of the fixed code. */
+  needsRescan?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
@@ -59,6 +62,7 @@ export function ReopenStageDialog({
           )}
           <p>{w.reopenDialogKeep}</p>
           <p>{fmt(w.reopenDialogVersion, { version })}</p>
+          {needsRescan && <p>{w.reopenDialogRescan}</p>}
           {projectFinished && <p>{w.reopenDialogFinished}</p>}
         </div>
         <DialogFooter className="gap-2">

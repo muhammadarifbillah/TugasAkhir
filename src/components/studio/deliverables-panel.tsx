@@ -27,7 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { csrfFetch } from "@/lib/csrf-client";
-import { connectErrorText } from "@/lib/github-push-error";
+import { connectFailureText } from "@/lib/github-push-error";
 import { connectAutoPreset, type GithubSync } from "@/lib/github-sync";
 import type { Dictionary } from "@/lib/i18n";
 import { GithubSyncStatus } from "./github-sync-status";
@@ -136,9 +136,9 @@ export function DeliverablesPanel({
             : { repoName: repoName.trim(), visibility, autoSave: connectAuto },
         ),
       });
-      const data = (await res.json()) as { githubRepo?: string; githubSync?: GithubSync; error?: string; code?: string };
-      if (!res.ok || !data.githubRepo) {
-        setError(connectErrorText(data.code, dict) ?? data.error ?? dict.studio.requestFailed);
+      const data = (await res.json().catch(() => null)) as { githubRepo?: string; githubSync?: GithubSync; code?: string } | null;
+      if (!res.ok || !data?.githubRepo) {
+        setError(connectFailureText(data?.code, res.status, dict));
       } else {
         setConnectedRepo(data.githubRepo);
         setSync(data.githubSync ?? {});
