@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { COMPLIANCE_TEXT } from "@/lib/docs";
 import { GATE_MAPPING, TEMPER as STAGE_TEMPER } from "@/lib/landing-facts";
 import { SCORE_WEIGHTS } from "@/lib/scanner/score";
 import { COPY, type Lang, langOf } from "./copy";
@@ -180,8 +181,10 @@ describe("Lorong Bukti: six books", () => {
     const matrix = BOOKS[2].chapters.map((c) => c.title);
     for (const t of ["Executive Summary", "Crosswalk Matrix", "Stage-Check Evidence", "Gap Analysis", "Disclaimer"]) {
       expect(iso).toContain(t);
-      expect(docs).toMatch(new RegExp(`"${t}"|## ${t}`));
+      expect(COMPLIANCE_TEXT.contents).toContain(t);
     }
+    // The Executive Summary holds the headline counts; the scan has its own section.
+    expect(BOOKS[1].chapters[0].lines.join(" ")).not.toMatch(/scan/i);
     for (const t of ["Summary", "Matrix", "Gaps & Issues"]) {
       expect(matrix).toContain(t);
       expect(docs).toContain(`## ${t}`);

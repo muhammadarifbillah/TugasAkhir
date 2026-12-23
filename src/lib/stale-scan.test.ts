@@ -131,6 +131,9 @@ describe("H1 dead ends", () => {
   it("the stale-scan note exists in both languages", () => {
     expect(id.workspace.scanStaleGap).toMatch(/pindai/i);
     expect(en.workspace.scanStaleGap).toMatch(/scan/i);
+    // A stale scan no longer satisfies the OWASP review either.
+    expect(id.workspace.scanStaleGap).toMatch(/OWASP/);
+    expect(en.workspace.scanStaleGap).toMatch(/OWASP/);
     expect(readFileSync("src/components/studio/studio-workspace.tsx", "utf8")).toContain("w.scanStaleGap");
   });
 });
