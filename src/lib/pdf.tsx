@@ -522,7 +522,8 @@ export function buildDevelopmentBookPdf(
   const design = rec(spec.design);
   const testing = rec(spec.testing);
   const scan = rec(testing.scan);
-  const files = (spec.codeArtifacts as Record<string, string> | null) ?? {};
+  // The same filtered files the ZIP and the manual list (no .env, no key files).
+  const { files } = exportArtifacts(project);
   const traceRows = buildTraceabilityRows(project.requirements ?? []);
   const uiPlan = rec(design.uiPlan);
   const roles = Array.isArray(uiPlan.roles) ? uiPlan.roles.map(rec) : [];

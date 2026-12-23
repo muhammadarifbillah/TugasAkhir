@@ -119,8 +119,10 @@ export async function POST(request: Request) {
       const replay = async (branch: string, baseSha: string | null) => {
         let parent = baseSha;
         for (const commit of await loadStageCommits(projectId)) {
+          // Snapshots need no README fitting (all repository reads ran before this loop); pushFiles still filters them.
           parent = await pushFiles(octokit, target.owner, target.repo, branch, parent, commit.files, commit.message, {
             keepExisting: true,
+            prepared: true,
           });
         }
         return parent;

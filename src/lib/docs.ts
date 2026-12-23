@@ -161,7 +161,9 @@ function safeEmbeddedMarkdown(text: string): string[] {
       line
         .replace(/^(\s*)(`{3,}|~{3,})/, (_, indent: string, run: string) => indent + run.replace(/./g, "\\$&"))
         .replace(/^(#{1,4})(\s)/, "##$1$2")
+        // Link definitions, also inside list items and quotes ("- [a]: url", "> [a]: url").
         .replace(/^(\s{0,3})\[/, "$1\\[")
+        .replaceAll(/(?<!\\)\[([^\]]*)\]:/g, "\\[$1]:")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
         .replaceAll("](", "]&lpar;"),
@@ -1136,6 +1138,11 @@ export function withFuseReadmeSection(readme: string, workflowReplaced: boolean)
     }
     if (!isMarker(line)) own.push(line);
   }
+  // A README ending inside a code sample would swallow the block; close it with the same fence.
+  if (fence !== null) {
+    while (own.at(-1)?.trim() === "") own.pop();
+    own.push(fence);
+  }
   return [
     own.join("\n").trimEnd(),
     "",
@@ -1224,7 +1231,8 @@ export function buildDevelopmentBook(
   const design = asRecord(spec.design);
   const testing = asRecord(spec.testing);
   const scan = asRecord(testing.scan);
-  const files = asRecord(spec.codeArtifacts) as Record<string, string>;
+  // The same filtered files the ZIP and the manual list (no .env, no key files).
+  const { files } = exportArtifacts(project);
   const uiPlan = asRecord(design.uiPlan);
   const roles = Array.isArray(uiPlan.roles) ? uiPlan.roles.map(asRecord) : [];
   const processes = Array.isArray(design.processes) ? design.processes.map(asRecord) : [];

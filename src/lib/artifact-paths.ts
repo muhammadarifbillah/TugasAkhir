@@ -133,6 +133,8 @@ const SECRET_VALUE = [
   /hooks\.slack\.com\/services\//i,
   /discord(app)?\.com\/api\/webhooks\//i,
   /^(sk_live_|sk_test_|rk_live_|sk-|ghp_|gho_|ghs_|github_pat_|AKIA|xox[abpr]-|AIza)/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /"private_key"/,
 ];
 const HARMLESS_VALUE = /^(-?\d+(\.\d+)?|true|false|yes|no|on|off|[a-z][a-z0-9+.-]*:\/\/\S*)$/i;
 
@@ -146,8 +148,11 @@ function secretAssignment(name: string, value: string): boolean {
   if (v === "") return false;
   if (SECRET_VALUE.some((re) => re.test(v))) return true;
   if (/^(NEXT_PUBLIC|PUBLIC)_/i.test(name)) return false;
+  const segments = name.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+  // DB_PASSWORD=12345678 is a password; PASSWORD_MIN_LENGTH=12 is a setting about one.
+  if (SECRET_SEGMENTS.has(segments.at(-1) ?? "")) return true;
   if (HARMLESS_VALUE.test(v)) return false;
-  return name.toUpperCase().split(/[^A-Z0-9]+/).some((segment) => SECRET_SEGMENTS.has(segment));
+  return segments.some((segment) => SECRET_SEGMENTS.has(segment));
 }
 
 /**
@@ -169,12 +174,14 @@ export function sanitizeEnvExample(text: string): string {
     // A quoted value without its closing quote continues on the next lines.
     let value = m[4];
     let end = i;
+    // A quoted value without its closing quote continues up to the line that closes it;
+    // with no closing quote anywhere after, it is a one-line typo and later lines stay.
     const quote = /^\s*(["'])/.exec(value)?.[1];
     if (quote && !value.trimStart().slice(1).includes(quote)) {
-      while (end + 1 < lines.length) {
-        end++;
-        value += `\n${lines[end]}`;
-        if (lines[end].includes(quote)) break;
+      const close = lines.findIndex((l, k) => k > i && l.includes(quote));
+      if (close > 0) {
+        end = close;
+        value = [value, ...lines.slice(i + 1, close + 1)].join("\n");
       }
     }
     if (secretAssignment(m[2], value)) out.push(`${m[1]}${m[2]}=`);

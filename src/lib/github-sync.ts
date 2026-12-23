@@ -187,13 +187,18 @@ export async function commitOnBranch(
   head: string,
   files: Record<string, string>,
   message: string,
-  /** The caller already ran prepareRepoFiles (before replaying stage commits). */
-  prepared = false,
+  /** `files` already fitted to `head` by prepareRepoFiles (read before a replay); a retry fits them again at the new head. */
+  prepared?: Record<string, string>,
 ): Promise<string> {
   let parent = head;
   for (let attempt = 0; ; attempt++) {
     try {
-      return await pushFiles(octokit, owner, repo, branch, parent, files, message, { keepExisting: true, skipUnchanged: true, prepared });
+      const ready = attempt === 0 ? prepared : undefined;
+      return await pushFiles(octokit, owner, repo, branch, parent, ready ?? files, message, {
+        keepExisting: true,
+        skipUnchanged: true,
+        prepared: ready !== undefined,
+      });
     } catch (err) {
       if (attempt > 0 || !isNonFastForward(err)) throw err;
       parent = (await octokit.rest.git.getRef({ owner, repo, ref: `heads/${branch}` })).data.object.sha;
@@ -242,7 +247,8 @@ export async function commitStage(
 ): Promise<{ branch: string | null; sha: string | null; committed: boolean }> {
   const { owner, repo } = target;
   const pick = await chooseSyncBranch(octokit, owner, repo, sync, opts.name, opts.now ?? new Date());
-  const keep = { keepExisting: true, skipUnchanged: true };
+  // Snapshots need no README fitting (all repository reads run before the replay); pushFiles still filters them.
+  const keep = { keepExisting: true, skipUnchanged: true, prepared: true };
   try {
     let parent = pick.head;
     // Every read of the repository happens before the first write (the replayed history).
@@ -252,7 +258,7 @@ export async function commitStage(
         parent = await pushFiles(octokit, owner, repo, pick.branch, parent, c.files, c.message, keep);
       }
     }
-    const sha = await commitOnBranch(octokit, owner, repo, pick.branch, parent, files, opts.message, true);
+    const sha = await commitOnBranch(octokit, owner, repo, pick.branch, parent, opts.files, opts.message, files);
     if (pick.fresh && sha === pick.head) {
       await deleteIfEmpty(octokit, owner, repo, pick.branch, pick.head);
       return { branch: null, sha: null, committed: false };
