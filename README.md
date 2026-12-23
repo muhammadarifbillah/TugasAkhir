@@ -56,7 +56,9 @@ DEFAULT_AI_MODEL=gemini-flash-latest
 DEFAULT_AI_API_KEY=your-gemini-api-key
 ```
 
-`DEFAULT_AI_API_KEY` hanya dibaca dari `.env` dan tidak pernah di-commit. Provider lain yang didukung: `openai`, `openrouter`, `anthropic`, `deepseek`, `omniroute`, `ollama` (tanpa key). Provider Gemini/OpenAI/OpenRouter/DeepSeek/OmniRoute memakai endpoint Chat Completions melalui `@ai-sdk/openai`.
+`DEFAULT_AI_API_KEY` hanya dibaca dari `.env` dan tidak pernah di-commit. Katalog berisi 26 provider (termasuk server lokal seperti Ollama tanpa key dan endpoint kustom yang kompatibel dengan OpenAI); daftar lengkapnya ada di Panduan dalam aplikasi dan di `src/lib/ai/provider-catalog.ts`.
+
+Endpoint kustom dan base URL yang diisi pengguna hanya boleh mengarah ke alamat publik lewat https. Untuk server model di jaringan sendiri (localhost, 10.x, 192.168.x), operator server bisa mengisi `ALLOW_LOCAL_AI_ENDPOINTS=true`; alamat link-local (169.254.x termasuk metadata cloud, fe80::) tetap ditolak. Biarkan `false` di server bersama.
 
 Catatan: model Gemini lawas seperti `gemini-2.5-flash` sudah tidak tersedia untuk pengguna baru; gunakan alias `gemini-flash-latest` atau model yang tampil pada daftar model akunmu.
 
@@ -76,9 +78,10 @@ docker run --name secure-sdlc-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=se
 
 Atau gunakan PostgreSQL lokal dengan `DATABASE_URL` yang sesuai.
 
-Jalankan migrasi dan seed:
+Buat Prisma Client, lalu jalankan migrasi dan seed:
 
 ```bash
+npm run db:generate
 npm run db:migrate
 npm run db:seed
 ```
@@ -100,14 +103,14 @@ AUTH_GITHUB_ID=...
 AUTH_GITHUB_SECRET=...
 ```
 
-Push ke GitHub dapat dilakukan dengan OAuth token tersimpan atau Personal Access Token dengan izin `repo`. Untuk fine-grained token, izin yang dibutuhkan adalah **Contents: Read and write**, **Workflows: Read and write** (proyek selalu membawa `.github/workflows/security.yml`), **Pull requests: Read and write**, dan **Administration: Read and write** bila ingin membuat repository baru. Sistem mendukung:
+Push ke GitHub memakai OAuth token tersimpan atau Personal Access Token yang ditempel di halaman Pengaturan (izin `repo`). Untuk fine-grained token, izin yang dibutuhkan adalah **Contents: Read and write**, **Workflows: Read and write** (proyek selalu membawa `.github/workflows/security.yml`), **Pull requests: Read and write**, dan **Administration: Read and write** bila ingin membuat repository baru. Cara kerjanya:
 
-- Membuat repository baru
-- Push ke repository existing
-- Membuat commit di atas branch default existing
-- Membuat release branch dan Pull Request untuk revisi
+- Repository baru dibuat bila belum ada; satu commit per tahap yang sudah selesai.
+- Repository yang sudah ada tidak pernah ditimpa: FUSE menulis ke work branch (mis. `fuse/v1.0`) di atas branch default lalu membuka Pull Request. Selama PR itu masih terbuka, push berikutnya melanjutkan branch dan PR yang sama.
+- Repo pertama yang di-push menjadi repo proyek.
+- Simpan otomatis per tahap hanya berjalan setelah pengguna menyetujuinya untuk repo itu; saklarnya ada di tab Hasil akhir dan bisa dimatikan kapan saja. Melepas repo menghentikan simpan otomatis.
 
-Token disimpan terenkripsi AES-256-GCM dan tidak dikirim kembali ke browser.
+Token disimpan terenkripsi AES-256-GCM dan tidak dikirim kembali ke browser. Menghapus token di Pengaturan menghentikan push dan simpan otomatis sampai token ditempel lagi.
 
 ## Bahasa dan Output AI
 
@@ -164,16 +167,29 @@ Bahasa output AI dan dokumentasi dipilih saat membuat proyek melalui `outputLang
 
 ## Deploy dengan Docker
 
-Satu perintah untuk menjalankan aplikasi + PostgreSQL:
+Container `app` selalu berjalan dengan `NODE_ENV=production` dan menjalankan migrasi (`prisma migrate deploy`) serta seed master data sebelum start. Seed membuat akun admin dan gagal bila `ADMIN_PASSWORD` kosong, jadi variabel itu wajib di kedua stack.
+
+### Stack lokal (`docker-compose.dev.yml`, port 3000)
 
 ```bash
-cp .env.example .env   # isi AUTH_SECRET dan ENCRYPTION_MASTER_KEY
-docker compose up --build
+cp .env.example .env   # isi AUTH_SECRET, ENCRYPTION_MASTER_KEY, ADMIN_PASSWORD
+docker compose -f docker-compose.dev.yml up --build
 ```
 
-Buka `http://localhost:3000`. Container `app` otomatis menjalankan migrasi (`prisma migrate deploy`) dan seed master data sebelum start.
+Buka `http://localhost:3000`. Database memakai password bawaan `postgres` dari file compose.
 
-Catatan fitur **Run** & **Security Scan**: keduanya mengeksekusi container lewat Docker daemon host (`/var/run/docker.sock`). Karena runner mem-bind-mount path sementara yang dibuat *di dalam* container `app`, host tidak melihat path itu, sehingga sandbox belum berjalan penuh dari dalam container. Untuk Run/Scan yang berfungsi penuh, jalankan FUSE langsung di host (VPS + Docker). Set `RUNNER_MODE=disabled` bila ingin menyembunyikan fitur tersebut saat berjalan di container.
+Catatan fitur **Run** & **Security Scan** di stack ini: keduanya mengeksekusi container lewat Docker daemon host (`/var/run/docker.sock`). Karena runner mem-bind-mount path sementara yang dibuat *di dalam* container `app`, host tidak melihat path itu, sehingga sandbox belum berjalan penuh dari dalam container. Untuk Run/Scan yang berfungsi penuh, jalankan FUSE langsung di host atau pakai stack server di bawah. Set `RUNNER_MODE=disabled` bila ingin menyembunyikan fitur tersebut.
+
+### Stack server (`docker-compose.yml`, port 6001)
+
+`docker compose up` menolak start bila salah satu variabel wajib kosong: `POSTGRES_PASSWORD` (huruf dan angka saja, karena ditempel ke `DATABASE_URL`), `AUTH_URL` (wajib https: cookie sesi diset `secure` di production, jadi login lewat http gagal), `AUTH_SECRET`, `ENCRYPTION_MASTER_KEY`, dan `ADMIN_PASSWORD`.
+
+```bash
+sudo mkdir -p /srv/shieldforge/scan   # app dan host memakai path scan yang sama
+sudo docker compose up -d --build
+```
+
+Aplikasi hanya dipublikasikan ke loopback `127.0.0.1:6001`; reverse proxy di host (mis. nginx) meneruskan domain https ke port itu. Detail lain ada di komentar `docker-compose.yml` dan di `DEPLOY.md` (stack Caddy: `docker-compose.prod.yml`).
 
 ## Verifikasi
 
@@ -181,6 +197,10 @@ Catatan fitur **Run** & **Security Scan**: keduanya mengeksekusi container lewat
 npm run verify   # typecheck + lint + dictionaries + unit test (Vitest)
 npm run build
 ```
+
+`npm run build` dan `npm run dev` memakai folder `.next` yang sama. Jangan menjalankan build di working copy yang sedang menjalankan `next dev`: hasil keduanya bercampur dan dev server mulai menjawab 404 untuk route yang ada. Jalankan build di CI atau di clone/worktree terpisah. Bila route dev terlanjur 404: hentikan dev server, hapus `.next`, lalu jalankan `npm run dev` lagi.
+
+Tes yang menjalankan SQL nyata (merge `githubSync`, row lock, selesai tahap di bawah lock) hanya berjalan bila `TEST_DATABASE_URL` menunjuk ke PostgreSQL sekali pakai; tanpa variabel itu tes tersebut tampil sebagai *skipped*. Tes membuat dan menghapus schema sendiri. Jangan isi dengan `DATABASE_URL`.
 
 Laporan cakupan tes (output di `coverage/`: teks, HTML, lcov):
 
