@@ -19,9 +19,11 @@ test("parseJsonBody rejects malformed JSON with 400", async () => {
 test("one parseJsonBody: api-schemas holds schemas only", async () => {
   const { readFileSync } = await import("node:fs");
   assert.doesNotMatch(readFileSync("src/lib/api-schemas.ts", "utf8"), /parseJsonBody/);
-  const complete = readFileSync("src/app/api/stages/complete/route.ts", "utf8");
-  assert.match(complete, /parseJsonBody\(request, bodySchema\)/);
-  assert.doesNotMatch(complete, /request\.json\(\)/);
+  for (const route of ["stages/complete", "stages/reopen", "projects/[id]/finalize"]) {
+    const src = readFileSync(`src/app/api/${route}/route.ts`, "utf8");
+    assert.match(src, /parseJsonBody\(request, bodySchema\)/, route);
+    assert.doesNotMatch(src, /request\.json\(\)|bodySchema\.safeParse/, route);
+  }
 });
 
 test("chatPromptSchema rejects blank and oversized prompts", async () => {

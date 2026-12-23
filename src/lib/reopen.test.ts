@@ -42,13 +42,30 @@ describe("reopenPlan", () => {
 
   it("final wave A3: a finished project reopens only when a stage's checklist has gaps again", () => {
     const stages = rows(["completed", "completed", "completed", "completed", "completed"]);
-    expect(reopenPlan("completed", stages, "testing", false)).toEqual({ ok: false, error: "PROJECT_COMPLETED" });
-    const plan = reopenPlan("completed", stages, "testing", true);
+    const none = { earliest: null, staleScan: false };
+    expect(reopenPlan("completed", stages, "testing", none)).toEqual({ ok: false, error: "PROJECT_COMPLETED" });
+    const plan = reopenPlan("completed", stages, "testing", { earliest: "testing", staleScan: false });
     expect(plan.ok && plan.reopensProject).toBe(true);
     expect(plan.ok && plan.laterToReset.map((s) => s.code)).toEqual(["handover"]);
     // A project still in progress never flips its status.
-    const running = reopenPlan("active", rows(["completed", "completed", "active", "not_started", "not_started"]), "design", true);
+    const running = reopenPlan("active", rows(["completed", "completed", "active", "not_started", "not_started"]), "design", {
+      earliest: "testing",
+      staleScan: false,
+    });
     expect(running.ok && running.reopensProject).toBe(false);
+  });
+
+  it("fix round 1 (3a): a finished project reopens only a stage at or before the earliest stage with gaps", () => {
+    const stages = rows(["completed", "completed", "completed", "completed", "completed"]);
+    const gaps = { earliest: "testing", staleScan: false };
+    expect(reopenPlan("completed", stages, "handover", gaps)).toEqual({ ok: false, error: "EARLIER_STAGE_HAS_GAPS", stage: "testing" });
+    expect(reopenPlan("completed", stages, "testing", gaps).ok).toBe(true);
+    expect(reopenPlan("completed", stages, "design", gaps).ok).toBe(true);
+  });
+
+  it("fix round 1 (3c): a finished project whose only gap is a stale scan is told to rescan, not to reopen", () => {
+    const stages = rows(["completed", "completed", "completed", "completed", "completed"]);
+    expect(reopenPlan("completed", stages, "testing", { earliest: null, staleScan: true })).toEqual({ ok: false, error: "RESCAN_FIRST" });
   });
 
   it("reports an unknown stage code", () => {
