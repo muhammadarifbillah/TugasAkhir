@@ -136,7 +136,8 @@ test("the panel takes the stored state after a disconnect and after a toggle; bo
   const status = readFileSync("src/components/studio/github-sync-status.tsx", "utf8");
   assert.match(status, /onChange\?\.\(\{ \.\.\.sync, auto: next \}\);\s*router\.refresh\(\);/);
   const studio = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
-  assert.match(studio, /key=\{`\$\{project\.githubRepo\}\|\$\{String\(project\.githubSync\.auto\)\}`\}/);
+  assert.match(studio, /const syncRepo = isHandover \? null : project\.githubRepo;/);
+  assert.match(studio, /key=\{`\$\{syncRepo\}\|\$\{String\(project\.githubSync\.auto\)\}`\}/);
   const route = readFileSync("src/app/api/projects/[id]/github/route.ts", "utf8");
   assert.match(route, /githubSync: syncForRepo\(parseGithubSync\(stored\?\.githubSync\), null\)/);
   assert.match(route, /DISCONNECT_PATCH\(project\.githubRepo\)/);
