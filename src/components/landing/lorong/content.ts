@@ -168,7 +168,7 @@ const ID_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     bullets: [
       "Kebutuhan terdokumentasi rapi, bukan sekadar teks obrolan lepas.",
       "Setiap REQ-SEC dilacak hingga ke implementasi kode dan temuan uji tahap 4.",
-      "Menjadi dasar baris pada Matriks Keterlacakan saat serah terima akhir.",
+      "Menjadi dasar baris pada Matriks Ketertelusuran saat serah terima akhir.",
     ],
     nist: "PW.1.1 · PO.1.2",
     iso: "A.5.8 · A.8.26",
@@ -605,7 +605,7 @@ const ID_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     summary: "Seluruh bukti pemindaian, skor deterministik akhir, dan status nol temuan Critical/High disegel menjadi keputusan lulus resmi untuk membuka Tahap 05 Serah Terima.",
     bullets: [
       "Mengunci hasil audit akhir (contoh skor 91/100) agar tidak berubah tanpa audit ulang.",
-      "Membuka akses penyusunan Manual Book, Laporan Konsep ISO 27001, dan Matriks Keterlacakan.",
+      "Membuka akses penyusunan Manual Book, Laporan Konsep ISO 27001, dan Matriks Ketertelusuran.",
       "Meneruskan status verifikasi tepercaya ke arsip rilis ZIP, GitHub, dan lencana SVG.",
     ],
     nist: "PW.8.2 · RV.2.1",
@@ -651,7 +651,7 @@ const ID_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     side: -1,
     role: "action",
     icon: "book",
-    title: "Matriks Keterlacakan · Markdown",
+    title: "Matriks Ketertelusuran · Markdown",
     summary: "Anda menelusuri bukti end-to-end dalam berkas .md: setiap REQ-SEC tertaut ke task NIST, file kode sumber, dan status pemindai.",
     bullets: [
       "Satu baris per kebutuhan memastikan tidak ada persyaratan keamanan yang tercecer.",

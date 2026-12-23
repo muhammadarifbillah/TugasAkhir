@@ -253,7 +253,7 @@ const ID: Copy = {
       artifact: `${DELIVERABLE_FILES.length} keluaran`,
       left: {
         title: "Yang Anda Lakukan: Periksa 3 Dokumen Audit",
-        note: "Buka podium Manual Book, Laporan ISO 27001, dan Matriks Keterlacakan. Klik ikon buku untuk membacanya.",
+        note: "Buka podium Manual Book, Laporan ISO 27001, dan Matriks Ketertelusuran. Klik ikon buku untuk membacanya.",
       },
       right: {
         title: "Yang Anda Dapatkan: Paket ZIP, Repo GitHub & Lencana",
@@ -342,7 +342,7 @@ const ID: Copy = {
     studioLede: "Tiga panel aktif di ruang kerja FUSE: sub-langkah terpandu bersama AI, pindai keamanan deterministik, dan pemetaan kontrol ISO/IEC 27001:2022.",
     outputsKicker: "Hasil",
     outputsTitle: "Enam artefak siap serah terima.",
-    outputsBody: "Setiap tahap mengunci buktinya di server. Setelah tahap kelima lulus, dokumen audit, matriks keterlacakan, dan kode bersih terbuka untuk diunduh.",
+    outputsBody: "Setiap tahap mengunci buktinya di server. Setelah tahap kelima lulus, dokumen audit, matriks ketertelusuran, dan kode bersih terbuka untuk diunduh.",
     vaultKicker: "Kubah Keluaran 3D",
     vaultHint: "Seret untuk memutar podium 3D · klik berkas untuk menyorot jilidnya",
     limitsKicker: "Batasan",
@@ -375,7 +375,7 @@ const ID: Copy = {
     score: "SKOR KEAMANAN",
     ready: "✓ siap diunduh",
     locked: "terkunci",
-    deliverables: ["Manual Book", "Laporan ISO 27001", "Matriks keterlacakan", "Kode sumber", "Repo GitHub", "Lencana publik"],
+    deliverables: ["Manual Book", "Laporan ISO 27001", "Matriks ketertelusuran", "Kode sumber", "Repo GitHub", "Lencana publik"],
     actionTag: "YANG ANDA LAKUKAN",
     outputTag: "YANG ANDA DAPATKAN",
     structure: {

@@ -96,7 +96,7 @@ const ID_PROOFS: Record<string, ProofArtifact> = {
     ],
     simAction: {
       buttonLabel: "Verifikasi Tautan REQ-SEC",
-      resultBanner: "4 ID kebutuhan terindeks dan ditautkan langsung ke matriks keterlacakan.",
+      resultBanner: "4 ID kebutuhan terindeks dan ditautkan langsung ke matriks ketertelusuran.",
       tint: EMERALD,
     },
   },

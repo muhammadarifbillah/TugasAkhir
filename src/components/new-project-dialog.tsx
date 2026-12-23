@@ -687,7 +687,7 @@ export function NewProjectDialog({
                   </Button>
                   <Button type="submit" disabled={loading} size="lg" className="sm:min-w-48">
                     {loading ? <Loader2 className="animate-spin" /> : <Rocket className="size-4" aria-hidden="true" />}
-                    {dict.dashboard.newProject}
+                    {dict.wizard.createProject}
                   </Button>
                 </div>
               )}

@@ -1360,6 +1360,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     [codeArtifacts, drafts],
   );
   const allStagesComplete = stages.every((s) => s.complete);
+  // The server locks for the database only a finished project without open problems.
+  const canFinalize = projectCompleted && allStagesComplete;
 
   function handleFileChange(file: string, value: string) {
     setDrafts((prev) => ({ ...prev, [file]: value }));
@@ -2344,22 +2346,16 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     size="sm"
                     variant={finalizedAt ? "secondary" : "outline"}
                     onClick={toggleFinalize}
-                    disabled={dbBusy || (!finalizedAt && !allStagesComplete)}
-                    title={
-                      finalizedAt
-                        ? dict.studio.unfinalizeProject
-                        : !allStagesComplete
-                          ? fmt(dict.deliverables.incompleteNotice, {
-                              completed: stages.filter((s) => s.complete).length,
-                              total: stages.length,
-                            })
-                          : dict.studio.finalizeProject
-                    }
+                    disabled={dbBusy || (!finalizedAt && !canFinalize)}
+                    title={finalizedAt ? dict.studio.unfinalizeProject : undefined}
                     aria-pressed={!!finalizedAt}
                   >
                     <CheckCircle2 className="size-3.5" />
                     {finalizedAt ? dict.studio.finalizedLabel : dict.studio.finalizeProject}
                   </Button>
+                  {!finalizedAt && !canFinalize && (
+                    <span className="text-[11px] text-muted-foreground">{dict.studio.finalizeNeedsFinish}</span>
+                  )}
                   {finalizedAt && !database && (
                     <Button size="sm" onClick={createDatabase} disabled={dbBusy}>
                       {dbBusy ? <Loader2 className="size-3.5 animate-spin" /> : <Database className="size-3.5" />}

@@ -309,7 +309,8 @@ export function DeliverablesPanel({
     <div className="mx-auto w-full max-w-5xl space-y-4">
       {projectDone ? (
         <div className="rounded-xl border border-success/30 bg-success/5 p-3.5 text-sm">
-          <p className="font-medium">{dict.deliverables.congrats}</p>
+          {/* A rescan can reopen problems on a finished project; no congratulation then. */}
+          {completedStages === totalStages && <p className="font-medium">{dict.deliverables.congrats}</p>}
           <p className="mt-1 text-xs text-muted-foreground">
             {dict.deliverables.filesReady.replace("{count}", String(fileCount)).replace("{version}", version)}
           </p>
