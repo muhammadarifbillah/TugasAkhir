@@ -555,6 +555,7 @@
     "templateRestApi": "Backend REST API",
     "templateLms": "Portal Pembelajaran / LMS",
     "failedCreateProject": "Gagal membuat proyek.",
+    "createProjectInvalid": "Isian proyek tidak diterima. Periksa nama, deskripsi, dan pilihan fitur, lalu coba lagi.",
     "statusCompleted": "Selesai",
     "statusInRevision": "Dalam Revisi",
     "statusInProgress": "Berjalan",

@@ -60,10 +60,14 @@ export async function connectProjectRepo(
       ),
     });
     if (res.ok) return null;
-    const data = (await res.json().catch(() => null)) as { error?: string; code?: string } | null;
-    return connectErrorText(data?.code, dict) ?? data?.error ?? `HTTP ${res.status}`;
-  } catch (err) {
-    return err instanceof Error ? err.message : String(err);
+    const data = (await res.json().catch(() => null)) as { code?: string } | null;
+    // Without a known code the server's sentence is English: say it by status instead.
+    return (
+      connectErrorText(data?.code, dict) ??
+      (res.status === 429 ? dict.studio.rateLimited : res.status === 401 ? dict.studio.sessionExpired : dict.studio.requestFailed)
+    );
+  } catch {
+    return dict.studio.networkError;
   }
 }
 

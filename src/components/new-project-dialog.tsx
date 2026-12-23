@@ -19,6 +19,7 @@ import { replaceQuestion, templateChangeAction } from "@/components/new-project/
 import { useMinWidth } from "@/components/new-project/use-min-width";
 import { ThemePicker, type ThemeValue } from "@/components/new-project/theme-picker";
 import { StepColumns } from "@/components/new-project/step-columns";
+import { createProjectErrorText } from "@/components/new-project/create-error";
 import { ThemePreview } from "@/components/new-project/theme-preview";
 import { filterTypeCards, noMatchReason, typeSearchText } from "@/components/new-project/type-filter";
 import { TypeSkeleton } from "@/components/new-project/type-skeleton";
@@ -263,9 +264,9 @@ export function NewProjectDialog({
           theme: { ...theme, layoutId: submittedLayout(category?.id ?? null, layoutId) },
         }),
       });
-      const data = (await res.json()) as { project?: { id: string }; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { project?: { id: string } };
       if (!res.ok || !data.project) {
-        setError(data.error ?? dict.dashboard.failedCreateProject);
+        setError(createProjectErrorText(res.status, dict));
         return;
       }
       // The project already exists here: a GitHub failure only warns, it never undoes the project.

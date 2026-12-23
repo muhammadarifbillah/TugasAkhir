@@ -555,6 +555,7 @@
     "templateRestApi": "REST API Backend",
     "templateLms": "LMS / Learning Portal",
     "failedCreateProject": "Failed to create project.",
+    "createProjectInvalid": "The project details were not accepted. Check the name, description and feature choices, then try again.",
     "statusCompleted": "Completed",
     "statusInRevision": "In Revision",
     "statusInProgress": "In Progress",
