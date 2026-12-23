@@ -9,7 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { stageProgress, stageUsesDeliverables } from "@/lib/stages";
 import { requirementIdFor, surplusRequirementIds } from "@/lib/requirement-id";
-import { normalizeRecommendationTitle, planRecommendations } from "@/lib/ai/recommendation-plan";
+import { planRecommendations, recommendationKey } from "@/lib/ai/recommendation-plan";
 import { normalizePlan } from "@/lib/design";
 import { processSchema } from "@/lib/bpmn";
 import {
@@ -541,12 +541,17 @@ export async function persistStageResult(input: {
       // updates its open recommendations instead of adding copies; applied ones stay as they are.
       const existingRecs = await tx.aiRecommendation.findMany({
         where: { projectStageId: projectStage.id },
-        select: { id: true, title: true, isApplied: true },
+        select: { id: true, title: true, filePath: true, content: true, isApplied: true },
         orderBy: { createdAt: "asc" },
       });
       const plan = planRecommendations(
         existingRecs,
-        recs.map((r) => ({ ...r, title: r.title ?? r.threat ?? "Recommendation" })),
+        recs.map((r) => ({
+          ...r,
+          title: r.title ?? r.threat ?? "",
+          filePath: r.file ?? null,
+          content: r.content ?? r.description ?? r.mitigation ?? r.fix ?? "",
+        })),
       );
 
       // Written one-by-one so each row's id is available to build requirement links.
@@ -569,10 +574,10 @@ export async function persistStageResult(input: {
           category: normalizeCategory(r.category ?? "compliance"),
           severity: normalizeSeverity(r.severity),
           nistControlId: r.nistTask ? nistMap.get(r.nistTask) ?? null : null,
-          title: r.title,
-          content: r.content ?? r.description ?? r.mitigation ?? r.fix ?? "",
+          title: r.title || "Recommendation",
+          content: r.content,
           suggestedCode: r.suggestedCode ?? null,
-          filePath: r.file ?? null,
+          filePath: r.filePath,
           requirementIds: r.requirementIds ?? [],
         };
         let row;
@@ -623,11 +628,14 @@ export async function persistStageResult(input: {
     }
 
     // Same transaction and the spec just written, so the stored copy cannot drift or race.
-    // Distinct titles: copies stored before titles were deduplicated must not satisfy the ">= 3" rule here.
+    // Distinct keys: copies stored before deduplication must not satisfy the ">= 3" rule here.
     const recommendationCount = new Set(
-      (await tx.aiRecommendation.findMany({ where: { projectStageId: projectStage.id }, select: { title: true } })).map((r) =>
-        normalizeRecommendationTitle(r.title),
-      ),
+      (
+        await tx.aiRecommendation.findMany({
+          where: { projectStageId: projectStage.id },
+          select: { title: true, filePath: true, content: true },
+        })
+      ).map((r) => recommendationKey(r)),
     ).size;
     const deliverableCount = stageUsesDeliverables(stageCode) ? await countHandoverDeliverables(project.id, tx) : 0;
     await tx.projectStage.update({
