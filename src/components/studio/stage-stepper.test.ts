@@ -87,6 +87,12 @@ describe("StageStepper labels", () => {
     for (const item of items) expect(item).toContain('<span class="sr-only"> · 4/6 · 67%</span>');
   });
 
+  it("the scroll container is the containing block of its sr-only text, so that text cannot widen <main> (FW-B1)", () => {
+    const nav = render(id as unknown as Dictionary).match(/<nav\b[^>]*class="([^"]*)"/)?.[1].split(" ") ?? [];
+    expect(nav).toContain("overflow-x-auto");
+    expect(nav).toContain("relative");
+  });
+
   it("short names are shorter than the full names", () => {
     for (const d of [id, en]) for (const code of CODES) expect(d.stages[code].short.length).toBeLessThan(d.stages[code].name.length);
   });
