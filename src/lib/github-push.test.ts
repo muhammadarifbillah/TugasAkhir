@@ -678,6 +678,15 @@ test("a README FUSE wrote in an earlier push is refreshed, not wrapped", async (
   assert.equal(pushed(gh)["README.md"], fallbackFiles["README.md"]);
 });
 
+test("every push filters its files: env templates cleaned, real env files never written", async () => {
+  const gh = fakeGitHub();
+  gh.refs.set("me/new:heads/main", "init");
+  await pushFiles(gh.octokit, "me", "new", "main", "init", { ".env.example": "API_KEY=abc\nPORT=1", ".env": "API_KEY=real", "a.js": "x" }, "init");
+  const tree = pushed(gh);
+  assert.equal(tree[".env.example"], "API_KEY=\nPORT=1");
+  assert.equal(".env" in tree, false);
+});
+
 test("a repository without README or .env.example gets FUSE's", async () => {
   const gh = fakeGitHub();
   gh.refs.set("me/old:heads/fuse/v1.0", "head1");
