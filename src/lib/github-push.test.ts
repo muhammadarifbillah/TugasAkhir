@@ -6,6 +6,7 @@ import {
   findOpenWorkBranch,
   openPullRequest,
   openWorkBranch,
+  prepareRepoFiles,
   pushFiles,
   pushViaPullRequest,
   resolveTarget,
@@ -757,6 +758,49 @@ test("an auto-save on a fresh branch reads the repository before replaying stage
   const firstWrite = gh.calls.indexOf("createTree");
   assert.ok(firstRead >= 0 && firstRead < firstWrite, gh.calls.join(","));
   assert.ok(gh.calls.filter((c) => c.startsWith("getContent")).every((c) => c.endsWith("@head1")));
+  assert.ok(pushed(gh)["README.md"].startsWith("# Repo readme\n"));
+});
+
+test("replayed stage commits never read the repository: all reads come before the first write", async () => {
+  const gh = fakeGitHub({ contents: { "README.md": "# Repo readme\n", ".github/workflows/security.yml": "name: CI\n" } });
+  gh.refs.set("me/old:heads/main", "head1");
+  const snapshot = { "README.md": "# app", ".github/workflows/security.yml": "name: stage\n", "a.js": "x" };
+  await commitStage(gh.octokit, repoOld, {}, {
+    name: "fuse/v1.0",
+    files: fallbackFiles,
+    message: "stage/3-development: development completed",
+    history: async () => [
+      { message: "stage/1-analysis", files: snapshot },
+      { message: "stage/2-design", files: snapshot },
+    ],
+    now: NOW,
+  });
+  const firstWrite = gh.calls.indexOf("createTree");
+  assert.ok(firstWrite > 0);
+  assert.equal(gh.calls.slice(firstWrite).some((c) => c.startsWith("getContent")), false, gh.calls.join(","));
+  assert.equal(gh.calls.filter((c) => c === "createTree").length, 3);
+});
+
+test("a commit retried on a moved head fits the README again at the new head", async () => {
+  const gh = fakeGitHub({ contents: { "README.md": "# Repo readme\n" } });
+  gh.refs.set("me/old:heads/fuse/v1.0", "tip");
+  const create = gh.octokit.rest.git.createCommit;
+  let raced = false;
+  gh.octokit.rest.git.createCommit = (async (p: Parameters<typeof create>[0]) => {
+    if (!raced) {
+      raced = true;
+      gh.refs.set("me/old:heads/fuse/v1.0", "someone-else");
+    }
+    return create(p);
+  }) as typeof create;
+  const ready = await prepareRepoFiles(gh.octokit, "me", "old", "tip", fallbackFiles);
+  await commitOnBranch(gh.octokit, "me", "old", "fuse/v1.0", "tip", fallbackFiles, "push", ready);
+  const reads = gh.calls.filter((c) => c.startsWith("getContent"));
+  assert.ok(reads.some((c) => c.endsWith("@tip")));
+  assert.ok(reads.some((c) => c.endsWith("@someone-else")), gh.calls.join(","));
+  const trees = gh.calls.map((c, i) => (c === "createTree" ? i : -1)).filter((i) => i >= 0);
+  const retryRead = gh.calls.findIndex((c) => c.endsWith("@someone-else"));
+  assert.ok(trees[0] < retryRead && retryRead < trees[1]);
   assert.ok(pushed(gh)["README.md"].startsWith("# Repo readme\n"));
 });
 

@@ -3,13 +3,14 @@ import { describe, expect, it } from "vitest";
 import { artifactsFingerprint } from "./project-stats";
 import {
   buildComplianceReport,
+  buildDevelopmentBook,
   buildExportFiles,
   buildManualBook,
   complianceFacts,
   withFuseReadmeSection,
 } from "./docs";
 import { sanitizeEnvExample } from "./artifact-paths";
-import { buildComplianceReportPdf, buildManualBookPdf } from "./pdf";
+import { buildComplianceReportPdf, buildDevelopmentBookPdf, buildManualBookPdf } from "./pdf";
 
 /** Test fixture shaped like the real "UJI Satu Siklus" export (Express app, no lockfile, no build script, no database). */
 export const UJI_FILES: Record<string, string> = {
@@ -490,6 +491,11 @@ describe("safe AI manual text", () => {
     expect(s).not.toMatch(/\]\(/);
     expect(s).not.toMatch(/^\[ref\]:/m);
   });
+
+  it("link definitions inside lists and quotes are escaped too", () => {
+    const s = section("> [a]: javascript:alert(1)\n- [b]: https://evil.example\n1. [c]: x");
+    expect(s).not.toMatch(/(?<!\\)\[[abc]\]:/);
+  });
 });
 
 describe("README markers never lose user text or multiply", () => {
@@ -508,6 +514,13 @@ describe("README markers never lose user text or multiply", () => {
     for (const t of ["a", "b", "c"]) expect(once).toContain(`${t}\n`);
     expect([blocks(once), ends(once)]).toEqual([1, 1]);
     expect(withFuseReadmeSection(once, false)).toBe(once);
+  });
+
+  it("a README that ends inside an open code fence gets the fence closed and one block only", () => {
+    const once = withFuseReadmeSection("# App\n\n````js\nconst x = 1;\n", false);
+    expect(once).toContain("const x = 1;\n````\n");
+    expect(withFuseReadmeSection(once, false)).toBe(once);
+    expect(once.match(/<!-- FUSE:BEGIN -->/g)?.length).toBe(1);
   });
 
   it("marker lines inside a code sample of the user's README stay", () => {
@@ -582,6 +595,20 @@ describe(".env.example secrets", () => {
     const manual = buildManualBook(project);
     expect(manual).toContain("PORT=3000");
     expect(manual).not.toContain("abc123");
+  });
+});
+
+describe("development book file list", () => {
+  it("lists the same filtered files as the manual: no .env, no key files (MD and PDF)", () => {
+    const files = { ...UJI_FILES, "certs/server.key": "KEY", "id_rsa": "KEY" };
+    const project = ujiProject({ files });
+    const md = buildDevelopmentBook(project);
+    const dev = md.slice(md.indexOf("## Development"), md.indexOf("## Testing"));
+    expect(dev).toContain("`.env.example`");
+    for (const leak of ["`.env`", "server.key", "id_rsa"]) expect(dev).not.toContain(leak);
+    const pdf = pdfText(buildDevelopmentBookPdf(project));
+    expect(pdf).toContain("/.env.example");
+    for (const leak of ["/.env (", "server.key", "id_rsa"]) expect(pdf).not.toContain(leak);
   });
 });
 

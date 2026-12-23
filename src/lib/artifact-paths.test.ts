@@ -110,6 +110,14 @@ describe("sanitizeEnvExample", () => {
     ["NEXT_PUBLIC_LEAK=sk_live_123", "NEXT_PUBLIC_LEAK="],
     ["# API_TOKEN=abc", "# API_TOKEN="],
     ['export GITHUB_TOKEN="ghp_x"', "export GITHUB_TOKEN="],
+    // A name ending in a secret word is emptied even for numbers, booleans and plain URLs.
+    ["DB_PASSWORD=12345678", "DB_PASSWORD="],
+    ["PASSWORD=123456", "PASSWORD="],
+    ["FEATURE_TOKEN=true", "FEATURE_TOKEN="],
+    ["TELEGRAM_BOT_TOKEN=https://api.telegram.org/bot123:ABC/", "TELEGRAM_BOT_TOKEN="],
+    ["CALLBACK_SECRET=https://example.com/hook", "CALLBACK_SECRET="],
+    ["CERT=-----BEGIN RSA PRIVATE KEY-----", "CERT="],
+    ['GCP_JSON={"type":"service_account","private_key":"x"}', "GCP_JSON="],
   ];
   it.each(emptied)("empties %s", (line, out) => {
     expect(sanitizeEnvExample(line)).toBe(out);
@@ -118,6 +126,8 @@ describe("sanitizeEnvExample", () => {
   const kept = [
     "PORT=3000",
     "TOKEN_TTL=3600",
+    "PASSWORD_MIN_LENGTH=12",
+    "PUBLIC_KEY_URL=https://keys.example.com",
     "SECRET_ROTATION_DAYS=30",
     "AUTH_SECRET_ENABLED=true",
     "COOKIE_SECURE=false",
@@ -138,6 +148,11 @@ describe("sanitizeEnvExample", () => {
   it("drops every continuation line of an emptied multi-line value, keeps other multi-line values", () => {
     const input = 'PRIVATE_KEY="-----BEGIN KEY-----\nMIIabc\n-----END KEY-----"\nPORT=3000\nGREETING="hello\nworld"';
     expect(sanitizeEnvExample(input)).toBe('PRIVATE_KEY=\nPORT=3000\nGREETING="hello\nworld"');
+  });
+
+  it("an unclosed quote empties only its own line; later variables stay", () => {
+    expect(sanitizeEnvExample('API_KEY="abc\nPORT=3000\nNAME=x')).toBe("API_KEY=\nPORT=3000\nNAME=x");
+    expect(sanitizeEnvExample('GREETING="hi\nPORT=3000')).toBe('GREETING="hi\nPORT=3000');
   });
 
   it("removes credentials from URLs in comments", () => {
