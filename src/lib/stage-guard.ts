@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { completionGaps, stageIsComplete } from "@/lib/stages";
 import { countHandoverDeliverables } from "@/lib/deliverables";
@@ -21,8 +22,9 @@ export interface StageGuard {
 export async function loadStageGuard(
   projectStageId: string,
   userId: string,
+  db: GuardDb = prisma,
 ): Promise<StageGuard | null> {
-  const target = await prisma.projectStage.findUnique({
+  const target = await db.projectStage.findUnique({
     where: { id: projectStageId },
     include: {
       stage: true,
@@ -30,7 +32,7 @@ export async function loadStageGuard(
     },
   });
   if (!target || target.project.userId !== userId) return null;
-  return buildGuard(target);
+  return buildGuard(target, db);
 }
 
 /** Same guard, addressed by stage code for routes that only know the project. */
@@ -118,32 +120,56 @@ export function scanGuard(guard: StageGuard | null): StageGuard | null {
   return guard && { ...guard, completed: false };
 }
 
-async function buildGuard(target: {
-  id: string;
-  projectId: string;
-  status: string;
-  stage: { code: string; orderIndex: number };
-  project: { globalSpec: unknown };
-}): Promise<StageGuard> {
-  const siblings = await prisma.projectStage.findMany({
-    where: { projectId: target.projectId },
+type GuardDb = Pick<Prisma.TransactionClient, "projectStage" | "deliverable">;
+
+/** First stage before `targetOrderIndex` that is not complete by the checklist rule, read through `db`. */
+async function blockingThrough(
+  projectId: string,
+  targetOrderIndex: number,
+  globalSpec: Record<string, unknown> | null,
+  db: GuardDb,
+): Promise<string | null> {
+  const siblings = await db.projectStage.findMany({
+    where: { projectId },
     include: { stage: true, recommendations: { select: { id: true } } },
     orderBy: { stage: { orderIndex: "asc" } },
   });
-
-  const globalSpec = target.project.globalSpec as Record<string, unknown> | null;
-  const deliverableCount = await countHandoverDeliverables(target.projectId);
-  const blockingStage = blockingStageOf(
+  return blockingStageOf(
     siblings.map((ps) => ({
       code: ps.stage.code,
       orderIndex: ps.stage.orderIndex,
       status: ps.status,
       recommendationCount: ps.recommendations.length,
     })),
-    target.stage.orderIndex,
+    targetOrderIndex,
     globalSpec,
-    deliverableCount,
+    await countHandoverDeliverables(projectId, db),
   );
+}
+
+/**
+ * For the auto-save retry: the stage at `orderIndex` and every one before it must still be complete,
+ * so code changed after the last scan is never pushed as a finished stage.
+ */
+export async function loadBlockingThrough(
+  projectId: string,
+  orderIndex: number,
+): Promise<{ stage: string; reason?: "STALE_SCAN" } | null> {
+  const project = await prisma.project.findUnique({ where: { id: projectId }, select: { globalSpec: true } });
+  const globalSpec = (project?.globalSpec as Record<string, unknown> | null) ?? null;
+  const stage = await blockingThrough(projectId, orderIndex + 1, globalSpec, prisma);
+  return stage ? { stage, reason: blockReason(stage, globalSpec) } : null;
+}
+
+async function buildGuard(target: {
+  id: string;
+  projectId: string;
+  status: string;
+  stage: { code: string; orderIndex: number };
+  project: { globalSpec: unknown };
+}, db: GuardDb): Promise<StageGuard> {
+  const globalSpec = target.project.globalSpec as Record<string, unknown> | null;
+  const blockingStage = await blockingThrough(target.projectId, target.stage.orderIndex, globalSpec, db);
 
   return {
     projectStageId: target.id,

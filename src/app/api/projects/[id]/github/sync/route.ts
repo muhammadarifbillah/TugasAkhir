@@ -8,6 +8,7 @@ import { parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { rateLimited } from "@/lib/rate-limit";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
+import { loadBlockingThrough } from "@/lib/stage-guard";
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -45,6 +46,15 @@ export async function POST(request: Request, { params }: RouteProps) {
   const code = ctx.sync.last?.stage;
   const stage = code ? await prisma.stage.findUnique({ where: { code }, select: { code: true, orderIndex: true } }) : null;
   if (!stage) return NextResponse.json({ error: "Nothing to retry." }, { status: 409 });
+  // The push sends the current code as this stage's save: refuse while that stage (or an earlier one)
+  // is no longer complete, e.g. code saved after the last scan.
+  const blocked = await loadBlockingThrough(ctx.id, stage.orderIndex);
+  if (blocked) {
+    return NextResponse.json(
+      { error: "STAGE_BLOCKED", stage: blocked.stage, ...(blocked.reason ? { reason: blocked.reason } : {}), message: "Complete or rescan that stage first." },
+      { status: 409 },
+    );
+  }
   const last = await runStageSync(ctx.id, ctx.userId, stage, { retry: true });
   return NextResponse.json({ ok: Boolean(last?.ok), last });
 }

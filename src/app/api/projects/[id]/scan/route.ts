@@ -8,7 +8,9 @@ import { prisma } from "@/lib/prisma";
 import { loadStageGuardByCode, scanGuard, stageWriteError } from "@/lib/stage-guard";
 import { scanProjectArtifacts } from "@/lib/scanner/run";
 import { severityCounts } from "@/lib/scanner/score";
-import { artifactsFingerprint } from "@/lib/project-stats";
+import { withScanResult } from "@/lib/scan-result";
+import { stageProgress } from "@/lib/stages";
+import { countHandoverDeliverables } from "@/lib/deliverables";
 import { scanStatusForLinks } from "@/lib/trace-status";
 
 interface RouteProps {
@@ -114,26 +116,28 @@ export async function POST(request: Request, { params }: RouteProps) {
     );
   }
 
-  const nextSpec: Record<string, unknown> = {
-    ...globalSpec,
-    testing: {
-      ...((globalSpec.testing as Record<string, unknown> | null) ?? {}),
-      scanScore: report.score,
-      scan: {
-        scannedAt: new Date().toISOString(),
-        toolsRun: report.toolsRun,
-        toolsSkipped: report.toolsSkipped,
-        counts,
-        findingCount: report.findings.length,
-        durationMs: report.durationMs,
-        codeFingerprint: artifactsFingerprint(codeArtifacts),
-      },
-    },
-  };
+  const score = report.score;
+  const scannedAt = new Date().toISOString();
+  // The scan took minutes: merge into the spec as it is now, under the row lock, so code, AI results
+  // or a reopen marker saved meanwhile survive (and code changed meanwhile shows as stale).
+  await prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string; userId: string }[]>`
+      SELECT "id", "userId" FROM "projects" WHERE "id" = ${id} FOR UPDATE
+    `;
+    if (locked[0]?.userId !== session.user.id) throw new Error("forbidden");
+    const fresh = await tx.project.findUniqueOrThrow({ where: { id }, select: { globalSpec: true } });
+    const nextSpec = withScanResult(fresh.globalSpec, codeArtifacts, {
+      score,
+      scannedAt,
+      toolsRun: report.toolsRun,
+      toolsSkipped: report.toolsSkipped,
+      counts,
+      findingCount: report.findings.length,
+      durationMs: report.durationMs,
+    });
 
-  await prisma.$transaction([
-    prisma.securityFinding.deleteMany({ where: { projectId: id } }),
-    prisma.securityFinding.createMany({
+    await tx.securityFinding.deleteMany({ where: { projectId: id } });
+    await tx.securityFinding.createMany({
       data: report.findings.map((f) => ({
         projectId: id,
         tool: f.tool,
@@ -149,12 +153,29 @@ export async function POST(request: Request, { params }: RouteProps) {
         isoControls: f.isoControls,
         raw: f.raw as Prisma.InputJsonValue,
       })),
-    }),
-    prisma.project.update({
+    });
+    await tx.project.update({
       where: { id },
       data: { globalSpec: nextSpec as unknown as Prisma.InputJsonValue },
-    }),
-  ]);
+    });
+
+    // The stored progress copy follows the new scan; the stage status does not change.
+    const testingStage = await tx.projectStage.findFirst({
+      where: { projectId: id, stage: { code: "testing" } },
+      select: { id: true, _count: { select: { recommendations: true } } },
+    });
+    if (testingStage) {
+      await tx.projectStage.update({
+        where: { id: testingStage.id },
+        data: {
+          completionPercentage: stageProgress("testing", nextSpec, {
+            recommendationCount: testingStage._count.recommendations,
+            deliverableCount: await countHandoverDeliverables(id, tx),
+          }),
+        },
+      });
+    }
+  });
 
   const savedFindings = await prisma.securityFinding.findMany({
     where: { projectId: id },

@@ -1976,6 +1976,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
               </Button>
             </InlineAlert>
           )}
+        {stage.code === "testing" &&
+          storedStatus === "completed" &&
+          !scoreInfo.stale &&
+          completionGaps.length > 0 &&
+          projectCompleted && (
+            <InlineAlert className="mx-4 mb-2" tone="warning" message={w.testingFinishedProblems} />
+          )}
         {stage.code === "testing" && scoreInfo.stale && completionGaps.includes("score") && (
           <InlineAlert className="mx-4 mb-2" tone="warning" message={w.scanStaleGap}>
             <Button size="sm" variant="outline" className="ms-2 h-7" onClick={() => showPanelTab("findings")}>

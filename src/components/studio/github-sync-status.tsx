@@ -8,6 +8,7 @@ import { csrfFetch } from "@/lib/csrf-client";
 import { SYNC_ERROR_CODES, type SyncErrorCode } from "@/lib/github-push-error";
 import type { GithubSync } from "@/lib/github-sync";
 import type { Dictionary } from "@/lib/i18n";
+import { stageBlockedText } from "@/lib/stage-locked";
 import { cn } from "@/lib/utils";
 
 /**
@@ -73,7 +74,16 @@ export function GithubSyncStatus({
     setError(null);
     try {
       const res = await csrfFetch(`/api/projects/${projectId}/github/sync`, { method: "POST" });
-      if (!res.ok) setError(dict.studio.requestFailed);
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { error?: string; stage?: string; reason?: string } | null;
+        setError(
+          data?.reason === "STALE_SCAN"
+            ? dict.workspace.scanStaleBlocked
+            : data?.error === "STAGE_BLOCKED"
+              ? stageBlockedText(dict.workspace.stageBlocked, dict.stages, dict.workspace.stageBlockedUnknown)(data.stage)
+              : dict.studio.requestFailed,
+        );
+      }
       router.refresh();
     } catch {
       setError(dict.studio.networkError);

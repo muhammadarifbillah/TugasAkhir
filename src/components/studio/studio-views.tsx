@@ -381,9 +381,10 @@ export function ThreatModelView({
  * An unknown label is returned as written (the text after the last colon), or "" when there is none.
  */
 export function classifyData(item: string): string {
-  const lower = item.toLowerCase();
+  // With "description: label", only the label decides ("Data non-pribadi: rahasia" is Rahasia).
   const colon = item.lastIndexOf(":");
   const written = colon >= 0 ? item.slice(colon + 1).trim() : "";
+  const lower = (colon >= 0 ? written : item).toLowerCase();
   // Negations first: only "not public" maps safely (Internal); any other negated label is shown as written.
   const negated = /\b(?:tidak|bukan|non|not)[\s-]+(publik|public|sensitif|sensitive|rahasia|confidential|pribadi|personal|internal|terbatas|restricted|pii|phi)\b/.exec(lower);
   if (negated) return /^publi[ck]$/.test(negated[1]) ? "internal" : written || negated[0];

@@ -42,111 +42,96 @@ export async function POST(request: Request) {
   }
 
   try {
-    const projectStage = await prisma.projectStage.findUnique({
-      where: { id: parsed.projectStageId },
-      include: { project: true, stage: true },
-    });
-    if (!projectStage || projectStage.project.userId !== session.user.id) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-    }
+    const userId = session.user.id;
+    // One transaction behind the project row lock: the guard, the gaps and the update see the same
+    // state, so a code save or reopen arriving in between cannot slip past the check or be undone.
+    const outcome = await prisma.$transaction(async (tx) => {
+      const target = await tx.projectStage.findUnique({ where: { id: parsed.projectStageId }, select: { projectId: true } });
+      if (!target) return { kind: "notFound" as const };
+      await tx.$queryRaw`SELECT "id" FROM "projects" WHERE "id" = ${target.projectId} FOR UPDATE`;
+      const fresh = await tx.projectStage.findUnique({
+        where: { id: parsed.projectStageId },
+        include: { project: true, stage: true },
+      });
+      if (!fresh || fresh.project.userId !== userId) return { kind: "notFound" as const };
+      if (completeRefusal(fresh.status, []) === "ALREADY_COMPLETED") return { kind: "already" as const };
 
-    if (completeRefusal(projectStage.status, []) === "ALREADY_COMPLETED") {
-      return NextResponse.json(
-        { error: "Stage is already completed." },
-        { status: 409 },
-      );
-    }
+      // Same rule as the page gate and the write APIs: every earlier stage complete by its checklist
+      // (e.g. Testing whose scan no longer matches code saved later in Handover blocks finishing).
+      const guardError = stageWriteError(await loadStageGuard(fresh.id, userId, tx));
+      if (guardError?.body.error === "STAGE_BLOCKED") return { kind: "blocked" as const, guardError };
 
-    // Same rule as the page gate and the write APIs: every earlier stage complete by its checklist
-    // (e.g. Testing whose scan no longer matches code saved later in Handover blocks finishing).
-    const guardError = stageWriteError(await loadStageGuard(projectStage.id, session.user.id));
-    if (guardError?.body.error === "STAGE_BLOCKED") {
-      return NextResponse.json(guardError.body, { status: guardError.status });
-    }
+      const spec = fresh.project.globalSpec as Record<string, unknown> | null;
+      const ctx = {
+        recommendationCount: await tx.aiRecommendation.count({ where: { projectStageId: fresh.id } }),
+        deliverableCount: await countHandoverDeliverables(fresh.projectId, tx),
+      };
+      const gaps = completionGaps(fresh.stage.code, spec, ctx);
+      if (completeRefusal(fresh.status, gaps) === "GAPS") return { kind: "gaps" as const, gaps };
 
-    const recCount = await prisma.aiRecommendation.count({
-      where: { projectStageId: projectStage.id },
-    });
-    const deliverableCount = await countHandoverDeliverables(projectStage.projectId);
+      const [before, all] = await Promise.all([
+        tx.projectStage.count({ where: { projectId: fresh.projectId, stage: { orderIndex: { lt: fresh.stage.orderIndex } } } }),
+        tx.projectStage.count({ where: { projectId: fresh.projectId } }),
+      ]);
+      const completedAfter = all === before + 1;
 
-    const gaps = completionGaps(
-      projectStage.stage.code,
-      projectStage.project.globalSpec as Record<string, unknown> | null,
-      { recommendationCount: recCount, deliverableCount },
-    );
-    if (completeRefusal(projectStage.status, gaps) === "GAPS") {
-      return NextResponse.json(
-        { error: "Stage requirements are not met.", gaps },
-        { status: 422 },
-      );
-    }
-
-    const siblings = await prisma.projectStage.findMany({
-      where: {
-        projectId: projectStage.projectId,
-        stage: { orderIndex: { lt: projectStage.stage.orderIndex } },
-      },
-      select: { id: true },
-    });
-
-    const allStages = await prisma.projectStage.findMany({
-      where: { projectId: projectStage.projectId },
-      select: { id: true },
-    });
-    const completedAfter = allStages.length === siblings.length + 1;
-    const hasReopenMarker =
-      !!(projectStage.project.globalSpec as Record<string, unknown> | null)?.reopen;
-
-    await prisma.$transaction([
-      prisma.projectStage.update({
-        where: { id: projectStage.id },
+      await tx.projectStage.update({
+        where: { id: fresh.id },
         data: {
           status: "completed",
-          startedAt: projectStage.startedAt ?? new Date(),
+          startedAt: fresh.startedAt ?? new Date(),
           completedAt: new Date(),
-          completionPercentage: stageProgress(
-            projectStage.stage.code,
-            projectStage.project.globalSpec as Record<string, unknown> | null,
-            { recommendationCount: recCount, deliverableCount },
-          ),
+          completionPercentage: stageProgress(fresh.stage.code, spec, ctx),
         },
-      }),
-      prisma.project.update({
-        where: { id: projectStage.projectId },
+      });
+      await tx.project.update({
+        where: { id: fresh.projectId },
         data: {
-          currentStageIndex: projectStage.stage.orderIndex,
-          status: completedAfter ? "completed" : projectStage.project.status,
-          ...(hasReopenMarker
+          currentStageIndex: fresh.stage.orderIndex,
+          status: completedAfter ? "completed" : fresh.project.status,
+          ...(spec?.reopen
             ? {
-                globalSpec: reopenPendingAfterComplete(
-                  projectStage.project.globalSpec,
-                  projectStage.stage.code,
-                ) as unknown as Prisma.InputJsonValue,
+                globalSpec: reopenPendingAfterComplete(fresh.project.globalSpec, fresh.stage.code) as unknown as Prisma.InputJsonValue,
               }
             : {}),
           updatedAt: new Date(),
         },
-      }),
-    ]);
+      });
+      return {
+        kind: "ok" as const,
+        completedAfter,
+        projectId: fresh.projectId,
+        githubRepo: fresh.project.githubRepo,
+        stage: { code: fresh.stage.code, orderIndex: fresh.stage.orderIndex },
+      };
+    });
 
-    await writeAudit(session.user.id, "COMPLETE_STAGE", {
-      projectId: projectStage.projectId,
-      stage: projectStage.stage.code,
-      projectCompleted: completedAfter,
+    if (outcome.kind === "notFound") return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (outcome.kind === "already") return NextResponse.json({ error: "Stage is already completed." }, { status: 409 });
+    if (outcome.kind === "blocked") {
+      return NextResponse.json(outcome.guardError.body, { status: outcome.guardError.status });
+    }
+    if (outcome.kind === "gaps") {
+      return NextResponse.json({ error: "Stage requirements are not met.", gaps: outcome.gaps }, { status: 422 });
+    }
+
+    await writeAudit(userId, "COMPLETE_STAGE", {
+      projectId: outcome.projectId,
+      stage: outcome.stage.code,
+      projectCompleted: outcome.completedAfter,
     }, requestIp(request));
 
     // Auto-save to the connected repo after the response; its outcome never changes this result.
-    if (projectStage.project.githubRepo) {
-      const userId = session.user.id;
-      const stage = { code: projectStage.stage.code, orderIndex: projectStage.stage.orderIndex };
+    if (outcome.githubRepo) {
+      const { projectId, stage } = outcome;
       after(() =>
-        runStageSync(projectStage.projectId, userId, stage).catch((err: unknown) => {
+        runStageSync(projectId, userId, stage).catch((err: unknown) => {
           console.warn(`[github-sync] job crashed: ${githubErrorLogLine(err)}`);
         }),
       );
     }
 
-    return NextResponse.json({ ok: true, projectCompleted: completedAfter });
+    return NextResponse.json({ ok: true, projectCompleted: outcome.completedAfter });
   } catch (err) {
     console.error("[api/stages/complete]", err);
     return NextResponse.json({ error: "Failed to complete the stage." }, { status: 500 });
