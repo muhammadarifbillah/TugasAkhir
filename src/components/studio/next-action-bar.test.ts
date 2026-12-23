@@ -76,6 +76,26 @@ describe("NextActionBar on a completed stage", () => {
     expect(render(id as unknown as Dictionary, false)).toMatch(/bg-success/);
   });
 
+  it("the ready row clips the one-time ping ring, which stays scaled up and widened <main> by ~60 px (FW-B1)", () => {
+    const html = renderToStaticMarkup(
+      createElement(NextActionBar, {
+        dict: id as unknown as Dictionary,
+        stageCompleted: false,
+        projectCompleted: false,
+        isHandover: true,
+        gaps: [],
+        currentStep: null,
+        nextStage: null,
+        completing: false,
+        onComplete: noop,
+        onAskAi: noop,
+        onViewResult: noop,
+      }),
+    );
+    expect(html).toContain("animate-[ping");
+    expect(html.match(/^<div class="([^"]*)"/)?.[1].split(" ")).toContain("overflow-x-clip");
+  });
+
   it("says Tahap, never Stage, in Indonesian", () => {
     expect(id.workspace.nextActionDone).toBe("Tahap ini sudah selesai.");
     for (const key of NEW_KEYS) {
