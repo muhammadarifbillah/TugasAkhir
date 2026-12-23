@@ -1,3 +1,5 @@
+import { completionGaps } from "@/lib/stages";
+
 export type StageRow = {
   id: string;
   code: string;
@@ -6,18 +8,37 @@ export type StageRow = {
 };
 
 export type ReopenResult =
-  | { ok: true; target: StageRow; laterToReset: StageRow[]; noop: boolean }
+  | { ok: true; target: StageRow; laterToReset: StageRow[]; noop: boolean; reopensProject: boolean }
   | { ok: false; error: "PROJECT_COMPLETED" | "NOT_COMPLETED" | "NOT_FOUND" };
 
-/** Decides what "go back to stage" changes; a completed project is never reopened. */
-export function reopenPlan(projectStatus: string, stages: StageRow[], targetCode: string): ReopenResult {
-  if (projectStatus === "completed") return { ok: false, error: "PROJECT_COMPLETED" };
+/**
+ * Decides what "go back to stage" changes. A completed project reopens only when a stage's
+ * checklist has gaps again (`checklistGaps`, e.g. new highs or a stale scan after a rescan).
+ */
+export function reopenPlan(
+  projectStatus: string,
+  stages: StageRow[],
+  targetCode: string,
+  checklistGaps = false,
+): ReopenResult {
+  const reopensProject = projectStatus === "completed";
+  if (reopensProject && !checklistGaps) return { ok: false, error: "PROJECT_COMPLETED" };
   const target = stages.find((s) => s.code === targetCode);
   if (!target) return { ok: false, error: "NOT_FOUND" };
-  if (target.status === "active") return { ok: true, target, laterToReset: [], noop: true };
+  if (target.status === "active") return { ok: true, target, laterToReset: [], noop: true, reopensProject: false };
   if (target.status !== "completed") return { ok: false, error: "NOT_COMPLETED" };
   const laterToReset = stages.filter((s) => s.orderIndex > target.orderIndex && s.status !== "not_started");
-  return { ok: true, target, laterToReset, noop: false };
+  return { ok: true, target, laterToReset, noop: false, reopensProject };
+}
+
+/** True when any listed stage no longer meets its checklist. */
+export function checklistHasGaps(
+  stages: readonly { code: string; recommendationCount: number }[],
+  globalSpec: unknown,
+  deliverableCount: number,
+): boolean {
+  const spec = globalSpec as Record<string, unknown> | null;
+  return stages.some((s) => completionGaps(s.code, spec, { recommendationCount: s.recommendationCount, deliverableCount }).length > 0);
 }
 
 function asRecord(value: unknown): Record<string, unknown> {

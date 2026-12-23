@@ -6,7 +6,7 @@ import { requestIp, writeAudit } from "@/lib/audit";
 import { parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { rateLimited } from "@/lib/rate-limit";
-import { reopenMarker, reopenPlan } from "@/lib/reopen";
+import { checklistHasGaps, reopenMarker, reopenPlan } from "@/lib/reopen";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { stageProgress } from "@/lib/stages";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
@@ -16,7 +16,7 @@ const bodySchema = z.object({
 });
 
 const reopenMessages = {
-  PROJECT_COMPLETED: "This project is completed, so its stages can no longer be reopened.",
+  PROJECT_COMPLETED: "This project is completed and every stage still meets its checklist, so no stage can be reopened.",
   NOT_COMPLETED: "Only a completed stage can be reopened.",
 } as const;
 
@@ -63,17 +63,23 @@ export async function POST(request: Request) {
         orderBy: { stage: { orderIndex: "asc" } },
       });
       const code = siblings.find((s) => s.id === check.data.projectStageId)?.stage.code ?? "";
+      const deliverableCount = await countHandoverDeliverables(fresh.id, tx);
+      const gaps = checklistHasGaps(
+        siblings.map((s) => ({ code: s.stage.code, recommendationCount: s._count.recommendations })),
+        fresh.globalSpec,
+        deliverableCount,
+      );
       const plan = reopenPlan(
         fresh.status,
         siblings.map((s) => ({ id: s.id, code: s.stage.code, orderIndex: s.stage.orderIndex, status: s.status })),
         code,
+        gaps,
       );
       if (!plan.ok) return { kind: "refused" as const, error: plan.error };
       if (plan.noop) return { kind: "noop" as const };
 
       const pending = plan.laterToReset.map((s) => s.code);
       const spec = reopenMarker(fresh.globalSpec, plan.target.code, pending, new Date().toISOString());
-      const deliverableCount = await countHandoverDeliverables(fresh.id, tx);
       // Results stay after a reopen, so the stored progress follows them instead of dropping to 0.
       const reset = (id: string, stageCode: string) => ({
         status: "not_started" as const,
@@ -96,6 +102,7 @@ export async function POST(request: Request) {
         data: {
           globalSpec: spec as unknown as Prisma.InputJsonValue,
           currentStageIndex: plan.target.orderIndex,
+          ...(plan.reopensProject ? { status: "in_progress" as const } : {}),
           updatedAt: new Date(),
         },
       });
@@ -104,6 +111,7 @@ export async function POST(request: Request) {
         projectId: fresh.id,
         stage: plan.target.code,
         reopened: [plan.target.code, ...pending],
+        projectReopened: plan.reopensProject,
       };
     });
 
@@ -124,6 +132,7 @@ export async function POST(request: Request) {
       projectId: outcome.projectId,
       stage: outcome.stage,
       reopened: outcome.reopened,
+      projectReopened: outcome.projectReopened,
     }, requestIp(request));
 
     return NextResponse.json({ ok: true, reopened: outcome.reopened });

@@ -6,8 +6,7 @@ import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { parseJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { rateLimited } from "@/lib/rate-limit";
-import { completionGaps, stageIsComplete } from "@/lib/stages";
-import { countHandoverDeliverables } from "@/lib/deliverables";
+import { loadBlockingThrough } from "@/lib/stage-guard";
 
 const bodySchema = z.object({
   finalized: z.boolean(),
@@ -44,25 +43,11 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   }
 
   if (parsed.data.finalized) {
-    const stages = await prisma.projectStage.findMany({
-      where: { projectId: id },
-      include: { stage: true, recommendations: { select: { id: true } } },
-      orderBy: { stage: { orderIndex: "asc" } },
-    });
-    const deliverableCount = await countHandoverDeliverables(id);
-    const unfinished = stages
-      .filter((ps) => {
-        const gaps = completionGaps(
-          ps.stage.code,
-          project.globalSpec as Record<string, unknown> | null,
-          { recommendationCount: ps.recommendations.length, deliverableCount },
-        );
-        return !stageIsComplete(ps.status, gaps);
-      })
-      .map((ps) => ps.stage.code);
-    if (unfinished.length > 0) {
+    // Same rule as the stage gate: the project is finished and every stage still meets its checklist.
+    const blocking = project.status === "completed" ? await loadBlockingThrough(id, Infinity) : null;
+    if (project.status !== "completed" || blocking) {
       return NextResponse.json(
-        { error: "Finish every stage before finalizing.", stages: unfinished },
+        { error: "Finish every stage before finalizing.", ...(blocking ? { stages: [blocking.stage] } : {}) },
         { status: 409 },
       );
     }
