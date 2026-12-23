@@ -35,10 +35,10 @@ describe("H1: a scan of older code never satisfies Testing", () => {
     expect(completionGaps("testing", testingSpec(code, code), ctx)).toEqual([]);
   });
 
-  it("after the code changed, score and remediation are unmet until a new scan", () => {
+  it("after the code changed, the OWASP review, score and remediation are unmet until a new scan", () => {
     const spec = testingSpec(edited, code);
     expect(scanIsStale(spec)).toBe(true);
-    expect(completionGaps("testing", spec, ctx)).toEqual(["score", "remediation", "recommendations"]);
+    expect(completionGaps("testing", spec, ctx)).toEqual(["owasp", "score", "remediation", "recommendations"]);
   });
 
   it("a stale scan with open highs keeps blocking; changing one character is no escape", () => {

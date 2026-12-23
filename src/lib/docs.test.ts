@@ -41,7 +41,41 @@ test("marks a requirement Implemented when the link status is implemented", () =
   assert.match(md, /PW\.4\.1/);
   assert.match(md, /A\.8\.28/);
   assert.match(md, /src\/auth\.ts/);
-  assert.match(md, /\| Implemented \|/);
+  assert.match(md, /\| Change applied \|/);
+  assert.doesNotMatch(md, /Implemented/);
+  assert.match(md, /Statuses: Change applied = an AI change was written to a linked file;/);
+});
+
+test("a link the scan verified reads as verified by scan, never as implemented", () => {
+  const requirements = [
+    req({
+      reqId: "REQ-SEC-005",
+      nistControl: { taskCode: "PW.5.1", title: "Secure coding", iso27001Mapping: ["A.8.28"] },
+      links: [
+        {
+          filePath: "src/api.ts",
+          stageCode: "testing",
+          status: "verified",
+          recommendation: { isApplied: true, nistControl: { taskCode: "PW.5.1" } },
+        },
+      ],
+    }),
+  ];
+  const md = buildTraceabilityMatrix({ name: "Demo", currentVersion: "v1.0", requirements });
+  assert.match(md, /\| Verified by scan \(no high\/critical\) \|/);
+  assert.match(md, /- \*\*Verified by scan \(no high\/critical\):\*\* 1/);
+  assert.doesNotMatch(md, /Implemented/);
+
+  const book = buildDevelopmentBook({
+    name: "Demo",
+    currentVersion: "v1.0",
+    outputLanguage: "id",
+    globalSpec: {},
+    projectStages: [],
+    requirements,
+  } as unknown as Parameters<typeof buildDevelopmentBook>[0]);
+  assert.match(book, /\| REQ-SEC-005 \| PW\.5\.1 \| Verified by scan \(no high\/critical\) \|/);
+  assert.doesNotMatch(book, /Implemented/);
 });
 
 test("a recommendation flagged applied alone does not mark a requirement Implemented", () => {
@@ -64,7 +98,7 @@ test("a recommendation flagged applied alone does not mark a requirement Impleme
   });
 
   assert.match(md, /\| Partial \|/);
-  assert.doesNotMatch(md, /\| Implemented \|/);
+  assert.doesNotMatch(md, /\| Change applied \|/);
 });
 
 test("marks a requirement Partial when a link exists but is not applied", () => {
@@ -122,7 +156,8 @@ test("reports zero gaps when every requirement is implemented", () => {
     ],
   });
 
-  assert.match(md, /- None\. Every requirement/);
+  assert.match(md, /- None\. Every requirement has at least one linked recommendation and no scan issue\./);
+  assert.doesNotMatch(md, /mapped to at least one implementation/);
 });
 
 test("marks a requirement Issue when the scanner flags its NIST task", () => {

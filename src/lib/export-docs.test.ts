@@ -73,6 +73,10 @@ const NIST = [
   control("PS.3.1", "Archive each release", ["A.8.13", "A.8.10"]),
   control("PS.3.2", "Share provenance data (SBOM)", ["A.5.19", "A.5.21", "A.8.24"]),
   control("PS.2.1", "Verify release integrity", ["A.8.24"]),
+  control("PO.3.1", "Specify toolchain tools", ["A.8.25", "A.8.9"]),
+  control("PW.4.1", "Acquire well-secured components", ["A.5.19", "A.5.21", "A.8.24"]),
+  control("RV.2.2", "Plan and implement risk responses", ["A.8.8", "A.8.32"]),
+  control("RV.3.4", "Improve the SDLC process", ["A.8.25", "A.8.32"]),
 ];
 
 const nist = (code: string) => NIST.find((c) => c.taskCode === code) ?? null;
@@ -98,6 +102,8 @@ export interface FixtureOptions {
   files?: Record<string, string>;
   /** Code saved after the scan, so the stored scan no longer matches. */
   staleScan?: boolean;
+  /** Only the AI review ran: findings and score from the model, no scanner. */
+  noScan?: boolean;
   statuses?: Partial<Record<string, string>>;
   manualBook?: string;
   handoverDeliverables?: number;
@@ -136,7 +142,7 @@ export function ujiProject(opts: FixtureOptions = {}) {
         erdDiagram: "erDiagram\n RES { int id }",
       },
       codeArtifacts,
-      testing: {
+      testing: opts.noScan ? { findings: [], fixedArtifacts: {}, securityScore: 70 } : {
         findings: [],
         fixedArtifacts: {},
         scanScore: 76,
@@ -187,7 +193,10 @@ const NO_CLAIM = /\bimplemented\b|\bcompliant\b|\bcertified\b/i;
 describe("compliance report", () => {
   it("counts NIST tasks covered by passed stage checks and recommendations as stored", () => {
     const md = buildComplianceReport(ujiProject());
-    expect(md).toContain("**NIST SSDF tasks covered by passed stage checks:** 25 of 25");
+    // PO.4.1, PW.4.2, PW.7.1, PW.7.2 and PS.2.1 hang only on a recommendations sub-step.
+    expect(md).toContain("**NIST SSDF tasks covered by passed stage checks:** 20 of 25");
+    expect(md).toContain("**Supported only by generated recommendations:** 5");
+    expect(md).toContain("25 SSDF tasks are linked to FUSE sub-steps; SSDF v1.1 defines 42 tasks.");
     expect(md).toContain("**Recommendations applied:** 1 of 15 (14 open)");
     expect(md).toContain("**Stages completed:** 5 of 5");
     expect(md).not.toMatch(/Controls implemented/);
@@ -208,26 +217,57 @@ describe("compliance report", () => {
     const md = buildComplianceReport(ujiProject());
     expect(md).toContain("### Security Testing & Audit — completed 2026-12-22");
     expect(md).toMatch(/- OWASP Top 10 Review: RV\.1\.1, RV\.1\.2/);
-    expect(md).toMatch(/\| PO\.4\.1 \| Define security check criteria \| A\.8\.8, A\.8\.29 \| Check passed \|/);
+    expect(md).toMatch(/- Security Recommendations \(recommendations only\): PO\.4\.1/);
+    expect(md).toMatch(/\| PW\.1\.1 \| Risk modeling \(threat modeling\) \| A\.8\.26, A\.8\.27 \| Check passed \|/);
+    expect(md).toMatch(/\| PO\.4\.1 \| Define security check criteria \| A\.8\.8, A\.8\.29 \| Recommendations only \|/);
+    expect(md).toContain("| NIST SSDF Task | Title (FUSE short form) |");
+    expect(md).toContain("Task titles are FUSE's short forms of the NIST task names, not NIST's wording.");
   });
 
-  it("a scan of older code does not count for the checks that use the scan", () => {
+  it("a task counts only when every linked sub-step in every stage passes", () => {
+    // PW.1.1 passes in Analysis (stack) but Design (ui, stride, diagram) is not completed.
+    const facts = complianceFacts(ujiProject({ statuses: { design: "in_progress" } }));
+    const pw11 = facts.tasks.find((t) => t.task === "PW.1.1")!;
+    expect(pw11.status).toBe("none");
+    expect(pw11.failing).toContain("Design & Architecture / STRIDE Threat Model");
+    expect(pw11.failing).not.toContain("Analysis & Requirements / Stack Recommendation");
+    expect(facts.covered).toBe(16);
+    const md = buildComplianceReport(ujiProject({ statuses: { design: "in_progress" } }));
+    expect(md).toContain("- **PW.1.1** (A.8.26, A.8.27): Risk modeling (threat modeling); not passing: Design & Architecture / UI/UX Design & Page Layout");
+    expect(md).toContain("every sub-step linked to it, in all stages, belongs to a completed stage");
+  });
+
+  it("a scan of older code satisfies none of the Testing checks", () => {
     const md = buildComplianceReport(ujiProject({ staleScan: true }));
-    // Testing score, remediation and recommendations fail: RV.2.1, PW.8.1, PW.8.2, PW.7.1, PW.7.2.
-    expect(md).toContain("passed stage checks:** 20 of 25");
-    expect(md).toMatch(/\| RV\.2\.1 \| .* \| No passed check \|/);
-    expect(md).toMatch(/\| RV\.1\.1 \| .* \| Check passed \|/);
+    // owasp, score and remediation fail: RV.1.1, RV.1.2, RV.2.1, PW.8.1, PW.8.2; the Testing recommendations step is locked behind them.
+    expect(md).toContain("passed stage checks:** 15 of 25");
+    expect(md).toContain("generated recommendations:** 3");
+    expect(md).toMatch(/\| RV\.1\.1 \| .* \| Not covered \|/);
+    expect(md).toMatch(/\| PW\.7\.1 \| .* \| Not covered \|/);
     expect(md).toContain("The code changed after this scan");
-    const gaps = md.slice(md.indexOf("## Gap Analysis"));
-    expect(gaps).toMatch(/\*\*RV\.2\.1\*\*/);
-    expect(gaps).not.toMatch(/\*\*RV\.1\.1\*\*/);
+  });
+
+  it("says when the Testing checks rest on the AI review alone", () => {
+    const md = buildComplianceReport(ujiProject({ noScan: true }));
+    expect(md).toContain("No scanner run recorded.");
+    expect(md).toContain("The Testing checks for RV.1.1, RV.1.2, RV.2.1, PW.8.1, PW.8.2 rest on the AI review only.");
+    expect(md).toContain("The Testing checks also accept the output of the AI review");
+    expect(buildComplianceReport(ujiProject())).not.toContain("rest on the AI review only");
+  });
+
+  it("names the tasks listed for a stage but checked by no sub-step", () => {
+    const md = buildComplianceReport(ujiProject());
+    expect(md).toContain(
+      "Listed for a stage but checked by no sub-step: PO.3.1 Specify toolchain tools (Analysis & Requirements), PW.4.1 Acquire well-secured components (Secure Development), RV.2.2 Plan and implement risk responses (Security Testing & Audit), RV.3.4 Improve the SDLC process (Handover & Deliverables).",
+    );
   });
 
   it("checks of a stage that is not completed do not count", () => {
     const facts = complianceFacts(ujiProject({ statuses: { handover: "in_progress" } }));
-    expect(facts.covered).toBe(19);
+    expect(facts.covered).toBe(15);
+    expect(facts.recommendationsOnly).toBe(4);
     expect(facts.total).toBe(25);
-    expect(facts.tasks.filter((t) => !t.covered).map((t) => t.task)).toEqual([
+    expect(facts.tasks.filter((t) => t.status === "none").map((t) => t.task)).toEqual([
       "PW.9.1",
       "RV.3.1",
       "PW.9.2",
@@ -237,11 +277,13 @@ describe("compliance report", () => {
     ]);
   });
 
-  it("lists tasks without a passed check and open recommendations separately", () => {
+  it("lists tasks without a passed check, recommendation-only tasks and open recommendations separately", () => {
     const md = buildComplianceReport(ujiProject({ statuses: { handover: "in_progress" } }));
     const gaps = md.slice(md.indexOf("## Gap Analysis"), md.indexOf("## Approval"));
     expect(gaps).toContain("### NIST SSDF tasks without a passed stage check");
-    expect(gaps).toContain("- **PS.3.2** (A.5.19, A.5.21, A.8.24): Share provenance data (SBOM)");
+    expect(gaps).toContain("- **PS.3.2** (A.5.19, A.5.21, A.8.24): Share provenance data (SBOM); not passing: Handover & Deliverables / Source Code Export & GitHub Push");
+    expect(gaps).toContain("### Supported only by generated recommendations");
+    expect(gaps).toContain("- **PW.4.2** (A.8.25, A.8.28): Create in-house components securely");
     expect(gaps).toContain("### Open recommendations");
     expect(gaps).toContain("- **Secure Development**: Development recommendation 1 (PW.4.2, medium)");
     expect(gaps).not.toContain("Testing recommendation 1 (");
@@ -250,13 +292,20 @@ describe("compliance report", () => {
 
   it("the PDF prints the same numbers and no implementation claim", () => {
     const text = pdfText(buildComplianceReportPdf(ujiProject({ staleScan: true })));
-    expect(text).toContain("NIST SSDF tasks covered by passed stage checks: 20 of 25");
+    expect(text).toContain("NIST SSDF tasks covered by passed stage checks: 15 of 25");
+    expect(text).toContain("Supported only by generated recommendations: 3");
     expect(text).toContain("Recommendations applied: 1 of 15 (14 open)");
     expect(text).toContain("critical 0, high 0, medium 6, low 0");
-    expect(text).toContain("No passed check");
+    expect(text).toContain("Not covered");
     expect(text).not.toMatch(NO_CLAIM);
-    // Helvetica in the PDF has no glyph for the arrow.
     expect(text).not.toContain("→");
+  });
+
+  it("the PDF replaces characters Helvetica cannot draw in project text", () => {
+    const project = { ...ujiProject(), name: "Kafe → Toko ≥ 2 “baru” ‘x’ ▪ ok" } as ReturnType<typeof ujiProject>;
+    const text = pdfText(buildComplianceReportPdf(project));
+    expect(text).toContain('Kafe -> Toko >= 2 "baru" \'x\' - ok');
+    expect(text).not.toMatch(/[→≥“”‘’▪]/);
   });
 });
 
@@ -305,6 +354,13 @@ describe("manual book", () => {
     const md = buildManualBook(ujiProject());
     expect(md).toContain("- `.env.example`");
     expect(md).not.toContain("- `.env`\n");
+  });
+
+  it("the file list marks the workflow as FUSE's, also when the project had none", () => {
+    expect(buildManualBook(ujiProject())).toContain("- `.github/workflows/security.yml` (security pipeline written by FUSE)");
+    const files = { ...UJI_FILES };
+    delete files[".github/workflows/security.yml"];
+    expect(buildManualBook(ujiProject({ files }))).toContain("- `.github/workflows/security.yml` (security pipeline written by FUSE)");
   });
 
   it("detects a static site and an unknown project", () => {
@@ -379,6 +435,15 @@ describe("export files (ZIP and GitHub push)", () => {
     expect(readme).toContain("npm run dev");
     expect(readme).not.toContain("npm audit + Trivy + SARIF upload.");
     expect(readme).not.toContain("FUSE:BEGIN");
+    expect(readme).toContain("runs on pushes to main or master and on pull requests");
+    expect(readme).not.toContain("every push");
+    // The project's own security.yml was replaced.
+    expect(readme).toContain("It replaced the project's own file at that path.");
+  });
+
+  it("the FUSE section says FUSE organizes its stages around the SSDF", () => {
+    const readme = buildExportFiles(ujiProject()).files["README.md"];
+    expect(readme).toContain("It organizes its stages around NIST SP 800-218 (SSDF)");
   });
 
   it("drops .env, keeps the project's .env.example, and the default one invents no database", () => {
