@@ -5,14 +5,32 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { DISCONNECT_PATCH, type GithubSyncPatch } from "./github-sync";
 import { patchGithubSync } from "./github-sync-job";
-import { loadStageGuard, lockedAfterWait } from "./stage-guard";
+import { persistStageResult } from "./ai/result";
+import { StageLockedError } from "./stage-guard";
 
 // Only a throw-away database: never DATABASE_URL, which holds real data.
 const url = process.env.TEST_DATABASE_URL;
+if (url) assertThrowAway(url, process.env.DATABASE_URL);
 const schema = `fuse_sql_test_${process.pid}_${Date.now()}`;
 const REPO = "https://github.com/me/site";
 const OTHER = "https://github.com/me/other";
 const CODES = ["analysis", "design", "development", "testing", "handover"];
+
+/** Refuses the app's own database and any database whose name does not say it is a test one. */
+function assertThrowAway(testUrl: string, appUrl: string | undefined) {
+  if (appUrl && testUrl === appUrl) throw new Error("TEST_DATABASE_URL must not equal DATABASE_URL.");
+  const name = decodeURIComponent(new URL(testUrl).pathname.slice(1));
+  if (!/test/i.test(name)) throw new Error(`TEST_DATABASE_URL database "${name}" must contain "test".`);
+}
+
+describe("assertThrowAway", () => {
+  it("refuses DATABASE_URL itself and a database without 'test' in its name", () => {
+    const app = "postgresql://u:p@localhost:5432/secure_sdlc?schema=public";
+    expect(() => assertThrowAway(app, app)).toThrow(/must not equal/);
+    expect(() => assertThrowAway("postgresql://u:p@localhost:5432/secure_sdlc", undefined)).toThrow(/must contain "test"/);
+    expect(() => assertThrowAway("postgresql://u:p@127.0.0.1:55432/fuse_fw_test", app)).not.toThrow();
+  });
+});
 
 /** Applies every migration in order inside `schema` (the migrations hold no functions or quoted semicolons). */
 async function migrate(db: PrismaClient) {
@@ -33,7 +51,7 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
   let db: PrismaClient;
   let userId = "";
   let projectId = "";
-  let testingStageId = "";
+  let analysisStageId = "";
 
   beforeAll(async () => {
     admin = new PrismaClient({ adapter: new PrismaPg({ connectionString: url! }) });
@@ -52,13 +70,13 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
         userId,
         name: "SQL test",
         projectStages: {
-          create: stages.map((s) => ({ stageId: s.id, status: s.orderIndex < 3 ? "completed" : s.orderIndex === 3 ? "active" : "not_started" })),
+          create: stages.map((s) => ({ stageId: s.id, status: s.orderIndex === 0 ? "active" : "not_started" })),
         },
       },
       include: { projectStages: { include: { stage: true } } },
     });
     projectId = project.id;
-    testingStageId = project.projectStages.find((ps) => ps.stage.code === "testing")!.id;
+    analysisStageId = project.projectStages.find((ps) => ps.stage.code === "analysis")!.id;
   }, 60_000);
 
   afterAll(async () => {
@@ -118,39 +136,63 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
     expect(await patch({}, OTHER, { set: { repo: REPO } }, { githubRepo: REPO, onlyIfUnset: true })).toMatchObject({ rows: 0, repo: OTHER });
   });
 
-  it("row lock: a write that waits behind a completing stage re-reads it and is refused (complete under lock)", async () => {
-    const order: string[] = [];
+  /**
+   * Runs the real persistStageResult while another transaction holds the project row lock and,
+   * once persist waits for it, applies `meanwhile` and commits.
+   */
+  async function persistWhileHeld(meanwhile: ((tx: Prisma.TransactionClient) => Promise<unknown>) | null) {
+    await db.projectStage.update({ where: { id: analysisStageId }, data: { status: "active", completedAt: null } });
+    await db.project.update({ where: { id: projectId }, data: { status: "in_progress", globalSpec: { marker: "before" } } });
+    const snapshotsBefore = await db.websiteSnapshot.count();
     let release = () => {};
     const gate = new Promise<void>((r) => (release = r));
     let signalLocked = () => {};
     const locked = new Promise<void>((r) => (signalLocked = r));
-
-    // The "complete" transaction holds the project row and completes Testing.
-    const complete = db.$transaction(async (tx) => {
+    const holder = db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "projects" WHERE "id" = ${projectId} FOR UPDATE`;
       signalLocked();
       await gate;
-      await tx.projectStage.update({ where: { id: testingStageId }, data: { status: "completed", completedAt: new Date() } });
-      order.push("complete wrote");
+      if (meanwhile) await meanwhile(tx);
     }, { timeout: 15_000 });
     await locked;
-
-    // The "apply" transaction started earlier with an active stage; it must wait, then see the new status.
-    const apply = db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "projects" WHERE "id" = ${projectId} FOR UPDATE`;
-      order.push("apply locked");
-      const stageNow = await tx.projectStage.findUniqueOrThrow({ where: { id: testingStageId }, select: { status: true } });
-      const project = await tx.project.findUniqueOrThrow({ where: { id: projectId }, select: { status: true } });
-      const guard = await loadStageGuard(testingStageId, userId, tx);
-      return { refusal: lockedAfterWait("testing", stageNow.status, project.status), guard };
-    }, { timeout: 15_000 });
-
+    const persist = persistStageResult(
+      { projectStageId: analysisStageId, userId, result: { summary: "late reply", codeArtifacts: { "src/app.js": "x" } } },
+      db,
+    ).then(
+      () => null,
+      (err: unknown) => err,
+    );
+    // persist is now blocked on the row lock.
     await new Promise((r) => setTimeout(r, 300));
-    expect(order).toEqual([]);
     release();
-    const [, outcome] = await Promise.all([complete, apply]);
-    expect(order).toEqual(["complete wrote", "apply locked"]);
-    expect(outcome.refusal?.body).toMatchObject({ error: "STAGE_LOCKED", stage: "testing" });
-    expect(outcome.guard?.completed).toBe(true);
+    await holder;
+    const error = await persist;
+    const after = await db.project.findUniqueOrThrow({ where: { id: projectId }, select: { globalSpec: true } });
+    return { error, spec: after.globalSpec, snapshots: (await db.websiteSnapshot.count()) - snapshotsBefore };
+  }
+
+  it("persistStageResult writes when nothing changed meanwhile (control)", async () => {
+    const out = await persistWhileHeld(null);
+    expect(out.error).toBeNull();
+    expect(out.spec).toMatchObject({ marker: "before", analysis: { summary: "late reply" }, codeArtifacts: { "src/app.js": "x" } });
+    expect(out.snapshots).toBe(1);
+  });
+
+  it("persistStageResult waiting behind a stage completion is refused with STAGE_LOCKED and writes nothing", async () => {
+    const out = await persistWhileHeld((tx) =>
+      tx.projectStage.update({ where: { id: analysisStageId }, data: { status: "completed", completedAt: new Date() } }),
+    );
+    expect(out.error).toBeInstanceOf(StageLockedError);
+    expect((out.error as StageLockedError).body).toMatchObject({ error: "STAGE_LOCKED", stage: "analysis" });
+    expect((out.error as StageLockedError).status).toBe(409);
+    expect(out.spec).toEqual({ marker: "before" });
+    expect(out.snapshots).toBe(0);
+  });
+
+  it("persistStageResult waiting behind the project's completion is refused too", async () => {
+    const out = await persistWhileHeld((tx) => tx.project.update({ where: { id: projectId }, data: { status: "completed" } }));
+    expect((out.error as StageLockedError).body).toMatchObject({ error: "STAGE_LOCKED", stage: "analysis" });
+    expect(out.spec).toEqual({ marker: "before" });
+    expect(out.snapshots).toBe(0);
   });
 });

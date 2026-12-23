@@ -1,12 +1,19 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { stageGuidance, withGuidance } from "./guidance";
+import { notSavedNote, stageGuidance, withGuidance } from "./guidance";
 
 test("stageGuidance is localised", () => {
   assert.match(stageGuidance("id"), /ikon mata/);
   assert.match(stageGuidance("en"), /eye icon/);
   assert.match(stageGuidance("id-ID"), /sub-step/);
+});
+
+test("notSavedNote is localised and says why and what to do", () => {
+  assert.match(notSavedNote("id"), /tidak disimpan/);
+  assert.match(notSavedNote("id"), /Buka lagi tahap/);
+  assert.match(notSavedNote("en"), /not saved/);
+  assert.match(notSavedNote("en"), /Reopen the stage/);
 });
 
 test("withGuidance inserts before a raw JSON block and is idempotent", () => {

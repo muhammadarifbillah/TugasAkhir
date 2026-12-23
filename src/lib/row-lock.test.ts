@@ -89,26 +89,35 @@ describe("final wave A2: a stage or project completed while a turn or an apply w
       body: { error: "STAGE_LOCKED", stage: "testing" },
     });
     expect(lockedAfterWait("handover", "active", "completed")?.body.error).toBe("STAGE_LOCKED");
-    const err = new StageLockedError(lockedAfterWait("design", "completed", "in_progress")!.body);
+    const err = new StageLockedError(lockedAfterWait("design", "completed", "in_progress")!);
     expect(err.body).toMatchObject({ error: "STAGE_LOCKED", stage: "design" });
+    expect(err.status).toBe(409);
   });
 
-  it("persistStageResult re-reads stage and project after the lock and throws before any write", () => {
+  it("fix round 1 (5): the re-check under the lock is the transaction-aware stage guard plus the project status", () => {
+    const src = read("src/lib/stage-guard.ts");
+    const fn = src.slice(src.indexOf("export async function writeErrorUnderLock"));
+    expect(fn).toContain("stageWriteError(await loadStageGuard(projectStageId, userId, tx))");
+    expect(fn).toContain("lockedAfterWait(");
+  });
+
+  it("persistStageResult runs the guard after the lock and throws before any write; its db is injectable", () => {
     const src = read("src/lib/ai/result.ts");
     const fn = src.slice(src.indexOf("export async function persistStageResult"));
     const lock = fn.search(LOCK);
-    const check = fn.indexOf("lockedAfterWait(stageCode, stageNow.status, project.status)");
+    const check = fn.indexOf("writeErrorUnderLock(projectStage.id, input.userId, tx)");
     expect(check).toBeGreaterThan(lock);
-    expect(fn.indexOf("tx.projectStage.findUniqueOrThrow")).toBeGreaterThan(lock);
     expect(fn.indexOf("throw new StageLockedError")).toBeGreaterThan(check);
     expect(fn.indexOf("throw new StageLockedError")).toBeLessThan(fn.indexOf("tx.websiteSnapshot.create"));
+    expect(fn).toContain("db: PrismaClient = prisma");
+    expect(fn).toContain("return db.$transaction(");
   });
 
   for (const route of ["src/app/api/artifacts/apply/route.ts", "src/app/api/projects/[id]/recommendations/apply/route.ts"]) {
-    it(`${route} checks under the lock and answers 409 without writing`, () => {
+    it(`${route} checks under the lock and answers the guard's error without writing`, () => {
       const src = read(route);
       const lock = src.search(LOCK);
-      const check = src.indexOf("lockedAfterWait(");
+      const check = src.indexOf("writeErrorUnderLock(projectStage.id, session.user.id, tx)");
       expect(check).toBeGreaterThan(lock);
       expect(check).toBeLessThan(src.indexOf("tx.websiteSnapshot.create"));
       expect(src).toContain("NextResponse.json(outcome.locked.body, { status: outcome.locked.status })");
@@ -116,10 +125,19 @@ describe("final wave A2: a stage or project completed while a turn or an apply w
   }
 
   for (const route of ["src/app/api/chat/route.ts", "src/app/api/chat/build/route.ts", "src/app/api/chat/reparse/route.ts"]) {
-    it(`${route} turns StageLockedError into the shared 409 (the reply is already saved as chat text)`, () => {
-      expect(read(route)).toContain("if (err instanceof StageLockedError) return NextResponse.json(err.body, { status: 409 });");
+    it(`${route} turns StageLockedError into the guard's answer (the reply is already saved as chat text)`, () => {
+      expect(read(route)).toContain("if (err instanceof StageLockedError) return NextResponse.json(err.body, { status: err.status });");
     });
   }
+
+  it("fix round 1 (6): a refused turn adds the 'not saved' note to the saved reply, then rethrows", () => {
+    const src = read("src/lib/ai/engine.ts");
+    for (const name of ["export async function runStageTurn", "export async function runBuildTurn"]) {
+      const fn = src.slice(src.indexOf(name));
+      const persist = fn.indexOf("persistStageResult(");
+      expect(fn.indexOf(".catch(noteRefusal(chat.id, project.outputLanguage))")).toBeGreaterThan(persist);
+    }
+  });
 
   it("the chat turns save the reply with its usage before persisting", () => {
     const src = read("src/lib/ai/engine.ts");
