@@ -2,7 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import en from "@/dictionaries/en.json";
 import { filterExportFiles, filterSafeArtifacts } from "@/lib/artifact-paths";
 import { getProjectScore, getProjectStack, scanEvidence, scanIsStale } from "@/lib/project-stats";
-import { normalizeRecommendationTitle } from "@/lib/ai/recommendation-plan";
+import { normalizeRecommendationTitle, recommendationKey } from "@/lib/ai/recommendation-plan";
 import { STAGE_DEFINITIONS, completionGaps } from "@/lib/stages";
 
 type ProjectWithData = Prisma.ProjectGetPayload<{
@@ -441,7 +441,15 @@ export interface ComplianceFacts {
     completedAt: string | null;
     steps: { label: string; tasks: string[]; recommendationsOnly: boolean }[];
   }[];
-  recommendations: { stage: string; title: string; task: string | null; severity: string; applied: boolean }[];
+  recommendations: {
+    stage: string;
+    title: string;
+    task: string | null;
+    severity: string;
+    applied: boolean;
+    /** Set only when another listed entry of the stage has the same title. */
+    file: string | null;
+  }[];
   applied: number;
   open: number;
   scan: {
@@ -518,19 +526,24 @@ export function complianceFacts(project: ComplianceProject): ComplianceFacts {
     ...new Set((testingDef?.steps ?? []).filter((s) => s.id !== RECOMMENDATIONS_STEP).flatMap((s) => s.nistTasks)),
   ];
 
-  // Older rows may repeat a title within a stage: one entry per normalized title, an applied row wins.
+  // Older rows may repeat a recommendation within a stage: one entry per recommendationKey, an applied row wins.
   const recommendations = stages.flatMap((ps) => {
-    const byTitle = new Map<string, (typeof ps.recommendations)[number]>();
+    const byKey = new Map<string, (typeof ps.recommendations)[number]>();
     for (const rec of ps.recommendations) {
-      const key = normalizeRecommendationTitle(rec.title);
-      if (!byTitle.has(key) || (rec.isApplied && !byTitle.get(key)!.isApplied)) byTitle.set(key, rec);
+      const key = recommendationKey(rec);
+      if (!byKey.has(key) || (rec.isApplied && !byKey.get(key)!.isApplied)) byKey.set(key, rec);
     }
-    return [...byTitle.values()].map((rec) => ({
+    const kept = [...byKey.values()];
+    const titleCount = (title: string) =>
+      kept.filter((r) => normalizeRecommendationTitle(r.title) === normalizeRecommendationTitle(title)).length;
+    return kept.map((rec) => ({
       stage: stageName(ps.stage.code, ps.stage.name),
       title: rec.title,
       task: rec.nistControl?.taskCode ?? null,
       severity: String(rec.severity),
       applied: rec.isApplied,
+      // Two entries with one title differ by file: show it so a reader can tell them apart.
+      file: titleCount(rec.title) > 1 ? (rec.filePath ?? "none") : null,
     }));
   });
   const applied = recommendations.filter((r) => r.applied).length;
@@ -593,7 +606,7 @@ export const COMPLIANCE_TEXT = {
     "The Testing checks also accept the output of the AI review (findings and a score written by the model). When no scanner ran, the Last Security Scan section says so and names the tasks concerned.",
     `The total counts only the NIST SSDF tasks linked to at least one FUSE sub-step; SSDF v1.1 defines ${SSDF_V11_TASK_COUNT} tasks, and the others are outside this report. ISO/IEC 27001:2022 Annex A controls are listed from FUSE's stored NIST-to-ISO crosswalk; this report does not count or assess them.`,
     "Task titles are FUSE's short forms of the NIST task names, not NIST's wording.",
-    "A recommendation counts as applied only when it was marked as applied in FUSE. FUSE does not record dismissed recommendations, so every recommendation not marked as applied is counted as open. Repeated recommendations (the same title in the same stage) are counted once; if one of them is applied, it counts as applied.",
+    "A recommendation counts as applied only when it was marked as applied in FUSE. FUSE does not record dismissed recommendations, so every recommendation not marked as applied is counted as open. Repeated recommendations (the same title for the same file in the same stage) are counted once; if one of them is applied, it counts as applied.",
     "The mapping is a crosswalk for planning and evidence collection. It is not an audit opinion.",
   ],
   denominator: (f: ComplianceFacts) =>
@@ -655,7 +668,7 @@ export function complianceScanRows(f: ComplianceFacts): [string, string][] | nul
 
 /** "Stage: title (task, severity)" parts of one recommendation. */
 export function recommendationDetail(r: ComplianceFacts["recommendations"][number]): string {
-  return [r.task, r.severity].filter(Boolean).join(", ");
+  return [r.task, r.severity, r.file !== null ? `file: ${r.file}` : null].filter(Boolean).join(", ");
 }
 
 export function buildComplianceReport(project: ComplianceProject): string {
