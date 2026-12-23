@@ -17,7 +17,8 @@ const bodySchema = z.object({
 
 const reopenMessages = {
   PROJECT_COMPLETED: "This project is completed and every stage still meets its checklist, so no stage can be reopened.",
-  RESCAN_FIRST: "The code changed after the last scan. Scan again first; reopen only if the new scan finds problems.",
+  RESCAN_FIRST:
+    "The code changed after the last scan. Scan again first (the scanner must be available on this server); reopen only if the new scan finds problems.",
   EARLIER_STAGE_HAS_GAPS: "An earlier stage has problems. Reopen that stage (or one before it) instead.",
   NOT_COMPLETED: "Only a completed stage can be reopened.",
 } as const;

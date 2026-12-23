@@ -13,8 +13,13 @@ export function stageGuidance(outputLanguage: string): string {
 }
 
 /** Note on a saved reply whose results were refused because the stage changed while the AI answered. */
-export function notSavedNote(outputLanguage: string): string {
+export function notSavedNote(outputLanguage: string, reason?: "STALE_SCAN"): string {
   const isIndonesian = (outputLanguage || "en").toLowerCase().startsWith("id");
+  if (reason === "STALE_SCAN") {
+    return isIndonesian
+      ? "⚠️ Hasil di atas tidak disimpan: kode berubah setelah pindai terakhir. Pindai ulang di Tahap Pengujian, lalu kirim ulang permintaan."
+      : "⚠️ The results above were not saved: the code changed after the last scan. Scan again in the Testing stage, then send the request again.";
+  }
   return isIndonesian
     ? "⚠️ Hasil di atas tidak disimpan: tahap ini selesai, atau tahap sebelumnya dibuka lagi, saat AI sedang menjawab. Buka lagi tahap ini (atau selesaikan dulu tahap sebelumnya), lalu kirim ulang permintaan."
     : "⚠️ The results above were not saved: this stage was completed, or an earlier stage was reopened, while the AI was answering. Reopen the stage (or finish the earlier stage first), then send the request again.";

@@ -778,7 +778,7 @@ function noteRefusal(chatId: string, outputLanguage: string) {
       const last = await prisma.message.findFirst({ where: { chatId, role: "assistant" }, orderBy: { createdAt: "desc" } });
       if (last) {
         await prisma.message
-          .update({ where: { id: last.id }, data: { content: withGuidance(last.content, notSavedNote(outputLanguage)) } })
+          .update({ where: { id: last.id }, data: { content: withGuidance(last.content, notSavedNote(outputLanguage, err.body.reason)) } })
           .catch(() => undefined);
       }
     }

@@ -47,10 +47,6 @@ export async function POST(request: Request, { params }: RouteProps) {
     return NextResponse.json({ error: "Too many requests. Slow down." }, { status: 429 });
   }
 
-  if (rateLimited(`database:${session.user.id}`, 20)) {
-    return NextResponse.json({ error: "Too many requests. Slow down." }, { status: 429 });
-  }
-
   if (runnerDisabled()) {
     return NextResponse.json(
       { error: "Database provisioning is unavailable in this environment." },
