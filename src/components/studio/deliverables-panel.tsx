@@ -201,7 +201,9 @@ export function DeliverablesPanel({
         setError(
           data.code === "REPO_NOT_FOUND"
             ? dict.deliverables.errRepoNotFound
-            : (data.error ?? dict.deliverables.errPushPat),
+            : data.code === "REPO_EMPTY"
+              ? dict.deliverables.errRepoEmpty
+              : (data.error ?? dict.deliverables.errPushPat),
         );
       } else if (data.repoUrl) {
         setPushed({ repoUrl: data.repoUrl, prUrl: data.prUrl });

@@ -1,6 +1,13 @@
 import type { Octokit } from "octokit";
 import { filterExportFiles } from "@/lib/artifact-paths";
-import { DEFAULT_ENV_EXAMPLE, FUSE_README_MARK, WORKFLOW_REPLACED, withFuseReadmeSection } from "@/lib/docs";
+import {
+  DEFAULT_ENV_EXAMPLE,
+  FUSE_README_MARK,
+  WORKFLOW_REPLACED,
+  isUneditedFuseReadme,
+  markWorkflowReplaced,
+  withFuseReadmeSection,
+} from "@/lib/docs";
 
 /** Parses https://github.com/owner/repo (optional ".git" / trailing slash); null for anything else. */
 export function parseRepoUrl(url: string): { owner: string; repo: string } | null {
@@ -32,8 +39,8 @@ export async function resolveTarget(
     const { owner, repo } = parsed;
     const info = await octokit.rest.repos.get({ owner, repo });
     const branch = info.data.default_branch ?? "main";
-    const ref = await octokit.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
-    return { owner, repo, branch, baseSha: ref.data.object.sha, repoUrl: info.data.html_url, created: false };
+    const baseSha = await defaultBranchHead(octokit, owner, repo, branch);
+    return { owner, repo, branch, baseSha, repoUrl: info.data.html_url, created: false };
   }
 
   const me = await octokit.rest.users.getAuthenticated();
@@ -58,6 +65,25 @@ export async function resolveTarget(
   };
 }
 
+/** An existing repository without any commit: the Git database API cannot build on it. */
+export class RepoEmptyError extends Error {
+  name = "RepoEmptyError";
+  status = 409;
+  constructor() {
+    super("The repository has no commits yet.");
+  }
+}
+
+/** Head of an existing repository's default branch; GitHub answers 409 while the repository is empty. */
+export async function defaultBranchHead(octokit: Octokit, owner: string, repo: string, branch: string): Promise<string> {
+  try {
+    return (await octokit.rest.git.getRef({ owner, repo, ref: `heads/${branch}` })).data.object.sha;
+  } catch (err) {
+    if ((err as { status?: unknown }).status === 409) throw new RepoEmptyError();
+    throw err;
+  }
+}
+
 /** A just-created repository answers 404/409 until GitHub finishes initialising it. */
 async function initialHead(octokit: Octokit, owner: string, repo: string, branch: string, waitMs: number) {
   for (let attempt = 1; ; attempt++) {
@@ -72,11 +98,25 @@ async function initialHead(octokit: Octokit, owner: string, repo: string, branch
   }
 }
 
-/** A file of the repository at `ref`, or null when there is none; any other error is thrown so nothing is overwritten blindly. */
-async function readRepoFile(octokit: Octokit, owner: string, repo: string, ref: string, path: string): Promise<string | null> {
+const UNREADABLE = Symbol("unreadable");
+const WORKFLOW = ".github/workflows/security.yml";
+
+/**
+ * A file of the repository at `ref`: its text, null when there is none, UNREADABLE when the
+ * contents API sends no content (files over 1 MB come with encoding "none"). Any other error
+ * is thrown, so nothing is overwritten blindly.
+ */
+async function readRepoFile(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  ref: string,
+  path: string,
+): Promise<string | null | typeof UNREADABLE> {
   try {
     const { data } = await octokit.rest.repos.getContent({ owner, repo, path, ref });
-    if (Array.isArray(data) || data.type !== "file" || typeof data.content !== "string") return null;
+    if (Array.isArray(data) || data.type !== "file") return null;
+    if (!("encoding" in data) || data.encoding !== "base64" || typeof data.content !== "string") return UNREADABLE;
     return Buffer.from(data.content, "base64").toString("utf8");
   } catch (err) {
     if ((err as { status?: unknown }).status === 404) return null;
@@ -84,36 +124,54 @@ async function readRepoFile(octokit: Octokit, owner: string, repo: string, ref: 
   }
 }
 
+/** Names of the files at the repository root at `ref`. */
+async function repoRootNames(octokit: Octokit, owner: string, repo: string, ref: string): Promise<string[]> {
+  try {
+    const { data } = await octokit.rest.repos.getContent({ owner, repo, path: "", ref });
+    return Array.isArray(data) ? data.map((entry) => entry.name) : [];
+  } catch (err) {
+    if ((err as { status?: unknown }).status === 404) return [];
+    throw err;
+  }
+}
+
 /**
- * FUSE writes README.md and .env.example only because the project has none. An existing
- * repository that already holds one keeps it: its README gets the FUSE block appended, and
- * its .env.example is left out of the tree (base_tree keeps it untouched).
+ * Fits the export to an existing repository at `ref`; read once, before any write of a push.
+ * FUSE writes README.md and .env.example only because the project has none, so the repository's
+ * own ones win: its README gets the FUSE block (an unedited README FUSE wrote earlier is simply
+ * refreshed), a README under another name or one too large to read stays untouched, and its
+ * .env.example is left out of the tree (base_tree keeps it). The FUSE text says so when the
+ * push replaces a different security.yml.
  */
-async function keepRepositoryFiles(
+export async function prepareRepoFiles(
   octokit: Octokit,
   owner: string,
   repo: string,
   ref: string,
   files: Record<string, string>,
 ): Promise<Record<string, string>> {
-  const fallbackReadme = files["README.md"]?.startsWith(FUSE_README_MARK) === true;
+  const readme = files["README.md"];
+  const fallbackReadme = readme?.startsWith(FUSE_README_MARK) === true;
   const fallbackEnv = files[".env.example"] === DEFAULT_ENV_EXAMPLE;
-  if (!fallbackReadme && !fallbackEnv) return files;
+  const checkWorkflow = readme !== undefined && files[WORKFLOW] !== undefined;
+  if (!fallbackReadme && !fallbackEnv && !checkWorkflow) return files;
+
+  const names = fallbackReadme || fallbackEnv ? await repoRootNames(octokit, owner, repo, ref) : [];
+  const repoReadme = fallbackReadme && names.includes("README.md") ? await readRepoFile(octokit, owner, repo, ref, "README.md") : null;
+  const repoWorkflow = checkWorkflow ? await readRepoFile(octokit, owner, repo, ref, WORKFLOW) : null;
+  const replaced = repoWorkflow !== null && repoWorkflow !== files[WORKFLOW];
+
   const out = { ...files };
   if (fallbackReadme) {
-    const own = await readRepoFile(octokit, owner, repo, ref, "README.md");
-    // A README FUSE wrote earlier is FUSE's to refresh, not the owner's text.
-    if (own !== null && !own.startsWith(FUSE_README_MARK)) {
-      const wf = ".github/workflows/security.yml";
-      const repoWorkflow = await readRepoFile(octokit, owner, repo, ref, wf);
-      const replaced =
-        files["README.md"].includes(WORKFLOW_REPLACED) || (repoWorkflow !== null && repoWorkflow !== files[wf]);
-      out["README.md"] = withFuseReadmeSection(own, replaced);
-    }
+    if (repoReadme === UNREADABLE) delete out["README.md"];
+    else if (typeof repoReadme === "string" && !isUneditedFuseReadme(repoReadme)) {
+      out["README.md"] = withFuseReadmeSection(repoReadme, replaced || readme.includes(WORKFLOW_REPLACED));
+    } else if (repoReadme === null && names.some((n) => /^readme(\.|$)/i.test(n))) delete out["README.md"];
+    else if (replaced) out["README.md"] = markWorkflowReplaced(readme);
+  } else if (readme !== undefined && replaced && readme.includes("<!-- FUSE:BEGIN -->")) {
+    out["README.md"] = markWorkflowReplaced(readme);
   }
-  if (fallbackEnv && (await readRepoFile(octokit, owner, repo, ref, ".env.example")) !== null) {
-    delete out[".env.example"];
-  }
+  if (fallbackEnv && names.includes(".env.example")) delete out[".env.example"];
   return out;
 }
 
@@ -125,11 +183,12 @@ export async function pushFiles(
   baseSha: string | null,
   files: Record<string, string>,
   message: string,
-  opts: { keepExisting?: boolean; skipUnchanged?: boolean } = {},
+  /** prepared: the caller already ran prepareRepoFiles (before replaying stage commits). */
+  opts: { keepExisting?: boolean; skipUnchanged?: boolean; prepared?: boolean } = {},
 ): Promise<string> {
   // Last gate for every Git write (push, auto-save, replayed stages): no secret file, no raw env template.
   files = filterExportFiles(files).files;
-  if (opts.keepExisting && baseSha) files = await keepRepositoryFiles(octokit, owner, repo, baseSha, files);
+  if (opts.keepExisting && baseSha && !opts.prepared) files = await prepareRepoFiles(octokit, owner, repo, baseSha, files);
   const treeItems = Object.entries(files).map(([path, content]) => ({
     path,
     mode: "100644" as const,

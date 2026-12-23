@@ -1,8 +1,10 @@
 import type { Octokit } from "octokit";
 import { z } from "zod";
 import {
+  defaultBranchHead,
   deleteIfEmpty,
   findOpenWorkBranch,
+  prepareRepoFiles,
   openPullRequest,
   openWorkBranch,
   pushFiles,
@@ -185,11 +187,13 @@ export async function commitOnBranch(
   head: string,
   files: Record<string, string>,
   message: string,
+  /** The caller already ran prepareRepoFiles (before replaying stage commits). */
+  prepared = false,
 ): Promise<string> {
   let parent = head;
   for (let attempt = 0; ; attempt++) {
     try {
-      return await pushFiles(octokit, owner, repo, branch, parent, files, message, { keepExisting: true, skipUnchanged: true });
+      return await pushFiles(octokit, owner, repo, branch, parent, files, message, { keepExisting: true, skipUnchanged: true, prepared });
     } catch (err) {
       if (attempt > 0 || !isNonFastForward(err)) throw err;
       parent = (await octokit.rest.git.getRef({ owner, repo, ref: `heads/${branch}` })).data.object.sha;
@@ -211,7 +215,7 @@ async function chooseSyncBranch(
   if (recorded) return { ...recorded, fresh: false, defaultBranch };
   const open = await findOpenWorkBranch(octokit, owner, repo, defaultBranch, name);
   if (open && open.branch !== defaultBranch) return { branch: open.branch, head: open.sha, fresh: false, defaultBranch };
-  const base = (await octokit.rest.git.getRef({ owner, repo, ref: `heads/${defaultBranch}` })).data.object.sha;
+  const base = await defaultBranchHead(octokit, owner, repo, defaultBranch);
   // A branch of this version was recorded but is merged or gone, or one was merged: never reuse the plain name.
   const stampedOnly = await needsStampedName(octokit, owner, repo, sync, defaultBranch, name);
   const branch = await openWorkBranch(octokit, owner, repo, { branch: defaultBranch, sha: base }, name, now, stampedOnly);
@@ -241,12 +245,14 @@ export async function commitStage(
   const keep = { keepExisting: true, skipUnchanged: true };
   try {
     let parent = pick.head;
+    // Every read of the repository happens before the first write (the replayed history).
+    const files = await prepareRepoFiles(octokit, owner, repo, pick.head, opts.files);
     if (pick.fresh && !sync.branch && !(await hasStageCommits(octokit, owner, repo, pick.defaultBranch))) {
       for (const c of await opts.history()) {
         parent = await pushFiles(octokit, owner, repo, pick.branch, parent, c.files, c.message, keep);
       }
     }
-    const sha = await commitOnBranch(octokit, owner, repo, pick.branch, parent, opts.files, opts.message);
+    const sha = await commitOnBranch(octokit, owner, repo, pick.branch, parent, files, opts.message, true);
     if (pick.fresh && sha === pick.head) {
       await deleteIfEmpty(octokit, owner, repo, pick.branch, pick.head);
       return { branch: null, sha: null, committed: false };

@@ -3,10 +3,13 @@ export function githubPushError(err: unknown, opts?: { hasWorkflows?: boolean; c
   const message = err instanceof Error ? err.message : "GitHub push failed";
   const status = (err as { status?: unknown } | null)?.status;
   if (message.includes("already exists")) return "Repository name already exists on your GitHub.";
+  if (githubPushErrorCode(err) === "REPO_EMPTY") {
+    return "The repository is empty. Add a first commit on GitHub (for example a README), then push again.";
+  }
   if (status === 401 || /401|bad credentials|authentication/i.test(message)) {
     return "GitHub authentication failed. Provide a valid Personal Access Token or reconnect GitHub.";
   }
-  if (githubPushErrorCode(err)) {
+  if (githubPushErrorCode(err) === "REPO_NOT_FOUND") {
     return opts?.connecting
       ? "Repository not found, or the token has no access to it. Check the repository URL and the token's access."
       : "Repository not found or access was revoked. Disconnect it, then connect another repository.";
@@ -23,8 +26,10 @@ export function githubPushError(err: unknown, opts?: { hasWorkflows?: boolean; c
 }
 
 /** A stable code the panel maps to its own dictionary text; GitHub answers 404 for a private repo the token lost. */
-export function githubPushErrorCode(err: unknown): "REPO_NOT_FOUND" | undefined {
-  return (err as { status?: unknown } | null)?.status === 404 ? "REPO_NOT_FOUND" : undefined;
+export function githubPushErrorCode(err: unknown): "REPO_NOT_FOUND" | "REPO_EMPTY" | undefined {
+  const { status, name } = (err ?? {}) as { status?: unknown; name?: unknown };
+  if (name === "RepoEmptyError") return "REPO_EMPTY";
+  return status === 404 ? "REPO_NOT_FOUND" : undefined;
 }
 
 /** Why a pasted token could not be checked: GitHub refused it, GitHub limited the request (403/429), or GitHub could not be reached. */
@@ -35,7 +40,7 @@ export function patCheckErrorCode(err: unknown): "TOKEN_INVALID" | "GITHUB_LIMIT
 }
 
 /** Every code an auto-save can record; the panel has a sentence for each (deliverables.syncReasons). PENDING = started, not finished. */
-export const SYNC_ERROR_CODES = ["PENDING", "NO_TOKEN", "AUTH", "FORBIDDEN", "REPO_NOT_FOUND", "CONFLICT", "TIMEOUT", "FAILED"] as const;
+export const SYNC_ERROR_CODES = ["PENDING", "NO_TOKEN", "AUTH", "FORBIDDEN", "REPO_NOT_FOUND", "REPO_EMPTY", "CONFLICT", "TIMEOUT", "FAILED"] as const;
 export type SyncErrorCode = (typeof SYNC_ERROR_CODES)[number];
 
 export function isNonFastForward(err: unknown): boolean {
@@ -47,6 +52,7 @@ export function isNonFastForward(err: unknown): boolean {
 export function syncErrorCode(err: unknown): SyncErrorCode {
   const { status, name } = (err ?? {}) as { status?: unknown; name?: unknown };
   if (name === "AbortError" || name === "TimeoutError") return "TIMEOUT";
+  if (name === "RepoEmptyError") return "REPO_EMPTY";
   if (status === 401) return "AUTH";
   if (status === 403) return "FORBIDDEN";
   if (status === 404) return "REPO_NOT_FOUND";

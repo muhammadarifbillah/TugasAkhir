@@ -3,7 +3,7 @@ import { z } from "zod";
 import { Octokit } from "octokit";
 import { auth } from "@/auth";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
-import { pushFiles, pushViaPullRequest, resolveTarget } from "@/lib/github-push";
+import { prepareRepoFiles, pushFiles, pushViaPullRequest, resolveTarget } from "@/lib/github-push";
 import { githubErrorLogLine, githubPushError, githubPushErrorCode } from "@/lib/github-push-error";
 import {
   commitOnBranch,
@@ -156,12 +156,14 @@ export async function POST(request: Request) {
             name,
             pr,
             async (branch, parent, fresh) => {
+              // Every read of the repository happens before the first write (the replayed stages).
+              const ready = await prepareRepoFiles(octokit, target.owner, target.repo, parent, files);
               // Stage commits already on the default branch (a merged auto-save branch) are not replayed again.
               const head =
                 fresh && !sync.branch && !(await hasStageCommits(octokit, target.owner, target.repo, target.branch))
                   ? await replay(branch, parent)
                   : parent;
-              await pushFiles(octokit, target.owner, target.repo, branch, head, files, message, { keepExisting: true });
+              await pushFiles(octokit, target.owner, target.repo, branch, head, ready, message, { keepExisting: true, prepared: true });
               work = { branch };
             },
             new Date(),
