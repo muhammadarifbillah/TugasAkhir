@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -71,7 +72,6 @@ describe("Dockerfile runtime stage", () => {
       "package.json",
       "package-lock.json",
       "tsconfig.json",
-      "next-env.d.ts",
       "next.config.ts",
       "postcss.config.mjs",
       "prisma.config.ts",
@@ -84,10 +84,13 @@ describe("Dockerfile runtime stage", () => {
       "prisma/migrations",
       "public/sw.js",
       "public/templates-local",
-      "public/videos",
       "scripts/copy-monaco.mjs",
     ];
-    for (const path of needed) expect(existsSync(join(ROOT, path)), path).toBe(true);
-    expect(needed.filter(ignored)).toEqual([]);
+    // Generated or filled locally (next-env.d.ts by Next, public/videos by hand): never ignored, but not in git.
+    const local = ["next-env.d.ts", "public/videos/lorong/x.mp4"];
+    // Tracked by git, so the paths exist on every fresh checkout (CI), not only in this working copy.
+    const untracked = needed.filter((p) => !execFileSync("git", ["ls-files", "--", p], { cwd: ROOT, encoding: "utf8" }).trim());
+    expect(untracked).toEqual([]);
+    expect([...needed, ...local].filter(ignored)).toEqual([]);
   });
 });
