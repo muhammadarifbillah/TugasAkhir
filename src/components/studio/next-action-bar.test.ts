@@ -128,11 +128,12 @@ describe("studio notices (FW-B3, FW-B4)", () => {
   });
 
   it("the next-step line knows when a problem notice shows below it", () => {
-    expect(ws).toMatch(/<NextActionBar[\s\S]{0,1000}problems=\{Boolean\(errors\.stage\)/);
+    expect(ws).toMatch(/<NextActionBar[\s\S]{0,1000}problems=\{\s*Boolean\(errors\.stage\)/);
   });
 
   it("a finished project with new problems gets the reopen dialog; without them it stays closed", () => {
-    expect(ws).toMatch(/open=\{confirmReopen && \(!projectCompleted \|\| testingProblems\) && !showDesignCanvas\}/);
+    // Fix round 1: the rule is the server's (finishedAction / reopenPlan), see finished-state.test.ts.
+    expect(ws).toMatch(/open=\{confirmReopen && canReopenHere && !showDesignCanvas\}/);
     const notice = ws.slice(ws.indexOf("{testingProblems && ("), ws.indexOf("{testingProblems && (") + 500);
     expect(notice).toContain("onClick={openReopenDialog}");
   });

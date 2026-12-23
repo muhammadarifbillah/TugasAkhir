@@ -423,6 +423,8 @@ for (const locale of ["id", "en"] as const) {
     assert.ok(scan.includes(dict.stages.testing.name.split(" ")[0]));
     assert.match(scan, locale === "id" ? /tahap Pengujian yang sudah selesai/ : /completed Testing stage/);
     assert.match(handover, locale === "id" ? /bagian FUSE/ : /FUSE section/);
+    // Fix round 1 (9): the repo's README stays only when the project has none of its own.
+    assert.match(handover, locale === "id" ? /Hanya bila proyek tidak punya README\.md sendiri/ : /Only when the project has no README\.md of its own/);
     assert.match(handover, /\.env\.example/);
   });
 

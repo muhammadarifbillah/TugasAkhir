@@ -76,5 +76,5 @@ test("the connect route returns the error code and both connect forms localize i
   assert.match(panel, /connectErrorText\(data\.code, dict\) \?\? data\.error/);
   const wizard = readFileSync(join(process.cwd(), "src/components/new-project/github-choice.tsx"), "utf8");
   // FW-B7: without a known code the wizard says it by status, never the server's English sentence.
-  assert.match(wizard, /connectErrorText\(data\?\.code, dict\) \?\?\s*\(res\.status === 429 \? dict\.studio\.rateLimited/);
+  assert.match(wizard, /connectErrorText\(data\?\.code, dict\) \?\?\s*byCode \?\?\s*\(res\.status === 429 \? dict\.studio\.rateLimited/);
 });

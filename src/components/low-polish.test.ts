@@ -1,11 +1,80 @@
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
-import { GITHUB_CHOICE_DEFAULT, GithubChoice } from "./new-project/github-choice";
+import { GITHUB_CHOICE_DEFAULT, GithubChoice, connectProjectRepo } from "./new-project/github-choice";
+import { finalizeErrorText } from "./studio/finalize-error";
+
+const fetchMock = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/csrf-client", () => ({ csrfFetch: fetchMock }));
+
+describe("Fix round 1 minor findings", () => {
+  it("6: databases subtitle names the lock, and the server's finalize sentence never reaches the user", () => {
+    expect(id.databases.subtitle).not.toMatch(/\bfix\b/i);
+    expect(en.databases.subtitle).not.toMatch(/finali[sz]ed/i);
+    for (const d of [id, en]) {
+      const dict = d as unknown as Dictionary;
+      expect(finalizeErrorText(409, dict)).toBe(dict.studio.finalizeNeedsFinish);
+      expect(finalizeErrorText(429, dict)).toBe(dict.studio.rateLimited);
+      expect(finalizeErrorText(500, dict)).toBe(dict.studio.requestFailed);
+    }
+    const ws = read("src/components/studio/studio-workspace.tsx");
+    const toggle = ws.slice(ws.indexOf("async function toggleFinalize"), ws.indexOf("async function toggleFinalize") + 1200);
+    expect(toggle).toContain("finalizeErrorText(res.status, dict)");
+    expect(toggle).not.toMatch(/data\.error \?\?/);
+  });
+
+  it("7: when locked the button says the action, the state stands next to it, the reason is linked", () => {
+    const ws = read("src/components/studio/studio-workspace.tsx");
+    expect(ws).toMatch(/\{finalizedAt \? dict\.studio\.unfinalizeProject : dict\.studio\.finalizeProject\}/);
+    expect(ws).toMatch(/\{finalizedAt && <Badge[^>]*>\{dict\.studio\.finalizedLabel\}<\/Badge>\}/);
+    expect(ws).toMatch(/aria-describedby=\{!finalizedAt && !canFinalize \? finalizeReasonId : undefined\}/);
+    expect(ws).toMatch(/<span id=\{finalizeReasonId\}/);
+  });
+
+  it("8: the wizard maps REPO_EMPTY and the token codes; every fallback is a full sentence", async () => {
+    const dict = id as unknown as Dictionary;
+    const value = { ...GITHUB_CHOICE_DEFAULT, mode: "now" as const, repoName: "toko" };
+    const answer = (status: number, code?: string) =>
+      fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: "English", ...(code ? { code } : {}) }), { status }));
+    answer(400, "REPO_EMPTY");
+    expect(await connectProjectRepo("p1", value, dict)).toBe(dict.deliverables.syncReasons.REPO_EMPTY);
+    answer(400, "AUTH");
+    expect(await connectProjectRepo("p1", value, dict)).toBe(dict.deliverables.syncReasons.AUTH);
+    answer(400, "FORBIDDEN");
+    expect(await connectProjectRepo("p1", value, dict)).toBe(dict.deliverables.syncReasons.FORBIDDEN);
+    for (const d of [id, en]) expect(d.studio.requestFailed).toMatch(/\.$/);
+    expect(id.dashboard.createProjectInvalid).toMatch(/nama/);
+    expect(id.dashboard.createProjectInvalid).toMatch(/tema/);
+    expect(id.dashboard.createProjectInvalid).not.toMatch(/deskripsi|fitur/);
+    expect(en.dashboard.createProjectInvalid).toMatch(/name/);
+    expect(en.dashboard.createProjectInvalid).toMatch(/theme/);
+  });
+
+  it("11: no success box while problems are open; projectLocked names the Testing stage scan", () => {
+    const panel = read("src/components/studio/deliverables-panel.tsx");
+    expect(panel).toMatch(/allDone \? "border-success\/30 bg-success\/5" : "border-\[var\(--border-strong\)\] bg-\[var\(--surface-inset\)\]"/);
+    expect(id.workspace.projectLocked).toContain("pindai ulang di Tahap Pengujian");
+    expect(en.workspace.projectLocked).toContain("new scan in the Testing stage");
+  });
+
+  it("12: the login page never says the app has no sign-in; RESCAN_FIRST names the scanner", () => {
+    const login = read("src/app/[lang]/login/page.tsx");
+    expect(login).not.toMatch(/no authentication provider/);
+    expect(login).toContain("{dict.auth.githubNotConfigured}");
+    expect(id.workspace.reopenRescanFirst).toContain("Kalau pemindai tidak tersedia, hubungi pengelola server.");
+    expect(en.workspace.reopenRescanFirst).toContain("If the scanner is not available, contact the server administrator.");
+  });
+
+  it("10: the applied label is not broken inside the word", () => {
+    const panel = read("src/components/studio/studio-right-panel.tsx");
+    const label = panel.slice(panel.lastIndexOf("<div", panel.indexOf("{w.applied}")), panel.indexOf("{w.applied}"));
+    expect(label).not.toMatch(/overflow-wrap|break-all|break-words/);
+  });
+});
 
 const read = (path: string) => readFileSync(path, "utf8");
 

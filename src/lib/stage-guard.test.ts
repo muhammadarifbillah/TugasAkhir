@@ -109,14 +109,16 @@ describe("round 1: a completed Testing stage can be rescanned (IMPORTANT 2)", ()
 
   it("the stale notice also shows on a finished project; new highs on a completed Testing stage point to reopening it", () => {
     const ws = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
-    expect(ws).toContain('{stage.code === "testing" && scoreInfo.stale && completionGaps.includes("score") && (');
+    expect(ws).toContain('const staleTesting = stage.code === "testing" && scoreInfo.stale && completionGaps.includes("score");');
+    expect(ws).toContain("{staleTesting && (");
     expect(ws).toContain("w.testingReopenToFix");
   });
 
   it("FW-B4: a finished project whose rescan found problems offers to reopen Testing", () => {
     const ws = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
-    expect(ws).toMatch(/const testingProblems =\s*stage\.code === "testing" && storedStatus === "completed" && !scoreInfo\.stale && completionGaps\.length > 0;/);
-    expect(ws).toContain("message={projectCompleted ? w.testingFinishedProblems : w.testingReopenToFix}");
+    expect(ws).toMatch(/const testingProblems =\s*!projectCompleted && stage\.code === "testing" && storedStatus === "completed" && !scoreInfo\.stale && completionGaps\.length > 0;/);
+    // Fix round 1: a finished project follows finishedAction (the reopen route's rule).
+    expect(ws).toMatch(/stage\.code === "testing"\s*\?\s*w\.testingFinishedProblems/);
     expect(id.workspace.testingFinishedProblems).toBe(
       "Pindai terbaru menemukan masalah. Buka lagi Tahap Pengujian untuk memperbaikinya; proyek kembali berstatus berjalan.",
     );

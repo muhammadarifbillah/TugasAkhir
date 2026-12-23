@@ -64,9 +64,9 @@ describe("StudioRightPanel on a completed stage", () => {
     expect(html).toContain(dict.studio.scanRun);
   });
 
-  it("hides the scan and shows the read-only note once the stage is completed", () => {
+  it("keeps the rescan (the scan route accepts a completed Testing stage) and shows the read-only note once the stage is completed", () => {
     const html = render("findings", id.workspace.stageReadOnly);
-    expect(html).not.toContain(dict.studio.scanRun);
+    expect(html).toContain(dict.studio.scanRun);
     expect(html).toContain(id.workspace.stageReadOnly.replace(/"/g, "&quot;"));
   });
 });

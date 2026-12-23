@@ -27,10 +27,10 @@ describe("reopen refusals are localized by code (FW-B follow-up)", () => {
     expect(id.workspace.reopenEarlierGaps).toBe("Tahap {stage} lebih dulu bermasalah. Buka tahap itu, bukan tahap ini.");
     expect(en.workspace.reopenEarlierGaps).toBe("The {stage} stage has the earlier problem. Reopen that stage instead.");
     expect(id.workspace.reopenRescanFirst).toBe(
-      "Kode berubah setelah pindai terakhir. Pindai ulang dulu di Tahap Pengujian; tahap baru perlu dibuka kalau masih ada masalah.",
+      "Kode berubah setelah pindai terakhir. Pindai ulang dulu di Tahap Pengujian; tahap baru perlu dibuka kalau masih ada masalah. Kalau pemindai tidak tersedia, hubungi pengelola server.",
     );
     expect(en.workspace.reopenRescanFirst).toBe(
-      "The code changed after the last scan. Scan again in the Testing stage first; reopen a stage only if problems remain.",
+      "The code changed after the last scan. Scan again in the Testing stage first; reopen a stage only if problems remain. If the scanner is not available, contact the server administrator.",
     );
   });
 
