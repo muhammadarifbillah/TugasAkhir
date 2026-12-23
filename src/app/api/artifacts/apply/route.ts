@@ -57,33 +57,39 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const globalSpec = (projectStage.project.globalSpec as Record<string, unknown> | null) ?? {};
-  const codeArtifacts = (globalSpec.codeArtifacts as Record<string, string> | null) ?? {};
-  const merged = { ...codeArtifacts, [parsed.data.file]: parsed.data.content };
+  // Lock the project row and merge into the spec as it is now, so a concurrent write is not undone.
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "projects" WHERE "id" = ${projectStage.projectId} FOR UPDATE`;
+    const fresh = await tx.project.findUniqueOrThrow({
+      where: { id: projectStage.projectId },
+      select: { globalSpec: true, currentVersion: true },
+    });
+    const freshSpec = (fresh.globalSpec as Record<string, unknown> | null) ?? {};
+    const codeArtifacts = (freshSpec.codeArtifacts as Record<string, string> | null) ?? {};
+    const merged = { ...codeArtifacts, [parsed.data.file]: parsed.data.content };
 
-  await prisma.$transaction([
-    prisma.websiteSnapshot.create({
+    await tx.websiteSnapshot.create({
       data: {
         projectStageId: projectStage.id,
-        version: projectStage.project.currentVersion,
+        version: fresh.currentVersion,
         codeArtifacts: merged,
         diffSummary: `Applied fix to ${parsed.data.file}`,
       },
-    }),
-    prisma.project.update({
+    });
+    await tx.project.update({
       where: { id: projectStage.projectId },
       data: {
-        globalSpec: { ...globalSpec, codeArtifacts: merged } as unknown as Prisma.InputJsonValue,
+        globalSpec: { ...freshSpec, codeArtifacts: merged } as unknown as Prisma.InputJsonValue,
         updatedAt: new Date(),
       },
-    }),
+    });
     // The file really changed on disk (in the generated tree), so any
     // requirement mapped to it is now implemented rather than "recommended".
-    prisma.requirementLink.updateMany({
+    await tx.requirementLink.updateMany({
       where: { filePath: parsed.data.file, requirement: { projectId: projectStage.projectId } },
       data: { status: "implemented" },
-    }),
-  ]);
+    });
+  });
 
   await writeAudit(session.user.id, "UPDATE_PROJECT", {
     projectId: projectStage.projectId,

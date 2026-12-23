@@ -86,39 +86,45 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unknown recommendation" }, { status: 400 });
   }
 
-  const globalSpec = (projectStage.project.globalSpec as Record<string, unknown> | null) ?? {};
-  const codeArtifacts = (globalSpec.codeArtifacts as Record<string, string> | null) ?? {};
-  const merged = { ...codeArtifacts };
-  for (const item of items) merged[item.file] = item.content;
   const files = [...new Set(items.map((i) => i.file))];
 
-  await prisma.$transaction([
-    prisma.websiteSnapshot.create({
+  // Lock the project row and merge into the spec as it is now, so a concurrent write is not undone.
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "projects" WHERE "id" = ${projectStage.projectId} FOR UPDATE`;
+    const fresh = await tx.project.findUniqueOrThrow({
+      where: { id: projectStage.projectId },
+      select: { globalSpec: true, currentVersion: true },
+    });
+    const freshSpec = (fresh.globalSpec as Record<string, unknown> | null) ?? {};
+    const merged = { ...((freshSpec.codeArtifacts as Record<string, string> | null) ?? {}) };
+    for (const item of items) merged[item.file] = item.content;
+
+    await tx.websiteSnapshot.create({
       data: {
         projectStageId: projectStage.id,
-        version: projectStage.project.currentVersion,
+        version: fresh.currentVersion,
         codeArtifacts: merged,
         diffSummary: `Applied ${items.length} recommendation fixes`,
       },
-    }),
-    prisma.project.update({
+    });
+    await tx.project.update({
       where: { id: projectStage.projectId },
       data: {
-        globalSpec: { ...globalSpec, codeArtifacts: merged } as unknown as Prisma.InputJsonValue,
+        globalSpec: { ...freshSpec, codeArtifacts: merged } as unknown as Prisma.InputJsonValue,
         updatedAt: new Date(),
       },
-    }),
-    prisma.requirementLink.updateMany({
+    });
+    await tx.requirementLink.updateMany({
       where: { filePath: { in: files }, requirement: { projectId: projectStage.projectId } },
       data: { status: "implemented" },
-    }),
-    ...items.map((item) =>
-      prisma.aiRecommendation.update({
+    });
+    for (const item of items) {
+      await tx.aiRecommendation.update({
         where: { id: item.recommendationId },
         data: { isApplied: true, suggestedCode: item.content, filePath: item.file },
-      }),
-    ),
-  ]);
+      });
+    }
+  });
 
   await writeAudit(
     session.user.id,

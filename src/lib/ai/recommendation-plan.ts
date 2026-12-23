@@ -22,6 +22,15 @@ export function recommendationKey(rec: RecommendationKeySource): string {
   return `${head}\u0000${(rec.filePath ?? "").trim()}`;
 }
 
+/** Status of a link rebuilt for an updated row: one that was already implemented stays implemented. */
+export function rebuiltLinkStatus(
+  isApplied: boolean,
+  implementedBefore: ReadonlySet<string> | undefined,
+  requirementId: string,
+): "implemented" | "recommended" {
+  return isApplied || implementedBefore?.has(requirementId) ? "implemented" : "recommended";
+}
+
 export type RecommendationStep<R> =
   | { action: "keep"; id: string; rec: R }
   | { action: "update"; id: string; rec: R }

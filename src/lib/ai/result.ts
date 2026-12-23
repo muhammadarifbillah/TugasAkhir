@@ -9,7 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { stageProgress, stageUsesDeliverables } from "@/lib/stages";
 import { requirementIdFor, surplusRequirementIds } from "@/lib/requirement-id";
-import { planRecommendations, recommendationKey } from "@/lib/ai/recommendation-plan";
+import { planRecommendations, rebuiltLinkStatus, recommendationKey } from "@/lib/ai/recommendation-plan";
 import { normalizePlan } from "@/lib/design";
 import { processSchema } from "@/lib/bpmn";
 import {
@@ -563,6 +563,7 @@ export async function persistStageResult(input: {
         nistControlId: number | null;
       }[] = [];
       const select = { id: true, requirementIds: true, isApplied: true, filePath: true, nistControlId: true } as const;
+      const implementedBefore = new Map<string, Set<string>>();
       for (const step of plan) {
         if (step.action === "keep") {
           touchedIds.push(step.id);
@@ -582,7 +583,13 @@ export async function persistStageResult(input: {
         };
         let row;
         if (step.action === "update") {
-          // The open row takes the new content; its old links are rebuilt from the new requirement ids.
+          // The open row takes the new content; its old links are rebuilt from the new requirement ids,
+          // and a link that was already implemented keeps that status.
+          const implemented = await tx.requirementLink.findMany({
+            where: { recommendationId: step.id, status: "implemented" },
+            select: { requirementId: true },
+          });
+          implementedBefore.set(step.id, new Set(implemented.map((l) => l.requirementId)));
           await tx.requirementLink.deleteMany({ where: { recommendationId: step.id } });
           row = await tx.aiRecommendation.update({ where: { id: step.id }, data, select });
         } else {
@@ -602,7 +609,7 @@ export async function persistStageResult(input: {
             recommendationId: rec.id,
             filePath: rec.filePath,
             stageCode,
-            status: rec.isApplied ? "implemented" : "recommended",
+            status: rebuiltLinkStatus(rec.isApplied, implementedBefore.get(rec.id), requirementId),
           })),
       );
       if (links.length > 0) {
