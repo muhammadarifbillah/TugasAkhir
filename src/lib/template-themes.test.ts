@@ -147,6 +147,8 @@ describe("example template themes (scripts/templates-local/lib.mjs)", () => {
   it("npm run templates:build generates then captures, preferring Playwright's Chromium over Edge", () => {
     const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
     expect(pkg.scripts["templates:build"]).toMatch(/generate\.mjs.*&&.*capture\.py/);
+    // Linux and macOS often ship only python3.
+    expect(pkg.scripts["templates:build"]).toContain("process.platform==='win32'?'python':'python3'");
     const py = readFileSync(join(ROOT, "scripts/templates-local/capture.py"), "utf8");
     const own = py.indexOf("p.chromium.launch()");
     const edge = py.indexOf('channel="msedge"');
