@@ -1,23 +1,27 @@
+import {
+  Bug,
+  Check,
+  FileText,
+  Lock,
+  ScanSearch,
+  ShieldCheck,
+  Terminal,
+  type LucideIcon,
+} from "lucide-react";
+
 export type PixelIconName = "shield" | "scanner" | "terminal" | "lock" | "file" | "bug" | "check";
 
-// 8x8 so every size (16/24/32) is a whole-pixel multiple.
-const GRIDS: Record<PixelIconName, string[]> = {
-  shield: ["########", "#......#", "#..##..#", "#.####.#", "#..##..#", ".#....#.", "..#..#..", "...##..."],
-  scanner: [".####...", "#....#..", "#.##.#..", "#.##.#..", "#....#..", ".#####..", ".....##.", "......##"],
-  terminal: ["########", "#......#", "#.#....#", "#..#...#", "#.#.##.#", "#......#", "########", "........"],
-  lock: ["..####..", ".#....#.", ".#....#.", "########", "###..###", "###..###", "########", "........"],
-  file: ["#####...", "#...##..", "#....##.", "#.###.#.", "#.....#.", "#.###.#.", "#.....#.", "#######."],
-  bug: ["#.#..#.#", ".#....#.", "..####..", "#.#..#.#", ".######.", "#.####.#", "..#..#..", ".#....#."],
-  check: ["........", "......##", ".....##.", "....##..", "##.##...", ".###....", "..#.....", "........"],
+const ICONS: Record<PixelIconName, LucideIcon> = {
+  shield: ShieldCheck,
+  scanner: ScanSearch,
+  terminal: Terminal,
+  lock: Lock,
+  file: FileText,
+  bug: Bug,
+  check: Check,
 };
 
-/** Each row's filled runs as [x, y, width]. */
-function runs(rows: string[]): [number, number, number][] {
-  return rows.flatMap((row, y) =>
-    [...row.matchAll(/#+/g)].map((m) => [m.index, y, m[0].length] as [number, number, number]),
-  );
-}
-
+/** Line icon with the wizard's old name API; kept so callers need no changes. */
 export function PixelIcon({
   name,
   size = 16,
@@ -29,20 +33,17 @@ export function PixelIcon({
   title?: string;
   className?: string;
 }) {
+  const Icon = ICONS[name];
   return (
-    <svg
-      viewBox="0 0 8 8"
-      width={size}
-      height={size}
-      fill="currentColor"
-      shapeRendering="crispEdges"
+    <Icon
+      size={size}
+      strokeWidth={1.75}
       className={className}
-      {...(title ? { role: "img" } : { "aria-hidden": true })}
+      role={title ? "img" : undefined}
+      aria-hidden={title ? undefined : true}
+      aria-label={title}
     >
       {title && <title>{title}</title>}
-      {runs(GRIDS[name]).map(([x, y, w]) => (
-        <rect key={`${x}-${y}`} x={x} y={y} width={w} height={1} />
-      ))}
-    </svg>
+    </Icon>
   );
 }

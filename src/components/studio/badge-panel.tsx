@@ -26,7 +26,7 @@ export function BadgePanel({
   const g = dict.game;
   return (
     <PixelFrame title={g.badgesTitle}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b-2 border-[var(--border-strong)] bg-[var(--accent-soft)] px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--border-subtle)] bg-[var(--surface-inset)] px-4 py-2 text-xs font-medium text-foreground">
         <span className="text-muted-foreground">{g.nowPlaying}</span>
         <span className="text-[var(--accent-ink)]">{fmt(g.level, { n: level })}</span>
         <span className="ms-auto flex items-center gap-1.5">
@@ -34,12 +34,12 @@ export function BadgePanel({
           {monsters ? (
             <span className="tabular-nums">{findingsLabel(g, monsters)}</span>
           ) : (
-            <span>{g.notScanned}</span>
+            <span className="text-muted-foreground">{g.notScanned}</span>
           )}
         </span>
       </div>
-      <p className="px-2.5 pt-2 text-[11px] text-muted-foreground">{g.badgesHint}</p>
-      <ul className="grid grid-cols-2 gap-2 p-2.5">
+      <p className="px-4 pt-3 text-xs text-muted-foreground">{g.badgesHint}</p>
+      <ul className="grid grid-cols-2 gap-2 p-3">
         {BADGE_IDS.map((id) => {
           const earned = badges.includes(id);
           return (
@@ -47,18 +47,20 @@ export function BadgePanel({
               key={id}
               data-earned={earned}
               className={cn(
-                "flex flex-col gap-1 border-2 p-2",
+                "flex flex-col gap-1 rounded-xl border p-3",
                 earned
                   ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] text-foreground"
-                  : "border-dashed border-[var(--border-strong)] bg-[var(--surface-inset)] text-muted-foreground",
+                  : "border-dashed border-[var(--border-subtle)] bg-[var(--surface-inset)] text-muted-foreground",
               )}
             >
               <span className="flex items-center gap-1.5">
                 <PixelIcon name={BADGE_ICON[id]} size={24} className={earned ? "text-[var(--accent-mid)]" : "opacity-60"} />
-                <span className="font-mono text-[11px] font-bold uppercase leading-tight tracking-[0.04em]">{g.badges[id].name}</span>
+                <span className="text-xs font-semibold leading-tight">{g.badges[id].name}</span>
               </span>
               <span className="text-[11px] leading-snug">{g.badges[id].hint}</span>
-              <span className="font-mono text-[11px] uppercase tracking-[0.06em]">{earned ? g.earned : g.locked}</span>
+              <span className={cn("text-[11px]", earned ? "font-medium text-[var(--accent-ink)]" : "text-muted-foreground")}>
+                {earned ? g.earned : g.locked}
+              </span>
             </li>
           );
         })}

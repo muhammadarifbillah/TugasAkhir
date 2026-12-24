@@ -20,8 +20,8 @@ export function StageStepper({
   navRef?: Ref<HTMLElement>;
 }) {
   return (
-    <nav ref={navRef} aria-label={dict.workspace.stepperLabel} className="px-steps relative max-w-full overflow-x-auto bg-[var(--surface-inset)] p-0.5 scrollbar-none">
-      <ol className="flex w-max items-center gap-0.5">
+    <nav ref={navRef} aria-label={dict.workspace.stepperLabel} className="relative max-w-full overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-1 scrollbar-none">
+      <ol className="flex w-max items-center gap-1">
         {links.map((s) => {
           const stageDict = dict.stages[s.code as keyof Dictionary["stages"]];
           const level = fmt(dict.game.levelShort, { n: s.orderIndex + 1 });
@@ -30,14 +30,14 @@ export function StageStepper({
           // Progress lives in the sr-only text only, so screen readers do not hear it again from the title.
           const fullLabel = `${level} · ${stageDict?.name ?? s.code}`;
           const linkClass = cn(
-            "flex shrink-0 items-center gap-1 whitespace-nowrap px-1.5 py-1 text-[11px] font-medium transition-colors 2xl:px-2",
+            "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors motion-reduce:transition-none 2xl:px-3",
             s.active
-              ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-ink)] ring-1 ring-inset ring-[var(--accent-ring)]"
+              ? "bg-card font-semibold text-foreground shadow-[var(--fuse-sheen,none)] ring-1 ring-inset ring-[var(--border-subtle)]"
               : s.completed
-                ? "text-success hover:bg-secondary"
+                ? "text-success hover:bg-secondary/70"
                 : s.locked
                   ? "cursor-not-allowed text-muted-foreground"
-                  : "text-foreground/90 hover:text-foreground hover:bg-secondary",
+                  : "text-foreground/85 hover:bg-secondary/70 hover:text-foreground",
           );
           return (
             <li key={s.code}>

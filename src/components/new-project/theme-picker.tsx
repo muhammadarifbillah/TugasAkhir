@@ -1,14 +1,12 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
 import type { CategoryId } from "@/lib/site-categories";
 import { SITE_THEMES, THEME_GROUPS, recommendedThemes, type ThemeGroup, type ThemeId } from "@/lib/site-themes";
 import { cn } from "@/lib/utils";
-import { rowEnd } from "@/lib/wizard-info";
 import { InfoButton, type InfoControl } from "./info-panel";
-import { useMinWidth } from "./use-min-width";
 import { ThemeSwatch } from "./theme-preview";
 
 export type ThemeValue = { themeId: ThemeId; paletteId: string };
@@ -30,18 +28,13 @@ export function ThemePicker({
   value,
   onChange,
   info,
-  panel,
 }: {
   dict: Dictionary;
   category: CategoryId | null;
   value: ThemeValue;
   onChange: (value: ThemeValue) => void;
   info: InfoControl;
-  /** Info panel shown inline under the theme or palette row whose info is open (small screens). */
-  panel?: ReactNode;
 }) {
-  const panelAt = panel ? info.openKey : null;
-  const sm = useMinWidth(640);
   const recommended = recommendedThemes(category);
   const [filter, setFilter] = useState<Filter>(recommended.length > 0 ? "recommended" : "all");
   const theme = SITE_THEMES.find((t) => t.id === value.themeId) ?? SITE_THEMES[0];
@@ -52,9 +45,6 @@ export function ThemePicker({
   );
   // The chosen theme stays on screen even when the filter would hide it.
   const shown = matches.includes(theme) ? matches : [...matches, theme];
-  // Below lg (2 columns, 3 from sm) the panel follows the row of the theme whose info is open.
-  const openIndex = shown.findIndex((t) => panelAt === `theme:${t.id}`);
-  const themeRowEnd = openIndex < 0 ? -1 : rowEnd(openIndex, sm ? 3 : 2, shown.length);
 
   return (
     <div className="grid gap-4">
@@ -76,39 +66,34 @@ export function ThemePicker({
           <p aria-live="polite" className="text-xs text-muted-foreground">{fmt(dict.wizard.themeCount, { n: shown.length })}</p>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-          {shown.map((t, i) => {
+          {shown.map((t) => {
             const active = t.id === theme.id;
             const name = dict.wizard.themes[t.id].name;
             return (
-              <Fragment key={t.id}>
-                <div className="relative">
-                  <button
-                    type="button"
-                    data-theme-id={t.id}
-                    aria-pressed={active}
-                    // Switching theme keeps the palette slot (first, second or third) the user had.
-                    onClick={() => onChange({ themeId: t.id, paletteId: t.palettes[slot].id })}
-                    className={cn(cardClass(active), "flex h-full w-full flex-col gap-2 p-2")}
-                  >
-                    <ThemeSwatch theme={t} palette={t.palettes[slot]} />
-                    <span className="block px-0.5">
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[13px] font-semibold leading-snug text-foreground">{name}</span>
-                        {recommended.includes(t.id) && <span className={badge}>{dict.wizard.themeGroups.recommended}</span>}
-                        {!matches.includes(t) && <span className={badge}>{dict.wizard.themeYourChoice}</span>}
-                      </span>
-                      <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">{dict.wizard.themes[t.id].short}</span>
+              <div key={t.id} className="relative">
+                <button
+                  type="button"
+                  data-theme-id={t.id}
+                  aria-pressed={active}
+                  // Switching theme keeps the palette slot (first, second or third) the user had.
+                  onClick={() => onChange({ themeId: t.id, paletteId: t.palettes[slot].id })}
+                  className={cn(cardClass(active), "flex h-full w-full flex-col gap-2 p-2")}
+                >
+                  <ThemeSwatch theme={t} palette={t.palettes[slot]} />
+                  <span className="block px-0.5">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[13px] font-semibold leading-snug text-foreground">{name}</span>
+                      {recommended.includes(t.id) && <span className={badge}>{dict.wizard.themeGroups.recommended}</span>}
+                      {!matches.includes(t) && <span className={badge}>{dict.wizard.themeYourChoice}</span>}
                     </span>
-                  </button>
-                  <InfoButton info={info} item={{ kind: "theme", themeId: t.id }} name={name} className="absolute right-3 top-3" />
-                </div>
-                {themeRowEnd === i && <div className="col-span-full">{panel}</div>}
-              </Fragment>
+                    <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">{dict.wizard.themes[t.id].short}</span>
+                  </span>
+                </button>
+                <InfoButton info={info} item={{ kind: "theme", themeId: t.id }} name={name} className="absolute right-3 top-3" />
+              </div>
             );
           })}
         </div>
-        {/* Its card was filtered out: the panel stays, under the grid. */}
-        {panelAt?.startsWith("theme:") && openIndex < 0 && panel}
       </div>
 
       <div className="grid gap-2">
@@ -138,7 +123,6 @@ export function ThemePicker({
             );
           })}
         </div>
-        {panelAt?.startsWith("palette:") && panel}
       </div>
     </div>
   );

@@ -15,13 +15,13 @@ import { previewRoles } from "@/lib/page-roles";
 import { SHELF_ORDER, SITE_CATEGORIES, type CategoryId } from "@/lib/site-categories";
 import { SITE_FEATURES, featuresFor } from "@/lib/site-features";
 import { TEMPLATE_PAGE_IDS, templatesFor } from "@/lib/site-templates";
-import { NewProjectDialog } from "../new-project-dialog";
+import { NewProjectDialog, layoutChoiceLabel, uiPreferencesFromChoices } from "../new-project-dialog";
 import { SITE_THEMES, recommendedThemes } from "@/lib/site-themes";
 import { FeaturePickerDialog } from "./feature-picker-dialog";
 import { GITHUB_CHOICE_DEFAULT, GithubChoice, type GithubChoiceValue, shouldWarnGithubEmpty } from "./github-choice";
 import { LayoutPicker } from "./layout-picker";
 import { isPresetEdited, replaceQuestion, templateChangeAction } from "./preset";
-import { InfoPanel, type InfoControl } from "./info-panel";
+import { InfoPanel, placePopover, type InfoControl } from "./info-panel";
 import { StepColumns } from "./step-columns";
 import { ThemePicker } from "./theme-picker";
 import { ThemePreview } from "./theme-preview";
@@ -53,6 +53,7 @@ const control = (openKey: string | null = null): InfoControl => ({
   close: () => {},
 });
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#x27;");
+const INFO_W = 352;
 const inputs = (html: string) => [...html.matchAll(/<input[^>]*>/g)].map((m) => m[0]);
 const picker = (initial: string[] | null = null) =>
   renderToStaticMarkup(
@@ -162,7 +163,8 @@ describe("FeaturePickerDialog", () => {
     expect(scroll).not.toContain(esc(en.wizard.cancel));
     expect(scroll).not.toContain(esc(en.wizard.agree));
     const src = readFileSync(join(process.cwd(), "src/components/new-project/feature-picker-dialog.tsx"), "utf8");
-    expect(src).toMatch(/<DialogContent\s+className=\{cn\("flex flex-col max-h-\[90dvh\] max-w-xl", sideBySide && "max-w-\[60rem\]"\)\}/);
+    expect(src).toMatch(/<DialogContent\s+className="flex flex-col max-h-\[90dvh\] max-w-xl"/);
+    expect(src).not.toContain("sideBySide");
     expect(src).toMatch(/data-feature-scroll[^>]*min-h-0[^>]*overflow-y-auto/);
   });
 
@@ -237,28 +239,29 @@ describe("FeaturePickerDialog", () => {
     }
   });
 
-  it("the explanation opens beside the list on wide screens and under the row on phones, Esc closes it before the dialog, focus goes back to its button", () => {
+  it("the explanation is an anchored popover inside the dialog, Esc closes it before the dialog, focus goes back to its button", () => {
     const src = readFileSync(join(process.cwd(), "src/components/new-project/feature-picker-dialog.tsx"), "utf8");
-    expect(src).toContain("const wide = useMinWidth(1024);");
-    expect(src).toContain("const sideBySide = wide && infoId !== null;");
+    expect(src).not.toContain("useMinWidth");
+    expect(src).toContain("const infoId = info?.featureId ?? null;");
     // Radix closes on Esc from a capture listener: the dialog's own handler must close the explanation first.
     expect(src).toMatch(/onEscapeKeyDown=\{\(e\) => \{\s*if \(infoId\) \{\s*e\.preventDefault\(\);\s*closeInfo\(\);/);
-    expect(src).toMatch(/function closeInfo\(\) \{\s*setInfoId\(null\);\s*if \(infoTrigger\.current\?\.isConnected\) infoTrigger\.current\.focus\(\);/);
-    expect(src).toMatch(/\{!wide && infoId === f\.id && panel\}/);
+    expect(src).toMatch(/function closeInfo\(\) \{\s*const anchor = info\?\.anchor;\s*setInfo\(null\);\s*if \(anchor\?\.isConnected\) anchor\.focus\(\);/);
+    // The popover renders inside the dialog (not portaled outside Radix's focus trap) and is anchored to its ⓘ.
+    expect(src).toMatch(/<InfoPopover[\s\S]{0,400}anchor=\{infoAnchor\}[\s\S]{0,80}portal=\{false\}/);
+    expect(src).not.toContain("panelStart");
+    expect(src).not.toContain("scrollIntoView");
+    expect(src).not.toContain("sideBySide");
     // Folding the shared group drops its explanation without refocusing the ⓘ it is about to hide.
     const fold = src.match(/aria-controls=\{commonRegion\}\s*onClick=\{\(\) => \{[\s\S]*?setCommonOpen\(!commonOpen\);/)![0];
     expect(fold).toContain("dropInfo()");
     expect(fold).not.toContain("info.close()");
-    expect(src).toMatch(/dropInfo=\{\(\) => setInfoId\(null\)\}/);
-    // Below the visible list on phones: its title scrolls into view, only as far as needed.
-    expect(src).toMatch(/if \(infoId\) panelStart\.current\?\.scrollIntoView\(\{ block: "nearest", behavior: matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches \? "auto" : "smooth" \}\);/);
-    expect(src).toMatch(/\{sideBySide && <div className="[^"]*w-\[22rem\][^"]*shrink-0[^"]*">\{panel\}<\/div>\}/);
+    expect(src).toMatch(/dropInfo=\{\(\) => setInfo\(null\)\}/);
     // One always-mounted live region announces the explanation's title; opening never moves focus.
     expect(src).toMatch(/<p aria-live="polite" className="sr-only">\{content\?\.title \?\? ""\}<\/p>/);
     const open = src.match(/open: \(item, el\) => \{[\s\S]*?\n\s*\},/)![0];
     expect(open).not.toContain("focus(");
     // Reset when the dialog closes, so the next opening starts without an explanation.
-    expect(src).toMatch(/onCloseAutoFocus=\{\(e\) => \{\s*setInfoId\(null\);/);
+    expect(src).toMatch(/onCloseAutoFocus=\{\(e\) => \{\s*setInfo\(null\);/);
     const wizard = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
     expect(wizard).toMatch(/<FeaturePickerDialog\s+dict=\{dict\}\s+help=\{help\}/);
   });
@@ -666,47 +669,60 @@ describe("InfoPanel and info buttons", () => {
     expect(layouts).toMatch(/<div role="group"[^>]*data-info-fallback="layout"/);
   });
 
-  it("the GitHub choice has an info button; the inline panel slot renders under the chosen item", () => {
+  it("the GitHub choice has an info button; pickers no longer render inline panels, explanations float beside the clicked item", () => {
     const gh = renderToStaticMarkup(createElement(GithubChoice, { dict, value: GITHUB_CHOICE_DEFAULT, onChange: () => {}, emptyHint: false, info: control() }));
     expect(infoButtons(gh)).toHaveLength(1);
     expect(infoButtons(gh)[0]).toContain(`aria-label="Info: ${esc(en.dashboard.githubRepoTitle)}"`);
-    const themes = renderToStaticMarkup(
-      createElement(ThemePicker, {
-        dict, category: null, value: { themeId: "glass", paletteId: "glass-ocean" }, onChange: () => {}, info: control("theme:smooth"),
-        panel: createElement("p", { id: "PANEL" }, "P"),
-      }),
-    );
-    const after = themes.indexOf('data-theme-id="smooth"');
-    // Server render: two columns, so the panel follows the end of the glass/smooth row.
-    expect(themes.indexOf('id="PANEL"')).toBeGreaterThan(after);
-    expect(themes.indexOf('id="PANEL"')).toBeLessThan(themes.indexOf('data-theme-id="minimal"'));
-    const glassRow = renderToStaticMarkup(
-      createElement(ThemePicker, {
-        dict, category: null, value: { themeId: "glass", paletteId: "glass-ocean" }, onChange: () => {}, info: control("theme:glass"),
-        panel: createElement("p", { id: "PANEL" }, "P"),
-      }),
-    );
-    // Visual order equals tab order: the panel comes after the whole row, not between its cards.
-    expect(glassRow.indexOf('id="PANEL"')).toBeGreaterThan(glassRow.indexOf('data-theme-id="smooth"'));
-    const layouts = renderToStaticMarkup(
-      createElement(LayoutPicker, { dict, category: "news", value: "auto", onChange: () => {}, info: control("layout:auto"), panel: createElement("p", { id: "PANEL" }, "P") }),
-    );
-    expect(layouts.indexOf('id="PANEL"')).toBeGreaterThan(layouts.indexOf('data-layout-id="visual"'));
-    expect(layouts.indexOf('id="PANEL"')).toBeLessThan(layouts.indexOf('data-layout-id="editorial"'));
     for (const f of ["src/components/new-project-dialog.tsx", "src/components/new-project/theme-picker.tsx", "src/components/new-project/layout-picker.tsx"]) {
       const s = readFileSync(join(process.cwd(), f), "utf8");
+      expect(s, f).not.toContain("rowEnd(");
       expect(s, f).not.toContain("grid-flow-row-dense");
-      expect(s, f).toContain("rowEnd(");
+      expect(s, f).not.toMatch(/panel=\{/);
     }
+    const wizard = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
+    expect(wizard).toContain("<InfoPopover");
+    expect(wizard).toContain("anchor={infoAnchor}");
+    expect(wizard).not.toMatch(/<InfoPanel/);
+    const popover = readFileSync(join(process.cwd(), "src/components/new-project/info-panel.tsx"), "utf8");
+    expect(popover).toContain("createPortal");
+    expect(popover).toContain("placePopover(");
+    expect(popover).toContain("position: \"fixed\"");
   });
 
-  it("in the right column a long panel scrolls inside itself and can then be reached by keyboard under its own name", () => {
+  it("placePopover anchors beside the trigger when there is room, clamps to the viewport and flips above or below", () => {
+    const trigger = { left: 100, top: 100, right: 160, bottom: 140 };
+    const right = placePopover(trigger, { width: INFO_W, height: 200 }, { width: 1200, height: 800 });
+    expect(right).toMatchObject({ side: "right", left: 170, top: 100, width: INFO_W, maxHeight: 784 });
+    const left = placePopover(
+      { left: 700, right: 760, top: 100, bottom: 140 },
+      { width: INFO_W, height: 200 },
+      { width: 1000, height: 800 },
+    );
+    expect(left).toMatchObject({ side: "left", left: 338, top: 100 });
+    const below = placePopover(trigger, { width: INFO_W, height: 200 }, { width: 400, height: 800 });
+    expect(below).toMatchObject({ side: "below", left: 8, top: 150, width: INFO_W, maxHeight: 642 });
+    const narrow = placePopover(trigger, { width: INFO_W, height: 200 }, { width: 320, height: 568 });
+    expect(narrow.width).toBe(304);
+    expect(narrow.left).toBe(8);
+    expect(narrow.maxHeight).toBeLessThanOrEqual(552);
+    const above = placePopover(
+      { left: 100, right: 160, top: 300, bottom: 340 },
+      { width: INFO_W, height: 100 },
+      { width: 400, height: 400 },
+    );
+    expect(above).toMatchObject({ side: "above", top: 190, maxHeight: 282 });
+    const tall = placePopover(trigger, { width: INFO_W, height: 5000 }, { width: 1200, height: 800 });
+    expect(tall.maxHeight).toBeLessThanOrEqual(784);
+  });
+
+  it("a long popover scrolls inside itself and can then be reached by keyboard under its own name", () => {
     const content = infoContent({ kind: "type", code: "blog", name: "Blog" }, dict, help, "en");
     const html = renderToStaticMarkup(createElement(InfoPanel, { id: "p", content, closeLabel: "c", contained: true }));
-    expect(html.match(/^<div[^>]*>/)![0]).toMatch(/lg:overflow-y-auto/);
+    expect(html.match(/^<div[^>]*>/)![0]).toMatch(/max-h-\[inherit\] overflow-y-auto/);
     const src = readFileSync(join(process.cwd(), "src/components/new-project/info-panel.tsx"), "utf8");
-    expect(src).toContain("tabIndex={overflow ? 0 : undefined}");
+    expect(src).toContain("tabIndex={overflow ? 0 : -1}");
     expect(src).toContain("el.scrollHeight > el.clientHeight");
+    expect(src).toMatch(/maxHeight: pos\?\.maxHeight/);
     // Measured again only when the content really changes: the content object is new on every render.
     expect(src).not.toMatch(/\[contained, content\]/);
     expect(src).toMatch(/\}, \[contained, measureKey\]\);/);
@@ -778,7 +794,8 @@ describe("NewProjectDialog wizard", () => {
   });
 
   it("step 2 uses the reusable two-column step layout: options left, a sticky ~350px preview column from lg up", () => {
-    expect(src).toMatch(/<StepColumns[\s\S]{0,200}aside=\{\s*<div className="grid[^"]*gap-3[^"]*">\s*<ThemePreview[\s\S]{0,400}\{wide \|\| !info \? panel : null\}/);
+    expect(src).toMatch(/<StepColumns\s+aside=\{\s*<ThemePreview[\s\S]{0,300}?layoutId=\{layoutId\}\s*\/>\s*\}/);
+    expect(src).not.toContain("wide || !info ? panel : null");
     expect(src).not.toContain("ThemeInfo");
     expect(src).not.toContain("xl:grid-cols-[1fr_1fr]");
     const html = renderToStaticMarkup(createElement(StepColumns, { aside: createElement("i", null, "A") }, createElement("b", null, "M")));
@@ -853,25 +870,30 @@ describe("NewProjectDialog wizard", () => {
     expect(card).toMatch(/e\.key === "Escape" && open\) \{\s*e\.stopPropagation\(\);\s*closeInfo\(\);/);
     expect(card).toContain("aria-controls={panelId}");
     expect(src).not.toContain("pickCard");
+    const chooseType = src.match(/const chooseType =[\s\S]*?\n {2}\};/)![0];
+    expect(chooseType).toContain("setPendingCode(code)");
+    expect(chooseType).toContain('chooseTemplate("custom", null)');
+    expect(chooseType).toContain("card?.focus()");
     const action = src.match(/const typeAction =[\s\S]*?\n {2}\);?\n/)![0];
-    expect(action).toContain("setPendingCode(info.code)");
-    expect(action).toContain('chooseTemplate("custom", null)');
+    expect(action).toContain("chooseType(info.code)");
     expect(action).toContain("help.ui.chooseFeatures");
     expect(action).toContain("help.ui.customNext");
     // Batal or Esc in the pop-up returns focus to that button (there is no DialogTrigger to fall back on).
     const fp = readFileSync(join(process.cwd(), "src/components/new-project/feature-picker-dialog.tsx"), "utf8");
     expect(fp).toMatch(/onOpenAutoFocus=\{\(\) => \{\s*opener\.current = document\.activeElement/);
-    expect(fp).toMatch(/onCloseAutoFocus=\{\(e\) => \{\s*setInfoId\(null\);\s*if \(opener\.current\?\.isConnected\) \{\s*e\.preventDefault\(\);\s*opener\.current\.focus\(\);/);
+    expect(fp).toMatch(/onCloseAutoFocus=\{\(e\) => \{\s*setInfo\(null\);\s*if \(opener\.current\?\.isConnected\) \{\s*e\.preventDefault\(\);\s*opener\.current\.focus\(\);/);
   });
 
-  it("the panel sits in the right column from lg up and right under the chosen card below lg, scrolling only as far as needed", () => {
-    expect(src).toMatch(/aside=\{wide && info \? panel : undefined\}/);
-    expect(src).toContain('wide && info ? "lg:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4"');
-    expect(src).toMatch(/panelAt === i && <div className="col-span-full">\{panel\}<\/div>/);
-    expect(src).toMatch(/scrollIntoView\(\{ block: "nearest", behavior: matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches \? "auto" : "smooth" \}\)/);
-    // Opening never moves focus; closing returns it to the trigger.
+  it("explanations open as anchored popovers near the clicked card; closing returns focus to its trigger", () => {
+    expect(src).not.toMatch(/aside=\{wide && info \? panel : undefined\}/);
+    expect(src).not.toContain("panelAt");
+    expect(src).not.toContain("inlinePanel");
+    expect(src).not.toContain("scrollIntoView");
+    expect(src).toContain('"grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"');
+    // Opening never moves focus; the popover component moves focus into the explanation itself.
     const open = src.match(/function openInfo[\s\S]*?\n {2}\}/)![0];
     expect(open).not.toContain("focus(");
+    expect(open).toContain("setInfoAnchor(el)");
     const close = src.match(/function closeInfo[\s\S]*?\n {2}\}/)![0];
     expect(close).toMatch(/trigger\.current\?\.isConnected[\s\S]*aria-expanded="true"[\s\S]*el\?\.focus\(\)/);
     // A type card hidden by the filter: focus goes to the search box instead of <body>.
@@ -883,6 +905,42 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toContain("replaceQuestion(replaceAsk, picked, template)");
     // One polite live region, always mounted, announces the title.
     expect(src).toMatch(/<p aria-live="polite" className="sr-only">\{info \? content\?\.title : ""\}<\/p>/);
+    // The single popover is anchored to the clicked trigger, uses the type action, and closes on outside click or Esc.
+    expect(src).toMatch(/<InfoPopover[\s\S]{0,300}anchor=\{infoAnchor\}/);
+    expect(src).toContain("action={typeAction || undefined}");
+    expect(src).toContain("onClose={closeInfo}");
+    expect(src).toContain("onDismiss={dismissInfo}");
+    expect(src).not.toContain("shownInfo");
+  });
+
+  it("step 3 summarises the earlier choices and prefills UI preferences from them", () => {
+    for (const d of [en, id] as unknown as Dictionary[]) {
+      expect(uiPreferencesFromChoices(d, "news", { themeId: "glass", paletteId: "glass-ocean" }, "editorial")).toBe(
+        fmt(d.wizard.uiPrefsPreset, {
+          theme: d.wizard.themes.glass.name,
+          palette: d.wizard.palettes["glass-ocean"],
+          layout: d.wizard.layouts.editorial.name,
+        }),
+      );
+      expect(layoutChoiceLabel(d, "news", "editorial")).toBe(d.wizard.layouts.editorial.name);
+      expect(layoutChoiceLabel(d, "saas", "editorial")).toBe(d.wizard.layoutFixed);
+    }
+    expect(src).toContain("dict.wizard.summaryTitle");
+    expect(src).toContain("dict.wizard.summaryType");
+    expect(src).toContain("dict.wizard.summaryFeatures");
+    expect(src).toContain("dict.wizard.summaryTheme");
+    expect(src).toContain("chosenFeatureNames.map");
+    expect(src).toContain("featureName(dict, category.id, def)");
+    expect(src).toMatch(/onClick=\{\(\) => go\(1\)\}/);
+    expect(src).toMatch(/onClick=\{\(\) => go\(2\)\}/);
+    expect(src).toContain("onClick={() => setPendingCode(template)}");
+    expect(src).toMatch(/if \(next === 3 && !uiPrefsTouched\) \{\s*setUiPreferences\(uiPreferencesFromChoices\(/);
+    expect(src).toContain("setUiPrefsTouched(true)");
+    expect(src).toMatch(/if \(step === 3 && pendingCode === template\) setFeatures\(ids\);/);
+    for (const d of [en, id] as unknown as { wizard: Record<string, unknown> }[]) {
+      for (const k of ["summaryTitle", "summaryType", "summaryFeatures", "summaryFeaturesNone", "summaryTheme", "summaryThemeValue", "summaryEdit", "uiPrefsPreset"])
+        expect(typeof d.wizard[k] === "string" && (d.wizard[k] as string).trim(), k).toBeTruthy();
+    }
   });
 
   it("the new-project page loads the help texts for its language on the server; the shared dictionaries do not carry them", () => {

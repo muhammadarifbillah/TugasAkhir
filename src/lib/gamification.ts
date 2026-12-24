@@ -7,9 +7,6 @@ export type FindingSeverity = "critical" | "high" | "medium" | "low";
 export type BadgeId = "firstStage" | "noBoss" | "shipped" | "repoLinked";
 export const BADGE_IDS: BadgeId[] = ["firstStage", "noBoss", "shipped", "repoLinked"];
 
-/** Frame values shared with the "retro-pixel" site theme; the app uses calm ease-out motion. */
-export const RETRO_PIXEL_TOKENS = { radius: "0", borderWidth: "2px", motion: "160ms ease-out" } as const;
-
 /** Stages in order; the level is the first stage not completed, 5 once all are. */
 export function levelOf(stages: { status: string }[]): { level: Level; completed: number } {
   const completed = stages.filter((s) => s.status === "completed").length;

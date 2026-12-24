@@ -24,7 +24,7 @@ export function PixelPageHead({
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex min-w-0 items-start gap-3.5">
           {icon && (
-            <span className="flex size-11 shrink-0 items-center justify-center border-2 border-[var(--border-strong)] bg-[var(--surface-inset)] text-[var(--accent-mid)]">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--accent-mid)]">
               <PixelIcon name={icon} size={24} />
             </span>
           )}

@@ -142,7 +142,7 @@ export function ProjectCard({
         </div>
         <div
           data-card-part="game"
-          className="px-frame flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.06em]"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-1.5 text-[11px] font-medium text-foreground"
         >
           <span className="text-[var(--accent-ink)]">{fmt(dict.game.level, { n: activeIndex === null ? 5 : activeIndex + 1 })}</span>
           <span

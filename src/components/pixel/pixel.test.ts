@@ -14,7 +14,7 @@ const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 const at = (o: object, path: string) => path.split(".").reduce<unknown>((v, k) => (v as Record<string, unknown>)?.[k], o);
 
 describe("PixelPageHead", () => {
-  it("renders one h1 in a pixel frame with title bar, lede, 24px icon, actions, children and footer", () => {
+  it("renders one h1 in a clean card frame with title bar, lede, 24px line icon, actions, children and footer", () => {
     const html = renderToStaticMarkup(
       createElement(
         PixelPageHead,
@@ -56,7 +56,7 @@ describe("PixelFrame title bar", () => {
 });
 
 describe("PixelEmpty", () => {
-  it("renders a pixel frame with a 32px icon, the text, the next step and the action", () => {
+  it("renders a clean card with a 32px line icon, the text, the next step and the action", () => {
     const html = renderToStaticMarkup(
       createElement(PixelEmpty, { icon: "file", text: "Nothing yet.", next: "Do this.", action: createElement("a", { href: "/n" }, "Go") }),
     );
@@ -119,7 +119,7 @@ describe("empty states share PixelEmpty and say what to do next", () => {
     expect(read("src/app/[lang]/settings/databases/page.tsx")).toContain("emptyNext: dict.databases.emptyNext");
   });
 
-  it("the dashboard empty state sits in a pixel frame with a pixel icon", () => {
+  it("the dashboard empty state sits in a framed card with a line icon", () => {
     const html = renderToStaticMarkup(createElement(DashboardEmpty, { dict: en, lang: "en" }));
     expect(html).toContain("px-frame");
     expect(html).toContain("px-titlebar");

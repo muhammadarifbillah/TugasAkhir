@@ -13,7 +13,6 @@ import type { ProjectCardData } from "@/components/project-list";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
 import {
-  RETRO_PIXEL_TOKENS,
   deriveBadges,
   findingIconClass,
   findingsLabel,
@@ -22,7 +21,6 @@ import {
   monstersOf,
 } from "./gamification";
 import { GUIDE } from "./guide";
-import { findTheme } from "./site-themes";
 
 const stages = (done: number) =>
   Array.from({ length: 5 }, (_, i) => ({ status: i < done ? "completed" : i === done ? "active" : "not_started" }));
@@ -128,18 +126,19 @@ describe("deriveBadges", () => {
 });
 
 describe("PixelIcon / PixelFrame", () => {
-  it("renders a crisp pixel svg, labelled only when titled", () => {
+  it("renders a clean line icon, labelled only when titled", () => {
     const titled = renderToStaticMarkup(createElement(PixelIcon, { name: "bug", title: "Monster" }));
     expect(titled).toMatch(/^<svg/);
-    expect(titled).toContain('shape-rendering="crispEdges"');
     expect(titled).toContain('role="img"');
     expect(titled).toContain("<title>Monster</title>");
+    expect(titled).not.toContain("crispEdges");
     const plain = renderToStaticMarkup(createElement(PixelIcon, { name: "shield", size: 24 }));
     expect(plain).toContain('aria-hidden="true"');
     expect(plain).not.toContain('role="img"');
     expect(plain).toContain('width="24"');
+    expect(plain).not.toContain("<rect");
     for (const name of ["shield", "scanner", "terminal", "lock", "file", "bug", "check"] as const)
-      expect(renderToStaticMarkup(createElement(PixelIcon, { name })), name).toContain("<rect");
+      expect(renderToStaticMarkup(createElement(PixelIcon, { name })), name).toMatch(/^<svg/);
   });
 
   it("frame keeps its title bar without decorative window buttons", () => {
@@ -151,20 +150,23 @@ describe("PixelIcon / PixelFrame", () => {
   });
 });
 
-describe("pixel frame styles", () => {
-  it("keep the retro-pixel frame tokens and use calm ease-out motion", () => {
-    const retro = findTheme("retro-pixel", "retro-pixel-arcade")!.theme.tokens;
-    expect(RETRO_PIXEL_TOKENS).toEqual({ radius: retro.radius, borderWidth: "2px", motion: "160ms ease-out" });
+describe("app card frame styles", () => {
+  it("uses a clean modern card without pixel borders, uppercase titles or animations", () => {
     const css = read("src/app/globals.css");
     const frame = css.slice(css.indexOf(".px-frame {"), css.indexOf("}", css.indexOf(".px-frame {")));
-    expect(frame).toContain("border-radius: 0");
-    expect(frame).toContain("2px solid var(--border-strong)");
-    expect(frame).toContain("var(--card)");
-    for (const cls of [".px-titlebar", ".px-steps"]) expect(css, cls).toContain(cls + " {");
-    expect(css).toContain("animation: px-step-in 160ms ease-out both");
+    expect(frame).toContain("border: 1px solid var(--border-subtle)");
+    expect(frame).toContain("border-radius: 0.875rem");
+    expect(frame).not.toContain("border-radius: 0;");
+    expect(frame).not.toContain("solid var(--border-strong)");
+    for (const cls of [".px-titlebar"]) expect(css, cls).toContain(cls + " {");
+    const box = css.slice(css.indexOf(".px-titlebar {"), css.indexOf("}", css.indexOf(".px-titlebar {")));
+    expect(box).toContain("text-transform: none");
+    expect(box).not.toContain("monospace");
+    expect(css).not.toContain(".px-steps {");
+    expect(css).not.toContain("px-step-in");
     expect(css).not.toContain("steps(4)");
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.px-steps/);
     expect(css).toMatch(/html\[data-contrast="high"\] \.px-frame/);
+    expect(read("src/lib/gamification.ts")).not.toContain("RETRO_PIXEL_TOKENS");
   });
 });
 
@@ -269,11 +271,11 @@ describe("ProjectCard game strip", () => {
 });
 
 describe("studio wiring", () => {
-  it("stepper speaks of stages and sub-steps, completed marks use the pixel check", () => {
+  it("stepper speaks of stages and sub-steps, completed marks use the line check", () => {
     const ws = read("src/components/studio/studio-workspace.tsx");
     expect(ws).toContain("<StageStepper");
     const stepper = read("src/components/studio/stage-stepper.tsx");
-    expect(stepper).toContain("px-steps");
+    expect(stepper).not.toContain("px-steps");
     expect(stepper).toContain("game.levelShort");
     expect(ws).toContain("game.quests");
     expect(ws).toContain('<PixelIcon name="check" className="text-success" />');

@@ -11,7 +11,7 @@ import { COMMON_CHECKS, COMMON_FEATURES, DATA_TAGS, LLM_CHECKS, SITE_FEATURES, f
 import { GUIDE } from "./guide";
 import { TEMPLATE_PAGE_IDS, pageName } from "./site-templates";
 import { SITE_THEMES, recommendedThemes } from "./site-themes";
-import { infoContent, infoKey, rowEnd, visualTraits } from "./wizard-info";
+import { infoContent, infoKey, visualTraits } from "./wizard-info";
 
 const LANGS = [
   ["en", en as unknown as Dictionary, helpEn as WizardHelp],
@@ -203,17 +203,6 @@ describe("visualTraits", () => {
     expect(new Set(lists).size).toBe(SITE_THEMES.length);
     const words = SITE_THEMES.map((t) => infoContent({ kind: "theme", themeId: t.id }, en as unknown as Dictionary, helpEn, "en").sections[2].items!.map((i) => i.text).join("|"));
     expect(new Set(words).size).toBe(SITE_THEMES.length);
-  });
-});
-
-describe("rowEnd", () => {
-  it("is the last index of the chosen card's row, capped at the last card", () => {
-    expect(rowEnd(0, 1, 5)).toBe(0);
-    expect(rowEnd(0, 2, 5)).toBe(1);
-    expect(rowEnd(1, 2, 5)).toBe(1);
-    expect(rowEnd(4, 2, 5)).toBe(4);
-    expect(rowEnd(3, 3, 5)).toBe(4);
-    expect(rowEnd(2, 3, 9)).toBe(2);
   });
 });
 

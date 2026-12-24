@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Loader2, Rocket } from "lucide-react";
 import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
 import {
@@ -13,10 +13,9 @@ import {
   shouldWarnGithubEmpty,
   wantsGithubConnect,
 } from "@/components/new-project/github-choice";
-import { InfoButton, InfoPanel, type InfoControl } from "@/components/new-project/info-panel";
+import { InfoButton, InfoPopover, type InfoControl } from "@/components/new-project/info-panel";
 import { LayoutPicker } from "@/components/new-project/layout-picker";
 import { replaceQuestion, templateChangeAction } from "@/components/new-project/preset";
-import { useMinWidth } from "@/components/new-project/use-min-width";
 import { ThemePicker, type ThemeValue } from "@/components/new-project/theme-picker";
 import { StepColumns } from "@/components/new-project/step-columns";
 import { createProjectErrorText } from "@/components/new-project/create-error";
@@ -40,11 +39,13 @@ import { patErrorText } from "@/lib/github-connection";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { submittedLayout, type LayoutId } from "@/lib/layout-styles";
-import { SHELF_ORDER, categoryForTemplate, type ShelfId } from "@/lib/site-categories";
+import { hasFlexiblePages } from "@/lib/page-roles";
+import { SHELF_ORDER, categoryForTemplate, type CategoryId, type ShelfId } from "@/lib/site-categories";
+import { featuresFor } from "@/lib/site-features";
 import { templatesFor } from "@/lib/site-templates";
 import { SITE_THEMES, themeForType } from "@/lib/site-themes";
 import { cn } from "@/lib/utils";
-import { infoContent, infoKey, rowEnd, type InfoItem } from "@/lib/wizard-info";
+import { featureName, infoContent, infoKey, type InfoItem } from "@/lib/wizard-info";
 
 // Grouped by shelf (SHELF_ORDER), Custom last.
 export const TEMPLATES = [
@@ -70,6 +71,27 @@ export const TEMPLATES = [
 ] as const;
 
 type Step = 1 | 2 | 3;
+
+/** Readable name of the layout choice, including the fixed-pattern case. */
+export function layoutChoiceLabel(dict: Dictionary, category: CategoryId | null, layoutId: LayoutId) {
+  if (category && !hasFlexiblePages(category)) return dict.wizard.layoutFixed;
+  return dict.wizard.layouts[submittedLayout(category, layoutId)].name;
+}
+
+/** Initial UI preferences line carrying the theme, palette and layout choices into step 3. */
+export function uiPreferencesFromChoices(
+  dict: Dictionary,
+  category: CategoryId | null,
+  theme: ThemeValue,
+  layoutId: LayoutId,
+) {
+  const palette = (dict.wizard.palettes as Record<string, string>)[theme.paletteId] ?? theme.paletteId;
+  return fmt(dict.wizard.uiPrefsPreset, {
+    theme: dict.wizard.themes[theme.themeId].name,
+    palette,
+    layout: layoutChoiceLabel(dict, category, layoutId),
+  });
+}
 
 export function NewProjectDialog({
   dict,
@@ -99,6 +121,7 @@ export function NewProjectDialog({
   const [description, setDescription] = useState("");
   const [requirements, setRequirements] = useState("");
   const [uiPreferences, setUiPreferences] = useState("");
+  const [uiPrefsTouched, setUiPrefsTouched] = useState(false);
   const [pat, setPat] = useState("");
   const [githubStatus, setGithubStatus] = useState<{ connected: boolean; username: string | null } | null>(null);
   const [githubChoice, setGithubChoice] = useState<GithubChoiceValue>(GITHUB_CHOICE_DEFAULT);
@@ -108,13 +131,11 @@ export function NewProjectDialog({
   const typeSearchId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-  /** Item whose info panel the user opened; on step 2 the chosen theme shows when none is. */
+  /** Item whose explanation popover is open. */
   const [info, setInfo] = useState<InfoItem | null>(null);
+  const [infoAnchor, setInfoAnchor] = useState<HTMLElement | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
-  const panelStart = useRef<HTMLDivElement>(null);
   const panelId = `${useId()}-info`;
-  const wide = useMinWidth(1024);
-  const sm = useMinWidth(640);
   const openKey = info ? infoKey(info) : null;
 
   // Keyboard and screen-reader users land on the new step's heading, not on <body>.
@@ -137,17 +158,15 @@ export function NewProjectDialog({
     };
   }, [step, githubStatus]);
 
-  // Bring the panel's start (title and primary button) into view, scrolling only as far as needed.
-  useEffect(() => {
-    if (!openKey) return;
-    panelStart.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  }, [openKey]);
-
   function go(next: Step) {
     moved.current = true;
     setError(null);
     setReplaceAsk(null);
     setInfo(null);
+    setInfoAnchor(null);
+    if (next === 3 && !uiPrefsTouched) {
+      setUiPreferences(uiPreferencesFromChoices(dict, categoryForTemplate(template ?? "")?.id ?? null, theme, layoutId));
+    }
     setStep(next);
   }
 
@@ -155,6 +174,7 @@ export function NewProjectDialog({
     trigger.current = el;
     // A replace question belongs to the type that raised it, not to the card opened now.
     if (item.kind === "type" && item.code !== replaceAsk) setReplaceAsk(null);
+    setInfoAnchor(el);
     setInfo(item);
   }
 
@@ -169,7 +189,13 @@ export function NewProjectDialog({
             ? document.querySelector<HTMLElement>(`[data-info-fallback="${info.kind}"] [aria-pressed="true"]`)
             : null));
     setInfo(null);
+    setInfoAnchor(null);
     el?.focus();
+  }
+
+  function dismissInfo() {
+    setInfo(null);
+    setInfoAnchor(null);
   }
 
   const infoControl: InfoControl = {
@@ -296,7 +322,7 @@ export function NewProjectDialog({
   const visibleTypes = filterTypeCards(TEMPLATES, typeShelf, typeQuery, typeText);
   const typeMatches = visibleTypes.filter((t) => t.code !== "custom").length;
   const missReason = noMatchReason(TEMPLATES, typeShelf, typeQuery, typeText);
-  // The selected card: the one whose panel is open, else the agreed type.
+  // The selected card: the one whose explanation is open, else the agreed type.
   const picked = info?.kind === "type" ? info.code : template;
   const question = replaceQuestion(replaceAsk, picked, template);
   const hiddenPick = picked && !visibleTypes.some((t) => t.code === picked) ? TEMPLATES.find((t) => t.code === picked) : undefined;
@@ -306,32 +332,35 @@ export function NewProjectDialog({
     // The clear button unmounts; keep focus in the search box instead of dropping it on <body>.
     document.getElementById(typeSearchId)?.focus();
   };
-  const shownInfo: InfoItem | null = info ?? (step === 2 ? { kind: "theme", themeId: theme.themeId } : null);
-  const content = shownInfo && infoContent(shownInfo, dict, help, lang);
+  const content = info && infoContent(info, dict, help, lang);
+  const chooseType = (code: string) => {
+    // Hand focus back to the type card before the popover unmounts, so the feature dialog can return it there.
+    const card = document.querySelector<HTMLElement>(`[data-type-card="${code}"]`);
+    card?.focus();
+    setInfo(null);
+    setInfoAnchor(null);
+    if (categoryForTemplate(code)) setPendingCode(code);
+    else chooseTemplate("custom", null);
+  };
   const typeAction = info?.kind === "type" && (
-    <Button
-      type="button"
-      className="justify-self-start"
-      onClick={() => (categoryForTemplate(info.code) ? setPendingCode(info.code) : chooseTemplate("custom", null))}
-    >
+    <Button type="button" className="justify-self-start" onClick={() => chooseType(info.code)}>
       {categoryForTemplate(info.code) ? help.ui.chooseFeatures : help.ui.customNext} <ArrowRight className="size-4" aria-hidden="true" />
     </Button>
   );
-  const panel = content && (
-    <InfoPanel
-      id={panelId}
-      content={content}
-      closeLabel={help.ui.close}
-      onClose={info ? closeInfo : undefined}
-      action={typeAction || undefined}
-      startRef={panelStart}
-      contained={wide}
-    />
-  );
-  // Below lg the type panel opens after the chosen card's row (1 column, 2 from sm); a card hidden by the filter leaves it at the top.
-  const typeIndex = info?.kind === "type" ? visibleTypes.findIndex((t) => t.code === info.code) : -1;
-  const panelAt = wide || info?.kind !== "type" ? null : typeIndex < 0 ? "top" : rowEnd(typeIndex, sm ? 2 : 1, visibleTypes.length);
-  const inlinePanel = !wide && info ? panel : undefined;
+  const templateDef = TEMPLATES.find((t) => t.code === template);
+  const typeName = templateDef ? dict.dashboard[templateDef.label] : "";
+  const paletteName = (dict.wizard.palettes as Record<string, string>)[theme.paletteId] ?? theme.paletteId;
+  const themeSummary = fmt(dict.wizard.summaryThemeValue, {
+    theme: dict.wizard.themes[theme.themeId].name,
+    palette: paletteName,
+    layout: layoutChoiceLabel(dict, category?.id ?? null, layoutId),
+  });
+  const chosenFeatureIds = features ?? (category ? featuresFor(category.id).filter((f) => f.core).map((f) => f.id) : []);
+  const categoryFeatures = category ? featuresFor(category.id) : [];
+  const chosenFeatureNames = chosenFeatureIds.map((id) => {
+    const def = categoryFeatures.find((f) => f.id === id);
+    return def && category ? featureName(dict, category.id, def) : id;
+  });
 
   return (
     <div className="fuse-framed-shell">
@@ -364,7 +393,6 @@ export function NewProjectDialog({
 
           {step === 1 && (
             <>
-              <StepColumns aside={wide && info ? panel : undefined}>
               <div className="grid gap-3">
                 <label htmlFor={typeSearchId} className="sr-only">
                   {dict.wizard.typeSearchLabel}
@@ -415,18 +443,17 @@ export function NewProjectDialog({
                   </div>
                 )}
               </div>
-              <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", wide && info ? "lg:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4")}>
-                {panelAt === "top" && <div className="col-span-full">{panel}</div>}
-                {visibleTypes.map((t, i) => {
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {visibleTypes.map((t) => {
                   const active = picked === t.code;
                   const open = info?.kind === "type" && info.code === t.code;
                   const cat = categoryForTemplate(t.code);
                   const photo = cat ? templatesFor(cat.id)[0] : undefined;
                   return (
-                    <Fragment key={t.code}>
                     <button
                       type="button"
                       data-type-card={t.code}
+                      key={t.code}
                       aria-pressed={active}
                       aria-expanded={open}
                       aria-controls={panelId}
@@ -469,12 +496,9 @@ export function NewProjectDialog({
                         </span>
                       </span>
                     </button>
-                    {panelAt === i && <div className="col-span-full">{panel}</div>}
-                    </Fragment>
                   );
                 })}
               </div>
-              </StepColumns>
               {/* Always mounted so the question is announced when it appears. */}
               <p role="status" className="sr-only">{question ? dict.wizard.replaceDescConfirm : ""}</p>
               {question && (
@@ -515,16 +539,13 @@ export function NewProjectDialog({
             <>
               <StepColumns
                 aside={
-                  <div className="grid min-h-0 gap-3 lg:grid-rows-[auto_minmax(0,1fr)]">
-                    <ThemePreview
-                      dict={dict}
-                      category={category?.id ?? null}
-                      themeId={theme.themeId}
-                      paletteId={theme.paletteId}
-                      layoutId={layoutId}
-                    />
-                    {wide || !info ? panel : null}
-                  </div>
+                  <ThemePreview
+                    dict={dict}
+                    category={category?.id ?? null}
+                    themeId={theme.themeId}
+                    paletteId={theme.paletteId}
+                    layoutId={layoutId}
+                  />
                 }
               >
                 <ThemePicker
@@ -537,7 +558,6 @@ export function NewProjectDialog({
                     setInfo(null);
                   }}
                   info={infoControl}
-                  panel={inlinePanel}
                 />
                 <LayoutPicker
                   dict={dict}
@@ -545,7 +565,6 @@ export function NewProjectDialog({
                   value={layoutId}
                   onChange={setLayoutId}
                   info={infoControl}
-                  panel={inlinePanel}
                 />
               </StepColumns>
               <div className="flex justify-between gap-2">
@@ -561,7 +580,73 @@ export function NewProjectDialog({
 
           {step === 3 && (
             <>
-              <StepColumns aside={wide && info ? panel : undefined}>
+              <div className="grid gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sub)]/60 p-4">
+                <p className="text-sm font-semibold">{dict.wizard.summaryTitle}</p>
+                <dl className="grid gap-3 text-xs">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="grid gap-0.5">
+                      <dt className="text-muted-foreground">{dict.wizard.summaryType}</dt>
+                      <dd className="font-medium text-foreground">{typeName}</dd>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 text-xs"
+                      aria-label={`${dict.wizard.summaryEdit}: ${dict.wizard.summaryType}`}
+                      onClick={() => go(1)}
+                    >
+                      {dict.wizard.summaryEdit}
+                    </Button>
+                  </div>
+                  <div className="flex flex-wrap items-start justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+                    <div className="grid gap-1">
+                      <dt className="text-muted-foreground">{dict.wizard.summaryFeatures}</dt>
+                      <dd className="font-medium text-foreground">
+                        {chosenFeatureNames.length > 0 ? (
+                          <span className="flex flex-wrap gap-1.5">
+                            {chosenFeatureNames.map((feature) => (
+                              <span key={feature} className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-1.5 py-0.5 text-[11px] font-medium">
+                                {feature}
+                              </span>
+                            ))}
+                          </span>
+                        ) : (
+                          <span className="font-normal text-muted-foreground">{dict.wizard.summaryFeaturesNone}</span>
+                        )}
+                      </dd>
+                    </div>
+                    {template && template !== "custom" && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 text-xs"
+                        aria-label={`${dict.wizard.summaryEdit}: ${dict.wizard.summaryFeatures}`}
+                        onClick={() => setPendingCode(template)}
+                      >
+                        {dict.wizard.summaryEdit}
+                      </Button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-start justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+                    <div className="grid gap-0.5">
+                      <dt className="text-muted-foreground">{dict.wizard.summaryTheme}</dt>
+                      <dd className="font-medium text-foreground">{themeSummary}</dd>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 text-xs"
+                      aria-label={`${dict.wizard.summaryEdit}: ${dict.wizard.summaryTheme}`}
+                      onClick={() => go(2)}
+                    >
+                      {dict.wizard.summaryEdit}
+                    </Button>
+                  </div>
+                </dl>
+              </div>
               <div className="grid gap-4 sm:grid-cols-[1.35fr_1fr] sm:items-start">
                 <div className="grid gap-2">
                   <Label htmlFor="name">{dict.dashboard.name}</Label>
@@ -596,7 +681,6 @@ export function NewProjectDialog({
                   <p className="text-xs leading-relaxed text-muted-foreground">{dict.dashboard.contentLanguageHint}</p>
                 </div>
               </div>
-              {info?.kind === "language" && inlinePanel}
 
               <div className="grid gap-2">
                 <Label htmlFor="description">{dict.dashboard.description}</Label>
@@ -617,7 +701,10 @@ export function NewProjectDialog({
                   name="uiPreferences"
                   rows={2}
                   value={uiPreferences}
-                  onChange={(e) => setUiPreferences(e.target.value)}
+                  onChange={(e) => {
+                    setUiPrefsTouched(true);
+                    setUiPreferences(e.target.value);
+                  }}
                   placeholder={dict.dashboard.phUiPreferences}
                 />
               </div>
@@ -658,8 +745,6 @@ export function NewProjectDialog({
                   <GithubChoice dict={dict} value={githubChoice} onChange={setGithubChoice} emptyHint={githubWarned} info={infoControl} />
                 </div>
               </div>
-              {info?.kind === "github" && inlinePanel}
-              </StepColumns>
 
               {error && (
                 <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
@@ -707,10 +792,25 @@ export function NewProjectDialog({
           if (!open) setPendingCode(null);
         }}
         onAgree={(ids) => {
-          if (pendingCode) chooseTemplate(pendingCode, ids);
+          if (pendingCode) {
+            if (step === 3 && pendingCode === template) setFeatures(ids);
+            else chooseTemplate(pendingCode, ids);
+          }
           setPendingCode(null);
         }}
       />
+
+      {info && content && infoAnchor && (
+        <InfoPopover
+          id={panelId}
+          content={content}
+          closeLabel={help.ui.close}
+          onClose={closeInfo}
+          onDismiss={dismissInfo}
+          action={typeAction || undefined}
+          anchor={infoAnchor}
+        />
+      )}
     </div>
   );
 }

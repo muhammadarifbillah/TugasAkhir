@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight, ChevronDown, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,8 +17,7 @@ import type { CategoryId } from "@/lib/site-categories";
 import { SITE_FEATURES, featuresFor, type FeatureDef } from "@/lib/site-features";
 import { cn } from "@/lib/utils";
 import { infoContent, type InfoItem } from "@/lib/wizard-info";
-import { InfoButton, InfoPanel, type InfoControl } from "./info-panel";
-import { useMinWidth } from "./use-min-width";
+import { InfoButton, InfoPopover, type InfoControl } from "./info-panel";
 
 type FeatureCopy = Record<string, { name: string; desc: string }>;
 
@@ -45,20 +44,19 @@ export function FeaturePickerDialog({
   // Opened without a DialogTrigger, so Radix has nothing to refocus on close: return to the button that opened it.
   const opener = useRef<HTMLElement | null>(null);
   // Kept here, not in the form, so the dialog's own Esc handler can close the explanation first.
-  const [infoId, setInfoId] = useState<string | null>(null);
-  const infoTrigger = useRef<HTMLElement | null>(null);
-  const wide = useMinWidth(1024);
-  const sideBySide = wide && infoId !== null;
+  const [info, setInfo] = useState<{ featureId: string; anchor: HTMLElement } | null>(null);
+  const infoId = info?.featureId ?? null;
 
   function closeInfo() {
-    setInfoId(null);
-    if (infoTrigger.current?.isConnected) infoTrigger.current.focus();
+    const anchor = info?.anchor;
+    setInfo(null);
+    if (anchor?.isConnected) anchor.focus();
   }
 
   return (
     <Dialog open={open && category !== null} onOpenChange={onOpenChange}>
       <DialogContent
-        className={cn("flex flex-col max-h-[90dvh] max-w-xl", sideBySide && "max-w-[60rem]")}
+        className="flex flex-col max-h-[90dvh] max-w-xl"
         closeLabel={dict.common.close}
         onOpenAutoFocus={() => {
           opener.current = document.activeElement as HTMLElement | null;
@@ -70,7 +68,7 @@ export function FeaturePickerDialog({
           }
         }}
         onCloseAutoFocus={(e) => {
-          setInfoId(null);
+          setInfo(null);
           if (opener.current?.isConnected) {
             e.preventDefault();
             opener.current.focus();
@@ -85,19 +83,18 @@ export function FeaturePickerDialog({
             category={category}
             initial={initial}
             infoId={infoId}
+            infoAnchor={info?.anchor ?? null}
             info={{
               openKey: infoId ? `feature:${infoId}` : null,
               panelId: `feature-info-${category}`,
               label: (name) => fmt(help.ui.infoFor, { name }),
               open: (item, el) => {
                 if (item.kind !== "feature") return;
-                infoTrigger.current = el;
-                setInfoId(item.featureId);
+                setInfo({ featureId: item.featureId, anchor: el });
               },
               close: closeInfo,
             }}
-            wide={wide}
-            dropInfo={() => setInfoId(null)}
+            dropInfo={() => setInfo(null)}
             onCancel={() => onOpenChange(false)}
             onAgree={onAgree}
           />
@@ -113,8 +110,8 @@ function FeatureForm({
   category,
   initial,
   infoId,
+  infoAnchor,
   info,
-  wide,
   dropInfo,
   onCancel,
   onAgree,
@@ -124,8 +121,8 @@ function FeatureForm({
   category: CategoryId;
   initial: string[] | null;
   infoId: string | null;
+  infoAnchor: HTMLElement | null;
   info: InfoControl;
-  wide: boolean;
   /** Closes the explanation without moving focus. */
   dropInfo: () => void;
   onCancel: () => void;
@@ -144,16 +141,6 @@ function FeatureForm({
   const commonRegion = `feature-common-${category}`;
   const shown = all.find((f) => f.id === infoId);
   const content = shown ? infoContent({ kind: "feature", category, featureId: shown.id }, dict, help, "") : null;
-  const sideBySide = wide && content !== null;
-  const panelStart = useRef<HTMLDivElement>(null);
-  const panel: ReactNode = content && (
-    <InfoPanel id={info.panelId} content={content} closeLabel={help.ui.close} onClose={info.close} startRef={panelStart} contained={sideBySide} />
-  );
-
-  // Under the row on phones the explanation may open below the visible list: bring its title into view.
-  useEffect(() => {
-    if (infoId) panelStart.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  }, [infoId]);
 
   function toggle(id: string, on: boolean) {
     const next = new Set(selected);
@@ -211,7 +198,6 @@ function FeatureForm({
           </label>
           <InfoButton info={info} item={infoItem} name={text.name} className="mt-2" />
         </div>
-        {!wide && infoId === f.id && panel}
       </li>
     );
   }
@@ -269,8 +255,19 @@ function FeatureForm({
             </section>
           )}
         </div>
-        {sideBySide && <div className="flex min-h-0 w-[22rem] shrink-0 flex-col">{panel}</div>}
       </div>
+
+      {content && infoAnchor && (
+        <InfoPopover
+          id={info.panelId}
+          content={content}
+          closeLabel={help.ui.close}
+          onClose={info.close}
+          onDismiss={dropInfo}
+          anchor={infoAnchor}
+          portal={false}
+        />
+      )}
 
       {/* Always mounted so screen readers announce the text when the last box is unticked. */}
       <p id="feature-pick-hint" role="status" className={cn("shrink-0 text-xs font-medium text-warning", selected.size > 0 && "sr-only")}>

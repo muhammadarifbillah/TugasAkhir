@@ -51,11 +51,6 @@ export type VisualTraits = {
   background?: Exclude<SiteTheme["tokens"]["texture"], "none" | "frosted">;
 };
 
-/** Last index of the row holding `index` in a grid of `cols` columns, so a panel placed after it keeps visual and tab order equal. */
-export function rowEnd(index: number, cols: number, count: number): number {
-  return Math.min(Math.floor(index / cols) * cols + cols - 1, count - 1);
-}
-
 /** Plain-word traits read from a theme's tokens, so no theme needs hand-written traits. */
 export function visualTraits(tokens: SiteTheme["tokens"]): VisualTraits {
   const r = parseFloat(tokens.radius) || 0;
@@ -106,7 +101,7 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function featureName(dict: Dictionary, category: CategoryId, f: FeatureDef): string {
+export function featureName(dict: Dictionary, category: CategoryId, f: FeatureDef): string {
   const copy = (f.id.startsWith("common.") ? dict.wizard.features.common : dict.wizard.features[category]) as Record<string, { name: string }>;
   return copy[f.id.replace(/^common\./, "")].name;
 }

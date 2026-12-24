@@ -2252,7 +2252,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                             initial={{ scale: 0.6, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             transition={{ type: "spring", stiffness: 500, damping: 25 }}
-                            className="flex size-5 shrink-0 items-center justify-center border-2 border-[var(--border-strong)] bg-background"
+                            className="flex size-5 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-background"
                           >
                             {s.met ? (
                               <PixelIcon name="check" className="text-success" />
@@ -2263,7 +2263,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                             )}
                           </m.span>
                         </AnimatePresence>
-                        <span className="font-mono text-[11px] font-semibold tabular-nums text-muted-foreground">
+                        <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
                       </div>

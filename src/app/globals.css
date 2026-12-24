@@ -1545,54 +1545,31 @@ html[data-contrast="high"] .fuse-instrument::after {
 }
 
 /*
- * Pixel frame chrome (stage stepper, milestones). Same radius and border as the "retro-pixel"
- * site theme (src/lib/gamification.ts RETRO_PIXEL_TOKENS): radius 0, 2px border, mono caps,
- * with a calm 160ms ease-out for the active step.
- * Built only from workspace variables so the light and dark surfaces both work.
+ * Shared card frame and title bar (page heads, empty states, milestones, dashboard).
+ * Clean modern card built only from workspace variables so light and dark surfaces both work.
  */
 .px-frame {
-  border: 2px solid var(--border-strong);
-  border-radius: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.875rem;
   background-color: var(--card);
   color: var(--foreground);
-  box-shadow: 2px 2px 0 0 var(--border-strong), 4px 4px 0 0 var(--accent-ring);
+  box-shadow: var(--fuse-sheen, none);
 }
 .px-titlebar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.25rem 0.5rem;
-  border-bottom: 2px solid var(--border-strong);
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: calc(0.875rem - 1px) calc(0.875rem - 1px) 0 0;
   background-color: var(--surface-inset);
   color: var(--foreground);
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.px-steps {
-  border: 2px solid var(--border-strong);
-  border-radius: 0;
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  text-transform: uppercase;
-}
-.px-steps li > * {
-  border-radius: 0;
-}
-.px-steps [aria-current="step"] {
-  animation: px-step-in 160ms ease-out both;
-}
-@keyframes px-step-in {
-  from { transform: translateY(-2px); }
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
 }
 html[data-contrast="high"] .px-frame {
-  box-shadow: 2px 2px 0 0 var(--border);
-}
-@media (prefers-reduced-motion: reduce) {
-  .px-steps [aria-current="step"] {
-    transition: none;
-    animation: none;
-  }
+  border-color: var(--border);
 }
