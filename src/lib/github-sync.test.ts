@@ -3,6 +3,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   DISCONNECT_PATCH,
+  autoSaveAfterVisibility,
   autoSaveDecision,
   connectAutoPreset,
   mergeGithubSync,
@@ -55,6 +56,16 @@ test("autoSaveDecision pushes only after an explicit yes; a project that never a
   assert.equal(autoSaveDecision({ githubRepo: REPO, hasToken: false, sync: { auto: false } }), "off");
   assert.equal(autoSaveDecision({ githubRepo: REPO, hasToken: false, sync: { auto: true } }), "no_token");
   assert.equal(autoSaveDecision({ githubRepo: REPO, hasToken: true, sync: { auto: true } }), "push");
+});
+
+test("switching the visibility picker to public unticks the pre-ticked auto-save box", () => {
+  assert.equal(autoSaveAfterVisibility(true, "public"), false);
+  assert.equal(autoSaveAfterVisibility(false, "public"), false);
+  assert.equal(autoSaveAfterVisibility(true, "private"), true);
+  assert.equal(autoSaveAfterVisibility(false, "private"), false);
+  for (const file of ["src/components/new-project/github-choice.tsx", "src/components/studio/deliverables-panel.tsx"]) {
+    assert.match(readFileSync(file, "utf8"), /autoSaveAfterVisibility\(/);
+  }
 });
 
 test("stage commit messages follow stage/<n>-<code>", () => {
