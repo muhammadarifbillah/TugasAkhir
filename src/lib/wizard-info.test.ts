@@ -193,6 +193,8 @@ describe("visualTraits", () => {
     expect(of("aurora").background).toBe("aurora");
     expect(of("terminal").background).toBe("scanlines");
     expect(of("memphis").background).toBe("confetti");
+    expect(of("riso").background).toBe("halftone");
+    expect(of("riso").shadow).toBe("hard");
     expect(of("minimal").background).toBeUndefined();
   });
 

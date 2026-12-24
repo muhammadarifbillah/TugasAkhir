@@ -22,7 +22,7 @@ import {
   monstersOf,
 } from "./gamification";
 import { GUIDE } from "./guide";
-import { SITE_THEMES } from "./site-themes";
+import { findTheme } from "./site-themes";
 
 const stages = (done: number) =>
   Array.from({ length: 5 }, (_, i) => ({ status: i < done ? "completed" : i === done ? "active" : "not_started" }));
@@ -153,7 +153,7 @@ describe("PixelIcon / PixelFrame", () => {
 
 describe("pixel frame styles", () => {
   it("keep the retro-pixel frame tokens and use calm ease-out motion", () => {
-    const retro = SITE_THEMES.find((t) => t.id === "retro-pixel")!.tokens;
+    const retro = findTheme("retro-pixel", "retro-pixel-arcade")!.theme.tokens;
     expect(RETRO_PIXEL_TOKENS).toEqual({ radius: retro.radius, borderWidth: "2px", motion: "160ms ease-out" });
     const css = read("src/app/globals.css");
     const frame = css.slice(css.indexOf(".px-frame {"), css.indexOf("}", css.indexOf(".px-frame {")));

@@ -92,7 +92,8 @@
       "pixel-grid": "A pixel grid pattern in the background",
       "scanlines": "Faint scan lines in the background",
       "glow": "Accent-coloured light in the background",
-      "satin": "A subtle satin sheen"
+      "satin": "A subtle satin sheen",
+      "halftone": "A halftone dot texture in the background"
     }
   },
   "types": {
@@ -187,7 +188,7 @@
     "clay": "Feels cheerful, squishy and friendly, like a toy. Suits a relaxed brand or young visitors.",
     "memphis": "Feels playful and colourful, like an event poster. Suits communities, schools or events that want a festive look.",
     "organic": "Feels natural, warm and soothing. Suits businesses close to health, food, nature or social care.",
-    "retro-pixel": "Feels nostalgic and witty, recalling old video games. Suits gaming or hobby communities that like a playful mood.",
+    "riso": "Feels tactile and editorial, like a two-ink print pulled by hand. Suits communities, portfolios and blogs that want warmth with a strong graphic voice.",
     "terminal": "Feels technical and no-nonsense, like a developer's console. Good when most of your readers are programmers.",
     "neon": "Feels futuristic and alive, like a city at night. Suits tech products, games or music events that want to stand out.",
     "luxury": "Feels exclusive, calm and refined. Suits brands that want a premium feel, such as hotels, restaurants or boutiques."
@@ -232,9 +233,9 @@
     "organic-forest": "Leaf green and natural cream",
     "organic-terracotta": "Warm clay earth",
     "organic-river": "Blue-green like river water",
-    "retro-pixel-arcade": "Arcade purple with coin yellow",
-    "retro-pixel-meadow": "Old handheld-console green",
-    "retro-pixel-console": "Console blue with coral red",
+    "riso-fluorescent": "Warm cream with fluorescent pink and near-black ink",
+    "riso-federal": "Cool federal blue on soft off-white",
+    "riso-midnight": "Deep ink-black with warm yellow",
     "terminal-green": "Phosphor green on black",
     "terminal-amber": "Amber like an old monitor",
     "terminal-ice": "Cold ice blue",

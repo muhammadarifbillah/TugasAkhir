@@ -3066,6 +3066,11 @@
         "desc": "Colours from nature, very round corners and soft blob shapes in the background.",
         "short": "Nature colours, very round corners, blobs."
       },
+      "riso": {
+        "name": "Riso",
+        "desc": "Two-ink print on cream paper: bold ink, square corners, halftone dots and hard offset shadows.",
+        "short": "Two-ink print on cream paper."
+      },
       "retro-pixel": {
         "name": "Retro pixel",
         "desc": "Square corners, thick outlines and typewriter letters that recall classic games.",
@@ -3138,6 +3143,9 @@
       "organic-forest": "Forest",
       "organic-terracotta": "Terracotta",
       "organic-river": "River",
+      "riso-fluorescent": "Fluorescent pink",
+      "riso-federal": "Federal blue",
+      "riso-midnight": "Midnight yellow",
       "retro-pixel-arcade": "Arcade",
       "retro-pixel-meadow": "Meadow",
       "retro-pixel-console": "Console",

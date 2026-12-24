@@ -92,7 +92,8 @@
       "pixel-grid": "Pola kotak-kotak piksel di latar",
       "scanlines": "Garis pindai halus di latar",
       "glow": "Cahaya warna aksen di latar",
-      "satin": "Kilau satin yang halus"
+      "satin": "Kilau satin yang halus",
+      "halftone": "Tekstur titik halftone di latar"
     }
   },
   "types": {
@@ -187,7 +188,7 @@
     "clay": "Terasa ceria, empuk, dan bersahabat seperti mainan. Cocok untuk merek yang santai atau pengunjung berusia muda.",
     "memphis": "Terasa riang dan penuh warna, seperti poster acara. Cocok untuk komunitas, sekolah, atau acara yang ingin tampil meriah.",
     "organic": "Terasa alami, hangat, dan menenangkan. Cocok untuk usaha yang dekat dengan kesehatan, makanan, alam, atau kepedulian sosial.",
-    "retro-pixel": "Terasa nostalgia dan jenaka, mengingatkan pada gim lama. Cocok untuk komunitas gim atau hobi yang suka suasana main-main.",
+    "riso": "Terasa taktil dan editorial, seperti cetakan dua tinta yang ditarik dengan tangan. Cocok untuk komunitas, portofolio, dan blog yang ingin hangat sekaligus grafis.",
     "terminal": "Terasa teknis dan apa adanya, seperti layar konsol pengembang. Cocok bila pembaca Anda kebanyakan programmer.",
     "neon": "Terasa futuristis dan hidup seperti kota di malam hari. Cocok untuk produk teknologi, gim, atau acara musik yang ingin tampil mencolok.",
     "luxury": "Terasa eksklusif, tenang, dan berkelas. Cocok untuk merek yang ingin kesan premium, seperti hotel, restoran, atau butik."
@@ -232,9 +233,9 @@
     "organic-forest": "Hijau daun dan krem alami",
     "organic-terracotta": "Tanah liat yang hangat",
     "organic-river": "Hijau kebiruan seperti air sungai",
-    "retro-pixel-arcade": "Ungu arkade dengan kuning koin",
-    "retro-pixel-meadow": "Hijau layar gim genggam lawas",
-    "retro-pixel-console": "Biru konsol dengan merah koral",
+    "riso-fluorescent": "Krem hangat dengan merah muda menyala dan tinta hitam pekat",
+    "riso-federal": "Biru federal dingin di atas putih gading",
+    "riso-midnight": "Hitam pekat dengan kuning hangat",
     "terminal-green": "Hijau fosfor di layar hitam",
     "terminal-amber": "Kuning amber ala monitor lama",
     "terminal-ice": "Biru es yang dingin",

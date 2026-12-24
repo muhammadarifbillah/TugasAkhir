@@ -3066,6 +3066,11 @@
         "desc": "Warna alam, sudut sangat bulat, dan bentuk gumpalan lembut di latar.",
         "short": "Warna alam, sudut sangat bulat, gumpalan."
       },
+      "riso": {
+        "name": "Riso",
+        "desc": "Cetak dua tinta di kertas krem: tinta tebal, sudut kotak, titik halftone, dan bayangan bergeser.",
+        "short": "Cetak dua tinta di kertas krem."
+      },
       "retro-pixel": {
         "name": "Retro piksel",
         "desc": "Sudut kotak, garis tebal, dan huruf mesin ketik yang mengingatkan pada gim klasik.",
@@ -3138,6 +3143,9 @@
       "organic-forest": "Hutan",
       "organic-terracotta": "Terakota",
       "organic-river": "Sungai",
+      "riso-fluorescent": "Merah muda menyala",
+      "riso-federal": "Biru federal",
+      "riso-midnight": "Kuning malam",
       "retro-pixel-arcade": "Arkade",
       "retro-pixel-meadow": "Padang",
       "retro-pixel-console": "Konsol",

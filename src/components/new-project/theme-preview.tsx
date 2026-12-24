@@ -16,6 +16,11 @@ function textureOf(theme: SiteTheme, p: PaletteDef): CSSProperties {
         backgroundImage: `linear-gradient(${p.muted}22 1px, transparent 1px), linear-gradient(90deg, ${p.muted}22 1px, transparent 1px)`,
         backgroundSize: "8px 8px",
       };
+    case "halftone":
+      return {
+        backgroundImage: `radial-gradient(circle, ${p.muted}66 1px, transparent 1.4px)`,
+        backgroundSize: "6px 6px",
+      };
     case "frosted":
       return { backgroundImage: `radial-gradient(circle at 80% 10%, ${p.accent}55, transparent 55%)` };
     case "aurora":

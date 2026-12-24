@@ -23,7 +23,7 @@ export type ThemeId =
   | "clay"
   | "memphis"
   | "organic"
-  | "retro-pixel"
+  | "riso"
   | "terminal"
   | "neon"
   | "luxury";
@@ -311,22 +311,23 @@ export const SITE_THEMES: readonly SiteTheme[] = [
     ],
   },
   {
-    id: "retro-pixel",
+    id: "riso",
     group: "expressive",
-    recommendedFor: ["community"],
+    recommendedFor: ["community", "portfolio", "blog"],
     tokens: {
       radius: "0",
-      shadow: "4px 4px 0 rgba(0, 0, 0, 0.9)",
+      shadow: "6px 6px 0 rgba(0, 0, 0, 0.9)",
       border: "2px solid currentColor",
       blur: "0",
-      font: 'ui-monospace, "Cascadia Mono", "Courier New", monospace',
-      texture: "pixel-grid",
-      motion: "160ms steps(4)",
+      font: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif',
+      texture: "halftone",
+      motion: "160ms ease-out",
     },
+    note: "Riso: two-ink risograph print look, with bold ink outlines, halftone dots and hard offset shadows.",
     palettes: [
-      { id: "retro-pixel-arcade", bg: "#1A1033", surface: "#2B1B52", ink: "#F8F4E3", muted: "#C2B8E0", accent: "#FFD23F", accentInk: "#1A1033" },
-      { id: "retro-pixel-meadow", bg: "#E0F0C8", surface: "#C8DFA8", ink: "#1F3A1F", muted: "#3E5E2E", accent: "#306230", accentInk: "#E0F0C8" },
-      { id: "retro-pixel-console", bg: "#0F1B2D", surface: "#1C2C47", ink: "#E8F1FF", muted: "#A8BCD9", accent: "#FF6B6B", accentInk: "#0F1B2D" },
+      { id: "riso-fluorescent", bg: "#F4EFE3", surface: "#FFFDF7", ink: "#1C1A17", muted: "#4B4540", accent: "#FF4D8D", accentInk: "#1F0711" },
+      { id: "riso-federal", bg: "#EEF1F4", surface: "#FCFDFE", ink: "#121B2B", muted: "#3E4A5C", accent: "#1F4FD8", accentInk: "#FFFFFF" },
+      { id: "riso-midnight", bg: "#14131A", surface: "#201E29", ink: "#F6F1E6", muted: "#B9B2C4", accent: "#FFB000", accentInk: "#1A1200" },
     ],
   },
   {
@@ -392,8 +393,32 @@ export const SITE_THEMES: readonly SiteTheme[] = [
   },
 ];
 
+/** Retired picker theme kept only so projects saved with it keep their look. */
+const LEGACY_SITE_THEMES: readonly SiteTheme[] = [
+  {
+    // Not a picker id: only findTheme looks here, so saved projects keep their theme and tokens.
+    id: "retro-pixel" as ThemeId,
+    group: "expressive",
+    recommendedFor: ["community"],
+    tokens: {
+      radius: "0",
+      shadow: "4px 4px 0 rgba(0, 0, 0, 0.9)",
+      border: "2px solid currentColor",
+      blur: "0",
+      font: 'ui-monospace, "Cascadia Mono", "Courier New", monospace',
+      texture: "pixel-grid",
+      motion: "160ms steps(4)",
+    },
+    palettes: [
+      { id: "retro-pixel-arcade", bg: "#1A1033", surface: "#2B1B52", ink: "#F8F4E3", muted: "#C2B8E0", accent: "#FFD23F", accentInk: "#1A1033" },
+      { id: "retro-pixel-meadow", bg: "#E0F0C8", surface: "#C8DFA8", ink: "#1F3A1F", muted: "#3E5E2E", accent: "#306230", accentInk: "#E0F0C8" },
+      { id: "retro-pixel-console", bg: "#0F1B2D", surface: "#1C2C47", ink: "#E8F1FF", muted: "#A8BCD9", accent: "#FF6B6B", accentInk: "#0F1B2D" },
+    ],
+  },
+];
+
 export function findTheme(themeId: string, paletteId: string): { theme: SiteTheme; palette: PaletteDef } | null {
-  const theme = SITE_THEMES.find((t) => t.id === themeId);
+  const theme = SITE_THEMES.find((t) => t.id === themeId) ?? LEGACY_SITE_THEMES.find((t) => t.id === themeId);
   const palette = theme?.palettes.find((p) => p.id === paletteId);
   return theme && palette ? { theme, palette } : null;
 }

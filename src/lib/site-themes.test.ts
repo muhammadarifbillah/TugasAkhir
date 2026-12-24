@@ -18,7 +18,7 @@ describe("site themes", () => {
     expect(SITE_THEMES.map((t) => t.id)).toEqual([
       "glass", "smooth", "minimal", "neumorphic", "aurora",
       "corporate", "editorial", "swiss", "academic",
-      "brutalist", "clay", "memphis", "organic", "retro-pixel",
+      "brutalist", "clay", "memphis", "organic", "riso",
       "terminal", "neon", "luxury",
     ]);
     expect(THEME_GROUPS).toEqual(["modern", "professional", "expressive", "dark"]);
@@ -54,16 +54,21 @@ describe("site themes", () => {
       expect(hit!.palette, p).toMatchObject(colours);
     }
     expect(theme("glass").tokens).toMatchObject({ radius: "16px", blur: "12px", texture: "frosted" });
-    expect(theme("retro-pixel").tokens).toMatchObject({ radius: "0", border: "2px solid currentColor", motion: "160ms steps(4)" });
+    expect(findTheme("retro-pixel", "retro-pixel-arcade")!.theme.tokens).toMatchObject({
+      radius: "0",
+      border: "2px solid currentColor",
+      motion: "160ms steps(4)",
+    });
   });
 
-  it("theme tokens carry the look: glass blurs, minimal is flat, retro-pixel is square, stepped and monospace", () => {
+  it("theme tokens carry the look: glass blurs, minimal is flat, riso is square, hard-shadowed and halftone", () => {
     const tok = (themeId: string) => theme(themeId).tokens;
     expect(tok("glass").blur).not.toBe("0");
     expect(tok("minimal").shadow).toBe("none");
-    expect(tok("retro-pixel").radius).toBe("0");
-    expect(tok("retro-pixel").motion).toContain("steps(");
-    expect(tok("retro-pixel").font).toContain("monospace");
+    expect(tok("riso").radius).toBe("0");
+    expect(tok("riso").shadow).toBe("6px 6px 0 rgba(0, 0, 0, 0.9)");
+    expect(tok("riso").border).toBe("2px solid currentColor");
+    expect(tok("riso").texture).toBe("halftone");
     expect(tok("terminal").font).toContain("monospace");
     for (const serif of ["editorial", "academic", "luxury"]) expect(tok(serif).font, serif).toMatch(/serif$/);
     expect(tok("editorial").font).not.toBe(tok("academic").font);
@@ -88,7 +93,7 @@ describe("site themes", () => {
       }
   });
 
-  it("control borders reach 3:1 against bg and surface of every palette (WCAG 1.4.11); only the four original themes may use a note instead", () => {
+  it("control borders reach 3:1 against bg and surface of every palette (WCAG 1.4.11); only the original themes may use a note instead", () => {
     const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
     const over = (fg: number[], a: number, bg: string) =>
       `#${fg.map((v, i) => Math.round(v * a + rgb(bg)[i] * (1 - a)).toString(16).padStart(2, "0")).join("")}`;
@@ -103,7 +108,7 @@ describe("site themes", () => {
       if (border.endsWith("var(--accent)")) return p.accent;
       throw new Error(`unparsed border ${border}`);
     };
-    const original = ["glass", "smooth", "minimal", "retro-pixel"];
+    const original = ["glass", "smooth", "minimal"];
     for (const t of SITE_THEMES) {
       const weak = t.palettes.filter((p) =>
         [p.bg, p.surface].some((bg) => {
