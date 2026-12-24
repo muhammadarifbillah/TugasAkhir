@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select";
 import { csrfFetch } from "@/lib/csrf-client";
 import { connectFailureText, pushFailureText } from "@/lib/github-push-error";
-import { connectAutoPreset, type GithubSync } from "@/lib/github-sync";
+import { autoSaveAfterVisibility, connectAutoPreset, type GithubSync } from "@/lib/github-sync";
 import type { Dictionary } from "@/lib/i18n";
 import { GithubSyncStatus } from "./github-sync-status";
 
@@ -485,7 +485,11 @@ export function DeliverablesPanel({
               <div className="grid grid-cols-1 gap-3">
                 <div className="grid gap-2">
                   <Label htmlFor="visibility">{dict.deliverables.visibility}</Label>
-                  <Select name="visibility" value={visibility} onValueChange={(v) => setVisibility(v as "private" | "public")}>
+                  <Select name="visibility" value={visibility} onValueChange={(v) => {
+                    const next = v as "private" | "public";
+                    setVisibility(next);
+                    setConnectAuto((cur) => autoSaveAfterVisibility(cur, next));
+                  }}>
                     <SelectTrigger id="visibility"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="private">{dict.deliverables.private}</SelectItem>

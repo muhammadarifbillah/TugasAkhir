@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/select";
 import { csrfFetch } from "@/lib/csrf-client";
 import { connectFailureText } from "@/lib/github-push-error";
+import { autoSaveAfterVisibility } from "@/lib/github-sync";
 import type { Dictionary } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { InfoButton, type InfoControl } from "./info-panel";
@@ -152,7 +153,10 @@ export function GithubChoice({
               <Label htmlFor="githubVisibility" className="text-xs">{dict.dashboard.githubRepoVisibility}</Label>
               <Select
                 value={value.visibility}
-                onValueChange={(v) => set({ visibility: v as GithubChoiceValue["visibility"] })}
+                onValueChange={(v) => {
+                  const visibility = v as GithubChoiceValue["visibility"];
+                  set({ visibility, autoSave: autoSaveAfterVisibility(value.autoSave, visibility) });
+                }}
                 disabled={Boolean(value.existingRepoUrl.trim())}
               >
                 <SelectTrigger id="githubVisibility"><SelectValue /></SelectTrigger>

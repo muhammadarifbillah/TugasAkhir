@@ -56,6 +56,11 @@ export function connectAutoPreset(sync: GithubSync): boolean {
   return sync.auto !== false;
 }
 
+/** Switching the visibility picker to public unticks the pre-ticked auto-save box; private leaves the answer alone. */
+export function autoSaveAfterVisibility(autoSave: boolean, visibility: "private" | "public"): boolean {
+  return visibility === "public" ? false : autoSave;
+}
+
 /**
  * `projectRepo` is the project's githubRepo before the write: a row without a `repo` key
  * (written before it was stored) belongs to that repo. On a repo change a yes is dropped

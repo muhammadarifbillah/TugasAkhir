@@ -169,6 +169,12 @@ export function StudioRightPanel(props: StudioRightPanelProps) {
               findings: dict.studio.traceFindings,
               rescan: dict.studio.traceRescan,
               fixRequirement: dict.studio.fixRequirement,
+              status: {
+                Implemented: dict.admin.reqImplemented,
+                Partial: dict.studio.overview.partial,
+                Gap: dict.admin.reqGap,
+                Issue: dict.admin.reqIssue,
+              },
             }}
             onOpenFile={(f) => props.onOpenFile(f)}
             readOnly={props.readOnlyNote != null}

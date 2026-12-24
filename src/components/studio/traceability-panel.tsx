@@ -26,6 +26,12 @@ interface ScanEvidenceData {
   stale?: boolean;
 }
 
+export type TraceStatus = "Implemented" | "Partial" | "Gap" | "Issue";
+
+export function traceStatusText(status: string, labels: Partial<Record<TraceStatus, string>>): string {
+  return labels[status as TraceStatus] ?? status;
+}
+
 interface TraceabilityLabels {
   title: string;
   empty: string;
@@ -35,6 +41,7 @@ interface TraceabilityLabels {
   findings: string;
   rescan: string;
   fixRequirement: string;
+  status: Record<TraceStatus, string>;
 }
 
 function formatDate(iso: string, lang?: string): string {
@@ -128,7 +135,7 @@ export function TraceabilityPanel({
               <div key={r.reqId} className="rounded-lg border p-2.5 border-[var(--border-subtle)] bg-[var(--surface-sub)]">
                 <div className="mb-1 flex items-center gap-1.5">
                   <span className="font-mono text-[11px] font-semibold">{r.reqId}</span>
-                  <Badge variant={STATUS_VARIANT[r.status] ?? "secondary"}>{r.status}</Badge>
+                  <Badge variant={STATUS_VARIANT[r.status] ?? "secondary"}>{traceStatusText(r.status, labels.status)}</Badge>
                   {r.verified && scan ? (
                     <Badge variant="success">
                       {labels.verified.replace("{date}", formatDate(scan.at, lang))}
