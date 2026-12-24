@@ -589,6 +589,10 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const designScreens = useMemo(() => normalizeScreens(props.designScreens), [props.designScreens]);
   const designPlan = useMemo(() => normalizePlan(props.designPlan), [props.designPlan]);
   const hasCode = !!codeArtifacts && Object.keys(codeArtifacts).length > 0;
+  // Short laptop screens (≤820px tall) keep the code canvas at least 360px tall
+  // (center toolbar included). The grid track grows and scrolls inside the shell
+  // instead of overflowing #main and sliding under the sticky top bar.
+  const codeSurfaceMinHeight = (isCodeStage || isHandover) && hasCode;
   const stageHasResults = isAnalysis
     ? !!props.analysisStack?.recommendedStack
     : isDesign
@@ -2166,6 +2170,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         }
         className={cn(
           "grid min-h-0 flex-1 grid-cols-1",
+          codeSurfaceMinHeight && "md:[@media(max-height:820px)]:overflow-y-auto",
           dragWidths !== null && "select-none",
           leftOpen && "md:grid-cols-[var(--studio-left-w)_minmax(0,1fr)]",
           leftOpen && rightDesktopOpen && "xl:grid-cols-[var(--studio-left-w)_minmax(0,1fr)_var(--studio-right-w)]",
@@ -2336,6 +2341,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           id="studio-center"
           className={cn(
             "relative flex min-h-0 min-w-0 flex-col bg-background",
+            codeSurfaceMinHeight && "md:[@media(max-height:820px)]:min-h-[360px]",
             mobileTab !== "chat" && "max-md:hidden",
           )}
         >
@@ -2567,8 +2573,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             className={cn(
               "min-h-0 min-w-0 flex-1",
               isCodeStage && hasCode
-                ? // Short laptop screens (≤820px tall) left the editor ~70px high; keep a usable minimum.
-                  "flex flex-col max-md:h-[70dvh] max-md:flex-none md:[@media(max-height:820px)]:min-h-[360px]"
+                ? "flex flex-col max-md:h-[70dvh] max-md:flex-none"
                 : "overflow-y-auto",
               activeCenterTab !== "workspace" && "hidden",
             )}
@@ -2927,7 +2932,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
               id="center-panel-editor"
               aria-labelledby="center-tab-editor"
               className={cn(
-                "flex min-h-0 min-w-0 flex-1 flex-col max-md:h-[70dvh] max-md:flex-none md:[@media(max-height:820px)]:min-h-[360px]",
+                "flex min-h-0 min-w-0 flex-1 flex-col max-md:h-[70dvh] max-md:flex-none",
                 activeCenterTab !== "editor" && "hidden",
               )}
             >
