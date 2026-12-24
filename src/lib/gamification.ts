@@ -1,4 +1,4 @@
-/** Game labels over real progress only: no points or XP, every number comes from stages, findings and the repo link. */
+/** Progress labels over real data only: no points or XP, every number comes from stages, findings and the repo link. */
 
 import { fmt } from "@/lib/format";
 
@@ -7,8 +7,8 @@ export type FindingSeverity = "critical" | "high" | "medium" | "low";
 export type BadgeId = "firstStage" | "noBoss" | "shipped" | "repoLinked";
 export const BADGE_IDS: BadgeId[] = ["firstStage", "noBoss", "shipped", "repoLinked"];
 
-/** Same values as the "retro-pixel" site theme, so the studio's `.px-*` styles and that theme read as one system. */
-export const RETRO_PIXEL_TOKENS = { radius: "0", borderWidth: "2px", motion: "160ms steps(4)" } as const;
+/** Frame values shared with the "retro-pixel" site theme; the app uses calm ease-out motion. */
+export const RETRO_PIXEL_TOKENS = { radius: "0", borderWidth: "2px", motion: "160ms ease-out" } as const;
 
 /** Stages in order; the level is the first stage not completed, 5 once all are. */
 export function levelOf(stages: { status: string }[]): { level: Level; completed: number } {

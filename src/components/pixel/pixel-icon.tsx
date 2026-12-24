@@ -1,4 +1,4 @@
-export type PixelIconName = "shield" | "scanner" | "terminal" | "lock" | "file" | "bug" | "star";
+export type PixelIconName = "shield" | "scanner" | "terminal" | "lock" | "file" | "bug" | "check";
 
 // 8x8 so every size (16/24/32) is a whole-pixel multiple.
 const GRIDS: Record<PixelIconName, string[]> = {
@@ -8,7 +8,7 @@ const GRIDS: Record<PixelIconName, string[]> = {
   lock: ["..####..", ".#....#.", ".#....#.", "########", "###..###", "###..###", "########", "........"],
   file: ["#####...", "#...##..", "#....##.", "#.###.#.", "#.....#.", "#.###.#.", "#.....#.", "#######."],
   bug: ["#.#..#.#", ".#....#.", "..####..", "#.#..#.#", ".######.", "#.####.#", "..#..#..", ".#....#."],
-  star: ["...##...", "...##...", "########", ".######.", "..####..", ".######.", ".##..##.", "##....##"],
+  check: ["........", "......##", ".....##.", "....##..", "##.##...", ".###....", "..#.....", "........"],
 };
 
 /** Each row's filled runs as [x, y, width]. */

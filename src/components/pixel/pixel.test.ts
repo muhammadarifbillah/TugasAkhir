@@ -45,11 +45,13 @@ describe("PixelPageHead", () => {
   });
 });
 
-describe("PixelFrame window controls", () => {
-  it("are decorative: aria-hidden, no pointer, no hover", () => {
+describe("PixelFrame title bar", () => {
+  it("has the title without decorative window buttons", () => {
     const html = renderToStaticMarkup(createElement(PixelFrame, { title: "x" } as ComponentProps<typeof PixelFrame>, "y"));
-    const tag = html.slice(html.lastIndexOf("<", html.indexOf("data-px-controls")), html.indexOf(">", html.indexOf("data-px-controls")));
-    for (const s of ['aria-hidden="true"', "pointer-events-none", "select-none"]) expect(tag).toContain(s);
+    expect(html).toContain("px-titlebar");
+    expect(html).toContain(">x<");
+    expect(html).not.toContain("data-px-controls");
+    expect(html).not.toContain("<button");
   });
 });
 

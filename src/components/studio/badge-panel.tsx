@@ -6,7 +6,7 @@ import type { Dictionary } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const BADGE_ICON: Record<BadgeId, PixelIconName> = {
-  firstStage: "star",
+  firstStage: "check",
   noBoss: "shield",
   shipped: "file",
   repoLinked: "terminal",

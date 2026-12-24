@@ -314,12 +314,14 @@ for (const locale of ["id", "en"] as const) {
     }
   });
 
-  test(`${locale}: level, quest, monster, lencana dari kamus`, () => {
+  test(`${locale}: tahap, sub-langkah, temuan, capaian dari kamus`, () => {
     const game = sectionText("game");
     for (const id of ["firstStage", "noBoss", "shipped", "repoLinked"]) {
       assert.ok(game.includes(dict.game.badges[id].name), id);
     }
     assert.ok(game.includes(dict.game.badgesTitle));
+    assert.doesNotMatch(game, /\b(Level|Quest|Quests|Badges?|Lencana|dimainkan|Now playing|poin|XP)\b/i);
+    assert.doesNotMatch(sectionText("studio-basics"), /\(Quest\)|\(Quests\)/);
   });
 
   test(`${locale}: tampilan terang/gelap/sistem dari kamus`, () => {

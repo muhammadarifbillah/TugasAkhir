@@ -1545,8 +1545,9 @@ html[data-contrast="high"] .fuse-instrument::after {
 }
 
 /*
- * Pixel game chrome (level map, quests, badges). Same values as the "retro-pixel" site theme
- * (src/lib/gamification.ts RETRO_PIXEL_TOKENS): radius 0, 2px stepped border, mono caps, 160ms steps(4).
+ * Pixel frame chrome (stage stepper, milestones). Same radius and border as the "retro-pixel"
+ * site theme (src/lib/gamification.ts RETRO_PIXEL_TOKENS): radius 0, 2px border, mono caps,
+ * with a calm 160ms ease-out for the active step.
  * Built only from workspace variables so the light and dark surfaces both work.
  */
 .px-frame {
@@ -1581,7 +1582,7 @@ html[data-contrast="high"] .fuse-instrument::after {
   border-radius: 0;
 }
 .px-steps [aria-current="step"] {
-  animation: px-step-in 160ms steps(4) both;
+  animation: px-step-in 160ms ease-out both;
 }
 @keyframes px-step-in {
   from { transform: translateY(-2px); }

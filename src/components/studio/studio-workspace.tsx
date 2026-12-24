@@ -2250,7 +2250,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                             className="flex size-5 shrink-0 items-center justify-center border-2 border-[var(--border-strong)] bg-background"
                           >
                             {s.met ? (
-                              <PixelIcon name="star" className="text-success" />
+                              <PixelIcon name="check" className="text-success" />
                             ) : s.locked ? (
                               <PixelIcon name="lock" className="text-muted-foreground" />
                             ) : (

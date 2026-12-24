@@ -177,7 +177,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "Panel kiri (Quest) mendaftar sub-langkah tahap; klik satu baris untuk melihat hasilnya. Bilah “Langkah berikutnya” di bawah deretan tahap menampilkan sub-langkah yang sedang dikerjakan dengan tombol “Minta AI”, serta chip untuk sub-langkah lain yang belum terpenuhi. Selama chat masih kosong, chip “Mulai cepat dari sub-langkah” juga menyiapkan prompt. Selama AI bekerja, “Batalkan” menghentikan permintaan itu; pesan Anda kembali ke kotak ketik. Panel keamanan di kanan berisi tab Skor, Saran, dan Kepatuhan; khusus di tahap Pengujian & Audit Keamanan ada juga tab Temuan dan Ketertelusuran.",
+          text: "Panel kiri mendaftar sub-langkah tiap tahap; klik satu baris untuk melihat hasilnya. Bilah “Langkah berikutnya” di bawah deretan tahap menampilkan sub-langkah yang sedang dikerjakan dengan tombol “Minta AI”, serta chip untuk sub-langkah lain yang belum terpenuhi. Selama chat masih kosong, chip “Mulai cepat dari sub-langkah” juga menyiapkan prompt. Selama AI bekerja, “Batalkan” menghentikan permintaan itu; pesan Anda kembali ke kotak ketik. Panel keamanan di kanan berisi tab Skor, Saran, dan Kepatuhan; khusus di tahap Pengujian & Audit Keamanan ada juga tab Temuan dan Ketertelusuran.",
         },
       ],
     },
@@ -286,21 +286,21 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
     {
       id: "game",
       part: "use",
-      title: "Level, quest, temuan, dan lencana",
+      title: "Tahap, sub-langkah, temuan, dan capaian",
       blocks: [
         {
           kind: "table",
           head: ["Istilah", "Artinya di FUSE"],
           rows: [
-            ["Level 1–5", "Lima tahap proyek"],
-            ["Quest", "Sub-langkah di tiap tahap"],
+            ["Tahap 1–5", "Lima tahap proyek"],
+            ["Sub-langkah", "Pekerjaan di dalam tahap yang dicentang saat syaratnya terpenuhi"],
             ["Temuan terbuka", "Temuan pindai yang masih terbuka"],
             ["Kritis-tinggi", "Temuan dengan tingkat kritis atau tinggi"],
           ],
         },
         {
           kind: "p",
-          text: "Panel Lencana di studio menampilkan empat lencana dari progres nyata, tanpa poin atau XP: Langkah Pertama (tahap pertama selesai), Tanpa kritis-tinggi (pindai terakhir tanpa temuan kritis atau tinggi), Rilis (kelima tahap selesai), dan Repo Terhubung (kode tersimpan di repositori GitHub).",
+          text: "Panel Capaian di studio menampilkan empat capaian yang dihitung dari progres nyata proyek: Tahap pertama selesai, Tanpa kritis-tinggi (pindai terakhir tanpa temuan kritis atau tinggi), Semua tahap selesai, dan Repo terhubung (kode tersimpan di repositori GitHub).",
         },
       ],
     },
@@ -615,7 +615,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "The left panel (Quests) lists the stage sub-steps; click a row to see its result. The “Next step” bar under the stage row shows the sub-step you are working on with an “Ask AI” button, plus chips for the other unmet sub-steps. While the chat is still empty, the “Quick start prompts” chips also prepare a prompt. While the AI works, “Cancel” stops that request; your message goes back into the input box. The security panel on the right has the Score, Fixes and Compliance tabs; only in Security Testing & Audit does it also have the Findings and Traceability tabs.",
+          text: "The left panel lists the stage sub-steps; click a row to see its result. The “Next step” bar under the stage row shows the sub-step you are working on with an “Ask AI” button, plus chips for the other unmet sub-steps. While the chat is still empty, the “Quick start prompts” chips also prepare a prompt. While the AI works, “Cancel” stops that request; your message goes back into the input box. The security panel on the right has the Score, Fixes and Compliance tabs; only in Security Testing & Audit does it also have the Findings and Traceability tabs.",
         },
       ],
     },
@@ -724,21 +724,21 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
     {
       id: "game",
       part: "use",
-      title: "Levels, quests, findings and badges",
+      title: "Stages, sub-steps, findings and milestones",
       blocks: [
         {
           kind: "table",
           head: ["Term", "What it means in FUSE"],
           rows: [
-            ["Level 1–5", "The five project stages"],
-            ["Quest", "A sub-step in a stage"],
+            ["Stage 1–5", "The five project stages"],
+            ["Sub-step", "A piece of work inside a stage, checked when its requirement is met"],
             ["Open findings", "A scan finding that is still open"],
             ["Critical-high", "Findings rated critical or high"],
           ],
         },
         {
           kind: "p",
-          text: "The Badges panel in the studio shows four badges earned from real progress, with no points or XP: First Step (first stage done), No critical-high (latest scan found no critical or high problems), Shipped (all five stages done) and Repo Linked (code saved to a GitHub repository).",
+          text: "The Milestones panel in the studio shows four milestones counted from the project's real progress: First stage done, No critical-high (latest scan found no critical or high problems), All stages done, and Repo linked (code saved to a GitHub repository).",
         },
       ],
     },

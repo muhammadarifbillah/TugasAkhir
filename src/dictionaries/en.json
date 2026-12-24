@@ -3238,33 +3238,33 @@
     "needsOwnAccount": "Needs your own account with the provider."
   },
   "game": {
-    "level": "Level {n}",
-    "levelShort": "LV {n}",
-    "quests": "Quests",
+    "level": "Stage {n}",
+    "levelShort": "Stage {n}",
+    "quests": "Sub-steps",
     "monsters": "{n} open findings",
     "monstersOne": "{n} open finding",
     "boss": "{n} critical-high",
     "notScanned": "Not scanned yet",
-    "nowPlaying": "Now playing",
-    "badgesTitle": "Badges",
-    "badgesHint": "Earned from your real progress. No points, no XP.",
-    "earned": "Earned",
-    "locked": "Not earned yet",
+    "nowPlaying": "In progress",
+    "badgesTitle": "Milestones",
+    "badgesHint": "Counted from real project progress.",
+    "earned": "Achieved",
+    "locked": "Not yet achieved",
     "badges": {
       "firstStage": {
-        "name": "First Step",
-        "hint": "You finished your first stage."
+        "name": "First stage done",
+        "hint": "The first project stage is complete."
       },
       "noBoss": {
         "name": "No critical-high",
         "hint": "The latest scan found no critical or high problems."
       },
       "shipped": {
-        "name": "Shipped",
-        "hint": "All stages are done."
+        "name": "All stages done",
+        "hint": "All five project stages are complete."
       },
       "repoLinked": {
-        "name": "Repo Linked",
+        "name": "Repo linked",
         "hint": "Your code is saved to a GitHub repository."
       }
     }

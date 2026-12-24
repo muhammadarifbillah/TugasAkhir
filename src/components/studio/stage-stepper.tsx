@@ -57,7 +57,7 @@ export function StageStepper({
                   aria-current={s.active ? "step" : undefined}
                   aria-keyshortcuts={`Alt+${s.orderIndex + 1}`}
                 >
-                  {s.completed && !s.active && <PixelIcon name="star" className="shrink-0" />}
+                  {s.completed && !s.active && <PixelIcon name="check" className="shrink-0" />}
                   {label}
                   {progress && <span className="sr-only">{progress}</span>}
                 </Link>

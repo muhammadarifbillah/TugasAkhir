@@ -138,39 +138,41 @@ describe("PixelIcon / PixelFrame", () => {
     expect(plain).toContain('aria-hidden="true"');
     expect(plain).not.toContain('role="img"');
     expect(plain).toContain('width="24"');
-    for (const name of ["shield", "scanner", "terminal", "lock", "file", "bug", "star"] as const)
+    for (const name of ["shield", "scanner", "terminal", "lock", "file", "bug", "check"] as const)
       expect(renderToStaticMarkup(createElement(PixelIcon, { name })), name).toContain("<rect");
   });
 
-  it("frame has a retro title bar whose window buttons are decorative", () => {
-    const html = renderToStaticMarkup(createElement(PixelFrame, { title: "Badges" } as ComponentProps<typeof PixelFrame>, "x"));
+  it("frame keeps its title bar without decorative window buttons", () => {
+    const html = renderToStaticMarkup(createElement(PixelFrame, { title: "Milestones" } as ComponentProps<typeof PixelFrame>, "x"));
     expect(html).toContain("px-frame");
     expect(html).toContain("px-titlebar");
-    expect(html).toContain("Badges");
-    const controls = html.slice(html.indexOf('data-px-controls'));
-    expect(html.slice(html.lastIndexOf("<", html.indexOf("data-px-controls")), html.indexOf(">", html.indexOf("data-px-controls")))).toContain('aria-hidden="true"');
-    for (const c of ["□", "─", "✕"]) expect(controls).toContain(c);
+    expect(html).toContain("Milestones");
+    expect(html).not.toContain("data-px-controls");
   });
 });
 
-describe("pixel styles share the Retro Pixel theme tokens", () => {
-  it("token values match the site theme and globals.css uses them", () => {
+describe("pixel frame styles", () => {
+  it("keep the retro-pixel frame tokens and use calm ease-out motion", () => {
     const retro = SITE_THEMES.find((t) => t.id === "retro-pixel")!.tokens;
-    expect(RETRO_PIXEL_TOKENS).toEqual({ radius: retro.radius, borderWidth: "2px", motion: retro.motion });
+    expect(RETRO_PIXEL_TOKENS).toEqual({ radius: retro.radius, borderWidth: "2px", motion: "160ms ease-out" });
     const css = read("src/app/globals.css");
     const frame = css.slice(css.indexOf(".px-frame {"), css.indexOf("}", css.indexOf(".px-frame {")));
     expect(frame).toContain("border-radius: 0");
     expect(frame).toContain("2px solid var(--border-strong)");
     expect(frame).toContain("var(--card)");
     for (const cls of [".px-titlebar", ".px-steps"]) expect(css, cls).toContain(cls + " {");
-    expect(css).toContain(retro.motion);
+    expect(css).toContain("animation: px-step-in 160ms ease-out both");
+    expect(css).not.toContain("steps(4)");
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.px-steps/);
     expect(css).toMatch(/html\[data-contrast="high"\] \.px-frame/);
   });
 });
 
-describe("game copy", () => {
-  it("every game label exists in both dictionaries", () => {
+describe("progress copy", () => {
+  const values = (o: unknown): string[] =>
+    typeof o === "string" ? [o] : o && typeof o === "object" ? Object.values(o).flatMap(values) : [];
+
+  it("speaks of stages, sub-steps and milestones instead of game terms", () => {
     const keys = (o: object): string[] =>
       Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? keys(v).map((s) => `${k}.${s}`) : [k]));
     expect(keys(id.game).sort()).toEqual(keys(en.game).sort());
@@ -178,12 +180,30 @@ describe("game copy", () => {
       expect(en.game.badges[b].name).toBeTruthy();
       expect(id.game.badges[b].hint).toBeTruthy();
     }
+    for (const [dict, expected] of [
+      [id, { level: "Tahap {n}", levelShort: "Tahap {n}", quests: "Sub-langkah", nowPlaying: "Sedang dikerjakan", title: "Capaian", earned: "Tercapai", locked: "Belum tercapai", first: "Tahap pertama selesai", shipped: "Semua tahap selesai" }],
+      [en, { level: "Stage {n}", levelShort: "Stage {n}", quests: "Sub-steps", nowPlaying: "In progress", title: "Milestones", earned: "Achieved", locked: "Not yet achieved", first: "First stage done", shipped: "All stages done" }],
+    ] as const) {
+      expect(dict.game.level).toBe(expected.level);
+      expect(dict.game.levelShort).toBe(expected.levelShort);
+      expect(dict.game.quests).toBe(expected.quests);
+      expect(dict.game.nowPlaying).toBe(expected.nowPlaying);
+      expect(dict.game.badgesTitle).toBe(expected.title);
+      expect(dict.game.earned).toBe(expected.earned);
+      expect(dict.game.locked).toBe(expected.locked);
+      expect(dict.game.badges.firstStage.name).toBe(expected.first);
+      expect(dict.game.badges.shipped.name).toBe(expected.shipped);
+    }
+    for (const dict of [id, en]) {
+      expect(values(dict.game).join("\n")).not.toMatch(/\b(Level|LV|Quest|Quests|Badges?|Lencana|Didapat|Earned|Now playing|Sedang dimainkan|XP)\b/i);
+    }
+    expect(id.settings.themeLightDesc).not.toMatch(/gamifikasi/i);
   });
 });
 
 describe("BadgePanel", () => {
   const dict = en as unknown as Dictionary;
-  it("shows level, monsters and every badge, earned ones marked", () => {
+  it("shows stage, findings and every milestone, achieved ones marked", () => {
     const html = renderToStaticMarkup(
       createElement(BadgePanel, { dict, level: 3, monsters: { open: 4, boss: 1 }, badges: ["firstStage"] }),
     );
@@ -216,7 +236,7 @@ describe("ProjectCard game strip", () => {
 
   const stripOf = (html: string) => html.slice(html.indexOf('data-card-part="game"'), html.indexOf("</p>", html.indexOf('data-card-part="game"')));
 
-  it("shows the level and open findings from real data", () => {
+  it("shows the stage and open findings from real data", () => {
     const html = card({ monsters: { open: 2, boss: 1 } });
     const strip = stripOf(html);
     expect(strip).toContain(fmt(en.game.level, { n: 3 }));
@@ -249,13 +269,24 @@ describe("ProjectCard game strip", () => {
 });
 
 describe("studio wiring", () => {
-  it("stepper says Level, sub-steps are quests, right panel carries the badges", () => {
+  it("stepper speaks of stages and sub-steps, completed marks use the pixel check", () => {
     const ws = read("src/components/studio/studio-workspace.tsx");
     expect(ws).toContain("<StageStepper");
     const stepper = read("src/components/studio/stage-stepper.tsx");
     expect(stepper).toContain("px-steps");
     expect(stepper).toContain("game.levelShort");
     expect(ws).toContain("game.quests");
+    expect(ws).toContain('<PixelIcon name="check" className="text-success" />');
+    expect(stepper).toContain('<PixelIcon name="check"');
+    for (const file of [
+      "src/components/studio/stage-stepper.tsx",
+      "src/components/studio/studio-workspace.tsx",
+      "src/components/studio/badge-panel.tsx",
+      "src/components/dashboard/dashboard-empty.tsx",
+    ]) {
+      expect(read(file), file).not.toMatch(/name="star"|"star"/);
+    }
+    expect(read("src/components/dashboard/dashboard-empty.tsx")).toContain('<PixelIcon name="shield" size={32}');
     expect(ws).not.toContain('<span className="sr-only">{dict.studio.subSteps}</span>');
     expect(ws).toContain("aria-label={dict.studio.subSteps}");
     for (const src of [ws, stepper, read("src/components/dashboard/project-card.tsx")]) {

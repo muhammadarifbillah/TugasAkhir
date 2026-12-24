@@ -60,7 +60,7 @@ export default async function ProfilePage(props: ProfilePageProps) {
         bar={dict.app.name}
         title={p.title}
         lede={p.subtitle}
-        icon="star"
+        icon="shield"
         actions={
           <Button asChild size="sm">
             <Link href={`/${lang}/settings`}>{p.editSettings}</Link>

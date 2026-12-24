@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** Stepped pixel frame with a retro window title bar; the □ ─ ✕ buttons are decoration only. */
+/** Pixel frame with a compact title bar. */
 export function PixelFrame({
   title,
   children,
@@ -15,11 +15,6 @@ export function PixelFrame({
       {title && (
         <div className="px-titlebar">
           <span className="truncate">{title}</span>
-          <span data-px-controls="" aria-hidden="true" className="pointer-events-none flex shrink-0 select-none gap-1">
-            <span>─</span>
-            <span>□</span>
-            <span>✕</span>
-          </span>
         </div>
       )}
       {children}

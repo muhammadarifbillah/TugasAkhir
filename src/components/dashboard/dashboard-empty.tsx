@@ -27,7 +27,7 @@ export function DashboardEmpty({ dict, lang }: { dict: Dictionary; lang: string 
       <div className="satin-foil-rule w-full" aria-hidden="true" />
       <div className="flex flex-col items-center gap-5 px-6 py-8 text-center">
         <div className="flex flex-col items-center space-y-1.5">
-          <PixelIcon name="star" size={32} className="mb-1 text-[var(--accent-mid)]" />
+          <PixelIcon name="shield" size={32} className="mb-1 text-[var(--accent-mid)]" />
           <h2 className="font-wide text-xl text-foreground">{dict.dashboard.emptyTitle}</h2>
           <p className="max-w-prose text-sm text-muted-foreground">{dict.dashboard.emptyLede}</p>
         </div>
