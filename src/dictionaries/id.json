@@ -3232,6 +3232,8 @@
     "typeTitle": "Situs apa yang ingin Anda buat?",
     "typeReset": "Langkah 3 sampai 6 diatur ulang karena jenis situs berubah.",
     "typeResetUndo": "Urungkan",
+    "typeRestored": "Jenis dan pilihan sebelumnya dikembalikan.",
+    "footerLabel": "Lanjut atau kembali",
     "typeSearchLabel": "Cari jenis situs",
     "typeSearchPlaceholder": "Cari jenis situs, misalnya toko, sekolah, atau forum",
     "typeShelvesLabel": "Saring per kelompok",

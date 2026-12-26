@@ -150,7 +150,8 @@ function migrateV1(d: Record<string, unknown>): WizardOverrides {
     needs: own(touched.needs, d.needs),
     security: own(touched.security, d.security),
     name: words(d.name),
-    description: words(d.description),
+    // v1 always stored one, so an empty text says nothing about what the user wants.
+    description: words(d.description)?.trim() ? words(d.description) : undefined,
     scopeRequirements: words(own(touched.requirements, d.requirements)),
     uiPreferences: words(own(touched.uiPreferences, d.uiPreferences)),
     outputLanguage: words(d.outputLanguage),

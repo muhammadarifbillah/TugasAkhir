@@ -3223,6 +3223,8 @@
     "replaceDescKeep": "Keep mine",
     "typeReset": "Steps 3 to 6 were reset because the site type changed.",
     "typeResetUndo": "Undo",
+    "typeRestored": "Previous type and choices restored.",
+    "footerLabel": "Continue or go back",
     "summaryType": "Site type",
     "summaryFeatures": "Features",
     "summaryFeaturesNone": "No preset features — describe what you need in the requirements.",

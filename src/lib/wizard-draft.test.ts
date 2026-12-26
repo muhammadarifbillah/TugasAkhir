@@ -250,6 +250,16 @@ describe("a draft from before (v1)", () => {
     expect(overrides.ux).toBeDefined();
   });
 
+  it("follows the type's own text where the description was empty", () => {
+    for (const description of ["", "  "]) {
+      const { overrides } = load({ ...v1, description })!;
+      expect(overrides).not.toHaveProperty("description");
+      expect(resolveWizard(overrides, dict).description).toBe(dict.dashboard.templateCompanyDesc);
+    }
+    // In a new draft an empty description is the user's own.
+    expect(reopened({ template: "company", description: "" })).toEqual({ template: "company", description: "" });
+  });
+
   it("does not open with an emptied name", () => {
     for (const name of ["", "  "]) {
       expect(load({ ...v1, name })!.overrides).not.toHaveProperty("name");

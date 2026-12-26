@@ -399,7 +399,7 @@ export function DetailStep({
             role="region"
             aria-label={w.details.payloadTitle}
             tabIndex={0}
-            className="mt-2 max-h-96 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-2.5 font-mono text-[11px] leading-relaxed text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="mt-2 max-h-96 overflow-y-auto whitespace-pre-wrap wrap-anywhere rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-2.5 font-mono text-[11px] leading-relaxed text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {JSON.stringify(payload, null, 2)}
           </pre>

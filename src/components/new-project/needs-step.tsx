@@ -78,7 +78,7 @@ function CustomRoles({ step: { dict, resolved, onChange, mode, keep } }: { step:
         <ul className="flex flex-wrap gap-1.5">
           {customRoles.map((role) => (
             <li key={role} className="flex min-w-0 items-center gap-1 rounded-full border border-[var(--accent-mid)] bg-[var(--accent-soft)] py-0.5 pl-2.5 pr-1 text-xs">
-              <span className="min-w-0 break-words">{role}</span>
+              <span className="min-w-0 wrap-anywhere">{role}</span>
               <button
                 type="button"
                 aria-label={`${copy.remove}: ${role}`}

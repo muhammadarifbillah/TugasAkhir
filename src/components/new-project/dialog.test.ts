@@ -676,8 +676,19 @@ describe("another site type or other features", () => {
       undo(wizard);
       // The platform was changed afterwards, so it stays.
       expect(autosaved(wizard)).toEqual({ ...own, targets: ["web", "mobile"] });
-      expect(notice(wizard)).toBe("");
+      expect(notice(wizard)).toBe(w.typeRestored);
       expect(wizard.has("type-reset-undo")).toBe(false);
+      // Focus went to the bar, which says what it is.
+      expect(focused.at(-1)).toBe("[data-wizard-footer]");
+      const target = wizard.one("bar", (p) => p["data-wizard-footer"] !== undefined);
+      expect([target.role, target["aria-label"], target.tabIndex]).toEqual(["group", w.footerLabel, -1]);
+      // Said once: the next change or step has news of its own.
+      pickType(wizard, "blog");
+      expect(notice(wizard)).toBe(w.typeReset);
+      undo(wizard);
+      goOn(wizard);
+      wizard.press(fmt(w.backToStep, { n: 1, name: w.stepType }));
+      expect(notice(wizard)).toBe("");
     });
 
     it("is left out when nothing was chosen there", () => {
@@ -957,6 +968,8 @@ describe("Detail", () => {
     const wizard = open({ ...complete, name: "x".repeat(120) });
     const value = wizard.one("name value", (p) => p["data-detail-value"] === "name");
     expect(value.className).toMatch(/min-w-0.*wrap-anywhere/);
+    // `break-words` would still let the longest word set the width of the page.
+    expect(wizard.one("payload", (p) => p["data-payload-preview"] !== undefined).className).toContain("wrap-anywhere");
   });
 
   it("follows the choices with the requirements until the user writes their own, also for a custom site", () => {

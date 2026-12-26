@@ -80,7 +80,7 @@ export function DesignStep(step: WizardStepProps) {
                 onChange={(e) => onChange((prev) => withOverride(prev, REFERENCES, e.target.value ? e.target.value.split("\n") : undefined))}
                 placeholder="https://"
               />
-              <p id="design-content-references-hint" className="break-words text-[11px] leading-relaxed text-muted-foreground">
+              <p id="design-content-references-hint" className="wrap-anywhere text-[11px] leading-relaxed text-muted-foreground">
                 {c.references.hint}
                 {ignored.length > 0 && <span className="block font-medium text-warning">{fmt(c.references.ignored, { list: ignored.join(", ") })}</span>}
               </p>

@@ -145,6 +145,7 @@ export function NewProjectDialog({
   const [replaceAsk, setReplaceAsk] = useState<string | null>(null);
   /** The choices before another type reset steps 3 to 6, while that can be taken back. */
   const [beforeReset, setBeforeReset] = useState<WizardOverrides | null>(null);
+  const [resetUndone, setResetUndone] = useState(false);
   const [githubWarned, setGithubWarned] = useState(false);
   const hydrated = useSyncExternalStore(noopSubscribe, hydratedSnapshot, serverSnapshot);
   const initialDraft = useMemo(() => (hydrated && userId ? loadDraft(userId) : null), [hydrated, userId]);
@@ -224,6 +225,7 @@ export function NewProjectDialog({
     setError(null);
     setReplaceAsk(null);
     setBeforeReset(null);
+    setResetUndone(false);
     dismissInfo();
     setVisited([...new Set([...seen, step, next])].sort((a, b) => a - b));
     setStep(next);
@@ -333,6 +335,7 @@ export function NewProjectDialog({
     const retyped = template !== code;
     const chosen = Object.entries(resolved.meta).some(([path, { source }]) => source !== "auto" && /^(design|ux|needs|security)\./.test(path));
     if (retyped && chosen) setBeforeReset(overrides);
+    setResetUndone(false);
     setOverrides((prev) => ({
       ...prev,
       template: code,
@@ -359,6 +362,7 @@ export function NewProjectDialog({
     // The platform is the only other choice on this step, and may have been made since.
     if (beforeReset) setOverrides((prev) => ({ ...beforeReset, targets: prev.targets }));
     setBeforeReset(null);
+    setResetUndone(true);
     setReplaceAsk(null);
     focusFooter();
   }
@@ -507,10 +511,16 @@ export function NewProjectDialog({
     "aria-disabled:cursor-not-allowed aria-disabled:border-[var(--border-strong)] aria-disabled:bg-secondary aria-disabled:text-muted-foreground aria-disabled:shadow-none aria-disabled:hover:bg-secondary";
 
   const bar = (children: ReactNode) => (
-    <div data-wizard-footer={beforeReset ? "pinned" : ""} tabIndex={-1} className={cn(footerBar, beforeReset && pinnedBar)}>
+    <div
+      data-wizard-footer={beforeReset ? "pinned" : ""}
+      role="group"
+      aria-label={dict.wizard.footerLabel}
+      tabIndex={-1}
+      className={cn(footerBar, beforeReset && pinnedBar)}
+    >
       {step === 1 && (
         <div className={beforeReset ? "flex items-center gap-2 rounded-lg border border-[var(--accent-ring)] bg-[var(--accent-soft)] py-1 pl-3 pr-1 text-xs" : "sr-only"}>
-          <p id="type-reset" role="status" className="min-w-0 flex-1 leading-snug">{beforeReset ? dict.wizard.typeReset : ""}</p>
+          <p id="type-reset" role="status" className="min-w-0 flex-1 leading-snug">{beforeReset ? dict.wizard.typeReset : resetUndone ? dict.wizard.typeRestored : ""}</p>
           {beforeReset && (
             <>
               <Button type="button" id="type-reset-undo" variant="outline" size="sm" onClick={undoReset}>
@@ -535,7 +545,7 @@ export function NewProjectDialog({
         </div>
       )}
       {error && (
-        <p role="alert" data-wizard-alert className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+        <p role="alert" data-wizard-alert className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive wrap-anywhere">
           {error}
         </p>
       )}
@@ -546,7 +556,7 @@ export function NewProjectDialog({
     bar(
       githubWarning ? (
         <>
-          <p role="alert" data-wizard-alert className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
+          <p role="alert" data-wizard-alert className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning wrap-anywhere">
             {githubWarning.message}
           </p>
           <Button type="button" size="lg" className="w-full" onClick={() => router.push(`/${lang}/studio/${githubWarning.projectId}/analysis`)}>
