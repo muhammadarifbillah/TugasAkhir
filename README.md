@@ -120,7 +120,7 @@ Bahasa output AI dan dokumentasi dipilih saat membuat proyek melalui `outputLang
 
 ## Endpoint Utama
 
-- `POST /api/projects` membuat proyek baru (dengan rekomendasi stack otomatis di latar belakang)
+- `POST /api/projects` membuat proyek baru dari wizard tujuh langkah dan menyusun draf Tahap 1 dari pilihan itu, tanpa AI
 - `POST /api/chat` menjalankan prompt pada tahap aktif
 - `POST /api/chat/reparse` mem-parse ulang JSON dari respons AI terakhir (pemulihan saat model tidak mengembalikan JSON)
 - `POST /api/artifacts/apply` menerapkan perbaikan satu file hasil "Apply" pada diff

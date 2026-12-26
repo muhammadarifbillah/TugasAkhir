@@ -8,6 +8,8 @@ import { SITE_CATEGORIES } from "./site-categories";
 import { SITE_THEMES } from "./site-themes";
 import { LAYOUT_IDS } from "./layout-styles";
 import { FIXED_ROLES } from "./page-roles";
+import { fieldLabel } from "./wizard-detail";
+import { REQUIRED_CHOICES } from "./wizard-model";
 
 test("kedua locale punya urutan id bagian yang sama", () => {
   assert.deepEqual(
@@ -197,12 +199,39 @@ for (const locale of ["id", "en"] as const) {
     assert.ok(basics.includes(`“${dict.workspace.modeBuild}”`));
   });
 
-  test(`${locale}: wizard tiga langkah = tiga butir, GitHub di Detail`, () => {
-    const steps = sections.find((s) => s.id === "new-project")!.blocks.find((b) => b.kind === "steps");
+  test(`${locale}: satu butir per langkah wizard, dengan pilihan wajibnya, GitHub di Detail`, () => {
+    const w = dict.wizard;
+    const { blocks } = sections.find((s) => s.id === "new-project")!;
+    const steps = blocks.find((b) => b.kind === "steps");
     assert.ok(steps && steps.kind === "steps");
-    assert.equal(steps.items.length, 3);
-    assert.ok(steps.items[2].startsWith(dict.wizard.stepDetails));
-    assert.ok(steps.items[2].includes("GitHub"));
+    const names = [w.stepType, w.stepTheme, w.stepDesign, w.stepUx, w.stepNeeds, w.stepSecurity, w.stepDetails];
+    assert.equal(steps.items.length, Number(/(\d+)\D*$/.exec(w.steps)![1]));
+    assert.deepEqual(steps.items.map((item) => item.split(":")[0]), names);
+    // What each step will not go on without, as in REQUIRED_CHOICES.
+    for (const { step, path } of REQUIRED_CHOICES) {
+      if (path === "template") continue;
+      const label = path === "theme" ? w.stepTheme : fieldLabel(dict, path);
+      assert.ok(steps.items[step - 1].toLowerCase().includes(label.toLowerCase()), `${step} ${path}: ${label}`);
+    }
+    assert.ok(steps.items[6].includes("GitHub"));
+    const intro = blocks[0];
+    assert.ok(intro.kind === "p");
+    for (const name of names) assert.ok(intro.text.includes(name), name);
+    for (const badge of ["required", "recommended", "automatic"]) assert.ok(intro.text.includes(`“${w.choice[badge]}”`), badge);
+  });
+
+  test(`${locale}: wizard tidak lagi memilihkan tema, menanyakan hosting, atau membuat analisis dengan AI`, () => {
+    const newProject = sectionText("new-project");
+    for (const stale of [
+      /tiga langkah|three steps/i,
+      /FUSE memakai tema pertama|FUSE uses the first/i,
+      /hosting/i,
+      /dibuat otomatis|generated automatically/i,
+      /kolom kanan|right column|panel info|info panel/i,
+    ])
+      assert.doesNotMatch(newProject, stale);
+    assert.ok(newProject.includes(`“${dict.studio.aiGapButton}”`));
+    assert.ok(newProject.includes(`“${dict.studio.editBrief}”`));
   });
 
   test(`${locale}: "Minta AI" ada di bilah Langkah berikutnya dan chip mulai cepat`, () => {
