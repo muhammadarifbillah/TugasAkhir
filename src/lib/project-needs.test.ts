@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import type { Dictionary } from "@/lib/i18n";
 import { PromptRejectedError } from "./sanitize";
+import { SITE_CATEGORIES } from "./site-categories";
 import {
+  ROLE_IDS,
   defaultNeeds,
   needsBrief,
   needsWarnings,
   parseNeeds,
+  relevantIntegrations,
+  relevantRoles,
   type ProjectNeeds,
 } from "./project-needs";
 
@@ -26,6 +30,29 @@ describe("project-needs", () => {
     expect(defaultNeeds("blog", ["newsletter", "notifications", "reminders"]).integrations).toContain("email");
     expect(defaultNeeds("blog", ["common.privacyAnalytics"]).integrations).toContain("analytics");
     expect(defaultNeeds("school", ["admissionDocs"]).integrations).toContain("storage");
+  });
+
+  it("triggers integrations from the features that need them", () => {
+    for (const f of ["enrollment", "booking", "payments", "billing", "orders"]) expect(relevantIntegrations([f]), f).toEqual(["payment"]);
+    expect(relevantIntegrations(["campaigns"])).toEqual(["email"]);
+    expect(relevantIntegrations(["common.whatsapp"])).toEqual(["whatsapp"]);
+    for (const f of ["common.map", "locationHours"]) expect(relevantIntegrations([f]), f).toEqual(["maps"]);
+    for (const f of ["assignments", "admissionDocs", "cvUpload", "postImages"]) expect(relevantIntegrations([f]), f).toEqual(["storage"]);
+    expect(relevantIntegrations(["articles", "cart"])).toEqual([]);
+  });
+
+  it("offers roles that fit the type and always includes its suggested ones", () => {
+    expect(relevantRoles("company")).toEqual(["guest", "admin"]);
+    expect(relevantRoles("restaurant")).toEqual(["guest", "customer", "staff", "admin"]);
+    expect(relevantRoles(null)).toEqual(ROLE_IDS);
+    for (const { id } of SITE_CATEGORIES) {
+      expect(relevantRoles(id), id).toEqual(expect.arrayContaining(defaultNeeds(id, []).roles));
+    }
+  });
+
+  it("still reads the hosting of older projects", () => {
+    const stack = { mode: "custom" as const, framework: "Next.js", hosting: "Vercel" };
+    expect(parseNeeds({ ...base(), stack })?.stack).toEqual(stack);
   });
 
   it("parses and dedupes, rejecting bad values and prompt injection", () => {

@@ -3,11 +3,16 @@ import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
 import { PromptRejectedError } from "./sanitize";
+import { SITE_CATEGORIES } from "./site-categories";
+import { SITE_FEATURES } from "./site-features";
 import {
   CONTROL_GROUPS,
   SECURITY_CONTROLS,
+  defaultAuth,
   defaultSecurity,
+  needsLoginAccount,
   parseSecurity,
+  recommendedSecurityLevel,
   securityBrief,
   securityProfile,
   securityWarnings,
@@ -81,15 +86,61 @@ describe("defaultSecurity / parseSecurity / warnings / brief", () => {
     expect(school.regulations).toContain("minors");
     expect(school.level).toBe("strict");
 
-    const company = defaultSecurity({ category: "company", features: ["profile", "services", "contactForm"] });
-    expect(company.level).toBe("standard");
-    expect(company.auth).toContain("mfa");
-    const warnings = securityWarnings(company, securityProfile({ category: "company", features: ["contactForm"], security: company }), {
-      category: "company",
-      features: ["contactForm"],
-    });
-    expect(warnings.suggestMfa).toBe(false);
+  });
+
+  it("defaults a site without accounts to basic, no login and only the required controls", () => {
+    const choices = { category: "company" as const, features: ["profile", "services", "contactForm"] };
+    expect(recommendedSecurityLevel(choices)).toBe("basic");
+    expect(defaultAuth(choices)).toEqual(["none"]);
+    const company = defaultSecurity(choices);
+    expect(company).toMatchObject({ level: "basic", auth: ["none"], data: ["contact", "content"], waived: [] });
+    const profile = securityProfile({ ...choices, security: company });
+    expect(company.controls).toEqual(profile.controls.filter((c) => c.status === "required").map((c) => c.id));
+    const groups = new Set(profile.controls.filter((c) => company.controls.includes(c.id)).map((c) => c.group));
+    for (const g of ["payment", "health", "minors", "files", "api", "ai"] as const) expect(groups.has(g), g).toBe(false);
+    const warnings = securityWarnings(company, profile, choices);
+    expect(warnings.sensitiveNoLogin).toBe(false);
     expect(warnings.requiredOff).toEqual([]);
+  });
+
+  it("asks for a login once accounts or sensitive data are involved", () => {
+    const signIn = defaultSecurity({ category: "company", features: ["contactForm", "common.signIn"] });
+    expect(signIn.level).toBe("standard");
+    expect(signIn.auth).toEqual(["emailPassword", "social", "mfa"]);
+    const paid = defaultSecurity({ category: "company", features: ["common.qrisPayment"] });
+    expect(paid.level).toBe("strict");
+    expect(paid.auth).toContain("emailPassword");
+    expect(defaultSecurity({ category: "clinic", features: ["records"] })).toMatchObject({ level: "strict", auth: ["emailPassword", "mfa"] });
+
+    expect(needsLoginAccount("company", ["contactForm"], ["contact"])).toBe(false);
+    expect(needsLoginAccount("company", [], ["identity"])).toBe(true);
+    expect(needsLoginAccount("saas", [], [])).toBe(true);
+    // A custom site is unknown, not static.
+    expect(needsLoginAccount(null, [], [])).toBe(true);
+    expect(recommendedSecurityLevel({ category: null, features: [] })).toBe("standard");
+  });
+
+  it("gives every site type a default that parses and does not warn about itself", () => {
+    for (const { id: category } of SITE_CATEGORIES) {
+      const features = SITE_FEATURES[category].filter((f) => f.core).map((f) => f.id);
+      const choices = { category, features };
+      const security = defaultSecurity(choices);
+      expect(parseSecurity(security, choices), category).toEqual(security);
+      expect(security.level, category).toBe(recommendedSecurityLevel(choices));
+      expect(security.auth, category).toEqual(defaultAuth(choices));
+      expect(securityWarnings(security, securityProfile({ ...choices, security }), choices), category).toMatchObject({
+        requiredOff: [],
+        sensitiveNoLogin: false,
+        paymentMismatch: false,
+      });
+    }
+  });
+
+  it("still refuses to waive a control that is not required", () => {
+    const choices = { category: "company" as const, features: ["contactForm"] };
+    const base = defaultSecurity(choices);
+    expect(base.controls).not.toContain("baseline.backups");
+    expect(() => parseSecurity({ ...base, waived: ["baseline.backups"] }, choices)).toThrow();
   });
 
   it("parses, dedupes, validates waived controls and rejects injection", () => {

@@ -78,7 +78,7 @@ export function StageOneEditBrief({
   const [features, setFeatures] = useState<string[]>(brief.features);
   const [needs, setNeeds] = useState<ProjectNeeds>(() => safeParse(() => parseNeeds(brief.needs)) ?? defaultNeeds(categoryId, brief.features));
   const [design, setDesign] = useState<DesignPrefs>(() => safeParse(() => parseDesignPrefs(brief.designPrefs)) ?? defaultDesignPrefs(categoryId, theme, targets));
-  const [ux, setUx] = useState<UxPrefs>(() => safeParse(() => parseUxPrefs(brief.uxPrefs)) ?? defaultUxPrefs(categoryId, brief.features, brief.outputLanguage));
+  const [ux, setUx] = useState<UxPrefs>(() => safeParse(() => parseUxPrefs(brief.uxPrefs)) ?? defaultUxPrefs(categoryId, brief.features, brief.outputLanguage, targets));
   const [security, setSecurity] = useState<ProjectSecurity>(
     () => safeParse(() => parseSecurity(brief.security)) ?? defaultSecurity({ category: categoryId, features: brief.features }),
   );

@@ -19,6 +19,16 @@ describe("design-prefs", () => {
     expect(defaultDesignPrefs("company", null, ["web"]).brand.logo).toBe("text");
   });
 
+  it("assumes a web-only site and picks imagery per site type", () => {
+    expect(defaultDesignPrefs("ecommerce", null).navigation).toBe("topbar");
+    expect(defaultDesignPrefs("docs", null).imagery).toBe("minimal");
+    expect(defaultDesignPrefs("saas", null).imagery).toBe("illustration");
+    expect(defaultDesignPrefs("api", null).imagery).toBe("illustration");
+    expect(defaultDesignPrefs("portfolio", null).imagery).toBe("photo");
+    expect(defaultDesignPrefs("company", null).imagery).toBe("illustration");
+    expect(defaultDesignPrefs(null, null).imagery).toBe("illustration");
+  });
+
   it("normalizes bottomNav without mobile target", () => {
     expect(normalizeNavigation("bottomNav", ["web"])).toBe("hamburger");
     expect(normalizeNavigation("bottomNav", ["mobile"])).toBe("bottomNav");

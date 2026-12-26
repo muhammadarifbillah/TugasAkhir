@@ -655,7 +655,7 @@ export function NewProjectDialog({
     ...rawDesign,
     navigation: normalizeNavigation(rawDesign.navigation, targets),
   };
-  const effectiveUx = uxPrefs ?? defaultUxPrefs(categoryId, chosenFeatureIds, outputLanguage);
+  const effectiveUx = uxPrefs ?? defaultUxPrefs(categoryId, chosenFeatureIds, outputLanguage, targets);
   const effectiveNeeds = needs ?? defaultNeeds(categoryId, chosenFeatureIds);
   const baseSecurity = security ?? defaultSecurity({ category: categoryId, features: chosenFeatureIds, roles: effectiveNeeds.roles, integrations: effectiveNeeds.integrations });
   const securityChoices = {

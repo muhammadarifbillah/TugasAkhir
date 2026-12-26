@@ -273,32 +273,65 @@ export function securityProfile(choices: SecurityChoices): SecurityProfile {
   return { level, controls };
 }
 
-const levelFor = (data: readonly SecurityDataTag[], regulations: readonly RegulationId[]): SecurityLevel =>
-  data.includes("payment") || data.includes("health") || regulations.includes("minors") ? "strict" : "standard";
+/** Site types that always have accounts: the same ones that trigger the login controls above. */
+const LOGIN_CATEGORIES: readonly CategoryId[] = ["saas", "community", "blog", "lms", "school", "clinic"];
+const LOGIN_DATA: readonly SecurityDataTag[] = ["account", "payment", "health", "identity"];
 
-export function defaultSecurity(choices: SecurityChoices): ProjectSecurity {
+/** A custom site (null) counts as needing a login: nothing says it is static. */
+export function needsLoginAccount(
+  category: CategoryId | null,
+  features: readonly string[],
+  data: readonly SecurityDataTag[],
+): boolean {
+  return (
+    !category ||
+    LOGIN_CATEGORIES.includes(category) ||
+    features.includes("common.signIn") ||
+    data.some((d) => LOGIN_DATA.includes(d))
+  );
+}
+
+/** What the choices imply; the single source for the suggested level, login methods and full default. */
+function impliedSecurity(choices: SecurityChoices) {
   const category = resolvedCategory(choices);
   const features = selectedFeatureIds(choices.features);
-  const data = derivedData(category, features);
   const needs = defaultNeeds(category, features);
   const roles = choices.roles ?? needs.roles;
   const integrations = choices.integrations ?? needs.integrations;
+  const derived = derivedData(category, features);
+  // A payment gateway means payment data, even when the feature itself (hotel booking) only lists contact data.
+  const data = SECURITY_DATA_TAGS.filter((d) => derived.includes(d) || (d === "payment" && integrations.includes("payment")));
   const regulations: RegulationId[] = [];
   if (data.includes("health")) regulations.push("health");
   if (data.includes("account") || data.includes("contact") || data.includes("identity")) regulations.push("pdp");
   if (data.includes("payment")) regulations.push("pci");
   if (category === "school") regulations.push("minors");
+  const login = needsLoginAccount(category, features, data);
+  const level: SecurityLevel =
+    data.includes("payment") || data.includes("health") || regulations.includes("minors") ? "strict" : login ? "standard" : "basic";
   const wantsMfa = roles.includes("admin") || roles.includes("staff") || regulations.includes("health");
-  const auth: AuthId[] = ["emailPassword"];
-  if (features.includes("common.signIn")) auth.push("social");
-  if (wantsMfa) auth.push("mfa");
+  const auth: AuthId[] = [login ? "emailPassword" : "none"];
+  if (login && features.includes("common.signIn")) auth.push("social");
+  if (login && wantsMfa) auth.push("mfa");
+  return { category, features, roles, integrations, data, regulations, level, auth };
+}
+
+export function recommendedSecurityLevel(choices: SecurityChoices): SecurityLevel {
+  return impliedSecurity(choices).level;
+}
+
+export function defaultAuth(choices: SecurityChoices): AuthId[] {
+  return impliedSecurity(choices).auth;
+}
+
+export function defaultSecurity(choices: SecurityChoices): ProjectSecurity {
+  const { category, features, roles, integrations, data, regulations, level, auth } = impliedSecurity(choices);
   const ops: OpsId[] = [];
   if (roles.includes("admin") || roles.includes("staff")) {
     ops.push("auditLog");
     ops.push("rateLimit");
   }
   if (data.includes("account") || data.includes("payment") || data.includes("health")) ops.push("backup");
-  const level = levelFor(data, regulations);
   const base = { level, auth, data, regulations, ops, retention: "1y" as const };
   const profile = securityProfile({ category, features, roles, integrations, security: base });
   const controls = profile.controls.filter((x) => x.status === "required" || x.status === "recommended").map((x) => x.id);

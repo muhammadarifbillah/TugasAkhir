@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Dictionary } from "@/lib/i18n";
+import { DEFAULT_TARGETS } from "./platform";
 import type { CategoryId } from "./site-categories";
 
 export const CONTENT_LANGUAGES = ["en", "id"] as const;
@@ -32,6 +33,11 @@ export interface UxPrefs {
 
 const TRANSACTION_FEATURES = new Set([
   "checkout",
+  "payments",
+  "billing",
+  "enrollment",
+  "booking",
+  "orders",
   "onlineOrder",
   "ticketing",
   "donations",
@@ -42,7 +48,7 @@ export function hasTransactionFeature(features: readonly string[]): boolean {
   return features.some((f) => TRANSACTION_FEATURES.has(f));
 }
 
-const GOALS: Record<CategoryId, PrimaryGoal> = {
+export const GOALS: Record<CategoryId, PrimaryGoal> = {
   marketplace: "buy",
   ecommerce: "buy",
   saas: "signup",
@@ -63,10 +69,36 @@ const GOALS: Record<CategoryId, PrimaryGoal> = {
   api: "contact",
 };
 
+const GENERAL_GOALS: readonly PrimaryGoal[] = ["signup", "contact", "read"];
+const GOAL_FEATURES: Partial<Record<PrimaryGoal, readonly string[]>> = {
+  buy: ["checkout", "orders", "payments", "billing", "enrollment", "onlineOrder", "ticketing", "common.qrisPayment"],
+  book: ["booking", "reservations", "appointments", "registration", "ticketing"],
+  donate: ["donations", "campaigns"],
+  apply: ["applications", "admissions"],
+  join: ["volunteers"],
+};
+
+export function defaultGoal(category: CategoryId | null): PrimaryGoal {
+  return category ? GOALS[category] : "contact";
+}
+
+/** Goals that make sense for the site type and its features; a custom site (null) may pick any. */
+export function relevantGoals(category: CategoryId | null, features: readonly string[]): PrimaryGoal[] {
+  return PRIMARY_GOALS.filter(
+    (g) => !category || g === defaultGoal(category) || GENERAL_GOALS.includes(g) || GOAL_FEATURES[g]?.some((f) => features.includes(f)),
+  );
+}
+
+export function defaultDevicePriority(targets: readonly string[]): DevicePriority {
+  if (!targets.includes("mobile")) return "desktopFirst";
+  return targets.includes("web") ? "equal" : "mobileFirst";
+}
+
 export function defaultUxPrefs(
   category: CategoryId | null,
   features: readonly string[],
   outputLanguage: string,
+  targets: readonly string[] = DEFAULT_TARGETS,
 ): UxPrefs {
   const lang = (CONTENT_LANGUAGES as readonly string[]).includes(outputLanguage) ? outputLanguage : "en";
   const formal = category === "clinic" || category === "school" || category === "company";
@@ -74,8 +106,8 @@ export function defaultUxPrefs(
   if (hasTransactionFeature(features)) flows.push("guestCheckout");
   const help: Help[] = ["faq", "contactForm", "emptyStateGuides"];
   return {
-    primaryGoal: category ? GOALS[category] : "contact",
-    devicePriority: category === "saas" || category === "docs" ? "equal" : "mobileFirst",
+    primaryGoal: defaultGoal(category),
+    devicePriority: defaultDevicePriority(targets),
     accessibility: { level: "AA", extras: [] },
     contentLanguages: [lang],
     tone: formal ? "formal" : "friendly",

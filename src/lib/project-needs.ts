@@ -39,6 +39,7 @@ export interface ProjectNeeds {
 
 const EMAIL_FEATURES = new Set([
   "newsletter",
+  "campaigns",
   "notifications",
   "reminders",
   "common.notifications",
@@ -48,6 +49,9 @@ const PAYMENT_FEATURES = new Set([
   "checkout",
   "payments",
   "billing",
+  "orders",
+  "enrollment",
+  "booking",
   "onlineOrder",
   "ticketing",
   "donations",
@@ -93,7 +97,34 @@ function rolesFor(category: CategoryId | null): RoleId[] {
   }
 }
 
-function integrationsFor(features: readonly string[]): IntegrationId[] {
+/** Roles worth offering beside the suggested ones. */
+const EXTRA_ROLES: Partial<Record<CategoryId, readonly RoleId[]>> = {
+  ecommerce: ["staff"],
+  marketplace: ["staff"],
+  saas: ["guest", "staff"],
+  lms: ["guest", "teacher"],
+  school: ["teacher"],
+  clinic: ["staff"],
+  community: ["guest"],
+  blog: ["guest"],
+  news: ["guest"],
+  jobs: ["staff"],
+  nonprofit: ["staff"],
+  event: ["customer", "volunteer"],
+  restaurant: ["customer", "staff"],
+  hotel: ["customer", "staff"],
+  docs: ["member", "editor"],
+  api: ["member"],
+};
+
+/** Roles offered for the site type; a custom site (null) may pick any. */
+export function relevantRoles(category: CategoryId | null): RoleId[] {
+  if (!category) return [...ROLE_IDS];
+  const offered = [...rolesFor(category), ...(EXTRA_ROLES[category] ?? [])];
+  return ROLE_IDS.filter((id) => offered.includes(id));
+}
+
+export function relevantIntegrations(features: readonly string[]): IntegrationId[] {
   const out = new Set<IntegrationId>();
   for (const f of features) {
     if (PAYMENT_FEATURES.has(f)) out.add("payment");
@@ -110,7 +141,7 @@ export function defaultNeeds(category: CategoryId | null, features: readonly str
   return {
     roles: rolesFor(category),
     customRoles: [],
-    integrations: integrationsFor(features),
+    integrations: relevantIntegrations(features),
     stack: { mode: "ai" },
     laterFeatures: [],
     scale: { users: "small", release: "1to3m" },

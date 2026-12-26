@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import type { Dictionary } from "@/lib/i18n";
-import { defaultUxPrefs, parseUxPrefs, uxBrief } from "./ux-prefs";
+import {
+  PRIMARY_GOALS,
+  defaultDevicePriority,
+  defaultUxPrefs,
+  hasTransactionFeature,
+  parseUxPrefs,
+  relevantGoals,
+  uxBrief,
+} from "./ux-prefs";
 
 const dict = en as unknown as Dictionary;
 
@@ -16,7 +24,7 @@ describe("ux-prefs", () => {
     expect(defaultUxPrefs("jobs", [], "en").primaryGoal).toBe("apply");
     expect(defaultUxPrefs("school", [], "en").primaryGoal).toBe("learn");
     expect(defaultUxPrefs("community", [], "en").primaryGoal).toBe("join");
-    expect(defaultUxPrefs("saas", [], "en").devicePriority).toBe("equal");
+    expect(defaultUxPrefs("saas", [], "en").devicePriority).toBe("desktopFirst");
     expect(defaultUxPrefs("ecommerce", [], "id").contentLanguages).toEqual(["id"]);
     expect(defaultUxPrefs("clinic", [], "en").tone).toBe("formal");
     expect(defaultUxPrefs("blog", [], "en").tone).toBe("friendly");
@@ -25,6 +33,30 @@ describe("ux-prefs", () => {
     expect(defaultUxPrefs("blog", [], "en").flows).toContain("inlineValidation");
     expect(defaultUxPrefs("blog", [], "en").help).toEqual(["faq", "contactForm", "emptyStateGuides"]);
     expect(defaultUxPrefs("blog", [], "en").connection).toBe("fast");
+  });
+
+  it("follows the chosen platforms for the device priority", () => {
+    for (const [targets, priority] of [
+      [["web"], "desktopFirst"],
+      [["mobile"], "mobileFirst"],
+      [["web", "mobile"], "equal"],
+    ] as const) {
+      expect(defaultDevicePriority(targets)).toBe(priority);
+      expect(defaultUxPrefs("ecommerce", [], "en", targets).devicePriority).toBe(priority);
+    }
+  });
+
+  it("recognises transaction features, not the cart alone or content features", () => {
+    for (const f of ["checkout", "payments", "billing", "enrollment", "booking", "orders"]) {
+      expect(hasTransactionFeature([f]), f).toBe(true);
+    }
+    expect(hasTransactionFeature(["cart", "articles", "gallery", "common.darkMode"])).toBe(false);
+  });
+
+  it("offers the type's own goal plus the ones its features unlock", () => {
+    expect(relevantGoals("portfolio", [])).toEqual(["signup", "contact", "read"]);
+    expect(relevantGoals("nonprofit", ["campaigns", "volunteers"])).toEqual(["signup", "contact", "read", "donate", "join"]);
+    expect(relevantGoals(null, [])).toEqual(PRIMARY_GOALS);
   });
 
   it("parses and rejects invalid values", () => {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Dictionary } from "@/lib/i18n";
+import { DEFAULT_TARGETS } from "./platform";
 import type { CategoryId } from "./site-categories";
 import { findTheme } from "./site-themes";
 import { safeFreeText } from "./sanitize";
@@ -12,6 +13,7 @@ export const DENSITIES = ["comfortable", "standard", "compact"] as const;
 export const TEXT_SCALES = ["standard", "large"] as const;
 export const MOTION_LEVELS = ["none", "subtle", "expressive"] as const;
 export const LOGO_MODES = ["text", "later"] as const;
+export const CONTENT_SOURCES = ["mine", "aiSample", "mixed"] as const;
 
 export type ColorMode = (typeof COLOR_MODES)[number];
 export type Navigation = (typeof NAVIGATIONS)[number];
@@ -22,7 +24,7 @@ export type TextScale = (typeof TEXT_SCALES)[number];
 export type MotionLevel = (typeof MOTION_LEVELS)[number];
 
 export interface DesignContent {
-  source: "mine" | "aiSample" | "mixed";
+  source: (typeof CONTENT_SOURCES)[number];
   initialItems?: number;
   references: string[];
 }
@@ -47,7 +49,7 @@ const PHOTO_CATEGORIES: readonly CategoryId[] = ["portfolio", "restaurant", "hot
 export function defaultDesignPrefs(
   category: CategoryId | null,
   theme: { themeId?: string; paletteId?: string } | null | undefined,
-  targets: readonly string[] = ["web", "mobile"],
+  targets: readonly string[] = DEFAULT_TARGETS,
 ): DesignPrefs {
   const hasMobile = targets.includes("mobile");
   const navigation: Navigation = category && NAV_CATEGORIES.includes(category)
@@ -57,11 +59,9 @@ export function defaultDesignPrefs(
       : "topbar";
   const imagery: Imagery = category === "docs"
     ? "minimal"
-    : category === "saas" || category === "api"
-      ? "illustration"
-      : category && PHOTO_CATEGORIES.includes(category)
-        ? "photo"
-        : "photo";
+    : category && PHOTO_CATEGORIES.includes(category)
+      ? "photo"
+      : "illustration";
   const group = theme?.themeId ? findTheme(theme.themeId, theme.paletteId ?? "")?.theme.group : undefined;
   return {
     colorMode: group === "dark" ? "dark" : "light",
@@ -123,7 +123,7 @@ const designSchema = z.object({
   }),
   content: z
     .object({
-      source: z.enum(["mine", "aiSample", "mixed"]),
+      source: z.enum(CONTENT_SOURCES),
       initialItems: z.number().int().min(0).max(500).optional(),
       references: z.array(refSchema).max(3).optional().default([]),
     })
