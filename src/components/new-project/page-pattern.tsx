@@ -1,4 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
+import { Rocket, Star, type LucideIcon } from "lucide-react";
+import type { DesignPrefs, IconStyle, Imagery } from "@/lib/design-prefs";
 import { patternKey, type LayoutId } from "@/lib/layout-styles";
 import type { PageRole } from "@/lib/page-roles";
 
@@ -10,25 +12,105 @@ export type Paint = {
   accent: string;
   media: CSSProperties;
   pill: boolean;
+  /** The design choices to draw; absent on type cards and wherever nothing is chosen yet. */
+  traits?: Pick<DesignPrefs, "density" | "textScale" | "imagery" | "iconStyle" | "motionLevel">;
 };
 
 const REDUCE = "motion-reduce:transition-none!";
+/** Tailwind's spacing unit inside a page: every gap and padding follows the density. */
+const SPACING = { comfortable: "0.45rem", standard: "0.25rem", compact: "0.17rem" } as const;
+const LIFT = { none: "", subtle: `motion-safe:hover:-translate-y-px ${REDUCE}`, expressive: `motion-safe:hover:-translate-y-1 ${REDUCE}` } as const;
+
+/** An icon in the chosen style; "none" draws nothing. */
+export function StyledIcon({ icon: Icon, iconStyle, className }: { icon: LucideIcon; iconStyle: IconStyle; className: string }) {
+  return iconStyle === "none" ? null : <Icon aria-hidden="true" className={`shrink-0 ${className}`} fill={iconStyle === "filled" ? "currentColor" : "none"} />;
+}
+
+/** What fills a picture area: a landscape photo, a flat drawing, an icon, or whitespace. */
+export function Picture({ imagery, paint }: { imagery: Imagery; paint: Pick<Paint, "ink" | "muted" | "accent"> }) {
+  const { ink, muted, accent } = paint;
+  if (imagery === "minimal") return <span className="block h-full" style={{ borderBottom: `1px solid ${muted}` }} />;
+  // A photo keeps its own light and shade, on a dark page too.
+  const shade = (tone: "black" | "white", percent: number) => `color-mix(in srgb, ${accent}, ${tone} ${percent}%)`;
+  if (imagery === "iconic")
+    return (
+      <span data-picture={imagery} className="flex h-full items-center justify-center" style={{ background: `color-mix(in srgb, ${accent} 14%, transparent)`, color: accent }}>
+        <Rocket aria-hidden="true" className="h-3/5 max-h-9 w-auto" />
+      </span>
+    );
+  return (
+    <span
+      data-picture={imagery}
+      className="block h-full"
+      style={{
+        background:
+          imagery === "photo"
+            ? `linear-gradient(180deg, ${shade("white", 35)}, ${shade("white", 85)})`
+            : `color-mix(in srgb, ${muted} 18%, transparent)`,
+      }}
+    >
+      <svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice" className="block h-full w-full">
+        {imagery === "photo" ? (
+          <>
+            <circle cx="44" cy="11" r="5" fill="white" />
+            <path d="M-20 40 L6 17 L18 27 L30 14 L52 34 L62 26 L80 40Z" fill={shade("black", 40)} />
+            <path d="M-20 40 L12 28 L26 34 L44 26 L80 40Z" fill={shade("black", 72)} />
+          </>
+        ) : (
+          <g stroke={ink} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
+            <circle cx="21" cy="19" r="10" fill={accent} />
+            <path d="M31 33 L41 13 L51 33Z" fill={muted} />
+            <path d="M6 33 H54 M9 9 q3 -4 6 0 t6 0" fill="none" />
+          </g>
+        )}
+      </svg>
+    </span>
+  );
+}
 
 /** One page of a site drawn as a wireframe in the pattern its role gets under the layout style (spans only: it may sit in a button). */
 export function PagePattern({ role, layout, paint }: { role: PageRole; layout: LayoutId; paint: Paint }) {
   const key = patternKey(role, layout) ?? `auto.${role}`;
+  const { traits } = paint;
   const bar = (width: string, color = paint.muted, height = 4): ReactNode => (
     <span
       className="block shrink-0"
-      style={{ width, height, background: color, borderRadius: paint.pill ? 999 : 0, opacity: color === paint.muted ? 0.6 : 1 }}
+      style={{ width, height: traits?.textScale === "large" ? height * 1.5 : height, background: color, borderRadius: paint.pill ? 999 : 0, opacity: color === paint.muted ? 0.6 : 1 }}
     />
   );
   const panel = (className: string, children?: ReactNode, style?: CSSProperties) => (
-    <span className={`${className} ${REDUCE}`} style={{ ...paint.panel, ...style }}>
+    <span
+      className={`${className} ${traits ? LIFT[traits.motionLevel] : REDUCE}`}
+      style={{ ...paint.panel, ...style, ...(traits?.motionLevel === "none" ? { transition: undefined } : {}) }}
+    >
       {children}
     </span>
   );
-  const media = (className: string) => <span className={`block ${className}`} style={paint.media} />;
+  const picture = traits && <Picture imagery={traits.imagery} paint={paint} />;
+  const media = (className: string) =>
+    picture ? (
+      <span className={`block overflow-hidden ${className}`} style={{ borderRadius: paint.media.borderRadius }}>{picture}</span>
+    ) : (
+      <span className={`block ${className}`} style={paint.media} />
+    );
+  /** A panel that is all picture. */
+  const cover = (className: string) => (picture ? panel(`${className} overflow-hidden`, picture) : panel(className, null, paint.media));
+  /** The heading of a card or row, behind its icon when the design has icons. */
+  const title = (width: string, height = 4) =>
+    traits && traits.iconStyle !== "none" ? (
+      <span className="flex items-center gap-1" style={{ color: paint.accent }}>
+        <StyledIcon icon={Star} iconStyle={traits.iconStyle} className="size-[7px]" />
+        <span className="min-w-0 flex-1">{bar(width, paint.ink, height)}</span>
+      </span>
+    ) : (
+      bar(width, paint.ink, height)
+    );
+  /** Repeated cards or rows: airy pages fit `step` fewer, compact ones `step` more. */
+  const indexes = (n: number, step: number) => {
+    const more = traits?.density === "compact" ? step : traits?.density === "comfortable" ? -step : 0;
+    return Array.from({ length: Math.max(step, n + more) }, (_, i) => i);
+  };
+  const repeat = (n: number, step: number, item: () => ReactNode) => indexes(n, step).map((i) => <span key={i} data-row={traits && ""}>{item()}</span>);
   const lines = (n: number) => Array.from({ length: n }, (_, i) => <span key={i}>{bar(i % 3 === 2 ? "70%" : "100%")}</span>);
 
   const body = (() => {
@@ -38,7 +120,7 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
           <>
             {panel("flex flex-col gap-1 p-1", <>{media("h-7 w-full")}{bar("55%", paint.ink, 5)}</>)}
             <span className="grid flex-1 grid-cols-3 grid-rows-2 gap-1">
-              {panel("col-span-2 row-span-2 block", null, paint.media)}
+              {cover("col-span-2 row-span-2 block")}
               {panel("block")}
               {panel("block")}
             </span>
@@ -49,9 +131,7 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
           <span className="grid flex-1 grid-cols-[2fr_1fr] gap-1.5">
             {panel("flex flex-col gap-1 p-1", <>{media("h-9")}{bar("90%", paint.ink, 5)}{bar("70%", paint.ink, 5)}{bar("100%")}{bar("80%")}</>)}
             <span className="flex flex-col gap-1">
-              {[0, 1, 2].map((i) => (
-                <span key={i}>{panel("flex flex-col gap-0.5 p-1", <>{bar("90%", paint.ink)}{bar("60%")}</>)}</span>
-              ))}
+              {repeat(3, 1, () => panel("flex flex-col gap-0.5 p-1", <>{title("90%")}{bar("60%")}</>))}
             </span>
           </span>
         );
@@ -59,29 +139,25 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
         return (
           <>
             {panel("flex items-center justify-between gap-1 p-1.5", <>{bar("45%", paint.ink, 5)}{bar("18%", paint.accent, 6)}</>)}
-            {[0, 1, 2].map((i) => (
-              <span key={i}>{panel("flex flex-col gap-0.5 p-1", <>{bar("35%", paint.ink)}{bar("90%")}</>)}</span>
-            ))}
+            {repeat(3, 1, () => panel("flex flex-col gap-0.5 p-1", <>{title("35%")}{bar("90%")}</>))}
           </>
         );
       case "visual.list":
         return (
           <span className="grid flex-1 grid-cols-3 gap-1">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <span key={i}>{panel("flex flex-col gap-0.5 p-0.5", <>{media("aspect-square w-full")}{bar("80%", paint.ink, 3)}</>)}</span>
-            ))}
+            {repeat(6, 3, () => panel("flex flex-col gap-0.5 p-0.5", <>{media("aspect-square w-full")}{title("80%", 3)}</>))}
           </span>
         );
       case "editorial.list":
-        return [0, 1, 2, 3].map((i) => (
-          <span key={i}>{panel("flex items-center gap-1 p-1", <>{media("h-5 w-7")}<span className="flex flex-1 flex-col gap-0.5">{bar("80%", paint.ink)}{bar("100%")}</span></>)}</span>
-        ));
+        return repeat(4, 1, () =>
+          panel("flex items-center gap-1 p-1", <>{media("h-5 w-7")}<span className="flex flex-1 flex-col gap-0.5">{title("80%")}{bar("100%")}</span></>),
+        );
       case "focused.list":
         return panel(
           "flex flex-1 flex-col",
-          [0, 1, 2, 3, 4, 5].map((i) => (
-            <span key={i} className="grid grid-cols-[2fr_1fr_1fr] gap-1 px-1 py-[3px]" style={{ borderTop: i ? paint.panel.border : undefined }}>
-              {bar("80%", i ? paint.ink : paint.accent, 3)}
+          indexes(6, 2).map((i) => (
+            <span key={i} data-row={traits && ""} className="grid grid-cols-[2fr_1fr_1fr] gap-1 px-1 py-0.75" style={{ borderTop: i ? paint.panel.border : undefined }}>
+              {i ? title("80%", 3) : bar("80%", paint.accent, 3)}
               {bar("70%", paint.muted, 3)}
               {bar("50%", paint.muted, 3)}
             </span>
@@ -90,7 +166,7 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
       case "visual.detail":
         return (
           <span className="grid flex-1 grid-cols-2 gap-1.5">
-            {panel("block", null, paint.media)}
+            {cover("block")}
             <span className="flex flex-col gap-1 py-1">{bar("90%", paint.ink, 5)}{bar("50%", paint.accent, 5)}{lines(3)}</span>
           </span>
         );
@@ -99,9 +175,7 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
           <span className="grid flex-1 grid-cols-[2fr_1fr] gap-1.5">
             <span className="flex flex-col gap-1">{bar("90%", paint.ink, 5)}{lines(5)}</span>
             <span className="flex flex-col gap-1">
-              {[0, 1, 2].map((i) => (
-                <span key={i}>{panel("flex flex-col gap-0.5 p-0.5", <>{media("h-3 w-full")}{bar("80%")}</>)}</span>
-              ))}
+              {repeat(3, 1, () => panel("flex flex-col gap-0.5 p-0.5", <>{media("h-3 w-full")}{bar("80%")}</>))}
             </span>
           </span>
         );
@@ -153,9 +227,7 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
             {panel("flex flex-col gap-1 p-1", [0, 1, 2, 3, 4].map((i) => <span key={i}>{bar(i ? "80%" : "60%", i ? paint.muted : paint.accent)}</span>))}
             <span className="flex flex-col gap-1">
               <span className="grid grid-cols-3 gap-1">
-                {[0, 1, 2].map((i) => (
-                  <span key={i}>{panel("flex flex-col gap-0.5 p-1", <>{bar("50%")}{bar("70%", paint.ink, 5)}</>)}</span>
-                ))}
+                {repeat(3, 3, () => panel("flex flex-col gap-0.5 p-1", <>{bar("50%")}{title("70%", 5)}</>))}
               </span>
               {panel("flex flex-1 items-end gap-1 p-1", [40, 70, 55, 85, 60].map((h, i) => <span key={i} className="block flex-1" style={{ height: `${h}%`, ...paint.media }} />))}
             </span>
@@ -167,18 +239,14 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
           <>
             {panel("flex items-center gap-1.5 p-1.5", <><span className="flex flex-1 flex-col gap-1">{bar("80%", paint.ink, 5)}{bar("90%")}</span>{media("h-7 w-2/5")}</>)}
             <span className="grid grid-cols-3 gap-1">
-              {[0, 1, 2].map((i) => (
-                <span key={i}>{panel("flex flex-col gap-0.5 p-1", <>{bar("80%", paint.ink)}{bar("55%")}</>)}</span>
-              ))}
+              {repeat(3, 3, () => panel("flex flex-col gap-0.5 p-1", <>{title("80%")}{bar("55%")}</>))}
             </span>
           </>
         );
       case "auto.list":
         return (
           <span className="grid grid-cols-2 gap-1">
-            {[0, 1, 2, 3].map((i) => (
-              <span key={i}>{panel("flex flex-col gap-0.5 p-1", <>{bar("80%", paint.ink)}{bar("100%")}{bar("55%")}</>)}</span>
-            ))}
+            {repeat(4, 2, () => panel("flex flex-col gap-0.5 p-1", <>{title("80%")}{bar("100%")}{bar("55%")}</>))}
           </span>
         );
       default:
@@ -193,7 +261,18 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
   })();
 
   return (
-    <span data-pattern={key} className="flex min-h-0 flex-1 flex-col gap-1">
+    <span
+      data-pattern={key}
+      {...(traits && {
+        "data-density": traits.density,
+        "data-text-scale": traits.textScale,
+        "data-imagery": traits.imagery,
+        "data-icon-style": traits.iconStyle,
+        "data-motion": traits.motionLevel,
+        style: { "--spacing": SPACING[traits.density] } as CSSProperties,
+      })}
+      className="flex min-h-0 flex-1 flex-col gap-1"
+    >
       {body}
     </span>
   );

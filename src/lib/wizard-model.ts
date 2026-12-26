@@ -40,9 +40,10 @@ import {
 } from "./security-controls";
 import { categoryForTemplate, type CategoryId } from "./site-categories";
 import { featureIdsFor, featuresFor } from "./site-features";
-import { themeById, themeForType, type ThemeId } from "./site-themes";
+import { SITE_THEMES, findTheme, themeById, themeForType, type ThemeId } from "./site-themes";
 import { parseUxPrefs, type Connection, type DevicePriority, type Flow, type Help, type PrimaryGoal, type Tone, type UxPrefs } from "./ux-prefs";
 import { controlName, templateText } from "./wizard-detail";
+import type { InfoPreviewContext } from "./wizard-info";
 import { optionsFor, recommendedValue, suggestionReason, type OptionContext, type OptionGroup, type ReasonCode } from "./wizard-options";
 
 export { adjustmentText, wizardDetail } from "./wizard-detail";
@@ -610,6 +611,25 @@ export function resolveWizard(overrides: WizardOverrides, dict: Dictionary, defa
     payload: null,
   };
   return { ...resolved, payload: buildCreatePayload(resolved) };
+}
+
+/** What the option cards and their explanations are drawn from; also fits optionsFor(). */
+export function previewContext(resolved: ResolvedWizard): InfoPreviewContext {
+  const { category, features, targets, theme, outputLanguage, design, ux, needs, security, profile } = resolved;
+  return {
+    category,
+    features,
+    targets,
+    theme,
+    outputLanguage,
+    roles: needs.roles,
+    integrations: needs.integrations,
+    design,
+    ux,
+    security,
+    profile,
+    themeDetail: (theme && findTheme(theme.themeId, theme.paletteId)) ?? { theme: SITE_THEMES[0], palette: SITE_THEMES[0].palettes[0] },
+  };
 }
 
 /** The body of POST /api/projects; null while a required choice is missing. */

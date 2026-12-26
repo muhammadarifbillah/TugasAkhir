@@ -122,6 +122,11 @@ export function InfoButton({ info, item, name, className }: { info: InfoControl;
   );
 }
 
+/** Changes when the panel's height can: the content object is new on every render. */
+function contentKey(content: InfoContent, preview: ReactNode): string {
+  return [content.title, ...content.sections.map((s) => s.title), ...(preview ? ["preview"] : [])].join("|");
+}
+
 /** Non-modal explanation: no backdrop, no focus trap; Esc inside it closes it. */
 export function InfoPanel({
   id,
@@ -129,6 +134,7 @@ export function InfoPanel({
   closeLabel,
   onClose,
   action,
+  preview,
   contained,
 }: {
   id: string;
@@ -138,13 +144,15 @@ export function InfoPanel({
   onClose?: () => void;
   /** Primary button, placed at the top so it is in view as soon as the panel is. */
   action?: ReactNode;
+  /** A decorative drawing of the option; nothing in it may take focus. */
+  preview?: ReactNode;
   /** Inside a popover: scrolls inside itself when taller than the available space. */
   contained?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState(false);
   // Measured when the content changes and on resize; a scroller must be keyboard reachable.
-  const measureKey = `${content.title}|${content.sections.map((s) => s.title).join("|")}`;
+  const measureKey = contentKey(content, preview);
   useEffect(() => {
     const el = box.current;
     const measure = () => setOverflow(Boolean(contained && el && el.scrollHeight > el.clientHeight + 1));
@@ -186,6 +194,7 @@ export function InfoPanel({
         </div>
         {content.lead && <p className="text-xs leading-relaxed text-muted-foreground">{content.lead}</p>}
         {action}
+        {preview && <div data-info-preview>{preview}</div>}
       </div>
       {content.sections.map((s) => (
         <section key={s.title} className="grid gap-1 border-t border-[var(--border-subtle)] pt-3">
@@ -230,6 +239,7 @@ export function InfoPopover({
   onClose,
   onDismiss,
   action,
+  preview,
   anchor,
   portal = true,
 }: {
@@ -240,6 +250,7 @@ export function InfoPopover({
   /** Closes without moving focus (outside click). */
   onDismiss?: () => void;
   action?: ReactNode;
+  preview?: ReactNode;
   anchor: HTMLElement | null;
   portal?: boolean;
 }) {
@@ -251,7 +262,7 @@ export function InfoPopover({
     dismiss.current = onDismiss;
     close.current = onClose;
   });
-  const measureKey = `${content.title}|${content.sections.map((s) => s.title).join("|")}`;
+  const measureKey = contentKey(content, preview);
 
   useIsoLayoutEffect(() => {
     const el = wrap.current;
@@ -352,7 +363,7 @@ export function InfoPopover({
   };
   const body = (
     <div ref={wrap} data-info-popover data-side={pos?.side} style={style}>
-      <InfoPanel id={id} content={content} closeLabel={closeLabel} onClose={onClose} action={action} contained />
+      <InfoPanel id={id} content={content} closeLabel={closeLabel} onClose={onClose} action={action} preview={preview} contained />
     </div>
   );
   if (!portal) return body;

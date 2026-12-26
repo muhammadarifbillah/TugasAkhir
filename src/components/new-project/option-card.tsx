@@ -1,0 +1,115 @@
+import type { ReactNode } from "react";
+import type { Dictionary } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+
+export type ChoiceBadge = "required" | "optional" | "recommended" | "auto";
+
+const BADGE_COPY = { required: "required", optional: "optional", recommended: "recommended", auto: "automatic" } as const;
+
+/** One option as a card: a native radio or checkbox with its text and drawing in the label, and the info button beside it. */
+export function ChoiceCard({
+  dict,
+  id,
+  name,
+  type,
+  value,
+  checked,
+  disabled,
+  required,
+  label,
+  description,
+  badge,
+  reason,
+  disabledReason,
+  preview,
+  info,
+  onChange,
+  className,
+}: {
+  dict: Dictionary;
+  /** Unique on the page; the ids of the texts derive from it. */
+  id: string;
+  name: string;
+  type: "radio" | "checkbox";
+  value?: string;
+  checked: boolean;
+  disabled?: boolean;
+  required?: boolean;
+  label: string;
+  description?: string;
+  badge?: ChoiceBadge;
+  /** Why the option is suggested or was filled in. */
+  reason?: string;
+  /** Why the option cannot be picked; shown only while disabled. */
+  disabledReason?: string;
+  /** Decorative: an OptionPreview. */
+  preview?: ReactNode;
+  /** An InfoButton; it sits outside the label so that opening it never changes the choice. */
+  info?: ReactNode;
+  onChange: (checked: boolean) => void;
+  className?: string;
+}): ReactNode {
+  const blocked = disabled ? disabledReason : undefined;
+  const describedBy = [badge && `${id}-badge`, description && `${id}-desc`, reason && `${id}-reason`, blocked && `${id}-blocked`].filter(Boolean).join(" ");
+  return (
+    <div
+      data-choice-card
+      data-state={checked ? "checked" : "unchecked"}
+      className={cn(
+        "group/choice relative min-w-0 rounded-xl border transition-[border-color,background-color] duration-150 motion-reduce:transition-none",
+        checked
+          ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-ring)]"
+          : cn("border-[var(--border-subtle)] bg-[var(--surface-inset)]", !disabled && "hover:border-[var(--border-strong)] hover:bg-secondary/65"),
+        className,
+      )}
+    >
+      <label
+        htmlFor={id}
+        className={cn(
+          "flex h-full min-h-11 flex-col gap-2.5 rounded-xl p-3 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring",
+          disabled ? "cursor-not-allowed" : "cursor-pointer",
+        )}
+      >
+        <span className={cn("flex items-start gap-2.5", info && "pr-8")}>
+          <input
+            id={id}
+            name={name}
+            type={type}
+            value={value}
+            checked={checked}
+            disabled={disabled}
+            required={required}
+            aria-required={required || undefined}
+            aria-labelledby={`${id}-label`}
+            aria-describedby={describedBy || undefined}
+            onChange={(e) => onChange(e.target.checked)}
+            className="mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-none"
+          />
+          <span className="grid min-w-0 gap-0.5">
+            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              <span id={`${id}-label`} className="text-[13px] font-semibold leading-snug text-foreground">{label}</span>
+              {badge && (
+                <span
+                  id={`${id}-badge`}
+                  className={cn(
+                    "rounded-full border px-1.5 text-[10.5px] font-medium",
+                    badge === "required" || badge === "recommended"
+                      ? "border-[var(--accent-ring)] text-foreground"
+                      : "border-[var(--border-subtle)] text-muted-foreground",
+                  )}
+                >
+                  {dict.wizard.choice[BADGE_COPY[badge]]}
+                </span>
+              )}
+            </span>
+            {description && <span id={`${id}-desc`} className="text-[11.5px] leading-relaxed text-muted-foreground">{description}</span>}
+            {reason && <span id={`${id}-reason`} className="text-[11px] leading-snug text-[var(--accent-ink)]">{reason}</span>}
+            {blocked && <span id={`${id}-blocked`} className="text-[11.5px] font-medium leading-snug text-foreground">{blocked}</span>}
+          </span>
+        </span>
+        {preview && <span className={cn("mt-auto block", disabled && "opacity-50")}>{preview}</span>}
+      </label>
+      {info && <span className="absolute right-2 top-2">{info}</span>}
+    </div>
+  );
+}

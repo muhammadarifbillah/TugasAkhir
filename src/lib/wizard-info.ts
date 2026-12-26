@@ -2,14 +2,19 @@
  * Content of the wizard's info panel, assembled from the catalogues; only the texts in
  * wizard-help.<lang>.json are written by hand.
  */
+import type { DesignPrefs } from "./design-prefs";
 import { fmt } from "./format";
 import type { Dictionary, WizardHelp } from "./i18n";
 import { patternKey, patternText, recommendedLayout, type LayoutId } from "./layout-styles";
 import { FIXED_ROLES, PAGE_ROLES, PAGE_ROLE_ORDER, hasFlexiblePages, type PageRole } from "./page-roles";
+import { CONTROL_BY_ID, type ProjectSecurity, type SecurityProfile } from "./security-controls";
 import { SITE_CATEGORIES, categoryForTemplate, type CategoryId } from "./site-categories";
 import { COMMON_CHECKS, COMMON_FEATURES, LLM_CHECKS, SITE_FEATURES, featuresFor, type FeatureDef } from "./site-features";
 import { TEMPLATE_PAGE_IDS, pageName } from "./site-templates";
-import { SITE_THEMES, recommendedThemes, type SiteTheme, type ThemeId } from "./site-themes";
+import { SITE_THEMES, recommendedThemes, type PaletteDef, type SiteTheme, type ThemeId } from "./site-themes";
+import { stackPresetById } from "./stack-presets";
+import type { UxPrefs } from "./ux-prefs";
+import { optionCopy, optionsFor, ownEntry, suggestionReason, type OptionContext, type OptionGroup } from "./wizard-options";
 
 export type InfoItem =
   | { kind: "type"; code: string; name: string }
@@ -18,11 +23,28 @@ export type InfoItem =
   | { kind: "layout"; layoutId: LayoutId; category: CategoryId | null }
   | { kind: "github" }
   | { kind: "language" }
-  | { kind: "feature"; category: CategoryId; featureId: string };
+  | { kind: "feature"; category: CategoryId; featureId: string }
+  | { kind: "option"; group: OptionGroup; value: string }
+  | { kind: "control"; controlId: string }
+  | { kind: "stackPreset"; presetId: string };
+
+/** The current choices an option's explanation and preview are drawn from; build it with previewContext(). */
+export interface InfoPreviewContext extends OptionContext {
+  design: DesignPrefs;
+  ux: UxPrefs;
+  security: ProjectSecurity;
+  profile: SecurityProfile;
+  themeDetail: { theme: SiteTheme; palette: PaletteDef };
+}
+export interface OptionPreviewSpec {
+  group: OptionGroup | "controls" | "stackPreset";
+  value: string;
+  context: InfoPreviewContext;
+}
 
 export type InfoEntry = { text: string; meta?: string; swatch?: string };
 export type InfoSection = { title: string; text?: string; items?: InfoEntry[]; link?: { href: string; label: string } };
-export type InfoContent = { title: string; lead?: string; sections: InfoSection[] };
+export type InfoContent = { title: string; lead?: string; sections: InfoSection[]; preview?: OptionPreviewSpec };
 
 export function infoKey(item: InfoItem): string {
   switch (item.kind) {
@@ -36,6 +58,12 @@ export function infoKey(item: InfoItem): string {
       return `layout:${item.layoutId}`;
     case "feature":
       return `feature:${item.featureId}`;
+    case "option":
+      return `option:${item.group}:${item.value}`;
+    case "control":
+      return `control:${item.controlId}`;
+    case "stackPreset":
+      return `stackPreset:${item.presetId}`;
     default:
       return item.kind;
   }
@@ -106,8 +134,17 @@ export function featureName(dict: Dictionary, category: CategoryId, f: FeatureDe
   return copy[f.id.replace(/^common\./, "")].name;
 }
 
-export function infoContent(item: InfoItem, dict: Dictionary, help: WizardHelp, lang: string): InfoContent {
+export type ControlState = "active" | "inactive" | "waived";
+
+export function controlState(security: ProjectSecurity, id: string): ControlState {
+  return security.controls.includes(id) ? "active" : security.waived.includes(id) ? "waived" : "inactive";
+}
+
+export function infoContent(item: InfoItem, dict: Dictionary, help: WizardHelp, lang: string, context?: InfoPreviewContext): InfoContent {
   const u = help.ui;
+  const { choice, security, needs, reasons, ux } = dict.wizard;
+  const impact = (key: keyof typeof choice.impact): InfoSection => ({ title: choice.popupImpact, text: choice.impact[key] });
+  const drawn = (group: OptionPreviewSpec["group"], value: string) => (context ? { preview: { group, value, context } } : {});
   const themeName = (id: ThemeId) => dict.wizard.themes[id].name;
   const paletteNames = dict.wizard.palettes as Record<string, string>;
   const moods = help.palettes as Record<string, string>;
@@ -250,6 +287,45 @@ export function infoContent(item: InfoItem, dict: Dictionary, help: WizardHelp, 
           { title: u.aiSafeguard, text: u.safeguardNote, items: llm.map(entry) },
         );
       return { title: copy[key].name, sections };
+    }
+    case "option": {
+      const { group, value } = item;
+      const { name, desc } = optionCopy(dict, group, value, context?.category);
+      const sections: InfoSection[] = [];
+      // The preview shows the example too, but assistive tech never reads a preview.
+      const example = group === "tone" && (ownEntry(ux.tone.items, value) as { example: string } | undefined)?.example;
+      if (example) sections.push({ title: u.example, text: example });
+      if (context && optionsFor(group, context).some((o) => o.value === value && o.recommended))
+        sections.push({ title: choice.popupWhy, text: reasons[suggestionReason(group, context)] });
+      return { title: name, lead: desc, sections: [...sections, impact(group)], ...drawn(group, value) };
+    }
+    case "control": {
+      const { controlId } = item;
+      const copy = ownEntry(security.controls, controlId) as { name: string; desc: string } | undefined;
+      const def = CONTROL_BY_ID.get(controlId);
+      const status = context?.profile.controls.find((c) => c.id === controlId)?.status;
+      const facts: InfoEntry[] = [];
+      if (context && status) facts.push({ text: security.status[status] }, { text: choice.status[controlState(context.security, controlId)] });
+      if (def) facts.push({ text: security.groups[def.group], meta: `NIST ${def.nist} · ISO ${def.iso}${def.ref ? ` · ${def.ref}` : ""}` });
+      return {
+        title: copy?.name ?? controlId,
+        lead: copy?.desc,
+        sections: [...(facts.length > 0 ? [{ title: choice.popupAbout, items: facts }] : []), impact("controls")],
+        ...drawn("controls", controlId),
+      };
+    }
+    case "stackPreset": {
+      const copy = ownEntry(needs.stack.presets, item.presetId) as { name: string; desc: string } | undefined;
+      const preset = stackPresetById(item.presetId);
+      const parts = (["language", "framework", "database"] as const).flatMap((k) =>
+        preset ? [{ text: preset[k], meta: needs.stack.fields[k].label }] : [],
+      );
+      return {
+        title: copy?.name ?? item.presetId,
+        lead: copy?.desc,
+        sections: [...(parts.length > 0 ? [{ title: choice.popupAbout, items: parts }] : []), impact("stackMode")],
+        ...drawn("stackPreset", item.presetId),
+      };
     }
   }
 }

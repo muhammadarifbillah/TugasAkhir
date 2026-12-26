@@ -151,7 +151,7 @@ export function parseDesignPrefs(raw: unknown): DesignPrefs | null {
   };
 }
 
-function isDarkColor(hex: string): boolean {
+export function isDarkColor(hex: string): boolean {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) return false;
   const n = parseInt(m[1], 16);

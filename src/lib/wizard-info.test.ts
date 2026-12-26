@@ -11,7 +11,11 @@ import { COMMON_CHECKS, COMMON_FEATURES, DATA_TAGS, LLM_CHECKS, SITE_FEATURES, f
 import { GUIDE } from "./guide";
 import { TEMPLATE_PAGE_IDS, pageName } from "./site-templates";
 import { SITE_THEMES, recommendedThemes } from "./site-themes";
+import { SECURITY_CONTROLS } from "./security-controls";
+import { STACK_PRESETS } from "./stack-presets";
 import { infoContent, infoKey, visualTraits } from "./wizard-info";
+import { previewContext, resolveWizard, type WizardOverrides } from "./wizard-model";
+import { OPTION_GROUPS, optionsFor } from "./wizard-options";
 
 const LANGS = [
   ["en", en as unknown as Dictionary, helpEn as WizardHelp],
@@ -391,6 +395,101 @@ describe("infoContent", () => {
           for (const s of content.sections) expect(Boolean(s.text || s.items?.length), `${lang} ${c.id}.${f.id} ${s.title}`).toBe(true);
           for (const i of content.sections.flatMap((s) => s.items ?? [])) expect(i.text, `${lang} ${c.id}.${f.id}`).toBeTruthy();
         }
+  });
+
+  describe("wizard options", () => {
+    const contextOf = (overrides: WizardOverrides = {}) => previewContext(resolveWizard(overrides, en as unknown as Dictionary));
+
+    it("option: its copy, why it is suggested, what it changes and what to draw", () => {
+      const context = contextOf({ theme: { themeId: "neon", paletteId: "neon-cyber" } });
+      for (const [lang, dict, help] of LANGS) {
+        const c = infoContent({ kind: "option", group: "colorMode", value: "dark" }, dict, help, lang, context);
+        const { choice, design, reasons } = dict.wizard;
+        expect([c.title, c.lead]).toEqual([design.colorMode.items.dark.name, design.colorMode.items.dark.desc]);
+        expect(c.sections).toEqual([
+          { title: choice.popupWhy, text: reasons.theme },
+          { title: choice.popupImpact, text: choice.impact.colorMode },
+        ]);
+        expect(c.preview).toEqual({ group: "colorMode", value: "dark", context });
+        // Not the suggested one: no reason to recommend it.
+        expect(titles(infoContent({ kind: "option", group: "colorMode", value: "light" }, dict, help, lang, context))).toEqual([choice.popupImpact]);
+      }
+    });
+
+    it("option without a context: the copy only, no preview", () => {
+      const c = infoContent({ kind: "option", group: "roles", value: "doctor" }, en as unknown as Dictionary, helpEn, "en");
+      expect(c.title).toBe(en.wizard.needs.roles.items.doctor.name);
+      expect(titles(c)).toEqual([en.wizard.choice.popupImpact]);
+      expect(c.preview).toBeUndefined();
+    });
+
+    it("a tone also gives its example in words, as the preview is hidden from assistive tech", () => {
+      const c = infoContent({ kind: "option", group: "tone", value: "casual" }, en as unknown as Dictionary, helpEn, "en", contextOf());
+      expect(c.sections).toContainEqual({ title: helpEn.ui.example, text: en.wizard.ux.tone.items.casual.example });
+    });
+
+    it("a later feature takes its name from the site type", () => {
+      const context = contextOf({ template: "e-commerce", features: ["cart", "promoCodes"] });
+      expect(context.category).toBe("ecommerce");
+      const c = infoContent({ kind: "option", group: "laterFeatures", value: "promoCodes" }, en as unknown as Dictionary, helpEn, "en", context);
+      expect(c.title).toBe(en.wizard.features.ecommerce.promoCodes.name);
+    });
+
+    it("control: its copy, status and state, what it changes and what to draw", () => {
+      const context = contextOf({ template: "company", security: { level: "basic", controls: { "baseline.httpsHeaders": "waived" } } });
+      for (const [lang, dict, help] of LANGS) {
+        const { choice, security } = dict.wizard;
+        const about = (controlId: string) => infoContent({ kind: "control", controlId }, dict, help, lang, context);
+        const c = about("baseline.httpsHeaders");
+        expect([c.title, c.lead]).toEqual([security.controls["baseline.httpsHeaders"].name, security.controls["baseline.httpsHeaders"].desc]);
+        expect(c.sections[0].title).toBe(choice.popupAbout);
+        expect(c.sections[0].items!.map((i) => i.text)).toEqual([security.status.required, choice.status.waived, security.groups.baseline]);
+        expect(c.sections[0].items![2].meta).toBe("NIST PW.9.2 · ISO A.8.9");
+        expect(c.sections[1]).toEqual({ title: choice.popupImpact, text: choice.impact.controls });
+        expect(c.preview).toEqual({ group: "controls", value: "baseline.httpsHeaders", context });
+        expect(about("baseline.dependencyCheck").sections[0].items!.map((i) => i.text)).toContain(choice.status.active);
+        expect(about("baseline.backups").sections[0].items!.slice(0, 2).map((i) => i.text)).toEqual([security.status.optional, choice.status.inactive]);
+      }
+      const bare = infoContent({ kind: "control", controlId: "baseline.httpsHeaders" }, en as unknown as Dictionary, helpEn, "en");
+      expect(bare.sections[0].items!.map((i) => i.text)).toEqual([en.wizard.security.groups.baseline]);
+      expect(bare.preview).toBeUndefined();
+    });
+
+    it("stack preset: its copy, its three parts in words, what it changes and what to draw", () => {
+      const context = contextOf();
+      const c = infoContent({ kind: "stackPreset", presetId: "laravel-mysql" }, en as unknown as Dictionary, helpEn, "en", context);
+      const { fields, presets } = en.wizard.needs.stack;
+      expect([c.title, c.lead]).toEqual([presets["laravel-mysql"].name, presets["laravel-mysql"].desc]);
+      expect(c.sections).toEqual([
+        {
+          title: en.wizard.choice.popupAbout,
+          items: [
+            { text: "PHP", meta: fields.language.label },
+            { text: "Laravel", meta: fields.framework.label },
+            { text: "MySQL", meta: fields.database.label },
+          ],
+        },
+        { title: en.wizard.choice.popupImpact, text: en.wizard.choice.impact.stackMode },
+      ]);
+      expect(c.preview).toEqual({ group: "stackPreset", value: "laravel-mysql", context });
+    });
+
+    it("an unknown id falls back to the id instead of failing", () => {
+      const dict = en as unknown as Dictionary;
+      expect(infoContent({ kind: "control", controlId: "constructor" }, dict, helpEn, "en", contextOf()).title).toBe("constructor");
+      expect(infoContent({ kind: "stackPreset", presetId: "gone" }, dict, helpEn, "en", contextOf()).title).toBe("gone");
+      expect(infoContent({ kind: "option", group: "roles", value: "gone" }, dict, helpEn, "en", contextOf()).title).toBe("gone");
+    });
+
+    it("keys are unique across options, controls and presets", () => {
+      const keys = [
+        ...OPTION_GROUPS.flatMap((group) => optionsFor(group, contextOf({ template: "custom" })).map(({ value }) => infoKey({ kind: "option", group, value }))),
+        ...SECURITY_CONTROLS.map((c) => infoKey({ kind: "control", controlId: c.id })),
+        ...STACK_PRESETS.map((p) => infoKey({ kind: "stackPreset", presetId: p.id })),
+      ];
+      expect(new Set(keys).size).toBe(keys.length);
+      expect(keys).toEqual(expect.arrayContaining(["option:colorMode:dark", "control:access.rbac", "stackPreset:static-web"]));
+    });
   });
 
   it("keys tell items apart", () => {
