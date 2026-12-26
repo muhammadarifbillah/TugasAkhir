@@ -814,6 +814,13 @@ describe("NewProjectDialog wizard", () => {
     expect(html.indexOf("<b>M</b>")).toBeLessThan(html.indexOf("<i>A</i>"));
   });
 
+  it("the wizard's frame clips its corners without becoming a scroll container, which would switch the sticky preview and footer off", () => {
+    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    const frame = css.match(/\n {2}\.fuse-framed-inner \{[^}]*\}/)![0];
+    expect(frame).toContain("overflow: clip;");
+    expect(src).toContain("max-sm:sticky max-sm:bottom-0");
+  });
+
   it("the submit button says what it does: Buat proyek / Create project (FW-B5)", () => {
     expect(id.wizard.createProject).toBe("Buat proyek");
     expect(en.wizard.createProject).toBe("Create project");

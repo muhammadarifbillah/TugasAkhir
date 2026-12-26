@@ -117,7 +117,7 @@ export const DESIGN_DRAWINGS: Drawings<
 
   motionLevel: ({ value, context }) => {
     // Where the moving card came from: none, one step, or a swing.
-    const trail = pick({ subtle: ["-translate-x-3"], expressive: ["-translate-x-16 translate-y-4 -rotate-[24deg]", "-translate-x-10 -translate-y-1 -rotate-12", "-translate-x-4 -translate-y-3 rotate-6"] }, value, []);
+    const trail = pick({ subtle: ["-translate-x-3"], expressive: ["-translate-x-14 translate-y-4 -rotate-[24deg]", "-translate-x-10 -translate-y-1 -rotate-12", "-translate-x-4 -translate-y-3 rotate-6"] }, value, []);
     const move = pick(
       {
         subtle: "translate-x-1 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/choice:translate-x-2",

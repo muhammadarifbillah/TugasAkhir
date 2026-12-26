@@ -122,9 +122,9 @@ export function FieldGroup({
 
 /** By the width of the group itself, which also sits in a dialog or beside a preview; key choices get larger cards. */
 function columnsFor(count: number, key: boolean): string {
-  if (count === 4) return key ? "@md:grid-cols-2 @5xl:grid-cols-4" : "@sm:grid-cols-2 @3xl:grid-cols-4";
-  if (key) return count === 2 ? "@md:grid-cols-2" : "@md:grid-cols-2 @2xl:grid-cols-3";
-  return count === 2 ? "@sm:grid-cols-2 @2xl:grid-cols-3" : "@sm:grid-cols-2 @lg:grid-cols-3";
+  if (key) return cn("gap-2.5 @md:grid-cols-2", count === 4 ? "@5xl:grid-cols-4" : count !== 2 && "@xl:grid-cols-3");
+  // Below @sm the cards are compact, two in a row.
+  return cn("grid-cols-2 gap-2 @sm:gap-2.5", count === 4 ? "@3xl:grid-cols-4" : count === 2 ? "@2xl:grid-cols-3" : "@lg:grid-cols-3");
 }
 
 /** One group of options as cards, from the resolved wizard: what is checked, suggested, automatic or still missing. */
@@ -168,8 +168,8 @@ export function OptionFieldset({
 
   const reason = reasons[suggestionReason(group, context)];
   const automatic = suggested && !undecided;
-  // Cards that can be ticked together share one reason; repeating it on each would only add noise.
-  const sharedReason = type === "checkbox" && offered.some((o) => o.recommended);
+  // Only a key choice between single options carries the reason on its suggested card; elsewhere the group gives it once.
+  const sharedReason = (!key || type === "checkbox") && offered.some((o) => o.recommended);
   const active = resolved.warnings.filter((w) => (warnings as readonly string[]).includes(w.code)).map((w) => w.code as WarningCode);
 
   function pick(value: string, on: boolean) {
@@ -218,7 +218,7 @@ export function OptionFieldset({
           {missing ? `${choice.missingTitle}: ${label}` : ""}
         </p>
       )}
-      <div className={cn("grid gap-2.5", columnsFor(options.length, key))}>
+      <div className={cn("grid", columnsFor(options.length, key))}>
         {options.map(({ value, recommended, disabled }) => {
           const { name, desc } = optionCopy(dict, group, value, resolved.category);
           const checked = chosen.includes(value);
@@ -236,9 +236,10 @@ export function OptionFieldset({
               label={name}
               description={desc}
               badge={automatic && checked ? "auto" : recommended ? "recommended" : undefined}
-              reason={type === "radio" && recommended ? reason : undefined}
+              reason={!sharedReason && recommended ? reason : undefined}
               disabledReason={choice.disabledNeedsMobile}
-              preview={<OptionPreview spec={{ group, value, context }} dict={dict} className={key ? "h-28" : undefined} />}
+              compact={!key}
+              preview={<OptionPreview spec={{ group, value, context }} dict={dict} compact={!key} className={key ? "h-28" : undefined} />}
               info={<InfoButton info={info} item={{ kind: "option", group, value }} name={name} />}
               onChange={(on) => pick(value, on)}
             />

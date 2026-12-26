@@ -160,9 +160,9 @@ export const NEEDS_DRAWINGS: Drawings<"roles" | "integrations" | "stackMode" | "
     const feature = [...COMMON_FEATURES, ...(category ? SITE_FEATURES[category] : [])].find((f) => f.id === value);
     return (
       <Stage className="gap-0">
-        <Line className={cn("w-8 rounded-r-none", ACCENT_LINE)} />
+        <Line className={cn("w-5 rounded-r-none", ACCENT_LINE)} />
         <Tile icon={Flag} on className="rounded-full" />
-        <span className="block w-10 border-t-2 border-dashed border-[var(--pv-muted)]" />
+        <span className="block w-6 border-t-2 border-dashed border-[var(--pv-muted)]" />
         <span className="relative">
           <Tile icon={icon(COMMON_FEATURE_ICONS, value, icon(DATA_ICONS, feature?.data[0] ?? "", Puzzle))} className="size-11 border-dashed border-[var(--pv-muted)]" />
           {feature?.ai && <Sparkles className="absolute -right-5 -top-1 size-4 text-[var(--pv-accent)]" />}

@@ -197,8 +197,12 @@ describe("DesignStep", () => {
       const [value] = checked(html, group);
       expect(value, group).toBeTruthy();
       expect(cards(html, group).get(value), group).toContain(`>${choice.automatic}<`);
-      expect(cards(html, group).get(value), group).toContain(`>${reasons.safeDefault}<`);
+      expect(cards(html, group).get(value), group).not.toContain(reasons.safeDefault);
     }
+    // The reason stands once under the hint and belongs to the group.
+    const reason = fmt(choice.automaticBecause, { reason: reasons.safeDefault });
+    expect(fieldset(html, "design.imagery").split(reason)).toHaveLength(2);
+    expect(fieldset(html, "design.imagery")).toMatch(/aria-describedby="[^"]*design-imagery-reason/);
     expect(html).not.toContain(choice.reset);
 
     const changed = design({ design: { imagery: "minimal" } });
@@ -209,6 +213,16 @@ describe("DesignStep", () => {
     expect(fieldset(changed, "design.imagery")).toContain(`aria-label="${choice.reset}: ${copy.imagery.label}"`);
     // A key choice has no way back to "not chosen".
     expect(design({ design: { colorMode: "dark" } })).not.toContain(choice.reset);
+  });
+
+  it("pairs compact cards on a phone for the automatic groups only, and keeps three key choices in one row", () => {
+    const html = design();
+    const compact = "@max-sm:p-2";
+    for (const group of DESIGN_AUTO) for (const card of cards(html, group).values()) expect(card, group).toContain(compact);
+    for (const group of DESIGN_KEYS) for (const card of cards(html, group).values()) expect(card, group).not.toContain(compact);
+    expect(fieldset(html, "design.imagery")).toMatch(/class="grid grid-cols-2 gap-2 /);
+    expect(fieldset(html, "design.colorMode")).toContain("@xl:grid-cols-3");
+    expect(fieldset(html, "design.colorMode")).not.toMatch(/ grid-cols-2/);
   });
 
   it("labels the brand and content fields", () => {

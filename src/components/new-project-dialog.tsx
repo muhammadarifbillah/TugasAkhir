@@ -84,6 +84,10 @@ export const TEMPLATES = [
   { code: "custom", label: "templateCustom", desc: null, req: null },
 ] as const;
 
+/** Back and Next; on phones a solid bar as wide as the frame that stays in view. */
+const footerBar =
+  "flex flex-col-reverse gap-2 sm:flex-row sm:justify-between max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:border-t max-sm:border-[var(--border-subtle)] max-sm:bg-[var(--surface-card)] max-sm:px-6 max-sm:py-2 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]";
+
 type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 const ALL_STEPS: Step[] = [1, 2, 3, 4, 5, 6, 7];
 
@@ -787,7 +791,7 @@ export function NewProjectDialog({
   const stepProps = { dict, help, info: infoControl, resolved, overrides, onChange: changeOverrides };
 
   const stepFooter = (offerSkip: boolean) => (
-    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:bg-background/95 max-sm:py-2 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <div className={cn(footerBar, "sm:items-center")}>
       <Button type="button" variant="ghost" onClick={() => go((step - 1) as Step)}>
         <ArrowLeft className="size-4" aria-hidden="true" /> {dict.wizard.back}
       </Button>
@@ -820,7 +824,8 @@ export function NewProjectDialog({
             </div>
           </div>
         )}
-        <form onSubmit={onSubmit} className="flex flex-col gap-6">
+        {/* The scroll margin keeps a field that takes focus on a phone above the fixed footer, the form's last child. */}
+        <form onSubmit={onSubmit} className="flex flex-col gap-6 max-sm:[&>:not(:last-child)_:is(input,textarea,button)]:scroll-mb-44">
           <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" aria-label={fmt(dict.wizard.steps, { n: step })}>
             {stepNames.map((label, i) => {
               const n = (i + 1) as Step;
@@ -1496,7 +1501,7 @@ export function NewProjectDialog({
                   </Button>
                 </div>
               ) : (
-                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:bg-background/95 max-sm:py-2 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+                <div className={footerBar}>
                   <Button type="button" variant="ghost" size="lg" onClick={() => go(6)} disabled={loading}>
                     <ArrowLeft className="size-4" aria-hidden="true" /> {dict.wizard.back}
                   </Button>

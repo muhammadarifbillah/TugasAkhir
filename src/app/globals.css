@@ -913,7 +913,8 @@ html[data-contrast="high"]:has(.landing) {
   .fuse-framed-inner {
     position: relative;
     height: 100%;
-    overflow: hidden;
+    /* Not hidden: that makes a scroll container, and position: sticky inside it stops working. */
+    overflow: clip;
     border-radius: calc(1rem - 1px);
     border: 0;
     background-color: #111C33;

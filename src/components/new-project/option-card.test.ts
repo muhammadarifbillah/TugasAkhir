@@ -206,6 +206,24 @@ describe("OptionPreview", () => {
     expect(small("later")).not.toContain("width:10px");
   });
 
+  it("lets the name bar drop out beside the logo icon wherever both do not fit", () => {
+    const name = (logo: "text" | "later") =>
+      preview("colorMode", "system", contextOf({ design: { brand: { logo } } })).match(/<span data-site-name[^>]*class="([^"]*)"/)![1].split(" ");
+    // A second line that never shows: the bar wraps into it instead of running into the links.
+    expect(name("later")).toEqual(expect.arrayContaining(["h-2.5", "flex-wrap", "overflow-hidden", "min-w-0"]));
+    expect(name("text")).not.toContain("flex-wrap");
+  });
+
+  it("shrinks a compact drawing instead of cutting it off, with the same content", () => {
+    const spec: OptionPreviewSpec = { group: "help", value: "onboardingTour", context: contextOf() };
+    const draw = (compact?: boolean) => renderToStaticMarkup(createElement(OptionPreview, { spec, dict, compact }));
+    expect(draw(true)).toContain("@max-sm:h-16");
+    expect(draw(true)).toContain("@max-sm:scale-60");
+    expect(draw()).not.toContain("@max-sm:");
+    const drawing = draw().replace(/^<span[^>]*>/, "").replace(/<\/span>$/, "");
+    expect(draw(true)).toContain(drawing);
+  });
+
   it("crosses out what a control forbids", () => {
     const crossed = SECURITY_CONTROLS.map((c) => c.id).filter((id) => preview("controls", id).includes("data-crossed"));
     expect(crossed).toEqual(["payment.noCardStorage", "health.noAiDiagnosis"]);

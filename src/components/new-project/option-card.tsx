@@ -39,6 +39,7 @@ export function ChoiceCard({
   disabledReason,
   preview,
   info,
+  compact,
   onChange,
   className,
 }: {
@@ -63,6 +64,8 @@ export function ChoiceCard({
   preview?: ReactNode;
   /** An InfoButton; it sits outside the label so that opening it never changes the choice. */
   info?: ReactNode;
+  /** In a narrow container two cards share a row: the input and info button get their own line, the text the full width. */
+  compact?: boolean;
   onChange: (checked: boolean) => void;
   className?: string;
 }): ReactNode {
@@ -86,10 +89,11 @@ export function ChoiceCard({
         htmlFor={id}
         className={cn(
           "flex h-full min-h-11 flex-col gap-2.5 rounded-xl p-3 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring",
+          compact && "@max-sm:gap-2 @max-sm:p-2",
           disabled ? "cursor-not-allowed" : "cursor-pointer",
         )}
       >
-        <span className={cn("flex items-start gap-2.5", info && "pr-8")}>
+        <span className={cn("flex items-start gap-2.5", info && "pr-8", compact && "@max-sm:flex-col @max-sm:gap-1 @max-sm:pr-0")}>
           <input
             id={id}
             name={name}
@@ -102,9 +106,10 @@ export function ChoiceCard({
             aria-labelledby={`${id}-label`}
             aria-describedby={describedBy || undefined}
             onChange={(e) => onChange(e.target.checked)}
-            className="mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-none"
+            // As tall as the info button across from it.
+            className={cn("mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-none", compact && "@max-sm:my-1.5")}
           />
-          <span className="grid min-w-0 gap-0.5">
+          <span className={cn("grid min-w-0 gap-0.5", compact && "@max-sm:w-full @max-sm:break-words")}>
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
               <span id={`${id}-label`} className="text-[13px] font-semibold leading-snug text-foreground">{label}</span>
               {badge && <ChoiceBadgeTag dict={dict} badge={badge} id={`${id}-badge`} />}

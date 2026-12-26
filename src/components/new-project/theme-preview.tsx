@@ -212,8 +212,10 @@ export function SitePage({
   );
   // A phone on a card, where only short bars fit beside each other.
   const tiny = device === "mobile" && !brand;
+  // A bar beside an icon wraps out of sight where both do not fit, instead of running into what is next to it.
+  const wrapAway = "h-2.5 flex-wrap overflow-hidden";
   const name = (
-    <span className="flex min-w-0 items-center gap-1">
+    <span data-site-name="" className={cn("flex min-w-0 items-center gap-1", !brand && design.brand.logo === "later" && wrapAway)}>
       {design.brand.logo === "later" && <ImagePlus aria-hidden="true" className="size-2.5 shrink-0" />}
       {brand ? (
         <span className={cn("min-w-0 truncate font-semibold leading-tight", design.textScale === "large" ? "text-[13px]" : "text-[10px]")}>{brand}</span>
@@ -226,7 +228,7 @@ export function SitePage({
   const links = (stacked: boolean) =>
     // A card (no brand name) is too low for four links under each other.
     NAV_ICONS.slice(0, stacked && !brand ? 3 : 4).map((icon, i) => (
-      <span key={i} className="flex items-center gap-1" style={{ color: i ? p.muted : p.accent }}>
+      <span key={i} className={cn("flex items-center gap-1", stacked && design.iconStyle !== "none" && wrapAway)} style={{ color: i ? p.muted : p.accent }}>
         <StyledIcon icon={icon} iconStyle={design.iconStyle} className="size-2.5" />
         {((stacked && !tiny) || design.iconStyle === "none") && bar(stacked && design.iconStyle !== "none" ? "50%" : "12px", i ? p.muted : p.accent)}
       </span>
