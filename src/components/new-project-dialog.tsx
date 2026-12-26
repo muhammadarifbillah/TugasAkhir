@@ -882,11 +882,11 @@ export function NewProjectDialog({
               <div className="grid gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sub)]/60 p-4">
                 <p className="text-xs font-semibold">{dict.dashboard.githubConnectTitle}</p>
                 {githubStatus?.connected ? (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[11px] text-muted-foreground wrap-anywhere">
                     {dict.deliverables.githubConnectedAs.replace("{username}", githubStatus.username ?? "")}
                   </p>
                 ) : githubStatus?.username ? (
-                  <p className="text-[11px] text-warning">
+                  <p className="text-[11px] text-warning wrap-anywhere">
                     {dict.deliverables.githubNeedsToken.replace("{username}", githubStatus.username)}
                   </p>
                 ) : null}

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PATCH } from "@/app/api/projects/[id]/route";
 import { POST } from "@/app/api/projects/route";
+import { editBrief, type EditBriefProject } from "@/components/studio/stage-one-edit-brief";
 import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
 import { requirementsDraft } from "./brief-view";
@@ -11,6 +12,7 @@ import { defaultNeeds } from "./project-needs";
 import { defaultSecurity } from "./security-controls";
 import { STAGE_DEFINITIONS } from "./stages";
 import { defaultUxPrefs } from "./ux-prefs";
+import { overridesFromSaved, withOverride, type WizardOverrides } from "./wizard-model";
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -255,6 +257,53 @@ describe("project routes carry the wizard choices", () => {
       const { status, data } = await patchWith({ ...legacy, scopeRequirements: "Sell things" }, { targets: ["web", "mobile"] });
       expect(status).toBe(200);
       expect(data).toEqual({ targets: ["web", "mobile"] });
+    });
+
+    describe("sent by the Edit brief dialog", () => {
+      const dialogDict = en as unknown as Dictionary;
+      const texts = { name: "Shop", description: "Bread", uiPreferences: "Warm", outputLanguage: "en", theme: null };
+      const legacy = { ...choices, ...texts, features: [], needs: null, designPrefs: null, uxPrefs: null, security: null, idea: null, description: "", uiPreferences: "", scopeRequirements: "" };
+      const custom = { ...choices.needs, roles: ["guest", "customer", "admin", "doctor" as const], customRoles: ["Cashier"], stack: { mode: "custom", framework: "Laravel", hosting: "Vercel" } };
+      const risks = { ...choices.security, controls: choices.security.controls.filter((c) => c !== "baseline.httpsHeaders"), waived: ["baseline.httpsHeaders"], aiNotes: ["Rotate keys"] };
+      const projects: [string, EditBriefProject][] = [
+        ["a full one", { ...choices, ...texts, idea, scopeRequirements: draft(en) }],
+        ["one without preferences", legacy],
+        ["one from before the overhaul", { ...choices, ...texts, idea, scopeRequirements: "Mine", uxPrefs: { ...choices.uxPrefs, devicePriority: "mobileFirst", primaryGoal: "donate" }, designPrefs: { ...choices.designPrefs, navigation: "bottomNav" } }],
+        ["one with hosting, risks and own roles", { ...choices, ...texts, idea, scopeRequirements: "x".repeat(6000), needs: custom, security: risks }],
+      ];
+      /** The stored columns after a save: what the handler wrote over what was there. */
+      async function store(brief: EditBriefProject, change: (o: WizardOverrides) => WizardOverrides = (o) => o) {
+        const saved = overridesFromSaved(brief, [dialogDict]);
+        const { body, view } = editBrief(brief, saved, change(saved), dialogDict);
+        // As the page hands it over: what is null in the database reads as empty.
+        const row = Object.fromEntries(Object.entries(brief).map(([k, v]) => [k, v === "" || (k === "features" && brief.features.length === 0) ? null : v]));
+        const { status, data } = await patchWith(row, JSON.parse(JSON.stringify(body)));
+        expect(status).toBe(200);
+        delete data.globalSpec;
+        delete data.languagePlan;
+        return { row, stored: { ...row, ...data }, view };
+      }
+
+      it.each(projects)("leaves %s exactly as it was when nothing is changed", async (_, brief) => {
+        const { row, stored } = await store(brief);
+        expect(stored).toEqual(row);
+      });
+
+      it.each(projects)("changes only the one thing that was edited in %s", async (_, brief) => {
+        const named = await store(brief, (o) => ({ ...o, name: "New" }));
+        expect(named.stored).toEqual({ ...named.row, name: "New" });
+        mocks.update.mockClear();
+        const { row, stored, view } = await store(brief, (o) => withOverride(o, "ux.tone", "casual"));
+        const ux = brief.uxPrefs ?? view.ux;
+        // An automatic draft is about these choices, so it may follow them.
+        expect({ ...stored, scopeRequirements: row.scopeRequirements }).toEqual({ ...row, uxPrefs: { ...(ux as object), tone: "casual" } });
+      });
+
+      it("writes the automatic draft the dialog showed", async () => {
+        const { stored, view } = await store(projects[0][1], (o) => ({ ...withOverride(o, "design.colorMode", "dark"), targets: ["web", "mobile"] }));
+        expect(stored.scopeRequirements).toBe(view.requirements);
+        expect(view.requirements).toContain("Platform: Web, Mobile");
+      });
     });
 
     it("refuses a refreshed draft longer than a normal write allows", async () => {

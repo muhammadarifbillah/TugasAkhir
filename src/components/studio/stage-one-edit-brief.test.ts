@@ -9,7 +9,7 @@ import { defaultNeeds, type ProjectNeeds } from "@/lib/project-needs";
 import { defaultSecurity } from "@/lib/security-controls";
 import type { UxPrefs } from "@/lib/ux-prefs";
 import { overridesFromSaved, withOverride, type WizardOverrides } from "@/lib/wizard-model";
-import { StageOneEditBrief, needsAndSecurity, type EditBriefProject } from "./stage-one-edit-brief";
+import { StageOneEditBrief, editBrief, type EditBriefProject } from "./stage-one-edit-brief";
 
 const sent = vi.hoisted(() => ({ bodies: [] as Record<string, unknown>[], buttons: [] as { text: ReactNode; onClick?: () => void }[] }));
 
@@ -79,8 +79,14 @@ const project = (over: Partial<EditBriefProject> = {}): EditBriefProject => ({
 });
 const open = (brief: EditBriefProject) =>
   renderToStaticMarkup(
-    createElement(StageOneEditBrief, { open: true, onOpenChange: () => {}, dict, help: helpEn as WizardHelp, projectId: "p", brief, onSaved: () => {}, onError: () => {} }),
+    createElement(StageOneEditBrief, { open: true, onOpenChange: () => {}, lang: "en", dict, help: helpEn as WizardHelp, projectId: "p", brief, onSaved: () => {}, onError: () => {} }),
   );
+/** What the tabs show and a save sends after an edit. */
+const edit = (brief: EditBriefProject, change: (prev: WizardOverrides) => WizardOverrides = (o) => o) => {
+  const saved = overridesFromSaved(brief, [dict]);
+  const edited = editBrief(brief, saved, change(saved), dict);
+  return { ...edited, body: Object.fromEntries(Object.entries(edited.body).filter(([, value]) => value !== undefined)) as Record<string, unknown> };
+};
 async function save(brief: EditBriefProject) {
   open(brief);
   sent.buttons.find((b) => [b.text].flat().includes(en.studio.saveEdit))!.onClick!();
@@ -104,12 +110,101 @@ describe("StageOneEditBrief", () => {
     const { content, ...older } = designPrefs;
     expect(content).toBeTruthy();
     expect((await save(project({ designPrefs: older }))).designPrefs).toEqual(older);
+    // Not by way of another design choice either.
+    expect(edit(project({ designPrefs: older }), (o) => withOverride(o, "design.density", "standard")).body.designPrefs).toEqual({ ...older, density: "standard" });
   });
 
-  it("opens and saves a project without any stored choices, on the suggested ones", async () => {
-    const body = await save(project({ designPrefs: null, uxPrefs: null }));
-    expect(body.designPrefs).toMatchObject({ colorMode: "light", navigation: "topbar", brand: { name: "", tagline: "", logo: "text" } });
-    expect(body.uxPrefs).toMatchObject({ primaryGoal: "contact", devicePriority: "desktopFirst", contentLanguages: ["id"] });
+  it("opens and saves a project that never stored any choices, and writes none for it", async () => {
+    const bare = project({ designPrefs: null, uxPrefs: null });
+    expect(open(bare)).toContain(en.studio.editBriefEmpty.split("'")[0]);
+    expect(await save(bare)).toEqual({ name: "Sari", targets: ["web"] });
+    // Not by way of the platforms it would be suggested for either.
+    expect(edit(bare, (o) => ({ ...o, targets: ["web", "mobile"] })).body).toEqual({ name: "Sari", targets: ["web", "mobile"] });
+  });
+
+  it("stores such a section whole once something in it is chosen", () => {
+    const { body } = edit(project({ designPrefs: null, uxPrefs: null }), (o) => withOverride(o, "design.colorMode", "dark"));
+    expect(body.designPrefs).toMatchObject({ colorMode: "dark", navigation: "topbar", brand: { name: "", tagline: "", logo: "text" } });
+    expect(body.uxPrefs).toBeUndefined();
+  });
+
+  describe("texts, platforms and features", () => {
+    const shop = project({ template: "e-commerce", features: ["cart", "checkout"], description: "Bread", uiPreferences: "Warm", scopeRequirements: "Mine", idea: { problem: "Queues" } });
+
+    it("changes only the one that was edited", () => {
+      const before = edit(shop).body;
+      expect(before).toMatchObject({ name: "Sari", description: "Bread", uiPreferences: "Warm", targets: ["web"], features: ["cart", "checkout"], idea: { problem: "Queues" } });
+      for (const [key, column, value, sent] of [
+        ["name", "name", " Sari 2 ", "Sari 2"],
+        ["description", "description", "", ""],
+        ["uiPreferences", "uiPreferences", "Cold", "Cold"],
+        ["requirements", "scopeRequirements", "", ""],
+        ["idea.audience", "idea", "Locals", { problem: "Queues", audience: "Locals" }],
+      ] as const) {
+        expect(edit(shop, (o) => withOverride(o, key, value)).body, key).toEqual({ ...before, [column]: sent });
+      }
+    });
+
+    it("leaves out what was never stored or what the server would refuse, so it stays as it is", () => {
+      expect(edit(project({ template: "e-commerce", features: [], targets: [] })).body).toEqual({ name: "Sari", designPrefs, uxPrefs });
+      // 10,000 characters were allowed when the project was made, 4,000 are here.
+      expect(edit(project({ scopeRequirements: "x".repeat(6000) })).body).not.toHaveProperty("scopeRequirements");
+      const gone = project({ template: "e-commerce", features: ["cart", "gone"], uxPrefs: null });
+      expect(edit(gone).body).not.toHaveProperty("features");
+      expect(edit(gone).stale.map((a) => a.path)).toEqual(["features"]);
+      expect(edit(gone, (o) => ({ ...o, features: ["cart"] })).body.features).toEqual(["cart"]);
+      const theme = project({ template: "e-commerce", features: ["cart"], uxPrefs: null, theme: { themeId: "neon", paletteId: "gone" } });
+      expect(edit(theme).body).not.toHaveProperty("features");
+      expect(edit(theme)).toMatchObject({ stale: [], view: { adjustments: [] } });
+    });
+
+    it("keeps an automatic requirements draft up to date on screen and leaves writing it to the server", () => {
+      const written = project({ template: "e-commerce", features: ["cart"], uxPrefs: null });
+      const auto = { ...written, scopeRequirements: edit(written, (o) => ({ ...o, requirements: undefined })).view.requirements };
+      expect(auto.scopeRequirements).toContain("Platform: Web\n");
+      // Nothing that is only suggested is in it: it is about what is stored.
+      expect(auto.scopeRequirements).not.toContain(dict.wizard.ux.primaryGoal.label);
+      const mobile = edit(auto, (o) => ({ ...o, targets: ["web", "mobile"] }));
+      expect(mobile.view.requirements).toContain("Platform: Web, Mobile\n");
+      expect(mobile.body).not.toHaveProperty("scopeRequirements");
+      expect(edit(auto, (o) => ({ ...o, requirements: "Mine" })).body.scopeRequirements).toBe("Mine");
+      // Going back to automatic is a change of the user's own text.
+      expect(edit({ ...auto, scopeRequirements: "Mine" }, (o) => ({ ...o, requirements: undefined })).body.scopeRequirements).toBe(auto.scopeRequirements);
+    });
+  });
+
+  describe("stored choices that no longer fit", () => {
+    // Older rules allowed all of these on a web-only site without a transaction.
+    const old = project({
+      template: "e-commerce",
+      features: ["catalogSearch"],
+      designPrefs: { ...designPrefs, navigation: "bottomNav" },
+      uxPrefs: { ...uxPrefs, primaryGoal: "buy", flows: ["guestCheckout", "saveProgress"] },
+    });
+
+    it("are shown and sent as they are, with what would fit beside them", () => {
+      const { view, stale, body } = edit(old);
+      expect([view.design.navigation, view.ux.devicePriority, view.ux.flows]).toEqual(["bottomNav", "mobileFirst", ["guestCheckout", "saveProgress"]]);
+      expect(view.adjustments).toEqual([]);
+      expect(stale.map(({ path, to }) => [path, to])).toEqual([["design.navigation", "hamburger"], ["ux.devicePriority", "desktopFirst"], ["ux.flows", "saveProgress"]]);
+      expect([body.designPrefs, body.uxPrefs]).toEqual([old.designPrefs, old.uxPrefs]);
+    });
+
+    it("stay when something else in their section is edited", () => {
+      const { body } = edit(old, (o) => withOverride(withOverride(o, "ux.tone", "formal"), "design.density", "standard"));
+      expect(body.uxPrefs).toEqual({ ...(old.uxPrefs as UxPrefs), tone: "formal" });
+      expect(body.designPrefs).toEqual({ ...(old.designPrefs as DesignPrefs), density: "standard" });
+    });
+
+    it("are adjusted, and reported, once the platforms or features they depend on change", () => {
+      const both = { ...old, targets: ["web", "mobile"], features: ["catalogSearch", "checkout"] };
+      expect(edit(both).stale).toEqual([]);
+      const { view, stale, body } = edit(both, (o) => ({ ...o, targets: ["web"], features: ["catalogSearch"] }));
+      expect(stale).toEqual([]);
+      expect(view.adjustments.map((a) => a.path)).toEqual(["design.navigation", "ux.devicePriority", "ux.flows"]);
+      expect(body.designPrefs).toEqual({ ...(old.designPrefs as DesignPrefs), navigation: "hamburger" });
+      expect(body.uxPrefs).toEqual({ ...(old.uxPrefs as UxPrefs), devicePriority: "desktopFirst", flows: ["saveProgress"] });
+    });
   });
 
   it("shows the stored choices as chosen, even a goal the site type no longer calls for", () => {
@@ -135,11 +230,7 @@ describe("StageOneEditBrief", () => {
     const base = defaultSecurity(choices);
     const security = { ...base, controls: base.controls.filter((id) => id !== "baseline.httpsHeaders"), waived: ["baseline.httpsHeaders"], aiNotes: ["Rotate keys"] };
     const stored = project({ needs, security, features });
-    /** What a save sends for both sections after an edit. */
-    const after = (edit: (prev: WizardOverrides) => WizardOverrides, brief = stored) => {
-      const saved = overridesFromSaved(brief);
-      return needsAndSecurity(brief, saved, edit(saved), dict);
-    };
+    const after = (change: (prev: WizardOverrides) => WizardOverrides, brief = stored) => edit(brief, change).body;
 
     it("sends both back exactly as stored when nobody touched them", async () => {
       const body = await save(stored);
@@ -147,10 +238,19 @@ describe("StageOneEditBrief", () => {
       expect(body.security).toEqual(security);
     });
 
-    it("opens and saves a project without them, on the suggested ones", async () => {
+    it("writes them for a project without them only once they are touched", async () => {
       const body = await save(project());
-      expect(body.needs).toEqual(defaultNeeds("portfolio", []));
-      expect(body.security).toEqual(defaultSecurity({ category: "portfolio", features: [] }));
+      expect(body).not.toHaveProperty("needs");
+      expect(body).not.toHaveProperty("security");
+      const chosen = after((o) => withOverride(o, "security.retention", "3y"), project());
+      expect(chosen).not.toHaveProperty("needs");
+      expect(chosen.security).toEqual({ ...defaultSecurity({ category: "portfolio", features: [] }), retention: "3y" });
+      // An empty section is how "save the suggestions" is asked for.
+      expect(after((o) => ({ ...o, needs: {} }), project()).needs).toEqual(defaultNeeds("portfolio", []));
+    });
+
+    it("keeps a role outside the ones the site type calls for", () => {
+      expect(after((o) => withOverride(o, "needs.roles", ["guest", "seller", "admin"])).needs).toEqual({ ...needs, roles: ["guest", "seller", "admin"] });
     });
 
     it("keeps stored hosting through any edit while the stack stays the user's own", () => {
@@ -177,10 +277,43 @@ describe("StageOneEditBrief", () => {
       expect(after((o) => ({ ...o, features: [...features, "common.darkMode"] })).needs).toBe(stored.needs);
     });
 
-    it("lets the controls follow a role that is added", () => {
-      const own = after((o) => withOverride(o, "needs.roles", ["guest", "seller", "admin"]));
-      expect(own.security).toMatchObject({ waived: ["baseline.httpsHeaders"], aiNotes: ["Rotate keys"] });
-      expect((own.security as typeof security).controls).toContain("access.rbac");
+    it("lets the controls follow a role that is added, and names them", () => {
+      const { body, followed } = edit(stored, (o) => withOverride(o, "needs.roles", ["guest", "seller", "admin"]));
+      expect(body.security).toMatchObject({ waived: ["baseline.httpsHeaders"], aiNotes: ["Rotate keys"] });
+      expect((body.security as typeof security).controls).toContain("access.rbac");
+      expect(followed.on).toContain("access.rbac");
+      expect(followed.off).toEqual([]);
+      // On the Security tab the user sees them follow.
+      expect(edit(stored, (o) => withOverride(o, "security.auth", ["emailPassword"])).followed).toEqual({ on: [], off: [] });
+    });
+
+    it("keeps an active control that today's rules no longer list until its reasons change, and says so", () => {
+      const listed = project({ needs, features, uxPrefs: null, security: { ...security, controls: [...security.controls, "payment.webhookVerify"] } });
+      const { body, stale, view } = edit(listed, (o) => withOverride(o, "security.retention", "3y"));
+      expect((body.security as typeof security).controls).toContain("payment.webhookVerify");
+      expect(stale.map((a) => a.path)).toEqual(["security.controls.payment.webhookVerify"]);
+      expect(view.adjustments).toEqual([]);
+      const pruned = edit(listed, (o) => withOverride(o, "needs.roles", ["guest"]));
+      expect((pruned.body.security as typeof security).controls).not.toContain("payment.webhookVerify");
+      expect(pruned.view.adjustments.map((a) => a.path)).toContain("security.controls.payment.webhookVerify");
+    });
+
+    it("keeps a stored mix of no login and a login method until the login is edited, and says so", () => {
+      const mixed = project({ needs, features, uxPrefs: null, security: { ...security, auth: ["none", "emailPassword"] } });
+      const { body, stale, view } = edit(mixed, (o) => withOverride(o, "security.retention", "3y"));
+      expect((body.security as typeof security).auth).toEqual(["none", "emailPassword"]);
+      expect(view.security.auth).toEqual(["none", "emailPassword"]);
+      expect(stale.map(({ path, to }) => [path, to])).toEqual([["security.auth", "emailPassword"]]);
+    });
+
+    it("turns a recommended control that was off on when a change makes it required", () => {
+      const off = "baseline.backups";
+      const level = { ...security, level: "standard" as const };
+      const relaxed = project({ needs, features, security: { ...level, controls: security.controls.filter((id) => id !== off) } });
+      expect(edit(relaxed).view.security.controls).not.toContain(off);
+      const strict = edit(relaxed, (o) => withOverride(o, "security.level", "strict"));
+      expect(strict.view.security.controls).toContain(off);
+      expect(strict.view.warnings.map((w) => w.code)).not.toContain("requiredOff");
     });
 
     it("drops an accepted risk the server would refuse because the control is no longer required", () => {

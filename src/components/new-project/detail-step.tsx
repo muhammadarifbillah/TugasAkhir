@@ -211,7 +211,7 @@ function Coverage({ step: { dict, resolved }, onGo }: { step: WizardStepProps; o
 }
 
 /** A text FUSE fills in until the user writes their own, with the way back. */
-function AutoText({ step, path, id, label, rows, maxLength, placeholder }: {
+export function AutoText({ step, path, id, label, rows, maxLength, placeholder }: {
   step: WizardStepProps;
   path: "description" | "requirements";
   id: string;

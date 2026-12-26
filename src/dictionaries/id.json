@@ -923,6 +923,16 @@
     "editBriefTitle": "Ubah brief proyek",
     "editBriefHint": "Jenis situs dan tema tidak bisa diubah. Simpan brief; Anda bisa menjalankan ulang analisis.",
     "editBriefSaved": "Brief tersimpan.",
+    "editBriefMissing": "Masih perlu diisi sebelum menyimpan",
+    "editBriefFollows": "Ikut disesuaikan",
+    "editBriefEmpty": "Bagian ini belum punya pilihan tersimpan. Yang tampil adalah saran FUSE dan baru disimpan jika Anda mengubah sesuatu di sini.",
+    "editBriefEmptyUse": "Simpan juga saran ini",
+    "editBriefFirst": "Bagian ini akan disimpan seperti yang tampil di sini.",
+    "editBriefStale": "Tersimpan sebelumnya, tetapi tidak lagi cocok",
+    "editBriefStaleHint": "Tetap seperti semula sampai Anda mengubahnya. Saran FUSE:",
+    "editBriefControlsOn": "Kontrol yang ikut aktif karena perubahan Anda di tab lain: {names}.",
+    "editBriefControlsOff": "Kontrol yang tidak berlaku lagi karena perubahan Anda di tab lain: {names}.",
+    "editBriefTooLong": "Kelebihan {n} karakter. Batasnya di sini {max}.",
     "rerunAsk": "Jalankan ulang analisis dari brief?",
     "rerunYes": "Jalankan ulang dari brief",
     "rerunNo": "Nanti saja",
@@ -3344,7 +3354,6 @@
     "summarySecurity": "Keamanan",
     "summaryPlatform": "Platform",
     "platformLabel": "Platform",
-    "platformHint": "Tempat situs atau aplikasi berjalan.",
     "design": {
       "colorMode": {
         "label": "Mode warna",
@@ -3700,12 +3709,6 @@
       }
     },
     "needs": {
-      "platform": {
-        "label": "Platform",
-        "hint": "Minimal satu dipilih.",
-        "web": "Web",
-        "mobile": "Mobile"
-      },
       "roles": {
         "label": "Peran pengguna",
         "hint": "Siapa yang memakai situs.",
@@ -3894,6 +3897,8 @@
       "level": {
         "label": "Tingkat perlindungan",
         "hint": "Menentukan kontrol keamanan mana yang wajib. Jika diubah, semua kontrol di bawah kembali ke otomatis.",
+        "resets": "Kontrol yang Anda atur sendiri: {n}. Jika tingkatnya diganti, semuanya kembali ke otomatis, termasuk risiko yang sudah diterima.",
+        "wasReset": "Kembali ke otomatis karena tingkatnya berubah: {names}.",
         "items": {
           "basic": {
             "name": "Dasar",

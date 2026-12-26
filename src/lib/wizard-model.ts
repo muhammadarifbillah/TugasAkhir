@@ -217,6 +217,14 @@ export interface WizardDefaults {
     primaryGoal?: PrimaryGoal;
     /** Controls it has off: only these may be required and off without an accepted risk, as older rules allowed. */
     controlsOff?: readonly string[];
+    /** Active controls that today's rules no longer list. */
+    controlsOn?: readonly string[];
+    // Choices older rules allowed. The caller drops them once the platforms or features behind them change.
+    navigation?: Navigation;
+    devicePriority?: DevicePriority;
+    flows?: readonly Flow[];
+    laterFeatures?: readonly string[];
+    auth?: readonly AuthId[];
   };
 }
 
@@ -235,6 +243,8 @@ export const REQUIRED_CHOICES: readonly { id: RequiredChoice; step: WizardStep; 
   { id: "auth", step: 6, path: "security.auth" },
   { id: "name", step: 7, path: "name" },
 ];
+
+type Keep = NonNullable<WizardDefaults["keep"]>;
 
 /** Why a choice of the group can stop fitting; every other group always offers all its options. */
 const UNFIT_REASONS: Partial<Record<OptionGroup, ReasonCode>> = {
@@ -381,10 +391,11 @@ function resolveContent(trail: Trail, ctx: OptionContext, o: Partial<DesignConte
   return content;
 }
 
-function resolveDesign(trail: Trail, ctx: OptionContext, o: DesignOverrides = {}): DesignPrefs {
+function resolveDesign(trail: Trail, ctx: OptionContext, o: DesignOverrides = {}, keep: Keep = {}): DesignPrefs {
   return {
     colorMode: pickOne(trail, ctx, "design.colorMode", "colorMode", o.colorMode),
     navigation: pickOne(trail, ctx, "design.navigation", "navigation", o.navigation, {
+      keep: keep.navigation,
       instead: o.navigation === "bottomNav" ? normalizeNavigation(o.navigation, ctx.targets) : undefined,
     }),
     imagery: pickOne(trail, ctx, "design.imagery", "imagery", o.imagery),
@@ -401,17 +412,17 @@ function resolveDesign(trail: Trail, ctx: OptionContext, o: DesignOverrides = {}
   };
 }
 
-function resolveUx(trail: Trail, ctx: OptionContext, o: UxOverrides = {}, keepGoal?: PrimaryGoal): UxPrefs {
+function resolveUx(trail: Trail, ctx: OptionContext, o: UxOverrides = {}, keep: Keep = {}): UxPrefs {
   return {
-    primaryGoal: pickOne(trail, ctx, "ux.primaryGoal", "primaryGoal", o.primaryGoal, { keep: keepGoal }),
-    devicePriority: pickOne(trail, ctx, "ux.devicePriority", "devicePriority", o.devicePriority),
+    primaryGoal: pickOne(trail, ctx, "ux.primaryGoal", "primaryGoal", o.primaryGoal, { keep: keep.primaryGoal }),
+    devicePriority: pickOne(trail, ctx, "ux.devicePriority", "devicePriority", o.devicePriority, { keep: keep.devicePriority }),
     accessibility: {
       level: pickOne(trail, ctx, "ux.accessibility.level", "accessibilityLevel", o.accessibility?.level),
       extras: pickMany(trail, ctx, "ux.accessibility.extras", "accessibilityExtras", o.accessibility?.extras),
     },
     contentLanguages: pickMany(trail, ctx, "ux.contentLanguages", "contentLanguages", o.contentLanguages),
     tone: pickOne(trail, ctx, "ux.tone", "tone", o.tone),
-    flows: pickMany(trail, ctx, "ux.flows", "flows", o.flows),
+    flows: pickMany(trail, ctx, "ux.flows", "flows", o.flows, keep.flows),
     help: pickMany(trail, ctx, "ux.help", "help", o.help),
     connection: pickOne(trail, ctx, "ux.connection", "connection", o.connection),
   };
@@ -434,7 +445,7 @@ function resolveStack(trail: Trail, ctx: OptionContext, o: NonNullable<NeedsOver
   return stack;
 }
 
-function resolveNeeds(trail: Trail, ctx: OptionContext, o: NeedsOverrides = {}, keep: NonNullable<WizardDefaults["keep"]> = {}): ProjectNeeds {
+function resolveNeeds(trail: Trail, ctx: OptionContext, o: NeedsOverrides = {}, keep: Keep = {}): ProjectNeeds {
   const customRoles = resolveCustomRoles(trail, o.customRoles);
   // Typing only a role of one's own answers the question: the suggested roles were never ticked.
   const chosenRoles = o.roles ?? (customRoles.length > 0 ? [] : undefined);
@@ -444,7 +455,7 @@ function resolveNeeds(trail: Trail, ctx: OptionContext, o: NeedsOverrides = {}, 
     customRoles,
     integrations: pickMany(trail, ctx, "needs.integrations", "integrations", o.integrations, keep.integrations),
     stack: resolveStack(trail, ctx, o.stack),
-    laterFeatures: pickMany(trail, ctx, "needs.laterFeatures", "laterFeatures", o.laterFeatures),
+    laterFeatures: pickMany(trail, ctx, "needs.laterFeatures", "laterFeatures", o.laterFeatures, keep.laterFeatures),
     scale: {
       users: pickOne(trail, ctx, "needs.scale.users", "scaleUsers", o.scale?.users),
       release: pickOne(trail, ctx, "needs.scale.release", "scaleRelease", o.scale?.release),
@@ -452,9 +463,9 @@ function resolveNeeds(trail: Trail, ctx: OptionContext, o: NeedsOverrides = {}, 
   };
 }
 
-function resolveAuth(trail: Trail, ctx: OptionContext, chosen: AuthId[] | undefined): AuthId[] {
+function resolveAuth(trail: Trail, ctx: OptionContext, chosen: AuthId[] | undefined, keep?: readonly AuthId[]): AuthId[] {
   const auth = pickMany(trail, ctx, "security.auth", "auth", chosen);
-  if (auth.length < 2 || !auth.includes("none")) return auth;
+  if (auth.length < 2 || !auth.includes("none") || auth.join() === keep?.join()) return auth;
   return trail.adjusted("security.auth", auth, auth.filter((a) => a !== "none"), "sensitiveData");
 }
 
@@ -464,7 +475,7 @@ function resolveControls(
   profile: SecurityProfile,
   chosen: Record<string, boolean | "waived"> = {},
   reason: ReasonCode,
-  keepOff: readonly string[] = [],
+  { controlsOff: keepOff = [], controlsOn: keepOn = [] }: Keep = {},
 ): Pick<ProjectSecurity, "controls" | "waived"> {
   const controls: string[] = [];
   const waived: string[] = [];
@@ -475,6 +486,7 @@ function resolveControls(
     if (choice === "waived" && status === "required") waived.push(id);
     else if (choice === false ? status === "required" && !keepOff.includes(id) : choice === true || status !== "optional") controls.push(id);
   }
+  controls.push(...keepOn.filter((id) => chosen[id] === true && !controls.includes(id)));
   // A control that was off and left the profile is still off, so it loses nothing.
   const dropped = Object.entries(chosen).filter(([id, choice]) =>
     choice === "waived" ? !waived.includes(id) : choice !== controls.includes(id),
@@ -492,18 +504,18 @@ function resolveSecurity(
   trail: Trail,
   ctx: OptionContext,
   o: SecurityOverrides = {},
-  keepOff?: readonly string[],
+  keep: Keep = {},
 ): { security: ProjectSecurity; profile: SecurityProfile } {
   const base = {
     level: pickOne(trail, ctx, "security.level", "securityLevel", o.level),
-    auth: resolveAuth(trail, ctx, o.auth),
+    auth: resolveAuth(trail, ctx, o.auth, keep.auth),
     data: pickMany(trail, ctx, "security.data", "data", o.data),
     regulations: pickMany(trail, ctx, "security.regulations", "regulations", o.regulations),
     ops: pickMany(trail, ctx, "security.ops", "ops", o.ops),
     retention: pickOne(trail, ctx, "security.retention", "retention", o.retention),
   };
   const profile = securityProfile({ ...ctx, security: base });
-  const controls = resolveControls(trail, profile, o.controls, ctx.category ? "features" : "safeDefault", keepOff);
+  const controls = resolveControls(trail, profile, o.controls, ctx.category ? "features" : "safeDefault", keep);
   return { security: { ...base, ...controls, aiNotes: [...(o.aiNotes ?? [])] }, profile };
 }
 
@@ -566,11 +578,11 @@ export function resolveWizard(overrides: WizardOverrides, dict: Dictionary, defa
   const layoutId = resolveLayout(trail, category, overrides.layoutId);
 
   const ctx: OptionContext = { category, features, targets, theme, outputLanguage };
-  const design = resolveDesign(trail, ctx, overrides.design);
-  const ux = resolveUx(trail, ctx, overrides.ux, defaults.keep?.primaryGoal);
+  const design = resolveDesign(trail, ctx, overrides.design, defaults.keep);
+  const ux = resolveUx(trail, ctx, overrides.ux, defaults.keep);
   const needs = resolveNeeds(trail, ctx, overrides.needs, defaults.keep);
   const securityCtx: OptionContext = { ...ctx, roles: needs.roles, integrations: needs.integrations };
-  const { security, profile } = resolveSecurity(trail, securityCtx, overrides.security, defaults.keep?.controlsOff);
+  const { security, profile } = resolveSecurity(trail, securityCtx, overrides.security, defaults.keep);
 
   const idea = resolveIdea(trail, overrides.idea);
   const name = text(trail, "name", overrides.name, 120);

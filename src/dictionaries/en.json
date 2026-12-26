@@ -923,6 +923,16 @@
     "editBriefTitle": "Edit project brief",
     "editBriefHint": "Site type and theme stay fixed. Saving keeps your brief; you can rerun the analysis.",
     "editBriefSaved": "Brief saved.",
+    "editBriefMissing": "Still needed before you save",
+    "editBriefFollows": "Also changes to fit",
+    "editBriefEmpty": "Nothing is saved for this section yet. These are FUSE's suggestions, and they are saved only if you change something here.",
+    "editBriefEmptyUse": "Save the suggestions too",
+    "editBriefFirst": "This section will be saved as shown here.",
+    "editBriefStale": "Saved earlier, but no longer fits",
+    "editBriefStaleHint": "It stays as it is until you change it. FUSE suggests:",
+    "editBriefControlsOn": "Controls switched on by your other changes: {names}.",
+    "editBriefControlsOff": "Controls that no longer apply after your other changes: {names}.",
+    "editBriefTooLong": "Too long by {n} characters. The limit here is {max}.",
     "rerunAsk": "Rerun the analysis from the brief?",
     "rerunYes": "Rerun from brief",
     "rerunNo": "Not now",
@@ -3344,7 +3354,6 @@
     "summarySecurity": "Security",
     "summaryPlatform": "Platform",
     "platformLabel": "Platform",
-    "platformHint": "Where the site or app will run.",
     "design": {
       "colorMode": {
         "label": "Color mode",
@@ -3700,12 +3709,6 @@
       }
     },
     "needs": {
-      "platform": {
-        "label": "Platform",
-        "hint": "At least one is required.",
-        "web": "Web",
-        "mobile": "Mobile"
-      },
       "roles": {
         "label": "User roles",
         "hint": "Who will use the site.",
@@ -3894,6 +3897,8 @@
       "level": {
         "label": "Protection level",
         "hint": "Sets which security controls are required. Changing it puts all controls below back to automatic.",
+        "resets": "Controls you set yourself: {n}. Another level puts them back to automatic, accepted risks included.",
+        "wasReset": "Put back to automatic because the level changed: {names}.",
         "items": {
           "basic": {
             "name": "Basic",

@@ -322,7 +322,8 @@ export function sameText(a: string, b: string): boolean {
 
 type StoredChoices = Omit<DraftChoices, "laterFeatures">;
 
-function storedDraft(project: StoredChoices, dict: Dictionary): string {
+/** The automatic requirements text of a project with these choices. */
+export function storedDraft(project: StoredChoices, dict: Dictionary): string {
   const laterFeatures = safeParse(() => parseNeeds(project.needs ?? null))?.laterFeatures;
   return requirementsDraft({ ...project, laterFeatures }, dict).join("\n");
 }

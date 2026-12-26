@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import {
   AlertTriangle,
   Check,
@@ -96,6 +96,8 @@ export function StageOneBrief({
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [catalogBusy, setCatalogBusy] = useState<"recommendations" | "stack" | null>(null);
   const [editOpen, setEditOpen] = useState(false);
+  /** Until the saved brief has arrived the dialog would start from the old one, and saving that would undo the last edit. */
+  const [refreshing, startRefresh] = useTransition();
   const [proposalOpen, setProposalOpen] = useState(false);
   const [selectedDraft, setSelectedDraft] = useState<{ id: string; ids: Set<string> } | null>(null);
   const [savingProposal, setSavingProposal] = useState(false);
@@ -241,9 +243,11 @@ export function StageOneBrief({
             setEditOpen(true);
           }}
           disabled={readOnly}
+          aria-busy={editOpen && refreshing}
           title={readOnly ? dict.workspace.stageReadOnly : undefined}
         >
-          <Pencil className="size-3.5" aria-hidden="true" /> {s.editBrief}
+          {editOpen && refreshing ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Pencil className="size-3.5" aria-hidden="true" />}{" "}
+          {s.editBrief}
         </Button>
       </div>
 
@@ -391,10 +395,11 @@ export function StageOneBrief({
         )}
       </div>
 
-      {editOpen && (
+      {editOpen && !refreshing && (
         <StageOneEditBrief
           open={editOpen}
           onOpenChange={setEditOpen}
+          lang={lang}
           dict={dict}
           help={help}
           projectId={projectId}
@@ -402,7 +407,7 @@ export function StageOneBrief({
           onSaved={() => {
             setSavedNotice(true);
             setConfirmRerun(true);
-            onSaved();
+            startRefresh(onSaved);
           }}
           onError={setAiError}
         />

@@ -1,0 +1,304 @@
+/** Drives the Edit brief dialog, and the card that opens it, through their real handlers. */
+import { createElement, type ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { documentStub, finishTransitions, focused, mountOn, node, textOf } from "@/components/new-project/test-host";
+import en from "@/dictionaries/en.json";
+import helpEn from "@/dictionaries/wizard-help.en.json";
+import { analysisCoverage } from "@/lib/analysis-coverage";
+import { fmt } from "@/lib/format";
+import type { Dictionary, WizardHelp } from "@/lib/i18n";
+import { resolveWizard, type WizardOverrides } from "@/lib/wizard-model";
+import { StageOneBrief } from "./stage-one-brief";
+import { StageOneEditBrief, type EditBriefProject } from "./stage-one-edit-brief";
+
+vi.mock("react", async (original) => (await import("@/components/new-project/test-host")).hostHooks(await original<typeof import("react")>()));
+vi.mock("react-dom", () => ({ createPortal: (child: ReactNode) => child, flushSync: (run: () => void) => run() }));
+vi.mock("next/link", () => ({ default: () => null }));
+vi.mock("@/components/ui/dialog", () => {
+  const pass = ({ children }: { children?: ReactNode }) => children;
+  return {
+    Dialog: ({ open, children }: { open: boolean; children?: ReactNode }) => (open ? children : null),
+    DialogContent: (props: object) => createElement("section", props),
+    DialogHeader: pass,
+    DialogFooter: pass,
+    DialogTitle: pass,
+    DialogDescription: pass,
+  };
+});
+
+const dict = en as unknown as Dictionary;
+const help = helpEn as WizardHelp;
+const { studio: s, wizard: w } = dict;
+const HTTPS = "baseline.httpsHeaders";
+
+const chosen: WizardOverrides = {
+  template: "e-commerce",
+  features: ["cart", "checkout", "promoCodes"],
+  targets: ["web", "mobile"],
+  theme: { themeId: "smooth", paletteId: "smooth-peach" },
+  design: { colorMode: "light", navigation: "bottomNav" },
+  ux: { primaryGoal: "buy", devicePriority: "mobileFirst" },
+  needs: { roles: ["guest", "customer"], stack: { mode: "ai" }, laterFeatures: ["promoCodes"] },
+  security: { level: "strict", auth: ["emailPassword"], controls: { [HTTPS]: "waived" } },
+  name: "Sari",
+};
+const payload = resolveWizard(chosen, dict).payload!;
+const full: EditBriefProject = { ...payload, features: payload.features! };
+const bare: EditBriefProject = {
+  template: "e-commerce", features: [], theme: null, targets: ["web"], needs: null, designPrefs: null, uxPrefs: null, security: null, idea: null,
+  name: "Old", description: "", scopeRequirements: "", uiPreferences: "", outputLanguage: "en",
+};
+
+const fetchMock = vi.fn();
+const bodies = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)) as Record<string, unknown>);
+const events = { saved: vi.fn(), open: vi.fn() };
+
+function edit(brief: EditBriefProject) {
+  const dialog = mountOn(() =>
+    createElement(StageOneEditBrief, { open: true, onOpenChange: events.open, lang: "en", dict, help, projectId: "p", brief, onSaved: events.saved, onError: () => {} }),
+  );
+  const tab = (id: string) => dialog.byId(`edit-brief-tab-${id}`);
+  const save = () => dialog.one("Save", (p) => p.onClick !== undefined && p["aria-describedby"] === "edit-brief-missing");
+  return {
+    ...dialog,
+    tab,
+    save,
+    current: () => dialog.one("current tab", (p) => p.role === "tab" && p["aria-selected"] === true).id,
+    click: async () => {
+      dialog.act(save(), "onClick");
+      await new Promise((done) => setTimeout(done));
+      dialog.settle();
+    },
+    notice: (id: "missing" | "follows") => textOf(dialog.byId(`edit-brief-${id}`).children),
+    panel: (id: string) => textOf(dialog.byId(`edit-brief-${id}`).children),
+  };
+}
+
+beforeEach(() => {
+  focused.length = 0;
+  events.saved.mockReset();
+  events.open.mockReset();
+  fetchMock.mockReset();
+  fetchMock.mockImplementation(async () => new Response("{}"));
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("window", { addEventListener: () => {}, removeEventListener: () => {} });
+  vi.stubGlobal("document", documentStub());
+  vi.stubGlobal("requestAnimationFrame", (run: () => void) => run());
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("the tabs", () => {
+  it("are one stop for the keyboard, tied to their panels, and follow the arrow keys", () => {
+    const dialog = edit(full);
+    const ids = ["details", "design", "ux", "needs", "security"];
+    for (const id of ids) {
+      expect(dialog.tab(id)["aria-controls"]).toBe(`edit-brief-${id}`);
+      expect(dialog.byId(`edit-brief-${id}`)).toMatchObject({ role: "tabpanel", "aria-labelledby": `edit-brief-tab-${id}`, hidden: id !== "details" });
+    }
+    expect(ids.map((id) => dialog.tab(id).tabIndex)).toEqual([0, -1, -1, -1, -1]);
+    const list = dialog.one("tablist", (p) => p.role === "tablist");
+    const currentTarget = { querySelectorAll: () => ids.map((id) => node(id)) };
+    dialog.act(list, "onKeyDown", { key: "ArrowLeft", currentTarget });
+    expect([dialog.current(), focused.at(-1)]).toEqual(["edit-brief-tab-security", "security"]);
+    dialog.act(dialog.one("tablist", (p) => p.role === "tablist"), "onKeyDown", { key: "Home", currentTarget });
+    expect([dialog.current(), focused.at(-1)]).toEqual(["edit-brief-tab-details", "details"]);
+  });
+
+  it("stay in view: they are not part of what scrolls", () => {
+    const dialog = edit(full);
+    const scrolling = dialog.all((p) => String(p.className).includes("overflow-y-auto"));
+    expect(scrolling.map((p) => p.role)).toEqual(Array(5).fill("tabpanel"));
+  });
+});
+
+describe("saving", () => {
+  const cases: [string, (dialog: ReturnType<typeof edit>) => void, string, string, string][] = [
+    ["a name", (d) => d.type("editBriefName", "  "), dict.dashboard.name, "details", "#editBriefName"],
+    ["a platform", (d) => ["targets-web", "targets-mobile"].forEach((id) => d.tick(id, false)), w.targets.label, "details", '[data-field="targets"]'],
+    ["a content language", (d) => d.tick("ux-contentLanguages-en", false), w.ux.contentLanguages.label, "ux", '[data-field="ux.contentLanguages"]'],
+    ["a role", (d) => ["needs-roles-guest", "needs-roles-customer"].forEach((id) => d.tick(id, false)), w.needs.roles.label, "needs", '[data-field="needs.roles"]'],
+    ["a login", (d) => d.tick("security-auth-emailPassword", false), w.security.auth.label, "security", '[data-field="security.auth"]'],
+  ];
+  it.each(cases)("needs %s: says so and leads there", async (_, empty, label, tab, field) => {
+    const dialog = edit(full);
+    expect([dialog.save()["aria-disabled"], dialog.notice("missing")]).toEqual([false, ""]);
+    empty(dialog);
+    expect(dialog.save()["aria-disabled"]).toBe(true);
+    expect(dialog.save().disabled).toBeFalsy();
+    expect(dialog.notice("missing")).toBe(`${s.editBriefMissing}:${label}`);
+    if (tab !== "design") dialog.act(dialog.tab("design"), "onClick");
+    await dialog.click();
+    expect(bodies()).toEqual([]);
+    expect([dialog.current(), focused.at(-1)]).toEqual([`edit-brief-tab-${tab}`, field]);
+    dialog.act(dialog.tab("design"), "onClick");
+    const name = dialog.all((p) => p.role === "tab" && p.id === `edit-brief-tab-${tab}`).map((p) => textOf(p.children))[0];
+    dialog.press(`${fmt(w.details.missingLink, { step: name })}: ${label}`);
+    expect([dialog.current(), focused.at(-1)]).toEqual([`edit-brief-tab-${tab}`, field]);
+  });
+
+  it("takes a role of the user's own instead of an offered one", async () => {
+    const dialog = edit({ ...full, needs: { ...payload.needs, roles: [], customRoles: ["Cashier"] } });
+    expect(dialog.notice("missing")).toBe("");
+    await dialog.click();
+    expect(bodies()).toHaveLength(1);
+  });
+
+  it("is never held up by choices the project did not store, and writes none of them", async () => {
+    const dialog = edit(bare);
+    expect(dialog.save()["aria-disabled"]).toBe(false);
+    dialog.type("editBriefName", "New");
+    await dialog.click();
+    expect(bodies()).toEqual([{ name: "New", targets: ["web"] }]);
+    expect(events.saved).toHaveBeenCalledTimes(1);
+    expect(events.open).toHaveBeenCalledWith(false);
+  });
+
+  it("happens once per press, and can be tried again after an error", async () => {
+    const dialog = edit(full);
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ code: "PROMPT_REJECTED" }), { status: 400 }));
+    dialog.act(dialog.save(), "onClick");
+    expect([dialog.save()["aria-disabled"], dialog.save()["aria-busy"]]).toEqual([true, true]);
+    await dialog.click();
+    expect(bodies()).toHaveLength(1);
+    expect(dialog.one("error", (p) => p.role === "alert").children).toBe(s.promptRejected);
+    expect(events.saved).not.toHaveBeenCalled();
+    fetchMock.mockImplementation(async () => new Response("{}"));
+    await dialog.click();
+    expect(bodies()).toHaveLength(2);
+    expect(events.saved).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Details", () => {
+  it("keeps to the limits of the server", () => {
+    const dialog = edit(full);
+    const limits = { editBriefName: 120, editBriefDescription: 2000, editBriefRequirements: 4000, editBriefUi: 10000, "editBriefIdea-problem": 500, "editBriefIdea-mvp": 500 };
+    for (const [id, max] of Object.entries(limits)) expect(dialog.byId(id).maxLength, id).toBe(max);
+    const long = edit({ ...full, scopeRequirements: "x".repeat(4100) });
+    const over = fmt(s.editBriefTooLong, { n: 90, max: 4000 });
+    expect(long.text()).not.toContain(over);
+    long.type("editBriefRequirements", "x".repeat(4090));
+    expect(long.text()).toContain(over);
+  });
+
+  it("names the features, and the ones that are dropped leave the later phase", async () => {
+    const dialog = edit(full);
+    const names = w.features.ecommerce;
+    expect(dialog.panel("details")).toContain([names.cart.name, names.checkout.name, names.promoCodes.name].join(", "));
+    dialog.press(`${w.summaryEdit}: ${w.summaryFeatures}`);
+    dialog.act(dialog.one("box", (p) => p.type === "checkbox" && p.value === "promoCodes" && String(p.id).startsWith("feature-")), "onChange", { target: { checked: false } });
+    dialog.press(w.agree);
+    expect(dialog.panel("details")).not.toContain(names.promoCodes.name);
+    expect(dialog.notice("follows")).toContain(`${s.editBriefFollows}:${w.stepNeeds}`);
+    await dialog.click();
+    expect(bodies()[0]).toMatchObject({ features: ["cart", "checkout"], needs: { laterFeatures: [] } });
+  });
+
+  it("changes nothing when the feature list is agreed to as it was", async () => {
+    const dialog = edit({ ...full, features: ["promoCodes", "cart", "checkout"] });
+    dialog.press(`${w.summaryEdit}: ${w.summaryFeatures}`);
+    dialog.press(w.agree);
+    await dialog.click();
+    expect(bodies()[0].features).toEqual(["promoCodes", "cart", "checkout"]);
+  });
+
+  it("shows before saving what another platform changes, with the way there", async () => {
+    const dialog = edit(full);
+    expect(dialog.notice("follows")).toBe("");
+    dialog.tick("targets-mobile", false);
+    expect(dialog.notice("follows")).toBe(`${s.editBriefFollows}:${w.stepDesign}${w.stepUx}`);
+    dialog.press(fmt(w.details.missingLink, { step: w.stepUx }));
+    expect([dialog.current(), focused.at(-1)]).toEqual(["edit-brief-tab-ux", "#edit-brief-ux"]);
+    expect(dialog.panel("ux")).toBeDefined();
+    expect(dialog.text()).toContain(w.adjustments.title);
+    // The requirements were still automatic, so they follow at once.
+    expect(String(dialog.byId("editBriefRequirements").value)).toContain("Platform: Web\n");
+    await dialog.click();
+    expect(bodies()[0]).toMatchObject({ targets: ["web"], designPrefs: { navigation: "hamburger" }, uxPrefs: { devicePriority: "desktopFirst" } });
+    expect(bodies()[0]).not.toHaveProperty("scopeRequirements");
+  });
+});
+
+describe("a stored choice that no longer fits", () => {
+  const old: EditBriefProject = { ...full, targets: ["web"], designPrefs: { ...payload.designPrefs, navigation: "topbar" } };
+
+  it("is shown as stored, and changed only by asking for the suggestion", async () => {
+    const dialog = edit(old);
+    expect(dialog.byId("ux-devicePriority-mobileFirst").checked).toBe(true);
+    expect(dialog.text()).toContain(s.editBriefStale);
+    expect(dialog.notice("follows")).toBe("");
+    await dialog.click();
+    expect(bodies()[0].uxPrefs).toEqual(old.uxPrefs);
+
+    dialog.press(`${w.warnings.apply}: ${w.ux.devicePriority.label}`);
+    expect(dialog.byId("ux-devicePriority-desktopFirst").checked).toBe(true);
+    expect(dialog.text()).not.toContain(s.editBriefStale);
+    await dialog.click();
+    expect(bodies()[1].uxPrefs).toEqual({ ...payload.uxPrefs, devicePriority: "desktopFirst" });
+  });
+
+  it("leaves a control whose reason is gone to the same button", async () => {
+    const security = { ...payload.security, controls: [...payload.security.controls, "health.encryptFields"] };
+    const dialog = edit({ ...full, security });
+    dialog.press(`${w.warnings.apply}: ${w.security.controls["health.encryptFields"].name}`);
+    await dialog.click();
+    expect(bodies()[0].security).toEqual(payload.security);
+  });
+});
+
+describe("a section without stored choices", () => {
+  it("says that its suggestions are not saved, and offers to save them", async () => {
+    const dialog = edit(bare);
+    expect(dialog.all((p) => textOf(p.children) === s.editBriefEmptyUse && p.onClick !== undefined)).toHaveLength(4);
+    dialog.press(`${s.editBriefEmptyUse}: ${w.stepDesign}`);
+    expect(dialog.panel("design")).toBeDefined();
+    expect(dialog.text()).toContain(s.editBriefFirst);
+    await dialog.click();
+    expect(bodies()[0].designPrefs).toMatchObject({ colorMode: "light", navigation: "topbar" });
+    expect(bodies()[0]).not.toHaveProperty("uxPrefs");
+  });
+});
+
+describe("another protection level", () => {
+  it("says that it reset the controls, and can be undone", async () => {
+    const dialog = edit(full);
+    const names = w.security.controls[HTTPS].name;
+    expect(dialog.text()).toContain(fmt(w.security.level.resets, { n: 1 }));
+    dialog.tick("security-level-standard");
+    expect(dialog.text()).toContain(fmt(w.security.level.wasReset, { names }));
+    dialog.press(w.typeResetUndo);
+    expect(dialog.text()).not.toContain(fmt(w.security.level.wasReset, { names }));
+    await dialog.click();
+    expect(bodies()[0].security).toEqual(payload.security);
+  });
+});
+
+describe("the brief card", () => {
+  it("opens the dialog again only once the saved brief has arrived", async () => {
+    let brief = bare;
+    const card = mountOn(() =>
+      createElement(StageOneBrief, {
+        lang: "en", dict, help, projectId: "p", readOnly: false, hasModel: true, briefView: [], coverage: analysisCoverage(null, 0), proposal: null,
+        analysisReviewed: true, brief, onRefresh: () => {}, onSaved: events.saved,
+      }),
+    );
+    const name = () => card.all((p) => p.id === "editBriefName").map((p) => p.value);
+    card.press(s.editBrief);
+    expect(name()).toEqual(["Old"]);
+    card.type("editBriefName", "New");
+    card.act(card.one("Save", (p) => p["aria-describedby"] === "edit-brief-missing"), "onClick");
+    await new Promise((done) => setTimeout(done));
+    card.settle();
+    expect(events.saved).toHaveBeenCalledTimes(1);
+    expect(name()).toEqual([]);
+
+    card.press(s.editBrief);
+    expect(name()).toEqual([]);
+    expect(card.button(s.editBrief)["aria-busy"]).toBe(true);
+    brief = { ...bare, name: "New" };
+    finishTransitions();
+    card.settle();
+    expect(name()).toEqual(["New"]);
+    expect(card.button(s.editBrief)["aria-busy"]).toBe(false);
+  });
+});

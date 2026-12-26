@@ -597,6 +597,14 @@ describe("SecurityStep", () => {
     expect(tick(SecurityStep, own, "security-level-basic").security).toEqual({ ...own.security, level: "basic" });
   });
 
+  it("says in a saved project what another level resets, only when there is something to lose", () => {
+    const own: WizardOverrides = { ...company, security: { controls: { [HTTPS]: "waived" } } };
+    const warning = esc(fmt(copy.level.resets, { n: 1 }));
+    expect(fieldset(security(own, { mode: "brief" }), "security.level")).toContain(warning);
+    expect(security(company, { mode: "brief" })).not.toContain(copy.level.resets.split("{")[0]);
+    expect(security(own)).not.toContain(warning);
+  });
+
   it("orders the page from the decisions to the controls, with the controls in groups that count what is in them", () => {
     const html = security(clinic);
     const at = [...SECURITY_GROUPS.map((group) => html.indexOf(`data-preview="${group}:`)), html.indexOf("<details")];
