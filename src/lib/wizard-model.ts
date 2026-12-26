@@ -18,6 +18,7 @@ import {
   type Navigation,
   type TextScale,
 } from "./design-prefs";
+import { cutText } from "./format";
 import type { Dictionary } from "./i18n";
 import { isLayoutId, submittedLayout, type LayoutId } from "./layout-styles";
 import { DEFAULT_TARGETS, normalizeTargets, type Target } from "./platform";
@@ -39,7 +40,7 @@ import {
 } from "./security-controls";
 import { categoryForTemplate, type CategoryId } from "./site-categories";
 import { featureIdsFor, featuresFor } from "./site-features";
-import { findTheme, themeForType, type ThemeId } from "./site-themes";
+import { themeById, themeForType, type ThemeId } from "./site-themes";
 import { parseUxPrefs, type Connection, type DevicePriority, type Flow, type Help, type PrimaryGoal, type Tone, type UxPrefs } from "./ux-prefs";
 import { controlName, templateText } from "./wizard-detail";
 import { optionsFor, recommendedValue, suggestionReason, type OptionContext, type OptionGroup, type ReasonCode } from "./wizard-options";
@@ -296,7 +297,7 @@ function pickMany<T extends string>(
 /** Free text as typed, cut only where the API would refuse or cut it. */
 function text(trail: Trail, path: string, typed: string | undefined, max: number, fallback = "", reason?: ReasonCode): string {
   if (typed === undefined) return trail.auto(path, fallback, reason);
-  return typed.length > max ? trail.adjusted(path, typed, typed.slice(0, max), "safeDefault") : trail.user(path, typed);
+  return typed.length > max ? trail.adjusted(path, typed, cutText(typed, max), "safeDefault") : trail.user(path, typed);
 }
 
 function resolveTemplate(trail: Trail, chosen: string | null | undefined): string | null {
@@ -318,6 +319,13 @@ function resolveFeatures(trail: Trail, category: CategoryId | null, chosen: read
   return kept.length === given.length ? trail.user("features", kept) : trail.adjusted("features", given, kept, "siteType");
 }
 
+function resolveTargets(trail: Trail, chosen: readonly Target[] | undefined): Target[] {
+  if (!chosen) return trail.auto("targets", [...DEFAULT_TARGETS], "safeDefault");
+  const given = [...new Set(chosen)];
+  const known = normalizeTargets(given);
+  return known.length === given.length ? trail.user("targets", known) : trail.adjusted("targets", given, known, "safeDefault");
+}
+
 function resolveOutputLanguage(trail: Trail, dict: Dictionary, chosen: string | undefined, wanted: string | undefined): string {
   const known = (code: string | undefined): code is string => code !== undefined && Object.hasOwn(dict.dashboard.languages, code);
   const fallback = known(wanted) ? wanted : "en";
@@ -326,7 +334,12 @@ function resolveOutputLanguage(trail: Trail, dict: Dictionary, chosen: string | 
 }
 
 function resolveTheme(trail: Trail, category: CategoryId | null, chosen: WizardOverrides["theme"]): { themeId: ThemeId; paletteId: string } {
-  if (chosen && findTheme(chosen.themeId, chosen.paletteId)) return trail.user("theme", { themeId: chosen.themeId, paletteId: chosen.paletteId });
+  const theme = chosen && themeById(chosen.themeId);
+  if (theme) {
+    const palette = theme.palettes.find((p) => p.id === chosen.paletteId) ?? theme.palettes[0];
+    if (palette.id !== chosen.paletteId) trail.adjusted("theme.palette", chosen.paletteId, palette.id, "safeDefault");
+    return trail.user("theme", { themeId: theme.id, paletteId: palette.id });
+  }
   const suggested = themeForType(category);
   const reason = category ? "siteType" : "safeDefault";
   if (!chosen) return trail.auto("theme", suggested, reason);
@@ -342,7 +355,8 @@ function resolveLayout(trail: Trail, category: CategoryId | null, chosen: Layout
 
 function resolveReferences(trail: Trail, path: string, chosen: string[] | undefined): string[] {
   if (!chosen) return trail.auto(path, []);
-  const given = [...new Set(chosen)];
+  // Split the way parseReferenceLines does, so every reference it drops is counted.
+  const given = [...new Set(chosen.flatMap((line) => line.split(/\s+/)).filter(Boolean))];
   const valid = parseReferenceLines(given.join("\n"));
   return valid.length === given.length ? trail.user(path, valid) : trail.adjusted(path, given, valid, "safeDefault");
 }
@@ -396,7 +410,7 @@ function resolveUx(trail: Trail, ctx: OptionContext, o: UxOverrides = {}, keepGo
 
 function resolveCustomRoles(trail: Trail, chosen: readonly string[] = []): string[] {
   const given = [...new Set(chosen.map((r) => r.trim()).filter(Boolean))];
-  const kept = [...new Set(given.map((r) => r.slice(0, 40)))].slice(0, MAX_CUSTOM_ROLES);
+  const kept = [...new Set(given.map((r) => cutText(r, 40)))].slice(0, MAX_CUSTOM_ROLES);
   if (kept.join() !== given.join()) return trail.adjusted("needs.customRoles", given, kept, "safeDefault");
   return kept.length > 0 ? trail.user("needs.customRoles", kept) : trail.auto("needs.customRoles", kept);
 }
@@ -534,9 +548,7 @@ export function resolveWizard(overrides: WizardOverrides, dict: Dictionary, defa
   const template = resolveTemplate(trail, overrides.template);
   const category = categoryForTemplate(template)?.id ?? null;
   const features = resolveFeatures(trail, category, overrides.features);
-  const targets = overrides.targets
-    ? trail.user("targets", normalizeTargets(overrides.targets))
-    : trail.auto("targets", [...DEFAULT_TARGETS], "safeDefault");
+  const targets = resolveTargets(trail, overrides.targets);
   const outputLanguage = resolveOutputLanguage(trail, dict, overrides.outputLanguage, defaults.outputLanguage);
   const theme = resolveTheme(trail, category, overrides.theme);
   const layoutId = resolveLayout(trail, category, overrides.layoutId);
@@ -622,7 +634,7 @@ export function buildCreatePayload(resolved: ResolvedWizard): CreateProjectPaylo
   };
 }
 
-/** Every control the saved project knew about: on, accepted risk, or off. Controls that appear later follow the rules. */
+/** Only where the stored state differs from today's rules for the stored choices; every other control keeps following them. */
 function savedControls(saved: SavedProjectChoices, needs: ProjectNeeds | null, security: ProjectSecurity): Record<string, boolean | "waived"> {
   const category = categoryForTemplate(saved.template)?.id ?? null;
   const profile = securityProfile({
@@ -631,9 +643,10 @@ function savedControls(saved: SavedProjectChoices, needs: ProjectNeeds | null, s
     ...(needs ? { roles: needs.roles, integrations: needs.integrations } : {}),
     security,
   });
+  const automatic = profile.controls.filter((c) => c.status !== "optional").map((c) => c.id);
   return Object.fromEntries([
-    ...profile.controls.map(({ id }) => [id, false] as const),
-    ...security.controls.map((id) => [id, true] as const),
+    ...automatic.filter((id) => !security.controls.includes(id)).map((id) => [id, false] as const),
+    ...security.controls.filter((id) => !automatic.includes(id)).map((id) => [id, true] as const),
     ...security.waived.map((id) => [id, "waived"] as const),
   ]);
 }
@@ -651,8 +664,8 @@ export function overridesFromSaved(saved: SavedProjectChoices, dicts: readonly D
   if (targets.length > 0) out.targets = targets;
 
   const theme = saved.theme as { themeId?: unknown; paletteId?: unknown; layoutId?: unknown } | null | undefined;
-  const found = findTheme(String(theme?.themeId), String(theme?.paletteId));
-  if (found) out.theme = { themeId: found.theme.id, paletteId: found.palette.id };
+  const known = themeById(String(theme?.themeId));
+  if (known) out.theme = { themeId: known.id, paletteId: typeof theme?.paletteId === "string" ? theme.paletteId : "" };
   if (isLayoutId(theme?.layoutId)) out.layoutId = theme.layoutId;
 
   const design = safeParse(() => parseDesignPrefs(saved.designPrefs));

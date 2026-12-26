@@ -177,4 +177,8 @@ describe("option metadata", () => {
     expect(optionCopy(dict, "laterFeatures", "common.darkMode", "ecommerce")).toEqual(w.features.common.darkMode);
     expect(optionCopy(dict, "tone", "unknown")).toEqual({ name: "unknown", desc: "" });
   });
+
+  it("does not mistake an inherited object key for an option", () => {
+    for (const value of ["constructor", "toString", "__proto__"]) expect(optionCopy(dict, "roles", value)).toEqual({ name: value, desc: "" });
+  });
 });

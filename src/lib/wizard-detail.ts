@@ -1,11 +1,11 @@
 /** Readable rows of a resolved wizard for the Detail step, and the wording of its adjustments. */
-import { layoutChoiceName, outputLanguageName } from "./brief-view";
-import { fmt } from "./format";
+import { layoutChoiceName } from "./brief-view";
+import { cutText, fmt } from "./format";
 import type { Dictionary } from "./i18n";
 import type { LayoutId } from "./layout-styles";
 import { IDEA_FIELDS } from "./project-idea";
 import type { DetailRow, DetailSection, ResolvedWizard, WizardAdjustment } from "./wizard-model";
-import { optionCopy, type OptionGroup } from "./wizard-options";
+import { optionCopy, ownEntry, type OptionGroup } from "./wizard-options";
 
 /** `path` is the key of the value in ResolvedWizard.meta; `group` names its options. */
 type Field = [path: string, label: string, group?: OptionGroup];
@@ -91,7 +91,7 @@ export function templateText(dict: Dictionary, template: string | null, part: ""
 }
 
 export function controlName(dict: Dictionary, id: string): string {
-  return (dict.wizard.security.controls as Record<string, { name: string }>)[id]?.name ?? id;
+  return (ownEntry(dict.wizard.security.controls, id) as { name: string } | undefined)?.name ?? id;
 }
 
 function valueName(dict: Dictionary, resolved: ResolvedWizard, [path, , group]: Field, id: string): string {
@@ -100,11 +100,11 @@ function valueName(dict: Dictionary, resolved: ResolvedWizard, [path, , group]: 
     case "template":
       return templateText(dict, id) || id;
     case "theme":
-      return (dict.wizard.themes as Record<string, { name: string }>)[id]?.name ?? id;
+      return (ownEntry(dict.wizard.themes, id) as { name: string } | undefined)?.name ?? id;
     case "theme.palette":
-      return (dict.wizard.palettes as Record<string, string>)[id] ?? id;
+      return (ownEntry(dict.wizard.palettes, id) as string | undefined) ?? id;
     case "outputLanguage":
-      return outputLanguageName(dict, id);
+      return (ownEntry(dict.dashboard.languages, id) as string | undefined) ?? id;
     case "security.controls":
     case "security.waived":
       return controlName(dict, id);
@@ -119,8 +119,6 @@ function valueOf(resolved: ResolvedWizard, path: string): unknown {
       return resolved.theme?.themeId;
     case "theme.palette":
       return resolved.theme?.paletteId;
-    case "needs.roles":
-      return [...resolved.needs.roles, ...resolved.needs.customRoles];
     default:
       return path.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], resolved);
   }
@@ -133,11 +131,20 @@ export function wizardDetail(resolved: ResolvedWizard, dict: Dictionary): Detail
     const [path, label] = field;
     const value = valueOf(resolved, path);
     if (value === undefined) return [];
-    const text =
+    const names =
       path === "layoutId"
-        ? layoutChoiceName(dict, resolved.category, resolved.layoutId)
-        : [value ?? ""].flat().map((id) => valueName(dict, resolved, field, String(id))).join(", ");
-    const { source, reason } = resolved.meta[path === "theme.palette" ? "theme" : path] ?? { source: "auto" };
+        ? [layoutChoiceName(dict, resolved.category, resolved.layoutId)]
+        : [value ?? ""].flat().map((id) => valueName(dict, resolved, field, String(id)));
+    // The palette has its own entry only when it was replaced; otherwise it came with the theme.
+    let meta = resolved.meta[path] ?? resolved.meta[path === "theme.palette" ? "theme" : path] ?? { source: "auto" };
+    if (path === "needs.roles") {
+      // Typed roles share the row but are the user's own words, never option ids.
+      names.push(...resolved.needs.customRoles);
+      const typed = resolved.meta["needs.customRoles"];
+      if (meta.source !== "adjusted" && typed.source === "adjusted") meta = typed;
+    }
+    const { source, reason } = meta;
+    const text = names.join(", ");
     return [{ key: path, label, value: text || noValue, source, ...(reason ? { reason: dict.wizard.reasons[reason] } : {}) }];
   };
   return detailFields(dict).map(([id, fields]) => ({ id, title: sections[id], rows: fields.flatMap(row) }));
@@ -147,8 +154,9 @@ export function wizardDetail(resolved: ResolvedWizard, dict: Dictionary): Detail
 export function adjustmentText(adjustment: WizardAdjustment, resolved: ResolvedWizard, dict: Dictionary): string {
   const { path, from, to, reason } = adjustment;
   const w = dict.wizard;
+  const short = (value: string) => (value.length > 80 ? `${cutText(value, 79)}…` : value || w.details.noValue);
   const line = (field: string, show: (value: string) => string) =>
-    fmt(w.adjustments.line, { field, from: show(from) || w.details.noValue, to: show(to) || w.details.noValue, reason: w.reasons[reason] });
+    fmt(w.adjustments.line, { field, from: short(show(from)), to: short(show(to)), reason: w.reasons[reason] });
 
   if (path.startsWith("security.controls.")) {
     const name = controlName(dict, path.slice("security.controls.".length));

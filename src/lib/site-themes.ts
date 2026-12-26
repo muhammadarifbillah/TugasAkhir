@@ -417,8 +417,12 @@ const LEGACY_SITE_THEMES: readonly SiteTheme[] = [
   },
 ];
 
+export function themeById(themeId: string): SiteTheme | undefined {
+  return SITE_THEMES.find((t) => t.id === themeId) ?? LEGACY_SITE_THEMES.find((t) => t.id === themeId);
+}
+
 export function findTheme(themeId: string, paletteId: string): { theme: SiteTheme; palette: PaletteDef } | null {
-  const theme = SITE_THEMES.find((t) => t.id === themeId) ?? LEGACY_SITE_THEMES.find((t) => t.id === themeId);
+  const theme = themeById(themeId);
   const palette = theme?.palettes.find((p) => p.id === paletteId);
   return theme && palette ? { theme, palette } : null;
 }

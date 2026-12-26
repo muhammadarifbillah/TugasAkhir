@@ -248,6 +248,11 @@ const COPY_PATHS: Record<Exclude<OptionGroup, "laterFeatures">, string> = {
   retention: "security.retention.items",
 };
 
+/** A dictionary entry by id; an inherited key such as "constructor" is not one. */
+export function ownEntry(node: unknown, key: string): unknown {
+  return typeof node === "object" && node !== null && Object.hasOwn(node, key) ? (node as Record<string, unknown>)[key] : undefined;
+}
+
 /** Name and description of an option; a missing name falls back to the value, a missing description to "". */
 export function optionCopy(
   dict: Dictionary,
@@ -258,7 +263,7 @@ export function optionCopy(
   const common = value.startsWith("common.");
   const path = group === "laterFeatures" ? `features.${common ? "common" : category}` : COPY_PATHS[group];
   const key = group === "laterFeatures" && common ? value.slice("common.".length) : value;
-  const item = [...path.split("."), key].reduce<unknown>((node, k) => (node as Record<string, unknown> | undefined)?.[k], dict.wizard) as
+  const item = [...path.split("."), key].reduce<unknown>(ownEntry, dict.wizard) as
     | { name?: string; desc?: string }
     | undefined;
   return { name: item?.name ?? value, desc: item?.desc ?? "" };

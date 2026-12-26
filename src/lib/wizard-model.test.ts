@@ -282,6 +282,16 @@ describe("choices that no longer fit", () => {
     expect(resolveWizard(complete, dict, { keep: { roles: ["doctor"], integrations: ["payment"] } }).needs).toMatchObject({ roles: ["guest"], integrations: [] });
   });
 
+  it("keeps a theme whose palette is unknown and takes its first one", () => {
+    const r = resolve({ ...complete, theme: { themeId: "neon", paletteId: "gone" } });
+    expect(r.theme).toEqual({ themeId: "neon", paletteId: "neon-cyber" });
+    expect(r.adjustments).toEqual([{ path: "theme.palette", from: "gone", to: "neon-cyber", reason: "safeDefault" }]);
+    expect(r.missing).toEqual([]);
+    expect(rows(r).get("theme")).toMatchObject({ value: "Neon", source: "user" });
+    expect(rows(r).get("theme.palette")).toMatchObject({ value: "Cyber", source: "adjusted" });
+    expect(adjustmentText(r.adjustments[0], r, dict)).toContain(`${dict.wizard.paletteLabel}: gone`);
+  });
+
   it("drops a layout style the type cannot use", () => {
     const r = resolve({ ...complete, template: "saas", layoutId: "visual" });
     expect(r.payload?.theme.layoutId).toBe("auto");
@@ -403,6 +413,9 @@ describe("payload", () => {
         expect(r.adjustments, label).toEqual([]);
         expect(r.missing, label).toEqual([]);
         expectAccepted(r.payload, label);
+        const reopened = overridesFromSaved(savedFrom(r.payload!));
+        expect(reopened.security?.controls, label).toEqual({});
+        expect(resolve(reopened).payload, label).toEqual(r.payload);
       }
     }
   });
@@ -450,6 +463,36 @@ describe("payload", () => {
     expect(r.design.navigation).toBe("topbar");
     expect(r.adjustments.map((a) => a.path)).toEqual(["design.navigation", "ux.tone"]);
     expectAccepted(r.payload);
+  });
+
+  it("reports a platform that does not exist", () => {
+    const r = resolve({ ...complete, targets: ["web", "desktop"] as never });
+    expect(r.targets).toEqual(["web"]);
+    expect(r.adjustments).toEqual([{ path: "targets", from: "web,desktop", to: "web", reason: "safeDefault" }]);
+  });
+
+  it("reports a reference lost from a line that holds several", () => {
+    const r = resolve(with_({ design: { content: { references: ["https://a.id http://b.id"] } } }));
+    expect(r.design.content?.references).toEqual(["https://a.id"]);
+    expect(r.adjustments).toEqual([
+      { path: "design.content.references", from: "https://a.id,http://b.id", to: "https://a.id", reason: "safeDefault" },
+    ]);
+  });
+
+  it("ignores blank reference lines without reporting them", () => {
+    const r = resolve(with_({ design: { content: { references: ["https://a.id", ""] } } }));
+    expect(r.adjustments).toEqual([]);
+    expect(r.meta["design.content.references"]).toEqual({ source: "user" });
+  });
+
+  it("never cuts a text through the middle of an emoji", () => {
+    const r = resolve({ ...complete, name: `${"x".repeat(119)}😀` });
+    expect(r.name).toBe("x".repeat(119));
+  });
+
+  it("never cuts a typed role through the middle of an emoji", () => {
+    const r = resolve(with_({ needs: { customRoles: [`${"x".repeat(39)}😀`] } }));
+    expect(r.needs.customRoles).toEqual(["x".repeat(39)]);
   });
 
   it("cuts values the API would refuse and reports it", () => {
@@ -552,6 +595,13 @@ describe("detail", () => {
     expect(byKey.get("template")?.value).toBe(dict.dashboard.templateEcommerce);
   });
 
+  it("shortens long values in an adjustment", () => {
+    const r = resolve({ ...complete, requirements: "x".repeat(20_000) });
+    const line = adjustmentText(r.adjustments[0], r, dict);
+    expect(line.length).toBeLessThan(260);
+    expect(line).toContain(`${dict.dashboard.requirements}: ${"x".repeat(79)}…`);
+  });
+
   it("groups the rows, translates them and explains the automatic ones", () => {
     const r = resolve({ template: "company" });
     const sections = wizardDetail(r, dictId);
@@ -563,6 +613,17 @@ describe("detail", () => {
     expect(all.get("template")).toEqual({ key: "template", label: dictId.wizard.summaryType, value: dictId.dashboard.templateCompany, source: "user" });
     for (const row of all.values()) expect(row.label, row.key).toBeTruthy();
     expect(JSON.stringify(sections)).not.toContain("hosting");
+  });
+
+  it("shows typed roles exactly as sent", () => {
+    const r = resolve(with_({ needs: { roles: ["guest"], customRoles: ["constructor", "admin"] } }));
+    expect(r.payload?.needs.customRoles).toEqual(["constructor", "admin"]);
+    expect(rows(r).get("needs.roles")?.value).toBe("Guest, constructor, admin");
+  });
+
+  it("marks the roles adjusted when only a typed role was cut", () => {
+    const r = resolve(with_({ needs: { roles: ["guest"], customRoles: ["x".repeat(41)] } }));
+    expect(rows(r).get("needs.roles")).toMatchObject({ source: "adjusted", reason: dict.wizard.reasons.safeDefault });
   });
 
   it("words each adjustment in the user's language", () => {
@@ -676,6 +737,11 @@ describe("overridesFromSaved", () => {
     expect(overridesFromSaved({})).toEqual({});
   });
 
+  it("brings back a stored theme whose palette is unknown, so the change is reported", () => {
+    const theme = { themeId: "neon", paletteId: "gone" };
+    expect(overridesFromSaved({ theme }).theme).toEqual(theme);
+  });
+
   it("leaves an old hosting preference out of new payloads", () => {
     const saved = savedFrom(resolve(full).payload!);
     const overrides = overridesFromSaved({ ...saved, needs: { ...saved.needs!, stack: { mode: "custom", language: "PHP", hosting: "Vercel" } } });
@@ -701,6 +767,28 @@ describe("overridesFromSaved", () => {
     const own = overridesFromSaved({ ...saved, security });
     const login = resolve({ ...own, security: { ...own.security, auth: ["emailPassword"] } });
     expect(login.security.controls).toContain("auth.passwordHash");
+  });
+
+  it("gives a project saved at basic its controls when it is raised to strict", () => {
+    const own = overridesFromSaved(savedFrom(resolve(complete).payload!));
+    const strict = resolve({ ...own, security: { ...own.security, level: "strict" } });
+    expect(strict.security.controls).toEqual(strict.profile.controls.map((c) => c.id));
+    expect(strict.warnings.map((w) => w.code)).not.toContain("requiredOff");
+  });
+
+  it("lets stored automatic controls leave without calling them the user's", () => {
+    const own = overridesFromSaved(savedFrom(resolve({ ...complete, features: ["contactForm"] }).payload!));
+    const r = resolve({ ...own, features: ["profile"] });
+    expect(r.adjustments).toEqual([]);
+    expect(r.meta["security.controls"].source).toBe("auto");
+  });
+
+  it("stores a control override only where it differs from today's rules", () => {
+    const controls = { "baseline.httpsHeaders": "waived", "baseline.dependencyCheck": false, "baseline.backups": true } as const;
+    const before = resolve(with_({ security: { controls } }));
+    const own = overridesFromSaved(savedFrom(before.payload!));
+    expect(own.security?.controls).toEqual(controls);
+    expect(resolve(own).payload).toEqual(before.payload);
   });
 
   it("lets an automatic requirements draft keep following the choices", () => {
