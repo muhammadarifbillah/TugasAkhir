@@ -3347,7 +3347,6 @@
     "platformWeb": "Web",
     "platformMobile": "Mobile",
     "design": {
-      "mobileNavOnly": "Bottom navigation needs the Mobile platform.",
       "colorMode": {
         "label": "Color mode",
         "hint": "Light, dark, or both.",
@@ -3602,8 +3601,6 @@
       "contentLanguages": {
         "label": "Content languages",
         "hint": "Pick 1 to 3 languages for the site.",
-        "empty": "Pick at least one language.",
-        "limit": "Up to 3 languages.",
         "items": {
           "en": {
             "name": "English",
@@ -4449,7 +4446,8 @@
       },
       "references": {
         "label": "Reference sites",
-        "hint": "Up to 3 https:// links; used as style reference only."
+        "hint": "Up to 3 https:// links; used as style reference only.",
+        "ignored": "Not used: {list}. Only complete https:// links count, up to 3."
       }
     },
     "draft": {
@@ -4497,6 +4495,10 @@
       "recommendedBecause": "Recommended · {reason}",
       "automaticBecause": "Automatic · {reason}",
       "reset": "Back to automatic",
+      "keyTitle": "Your decisions",
+      "keyHint": "FUSE points out a suggestion, but these are yours to choose.",
+      "otherTitle": "Fine-tuning",
+      "otherHint": "Already filled in. Change only what you want to.",
       "disabledNeedsMobile": "Only available with the Mobile platform",
       "disabledNeedsWeb": "Only available with the Web platform",
       "missingTitle": "Still needed before you continue",

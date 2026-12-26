@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -9,12 +9,16 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DesignStep } from "@/components/new-project/design-step";
 import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
+import { InfoPopover } from "@/components/new-project/info-panel";
 import { NeedsStep } from "@/components/new-project/needs-step";
+import type { WizardStepProps } from "@/components/new-project/option-group";
+import { OptionPreview } from "@/components/new-project/option-preview";
 import { SecurityStep } from "@/components/new-project/security-step";
 import { UxStep } from "@/components/new-project/ux-step";
 import { csrfFetch } from "@/lib/csrf-client";
-import { defaultDesignPrefs, normalizeNavigation, parseDesignPrefs, type DesignPrefs } from "@/lib/design-prefs";
+import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
+import { normalizeTargets } from "@/lib/platform";
 import { safeParse } from "@/lib/safe-parse";
 import { IDEA_FIELDS, parseIdea, type ProjectIdea } from "@/lib/project-idea";
 import { defaultNeeds, parseNeeds, type ProjectNeeds } from "@/lib/project-needs";
@@ -24,7 +28,8 @@ import {
   type ProjectSecurity,
 } from "@/lib/security-controls";
 import { categoryForTemplate } from "@/lib/site-categories";
-import { defaultUxPrefs, parseUxPrefs, type UxPrefs } from "@/lib/ux-prefs";
+import { infoContent, infoKey, type InfoItem } from "@/lib/wizard-info";
+import { overridesFromSaved, previewContext, resolveWizard, type WizardOverrides } from "@/lib/wizard-model";
 
 export interface EditBriefProject {
   template: string | null;
@@ -67,7 +72,6 @@ export function StageOneEditBrief({
   const w = dict.wizard;
   const category = categoryForTemplate(brief.template);
   const categoryId = category?.id ?? null;
-  const theme = brief.theme as { themeId?: string; paletteId?: string } | null;
   const targets = brief.targets.length > 0 ? brief.targets : ["web", "mobile"];
   const [tab, setTab] = useState<TabId>("details");
   const [name, setName] = useState(brief.name);
@@ -77,8 +81,9 @@ export function StageOneEditBrief({
   const [platforms, setPlatforms] = useState<string[]>(targets);
   const [features, setFeatures] = useState<string[]>(brief.features);
   const [needs, setNeeds] = useState<ProjectNeeds>(() => safeParse(() => parseNeeds(brief.needs)) ?? defaultNeeds(categoryId, brief.features));
-  const [design, setDesign] = useState<DesignPrefs>(() => safeParse(() => parseDesignPrefs(brief.designPrefs)) ?? defaultDesignPrefs(categoryId, theme, targets));
-  const [ux, setUx] = useState<UxPrefs>(() => safeParse(() => parseUxPrefs(brief.uxPrefs)) ?? defaultUxPrefs(categoryId, brief.features, brief.outputLanguage, targets));
+  const [saved] = useState(() => overridesFromSaved(brief));
+  const [design, setDesign] = useState(saved.design);
+  const [ux, setUx] = useState(saved.ux);
   const [security, setSecurity] = useState<ProjectSecurity>(
     () => safeParse(() => parseSecurity(brief.security)) ?? defaultSecurity({ category: categoryId, features: brief.features, roles: needs.roles, integrations: needs.integrations }),
   );
@@ -86,6 +91,43 @@ export function StageOneEditBrief({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<{ item: InfoItem; anchor: HTMLElement } | null>(null);
+  const panelId = `${useId()}-info`;
+
+  // Until the whole form keeps overrides, only the Design and UX tabs do; the rest of the state is read in.
+  const overrides: WizardOverrides = { ...saved, targets: normalizeTargets(platforms), features, design, ux };
+  const resolved = resolveWizard(overrides, dict, { keep: { primaryGoal: saved.ux?.primaryGoal } });
+  const context = previewContext(resolved);
+  const content = info && infoContent(info.item, dict, help, "", context);
+  const samePlatforms = platforms.length === targets.length && platforms.every((p) => targets.includes(p));
+
+  function changeOverrides(update: (prev: WizardOverrides) => WizardOverrides) {
+    const next = update(overrides);
+    setDesign(next.design);
+    setUx(next.ux);
+  }
+
+  function closeInfo() {
+    const anchor = info?.anchor;
+    setInfo(null);
+    if (anchor?.isConnected) anchor.focus();
+  }
+
+  const stepProps: WizardStepProps = {
+    dict,
+    help,
+    info: {
+      openKey: info && infoKey(info.item),
+      panelId,
+      label: (name) => fmt(help.ui.infoFor, { name }),
+      open: (item, anchor) => setInfo({ item, anchor }),
+      close: closeInfo,
+    },
+    resolved,
+    overrides,
+    onChange: changeOverrides,
+    mode: "brief",
+  };
 
   function togglePlatform(value: string) {
     const next = platforms.includes(value)
@@ -95,7 +137,6 @@ export function StageOneEditBrief({
       : [...platforms, value];
     if (next === platforms) return;
     setPlatforms(next);
-    setDesign((d) => ({ ...d, navigation: normalizeNavigation(d.navigation, next) }));
   }
 
   async function save() {
@@ -115,8 +156,9 @@ export function StageOneEditBrief({
           targets: platforms,
           features,
           needs,
-          designPrefs: design,
-          uxPrefs: ux,
+          // An untouched section goes back exactly as it was stored.
+          designPrefs: design && design === saved.design && samePlatforms ? design : resolved.design,
+          uxPrefs: ux && ux === saved.ux && samePlatforms ? ux : resolved.ux,
           security,
           idea,
         }),
@@ -150,12 +192,22 @@ export function StageOneEditBrief({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88dvh] max-w-3xl overflow-y-auto" closeLabel={dict.common.close}>
-        <DialogHeader>
+      <DialogContent
+        className="flex max-h-[88dvh] max-w-3xl flex-col"
+        closeLabel={dict.common.close}
+        onEscapeKeyDown={(e) => {
+          if (info) {
+            e.preventDefault();
+            closeInfo();
+          }
+        }}
+      >
+        <DialogHeader className="shrink-0">
           <DialogTitle>{dict.studio.editBriefTitle}</DialogTitle>
           <DialogDescription>{dict.studio.editBriefHint}</DialogDescription>
         </DialogHeader>
-        <div className="mt-2 flex flex-col gap-4">
+        {/* The dialog itself does not scroll: the explanation floats over it, positioned from the dialog's own box. */}
+        <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 pt-2">
           <div role="tablist" aria-label={dict.studio.editBriefTitle} className="flex flex-wrap gap-1.5 border-b border-[var(--border-subtle)] pb-2">
             {tabs.map((t) => (
               <button
@@ -164,7 +216,10 @@ export function StageOneEditBrief({
                 role="tab"
                 aria-selected={tab === t.id}
                 aria-controls={`edit-brief-${t.id}`}
-                onClick={() => setTab(t.id)}
+                onClick={() => {
+                  setInfo(null);
+                  setTab(t.id);
+                }}
                 className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                   tab === t.id
                     ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
@@ -245,10 +300,10 @@ export function StageOneEditBrief({
           </div>
 
           <div id="edit-brief-design" role="tabpanel" hidden={tab !== "design"}>
-            <DesignStep dict={dict} value={design} onChange={setDesign} category={categoryId} theme={theme} targets={platforms} />
+            <DesignStep {...stepProps} />
           </div>
           <div id="edit-brief-ux" role="tabpanel" hidden={tab !== "ux"}>
-            <UxStep dict={dict} value={ux} onChange={setUx} category={categoryId} features={features} outputLanguage={brief.outputLanguage} />
+            <UxStep {...stepProps} />
           </div>
           <div id="edit-brief-needs" role="tabpanel" hidden={tab !== "needs"}>
             <NeedsStep dict={dict} value={needs} onChange={setNeeds} category={categoryId} features={features} />
@@ -265,17 +320,29 @@ export function StageOneEditBrief({
             />
           </div>
 
-          {error && <p role="alert" className="text-xs text-danger">{error}</p>}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-              {dict.studio.cancelEdit}
-            </Button>
-            <Button type="button" onClick={() => void save()} disabled={saving || !name.trim()}>
-              {saving && <Loader2 className="size-3.5 animate-spin" />}
-              {dict.studio.saveEdit}
-            </Button>
-          </DialogFooter>
         </div>
+        {content && info && (
+          <InfoPopover
+            id={panelId}
+            content={content}
+            closeLabel={help.ui.close}
+            onClose={closeInfo}
+            onDismiss={() => setInfo(null)}
+            preview={content.preview && <OptionPreview spec={content.preview} dict={dict} />}
+            anchor={info.anchor}
+            portal={false}
+          />
+        )}
+        {error && <p role="alert" className="shrink-0 text-xs text-danger">{error}</p>}
+        <DialogFooter className="shrink-0 gap-2">
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+            {dict.studio.cancelEdit}
+          </Button>
+          <Button type="button" onClick={() => void save()} disabled={saving || !name.trim()}>
+            {saving && <Loader2 className="size-3.5 animate-spin" />}
+            {dict.studio.saveEdit}
+          </Button>
+        </DialogFooter>
       </DialogContent>
       <FeaturePickerDialog
         dict={dict}

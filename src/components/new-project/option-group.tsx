@@ -1,0 +1,320 @@
+import type { ReactNode } from "react";
+import { RotateCcw } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { fmt } from "@/lib/format";
+import type { Dictionary, WizardHelp } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import {
+  REQUIRED_CHOICES,
+  adjustmentText,
+  previewContext,
+  withOverride,
+  type ResolvedWizard,
+  type WizardAdjustment,
+  type WizardOverrides,
+  type WizardWarningCode,
+} from "@/lib/wizard-model";
+import { optionCopy, optionSelection, optionsFor, suggestionReason, type OptionGroup, type OptionSpec } from "@/lib/wizard-options";
+import { InfoButton, type InfoControl } from "./info-panel";
+import { ChoiceBadgeTag, ChoiceCard, type ChoiceBadge } from "./option-card";
+import { OptionPreview } from "./option-preview";
+
+/** What steps 3-6 share. Paths are those of ResolvedWizard.meta, the same as in the overrides. */
+export interface WizardStepProps {
+  dict: Dictionary;
+  help: WizardHelp;
+  info: InfoControl;
+  resolved: ResolvedWizard;
+  overrides: WizardOverrides;
+  onChange: (update: (prev: WizardOverrides) => WizardOverrides) => void;
+  /** "brief" edits a saved project: its effective values count as chosen. */
+  mode?: "wizard" | "brief";
+}
+
+type WarningCode = Extract<WizardWarningCode, keyof Dictionary["wizard"]["warnings"]>;
+
+/** What "Apply suggestion" sets; the other warnings leave the decision to the user. */
+const FIXES: Partial<Record<WarningCode, [path: string, value: string]>> = {
+  motionVsA11y: ["design.motionLevel", "subtle"],
+  largeTextCompact: ["design.density", "standard"],
+  heavyImagesSlow: ["design.imagery", "illustration"],
+};
+
+function valueAt(node: unknown, path: string): unknown {
+  return path.split(".").reduce<unknown>((at, key) => (at as Record<string, unknown> | undefined)?.[key], node);
+}
+
+const idFor = (path: string) => path.replaceAll(".", "-");
+
+/** For a button that disappears once pressed: focus stays in its group instead of falling to <body>. */
+const focusGroup = (button: HTMLElement) => button.closest("fieldset")?.focus();
+
+const smallButton =
+  "inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md border border-[var(--border-strong)] px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-secondary/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none";
+
+/** A part of a step under its own heading: the key choices, or everything already filled in. */
+export function StepSection({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+  return (
+    <section className="@container grid min-w-0 gap-3">
+      <div className="grid gap-0.5">
+        <h3 className="text-sm font-semibold leading-snug text-foreground">{title}</h3>
+        <p className="text-xs leading-relaxed text-muted-foreground">{hint}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** The frame of one question: legend with badge, hint, and the fields. */
+export function FieldGroup({
+  dict,
+  path,
+  label,
+  hint,
+  badge,
+  describedBy,
+  action,
+  emphasis,
+  children,
+}: {
+  dict: Dictionary;
+  path: string;
+  label: string;
+  hint?: string;
+  badge: ChoiceBadge;
+  /** Ids of further texts about the whole group. */
+  describedBy?: string;
+  /** A button beside the hint. */
+  action?: ReactNode;
+  emphasis?: boolean;
+  children: ReactNode;
+}) {
+  const hintId = `${idFor(path)}-hint`;
+  return (
+    <fieldset
+      data-field={path}
+      tabIndex={-1}
+      aria-describedby={[hint && hintId, describedBy].filter(Boolean).join(" ") || undefined}
+      className={cn(
+        "min-w-0 rounded-xl border p-3 pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        emphasis ? "border-[var(--border-strong)] bg-[var(--surface-sub)]/60 sm:p-4 sm:pt-1.5" : "border-[var(--border-subtle)]",
+      )}
+    >
+      <legend className="px-1">
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className={cn("font-semibold text-foreground", emphasis ? "text-sm" : "text-xs")}>{label}</span>
+          <ChoiceBadgeTag dict={dict} badge={badge} />
+        </span>
+      </legend>
+      <div className="@container grid gap-2.5">
+        {(hint || action) && (
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+            {hint && <p id={hintId} className="text-[11.5px] leading-relaxed text-muted-foreground">{hint}</p>}
+            {action}
+          </div>
+        )}
+        {children}
+      </div>
+    </fieldset>
+  );
+}
+
+/** By the width of the group itself, which also sits in a dialog or beside a preview; key choices get larger cards. */
+function columnsFor(count: number, key: boolean): string {
+  if (count === 4) return key ? "@md:grid-cols-2 @5xl:grid-cols-4" : "@sm:grid-cols-2 @3xl:grid-cols-4";
+  if (key) return count === 2 ? "@md:grid-cols-2" : "@md:grid-cols-2 @2xl:grid-cols-3";
+  return count === 2 ? "@sm:grid-cols-2 @2xl:grid-cols-3" : "@sm:grid-cols-2 @lg:grid-cols-3";
+}
+
+/** One group of options as cards, from the resolved wizard: what is checked, suggested, automatic or still missing. */
+export function OptionFieldset({
+  step: { dict, info, resolved, onChange, mode = "wizard" },
+  group,
+  path,
+  label,
+  hint,
+  warnings = [],
+  children,
+}: {
+  step: WizardStepProps;
+  group: OptionGroup;
+  path: string;
+  label: string;
+  hint?: string;
+  /** Warnings this group can cause; shown under its cards while they apply. */
+  warnings?: readonly WarningCode[];
+  /** Notes or fields that belong to the group, under the cards. */
+  children?: ReactNode;
+}) {
+  const { choice, reasons, warnings: warningText } = dict.wizard;
+  const context = previewContext(resolved);
+  const type = optionSelection(group);
+  const base = idFor(path);
+
+  const required = REQUIRED_CHOICES.find((r) => r.path === path);
+  const key = required !== undefined && required.id in resolved.keyChoices;
+  const suggested = resolved.meta[path].source === "auto";
+  // A key choice is the user's to make: the suggestion is only pointed out until then.
+  const undecided = key && suggested && mode === "wizard";
+  const effective = [valueAt(resolved, path)].flat() as string[];
+  const chosen = undecided ? [] : effective;
+  const missing = required !== undefined && resolved.missing.includes(required.id) && (mode === "wizard" || effective.length === 0);
+
+  const offered = optionsFor(group, context);
+  // A saved project may keep a choice that its type no longer calls for.
+  const kept = effective.filter((value) => !offered.some((o) => o.value === value));
+  const options: OptionSpec[] = [...offered, ...kept.map((value) => ({ value, recommended: false }))];
+
+  const reason = reasons[suggestionReason(group, context)];
+  const automatic = suggested && !undecided;
+  // Cards that can be ticked together share one reason; repeating it on each would only add noise.
+  const sharedReason = type === "checkbox" && offered.some((o) => o.recommended);
+  const active = resolved.warnings.filter((w) => (warnings as readonly string[]).includes(w.code)).map((w) => w.code as WarningCode);
+
+  function pick(value: string, on: boolean) {
+    onChange((prev) => {
+      if (type === "radio") return withOverride(prev, path, value);
+      const from = (valueAt(prev, path) as string[] | undefined) ?? chosen;
+      return withOverride(prev, path, on ? [...from, value] : from.filter((v) => v !== value));
+    });
+  }
+
+  return (
+    <FieldGroup
+      dict={dict}
+      path={path}
+      label={label}
+      hint={hint}
+      badge={required ? "required" : "optional"}
+      emphasis={key}
+      describedBy={[sharedReason && `${base}-reason`, required && `${base}-missing`].filter(Boolean).join(" ")}
+      action={
+        !key &&
+        !suggested && (
+          <button
+            type="button"
+            data-reset
+            aria-label={`${choice.reset}: ${label}`}
+            onClick={(e) => {
+              focusGroup(e.currentTarget);
+              onChange((prev) => withOverride(prev, path, undefined));
+            }}
+            className={smallButton}
+          >
+            <RotateCcw className="size-3" aria-hidden="true" /> {choice.reset}
+          </button>
+        )
+      }
+    >
+      {sharedReason && (
+        <p id={`${base}-reason`} className="text-[11px] leading-snug text-[var(--accent-ink)]">
+          {fmt(automatic ? choice.automaticBecause : choice.recommendedBecause, { reason })}
+        </p>
+      )}
+      {/* Always mounted, so that emptying the group is announced. */}
+      {required && (
+        <p id={`${base}-missing`} role="status" className={missing ? "text-xs font-medium text-warning" : "sr-only"}>
+          {missing ? `${choice.missingTitle}: ${label}` : ""}
+        </p>
+      )}
+      <div className={cn("grid gap-2.5", columnsFor(options.length, key))}>
+        {options.map(({ value, recommended, disabled }) => {
+          const { name, desc } = optionCopy(dict, group, value, resolved.category);
+          const checked = chosen.includes(value);
+          return (
+            <ChoiceCard
+              key={value}
+              dict={dict}
+              id={`${base}-${value}`}
+              name={base}
+              type={type}
+              value={value}
+              checked={checked}
+              disabled={disabled !== undefined}
+              required={required !== undefined}
+              label={name}
+              description={desc}
+              badge={automatic && checked ? "auto" : recommended ? "recommended" : undefined}
+              reason={type === "radio" && recommended ? reason : undefined}
+              disabledReason={choice.disabledNeedsMobile}
+              preview={<OptionPreview spec={{ group, value, context }} dict={dict} className={key ? "h-28" : undefined} />}
+              info={<InfoButton info={info} item={{ kind: "option", group, value }} name={name} />}
+              onChange={(on) => pick(value, on)}
+            />
+          );
+        })}
+      </div>
+      {warnings.length > 0 && (
+        <div role="status" className={active.length > 0 ? "grid gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs" : "sr-only"}>
+          {active.map((code) => {
+            const fix = FIXES[code];
+            return (
+              <div key={code} className="flex flex-wrap items-center justify-between gap-2">
+                <span>{warningText[code]}</span>
+                {fix && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      focusGroup(e.currentTarget);
+                      onChange((prev) => withOverride(prev, ...fix));
+                    }}
+                    className={smallButton}
+                  >
+                    {warningText.apply}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {children}
+    </FieldGroup>
+  );
+}
+
+/** One line of the user's own words; an emptied field counts as not filled in. */
+export function TextOverride({
+  step: { overrides, onChange },
+  path,
+  label,
+  maxLength,
+  placeholder,
+}: {
+  step: WizardStepProps;
+  path: string;
+  label: string;
+  maxLength: number;
+  placeholder?: string;
+}) {
+  const id = idFor(path);
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={id} className="text-xs">{label}</Label>
+      <Input
+        id={id}
+        type="text"
+        maxLength={maxLength}
+        value={(valueAt(overrides, path) as string | undefined) ?? ""}
+        placeholder={placeholder}
+        onChange={(e) => onChange((prev) => withOverride(prev, path, e.target.value || undefined))}
+      />
+    </div>
+  );
+}
+
+/** Choices of this step that were changed to fit the other steps. */
+export function StepAdjustments({ dict, resolved, adjustments }: { dict: Dictionary; resolved: ResolvedWizard; adjustments: readonly WizardAdjustment[] }) {
+  if (adjustments.length === 0) return null;
+  return (
+    <div role="status" className="grid gap-1 rounded-xl border border-[var(--accent-ring)] bg-[var(--accent-soft)] p-3 text-xs leading-relaxed">
+      <p className="font-semibold text-foreground">{dict.wizard.adjustments.title}</p>
+      <ul className="grid gap-0.5">
+        {adjustments.map((a) => (
+          <li key={a.path}>{adjustmentText(a, resolved, dict)}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}

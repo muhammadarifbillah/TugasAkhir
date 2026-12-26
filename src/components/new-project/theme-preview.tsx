@@ -218,7 +218,8 @@ export function SitePage({
       {brand ? (
         <span className={cn("min-w-0 truncate font-semibold leading-tight", design.textScale === "large" ? "text-[13px]" : "text-[10px]")}>{brand}</span>
       ) : (
-        bar(tiny ? "10px" : "18px", p.ink)
+        // The logo icon alone already fills the small bar.
+        !(tiny && design.brand.logo === "later") && bar(tiny ? "10px" : "18px", p.ink)
       )}
     </span>
   );

@@ -682,6 +682,9 @@ describe("InfoPanel and info buttons", () => {
     const wizard = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
     expect(wizard).toContain("<InfoPopover");
     expect(wizard).toContain("anchor={infoAnchor}");
+    // An option's explanation follows the current choices and shows its drawing.
+    expect(wizard).toContain("infoContent(info, dict, help, lang, previewContext(resolved))");
+    expect(wizard).toContain("preview={content.preview && <OptionPreview spec={content.preview} dict={dict} />}");
     expect(wizard).not.toMatch(/<InfoPanel/);
     const popover = readFileSync(join(process.cwd(), "src/components/new-project/info-panel.tsx"), "utf8");
     expect(popover).toContain("createPortal");

@@ -6,6 +6,22 @@ export type ChoiceBadge = "required" | "optional" | "recommended" | "auto";
 
 const BADGE_COPY = { required: "required", optional: "optional", recommended: "recommended", auto: "automatic" } as const;
 
+export function ChoiceBadgeTag({ dict, badge, id }: { dict: Dictionary; badge: ChoiceBadge; id?: string }): ReactNode {
+  return (
+    <span
+      id={id}
+      className={cn(
+        "rounded-full border px-1.5 text-[10.5px] font-medium",
+        badge === "required" || badge === "recommended"
+          ? "border-[var(--accent-ring)] text-foreground"
+          : "border-[var(--border-subtle)] text-muted-foreground",
+      )}
+    >
+      {dict.wizard.choice[BADGE_COPY[badge]]}
+    </span>
+  );
+}
+
 /** One option as a card: a native radio or checkbox with its text and drawing in the label, and the info button beside it. */
 export function ChoiceCard({
   dict,
@@ -91,19 +107,7 @@ export function ChoiceCard({
           <span className="grid min-w-0 gap-0.5">
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
               <span id={`${id}-label`} className="text-[13px] font-semibold leading-snug text-foreground">{label}</span>
-              {badge && (
-                <span
-                  id={`${id}-badge`}
-                  className={cn(
-                    "rounded-full border px-1.5 text-[10.5px] font-medium",
-                    badge === "required" || badge === "recommended"
-                      ? "border-[var(--accent-ring)] text-foreground"
-                      : "border-[var(--border-subtle)] text-muted-foreground",
-                  )}
-                >
-                  {dict.wizard.choice[BADGE_COPY[badge]]}
-                </span>
-              )}
+              {badge && <ChoiceBadgeTag dict={dict} badge={badge} id={`${id}-badge`} />}
             </span>
             {description && <span id={`${id}-desc`} className="text-[11.5px] leading-relaxed text-muted-foreground">{description}</span>}
             {reason && <span id={`${id}-reason`} className="text-[11px] leading-snug text-[var(--accent-ink)]">{reason}</span>}

@@ -199,6 +199,13 @@ describe("OptionPreview", () => {
       expect(["topbar", "sidebar", "bottomNav", "hamburger"].map((nav) => device(nav, targets))).toEqual(["desktop", "desktop", "mobile", "mobile"]);
   });
 
+  it("leaves the name bar out of the small phone when the logo icon already fills it", () => {
+    const small = (logo: "text" | "later") => preview("navigation", "hamburger", contextOf({ design: { brand: { logo } } }));
+    expect(small("text")).toContain("width:10px");
+    expect(small("later")).toContain("lucide-image-plus");
+    expect(small("later")).not.toContain("width:10px");
+  });
+
   it("crosses out what a control forbids", () => {
     const crossed = SECURITY_CONTROLS.map((c) => c.id).filter((id) => preview("controls", id).includes("data-crossed"));
     expect(crossed).toEqual(["payment.noCardStorage", "health.noAiDiagnosis"]);

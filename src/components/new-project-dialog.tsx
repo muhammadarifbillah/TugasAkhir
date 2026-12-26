@@ -17,6 +17,7 @@ import {
 import { InfoButton, InfoPopover, type InfoControl } from "@/components/new-project/info-panel";
 import { LayoutPicker } from "@/components/new-project/layout-picker";
 import { NeedsStep } from "@/components/new-project/needs-step";
+import { OptionPreview } from "@/components/new-project/option-preview";
 import { SecurityStep } from "@/components/new-project/security-step";
 import { UxStep } from "@/components/new-project/ux-step";
 import { replaceQuestion, templateChangeAction } from "@/components/new-project/preset";
@@ -38,14 +39,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { briefCoverage, designUxWarnings, requirementsDraft } from "@/lib/brief-view";
+import { briefCoverage, requirementsDraft } from "@/lib/brief-view";
 import { csrfFetch } from "@/lib/csrf-client";
-import { defaultDesignPrefs, normalizeNavigation, parseDesignPrefs, type DesignPrefs } from "@/lib/design-prefs";
+import { parseDesignPrefs } from "@/lib/design-prefs";
 import { patErrorText } from "@/lib/github-connection";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { submittedLayout, type LayoutId } from "@/lib/layout-styles";
 import { hasFlexiblePages } from "@/lib/page-roles";
+import { normalizeTargets } from "@/lib/platform";
 import { IDEA_FIELDS, parseIdea, type ProjectIdea } from "@/lib/project-idea";
 import { defaultNeeds, needsWarnings, parseNeeds, type ProjectNeeds } from "@/lib/project-needs";
 import { defaultSecurity, parseSecurity, securityProfile, type ProjectSecurity } from "@/lib/security-controls";
@@ -53,10 +55,11 @@ import { SHELF_ORDER, categoryForTemplate, type CategoryId, type ShelfId } from 
 import { featuresFor } from "@/lib/site-features";
 import { templatesFor } from "@/lib/site-templates";
 import { SITE_THEMES, findTheme, themeForType } from "@/lib/site-themes";
-import { defaultUxPrefs, parseUxPrefs, type UxPrefs } from "@/lib/ux-prefs";
+import { parseUxPrefs } from "@/lib/ux-prefs";
 import { cn } from "@/lib/utils";
 import { clearDraft, loadDraft, saveDraft, type WizardDraft } from "@/lib/wizard-draft";
 import { featureName, infoContent, infoKey, type InfoItem } from "@/lib/wizard-info";
+import { previewContext, resolveWizard, type DesignOverrides, type UxOverrides, type WizardOverrides } from "@/lib/wizard-model";
 
 // Grouped by shelf (SHELF_ORDER), Custom last.
 export const TEMPLATES = [
@@ -170,8 +173,8 @@ export function NewProjectDialog({
   const [layoutId, setLayoutId] = useState<LayoutId>("auto");
   const [targets, setTargets] = useState<string[]>(["web"]);
   const [platformMsg, setPlatformMsg] = useState(false);
-  const [designPrefs, setDesignPrefs] = useState<DesignPrefs | null>(null);
-  const [uxPrefs, setUxPrefs] = useState<UxPrefs | null>(null);
+  const [designPrefs, setDesignPrefs] = useState<DesignOverrides | null>(null);
+  const [uxPrefs, setUxPrefs] = useState<UxOverrides | null>(null);
   const [needs, setNeeds] = useState<ProjectNeeds | null>(null);
   const [security, setSecurity] = useState<ProjectSecurity | null>(null);
   const [idea, setIdea] = useState<ProjectIdea>({});
@@ -181,6 +184,21 @@ export function NewProjectDialog({
   const [requirements, setRequirements] = useState("");
   const [uiPreferences, setUiPreferences] = useState("");
   const [touched, setTouched] = useState<Touched>(NO_TOUCHED);
+  // Until the whole wizard keeps overrides, only steps 3 and 4 do; the rest of the state is read in as already chosen.
+  const overrides = useMemo<WizardOverrides>(
+    () => ({
+      template,
+      features: features ?? undefined,
+      targets: normalizeTargets(targets),
+      theme,
+      layoutId,
+      outputLanguage,
+      design: designPrefs ?? undefined,
+      ux: uxPrefs ?? undefined,
+    }),
+    [template, features, targets, theme, layoutId, outputLanguage, designPrefs, uxPrefs],
+  );
+  const resolved = useMemo(() => resolveWizard(overrides, dict), [overrides, dict]);
   const hydrated = useSyncExternalStore(noopSubscribe, hydratedSnapshot, serverSnapshot);
   const initialDraft = useMemo(() => (hydrated && userId ? loadDraft(userId) : null), [hydrated, userId]);
   const [draftDismissed, setDraftDismissed] = useState(false);
@@ -238,8 +256,8 @@ export function NewProjectDialog({
         theme,
         layoutId,
         targets,
-        ...(designPrefs ? { designPrefs } : {}),
-        ...(uxPrefs ? { uxPrefs } : {}),
+        ...(designPrefs ? { designPrefs: resolved.design } : {}),
+        ...(uxPrefs ? { uxPrefs: resolved.ux } : {}),
         ...(needs ? { needs } : {}),
         ...(security ? { security } : {}),
         ...(Object.keys(idea).length > 0 ? { idea } : {}),
@@ -268,6 +286,7 @@ export function NewProjectDialog({
     targets,
     designPrefs,
     uxPrefs,
+    resolved,
     needs,
     security,
     idea,
@@ -487,6 +506,18 @@ export function NewProjectDialog({
     if (action === "apply") applyPreset(code);
   }
 
+  function changeOverrides(update: (prev: WizardOverrides) => WizardOverrides) {
+    const next = update(overrides);
+    if (next.design !== overrides.design) {
+      setDesignPrefs(next.design ?? null);
+      setTouched((t) => ({ ...t, design: true }));
+    }
+    if (next.ux !== overrides.ux) {
+      setUxPrefs(next.ux ?? null);
+      setTouched((t) => ({ ...t, ux: true }));
+    }
+  }
+
   function toggleTarget(t: "web" | "mobile", checked: boolean) {
     const next = checked ? [...new Set([...targets, t])] : targets.filter((x) => x !== t);
     if (next.length === 0) {
@@ -619,7 +650,7 @@ export function NewProjectDialog({
     // The clear button unmounts; keep focus in the search box instead of dropping it on <body>.
     document.getElementById(typeSearchId)?.focus();
   };
-  const content = info && infoContent(info, dict, help, lang);
+  const content = info && infoContent(info, dict, help, lang, previewContext(resolved));
   const chooseType = (code: string) => {
     // Hand focus back to the type card before the popover unmounts, so the feature dialog can return it there.
     const card = document.querySelector<HTMLElement>(`[data-type-card="${code}"]`);
@@ -650,12 +681,8 @@ export function NewProjectDialog({
   });
 
   // L2: untouched sections use live defaults so changes in earlier steps flow through.
-  const rawDesign = designPrefs ?? defaultDesignPrefs(categoryId, theme, targets);
-  const effectiveDesign: DesignPrefs = {
-    ...rawDesign,
-    navigation: normalizeNavigation(rawDesign.navigation, targets),
-  };
-  const effectiveUx = uxPrefs ?? defaultUxPrefs(categoryId, chosenFeatureIds, outputLanguage, targets);
+  const effectiveDesign = resolved.design;
+  const effectiveUx = resolved.ux;
   const effectiveNeeds = needs ?? defaultNeeds(categoryId, chosenFeatureIds);
   const baseSecurity = security ?? defaultSecurity({ category: categoryId, features: chosenFeatureIds, roles: effectiveNeeds.roles, integrations: effectiveNeeds.integrations });
   const securityChoices = {
@@ -734,7 +761,6 @@ export function NewProjectDialog({
     }),
   ].join(" · ");
 
-  const duWarnings = designUxWarnings(effectiveDesign, effectiveUx, targets);
   const nWarnings = needsWarnings(effectiveNeeds, chosenFeatureIds);
   const ideaDict = dict.wizard.idea as unknown as Record<string, { label?: string; placeholder?: string; placeholders?: Record<string, string> }>;
   const coverage = briefCoverage(
@@ -758,32 +784,7 @@ export function NewProjectDialog({
   const coverageLabel = (id: string) =>
     (dict.wizard.coverage as unknown as Record<string, string>)[id] ?? id;
 
-  const applyWarning = (id: string) => {
-    if (id === "mobileFirstNoMobile") {
-      setTargets((t) => (t.includes("mobile") ? t : [...t, "mobile"]));
-      setTouched((x) => ({ ...x, targets: true }));
-      return;
-    }
-    const next =
-      id === "motionVsA11y"
-        ? { ...effectiveDesign, motionLevel: "subtle" as const }
-        : id === "largeTextCompact"
-          ? { ...effectiveDesign, density: "standard" as const }
-          : id === "heavyImagesSlow"
-            ? { ...effectiveDesign, imagery: "illustration" as const }
-            : null;
-    if (next) {
-      setDesignPrefs(next);
-      setTouched((x) => ({ ...x, design: true }));
-    }
-  };
-
-  const warningButtons: Record<string, boolean> = {
-    motionVsA11y: true,
-    largeTextCompact: true,
-    mobileFirstNoMobile: true,
-    heavyImagesSlow: true,
-  };
+  const stepProps = { dict, help, info: infoControl, resolved, overrides, onChange: changeOverrides };
 
   const stepFooter = (offerSkip: boolean) => (
     <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:bg-background/95 max-sm:py-2 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
@@ -1090,74 +1091,22 @@ export function NewProjectDialog({
                     themeId={theme.themeId}
                     paletteId={theme.paletteId}
                     layoutId={layoutId}
+                    design={resolved.design}
+                    ux={resolved.ux}
+                    targets={resolved.targets}
+                    outputLanguage={resolved.outputLanguage}
                   />
                 }
               >
-                <DesignStep
-                  dict={dict}
-                  value={effectiveDesign}
-                  onChange={(v) => {
-                    setDesignPrefs(v);
-                    setTouched((t) => ({ ...t, design: true }));
-                  }}
-                  category={categoryId}
-                  theme={theme}
-                  targets={targets}
-                />
+                <DesignStep {...stepProps} />
               </StepColumns>
-              {duWarnings.length > 0 && (
-                <div role="status" className="grid gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs">
-                  {duWarnings.map((w) => (
-                    <div key={w} className="flex flex-wrap items-center justify-between gap-2">
-                      <span>{w === "translationEffort" ? null : dict.wizard.warnings[w]}</span>
-                      {warningButtons[w] && (
-                        <button
-                          type="button"
-                          className="rounded-md border border-[var(--border-strong)] px-2 py-0.5 text-[11px] font-medium"
-                          onClick={() => applyWarning(w)}
-                        >
-                          {dict.wizard.warnings.apply}
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
               {stepFooter(true)}
             </>
           )}
 
           {step === 4 && (
             <>
-              <UxStep
-                dict={dict}
-                value={effectiveUx}
-                onChange={(v) => {
-                  setUxPrefs(v);
-                  setTouched((t) => ({ ...t, ux: true }));
-                }}
-                category={categoryId}
-                features={chosenFeatureIds}
-                outputLanguage={outputLanguage}
-              />
-              {duWarnings.length > 0 && (
-                <div role="status" className="grid gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs">
-                  {duWarnings.map((w) => (
-                    <div key={w} className="flex flex-wrap items-center justify-between gap-2">
-                      <span>{dict.wizard.warnings[w]}</span>
-                      {warningButtons[w] && (
-                        <button
-                          type="button"
-                          className="rounded-md border border-[var(--border-strong)] px-2 py-0.5 text-[11px] font-medium"
-                          onClick={() => applyWarning(w)}
-                        >
-                          {dict.wizard.warnings.apply}
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
+              <UxStep {...stepProps} />
               {stepFooter(true)}
             </>
           )}
@@ -1588,6 +1537,7 @@ export function NewProjectDialog({
           onClose={closeInfo}
           onDismiss={dismissInfo}
           action={typeAction || undefined}
+          preview={content.preview && <OptionPreview spec={content.preview} dict={dict} />}
           anchor={infoAnchor}
         />
       )}

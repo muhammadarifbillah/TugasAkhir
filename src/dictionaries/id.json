@@ -3347,7 +3347,6 @@
     "platformWeb": "Web",
     "platformMobile": "Mobile",
     "design": {
-      "mobileNavOnly": "Navigasi bawah membutuhkan platform Mobile.",
       "colorMode": {
         "label": "Mode warna",
         "hint": "Terang, gelap, atau keduanya.",
@@ -3602,8 +3601,6 @@
       "contentLanguages": {
         "label": "Bahasa konten",
         "hint": "Pilih 1 sampai 3 bahasa untuk situs.",
-        "empty": "Pilih minimal satu bahasa.",
-        "limit": "Maksimal 3 bahasa.",
         "items": {
           "en": {
             "name": "English",
@@ -4449,7 +4446,8 @@
       },
       "references": {
         "label": "Situs referensi",
-        "hint": "Maksimal 3 tautan https://; hanya untuk acuan gaya."
+        "hint": "Maksimal 3 tautan https://; hanya untuk acuan gaya.",
+        "ignored": "Tidak dipakai: {list}. Hanya tautan https:// lengkap yang dihitung, maksimal 3."
       }
     },
     "draft": {
@@ -4497,6 +4495,10 @@
       "recommendedBecause": "Disarankan · {reason}",
       "automaticBecause": "Otomatis · {reason}",
       "reset": "Kembalikan ke otomatis",
+      "keyTitle": "Keputusan Anda",
+      "keyHint": "FUSE memberi saran, tetapi pilihannya ada di tangan Anda.",
+      "otherTitle": "Atur lebih lanjut",
+      "otherHint": "Sudah terisi. Ubah yang perlu saja.",
       "disabledNeedsMobile": "Hanya tersedia dengan platform Mobile",
       "disabledNeedsWeb": "Hanya tersedia dengan platform Web",
       "missingTitle": "Masih perlu diisi sebelum lanjut",

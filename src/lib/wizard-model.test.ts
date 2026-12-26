@@ -20,6 +20,7 @@ import {
   overridesFromSaved,
   resolveWizard,
   wizardDetail,
+  withOverride,
   type CreateProjectPayload,
   type ResolvedWizard,
   type SavedProjectChoices,
@@ -689,6 +690,24 @@ describe("texts and language", () => {
     expect(unknown.adjustments.map((a) => a.path)).toEqual(["outputLanguage"]);
     expect(resolve({ outputLanguage: "id" }).ux.contentLanguages).toEqual(["id"]);
     expect(resolve({ outputLanguage: "id", ux: { contentLanguages: ["en"] } }).ux.contentLanguages).toEqual(["en"]);
+  });
+});
+
+describe("withOverride", () => {
+  const before: WizardOverrides = { name: "Sari", design: { density: "compact", brand: { name: "Sari" } }, ux: { help: ["faq"] } };
+
+  it("sets one value by its path without touching the rest or the original", () => {
+    const after = withOverride(before, "design.brand.logo", "later");
+    expect(after).toEqual({ ...before, design: { density: "compact", brand: { name: "Sari", logo: "later" } } });
+    expect(after.ux).toBe(before.ux);
+    expect(before.design).toEqual({ density: "compact", brand: { name: "Sari" } });
+    expect(withOverride({}, "ux.help", [])).toEqual({ ux: { help: [] } });
+  });
+
+  it("hands a field back to the suggestion when the value is undefined", () => {
+    const after = withOverride(before, "design.density", undefined);
+    expect(after.design).toEqual({ brand: { name: "Sari" } });
+    expect(resolve(after).meta["design.density"].source).toBe("auto");
   });
 });
 

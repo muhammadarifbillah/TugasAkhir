@@ -214,7 +214,7 @@ export interface WizardDefaults {
   keep?: { roles?: readonly string[]; integrations?: readonly IntegrationId[]; primaryGoal?: PrimaryGoal };
 }
 
-const REQUIRED: readonly { id: RequiredChoice; step: WizardStep; path: string }[] = [
+export const REQUIRED_CHOICES: readonly { id: RequiredChoice; step: WizardStep; path: string }[] = [
   { id: "template", step: 1, path: "template" },
   { id: "targets", step: 1, path: "targets" },
   { id: "theme", step: 2, path: "theme" },
@@ -531,7 +531,7 @@ function resolveMissing(
   const keyChoices = {} as Record<KeyChoiceId, boolean>;
   const missing: RequiredChoice[] = [];
   const missingByStep: Record<WizardStep, RequiredChoice[]> = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] };
-  for (const { id, step, path } of REQUIRED) {
+  for (const { id, step, path } of REQUIRED_CHOICES) {
     let done = filled[id] ?? true;
     if (id !== "contentLanguages") {
       done &&= meta[path].source !== "auto";
@@ -611,6 +611,16 @@ export function resolveWizard(overrides: WizardOverrides, dict: Dictionary, defa
     payload: null,
   };
   return { ...resolved, payload: buildCreatePayload(resolved) };
+}
+
+/** The overrides with one value set, by its path in ResolvedWizard.meta; undefined hands the field back to the suggestion. */
+export function withOverride(overrides: WizardOverrides, path: string, value: unknown): WizardOverrides {
+  const set = (node: object | undefined, [key, ...rest]: string[]): object | undefined => {
+    const { [key]: current, ...others } = (node ?? {}) as Record<string, unknown>;
+    const next = rest.length > 0 ? set(current as object | undefined, rest) : value;
+    return next === undefined ? others : { ...others, [key]: next };
+  };
+  return set(overrides, path.split(".")) as WizardOverrides;
 }
 
 /** What the option cards and their explanations are drawn from; also fits optionsFor(). */

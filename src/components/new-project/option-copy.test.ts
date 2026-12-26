@@ -90,7 +90,7 @@ describe("option copy", () => {
 describe("choice, reason and detail copy", () => {
   const keys = [
     ...[
-      "required", "optional", "recommended", "automatic", "recommendedBecause", "automaticBecause", "reset", "disabledNeedsMobile",
+      "required", "optional", "recommended", "automatic", "recommendedBecause", "automaticBecause", "reset", "keyTitle", "keyHint", "otherTitle", "otherHint", "disabledNeedsMobile",
       "disabledNeedsWeb", "missingTitle", "popupAbout", "popupWhy", "popupImpact", "status.active", "status.inactive", "status.waived",
     ].map((k) => `choice.${k}`),
     ...[...OPTION_GROUPS, "controls", "outputLanguage"].map((group) => `choice.impact.${group}`),
