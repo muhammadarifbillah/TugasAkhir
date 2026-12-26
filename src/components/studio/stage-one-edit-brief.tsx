@@ -109,11 +109,13 @@ function ownChoices(saved: WizardOverrides, features: readonly string[] = []): K
 export function editBrief(
   brief: EditBriefProject,
   saved: WizardOverrides,
-  overrides: WizardOverrides,
+  chosen: WizardOverrides,
   dict: Dictionary,
   /** Sections without stored choices whose suggestions the user wants saved. */
   accepted: readonly SectionId[] = [],
 ) {
+  // Ticked and unticked again, where none is stored: that is no other platform than before.
+  const overrides = saved.targets || chosen.targets?.length ? chosen : { ...chosen, targets: undefined };
   const own = ownChoices(saved, saved.features);
   const status = new Map(resolveWizard(saved, dict, { keep: own }).profile.controls.map((c) => [c.id, c.status]));
   const controls = Object.entries(saved.security?.controls ?? {});
@@ -311,7 +313,7 @@ export function StageOneEditBrief({
     [brief, saved, overrides, dict, accepted],
   );
   const ideaRead = useMemo(() => (brief.idea ?? null) === null || safeParse(() => [parseIdea(brief.idea)]) !== null, [brief.idea]);
-  const noPlatform = !overrides.targets;
+  const noPlatform = !saved.targets && !overrides.targets?.length;
   const content = info && infoContent(info.item, dict, help, lang, previewContext(view));
 
   const tabNames: Record<TabId, string> = { details: w.stepDetails, design: w.stepDesign, ux: w.stepUx, needs: w.stepNeeds, security: w.stepSecurity };

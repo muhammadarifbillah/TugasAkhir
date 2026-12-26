@@ -228,6 +228,10 @@ describe("Details", () => {
     expect(dialog.text()).toContain(`${w.choice.missingTitle}: ${w.targets.label}`);
     expect(dialog.save()["aria-disabled"]).toBe(false);
     dialog.tick("targets-web");
+    dialog.tick("targets-web", false);
+    expect(dialog.text()).toContain(s.editBriefNoPlatform);
+    expect(dialog.save()["aria-disabled"]).toBe(false);
+    dialog.tick("targets-web");
     expect(dialog.text()).not.toContain(s.editBriefNoPlatform);
     await dialog.click();
     expect(bodies()).toEqual([{ targets: ["web"] }]);

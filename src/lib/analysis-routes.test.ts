@@ -5,6 +5,7 @@ import { POST } from "@/app/api/projects/route";
 import { editBrief, type EditBriefProject } from "@/components/studio/stage-one-edit-brief";
 import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
+import { seedAnalysis } from "./analysis-seed";
 import { requirementsDraft } from "./brief-view";
 import { defaultDesignPrefs } from "./design-prefs";
 import type { Dictionary } from "./i18n";
@@ -20,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   findProject: vi.fn(),
   findStages: vi.fn(),
   persist: vi.fn(),
+  stageError: vi.fn(),
 }));
 vi.mock("@/auth", () => ({ auth: async () => ({ user: { id: "u1" } }) }));
 vi.mock("@/lib/validate-csrf", () => ({ validateCsrfRequest: async () => null }));
@@ -29,7 +31,7 @@ vi.mock("@/lib/ai/result", () => ({ persistStageResult: mocks.persist }));
 vi.mock("@/lib/requirements", () => ({ syncProjectRequirements: async () => {} }));
 vi.mock("@/lib/stage-guard", () => ({
   loadStageGuardByCode: async () => null,
-  stageWriteError: () => null,
+  stageWriteError: () => mocks.stageError() ?? null,
   writeErrorUnderLock: async () => null,
   StageLockedError: class extends Error {},
 }));
@@ -307,10 +309,34 @@ describe("project routes carry the wizard choices", () => {
       ])("renames a project with %s and touches nothing else", async (_, odd) => {
         const brief = { ...projects[0][1], ...odd } as EditBriefProject;
         const { body } = editBrief(brief, overridesFromSaved(brief, [dialogDict]), { ...overridesFromSaved(brief, [dialogDict]), name: "New" }, dialogDict);
-        const analysis = { source: "brief", reviewed: true, briefItems: ["summary"], summary: "Shop - E-commerce. Bread", roles: ["guest"] };
+        const analysis = seeded("Shop");
         const { status, data } = await patchWith({ ...brief, globalSpec: { analysis, design: { a: 1 } } }, JSON.parse(JSON.stringify(body)));
         expect(status).toBe(200);
-        expect(data).toEqual({ name: "New", globalSpec: { analysis: { ...analysis, summary: "New - E-commerce. Bread" }, design: { a: 1 } } });
+        expect(data).toEqual({ name: "New", globalSpec: { analysis: { ...analysis, summary: seeded("New").summary }, design: { a: 1 } } });
+      });
+
+      /** Stage 1 as it is when a project of this name is created; the text names it again further on. */
+      const seeded = (name: string, dict: unknown = en) => {
+        const { result, briefItems } = seedAnalysis({ ...projects[0][1], name, description: "Shop sells bread" }, dict as Dictionary);
+        return { source: "brief", reviewed: true, briefItems, ...result };
+      };
+
+      it.each([["English", en], ["Indonesian", idDict]])("gives the seeded %s summary the new name, as if it was created with it", async (_, dict) => {
+        for (const [from, to] of [["Shop", "New"], ["A+B (x)", "$& $1"], ['"Sari\'s"', "a — b"], ["", "New"]]) {
+          mocks.update.mockClear();
+          const analysis = seeded(from, dict);
+          const { data } = await patchWith({ name: from, globalSpec: { analysis } }, { name: to });
+          expect(data, from).toEqual({ name: to, globalSpec: { analysis: seeded(to, dict) } });
+        }
+      });
+
+      it("leaves a summary alone that was edited, that the AI wrote or whose stage is finished", async () => {
+        const analysis = seeded("Shop");
+        for (const own of [{ summary: "Shop sells bread" }, { briefItems: [...analysis.briefItems, "ai:scope"] }, { summary: undefined }])
+          expect((await patchWith({ globalSpec: { analysis: { ...analysis, ...own } } }, { name: "New" })).data).toEqual({ name: "New" });
+        mocks.stageError.mockReturnValue({ status: 409, body: {} });
+        const { status, data } = await patchWith({ globalSpec: { analysis } }, { name: "New" });
+        expect([status, data]).toEqual([200, { name: "New" }]);
       });
 
       it("saves other features and security beside stored needs it cannot read", async () => {
@@ -319,11 +345,6 @@ describe("project routes carry the wizard choices", () => {
         expect(data).not.toHaveProperty("needs");
         // What is sent stays checked.
         expect((await patchWith({}, { needs: { roles: ["pirate"] } })).status).toBe(400);
-      });
-
-      it("leaves a summary the AI wrote alone on a rename", async () => {
-        const analysis = { source: "brief", briefItems: ["summary", "ai:scope"], summary: "Shop - by the AI" };
-        expect((await patchWith({ globalSpec: { analysis } }, { name: "New" })).data).toEqual({ name: "New" });
       });
 
       it("writes the automatic draft the dialog showed", async () => {

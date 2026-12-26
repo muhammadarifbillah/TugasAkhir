@@ -176,8 +176,18 @@ describe("StageOneEditBrief", () => {
       const none = project({ targets: [], uxPrefs: null });
       expect(edit(none).body).toEqual({});
       expect(edit(none, (o) => ({ ...o, targets: ["web"] })).body).toEqual({ targets: ["web"] });
-      // Ticked and unticked again: as stored, so nothing to send and nothing to hold back.
-      expect(edit(none, (o) => ({ ...o, targets: [] }))).toMatchObject({ body: {}, emptied: [] });
+    });
+
+    it("takes a platform that was ticked and unticked again for none, when none is stored", () => {
+      // Both only fit Mobile, so an empty list must not look like another platform than before.
+      const none = project({ targets: [], designPrefs: { ...designPrefs, navigation: "bottomNav" }, uxPrefs: { ...uxPrefs, devicePriority: "mobileFirst", flows: [] } });
+      const untouched = edit(none);
+      const back = edit(none, (o) => ({ ...o, targets: [] }));
+      expect(back).toMatchObject({ body: {}, emptied: [], view: { adjustments: [] } });
+      expect(back.view).toEqual(untouched.view);
+      expect(edit(none, (o) => ({ ...o, targets: [], name: "New" })).body).toEqual({ name: "New" });
+      // A stored platform that is unticked is still missing.
+      expect(edit(project(), (o) => ({ ...o, targets: [] })).emptied).toEqual(["targets"]);
     });
 
     it("keeps features the site type no longer has until the list is changed", () => {

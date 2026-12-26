@@ -46,6 +46,14 @@ const DATA_LABELS: Record<string, string> = {
   usage: "usage history (behavioural data)",
 };
 
+const summaryOpening = (name: string) => `${name} — `;
+
+/** A seeded summary under the project's new name; null when it does not open the way seedAnalysis writes it. */
+export function renamedSummary(summary: unknown, from: string, to: string): string | null {
+  const opening = summaryOpening(from);
+  return typeof summary === "string" && summary.startsWith(opening) ? summaryOpening(to) + summary.slice(opening.length) : null;
+}
+
 /** Builds the deterministic Stage 1 draft from the wizard brief, without any AI call. */
 export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput {
   const category = categoryForTemplate(project.template);
@@ -76,7 +84,7 @@ export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput
     const laterNames = namesOf(features.filter((f) => later.has(f)));
     const platforms = normalizeTargets(project.targets).map((t) => dict.wizard.targets.items[t].name);
     const design = safeParse(() => parseDesignPrefs(project.designPrefs));
-    const parts: string[] = [`${project.name} — ${categoryName}.`];
+    const parts: string[] = [`${summaryOpening(project.name)}${categoryName}.`];
     if (project.description?.trim()) parts.push(project.description.trim());
     if (idea?.problem) parts.push(`Problem: ${idea.problem}.`);
     if (idea?.audience) parts.push(`Audience: ${idea.audience}.`);

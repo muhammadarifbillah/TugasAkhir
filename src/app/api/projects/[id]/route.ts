@@ -18,7 +18,7 @@ import { validateProjectChoices } from "@/lib/project-brief";
 import { loadStageGuardByCode, StageLockedError, stageWriteError, writeErrorUnderLock } from "@/lib/stage-guard";
 import { getDictionary, locales } from "@/lib/i18n";
 import { refreshedRequirements, sameText } from "@/lib/brief-view";
-import { refreshSeedAnalysis, seedAnalysis } from "@/lib/analysis-seed";
+import { refreshSeedAnalysis, renamedSummary, seedAnalysis } from "@/lib/analysis-seed";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { prefJson } from "@/lib/pref-json";
 import { safeParse } from "@/lib/safe-parse";
@@ -265,10 +265,10 @@ async function renamedAnalysis(projectId: string, userId: string, from: string, 
   const fresh = await prisma.project.findUnique({ where: { id: projectId } });
   const spec = (fresh?.globalSpec as Record<string, unknown> | null | undefined) ?? {};
   const analysis = (spec.analysis as Record<string, unknown> | null | undefined) ?? {};
-  const { summary, briefItems } = analysis;
-  if (typeof summary !== "string" || !summary.startsWith(`${from} - `)) return null;
+  const { briefItems } = analysis;
   if (!Array.isArray(briefItems) || !briefItems.includes("summary") || briefItems.includes("ai:scope")) return null;
-  return { ...spec, analysis: { ...analysis, summary: to + summary.slice(from.length) } } as Prisma.InputJsonValue;
+  const summary = renamedSummary(analysis.summary, from, to);
+  return summary === null ? null : ({ ...spec, analysis: { ...analysis, summary } } as Prisma.InputJsonValue);
 }
 
 async function refreshedAnalysis(
