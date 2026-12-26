@@ -3932,7 +3932,7 @@
           },
           "otp": {
             "name": "Kode sekali pakai",
-            "desc": "Pengguna masuk dengan kode singkat yang dikirim kepadanya."
+            "desc": "Pengguna masuk dengan kode yang hanya berlaku sebentar dan dikirim kepadanya."
           },
           "mfa": {
             "name": "Dua faktor (MFA)",
@@ -3978,7 +3978,7 @@
           },
           "usage": {
             "name": "Riwayat penggunaan",
-            "desc": "Bacaan, klik, atau nilai pengguna."
+            "desc": "Apa yang dibaca, diklik, atau nilai yang diperoleh pengguna."
           }
         }
       },
@@ -4502,7 +4502,7 @@
       "missingTitle": "Masih perlu diisi sebelum lanjut",
       "popupAbout": "Tentang pilihan ini",
       "popupWhy": "Mengapa disarankan",
-      "popupImpact": "Dampak ke proyek",
+      "popupImpact": "Dampak pada proyek",
       "status": {
         "active": "Aktif",
         "inactive": "Nonaktif",
@@ -4512,17 +4512,17 @@
         "targets": "Menentukan ukuran mockup yang bisa dibuat: desktop dan tablet untuk Web, ponsel untuk Mobile. Pilihan navigasi dan prioritas perangkat juga mengikutinya.",
         "colorMode": "Pilihan Keduanya menambahkan tombol terang/gelap di situs. Jika palet Anda tidak cocok dengan mode yang dipilih, AI membuat versi yang sesuai dan menjaga teks tetap terbaca.",
         "navigation": "Menentukan letak menu di mockup dan situs jadi.",
-        "imagery": "Menentukan isi area visual di mockup dan halaman. Foto lebih lama dimuat daripada ikon atau teks biasa.",
+        "imagery": "Menentukan isi area visual di halaman. Foto hanya muncul di halaman jadi; mockup menampilkan gambar pengganti sederhana.",
         "iconStyle": "Menentukan tampilan ikon di mockup dan halaman. Dengan Tanpa ikon, menu dan tombol hanya memakai teks.",
-        "density": "Menentukan jarak antarelemen, jadi juga banyaknya konten dalam satu layar. Jarak padat dengan teks besar lebih sulit dibaca.",
+        "density": "Menentukan jarak antarelemen, sehingga ikut menentukan banyaknya konten dalam satu layar. Jarak padat dengan teks besar lebih sulit dibaca.",
         "textScale": "Menentukan ukuran teks dasar di mockup dan halaman.",
         "motionLevel": "Menentukan banyaknya animasi di halaman. AI selalu diminta mengikuti pengaturan kurangi gerakan di perangkat pengunjung.",
         "logo": "Apa pun pilihannya, situs dimulai dengan nama merek berupa teks. Pilihan unggah memberi tahu AI bahwa logo Anda akan menggantikannya.",
         "contentSource": "Memberi tahu AI apakah perlu menulis teks contoh untuk halaman atau Anda yang akan menulisnya.",
         "primaryGoal": "Menjadi tombol utama di bagian atas beranda.",
         "devicePriority": "Memberi tahu AI ukuran layar mana yang dirancang lebih dulu di mockup dan halaman.",
-        "accessibilityLevel": "Menentukan level WCAG yang dituju desain dan kode. Tahap Pengujian memakai target yang sama.",
-        "accessibilityExtras": "Ditambahkan ke target aksesibilitas untuk desain, kode, dan Tahap Pengujian.",
+        "accessibilityLevel": "Menentukan level WCAG yang dituju analisis, desain, dan kode.",
+        "accessibilityExtras": "Ditambahkan ke target aksesibilitas untuk analisis, desain, dan kode.",
         "contentLanguages": "Menentukan bahasa teks di situs. Jika lebih dari satu, situs mendapat tombol ganti bahasa dan setiap halaman perlu diterjemahkan.",
         "tone": "Menentukan gaya kata pada tombol, pesan, dan teks singkat lainnya.",
         "flows": "Memberi tahu AI pola mana yang dibuat di formulir dan checkout.",
@@ -4534,22 +4534,22 @@
         "laterFeatures": "Menandai fitur ini untuk dikerjakan setelah rilis pertama. Fitur tetap ada di brief beserta pemeriksaan keamanannya.",
         "scaleUsers": "Memberi tahu AI jumlah pengguna yang perlu diperhitungkan.",
         "scaleRelease": "Memberi tahu AI kapan rilis pertama ditargetkan. Dua minggu dengan lebih dari 8 fitur wajib memunculkan peringatan.",
-        "securityLevel": "Menentukan seberapa banyak kontrol keamanan yang wajib. Tingkat Ketat mewajibkan semua kontrol yang berlaku untuk situs Anda.",
+        "securityLevel": "Dasar mewajibkan kontrol pokok; Standar mewajibkan kontrol yang sama dan menyarankan tambahan. Ketat mewajibkan semua kontrol yang berlaku untuk situs Anda.",
         "auth": "Menentukan cara pengguna masuk dan memunculkan kontrol yang menyertainya, seperti hash kata sandi untuk email dan kata sandi.",
-        "data": "Mengisi klasifikasi data di tahap Analisis. Sebagian besar jenis data juga memunculkan kontrol, seperti enkripsi untuk data kesehatan.",
+        "data": "Mengisi klasifikasi data di Tahap Analisis. Sebagian besar jenis data juga memunculkan kontrol, seperti enkripsi untuk data kesehatan.",
         "regulations": "Memunculkan kontrol yang diminta tiap aturan, seperti persetujuan untuk data pribadi. Ini bukan sertifikasi bahwa situs sudah patuh.",
         "ops": "Memberi tahu AI perlindungan mana yang perlu direncanakan. Daftar kontrol tidak ikut berubah.",
         "retention": "Memberi tahu AI berapa lama situs menyimpan data. Penghapusan otomatis adalah kontrol tersendiri.",
-        "controls": "Kontrol aktif menjadi kebutuhan di tahap Analisis, dibuat di Pengembangan, dan diperiksa di Pengujian. Risiko yang diterima tidak dibuat dan ditandai saat Pengujian.",
+        "controls": "Kontrol aktif menjadi kebutuhan di Tahap Analisis, dibuat di Tahap Pengembangan, dan diperiksa di Tahap Pengujian. Kontrol yang risikonya diterima tidak dibuat dan ditandai di Tahap Pengujian.",
         "outputLanguage": "Menentukan bahasa yang dipakai AI untuk teks halaman, isi contoh, dan dokumentasi. Saran bahasa konten mengikutinya."
       }
     },
     "reasons": {
       "siteType": "Cocok untuk jenis situs ini",
       "targets": "Sesuai dengan platform yang Anda pilih",
-      "theme": "Tema gelap dimulai dengan mode gelap, tema lain dengan mode terang",
+      "theme": "Mengikuti latar palet yang dipilih, gelap atau terang",
       "features": "Sesuai dengan fitur di proyek ini",
-      "language": "Sama dengan bahasa konten website",
+      "language": "Mengikuti bahasa konten website yang diatur di langkah Detail",
       "staticSite": "Berdasarkan fitur dan peran Anda, yang tidak memerlukan login",
       "sensitiveData": "Untuk proyek dengan akun, atau dengan data pribadi atau sensitif",
       "safeDefault": "Titik awal yang wajar untuk proyek ini"

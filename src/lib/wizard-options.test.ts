@@ -134,12 +134,22 @@ describe("option metadata", () => {
     expect(suggestionReason("devicePriority", ctx())).toBe("targets");
     expect(suggestionReason("navigation", ctx())).toBe("targets");
     for (const g of ["roles", "imagery", "primaryGoal"] as const) expect(suggestionReason(g, ctx())).toBe("siteType");
-    for (const g of ["integrations", "flows"] as const) expect(suggestionReason(g, ctx())).toBe("features");
+    for (const g of ["integrations", "flows"] as const) expect(suggestionReason(g, ctx({ features: ["checkout"] }))).toBe("features");
     expect(suggestionReason("contentLanguages", ctx())).toBe("language");
     expect(suggestionReason("securityLevel", ctx({ features: ["contactForm"] }))).toBe("staticSite");
     expect(suggestionReason("auth", ctx({ category: "clinic", features: ["records"] }))).toBe("sensitiveData");
     expect(suggestionReason("securityLevel", ctx({ category: null }))).toBe("safeDefault");
     expect(suggestionReason("density", ctx())).toBe("safeDefault");
+  });
+
+  it("credits the site type or features only when they caused the suggestion", () => {
+    for (const g of ["roles", "imagery", "primaryGoal", "integrations", "flows"] as const)
+      expect(suggestionReason(g, ctx({ category: null })), g).toBe("safeDefault");
+    // Inline validation is suggested for every site; a contact form adds email but no guest checkout.
+    const contact = ctx({ features: ["common.contactForm"] });
+    expect(suggestionReason("flows", contact)).toBe("safeDefault");
+    expect(suggestionReason("integrations", contact)).toBe("features");
+    expect(suggestionReason("integrations", ctx())).toBe("safeDefault");
   });
 
   it("marks multi-choice and required groups", () => {

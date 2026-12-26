@@ -185,10 +185,11 @@ export function suggestionReason(group: OptionGroup, ctx: OptionContext): Reason
     case "roles":
     case "imagery":
     case "primaryGoal":
-      return "siteType";
+      return ctx.category ? "siteType" : "safeDefault";
     case "integrations":
+      return relevantIntegrations(ctx.features).length > 0 ? "features" : "safeDefault";
     case "flows":
-      return "features";
+      return hasTransactionFeature(ctx.features) ? "features" : "safeDefault";
     case "contentLanguages":
       return "language";
     case "securityLevel":

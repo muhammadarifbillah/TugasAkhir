@@ -109,6 +109,14 @@ describe("choice, reason and detail copy", () => {
     for (const [lang, dict] of LANGS) expect(keys.filter((key) => !filled(read(dict, key))), lang).toEqual([]);
   });
 
+  it("holds only objects and strings, no arrays", () => {
+    const arrays = (node: unknown, at: string): string[] =>
+      Array.isArray(node) ? [at] : node && typeof node === "object" ? Object.entries(node).flatMap(([k, v]) => arrays(v, `${at}.${k}`)) : [];
+    for (const [lang, dict] of LANGS)
+      for (const key of ["targets", "choice", "reasons", "adjustments", "details", "needs.stack.presets"])
+        expect(arrays(read(dict, key), key), lang).toEqual([]);
+  });
+
   it("keeps the placeholders its readers fill in", () => {
     for (const [lang, dict] of LANGS) {
       expect(placeholders(read(dict, "choice.recommendedBecause")), lang).toEqual(["{reason}"]);

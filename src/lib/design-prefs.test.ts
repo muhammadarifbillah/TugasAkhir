@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import type { Dictionary } from "@/lib/i18n";
+import { contrastRatio } from "./contrast";
 import { defaultDesignPrefs, designBrief, normalizeNavigation, parseDesignPrefs, parseReferenceLines } from "./design-prefs";
+import { SITE_THEMES } from "./site-themes";
 
 const dict = en as unknown as Dictionary;
 
@@ -27,6 +29,18 @@ describe("design-prefs", () => {
     expect(defaultDesignPrefs("portfolio", null).imagery).toBe("photo");
     expect(defaultDesignPrefs("company", null).imagery).toBe("illustration");
     expect(defaultDesignPrefs(null, null).imagery).toBe("illustration");
+  });
+
+  it("starts in the mode of the chosen palette's background, whatever the theme group", () => {
+    const mode = (themeId: string, paletteId: string) => defaultDesignPrefs("company", { themeId, paletteId }).colorMode;
+    for (const theme of SITE_THEMES)
+      for (const { id, bg } of theme.palettes) {
+        const expected = contrastRatio(bg, "#FFFFFF") > contrastRatio(bg, "#000000") ? "dark" : "light";
+        expect(mode(theme.id, id), id).toBe(expected);
+      }
+    for (const id of ["glass-ocean", "glass-dusk", "glass-midnight"]) expect(mode("glass", id), id).toBe("dark");
+    expect(mode("smooth", "smooth-peach")).toBe("light");
+    expect(mode("gone", "gone")).toBe("light");
   });
 
   it("normalizes bottomNav without mobile target", () => {

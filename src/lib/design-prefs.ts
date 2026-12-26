@@ -62,9 +62,9 @@ export function defaultDesignPrefs(
     : category && PHOTO_CATEGORIES.includes(category)
       ? "photo"
       : "illustration";
-  const group = theme?.themeId ? findTheme(theme.themeId, theme.paletteId ?? "")?.theme.group : undefined;
+  const palette = theme?.themeId ? findTheme(theme.themeId, theme.paletteId ?? "")?.palette : undefined;
   return {
-    colorMode: group === "dark" ? "dark" : "light",
+    colorMode: palette && isDarkColor(palette.bg) ? "dark" : "light",
     navigation: normalizeNavigation(navigation, targets),
     imagery,
     iconStyle: "outline",
