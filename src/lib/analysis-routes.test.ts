@@ -2,9 +2,15 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PATCH } from "@/app/api/projects/[id]/route";
 import { POST } from "@/app/api/projects/route";
+import en from "@/dictionaries/en.json";
+import idDict from "@/dictionaries/id.json";
+import { requirementsDraft } from "./brief-view";
 import { defaultDesignPrefs } from "./design-prefs";
+import type { Dictionary } from "./i18n";
 import { defaultNeeds } from "./project-needs";
+import { defaultSecurity } from "./security-controls";
 import { STAGE_DEFINITIONS } from "./stages";
+import { defaultUxPrefs } from "./ux-prefs";
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -182,5 +188,80 @@ describe("project routes carry the wizard choices", () => {
     expect(refreshed.summary).toContain("Color mode: Dark.");
     expect(refreshed.source).toBe("brief");
     expect(refreshed.briefItems).toEqual(["summary", "ai:stack"]);
+  });
+
+  describe("saved requirements after an edit", () => {
+    const features = ["cart", "checkout"];
+    const choices = {
+      template: "e-commerce",
+      features,
+      targets: ["web"],
+      needs: { ...defaultNeeds("ecommerce", features), laterFeatures: ["checkout"] },
+      designPrefs: defaultDesignPrefs("ecommerce", null, ["web"]),
+      uxPrefs: defaultUxPrefs("ecommerce", features, "en"),
+      security: defaultSecurity({ category: "ecommerce", features }),
+    };
+    const draft = (dict: unknown, change = {}) =>
+      requirementsDraft({ ...choices, laterFeatures: ["checkout"], ...change }, dict as Dictionary).join("\n");
+
+    async function patchWith(project: Record<string, unknown>, body: Record<string, unknown>) {
+      mocks.findProject.mockResolvedValue({
+        id: "p1", userId: "u1", name: "Shop", description: null, theme: null, idea, outputLanguage: "en",
+        globalSpec: { analysis: { source: "brief", briefItems: ["summary"], summary: "old" } },
+        ...choices,
+        ...project,
+      });
+      const res = await PATCH(send("PATCH", body), { params: Promise.resolve({ id: "p1" }) });
+      return { status: res.status, data: mocks.update.mock.calls[0]?.[0].data };
+    }
+
+    it.each([["English", en], ["Indonesian", idDict]])("refreshes an automatic %s draft when a platform is toggled", async (_, dict) => {
+      const { status, data } = await patchWith({ scopeRequirements: draft(dict) }, { targets: ["web", "mobile"] });
+      expect(status).toBe(200);
+      expect(data.scopeRequirements).toBe(draft(dict, { targets: ["web", "mobile"] }));
+      expect(data.scopeRequirements).toContain("Platform: Web, Mobile");
+      expect(data.globalSpec.analysis.summary).toContain("Platforms: Web, Mobile.");
+    });
+
+    it("refreshes it when the edit form sends the stored text back", async () => {
+      const uxPrefs = { ...choices.uxPrefs, primaryGoal: "read" };
+      const { data } = await patchWith({ scopeRequirements: draft(en) }, { scopeRequirements: draft(en), uxPrefs });
+      expect(data.scopeRequirements).toBe(draft(en, { uxPrefs }));
+    });
+
+    it("keeps hand-edited text", async () => {
+      const { data } = await patchWith({ scopeRequirements: `${draft(en)}\nGift wrapping` }, { targets: ["web", "mobile"] });
+      expect(data.targets).toEqual(["web", "mobile"]);
+      expect(data).not.toHaveProperty("scopeRequirements");
+    });
+
+    it.each(["My own scope", ""])("saves an explicit new text exactly as sent: %j", async (scopeRequirements) => {
+      const { data } = await patchWith({ scopeRequirements: draft(en) }, { targets: ["web", "mobile"], scopeRequirements });
+      expect(data.scopeRequirements).toBe(scopeRequirements);
+    });
+
+    it.each(["", null])("leaves an empty stored text (%j) empty", async (scopeRequirements) => {
+      const { data } = await patchWith({ scopeRequirements }, { targets: ["web", "mobile"] });
+      expect(data).not.toHaveProperty("scopeRequirements");
+    });
+
+    it("leaves the text alone when no choice behind the draft is edited", async () => {
+      const { data } = await patchWith({ scopeRequirements: draft(en) }, { description: "New" });
+      expect(data).not.toHaveProperty("scopeRequirements");
+    });
+
+    it("still saves a legacy project without preferences", async () => {
+      const legacy = { features: null, needs: null, designPrefs: null, uxPrefs: null, security: null, idea: null, globalSpec: {} };
+      const { status, data } = await patchWith({ ...legacy, scopeRequirements: "Sell things" }, { targets: ["web", "mobile"] });
+      expect(status).toBe(200);
+      expect(data).toEqual({ targets: ["web", "mobile"] });
+    });
+
+    it("refuses a refreshed draft longer than a normal write allows", async () => {
+      const long = { features: Array(400).fill("cart") };
+      const { status, data } = await patchWith({ ...long, scopeRequirements: draft(en, long) }, { targets: ["web", "mobile"] });
+      expect(status).toBe(400);
+      expect(data).toBeUndefined();
+    });
   });
 });

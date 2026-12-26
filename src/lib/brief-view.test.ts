@@ -6,7 +6,7 @@ import { defaultDesignPrefs } from "./design-prefs";
 import { defaultUxPrefs } from "./ux-prefs";
 import { defaultNeeds } from "./project-needs";
 import { defaultSecurity } from "./security-controls";
-import { briefCoverage, designUxWarnings, projectBriefView, requirementsDraft } from "./brief-view";
+import { briefCoverage, designUxWarnings, projectBriefView, refreshedRequirements, requirementsDraft } from "./brief-view";
 
 const dict = en as unknown as Dictionary;
 const dictId = idDict as unknown as Dictionary;
@@ -183,6 +183,37 @@ describe("requirementsDraft / coverage / warnings", () => {
     const points = requirementsDraft({ ...baseProject, targets: ["tv"] }, dict).join("\n");
     expect(points).not.toContain("Platform");
     expect(points).not.toContain("Technology stack");
+  });
+
+  describe("refreshedRequirements", () => {
+    const dicts = [dict, dictId];
+    const before = { ...baseProject, targets: ["web"], needs: { ...baseProject.needs, laterFeatures: ["checkout"] } };
+    const after = { ...before, targets: ["web", "mobile"] };
+    const draft = (project: typeof before, d: Dictionary) =>
+      requirementsDraft({ ...project, laterFeatures: project.needs.laterFeatures }, d).join("\n");
+
+    it("follows the new choices in the language the draft was written in", () => {
+      for (const d of dicts) {
+        expect(refreshedRequirements(draft(before, d), before, after, dicts)).toBe(draft(after, d));
+        expect(refreshedRequirements(`\r\n${draft(before, d).replaceAll("\n", "\r\n")}  `, before, after, dicts)).toBe(draft(after, d));
+      }
+      expect(draft(after, dictId)).toContain("Platform: Web, Mobile");
+    });
+
+    it("returns text the user wrote, edited or emptied exactly as stored", () => {
+      for (const text of [`${draft(before, dict)}\nGift wrapping`, " Jual produk\r\n", "", "  "]) {
+        expect(refreshedRequirements(text, before, after, dicts)).toBe(text);
+      }
+    });
+
+    it("copes with null and malformed preferences", () => {
+      const legacy = { template: null, features: null };
+      const broken = { template: "e-commerce", features: "x", targets: 3, needs: { bad: true }, uxPrefs: "x", designPrefs: 1, security: { controls: ["unknown"] } };
+      for (const project of [legacy, broken]) {
+        expect(refreshedRequirements("Jual produk", project, { ...project, targets: ["web"] }, dicts)).toBe("Jual produk");
+        expect(refreshedRequirements("", project, { ...project, targets: ["web"] }, dicts)).toBe("");
+      }
+    });
   });
 
   it("lists each missing part of the brief once", () => {

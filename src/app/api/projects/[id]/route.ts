@@ -16,7 +16,8 @@ import { parseIdea } from "@/lib/project-idea";
 import { PromptRejectedError } from "@/lib/sanitize";
 import { validateProjectChoices } from "@/lib/project-brief";
 import { loadStageGuardByCode, StageLockedError, stageWriteError, writeErrorUnderLock } from "@/lib/stage-guard";
-import { getDictionary } from "@/lib/i18n";
+import { getDictionary, locales } from "@/lib/i18n";
+import { refreshedRequirements, sameText } from "@/lib/brief-view";
 import { refreshSeedAnalysis, seedAnalysis } from "@/lib/analysis-seed";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { prefJson } from "@/lib/pref-json";
@@ -59,6 +60,9 @@ const BRIEF_FIELDS = [
   "idea",
   "outputLanguage",
 ] as const;
+
+/** The choices requirementsDraft is built from. */
+const DRAFT_FIELDS = ["targets", "features", "needs", "designPrefs", "uxPrefs", "security"] as const;
 
 export async function PATCH(request: Request, { params }: RouteProps) {
   const csrfError = await validateCsrfRequest(request, "/api/projects/[id]");
@@ -189,20 +193,35 @@ export async function PATCH(request: Request, { params }: RouteProps) {
     }
   }
 
+  // The project after this edit, with parsed values, never Prisma.DbNull sentinels.
+  const edited = {
+    ...project,
+    ...data,
+    features: features ?? (Array.isArray(project.features) ? (project.features as string[]) : []),
+    needs: body.needs !== undefined ? prefs.needs : project.needs,
+    designPrefs: body.designPrefs !== undefined ? prefs.designPrefs : project.designPrefs,
+    uxPrefs: body.uxPrefs !== undefined ? prefs.uxPrefs : project.uxPrefs,
+    security: body.security !== undefined ? prefs.security : project.security,
+    idea: body.idea !== undefined ? prefs.idea : project.idea,
+  };
+
+  // Requirements still equal to the automatic draft follow the new choices; text the user wrote never changes.
+  const stored = project.scopeRequirements ?? "";
+  if (DRAFT_FIELDS.some((f) => body[f] !== undefined) && sameText(body.scopeRequirements ?? stored, stored)) {
+    const next = refreshedRequirements(stored, project, edited, await Promise.all(locales.map(getDictionary)));
+    if (next !== stored) {
+      const checked = bodySchema.shape.scopeRequirements.safeParse(next);
+      if (!checked.success) {
+        return NextResponse.json({ error: checked.error.issues[0].message, code: "INVALID_INPUT" }, { status: 400 });
+      }
+      data.scopeRequirements = checked.data;
+    }
+  }
+
   // Refresh the Stage 1 brief-derived draft items so the page reflects the edited brief.
   let refresh: Awaited<ReturnType<typeof refreshedAnalysis>> = null;
   if (briefChanged && Object.keys(data).length > 0) {
-    // Feed seedAnalysis parsed values, never Prisma.DbNull sentinels.
-    refresh = await refreshedAnalysis(id, {
-      ...project,
-      ...data,
-      features: features ?? (Array.isArray(project.features) ? (project.features as string[]) : []),
-      needs: body.needs !== undefined ? prefs.needs : project.needs,
-      designPrefs: body.designPrefs !== undefined ? prefs.designPrefs : project.designPrefs,
-      uxPrefs: body.uxPrefs !== undefined ? prefs.uxPrefs : project.uxPrefs,
-      security: body.security !== undefined ? prefs.security : project.security,
-      idea: body.idea !== undefined ? prefs.idea : project.idea,
-    });
+    refresh = await refreshedAnalysis(id, edited);
     if (refresh) {
       data.globalSpec = refresh.globalSpec;
       if (refresh.stack !== undefined) {

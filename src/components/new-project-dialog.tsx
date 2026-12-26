@@ -681,10 +681,8 @@ export function NewProjectDialog({
       needs: effectiveNeeds,
       uxPrefs: effectiveUx,
       designPrefs: effectiveDesign,
-      theme,
       targets,
       security: effectiveSecurity,
-      outputLanguage,
     },
     dict,
   );

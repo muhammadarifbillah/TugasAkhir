@@ -37,6 +37,7 @@ export interface BriefProject {
   template: string | null;
   features: unknown;
   theme: unknown;
+  targets?: unknown;
   outputLanguage?: string;
   needs?: unknown;
   designPrefs?: unknown;
@@ -63,7 +64,7 @@ export function briefContext(
     ...(security ? { security: { level: security.level, auth: security.auth, data: security.data, regulations: security.regulations } } : {}),
   });
   return [
-    projectBrief({ template: project.template, features: project.features, theme: project.theme }, dictEn),
+    projectBrief({ template: project.template, features: project.features, theme: project.theme, targets: project.targets }, dictEn),
     needsBrief(needs, dictEn),
     designBrief(design, dictEn, theme),
     uxBrief(ux, dictEn),

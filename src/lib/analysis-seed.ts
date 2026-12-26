@@ -18,7 +18,6 @@ export interface SeedProject {
   description: string | null;
   template: string | null;
   features: unknown;
-  theme?: unknown;
   targets?: unknown;
   needs?: unknown;
   designPrefs?: unknown;

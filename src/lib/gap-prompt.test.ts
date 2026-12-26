@@ -24,6 +24,7 @@ describe("gapPrompt", () => {
         template: "e-commerce",
         features: ["cart", "checkout"],
         theme: null,
+        targets: ["web", "mobile"],
         needs: { roles: ["guest", "customer"], customRoles: [], integrations: ["payment"], stack: { mode: "ai" }, laterFeatures: [], scale: { users: "small", release: "1to3m" } },
         designPrefs: null,
         uxPrefs: null,
@@ -32,7 +33,8 @@ describe("gapPrompt", () => {
       },
       coverage,
     );
-    expect(text).toContain("ALREADY DECIDED BY THE USER");
+    const decided = text.slice(text.indexOf("ALREADY DECIDED BY THE USER"), text.indexOf("COMPLETE ONLY THESE"));
+    expect(decided).toContain("Platforms: Web, Mobile.");
     expect(text).toContain("COMPLETE ONLY THESE: scope, stack, security, data, recommendations");
     expect(text).toContain("extraRequirements");
     expect(text).toContain("[innovation]");

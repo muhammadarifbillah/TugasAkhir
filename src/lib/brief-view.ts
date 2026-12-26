@@ -254,25 +254,19 @@ export function projectBriefView(project: BriefProjectView, dict: Dictionary): B
   return sections;
 }
 
-/**
- * Requirements points derived from the wizard choices; empty array means "use the default preset".
- * `theme` and `outputLanguage` add no point: they are not requirements and reach the AI on their own.
- */
-export function requirementsDraft(
-  choices: {
-    template: string | null;
-    features: unknown;
-    laterFeatures?: unknown;
-    needs?: unknown;
-    uxPrefs?: unknown;
-    designPrefs?: unknown;
-    theme?: unknown;
-    targets?: unknown;
-    security?: unknown;
-    outputLanguage?: string;
-  },
-  dict: Dictionary,
-): string[] {
+interface DraftChoices {
+  template: string | null;
+  features: unknown;
+  laterFeatures?: unknown;
+  needs?: unknown;
+  uxPrefs?: unknown;
+  designPrefs?: unknown;
+  targets?: unknown;
+  security?: unknown;
+}
+
+/** Requirements points derived from the wizard choices; empty array means "use the default preset". */
+export function requirementsDraft(choices: DraftChoices, dict: Dictionary): string[] {
   const category = categoryForTemplate(choices.template)?.id ?? null;
   const points: string[] = [];
   const w = names(dict);
@@ -318,6 +312,28 @@ export function requirementsDraft(
     );
   }
   return points;
+}
+
+/** Equal apart from line endings and surrounding whitespace, which a form may change. */
+export function sameText(a: string, b: string): boolean {
+  const plain = (s: string) => s.replace(/\r\n?/g, "\n").trim();
+  return plain(a) === plain(b);
+}
+
+/** Stored requirements after an edit: an untouched automatic draft follows the new choices, in its own language; the user's text stays. */
+export function refreshedRequirements(
+  stored: string,
+  before: Omit<DraftChoices, "laterFeatures">,
+  after: Omit<DraftChoices, "laterFeatures">,
+  dicts: readonly Dictionary[],
+): string {
+  if (!stored.trim()) return stored;
+  const draft = (project: typeof before, dict: Dictionary) => {
+    const laterFeatures = safeParse(() => parseNeeds(project.needs ?? null))?.laterFeatures;
+    return requirementsDraft({ ...project, laterFeatures }, dict).join("\n");
+  };
+  const dict = dicts.find((d) => sameText(stored, draft(before, d)));
+  return dict ? draft(after, dict) : stored;
 }
 
 export type DesignUxWarning =

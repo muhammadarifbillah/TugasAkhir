@@ -3,7 +3,7 @@ import { projectContext } from "@/lib/ai/context";
 import { getStageDefinition } from "@/lib/stages";
 import { sanitizePrompt } from "@/lib/sanitize";
 import { reopenNote } from "@/lib/reopen";
-import { projectBrief, securityChecksBrief } from "@/lib/project-brief";
+import { platformLine, projectBrief, securityChecksBrief } from "@/lib/project-brief";
 import { parseNeeds, needsBrief } from "@/lib/project-needs";
 import { parseDesignPrefs, designBrief } from "@/lib/design-prefs";
 import { parseUxPrefs, uxBrief } from "@/lib/ux-prefs";
@@ -104,13 +104,14 @@ export function composeSystemPrompt(opts: {
       opts.template ? sanitizePrompt(opts.template) : "custom",
     );
 
-  // The Testing template has no brief placeholder, so the picker's promised checks are appended for the audit.
+  // The Testing template has no brief placeholder, so the platforms and the picker's promised checks are appended for the audit.
   const checks = opts.stageCode === "testing" ? securityChecksBrief(opts, en) : "";
   const promised = security
     ? securityBrief(security, profile, en, { template: opts.template, features })
     : "";
   const audited = [
     prompt,
+    opts.stageCode === "testing" ? platformLine(opts.targets, en) : "",
     checks
       ? `=== FEATURE SECURITY CHECKS ===\nAudit the code against every check below and report a finding for each one the code does not meet.\n${checks}`
       : "",

@@ -36,12 +36,18 @@ describe("composeSystemPrompt", () => {
     expect(prompt).toMatch(new RegExp(`Required but not yet selected: .*${en.wizard.security.controls["auth.passwordHash"].name}`));
   });
 
-  it.each(["analysis", "design", "development"])("the %s prompt states the chosen platforms", (stageCode) => {
+  it.each(["analysis", "design", "development", "testing"])("the %s prompt states the chosen platforms", (stageCode) => {
     const web = composeSystemPrompt({ ...base, stageCode, targets: ["web"] });
     expect(web).toContain("Platforms: Web.");
     expect(web).not.toMatch(/Platforms: .*Mobile/);
     expect(composeSystemPrompt({ ...base, stageCode, targets: ["web", "mobile"] })).toContain("Platforms: Web, Mobile.");
     expect(composeSystemPrompt({ ...base, stageCode })).not.toContain("Platforms:");
+    expect(composeSystemPrompt({ ...base, stageCode, targets: ["tv"] })).not.toContain("Platforms:");
+  });
+
+  it("the testing prompt lists the security checks once", () => {
+    const prompt = composeSystemPrompt({ ...base, stageCode: "testing", targets: ["web"] });
+    expect(prompt.split("Security checks to cover")).toHaveLength(2);
   });
 
   it("a custom project without a type gets no checks section", () => {
