@@ -3,7 +3,10 @@ import type { StageResult } from "@/lib/ai/result";
 import { categoryForTemplate } from "./site-categories";
 import { COMMON_CHECKS, SITE_FEATURES, COMMON_FEATURES, type FeatureDef } from "./site-features";
 import { featureName } from "./wizard-info";
+import { parseDesignPrefs } from "./design-prefs";
+import { normalizeTargets } from "./platform";
 import type { ProjectNeeds } from "./project-needs";
+import { safeParse } from "./safe-parse";
 import { CONTROL_BY_ID, type ProjectSecurity } from "./security-controls";
 import type { ProjectIdea } from "./project-idea";
 import { ideaComplete } from "./project-idea";
@@ -15,7 +18,10 @@ export interface SeedProject {
   description: string | null;
   template: string | null;
   features: unknown;
+  theme?: unknown;
+  targets?: unknown;
   needs?: unknown;
+  designPrefs?: unknown;
   security?: unknown;
   idea?: unknown;
   uxPrefs?: unknown;
@@ -60,23 +66,30 @@ export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput
     const defs: FeatureDef[] = category
       ? [...SITE_FEATURES[category.id], ...COMMON_FEATURES]
       : [...COMMON_FEATURES];
-    const names = features
-      .map((id) => defs.find((f) => f.id === id))
-      .filter((f): f is FeatureDef => Boolean(f) && Boolean(category))
-      .map((f) => featureName(dict, category!.id, f));
+    const byId = new Map(defs.map((f) => [f.id, f]));
     const later = new Set(needs?.laterFeatures ?? []);
-    const mvp = features.filter((f) => !later.has(f));
+    const namesOf = (ids: string[]) =>
+      ids.flatMap((id) => {
+        const def = byId.get(id);
+        return category && def ? [featureName(dict, category.id, def)] : [];
+      });
+    const mvpNames = namesOf(features.filter((f) => !later.has(f)));
+    const laterNames = namesOf(features.filter((f) => later.has(f)));
+    const platforms = normalizeTargets(project.targets).map((t) => dict.wizard.targets.items[t].name);
+    const design = safeParse(() => parseDesignPrefs(project.designPrefs));
     const parts: string[] = [`${project.name} — ${categoryName}.`];
     if (project.description?.trim()) parts.push(project.description.trim());
     if (idea?.problem) parts.push(`Problem: ${idea.problem}.`);
     if (idea?.audience) parts.push(`Audience: ${idea.audience}.`);
     if (idea?.value) parts.push(`Value: ${idea.value}.`);
-    if (names.length > 0) {
-      const mvpNames = names.filter((_, i) => mvp.includes(features[i] ?? ""));
-      parts.push(`MVP features: ${(mvpNames.length ? mvpNames : names).join(", ")}.`);
-    }
-    if (needs?.laterFeatures.length) parts.push(`Later phase: ${needs.laterFeatures.join(", ")}.`);
+    if (platforms.length > 0) parts.push(`Platforms: ${platforms.join(", ")}.`);
+    if (mvpNames.length > 0) parts.push(`MVP features: ${mvpNames.join(", ")}.`);
+    if (laterNames.length > 0) parts.push(`Later phase: ${laterNames.join(", ")}.`);
     if (ux?.primaryGoal) parts.push(`Primary visitor goal: ${ux.primaryGoal}.`);
+    if (design) {
+      const { colorMode, navigation } = dict.wizard.design;
+      parts.push(`Color mode: ${colorMode.items[design.colorMode].name}. Navigation: ${navigation.items[design.navigation].name}.`);
+    }
     result.summary = parts.join(" ");
     briefItems.push("summary");
   }

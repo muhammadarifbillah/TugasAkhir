@@ -198,6 +198,7 @@ export async function PATCH(request: Request, { params }: RouteProps) {
       ...data,
       features: features ?? (Array.isArray(project.features) ? (project.features as string[]) : []),
       needs: body.needs !== undefined ? prefs.needs : project.needs,
+      designPrefs: body.designPrefs !== undefined ? prefs.designPrefs : project.designPrefs,
       uxPrefs: body.uxPrefs !== undefined ? prefs.uxPrefs : project.uxPrefs,
       security: body.security !== undefined ? prefs.security : project.security,
       idea: body.idea !== undefined ? prefs.idea : project.idea,

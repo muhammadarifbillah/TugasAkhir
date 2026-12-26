@@ -11,6 +11,7 @@ import { seedAnalysis } from "@/lib/analysis-seed";
 import type { Prisma } from "@/generated/prisma/client";
 import { createProjectSchema } from "@/lib/api-schemas";
 import { parseJsonBody } from "@/lib/http";
+import { DEFAULT_TARGETS } from "@/lib/platform";
 import { validateProjectChoices } from "@/lib/project-brief";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { parseNeeds } from "@/lib/project-needs";
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
   if (needs && needs.laterFeatures.some((f) => !selectedFeatures.includes(f))) {
     return NextResponse.json({ error: "Later features must be selected features." }, { status: 400 });
   }
-  const targets = body.targets ?? ["web", "mobile"];
+  const targets = body.targets ?? [...DEFAULT_TARGETS];
   const customStack = needs?.stack.mode === "custom" ? needs.stack : null;
   const customStackPlan = customStack
     ? {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
+import idDict from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
 import { defaultDesignPrefs } from "./design-prefs";
 import { defaultUxPrefs } from "./ux-prefs";
@@ -8,6 +9,7 @@ import { defaultSecurity } from "./security-controls";
 import { briefCoverage, designUxWarnings, projectBriefView, requirementsDraft } from "./brief-view";
 
 const dict = en as unknown as Dictionary;
+const dictId = idDict as unknown as Dictionary;
 
 const baseProject = {
   template: "e-commerce",
@@ -78,6 +80,26 @@ describe("projectBriefView", () => {
     expect(sections.find((s) => s.id === "details")?.rows.find((r) => r.key === "description")?.value).toBe("Profil perusahaan");
   });
 
+  it("names content source, logo, content languages and later features in the user's language", () => {
+    const project = {
+      ...baseProject,
+      needs: { ...baseProject.needs, laterFeatures: ["checkout"], stack: { mode: "custom", framework: "Laravel", hosting: "Vercel" } },
+      designPrefs: {
+        ...baseProject.designPrefs,
+        brand: { name: "", tagline: "", logo: "later" },
+        content: { source: "aiSample", references: [] },
+      },
+      uxPrefs: { ...baseProject.uxPrefs, contentLanguages: ["id", "en"] },
+    };
+    const rows = projectBriefView(project, dictId).flatMap((s) => s.rows);
+    const value = (key: string) => rows.find((r) => r.key === key)?.value;
+    expect(value("design")).toContain(`Konten: ${idDict.wizard.content.items.aiSample.name}`);
+    expect(value("design")).toContain(`(${idDict.wizard.design.brand.logo.items.later.name})`);
+    expect(value("ux")).toContain("Bahasa konten: Bahasa Indonesia, English");
+    expect(value("later")).toBe(idDict.wizard.features.ecommerce.checkout.name);
+    expect(value("stack")).toBe("Laravel, Vercel");
+  });
+
   it("does not crash on malformed stored preferences", () => {
     const sections = projectBriefView(
       { ...baseProject, needs: { bad: true }, designPrefs: "nope", uxPrefs: { bad: true }, security: { controls: ["unknown"] }, idea: 42 },
@@ -115,7 +137,66 @@ describe("projectBriefView", () => {
 });
 
 describe("requirementsDraft / coverage / warnings", () => {
-  it("builds localized requirement points from choices and returns [] for custom", () => {
+  const customStack = { mode: "custom", language: "PHP", framework: "Laravel", database: "MySQL" };
+
+  it("carries every wizard choice into the points, in the user's language", () => {
+    const w = idDict.wizard;
+    const points = requirementsDraft(
+      {
+        ...baseProject,
+        needs: { ...baseProject.needs, stack: customStack },
+        designPrefs: { ...baseProject.designPrefs, colorMode: "dark", navigation: "sidebar" },
+      },
+      dictId,
+    );
+    expect(points).toContain("Platform: Web, Mobile");
+    expect(points).toContain("Mode warna: Gelap; Navigasi: Sidebar");
+    expect(points).toContain("Preferensi stack: PHP, Laravel, MySQL");
+    expect(points).toContain("Tujuan utama pengunjung: Membeli");
+    expect(points).toContain("Bahasa konten: English");
+    const line = (label: string) => points.find((p) => p.startsWith(`${label}: `));
+    expect(line(w.needs.roles.label)).toContain(w.needs.roles.items.admin.name);
+    expect(line(w.security.auth.label)).toContain(w.security.auth.items.emailPassword.name);
+    expect(line(w.requirementDraft.mvp)).toContain(w.features.ecommerce.cart.name);
+  });
+
+  it("keeps the non-feature points for a custom site", () => {
+    const points = requirementsDraft(
+      {
+        template: "custom",
+        features: [],
+        targets: ["mobile"],
+        needs: { ...defaultNeeds(null, []), stack: customStack },
+        uxPrefs: defaultUxPrefs(null, [], "en", ["mobile"]),
+        security: defaultSecurity({ category: null, features: [] }),
+      },
+      dict,
+    );
+    expect(points).toContain("Platform: Mobile");
+    expect(points).toContain("Main visitor goal: Get in touch");
+    expect(points).toContain("Technology stack: PHP, Laravel, MySQL");
+    expect(points.some((p) => p.startsWith("Login methods: Email and password"))).toBe(true);
+    expect(points.join("\n")).not.toContain(en.wizard.requirementDraft.mvp);
+  });
+
+  it("adds no platform or stack point when none was chosen", () => {
+    const points = requirementsDraft({ ...baseProject, targets: ["tv"] }, dict).join("\n");
+    expect(points).not.toContain("Platform");
+    expect(points).not.toContain("Technology stack");
+  });
+
+  it("lists each missing part of the brief once", () => {
+    const missing = (project: Partial<typeof baseProject>) => briefCoverage({ ...baseProject, idea: undefined, ...project }, dict).missing;
+    const description = en.wizard.brief.missingDescription;
+    const roles = en.wizard.needs.roles.label;
+    const noRoles = { ...baseProject.needs, roles: [] };
+    expect(missing({ description: "" })).toEqual([description]);
+    expect(missing({ needs: noRoles })).toEqual([roles]);
+    expect(missing({ description: "", needs: noRoles })).toEqual([description, roles]);
+    expect(missing({})).toEqual([]);
+  });
+
+  it("builds localized requirement points from choices and returns [] when there are none", () => {
     const points = requirementsDraft(
       {
         ...baseProject,

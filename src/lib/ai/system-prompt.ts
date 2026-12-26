@@ -22,6 +22,7 @@ export function composeSystemPrompt(opts: {
   template: string | null;
   features: unknown;
   theme: unknown;
+  targets?: unknown;
   outputLanguage: string;
   globalSpec: Prisma.JsonValue | null;
   latestCode: string | null;

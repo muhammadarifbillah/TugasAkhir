@@ -1,5 +1,6 @@
 import type { Dictionary } from "@/lib/i18n";
 import { contrastRatio } from "./contrast";
+import { normalizeTargets } from "./platform";
 import { COMMON_CHECKS, COMMON_FEATURES, SITE_FEATURES, featureIdsFor, type FeatureDef } from "./site-features";
 import { categoryForTemplate, type CategoryId, type StageCode } from "./site-categories";
 import { isLayoutId, layoutBrief, type LayoutId } from "./layout-styles";
@@ -83,14 +84,16 @@ export function securityChecksBrief(p: { template: string | null; features: unkn
   return lines.join("\n");
 }
 
-/** English prompt lines for the chosen site type, features and theme; "" when nothing was chosen. */
+/** English prompt lines for the chosen platforms, site type, features and theme; "" when nothing was chosen. */
 export function projectBrief(
-  p: { template: string | null; features: unknown; theme: unknown },
+  p: { template: string | null; features: unknown; theme: unknown; targets?: unknown },
   dictEn: Dictionary,
 ): string {
   const category = categoryForTemplate(p.template);
   const wizard = dictEn.wizard as unknown as { features: Names; themes: Record<string, { name: string }>; palettes: Record<string, string> };
   const lines: string[] = [];
+  const platforms = normalizeTargets(p.targets).map((t) => dictEn.wizard.targets.items[t].name);
+  if (platforms.length > 0) lines.push(`Platforms: ${platforms.join(", ")}.`);
 
   if (category) {
     const chosen = storedFeatures(category.id, p.features);

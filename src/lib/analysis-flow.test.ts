@@ -4,6 +4,7 @@ import type { Dictionary } from "@/lib/i18n";
 import { analysisCoverage } from "./analysis-coverage";
 import { applyProposal } from "./analysis-proposal";
 import { refreshSeedAnalysis, seedAnalysis } from "./analysis-seed";
+import { defaultDesignPrefs } from "./design-prefs";
 import { defaultNeeds } from "./project-needs";
 import { defaultSecurity } from "./security-controls";
 import type { AnalysisProposal } from "./gap-prompt";
@@ -50,6 +51,46 @@ describe("Stage 1 seed from the brief", () => {
     );
     expect(seed.result.summary).toBeUndefined();
     expect(seed.briefItems).not.toContain("summary");
+  });
+
+  describe("summary of the wizard choices", () => {
+    const names = id.wizard.features.ecommerce;
+    const shop = {
+      name: "Toko",
+      description: null,
+      template: "e-commerce",
+      features: ["cart", "checkout", "productAdmin"],
+      needs: { ...defaultNeeds("ecommerce", ["cart"]), laterFeatures: ["productAdmin"] },
+      idea: { problem: "Sulit berbelanja", audience: "Warga kota" },
+      targets: ["web", "mobile"],
+    };
+    const summary = (project: Partial<typeof shop> & { designPrefs?: unknown }) => seedAnalysis({ ...shop, ...project }, dict).result.summary;
+
+    it("names MVP and later features, even next to an id the catalogue no longer has", () => {
+      for (const list of [shop.features, ["gone", ...shop.features]]) {
+        expect(summary({ features: list })).toContain(`MVP features: ${names.cart.name}, ${names.checkout.name}. `);
+        expect(summary({ features: list })).toContain(`Later phase: ${names.productAdmin.name}.`);
+      }
+    });
+
+    it("states the platforms, and the visual style when it was chosen", () => {
+      expect(summary({})).toContain("Platforms: Web, Mobile.");
+      expect(summary({ targets: ["web"] })).toContain("Platforms: Web.");
+      expect(summary({ targets: [] })).not.toContain("Platforms");
+      expect(summary({})).not.toContain("Color mode");
+      const designPrefs = { ...defaultDesignPrefs("ecommerce", null, ["web"]), colorMode: "dark", navigation: "sidebar" };
+      expect(summary({ designPrefs })).toContain("Color mode: Gelap. Navigation: Sidebar.");
+      expect(summary({ designPrefs: "nope" })).not.toContain("Color mode");
+    });
+
+    it("seeds a static site without needs or security", () => {
+      const seed = seedAnalysis(
+        { name: "Profil", description: null, template: "company", features: ["services"], idea: shop.idea, targets: ["web"], needs: null, security: null },
+        dict,
+      );
+      expect(seed.result.summary).toContain("Platforms: Web.");
+      expect(seed.briefItems).toEqual(["summary"]);
+    });
   });
 
   it("only seeds a custom stack when the user chose one", () => {

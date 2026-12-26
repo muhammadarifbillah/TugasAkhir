@@ -12,6 +12,8 @@ import { submittedLayout } from "./layout-styles";
 import { hasFlexiblePages } from "./page-roles";
 import { findTheme } from "./site-themes";
 import { featureName } from "./wizard-info";
+import { optionCopy } from "./wizard-options";
+import { normalizeTargets } from "./platform";
 import { safeParse } from "./safe-parse";
 
 export interface BriefRow {
@@ -90,11 +92,11 @@ function designRow(dict: Dictionary, prefs: DesignPrefs): string {
     `${w?.iconStyle?.label ?? "Icon"}: ${label("iconStyle", prefs.iconStyle)}`,
     `${w?.density?.label ?? "Density"}: ${label("density", prefs.density)} / ${label("textScale", prefs.textScale)}`,
     `${w?.motionLevel?.label ?? "Motion"}: ${label("motionLevel", prefs.motionLevel)}`,
-    `${w?.brand?.label ?? "Brand"}: ${[prefs.brand.name, prefs.brand.tagline].filter(Boolean).join(" — ") || "—"} (${label("brand", prefs.brand.logo)})`,
+    `${w?.brand?.label ?? "Brand"}: ${[prefs.brand.name, prefs.brand.tagline].filter(Boolean).join(" — ") || "—"} (${optionCopy(dict, "logo", prefs.brand.logo).name})`,
   ];
   if (prefs.content) {
     parts.push(
-      `${dict.wizard.catalog?.contentSource ?? "Content"}: ${prefs.content.source}${prefs.content.initialItems !== undefined ? ` (${prefs.content.initialItems})` : ""}${prefs.content.references.length ? ` · ${prefs.content.references.join(", ")}` : ""}`,
+      `${dict.wizard.catalog?.contentSource ?? "Content"}: ${optionCopy(dict, "contentSource", prefs.content.source).name}${prefs.content.initialItems !== undefined ? ` (${prefs.content.initialItems})` : ""}${prefs.content.references.length ? ` · ${prefs.content.references.join(", ")}` : ""}`,
     );
   }
   return parts.join("; ");
@@ -107,7 +109,7 @@ function uxRow(dict: Dictionary, prefs: UxPrefs): string {
     `${w?.primaryGoal?.label ?? "Goal"}: ${label("primaryGoal", prefs.primaryGoal)}`,
     `${w?.devicePriority?.label ?? "Device"}: ${label("devicePriority", prefs.devicePriority)}`,
     `WCAG ${prefs.accessibility.level}${prefs.accessibility.extras.length ? ` + ${prefs.accessibility.extras.map((e) => label("accessibilityExtras", e)).join(", ")}` : ""}`,
-    `${w?.contentLanguages?.label ?? "Languages"}: ${prefs.contentLanguages.join(", ")}`,
+    `${w?.contentLanguages?.label ?? "Languages"}: ${prefs.contentLanguages.map((l) => label("contentLanguages", l)).join(", ")}`,
     `${w?.tone?.label ?? "Tone"}: ${label("tone", prefs.tone)}`,
     `${w?.flows?.label ?? "Flows"}: ${prefs.flows.map((f) => label("flows", f)).join(", ") || "—"}`,
     `${w?.help?.label ?? "Help"}: ${prefs.help.map((h) => label("help", h)).join(", ") || "—"}`,
@@ -170,12 +172,11 @@ export function projectBriefView(project: BriefProjectView, dict: Dictionary): B
   } else {
     add("product", "theme", dict.wizard.summaryTheme, "");
   }
-  const platformNames = (w.needs as unknown as { platform?: Record<string, string> }).platform ?? {};
   add(
     "product",
     "platform",
     w.platformLabel ?? dict.wizard.summaryPlatform,
-    (project.targets ?? []).map((t) => (typeof platformNames[t] === "string" ? platformNames[t] : t)),
+    (project.targets ?? []).map((t) => optionCopy(dict, "targets", t).name),
   );
   const design = safeParse(() => parseDesignPrefs(project.designPrefs ?? null));
   add("product", "design", dict.wizard.summaryDesign, design ? designRow(dict, design) : "");
@@ -198,8 +199,9 @@ export function projectBriefView(project: BriefProjectView, dict: Dictionary): B
       needs.integrations.map((i) => itemName(dict, "needs", "integrations", i)),
     );
     add("preferences", "stack", w.needs.stack?.label ?? "Stack", stackText(needs) || (dict.wizard.brief?.aiChoosesStack ?? ""));
-    if (needs.laterFeatures.length > 0) {
-      add("preferences", "later", dict.wizard.later ?? w.needs.later?.label ?? "Later", needs.laterFeatures);
+    const laterNames = featureNames(dict, category?.id ?? null, needs.laterFeatures);
+    if (laterNames.length > 0) {
+      add("preferences", "later", dict.wizard.later ?? w.needs.later?.label ?? "Later", laterNames);
     }
   } else {
     add("preferences", "roles", w.needs.roles?.label ?? "", "");
@@ -252,7 +254,10 @@ export function projectBriefView(project: BriefProjectView, dict: Dictionary): B
   return sections;
 }
 
-/** Requirements points derived from the wizard choices; empty array means "use the default preset". */
+/**
+ * Requirements points derived from the wizard choices; empty array means "use the default preset".
+ * `theme` and `outputLanguage` add no point: they are not requirements and reach the AI on their own.
+ */
 export function requirementsDraft(
   choices: {
     template: string | null;
@@ -260,25 +265,29 @@ export function requirementsDraft(
     laterFeatures?: unknown;
     needs?: unknown;
     uxPrefs?: unknown;
-    targets?: string[];
+    designPrefs?: unknown;
+    theme?: unknown;
+    targets?: unknown;
     security?: unknown;
+    outputLanguage?: string;
   },
   dict: Dictionary,
 ): string[] {
-  const category = categoryForTemplate(choices.template);
-  if (!category) return [];
+  const category = categoryForTemplate(choices.template)?.id ?? null;
   const points: string[] = [];
   const w = names(dict);
+  const targets = normalizeTargets(choices.targets);
+  if (targets.length > 0) {
+    points.push(`${w.platformLabel ?? dict.wizard.summaryPlatform}: ${targets.map((t) => optionCopy(dict, "targets", t).name).join(", ")}`);
+  }
   const features = Array.isArray(choices.features) ? (choices.features as string[]) : [];
-  const namesList = featureNames(dict, category.id, features);
   const later = new Set(Array.isArray(choices.laterFeatures) ? (choices.laterFeatures as string[]) : []);
-  const needNames = featureNames(dict, category.id, features.filter((f) => !later.has(f)));
+  const needNames = featureNames(dict, category, features.filter((f) => !later.has(f)));
   if (needNames.length > 0) points.push(`${dict.wizard.requirementDraft?.mvp ?? "MVP features"}: ${needNames.join(", ")}`);
   if (later.size > 0) {
-    const laterNames = featureNames(dict, category.id, features.filter((f) => later.has(f)));
+    const laterNames = featureNames(dict, category, features.filter((f) => later.has(f)));
     if (laterNames.length > 0) points.push(`${dict.wizard.later ?? "Later"}: ${laterNames.join(", ")}`);
   }
-  if (namesList.length === 0) return [];
   const needs = safeParse(() => parseNeeds(choices.needs ?? null));
   if (needs) {
     const roles = [...needs.roles.map((r) => itemName(dict, "needs", "roles", r)), ...needs.customRoles];
@@ -286,6 +295,8 @@ export function requirementsDraft(
     if (needs.integrations.length > 0) {
       points.push(`${w.needs.integrations?.label ?? "Integrations"}: ${needs.integrations.map((i) => itemName(dict, "needs", "integrations", i)).join(", ")}`);
     }
+    const stack = stackText(needs);
+    if (stack) points.push(`${w.needs.stack?.label ?? "Stack"}: ${stack}`);
   }
   const security = safeParse(() => parseSecurity(choices.security ?? null));
   if (security) {
@@ -299,6 +310,12 @@ export function requirementsDraft(
     if (ux.contentLanguages.length > 0) {
       points.push(`${w.ux.contentLanguages?.label ?? "Languages"}: ${ux.contentLanguages.map((l) => itemName(dict, "ux", "contentLanguages", l)).join(", ")}`);
     }
+  }
+  const design = safeParse(() => parseDesignPrefs(choices.designPrefs ?? null));
+  if (design) {
+    points.push(
+      `${w.design.colorMode?.label ?? "Color mode"}: ${itemName(dict, "design", "colorMode", design.colorMode)}; ${w.design.navigation?.label ?? "Navigation"}: ${itemName(dict, "design", "navigation", design.navigation)}`,
+    );
   }
   return points;
 }
@@ -336,7 +353,6 @@ export function briefCoverage(
 ): { rows: BriefCoverageRow[]; missing: string[] } {
   const notFilled = dict.wizard.notFilled;
   const category = categoryForTemplate(project.template);
-  const design = safeParse(() => parseDesignPrefs(project.designPrefs ?? null));
   const idea = safeParse(() => parseIdea(project.idea ?? null));
   const needs = safeParse(() => parseNeeds(project.needs ?? null));
   const security = safeParse(() => parseSecurity(project.security ?? null));
@@ -386,7 +402,6 @@ export function briefCoverage(
   const missing: string[] = [];
   if (!hasDescription) missing.push(dict.wizard.brief?.missingDescription ?? dict.dashboard.description);
   if (!hasRoles) missing.push(w.needs.roles?.label ?? "Roles");
-  if (design && !hasDescription) missing.push(dict.wizard.coverage?.scope ?? "Scope");
   return { rows, missing };
 }
 

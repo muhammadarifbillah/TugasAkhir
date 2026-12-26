@@ -36,6 +36,14 @@ describe("composeSystemPrompt", () => {
     expect(prompt).toMatch(new RegExp(`Required but not yet selected: .*${en.wizard.security.controls["auth.passwordHash"].name}`));
   });
 
+  it.each(["analysis", "design", "development"])("the %s prompt states the chosen platforms", (stageCode) => {
+    const web = composeSystemPrompt({ ...base, stageCode, targets: ["web"] });
+    expect(web).toContain("Platforms: Web.");
+    expect(web).not.toMatch(/Platforms: .*Mobile/);
+    expect(composeSystemPrompt({ ...base, stageCode, targets: ["web", "mobile"] })).toContain("Platforms: Web, Mobile.");
+    expect(composeSystemPrompt({ ...base, stageCode })).not.toContain("Platforms:");
+  });
+
   it("a custom project without a type gets no checks section", () => {
     expect(composeSystemPrompt({ ...base, template: "custom", features: null, stageCode: "testing" })).not.toContain("Security checks to cover");
   });
@@ -44,5 +52,8 @@ describe("composeSystemPrompt", () => {
     const engine = readFileSync("src/lib/ai/engine.ts", "utf8");
     expect(engine).toContain('from "@/lib/ai/system-prompt"');
     expect(engine).not.toMatch(/function composeSystemPrompt/);
+    const calls = engine.split("composeSystemPrompt({").slice(1);
+    expect(calls).toHaveLength(3);
+    for (const call of calls) expect(call.slice(0, call.indexOf("});"))).toContain("targets: project.targets,");
   });
 });
