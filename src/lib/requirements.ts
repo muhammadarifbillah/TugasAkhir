@@ -1,31 +1,40 @@
 import { prisma } from "@/lib/prisma";
-import { requirementIdFor, surplusRequirementIds } from "@/lib/requirement-id";
+import { droppedRequirementIds, requirementIdFor, storedRequirementItems, type RequirementItem, type RequirementRows } from "@/lib/requirement-id";
 import type { Prisma } from "@/generated/prisma/client";
 
 export { requirementIdFor } from "@/lib/requirement-id";
 
-/** Syncs requirement rows to a rebuilt brief list; linked surplus rows are kept. */
+/** What the database knows about a project's requirement ids. */
+export async function loadRequirementRows(tx: Prisma.TransactionClient, projectId: string): Promise<RequirementRows> {
+  const rows = await tx.securityRequirement.findMany({ where: { projectId }, select: { reqId: true, text: true } });
+  const recommendations = await tx.aiRecommendation.findMany({
+    where: { projectStage: { projectId }, requirementIds: { isEmpty: false } },
+    select: { requirementIds: true },
+  });
+  return { rows, mentioned: recommendations.flatMap((r) => r.requirementIds) };
+}
+
+/** Syncs requirement rows to the items of a rebuilt brief list; rows that left the list stay only with links. */
 export async function syncProjectRequirements(
   tx: Prisma.TransactionClient,
   projectId: string,
-  texts: string[],
+  items: readonly RequirementItem[],
 ): Promise<void> {
   const existing = await tx.securityRequirement.findMany({
     where: { projectId },
     select: { reqId: true },
   });
-  for (let i = 0; i < texts.length; i++) {
-    const reqId = requirementIdFor(i);
+  for (const { id: reqId, text } of items) {
     await tx.securityRequirement.upsert({
       where: { projectId_reqId: { projectId, reqId } },
-      update: { text: texts[i] },
-      create: { projectId, reqId, text: texts[i] },
+      update: { text },
+      create: { projectId, reqId, text },
     });
   }
-  const surplus = surplusRequirementIds(existing.map((r) => r.reqId), texts.length);
-  if (surplus.length > 0) {
+  const dropped = droppedRequirementIds(existing.map((r) => r.reqId), items.map((it) => it.id));
+  if (dropped.length > 0) {
     await tx.securityRequirement.deleteMany({
-      where: { projectId, reqId: { in: surplus }, links: { none: {} } },
+      where: { projectId, reqId: { in: dropped }, links: { none: {} } },
     });
   }
 }
@@ -35,6 +44,7 @@ export async function syncProjectRequirements(
  * stored in `globalSpec.analysis.securityRequirements`. Projects created before
  * the traceability feature have those strings but no requirement rows, so their
  * matrix would otherwise stay empty. Idempotent (upserts by projectId + reqId).
+ * A brief-based project keeps the ids stored with its items; others are numbered by position.
  */
 export async function backfillProjectRequirements(projectId: string): Promise<number> {
   const project = await prisma.project.findUnique({
@@ -48,22 +58,22 @@ export async function backfillProjectRequirements(projectId: string): Promise<nu
   const texts = Array.isArray(analysis.securityRequirements)
     ? (analysis.securityRequirements as unknown[]).filter((t): t is string => typeof t === "string" && t.trim().length > 0)
     : [];
-  if (texts.length === 0) return 0;
+  const stored = typeof analysis.source === "string" ? storedRequirementItems(analysis) : [];
+  const items = stored.length > 0 ? stored : texts.map((text, i) => ({ id: requirementIdFor(i), text }));
 
   let created = 0;
-  for (let i = 0; i < texts.length; i++) {
-    const reqId = requirementIdFor(i);
+  for (const { id: reqId, text } of items) {
     const existing = await prisma.securityRequirement.findUnique({
       where: { projectId_reqId: { projectId, reqId } },
       select: { id: true, text: true },
     });
     if (existing) {
-      if (existing.text !== texts[i]) {
-        await prisma.securityRequirement.update({ where: { id: existing.id }, data: { text: texts[i] } });
+      if (existing.text !== text) {
+        await prisma.securityRequirement.update({ where: { id: existing.id }, data: { text } });
       }
       continue;
     }
-    await prisma.securityRequirement.create({ data: { projectId, reqId, text: texts[i] } });
+    await prisma.securityRequirement.create({ data: { projectId, reqId, text } });
     created++;
   }
   return created;

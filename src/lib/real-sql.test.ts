@@ -9,7 +9,7 @@ import { persistStageResult } from "./ai/result";
 import { applyBriefPatch, type BriefFields } from "./brief-patch";
 import { storedDraft } from "./brief-view";
 import { getDictionary, locales } from "./i18n";
-import { defaultSecurity } from "./security-controls";
+import { defaultSecurity, SECURITY_CONTROLS } from "./security-controls";
 import { StageLockedError } from "./stage-guard";
 
 // Only a throw-away database: never DATABASE_URL, which holds real data.
@@ -221,6 +221,59 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
       }
     }
   }, 30_000);
+
+  it("applyBriefPatch: links stay with their requirement when the list grows, shrinks and grows back", async () => {
+    const dicts = await Promise.all(locales.map(getDictionary));
+    const security = defaultSecurity({ category: "ecommerce", features: ["cart"] });
+    const withFiles = {
+      ...security,
+      data: [...security.data, "files"],
+      controls: SECURITY_CONTROLS.map((c) => c.id).filter((c) => c.startsWith("files.") || security.controls.includes(c)),
+    };
+    const [first, ...others] = security.controls;
+    const edit = async (next: unknown) =>
+      expect((await db.$transaction((tx) => applyBriefPatch(tx, { projectId, userId, fields: { security: next }, dicts }))).kind).toBe("ok");
+    const rows = () => db.securityRequirement.findMany({ where: { projectId }, orderBy: { reqId: "asc" }, include: { links: true } });
+    const spec = async () => (await db.project.findUniqueOrThrow({ where: { id: projectId } })).globalSpec as { analysis: { requirementItems: { id: string; text: string }[] } };
+
+    await db.projectStage.update({ where: { id: analysisStageId }, data: { status: "active", completedAt: null } });
+    await db.securityRequirement.deleteMany({ where: { projectId } });
+    await db.project.update({
+      where: { id: projectId },
+      data: {
+        template: "e-commerce", features: ["cart"], targets: ["web"], scopeRequirements: "", security: Prisma.DbNull, status: "in_progress",
+        globalSpec: { analysis: { source: "brief", reviewed: false, briefItems: [] } },
+      },
+    });
+    await edit(security);
+    for (const row of await rows()) await db.requirementLink.create({ data: { requirementId: row.id, stageCode: "development", status: "implemented" } });
+    const before = await rows();
+    const count = before.length;
+    expect(count).toBeGreaterThan(5);
+    const linked = async () => (await rows()).filter((r) => r.links.length > 0);
+
+    await edit(withFiles);
+    expect((await spec()).analysis.requirementItems.length).toBeGreaterThan(count);
+    expect(await linked()).toEqual(before);
+    await edit({ ...security, controls: others, waived: [first] });
+    expect((await spec()).analysis.requirementItems).toHaveLength(count - 1);
+    // The files requirements had no links and are gone; the first one had and stays.
+    expect(await rows()).toEqual(before);
+    await edit(security);
+    expect((await spec()).analysis.requirementItems.map((it) => it.id)).toEqual(before.map((r) => r.reqId));
+    expect(await rows()).toEqual(before);
+  }, 30_000);
+
+  it("persistStageResult never renumbers the requirements of a brief-based project", async () => {
+    await db.securityRequirement.deleteMany({ where: { projectId } });
+    await db.securityRequirement.create({ data: { projectId, reqId: "REQ-SEC-007", text: "From the brief" } });
+    const analysis = { source: "brief", briefItems: ["security"], securityRequirements: ["From the brief"], requirementItems: [{ id: "REQ-SEC-007", text: "From the brief" }] };
+    await db.project.update({ where: { id: projectId }, data: { status: "in_progress", globalSpec: { analysis } } });
+    await persistStageResult({ projectStageId: analysisStageId, userId, result: { securityRequirements: ["From the AI"] } }, db);
+    const after = await db.project.findUniqueOrThrow({ where: { id: projectId }, include: { requirements: true } });
+    expect(after.requirements.map(({ reqId, text }) => [reqId, text])).toEqual([["REQ-SEC-007", "From the brief"]]);
+    expect((after.globalSpec as { analysis: object }).analysis).toMatchObject(analysis);
+  });
 
   it("applyBriefPatch: Stage 1 filled from the brief follows both of two simultaneous edits", async () => {
     const dicts = await Promise.all(locales.map(getDictionary));

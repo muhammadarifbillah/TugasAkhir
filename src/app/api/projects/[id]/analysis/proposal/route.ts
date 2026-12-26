@@ -11,7 +11,8 @@ import { loadStageGuardByCode, StageLockedError, stageWriteError, writeErrorUnde
 import { applyProposal } from "@/lib/analysis-proposal";
 import { readLanguagePlan } from "@/lib/language-plan";
 import type { AnalysisProposal } from "@/lib/gap-prompt";
-import { requirementIdFor } from "@/lib/requirement-id";
+import { assignRequirementIds, extraRequirementKey, storedRequirementItems } from "@/lib/requirement-id";
+import { loadRequirementRows, syncProjectRequirements } from "@/lib/requirements";
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -76,26 +77,12 @@ export async function POST(request: Request, { params }: RouteProps) {
         ? (nextAnalysis.securityRequirements as string[])
         : beforeReqs;
 
-      let requirementItems = Array.isArray(analysis.requirementItems)
-        ? (analysis.requirementItems as { id: string; text: string }[]).filter(
-            (it) => it && typeof it.id === "string" && typeof it.text === "string",
-          )
-        : beforeReqs.map((text, i) => ({ id: requirementIdFor(i), text }));
       if (applied.addedRequirements.length > 0) {
-        const augmented = afterReqs.map((text, i) => ({ id: requirementIdFor(i), text }));
-        requirementItems = augmented;
-        nextAnalysis.requirementItems = augmented;
-      } else if (requirementItems.length > 0) {
-        nextAnalysis.requirementItems = requirementItems;
-      }
-
-      for (let i = beforeReqs.length; i < afterReqs.length; i++) {
-        const reqId = requirementIdFor(i);
-        await tx.securityRequirement.upsert({
-          where: { projectId_reqId: { projectId: id, reqId } },
-          update: { text: afterReqs[i] },
-          create: { projectId: id, reqId, text: afterReqs[i] },
-        });
+        const keys = new Map(storedRequirementItems(analysis).map((it) => [it.text, it.key]));
+        const wanted = afterReqs.map((text, i) => ({ text, key: i < beforeReqs.length ? keys.get(text) : extraRequirementKey(text) }));
+        const assigned = assignRequirementIds(wanted, analysis, await loadRequirementRows(tx, id));
+        Object.assign(nextAnalysis, assigned);
+        await syncProjectRequirements(tx, id, assigned.requirementItems);
       }
 
       const prevPlan = readLanguagePlan(fresh.languagePlan);

@@ -162,6 +162,7 @@ describe("refreshSeedAnalysis", () => {
       dataClassification: ["account: account data"],
     },
     briefItems: ["summary", "roles", "stack", "security", "data"],
+    requirementKeys: ["control:forms.csrf"],
     requirementCount: 1,
   };
 
@@ -179,12 +180,12 @@ describe("refreshSeedAnalysis", () => {
     expect(refreshed.analysis.summary).toBe("Ringkasan baru");
     expect(refreshed.analysis.roles).toEqual(["admin"]);
     expect(refreshed.analysis.securityRequirements).toEqual(["REQ baru"]);
-    expect(refreshed.analysis.requirementItems).toEqual([{ id: "REQ-SEC-001", text: "REQ baru" }]);
+    expect(refreshed.analysis.requirementItems).toEqual([{ id: "REQ-SEC-001", text: "REQ baru", key: "control:forms.csrf" }]);
     expect(refreshed.analysis.dataClassification).toEqual(["account: account data"]);
     expect(refreshed.analysis.briefItems).toEqual(expect.arrayContaining(["summary", "roles", "stack", "security", "data"]));
     expect(refreshed.analysis.reviewed).toBe(false);
     expect(refreshed.analysis.proposal).toEqual(analysis.proposal);
-    expect(refreshed.requirementTexts).toEqual(["REQ baru"]);
+    expect(refreshed.requirements).toEqual(refreshed.analysis.requirementItems);
     expect(refreshed.stack).toEqual({ framework: "Laravel" });
   });
 
@@ -203,12 +204,12 @@ describe("refreshSeedAnalysis", () => {
     expect(kept.analysis.recommendedStack).toEqual({ framework: "Next.js" });
     expect(kept.analysis.securityRequirements).toEqual(["REQ AI"]);
     expect(kept.analysis.dataClassification).toEqual(["usage: usage history"]);
-    expect(kept.requirementTexts).toBeNull();
+    expect(kept.requirements).toBeNull();
     expect(kept.stack).toBeUndefined();
 
     const emptied = refreshSeedAnalysis(
       { source: "brief", briefItems: ["summary", "roles", "stack", "security", "data"], summary: "x", roles: ["y"], recommendedStack: { framework: "x" }, securityRequirements: ["z"], dataClassification: ["d"] },
-      { result: {}, briefItems: [], requirementCount: 0 },
+      { result: {}, briefItems: [], requirementKeys: [], requirementCount: 0 },
     )!;
     expect(emptied.analysis.summary).toBeUndefined();
     expect(emptied.analysis.roles).toBeUndefined();
@@ -216,7 +217,7 @@ describe("refreshSeedAnalysis", () => {
     expect(emptied.analysis.securityRequirements).toBeUndefined();
     expect(emptied.analysis.dataClassification).toBeUndefined();
     expect(emptied.analysis.briefItems).toEqual([]);
-    expect(emptied.requirementTexts).toEqual([]);
+    expect(emptied.requirements).toEqual([]);
     expect(emptied.stack).toBeNull();
   });
 

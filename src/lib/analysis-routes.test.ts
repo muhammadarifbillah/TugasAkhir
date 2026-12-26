@@ -33,7 +33,7 @@ vi.mock("@/lib/validate-csrf", () => ({ validateCsrfRequest: async () => null })
 vi.mock("@/lib/rate-limit", () => ({ rateLimited: () => false }));
 vi.mock("@/lib/audit", () => ({ requestIp: () => null, writeAudit: mocks.audit }));
 vi.mock("@/lib/ai/result", () => ({ persistStageResult: mocks.persist }));
-vi.mock("@/lib/requirements", () => ({ syncProjectRequirements: mocks.sync }));
+vi.mock("@/lib/requirements", () => ({ syncProjectRequirements: mocks.sync, loadRequirementRows: async () => ({ rows: [], mentioned: [] }) }));
 vi.mock("@/lib/stage-guard", () => ({
   loadStageGuardByCode: async () => null,
   stageWriteError: () => mocks.stageError() ?? null,
@@ -85,7 +85,7 @@ describe("Stage 1 analysis routes", () => {
       "PROPOSAL_STALE",
       "status: 409",
       "applyProposal(analysis, proposal, parsed.data.accept)",
-      "tx.securityRequirement.upsert({",
+      "syncProjectRequirements(tx, id, assigned.requirementItems)",
       "decidedByUser: true",
       "analysisProposalIgnored",
       "export async function DELETE",
@@ -125,8 +125,8 @@ describe("Stage 1 analysis routes", () => {
     expect(projectPatch).toContain('body.analysisReviewed === true');
     expect(projectPatch).toContain("reviewed: true");
     expect(projectPatch).toContain("analysisReviewed must be sent alone");
-    expect(projectPatch).toContain("refreshSeedAnalysis(analysis, seed)");
-    expect(projectPatch).toContain("syncProjectRequirements(tx, id, refresh.requirementTexts)");
+    expect(projectPatch).toContain("refreshSeedAnalysis(analysis, seed, known, otherTexts)");
+    expect(projectPatch).toContain("syncProjectRequirements(tx, id, refresh.requirements)");
     expect(projectPatch).toContain("data.languagePlan = refresh.stack === null ? Prisma.DbNull");
   });
 });

@@ -9,7 +9,8 @@ import { prefJson } from "@/lib/pref-json";
 import { validateProjectChoices } from "@/lib/project-brief";
 import { parseIdea } from "@/lib/project-idea";
 import { parseNeeds } from "@/lib/project-needs";
-import { syncProjectRequirements } from "@/lib/requirements";
+import { loadRequirementRows, syncProjectRequirements } from "@/lib/requirements";
+import type { RequirementItem, RequirementRows } from "@/lib/requirement-id";
 import { safeParse } from "@/lib/safe-parse";
 import { PromptRejectedError } from "@/lib/sanitize";
 import { parseSecurity } from "@/lib/security-controls";
@@ -180,7 +181,7 @@ export async function applyBriefPatch(
   // Refresh the Stage 1 brief-derived draft items so the page reflects the edited brief.
   let refresh: ReturnType<typeof refreshedAnalysis> = null;
   if (briefChanged) {
-    refresh = refreshedAnalysis(edited, dicts);
+    refresh = refreshedAnalysis(edited, dicts, await loadRequirementRows(tx, id));
     if (refresh) {
       data.globalSpec = refresh.globalSpec;
       if (refresh.stack !== undefined) {
@@ -196,7 +197,7 @@ export async function applyBriefPatch(
     if (globalSpec && !(await analysisWriteError(tx, id, userId))) data.globalSpec = globalSpec;
   }
 
-  if (refresh?.requirementTexts) await syncProjectRequirements(tx, id, refresh.requirementTexts);
+  if (refresh?.requirements) await syncProjectRequirements(tx, id, refresh.requirements);
   const updated = await tx.project.update({ where: { id }, data });
   return { kind: "ok", project: updated, updated: Object.keys(data).filter((k) => k !== "globalSpec") };
 }
@@ -216,9 +217,10 @@ function renamedAnalysis(project: Pick<Project, "name" | "globalSpec">, to: stri
 function refreshedAnalysis(
   project: Parameters<typeof seedAnalysis>[0] & Pick<Project, "globalSpec" | "outputLanguage">,
   dicts: readonly Dictionary[],
+  known: RequirementRows,
 ): {
   globalSpec: Prisma.InputJsonValue;
-  requirementTexts: string[] | null;
+  requirements: RequirementItem[] | null;
   stack: Record<string, unknown> | null | undefined;
 } | null {
   const spec = (project.globalSpec as Record<string, unknown> | null) ?? {};
@@ -228,18 +230,22 @@ function refreshedAnalysis(
     // An unknown language falls back to the first one, as getDictionary does.
     const dict = dicts[locales.findIndex((l) => l === project.outputLanguage)] ?? dicts[0];
     const seed = seedAnalysis(project, dict);
-    const refreshed = refreshSeedAnalysis(analysis, seed);
+    const otherTexts = new Map<string, string[]>();
+    for (const { requirementKeys, result } of dicts.map((d) => seedAnalysis(project, d))) {
+      requirementKeys.forEach((key, i) => otherTexts.set(key, [...(otherTexts.get(key) ?? []), result.securityRequirements![i]]));
+    }
+    const refreshed = refreshSeedAnalysis(analysis, seed, known, otherTexts);
     if (!refreshed) return null;
     return {
-      globalSpec: { ...spec, analysis: refreshed.analysis } as Prisma.InputJsonValue,
-      requirementTexts: refreshed.requirementTexts,
+      globalSpec: { ...spec, analysis: refreshed.analysis } as unknown as Prisma.InputJsonValue,
+      requirements: refreshed.requirements,
       stack: refreshed.stack,
     };
   } catch (err) {
     console.warn("[brief-patch] brief refresh failed", err);
     return {
       globalSpec: { ...spec, analysis: { ...analysis, reviewed: false } } as Prisma.InputJsonValue,
-      requirementTexts: null,
+      requirements: null,
       stack: undefined,
     };
   }

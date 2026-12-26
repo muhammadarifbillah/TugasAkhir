@@ -12,7 +12,7 @@ import { CONTROL_BY_ID, type ProjectSecurity } from "./security-controls";
 import type { ProjectIdea } from "./project-idea";
 import { ideaComplete } from "./project-idea";
 import type { UxPrefs } from "./ux-prefs";
-import { requirementIdFor } from "./requirement-id";
+import { assignRequirementIds, type RequirementItem, type RequirementRows } from "./requirement-id";
 
 export interface SeedProject {
   name: string;
@@ -31,6 +31,8 @@ export interface SeedProject {
 export interface SeedOutput {
   result: StageResult;
   briefItems: string[];
+  /** What each entry of `result.securityRequirements` stands for, in the same order. */
+  requirementKeys: string[];
   /** First line of seeded security requirements count (kept for tests). */
   requirementCount: number;
 }
@@ -64,6 +66,7 @@ export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput
   const idea = (project.idea as ProjectIdea | null | undefined) ?? null;
   const ux = (project.uxPrefs as UxPrefs | null | undefined) ?? null;
   const briefItems: string[] = [];
+  const requirementKeys: string[] = [];
   const result: StageResult = {};
 
   // Summary only when there is enough substance; otherwise leave scope partial for the AI.
@@ -126,6 +129,7 @@ export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput
       const text = w.security.controls[id]?.desc ?? w.security.controls[id]?.name ?? id;
       const name = w.security.controls[id]?.name ?? id;
       reqs.push(`${name}: ${text} (${def.nist}, ${def.iso}${def.ref ? `, ${def.ref}` : ""})`);
+      requirementKeys.push(`control:${id}`);
       for (const ch of def.triggers.checks ?? []) coveredChecks.add(ch);
     }
     // Catalog checks not already represented by an active control.
@@ -144,6 +148,7 @@ export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput
       const def = checkDef.get(id);
       if (!def) continue;
       reqs.push(`${checkText[id] ?? id} (${def.nist}, ${def.iso})`);
+      requirementKeys.push(`check:${id}`);
     }
     if (security.waived.length > 0) {
       const waivedNames = security.waived.map((id) => w.security.controls[id]?.name ?? id).join(", ");
@@ -161,13 +166,13 @@ export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput
     briefItems.push("data");
   }
 
-  return { result, briefItems, requirementCount: result.securityRequirements?.length ?? 0 };
+  return { result, briefItems, requirementKeys, requirementCount: result.securityRequirements?.length ?? 0 };
 }
 
 export interface SeedRefresh {
   analysis: Record<string, unknown>;
-  /** New requirement texts when the brief owns security; null means AI owns it (do not touch rows). */
-  requirementTexts: string[] | null;
+  /** New requirements when the brief owns security; null means AI owns it (do not touch rows). */
+  requirements: RequirementItem[] | null;
   /** New brief stack, null to clear languagePlan, undefined when the stack is not the brief's. */
   stack: Record<string, unknown> | null | undefined;
 }
@@ -175,8 +180,14 @@ export interface SeedRefresh {
 /**
  * Rebuilds the brief-owned Stage 1 parts after an Edit Brief save. Steps marked
  * `ai:*` and the pending proposal are preserved; legacy projects (no source) are skipped.
+ * `known` and `otherTexts` are what assignRequirementIds needs before the result may be stored.
  */
-export function refreshSeedAnalysis(analysis: Record<string, unknown>, seed: SeedOutput): SeedRefresh | null {
+export function refreshSeedAnalysis(
+  analysis: Record<string, unknown>,
+  seed: SeedOutput,
+  known: RequirementRows = { rows: [], mentioned: [] },
+  otherTexts?: ReadonlyMap<string, string[]>,
+): SeedRefresh | null {
   if (typeof analysis.source !== "string") return null;
   const briefItems = new Set(
     Array.isArray(analysis.briefItems)
@@ -219,22 +230,24 @@ export function refreshSeedAnalysis(analysis: Record<string, unknown>, seed: See
     }
   }
 
-  let requirementTexts: string[] | null = null;
+  let requirements: RequirementItem[] | null = null;
   if (!briefItems.has("ai:security")) {
-    const reqs = seeded.securityRequirements ?? [];
-    if (reqs.length > 0) {
-      next.securityRequirements = reqs;
-      next.requirementItems = reqs.map((text, i) => ({ id: requirementIdFor(i), text }));
+    const wanted = (seeded.securityRequirements ?? []).map((text, i) => ({ text, key: seed.requirementKeys[i] }));
+    const assigned = assignRequirementIds(wanted, analysis, known, otherTexts);
+    requirements = assigned.requirementItems;
+    if (assigned.lastRequirement > 0) next.lastRequirement = assigned.lastRequirement;
+    if (requirements.length > 0) {
+      next.securityRequirements = requirements.map((it) => it.text);
+      next.requirementItems = requirements;
       briefItems.add("security");
     } else {
       delete next.securityRequirements;
       delete next.requirementItems;
       briefItems.delete("security");
     }
-    requirementTexts = reqs;
   }
 
   next.briefItems = [...briefItems];
   next.reviewed = false;
-  return { analysis: next, requirementTexts, stack };
+  return { analysis: next, requirements, stack };
 }
