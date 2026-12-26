@@ -950,7 +950,13 @@
     "innovationBadge": "Inovasi teknologi",
     "fromBasis": "Dari: {name}",
     "catalogBasis": "Dari katalog",
-    "stageSteps": { "scope": "Cakupan", "stack": "Stack", "security": "Keamanan", "data": "Klasifikasi data", "recommendations": "Rekomendasi" },
+    "stageSteps": {
+      "scope": "Cakupan",
+      "stack": "Stack",
+      "security": "Keamanan",
+      "data": "Klasifikasi data",
+      "recommendations": "Rekomendasi"
+    },
     "analysisEmpty": "Jelaskan website yang ingin dibuat. AI akan merekomendasikan stack dan menetapkan kebutuhan (NIST PO.1 / PW.1 → ISO A.8.26).",
     "designEmpty": "Belum ada layar. Jelaskan layar lalu klik Generate.",
     "designChatEmpty": "Minta AI menyusun desain UI, arsitektur, threat model STRIDE, dan skema database, atau buka Studio Desain di bilah atas (NIST PW.1 → ISO A.8.26/A.8.27).",
@@ -3249,15 +3255,39 @@
     "layoutPreviewLabel": "Tata letak: {style}. {pages}.",
     "layoutPreviewFixed": "{pages}.",
     "layouts": {
-      "auto": { "name": "Biarkan AI memilih", "desc": "AI memilih pola untuk tiap halaman." },
-      "visual": { "name": "Visual (galeri)", "desc": "Gambar besar dan grid galeri." },
-      "editorial": { "name": "Editorial", "desc": "Berita utama, daftar bercuplikan." },
-      "focused": { "name": "Ringkas", "desc": "Seksi singkat, daftar ringkas." }
+      "auto": {
+        "name": "Biarkan AI memilih",
+        "desc": "AI memilih pola untuk tiap halaman."
+      },
+      "visual": {
+        "name": "Visual (galeri)",
+        "desc": "Gambar besar dan grid galeri."
+      },
+      "editorial": {
+        "name": "Editorial",
+        "desc": "Berita utama, daftar bercuplikan."
+      },
+      "focused": {
+        "name": "Ringkas",
+        "desc": "Seksi singkat, daftar ringkas."
+      }
     },
     "layoutPatterns": {
-      "visual": { "home": "hero besar + grid bento", "list": "grid bergambar", "detail": "terbagi: media (bila ada) kiri, info kanan" },
-      "editorial": { "home": "berita utama + kolom samping", "list": "daftar bertumpuk + cuplikan", "detail": "satu kolom + terkait di samping" },
-      "focused": { "home": "hero singkat + seksi bertumpuk", "list": "daftar ringkas atau tabel", "detail": "satu kolom + tab" },
+      "visual": {
+        "home": "hero besar + grid bento",
+        "list": "grid bergambar",
+        "detail": "terbagi: media (bila ada) kiri, info kanan"
+      },
+      "editorial": {
+        "home": "berita utama + kolom samping",
+        "list": "daftar bertumpuk + cuplikan",
+        "detail": "satu kolom + terkait di samping"
+      },
+      "focused": {
+        "home": "hero singkat + seksi bertumpuk",
+        "list": "daftar ringkas atau tabel",
+        "detail": "satu kolom + tab"
+      },
       "fixed": {
         "longform": "satu kolom lebar baca nyaman (area konten)",
         "form": "formulir satu kolom",
@@ -3318,121 +3348,1056 @@
     "platformMobile": "Mobile",
     "design": {
       "mobileNavOnly": "Navigasi bawah membutuhkan platform Mobile.",
-      "colorMode": { "label": "Mode warna", "hint": "Terang, gelap, atau keduanya.", "items": { "light": { "name": "Terang", "desc": "Satu tampilan cerah." }, "dark": { "name": "Gelap", "desc": "Satu tampilan gelap." }, "system": { "name": "Keduanya (dengan tombol)", "desc": "Mode terang dan gelap dengan sakelar." } } },
-      "navigation": { "label": "Navigasi", "hint": "Cara pengunjung berpindah halaman.", "items": { "topbar": { "name": "Bilah atas", "desc": "Tautan di bagian atas." }, "sidebar": { "name": "Sidebar", "desc": "Tautan di sisi kiri." }, "bottomNav": { "name": "Bilah bawah (mobile)", "desc": "Mudah dijangkau ibu jari." }, "hamburger": { "name": "Tombol menu", "desc": "Menu ringkas di layar kecil." } } },
-      "imagery": { "label": "Gambar", "hint": "Gaya foto dan grafis.", "items": { "photo": { "name": "Foto", "desc": "Foto nyata memimpin halaman." }, "illustration": { "name": "Ilustrasi", "desc": "Adegan dan bentuk gambar." }, "iconic": { "name": "Ikon", "desc": "Ikon dan diagram sederhana." }, "minimal": { "name": "Minimal", "desc": "Utamakan tipografi dan ruang kosong." } } },
-      "iconStyle": { "label": "Gaya ikon", "hint": "Ikon garis atau padat.", "items": { "outline": { "name": "Garis", "desc": "Ikon garis tipis." }, "filled": { "name": "Padat", "desc": "Ikon solid." }, "none": { "name": "Tanpa ikon", "desc": "Hanya teks." } } },
-      "density": { "label": "Kepadatan", "hint": "Seberapa rapat konten disusun.", "items": { "comfortable": { "name": "Longgar", "desc": "Jarak lega." }, "standard": { "name": "Standar", "desc": "Jarak seimbang." }, "compact": { "name": "Padat", "desc": "Lebih banyak konten per layar." } } },
-      "textScale": { "label": "Ukuran teks", "hint": "Ukuran teks dasar situs.", "items": { "standard": { "name": "Standar", "desc": "Ukuran baca biasa." }, "large": { "name": "Besar", "desc": "Lebih mudah dibaca." } } },
-      "motionLevel": { "label": "Animasi", "hint": "Animasi selalu menghormati pengaturan reduced-motion.", "items": { "none": { "name": "Tanpa", "desc": "Tidak ada animasi." }, "subtle": { "name": "Halus", "desc": "Transisi kecil." }, "expressive": { "name": "Ekspresif", "desc": "Gerakan lebih hidup." } } },
-      "brand": { "label": "Identitas merek", "hint": "Nama dan tagline opsional yang tampil di situs.", "name": { "label": "Nama merek" }, "tagline": { "label": "Tagline" }, "logo": { "label": "Logo", "items": { "text": { "name": "Pakai logo teks", "desc": "Nama merek ditata sebagai wordmark." }, "later": { "name": "Saya unggah nanti", "desc": "Sisakan ruang untuk logo." } } } }
-    },
-    "ux": {
-      "primaryGoal": { "label": "Tujuan utama pengunjung", "hint": "Yang paling ingin dilakukan pengunjung.", "items": { "buy": { "name": "Membeli", "desc": "Melihat produk lalu membeli." }, "signup": { "name": "Membuat akun", "desc": "Mulai memakai layanan." }, "book": { "name": "Memesan", "desc": "Menjadwalkan kunjungan atau meja." }, "contact": { "name": "Menghubungi", "desc": "Menjangkau tim." }, "read": { "name": "Membaca", "desc": "Menjelajah artikel atau dokumentasi." }, "donate": { "name": "Berdonasi", "desc": "Mendukung program." }, "apply": { "name": "Mendaftar", "desc": "Mengirim lamaran." }, "learn": { "name": "Belajar", "desc": "Mengikuti kelas atau kursus." }, "join": { "name": "Bergabung", "desc": "Mendaftar dan ikut komunitas." } } },
-      "devicePriority": { "label": "Prioritas perangkat", "hint": "Layar mana yang dirancang lebih dulu.", "items": { "mobileFirst": { "name": "Mobile dulu", "desc": "Ponsel memimpin tata letak." }, "desktopFirst": { "name": "Desktop dulu", "desc": "Layar besar memimpin." }, "equal": { "name": "Keduanya seimbang", "desc": "Tata letak responsif seimbang." } } },
-      "accessibility": { "label": "Aksesibilitas", "hint": "Target minimum dan tambahan opsional.", "level": { "label": "Level WCAG", "items": { "AA": { "name": "AA", "desc": "Target aksesibilitas standar." }, "AAA": { "name": "AAA", "desc": "Kontras dan struktur lebih ketat." } } }, "extras": { "label": "Tambahan" } },
-      "accessibilityExtras": { "items": { "textResize": { "name": "perubahan ukuran teks" }, "highContrast": { "name": "kontras tinggi" }, "keyboardFirst": { "name": "navigasi keyboard" } } },
-      "contentLanguages": { "label": "Bahasa konten", "hint": "Pilih 1 sampai 3 bahasa untuk situs.", "empty": "Pilih minimal satu bahasa.", "limit": "Maksimal 3 bahasa.", "items": { "en": { "name": "English" }, "id": { "name": "Bahasa Indonesia" } } },
-      "tone": { "label": "Nada bahasa", "hint": "Cara tombol dan pesan berbunyi.", "items": { "formal": { "name": "Formal", "desc": "Sopan dan presisi.", "example": "Silakan lengkapi formulir." }, "friendly": { "name": "Ramah", "desc": "Hangat dan membantu.", "example": "Yuk, mulai." }, "casual": { "name": "Santai", "desc": "Rileks dan langsung.", "example": "Siap? Langsung mulai." } } },
-      "flows": { "label": "Alur", "hint": "Pola yang membantu formulir dan checkout.", "items": { "guestCheckout": { "name": "Checkout tanpa akun", "desc": "Beli tanpa daftar." }, "multiStepForms": { "name": "Formulir bertahap", "desc": "Langkah pendek, bukan satu formulir panjang." }, "saveProgress": { "name": "Simpan progres", "desc": "Lanjutkan nanti." }, "inlineValidation": { "name": "Validasi langsung", "desc": "Pesan jelas di samping kolom." } } },
-      "help": { "label": "Bantuan dan panduan", "hint": "Cara pengunjung menemukan jawaban.", "items": { "faq": { "name": "FAQ", "desc": "Pertanyaan umum." }, "helpCenter": { "name": "Pusat bantuan", "desc": "Panduan dan artikel." }, "contactForm": { "name": "Formulir kontak", "desc": "Menghubungi orang." }, "onboardingTour": { "name": "Tur pengenalan", "desc": "Panduan pertama kali." }, "emptyStateGuides": { "name": "Panduan saat kosong", "desc": "Teks bantuan ketika daftar kosong." } } },
-      "connection": { "label": "Koneksi pengunjung", "hint": "Rancang untuk koneksi cepat atau lambat.", "items": { "fast": { "name": "Cepat", "desc": "Umumnya internet pita lebar." }, "slow": { "name": "Lambat atau data seluler", "desc": "Halaman ringan, gambar hemat." } } },
-      "baseline": { "label": "Selalu disertakan", "text": "Status memuat, kosong, dan error; fokus terlihat; label formulir; reduced-motion; tombol kembali berfungsi." }
-    },
-    "needs": {
-      "platform": { "label": "Platform", "hint": "Minimal satu dipilih.", "web": "Web", "mobile": "Mobile" },
-      "roles": { "label": "Peran pengguna", "hint": "Siapa yang memakai situs.", "customLabel": "Peran lain", "customPlaceholder": "mis. Kasir", "add": "Tambah peran", "remove": "Hapus", "maxReached": "Maksimal 5 peran lain.", "items": { "guest": { "name": "Tamu", "desc": "Pengunjung tanpa akun." }, "member": { "name": "Anggota", "desc": "Pengguna terdaftar." }, "customer": { "name": "Pelanggan", "desc": "Membeli atau memesan." }, "seller": { "name": "Penjual", "desc": "Memasang dan menjual produk." }, "staff": { "name": "Staf", "desc": "Menjalankan operasi harian." }, "admin": { "name": "Admin", "desc": "Mengelola situs." }, "editor": { "name": "Editor", "desc": "Menulis dan menerbitkan konten." }, "doctor": { "name": "Dokter", "desc": "Menangani rekam medis." }, "teacher": { "name": "Guru", "desc": "Mengelola kelas." }, "applicant": { "name": "Pelamar", "desc": "Melamar pekerjaan." }, "volunteer": { "name": "Relawan", "desc": "Mendaftar membantu." }, "moderator": { "name": "Moderator", "desc": "Menjaga komunitas." } } },
-      "integrations": { "label": "Integrasi", "hint": "Layanan luar yang terhubung ke situs.", "items": { "payment": { "name": "Pembayaran", "desc": "Gerbang pembayaran." }, "email": { "name": "Email", "desc": "Newsletter dan notifikasi." }, "whatsapp": { "name": "WhatsApp", "desc": "Chat atau pesan lewat WhatsApp." }, "maps": { "name": "Peta", "desc": "Lokasi dan petunjuk arah." }, "storage": { "name": "Penyimpanan berkas", "desc": "Unggahan dan media." }, "analytics": { "name": "Analitik", "desc": "Statistik kunjungan ramah privasi." } } },
-      "stack": { "label": "Preferensi stack", "hint": "Biarkan AI memilih atau sebutkan preferensi Anda.", "modes": { "ai": { "name": "Biarkan AI memilih", "desc": "Disarankan untuk sebagian besar proyek." }, "custom": { "name": "Saya punya preferensi", "desc": "AI menghormatinya kecuali tidak aman." } }, "fields": { "language": { "label": "Bahasa", "placeholder": "mis. TypeScript" }, "framework": { "label": "Framework", "placeholder": "mis. Next.js" }, "database": { "label": "Database", "placeholder": "mis. PostgreSQL" }, "hosting": { "label": "Hosting", "placeholder": "mis. Vercel" } } },
-      "scale": { "label": "Skala dan rilis", "users": { "label": "Perkiraan pengguna", "items": { "small": { "name": "Di bawah 1.000" }, "medium": { "name": "1.000–50.000" }, "large": { "name": "Di atas 50.000" } } }, "release": { "label": "Target rilis", "items": { "2w": { "name": "2 minggu" }, "1to3m": { "name": "1–3 bulan" }, "later": { "name": "Lebih lama" } } } },
-      "later": { "label": "Fase berikutnya", "hint": "Fitur yang direncanakan setelah rilis pertama." }
-    },
-    "security": {
-      "level": { "label": "Tingkat perlindungan", "hint": "Menentukan kontrol keamanan mana yang wajib.", "items": { "basic": { "name": "Dasar", "desc": "Situs kecil, data minim." }, "standard": { "name": "Standar", "desc": "Akun atau data kontak." }, "strict": { "name": "Ketat", "desc": "Pembayaran, kesehatan, atau anak di bawah umur." } } },
-      "auth": { "label": "Cara login", "hint": "Bagaimana pengguna masuk.", "items": { "none": { "name": "Tanpa login" }, "emailPassword": { "name": "Email dan kata sandi" }, "social": { "name": "Login media sosial" }, "otp": { "name": "Kode sekali pakai" }, "mfa": { "name": "Dua faktor (MFA)" } } },
-      "data": { "label": "Data yang dikelola", "hint": "Data pribadi atau sensitif yang disimpan situs.", "items": { "account": { "name": "Data akun" }, "contact": { "name": "Data kontak" }, "payment": { "name": "Data pembayaran" }, "health": { "name": "Data kesehatan" }, "identity": { "name": "Dokumen identitas" }, "files": { "name": "Berkas unggahan" }, "location": { "name": "Lokasi" }, "content": { "name": "Konten terbit" }, "usage": { "name": "Riwayat penggunaan" } } },
-      "regulations": { "label": "Regulasi", "hint": "Aturan yang berlaku untuk proyek ini.", "items": { "pdp": { "name": "Pelindungan data pribadi (UU PDP)" }, "pci": { "name": "Pembayaran kartu (PCI DSS)" }, "health": { "name": "Rekam medis" }, "minors": { "name": "Anak / siswa" } } },
-      "ops": { "label": "Operasional", "hint": "Perlindungan harian.", "items": { "auditLog": { "name": "Log audit" }, "backup": { "name": "Cadangan data" }, "rateLimit": { "name": "Pembatasan laju" }, "incidentResponse": { "name": "Respons insiden" } } },
-      "retention": { "label": "Masa simpan data", "hint": "Berapa lama data disimpan.", "items": { "6m": { "name": "6 bulan" }, "1y": { "name": "1 tahun" }, "3y": { "name": "3 tahun" }, "untilDeleted": { "name": "Sampai dihapus" } } },
-      "groups": { "auth": "Akun & login", "access": "Kontrol akses", "privacy": "Privasi & data", "payment": "Keuangan & pembayaran", "health": "Data kesehatan", "minors": "Anak di bawah umur", "files": "Unggahan berkas", "ugc": "Konten pengguna", "forms": "Formulir", "api": "API", "ai": "Fitur AI", "baseline": "Perlindungan dasar" },
-      "status": { "required": "Wajib", "recommended": "Disarankan", "optional": "Opsional" },
-      "reasons": { "data": "Data: {name}", "feature": "Fitur: {name}", "check": "Pemeriksaan: {name}", "category": "Jenis situs: {name}", "role": "Peran: {name}", "integration": "Integrasi: {name}", "regulation": "Regulasi: {name}", "login": "Metode login: {name}", "baseline": "Perlindungan dasar" },
-      "warnings": { "requiredOff": "Kontrol wajib dimatikan: {names}. Nyalakan lagi atau terima risikonya.", "sensitiveNoLogin": "Situs ini memproses data sensitif tetapi tanpa login.", "suggestMfa": "Tambahkan dua faktor untuk akun admin atau staf.", "paymentMismatch": "Integrasi pembayaran dan data pembayaran sebaiknya dipilih bersama." },
-      "waive": { "label": "Saya terima risikonya — biarkan mati", "undo": "Batalkan", "waived": "Risiko diterima", "count": "{n} kontrol aktif · {m} risiko diterima" },
-      "controls": {
-        "auth.passwordHash": { "name": "Hash kata sandi", "desc": "Simpan kata sandi hanya sebagai hash bersalt lambat." },
-        "auth.rateLimitLogin": { "name": "Batas percobaan login", "desc": "Kunci sementara atau perlambat login gagal berulang." },
-        "auth.secureSession": { "name": "Sesi dan cookie aman", "desc": "Cookie HttpOnly, Secure, SameSite dengan masa berlaku sesi." },
-        "auth.passwordReset": { "name": "Reset kata sandi aman", "desc": "Token reset sekali pakai dan kedaluwarsa." },
-        "auth.emailVerify": { "name": "Verifikasi email", "desc": "Pastikan kepemilikan sebelum akun dipercaya." },
-        "auth.mfaAdmin": { "name": "MFA untuk admin dan staf", "desc": "Wajibkan faktor kedua untuk akun istimewa." },
-        "auth.oauthState": { "name": "State dan PKCE OAuth", "desc": "Lindungi login sosial dari pemalsuan permintaan." },
-        "access.rbac": { "name": "Akses berbasis peran", "desc": "Periksa izin di server untuk setiap peran." },
-        "access.ownershipCheck": { "name": "Cek kepemilikan (anti-IDOR)", "desc": "Pastikan data milik pengguna saat ini." },
-        "access.tenantIsolation": { "name": "Isolasi tenant", "desc": "Setiap kueri dibatasi pada tenant yang masuk." },
-        "access.adminArea": { "name": "Area admin terpisah", "desc": "Rute dan UI admin dipisah dan dilindungi." },
-        "access.leastPrivilege": { "name": "Hak akses minimum", "desc": "Akun hanya mendapat izin yang dibutuhkan." },
-        "access.adminAuditLog": { "name": "Log aksi admin", "desc": "Catat siapa mengubah apa dan kapan." },
-        "privacy.encryptAtRest": { "name": "Enkripsi data tersimpan", "desc": "Enkripsi kolom sensitif dan cadangan saat disimpan." },
-        "privacy.dataMinimization": { "name": "Kumpulkan seperlunya", "desc": "Hanya minta data yang benar-benar dipakai fitur." },
-        "privacy.maskSensitive": { "name": "Samarkan nilai sensitif", "desc": "Sembunyikan nilai sensitif di UI dan log." },
-        "privacy.pdpConsent": { "name": "Persetujuan dan pemberitahuan", "desc": "Persetujuan dan pemberitahuan privasi sebelum mengumpulkan data." },
-        "privacy.exportDelete": { "name": "Ekspor dan hapus data", "desc": "Izinkan pengguna mengekspor atau menghapus datanya." },
-        "privacy.retentionAuto": { "name": "Hapus otomatis sesuai retensi", "desc": "Hapus atau anonimkan data saat kedaluwarsa." },
-        "payment.noCardStorage": { "name": "Tanpa menyimpan data kartu", "desc": "Pakai gateway; nomor kartu tidak pernah masuk server Anda." },
-        "payment.webhookVerify": { "name": "Verifikasi webhook pembayaran", "desc": "Validasi tanda tangan dan buat penanganan idempoten." },
-        "payment.serverPricing": { "name": "Harga di server", "desc": "Hitung total dan diskon di server." },
-        "payment.stockLock": { "name": "Kunci stok dan kuota", "desc": "Cegah kelebihan jual dengan pembaruan atomik." },
-        "payment.txAuditReconcile": { "name": "Log dan rekonsiliasi transaksi", "desc": "Catat setiap pembayaran dan cocokkan dengan gateway." },
-        "payment.limitAnomaly": { "name": "Batas nominal dan tanda anomali", "desc": "Batasi nominal tak wajar dan tandai pesanan mencurigakan." },
-        "payment.txNotify": { "name": "Notifikasi transaksi", "desc": "Beri tahu pembeli dan staf saat ada peristiwa pembayaran." },
-        "health.encryptFields": { "name": "Enkripsi kolom medis", "desc": "Enkripsi data kesehatan di penyimpanan dan cadangan." },
-        "health.recordAccessLog": { "name": "Log akses rekam medis", "desc": "Catat setiap baca dan tulis rekam medis." },
-        "health.explicitConsent": { "name": "Persetujuan khusus kesehatan", "desc": "Catat persetujuan sebelum menyimpan data kesehatan." },
-        "health.separateMedicalData": { "name": "Pemisahan data medis", "desc": "Pisahkan data kesehatan dari pemasaran dan analitik." },
-        "health.noAiDiagnosis": { "name": "AI tanpa diagnosis", "desc": "AI tidak mendiagnosis atau meresepkan; arahkan ke staf." },
-        "minors.parentalConsent": { "name": "Persetujuan orang tua", "desc": "Kumpulkan persetujuan wali sebelum data anak." },
-        "minors.studentDataPrivate": { "name": "Data siswa tidak publik", "desc": "Jangan pernah menerbitkan data atau daftar siswa." },
-        "minors.committeeAccess": { "name": "Akses panitia terbatas", "desc": "Hanya staf tertentu yang bisa membuka berkas pelamar." },
-        "files.typeSizeLimit": { "name": "Batas tipe dan ukuran berkas", "desc": "Terima daftar tipe pendek dan batas ukuran." },
-        "files.malwareScan": { "name": "Pindai unggahan", "desc": "Periksa berkas unggahan dari malware." },
-        "files.privateStorage": { "name": "Penyimpanan berkas privat", "desc": "Unggahan tidak bisa didaftar atau ditebak publik." },
-        "files.randomName": { "name": "Nama berkas acak", "desc": "Simpan unggahan dengan nama buatan." },
-        "files.shortLivedUrl": { "name": "Tautan unduhan sementara", "desc": "Sajikan berkas privat dengan tautan bertanda tangan kedaluwarsa." },
-        "ugc.sanitizeHtml": { "name": "Sanitasi HTML pengguna", "desc": "Escape atau sanitasi semua konten buatan pengguna." },
-        "ugc.csp": { "name": "Content Security Policy", "desc": "Blokir skrip inline dan sumber tak tepercaya." },
-        "ugc.moderationReport": { "name": "Moderasi dan pelaporan", "desc": "Moderator bisa menyembunyikan konten dan pengguna bisa melapor." },
-        "ugc.antiSpam": { "name": "Perlindungan spam", "desc": "Batas laju dan tantangan untuk posting otomatis." },
-        "ugc.postRateLimit": { "name": "Batas posting", "desc": "Batasi posting per pengguna per menit." },
-        "forms.honeypotCaptcha": { "name": "Honeypot atau CAPTCHA", "desc": "Hentikan bot tanpa merepotkan pengunjung." },
-        "forms.rateLimit": { "name": "Batas laju formulir", "desc": "Perlambat kiriman berulang." },
-        "forms.csrf": { "name": "Perlindungan CSRF", "desc": "Wajibkan token valid pada formulir yang mengubah data." },
-        "api.scopedTokens": { "name": "Token API bercakupan", "desc": "Token hanya membawa izin yang dibutuhkan." },
-        "api.keyRotation": { "name": "Rotasi kunci", "desc": "Kunci bisa dirotasi dan dicabut." },
-        "api.rateLimit": { "name": "Batas laju API", "desc": "Batasi permintaan per kunci dan per IP." },
-        "api.schemaValidation": { "name": "Validasi skema", "desc": "Validasi setiap body dan kueri permintaan." },
-        "api.secretsServer": { "name": "Rahasia tetap di server", "desc": "Jangan pernah kirim kunci penyedia ke klien." },
-        "ai.promptInjection": { "name": "Penjaga prompt injection", "desc": "Anggap teks pengguna dan hasil ambilan tidak tepercaya." },
-        "ai.dataLeak": { "name": "Tanpa data privat di prompt", "desc": "Jauhkan rahasia dan data pribadi dari prompt." },
-        "ai.outputHandling": { "name": "Validasi keluaran AI", "desc": "Escape atau validasi keluaran model sebelum dipakai." },
-        "ai.usageLimit": { "name": "Batas penggunaan AI", "desc": "Batasi dan beri kuota panggilan per pengguna." },
-        "ai.humanReview": { "name": "Tinjauan manusia atas AI", "desc": "Orang meninjau draf dan keputusan AI." },
-        "baseline.httpsHeaders": { "name": "HTTPS dan header keamanan", "desc": "Sajikan lewat HTTPS dengan header browser aman." },
-        "baseline.dependencyCheck": { "name": "Pemeriksaan dependensi", "desc": "Pindai dependensi untuk kerentanan yang diketahui." },
-        "baseline.backups": { "name": "Cadangan", "desc": "Cadangan rutin dengan uji pemulihan." },
-        "baseline.loggingMonitoring": { "name": "Log dan pemantauan", "desc": "Kumpulkan log dan beri peringatan saat gagal." },
-        "baseline.incidentResponse": { "name": "Respons insiden", "desc": "Rencana sederhana untuk kebocoran dan gangguan." }
+      "colorMode": {
+        "label": "Mode warna",
+        "hint": "Terang, gelap, atau keduanya.",
+        "items": {
+          "light": {
+            "name": "Terang",
+            "desc": "Satu tampilan cerah."
+          },
+          "dark": {
+            "name": "Gelap",
+            "desc": "Satu tampilan gelap."
+          },
+          "system": {
+            "name": "Keduanya (dengan tombol)",
+            "desc": "Mode terang dan gelap dengan sakelar."
+          }
+        }
+      },
+      "navigation": {
+        "label": "Navigasi",
+        "hint": "Cara pengunjung berpindah halaman.",
+        "items": {
+          "topbar": {
+            "name": "Bilah atas",
+            "desc": "Tautan di bagian atas."
+          },
+          "sidebar": {
+            "name": "Sidebar",
+            "desc": "Tautan di sisi kiri."
+          },
+          "bottomNav": {
+            "name": "Bilah bawah (mobile)",
+            "desc": "Mudah dijangkau ibu jari."
+          },
+          "hamburger": {
+            "name": "Tombol menu",
+            "desc": "Menu ringkas di layar kecil."
+          }
+        }
+      },
+      "imagery": {
+        "label": "Gambar",
+        "hint": "Gaya foto dan grafis.",
+        "items": {
+          "photo": {
+            "name": "Foto",
+            "desc": "Foto nyata memimpin halaman."
+          },
+          "illustration": {
+            "name": "Ilustrasi",
+            "desc": "Adegan dan bentuk gambar."
+          },
+          "iconic": {
+            "name": "Ikon",
+            "desc": "Ikon dan diagram sederhana."
+          },
+          "minimal": {
+            "name": "Minimal",
+            "desc": "Utamakan tipografi dan ruang kosong."
+          }
+        }
+      },
+      "iconStyle": {
+        "label": "Gaya ikon",
+        "hint": "Ikon garis atau padat.",
+        "items": {
+          "outline": {
+            "name": "Garis",
+            "desc": "Ikon garis tipis."
+          },
+          "filled": {
+            "name": "Padat",
+            "desc": "Ikon solid."
+          },
+          "none": {
+            "name": "Tanpa ikon",
+            "desc": "Hanya teks."
+          }
+        }
+      },
+      "density": {
+        "label": "Kepadatan",
+        "hint": "Seberapa rapat konten disusun.",
+        "items": {
+          "comfortable": {
+            "name": "Longgar",
+            "desc": "Jarak lega."
+          },
+          "standard": {
+            "name": "Standar",
+            "desc": "Jarak seimbang."
+          },
+          "compact": {
+            "name": "Padat",
+            "desc": "Lebih banyak konten per layar."
+          }
+        }
+      },
+      "textScale": {
+        "label": "Ukuran teks",
+        "hint": "Ukuran teks dasar situs.",
+        "items": {
+          "standard": {
+            "name": "Standar",
+            "desc": "Ukuran baca biasa."
+          },
+          "large": {
+            "name": "Besar",
+            "desc": "Lebih mudah dibaca."
+          }
+        }
+      },
+      "motionLevel": {
+        "label": "Animasi",
+        "hint": "Animasi selalu menghormati pengaturan reduced-motion.",
+        "items": {
+          "none": {
+            "name": "Tanpa",
+            "desc": "Tidak ada animasi."
+          },
+          "subtle": {
+            "name": "Halus",
+            "desc": "Transisi kecil."
+          },
+          "expressive": {
+            "name": "Ekspresif",
+            "desc": "Gerakan lebih hidup."
+          }
+        }
+      },
+      "brand": {
+        "label": "Identitas merek",
+        "hint": "Nama dan tagline opsional yang tampil di situs.",
+        "name": {
+          "label": "Nama merek"
+        },
+        "tagline": {
+          "label": "Tagline"
+        },
+        "logo": {
+          "label": "Logo",
+          "items": {
+            "text": {
+              "name": "Pakai logo teks",
+              "desc": "Nama merek ditata sebagai wordmark."
+            },
+            "later": {
+              "name": "Saya unggah nanti",
+              "desc": "Sisakan ruang untuk logo."
+            }
+          }
+        }
       }
     },
-    "idea": { "label": "Kanvas ide", "hint": "Opsional; membantu AI memahami produk.", "problem": { "label": "Masalah yang diselesaikan", "placeholder": "Masalah apa yang ingin dipecahkan?", "placeholders": { "default": "Masalah apa yang ingin dipecahkan?", "ecommerce": "Apa yang membuat belanja sulit bagi pelanggan?", "saas": "Pekerjaan berulang apa yang dihapus produk ini?", "clinic": "Apa yang menyulitkan pemesanan atau administrasi pasien?", "school": "Apa yang memperlambat penerimaan siswa atau pembelajaran?" } }, "audience": { "label": "Target pengguna", "placeholder": "Siapa penggunanya?", "placeholders": { "default": "Siapa penggunanya?", "ecommerce": "Siapa yang berbelanja di sini?", "saas": "Tim mana yang memakainya tiap hari?", "clinic": "Pasien, dokter, atau staf?", "school": "Siswa, guru, atau orang tua?" } }, "value": { "label": "Keunggulan Anda", "placeholder": "Kenapa ini lebih baik?", "placeholders": { "default": "Kenapa ini lebih baik?", "ecommerce": "Kenapa membeli di sini daripada di tempat lain?" } }, "successMetric": { "label": "Ukuran sukses", "placeholder": "Bagaimana Anda tahu ini berhasil?", "placeholders": { "default": "Bagaimana Anda tahu ini berhasil?", "ecommerce": "Berapa pesanan selesai per bulan?" } }, "mvp": { "label": "Fitur wajib MVP", "placeholder": "Apa yang harus ada lebih dulu?", "placeholders": { "default": "Apa yang harus ada lebih dulu?", "ecommerce": "Katalog, keranjang, checkout?" } } },
+    "ux": {
+      "primaryGoal": {
+        "label": "Tujuan utama pengunjung",
+        "hint": "Yang paling ingin dilakukan pengunjung.",
+        "items": {
+          "buy": {
+            "name": "Membeli",
+            "desc": "Melihat produk lalu membeli."
+          },
+          "signup": {
+            "name": "Membuat akun",
+            "desc": "Mulai memakai layanan."
+          },
+          "book": {
+            "name": "Memesan",
+            "desc": "Menjadwalkan kunjungan atau meja."
+          },
+          "contact": {
+            "name": "Menghubungi",
+            "desc": "Menjangkau tim."
+          },
+          "read": {
+            "name": "Membaca",
+            "desc": "Menjelajah artikel atau dokumentasi."
+          },
+          "donate": {
+            "name": "Berdonasi",
+            "desc": "Mendukung program."
+          },
+          "apply": {
+            "name": "Mendaftar",
+            "desc": "Mengirim lamaran."
+          },
+          "learn": {
+            "name": "Belajar",
+            "desc": "Mengikuti kelas atau kursus."
+          },
+          "join": {
+            "name": "Bergabung",
+            "desc": "Mendaftar dan ikut komunitas."
+          }
+        }
+      },
+      "devicePriority": {
+        "label": "Prioritas perangkat",
+        "hint": "Layar mana yang dirancang lebih dulu.",
+        "items": {
+          "mobileFirst": {
+            "name": "Mobile dulu",
+            "desc": "Ponsel memimpin tata letak."
+          },
+          "desktopFirst": {
+            "name": "Desktop dulu",
+            "desc": "Layar besar memimpin."
+          },
+          "equal": {
+            "name": "Keduanya seimbang",
+            "desc": "Tata letak responsif seimbang."
+          }
+        }
+      },
+      "accessibility": {
+        "label": "Aksesibilitas",
+        "hint": "Target minimum dan tambahan opsional.",
+        "level": {
+          "label": "Level WCAG",
+          "items": {
+            "AA": {
+              "name": "AA",
+              "desc": "Target aksesibilitas standar."
+            },
+            "AAA": {
+              "name": "AAA",
+              "desc": "Kontras dan struktur lebih ketat."
+            }
+          }
+        },
+        "extras": {
+          "label": "Tambahan"
+        }
+      },
+      "accessibilityExtras": {
+        "items": {
+          "textResize": {
+            "name": "perubahan ukuran teks"
+          },
+          "highContrast": {
+            "name": "kontras tinggi"
+          },
+          "keyboardFirst": {
+            "name": "navigasi keyboard"
+          }
+        }
+      },
+      "contentLanguages": {
+        "label": "Bahasa konten",
+        "hint": "Pilih 1 sampai 3 bahasa untuk situs.",
+        "empty": "Pilih minimal satu bahasa.",
+        "limit": "Maksimal 3 bahasa.",
+        "items": {
+          "en": {
+            "name": "English"
+          },
+          "id": {
+            "name": "Bahasa Indonesia"
+          }
+        }
+      },
+      "tone": {
+        "label": "Nada bahasa",
+        "hint": "Cara tombol dan pesan berbunyi.",
+        "items": {
+          "formal": {
+            "name": "Formal",
+            "desc": "Sopan dan presisi.",
+            "example": "Silakan lengkapi formulir."
+          },
+          "friendly": {
+            "name": "Ramah",
+            "desc": "Hangat dan membantu.",
+            "example": "Yuk, mulai."
+          },
+          "casual": {
+            "name": "Santai",
+            "desc": "Rileks dan langsung.",
+            "example": "Siap? Langsung mulai."
+          }
+        }
+      },
+      "flows": {
+        "label": "Alur",
+        "hint": "Pola yang membantu formulir dan checkout.",
+        "items": {
+          "guestCheckout": {
+            "name": "Checkout tanpa akun",
+            "desc": "Beli tanpa daftar."
+          },
+          "multiStepForms": {
+            "name": "Formulir bertahap",
+            "desc": "Langkah pendek, bukan satu formulir panjang."
+          },
+          "saveProgress": {
+            "name": "Simpan progres",
+            "desc": "Lanjutkan nanti."
+          },
+          "inlineValidation": {
+            "name": "Validasi langsung",
+            "desc": "Pesan jelas di samping kolom."
+          }
+        }
+      },
+      "help": {
+        "label": "Bantuan dan panduan",
+        "hint": "Cara pengunjung menemukan jawaban.",
+        "items": {
+          "faq": {
+            "name": "FAQ",
+            "desc": "Pertanyaan umum."
+          },
+          "helpCenter": {
+            "name": "Pusat bantuan",
+            "desc": "Panduan dan artikel."
+          },
+          "contactForm": {
+            "name": "Formulir kontak",
+            "desc": "Menghubungi orang."
+          },
+          "onboardingTour": {
+            "name": "Tur pengenalan",
+            "desc": "Panduan pertama kali."
+          },
+          "emptyStateGuides": {
+            "name": "Panduan saat kosong",
+            "desc": "Teks bantuan ketika daftar kosong."
+          }
+        }
+      },
+      "connection": {
+        "label": "Koneksi pengunjung",
+        "hint": "Rancang untuk koneksi cepat atau lambat.",
+        "items": {
+          "fast": {
+            "name": "Cepat",
+            "desc": "Umumnya internet pita lebar."
+          },
+          "slow": {
+            "name": "Lambat atau data seluler",
+            "desc": "Halaman ringan, gambar hemat."
+          }
+        }
+      },
+      "baseline": {
+        "label": "Selalu disertakan",
+        "text": "Status memuat, kosong, dan error; fokus terlihat; label formulir; reduced-motion; tombol kembali berfungsi."
+      }
+    },
+    "needs": {
+      "platform": {
+        "label": "Platform",
+        "hint": "Minimal satu dipilih.",
+        "web": "Web",
+        "mobile": "Mobile"
+      },
+      "roles": {
+        "label": "Peran pengguna",
+        "hint": "Siapa yang memakai situs.",
+        "customLabel": "Peran lain",
+        "customPlaceholder": "mis. Kasir",
+        "add": "Tambah peran",
+        "remove": "Hapus",
+        "maxReached": "Maksimal 5 peran lain.",
+        "items": {
+          "guest": {
+            "name": "Tamu",
+            "desc": "Pengunjung tanpa akun."
+          },
+          "member": {
+            "name": "Anggota",
+            "desc": "Pengguna terdaftar."
+          },
+          "customer": {
+            "name": "Pelanggan",
+            "desc": "Membeli atau memesan."
+          },
+          "seller": {
+            "name": "Penjual",
+            "desc": "Memasang dan menjual produk."
+          },
+          "staff": {
+            "name": "Staf",
+            "desc": "Menjalankan operasi harian."
+          },
+          "admin": {
+            "name": "Admin",
+            "desc": "Mengelola situs."
+          },
+          "editor": {
+            "name": "Editor",
+            "desc": "Menulis dan menerbitkan konten."
+          },
+          "doctor": {
+            "name": "Dokter",
+            "desc": "Menangani rekam medis."
+          },
+          "teacher": {
+            "name": "Guru",
+            "desc": "Mengelola kelas."
+          },
+          "applicant": {
+            "name": "Pelamar",
+            "desc": "Melamar pekerjaan."
+          },
+          "volunteer": {
+            "name": "Relawan",
+            "desc": "Mendaftar membantu."
+          },
+          "moderator": {
+            "name": "Moderator",
+            "desc": "Menjaga komunitas."
+          }
+        }
+      },
+      "integrations": {
+        "label": "Integrasi",
+        "hint": "Layanan luar yang terhubung ke situs.",
+        "items": {
+          "payment": {
+            "name": "Pembayaran",
+            "desc": "Gerbang pembayaran."
+          },
+          "email": {
+            "name": "Email",
+            "desc": "Newsletter dan notifikasi."
+          },
+          "whatsapp": {
+            "name": "WhatsApp",
+            "desc": "Chat atau pesan lewat WhatsApp."
+          },
+          "maps": {
+            "name": "Peta",
+            "desc": "Lokasi dan petunjuk arah."
+          },
+          "storage": {
+            "name": "Penyimpanan berkas",
+            "desc": "Unggahan dan media."
+          },
+          "analytics": {
+            "name": "Analitik",
+            "desc": "Statistik kunjungan ramah privasi."
+          }
+        }
+      },
+      "stack": {
+        "label": "Preferensi stack",
+        "hint": "Biarkan AI memilih atau sebutkan preferensi Anda.",
+        "modes": {
+          "ai": {
+            "name": "Biarkan AI memilih",
+            "desc": "Disarankan untuk sebagian besar proyek."
+          },
+          "custom": {
+            "name": "Saya punya preferensi",
+            "desc": "AI menghormatinya kecuali tidak aman."
+          }
+        },
+        "fields": {
+          "language": {
+            "label": "Bahasa",
+            "placeholder": "mis. TypeScript"
+          },
+          "framework": {
+            "label": "Framework",
+            "placeholder": "mis. Next.js"
+          },
+          "database": {
+            "label": "Database",
+            "placeholder": "mis. PostgreSQL"
+          },
+          "hosting": {
+            "label": "Hosting",
+            "placeholder": "mis. Vercel"
+          }
+        }
+      },
+      "scale": {
+        "label": "Skala dan rilis",
+        "users": {
+          "label": "Perkiraan pengguna",
+          "items": {
+            "small": {
+              "name": "Di bawah 1.000"
+            },
+            "medium": {
+              "name": "1.000–50.000"
+            },
+            "large": {
+              "name": "Di atas 50.000"
+            }
+          }
+        },
+        "release": {
+          "label": "Target rilis",
+          "items": {
+            "2w": {
+              "name": "2 minggu"
+            },
+            "1to3m": {
+              "name": "1–3 bulan"
+            },
+            "later": {
+              "name": "Lebih lama"
+            }
+          }
+        }
+      },
+      "later": {
+        "label": "Fase berikutnya",
+        "hint": "Fitur yang direncanakan setelah rilis pertama."
+      }
+    },
+    "security": {
+      "level": {
+        "label": "Tingkat perlindungan",
+        "hint": "Menentukan kontrol keamanan mana yang wajib.",
+        "items": {
+          "basic": {
+            "name": "Dasar",
+            "desc": "Situs kecil, data minim."
+          },
+          "standard": {
+            "name": "Standar",
+            "desc": "Akun atau data kontak."
+          },
+          "strict": {
+            "name": "Ketat",
+            "desc": "Pembayaran, kesehatan, atau anak di bawah umur."
+          }
+        }
+      },
+      "auth": {
+        "label": "Cara login",
+        "hint": "Bagaimana pengguna masuk.",
+        "items": {
+          "none": {
+            "name": "Tanpa login"
+          },
+          "emailPassword": {
+            "name": "Email dan kata sandi"
+          },
+          "social": {
+            "name": "Login media sosial"
+          },
+          "otp": {
+            "name": "Kode sekali pakai"
+          },
+          "mfa": {
+            "name": "Dua faktor (MFA)"
+          }
+        }
+      },
+      "data": {
+        "label": "Data yang dikelola",
+        "hint": "Data pribadi atau sensitif yang disimpan situs.",
+        "items": {
+          "account": {
+            "name": "Data akun"
+          },
+          "contact": {
+            "name": "Data kontak"
+          },
+          "payment": {
+            "name": "Data pembayaran"
+          },
+          "health": {
+            "name": "Data kesehatan"
+          },
+          "identity": {
+            "name": "Dokumen identitas"
+          },
+          "files": {
+            "name": "Berkas unggahan"
+          },
+          "location": {
+            "name": "Lokasi"
+          },
+          "content": {
+            "name": "Konten terbit"
+          },
+          "usage": {
+            "name": "Riwayat penggunaan"
+          }
+        }
+      },
+      "regulations": {
+        "label": "Regulasi",
+        "hint": "Aturan yang berlaku untuk proyek ini.",
+        "items": {
+          "pdp": {
+            "name": "Pelindungan data pribadi (UU PDP)"
+          },
+          "pci": {
+            "name": "Pembayaran kartu (PCI DSS)"
+          },
+          "health": {
+            "name": "Rekam medis"
+          },
+          "minors": {
+            "name": "Anak / siswa"
+          }
+        }
+      },
+      "ops": {
+        "label": "Operasional",
+        "hint": "Perlindungan harian.",
+        "items": {
+          "auditLog": {
+            "name": "Log audit"
+          },
+          "backup": {
+            "name": "Cadangan data"
+          },
+          "rateLimit": {
+            "name": "Pembatasan laju"
+          },
+          "incidentResponse": {
+            "name": "Respons insiden"
+          }
+        }
+      },
+      "retention": {
+        "label": "Masa simpan data",
+        "hint": "Berapa lama data disimpan.",
+        "items": {
+          "6m": {
+            "name": "6 bulan"
+          },
+          "1y": {
+            "name": "1 tahun"
+          },
+          "3y": {
+            "name": "3 tahun"
+          },
+          "untilDeleted": {
+            "name": "Sampai dihapus"
+          }
+        }
+      },
+      "groups": {
+        "auth": "Akun & login",
+        "access": "Kontrol akses",
+        "privacy": "Privasi & data",
+        "payment": "Keuangan & pembayaran",
+        "health": "Data kesehatan",
+        "minors": "Anak di bawah umur",
+        "files": "Unggahan berkas",
+        "ugc": "Konten pengguna",
+        "forms": "Formulir",
+        "api": "API",
+        "ai": "Fitur AI",
+        "baseline": "Perlindungan dasar"
+      },
+      "status": {
+        "required": "Wajib",
+        "recommended": "Disarankan",
+        "optional": "Opsional"
+      },
+      "reasons": {
+        "data": "Data: {name}",
+        "feature": "Fitur: {name}",
+        "check": "Pemeriksaan: {name}",
+        "category": "Jenis situs: {name}",
+        "role": "Peran: {name}",
+        "integration": "Integrasi: {name}",
+        "regulation": "Regulasi: {name}",
+        "login": "Metode login: {name}",
+        "baseline": "Perlindungan dasar"
+      },
+      "warnings": {
+        "requiredOff": "Kontrol wajib dimatikan: {names}. Nyalakan lagi atau terima risikonya.",
+        "sensitiveNoLogin": "Situs ini memproses data sensitif tetapi tanpa login.",
+        "suggestMfa": "Tambahkan dua faktor untuk akun admin atau staf.",
+        "paymentMismatch": "Integrasi pembayaran dan data pembayaran sebaiknya dipilih bersama."
+      },
+      "waive": {
+        "label": "Saya terima risikonya — biarkan mati",
+        "undo": "Batalkan",
+        "waived": "Risiko diterima",
+        "count": "{n} kontrol aktif · {m} risiko diterima"
+      },
+      "controls": {
+        "auth.passwordHash": {
+          "name": "Hash kata sandi",
+          "desc": "Simpan kata sandi hanya sebagai hash bersalt lambat."
+        },
+        "auth.rateLimitLogin": {
+          "name": "Batas percobaan login",
+          "desc": "Kunci sementara atau perlambat login gagal berulang."
+        },
+        "auth.secureSession": {
+          "name": "Sesi dan cookie aman",
+          "desc": "Cookie HttpOnly, Secure, SameSite dengan masa berlaku sesi."
+        },
+        "auth.passwordReset": {
+          "name": "Reset kata sandi aman",
+          "desc": "Token reset sekali pakai dan kedaluwarsa."
+        },
+        "auth.emailVerify": {
+          "name": "Verifikasi email",
+          "desc": "Pastikan kepemilikan sebelum akun dipercaya."
+        },
+        "auth.mfaAdmin": {
+          "name": "MFA untuk admin dan staf",
+          "desc": "Wajibkan faktor kedua untuk akun istimewa."
+        },
+        "auth.oauthState": {
+          "name": "State dan PKCE OAuth",
+          "desc": "Lindungi login sosial dari pemalsuan permintaan."
+        },
+        "access.rbac": {
+          "name": "Akses berbasis peran",
+          "desc": "Periksa izin di server untuk setiap peran."
+        },
+        "access.ownershipCheck": {
+          "name": "Cek kepemilikan (anti-IDOR)",
+          "desc": "Pastikan data milik pengguna saat ini."
+        },
+        "access.tenantIsolation": {
+          "name": "Isolasi tenant",
+          "desc": "Setiap kueri dibatasi pada tenant yang masuk."
+        },
+        "access.adminArea": {
+          "name": "Area admin terpisah",
+          "desc": "Rute dan UI admin dipisah dan dilindungi."
+        },
+        "access.leastPrivilege": {
+          "name": "Hak akses minimum",
+          "desc": "Akun hanya mendapat izin yang dibutuhkan."
+        },
+        "access.adminAuditLog": {
+          "name": "Log aksi admin",
+          "desc": "Catat siapa mengubah apa dan kapan."
+        },
+        "privacy.encryptAtRest": {
+          "name": "Enkripsi data tersimpan",
+          "desc": "Enkripsi kolom sensitif dan cadangan saat disimpan."
+        },
+        "privacy.dataMinimization": {
+          "name": "Kumpulkan seperlunya",
+          "desc": "Hanya minta data yang benar-benar dipakai fitur."
+        },
+        "privacy.maskSensitive": {
+          "name": "Samarkan nilai sensitif",
+          "desc": "Sembunyikan nilai sensitif di UI dan log."
+        },
+        "privacy.pdpConsent": {
+          "name": "Persetujuan dan pemberitahuan",
+          "desc": "Persetujuan dan pemberitahuan privasi sebelum mengumpulkan data."
+        },
+        "privacy.exportDelete": {
+          "name": "Ekspor dan hapus data",
+          "desc": "Izinkan pengguna mengekspor atau menghapus datanya."
+        },
+        "privacy.retentionAuto": {
+          "name": "Hapus otomatis sesuai retensi",
+          "desc": "Hapus atau anonimkan data saat kedaluwarsa."
+        },
+        "payment.noCardStorage": {
+          "name": "Tanpa menyimpan data kartu",
+          "desc": "Pakai gateway; nomor kartu tidak pernah masuk server Anda."
+        },
+        "payment.webhookVerify": {
+          "name": "Verifikasi webhook pembayaran",
+          "desc": "Validasi tanda tangan dan buat penanganan idempoten."
+        },
+        "payment.serverPricing": {
+          "name": "Harga di server",
+          "desc": "Hitung total dan diskon di server."
+        },
+        "payment.stockLock": {
+          "name": "Kunci stok dan kuota",
+          "desc": "Cegah kelebihan jual dengan pembaruan atomik."
+        },
+        "payment.txAuditReconcile": {
+          "name": "Log dan rekonsiliasi transaksi",
+          "desc": "Catat setiap pembayaran dan cocokkan dengan gateway."
+        },
+        "payment.limitAnomaly": {
+          "name": "Batas nominal dan tanda anomali",
+          "desc": "Batasi nominal tak wajar dan tandai pesanan mencurigakan."
+        },
+        "payment.txNotify": {
+          "name": "Notifikasi transaksi",
+          "desc": "Beri tahu pembeli dan staf saat ada peristiwa pembayaran."
+        },
+        "health.encryptFields": {
+          "name": "Enkripsi kolom medis",
+          "desc": "Enkripsi data kesehatan di penyimpanan dan cadangan."
+        },
+        "health.recordAccessLog": {
+          "name": "Log akses rekam medis",
+          "desc": "Catat setiap baca dan tulis rekam medis."
+        },
+        "health.explicitConsent": {
+          "name": "Persetujuan khusus kesehatan",
+          "desc": "Catat persetujuan sebelum menyimpan data kesehatan."
+        },
+        "health.separateMedicalData": {
+          "name": "Pemisahan data medis",
+          "desc": "Pisahkan data kesehatan dari pemasaran dan analitik."
+        },
+        "health.noAiDiagnosis": {
+          "name": "AI tanpa diagnosis",
+          "desc": "AI tidak mendiagnosis atau meresepkan; arahkan ke staf."
+        },
+        "minors.parentalConsent": {
+          "name": "Persetujuan orang tua",
+          "desc": "Kumpulkan persetujuan wali sebelum data anak."
+        },
+        "minors.studentDataPrivate": {
+          "name": "Data siswa tidak publik",
+          "desc": "Jangan pernah menerbitkan data atau daftar siswa."
+        },
+        "minors.committeeAccess": {
+          "name": "Akses panitia terbatas",
+          "desc": "Hanya staf tertentu yang bisa membuka berkas pelamar."
+        },
+        "files.typeSizeLimit": {
+          "name": "Batas tipe dan ukuran berkas",
+          "desc": "Terima daftar tipe pendek dan batas ukuran."
+        },
+        "files.malwareScan": {
+          "name": "Pindai unggahan",
+          "desc": "Periksa berkas unggahan dari malware."
+        },
+        "files.privateStorage": {
+          "name": "Penyimpanan berkas privat",
+          "desc": "Unggahan tidak bisa didaftar atau ditebak publik."
+        },
+        "files.randomName": {
+          "name": "Nama berkas acak",
+          "desc": "Simpan unggahan dengan nama buatan."
+        },
+        "files.shortLivedUrl": {
+          "name": "Tautan unduhan sementara",
+          "desc": "Sajikan berkas privat dengan tautan bertanda tangan kedaluwarsa."
+        },
+        "ugc.sanitizeHtml": {
+          "name": "Sanitasi HTML pengguna",
+          "desc": "Escape atau sanitasi semua konten buatan pengguna."
+        },
+        "ugc.csp": {
+          "name": "Content Security Policy",
+          "desc": "Blokir skrip inline dan sumber tak tepercaya."
+        },
+        "ugc.moderationReport": {
+          "name": "Moderasi dan pelaporan",
+          "desc": "Moderator bisa menyembunyikan konten dan pengguna bisa melapor."
+        },
+        "ugc.antiSpam": {
+          "name": "Perlindungan spam",
+          "desc": "Batas laju dan tantangan untuk posting otomatis."
+        },
+        "ugc.postRateLimit": {
+          "name": "Batas posting",
+          "desc": "Batasi posting per pengguna per menit."
+        },
+        "forms.honeypotCaptcha": {
+          "name": "Honeypot atau CAPTCHA",
+          "desc": "Hentikan bot tanpa merepotkan pengunjung."
+        },
+        "forms.rateLimit": {
+          "name": "Batas laju formulir",
+          "desc": "Perlambat kiriman berulang."
+        },
+        "forms.csrf": {
+          "name": "Perlindungan CSRF",
+          "desc": "Wajibkan token valid pada formulir yang mengubah data."
+        },
+        "api.scopedTokens": {
+          "name": "Token API bercakupan",
+          "desc": "Token hanya membawa izin yang dibutuhkan."
+        },
+        "api.keyRotation": {
+          "name": "Rotasi kunci",
+          "desc": "Kunci bisa dirotasi dan dicabut."
+        },
+        "api.rateLimit": {
+          "name": "Batas laju API",
+          "desc": "Batasi permintaan per kunci dan per IP."
+        },
+        "api.schemaValidation": {
+          "name": "Validasi skema",
+          "desc": "Validasi setiap body dan kueri permintaan."
+        },
+        "api.secretsServer": {
+          "name": "Rahasia tetap di server",
+          "desc": "Jangan pernah kirim kunci penyedia ke klien."
+        },
+        "ai.promptInjection": {
+          "name": "Penjaga prompt injection",
+          "desc": "Anggap teks pengguna dan hasil ambilan tidak tepercaya."
+        },
+        "ai.dataLeak": {
+          "name": "Tanpa data privat di prompt",
+          "desc": "Jauhkan rahasia dan data pribadi dari prompt."
+        },
+        "ai.outputHandling": {
+          "name": "Validasi keluaran AI",
+          "desc": "Escape atau validasi keluaran model sebelum dipakai."
+        },
+        "ai.usageLimit": {
+          "name": "Batas penggunaan AI",
+          "desc": "Batasi dan beri kuota panggilan per pengguna."
+        },
+        "ai.humanReview": {
+          "name": "Tinjauan manusia atas AI",
+          "desc": "Orang meninjau draf dan keputusan AI."
+        },
+        "baseline.httpsHeaders": {
+          "name": "HTTPS dan header keamanan",
+          "desc": "Sajikan lewat HTTPS dengan header browser aman."
+        },
+        "baseline.dependencyCheck": {
+          "name": "Pemeriksaan dependensi",
+          "desc": "Pindai dependensi untuk kerentanan yang diketahui."
+        },
+        "baseline.backups": {
+          "name": "Cadangan",
+          "desc": "Cadangan rutin dengan uji pemulihan."
+        },
+        "baseline.loggingMonitoring": {
+          "name": "Log dan pemantauan",
+          "desc": "Kumpulkan log dan beri peringatan saat gagal."
+        },
+        "baseline.incidentResponse": {
+          "name": "Respons insiden",
+          "desc": "Rencana sederhana untuk kebocoran dan gangguan."
+        }
+      }
+    },
+    "idea": {
+      "label": "Kanvas ide",
+      "hint": "Opsional; membantu AI memahami produk.",
+      "problem": {
+        "label": "Masalah yang diselesaikan",
+        "placeholder": "Masalah apa yang ingin dipecahkan?",
+        "placeholders": {
+          "default": "Masalah apa yang ingin dipecahkan?",
+          "ecommerce": "Apa yang membuat belanja sulit bagi pelanggan?",
+          "saas": "Pekerjaan berulang apa yang dihapus produk ini?",
+          "clinic": "Apa yang menyulitkan pemesanan atau administrasi pasien?",
+          "school": "Apa yang memperlambat penerimaan siswa atau pembelajaran?"
+        }
+      },
+      "audience": {
+        "label": "Target pengguna",
+        "placeholder": "Siapa penggunanya?",
+        "placeholders": {
+          "default": "Siapa penggunanya?",
+          "ecommerce": "Siapa yang berbelanja di sini?",
+          "saas": "Tim mana yang memakainya tiap hari?",
+          "clinic": "Pasien, dokter, atau staf?",
+          "school": "Siswa, guru, atau orang tua?"
+        }
+      },
+      "value": {
+        "label": "Keunggulan Anda",
+        "placeholder": "Kenapa ini lebih baik?",
+        "placeholders": {
+          "default": "Kenapa ini lebih baik?",
+          "ecommerce": "Kenapa membeli di sini daripada di tempat lain?"
+        }
+      },
+      "successMetric": {
+        "label": "Ukuran sukses",
+        "placeholder": "Bagaimana Anda tahu ini berhasil?",
+        "placeholders": {
+          "default": "Bagaimana Anda tahu ini berhasil?",
+          "ecommerce": "Berapa pesanan selesai per bulan?"
+        }
+      },
+      "mvp": {
+        "label": "Fitur wajib MVP",
+        "placeholder": "Apa yang harus ada lebih dulu?",
+        "placeholders": {
+          "default": "Apa yang harus ada lebih dulu?",
+          "ecommerce": "Katalog, keranjang, checkout?"
+        }
+      }
+    },
     "platformRequired": "Pilih minimal satu platform.",
-    "coverage": { "title": "Kelengkapan brief", "scope": "Cakupan", "stack": "Stack", "security": "Kebutuhan keamanan", "data": "Klasifikasi data", "recommendations": "Rekomendasi", "status": { "brief": "Dari brief", "partial": "Sebagian", "needsAi": "Perlu AI", "catalog": "Dari katalog", "ai": "Usulan AI diterima" }, "missing": "Masih perlu diisi: {items}", "allSet": "Semua bagian sudah terisi dari brief Anda." },
+    "coverage": {
+      "title": "Kelengkapan brief",
+      "scope": "Cakupan",
+      "stack": "Stack",
+      "security": "Kebutuhan keamanan",
+      "data": "Klasifikasi data",
+      "recommendations": "Rekomendasi",
+      "status": {
+        "brief": "Dari brief",
+        "partial": "Sebagian",
+        "needsAi": "Perlu AI",
+        "catalog": "Dari katalog",
+        "ai": "Usulan AI diterima"
+      },
+      "missing": "Masih perlu diisi: {items}",
+      "allSet": "Semua bagian sudah terisi dari brief Anda."
+    },
     "later": "Nanti",
-    "brief": { "title": "Brief proyek", "product": "Produk", "preferences": "Preferensi", "controls": "Kontrol", "waived": "Risiko diterima", "yourChoice": "Pilihan Anda", "aiChoosesStack": "AI memilih stack yang cocok", "missingDescription": "Deskripsi atau kanvas ide" },
-    "catalog": { "contentSource": "Konten" },
-    "requirementDraft": { "mvp": "Fitur inti untuk rilis pertama" },
-    "content": { "label": "Konten", "hint": "Dari mana isi awal berasal.", "items": { "mine": { "name": "Saya tulis sendiri", "desc": "Mulai kosong dan tambahkan konten Anda." }, "aiSample": { "name": "Konten contoh AI", "desc": "AI membuat contoh teks sebagai awal." }, "mixed": { "name": "Campuran keduanya", "desc": "AI membuat dasar, Anda menyuntingnya." } }, "initialItems": { "label": "Jumlah item awal" }, "references": { "label": "Situs referensi", "hint": "Maksimal 3 tautan https://; hanya untuk acuan gaya." } },
-    "draft": { "resume": "Lanjutkan draf (disimpan {time})", "resumeButton": "Lanjutkan draf", "startNew": "Mulai baru", "saved": "Draf disimpan" },
+    "brief": {
+      "title": "Brief proyek",
+      "product": "Produk",
+      "preferences": "Preferensi",
+      "controls": "Kontrol",
+      "waived": "Risiko diterima",
+      "yourChoice": "Pilihan Anda",
+      "aiChoosesStack": "AI memilih stack yang cocok",
+      "missingDescription": "Deskripsi atau kanvas ide"
+    },
+    "catalog": {
+      "contentSource": "Konten"
+    },
+    "requirementDraft": {
+      "mvp": "Fitur inti untuk rilis pertama"
+    },
+    "content": {
+      "label": "Konten",
+      "hint": "Dari mana isi awal berasal.",
+      "items": {
+        "mine": {
+          "name": "Saya tulis sendiri",
+          "desc": "Mulai kosong dan tambahkan konten Anda."
+        },
+        "aiSample": {
+          "name": "Konten contoh AI",
+          "desc": "AI membuat contoh teks sebagai awal."
+        },
+        "mixed": {
+          "name": "Campuran keduanya",
+          "desc": "AI membuat dasar, Anda menyuntingnya."
+        }
+      },
+      "initialItems": {
+        "label": "Jumlah item awal"
+      },
+      "references": {
+        "label": "Situs referensi",
+        "hint": "Maksimal 3 tautan https://; hanya untuk acuan gaya."
+      }
+    },
+    "draft": {
+      "resume": "Lanjutkan draf (disimpan {time})",
+      "resumeButton": "Lanjutkan draf",
+      "startNew": "Mulai baru",
+      "saved": "Draf disimpan"
+    },
     "lastProject": "Pakai pilihan proyek terakhir ({type})",
     "quickDefault": "Buat cepat dengan default",
     "previewAi": "Yang akan dibaca AI",
@@ -3440,7 +4405,16 @@
     "leaveConfirm": "Pilihan Anda belum tersimpan. Tinggalkan halaman ini?",
     "leaveStay": "Tetap di sini",
     "leaveLeave": "Keluar",
-    "warnings": { "motionVsA11y": "Animasi ekspresif dengan aksesibilitas AAA: jadikan gerakan opsional dan selalu hormati reduced-motion.", "largeTextCompact": "Teks besar dengan kepadatan padat mengurangi keterbacaan; pertimbangkan kepadatan standar.", "mobileFirstNoMobile": "Prioritas mobile dipilih tanpa platform Mobile; tambahkan Mobile atau ganti prioritas.", "translationEffort": "Lebih dari satu bahasa konten berarti semua halaman dan pesan perlu diterjemahkan.", "heavyImagesSlow": "Foto pada koneksi lambat: pakai gambar ringan dan pemuatan malas.", "emptyStack": "Anda memilih stack sendiri tetapi semua kolom dikosongkan.", "bigScopeShortRelease": "Lebih dari 8 fitur wajib untuk rilis 2 minggu adalah cakupan besar.", "apply": "Terapkan saran" }
+    "warnings": {
+      "motionVsA11y": "Animasi ekspresif dengan aksesibilitas AAA: jadikan gerakan opsional dan selalu hormati reduced-motion.",
+      "largeTextCompact": "Teks besar dengan kepadatan padat mengurangi keterbacaan; pertimbangkan kepadatan standar.",
+      "mobileFirstNoMobile": "Prioritas mobile dipilih tanpa platform Mobile; tambahkan Mobile atau ganti prioritas.",
+      "translationEffort": "Lebih dari satu bahasa konten berarti semua halaman dan pesan perlu diterjemahkan.",
+      "heavyImagesSlow": "Foto pada koneksi lambat: pakai gambar ringan dan pemuatan malas.",
+      "emptyStack": "Anda memilih stack sendiri tetapi semua kolom dikosongkan.",
+      "bigScopeShortRelease": "Lebih dari 8 fitur wajib untuk rilis 2 minggu adalah cakupan besar.",
+      "apply": "Terapkan saran"
+    }
   },
   "game": {
     "level": "Tahap {n}",
