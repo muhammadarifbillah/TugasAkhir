@@ -188,6 +188,24 @@ describe("StageOneEditBrief", () => {
       expect(after((o) => o, stale).security).toMatchObject({ waived: ["baseline.httpsHeaders"] });
     });
 
+    it("shows a stored required control that is off without a decision as it is, and never changes it unasked", async () => {
+      const undecided = project({ needs, features, security: { ...security, waived: [] } });
+      const html = open(undecided);
+      const box = html.match(/<input[^>]*id="security-controls-baseline-httpsHeaders"[^>]*>/)![0];
+      expect(box).not.toContain("checked=");
+      expect(html).toContain(dict.wizard.security.warnings.requiredOff.split("{")[0]);
+      expect((await save(undecided)).security).toEqual(undecided.security);
+      const own = after((o) => withOverride(o, "security.retention", "3y"), undecided);
+      expect(own.security).toEqual({ ...(undecided.security as typeof security), retention: "3y" });
+    });
+
+    it("does not call a stack empty that holds stored hosting", () => {
+      const empty = (stack: ProjectNeeds["stack"]) => open(project({ needs: { ...needs, stack }, features })).includes(dict.wizard.warnings.emptyStack);
+      expect(empty({ mode: "custom", hosting: "Vercel" })).toBe(false);
+      expect(empty({ mode: "custom", hosting: "" })).toBe(true);
+      expect(empty({ mode: "custom" })).toBe(true);
+    });
+
     it("shows the stored choices as chosen, hosting nowhere", () => {
       const html = open(stored);
       const input = (id: string) => html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))?.[0];

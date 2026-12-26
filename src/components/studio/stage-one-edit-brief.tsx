@@ -48,11 +48,18 @@ type TabId = "details" | "design" | "ux" | "needs" | "security";
 const sameItems = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((item) => b.includes(item));
 
 /** The project's own choices stay valid, even where its site type no longer calls for them. */
-const keepOf = ({ ux, needs }: WizardOverrides): WizardDefaults["keep"] => ({
+const keepOf = ({ ux, needs, security }: WizardOverrides): WizardDefaults["keep"] => ({
   primaryGoal: ux?.primaryGoal,
   roles: needs?.roles,
   integrations: needs?.integrations,
+  controlsOff: Object.entries(security?.controls ?? {}).filter(([, choice]) => choice === false).map(([id]) => id),
 });
+
+/** Hosting is no longer asked, but what an older project says about it stays. */
+function storedHosting(needs: unknown): string | undefined {
+  const stack = safeParse(() => parseNeeds(needs))?.stack;
+  return stack?.mode === "custom" ? stack.hosting : undefined;
+}
 
 /** Both sections as the PATCH sends them: as stored while neither the user nor another choice changed them, else the effective values. */
 export function needsAndSecurity(
@@ -67,9 +74,7 @@ export function needsAndSecurity(
 
   // The server refuses a later feature that is not chosen.
   const laterFits = saved.needs?.laterFeatures?.every((f) => overrides.features?.includes(f));
-  const stack = safeParse(() => parseNeeds(brief.needs))?.stack;
-  const hosting = stack?.mode === "custom" ? stack.hosting : undefined;
-  // Hosting is no longer asked, but what an older project says about it stays.
+  const hosting = storedHosting(brief.needs);
   const edited = now.needs.stack.mode === "custom" && hosting ? { ...now.needs, stack: { ...now.needs.stack, hosting } } : now.needs;
 
   // The controls follow the features, roles and integrations; the server refuses an accepted risk on a control that is not required.
@@ -130,7 +135,9 @@ export function StageOneEditBrief({
   // Until the whole form keeps overrides, only the four choice tabs do; the rest of the state is read in.
   const overrides: WizardOverrides = { ...saved, targets: normalizeTargets(platforms), features, design, ux, needs, security };
   const keep = keepOf(saved);
-  const resolved = resolveWizard(overrides, dict, { keep });
+  const effective = resolveWizard(overrides, dict, { keep });
+  // The resolver does not know the stored hosting, which goes back with the stack: with it the stack is not empty.
+  const resolved = storedHosting(brief.needs) ? { ...effective, warnings: effective.warnings.filter((w) => w.code !== "emptyStack") } : effective;
   const context = previewContext(resolved);
   const content = info && infoContent(info.item, dict, help, "", context);
   const samePlatforms = sameItems(platforms, targets);

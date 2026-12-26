@@ -4083,7 +4083,9 @@
         "paymentMismatch": "Integrasi pembayaran dan data pembayaran sebaiknya dipilih bersama."
       },
       "waive": {
-        "label": "Saya terima risikonya — biarkan mati",
+        "ask": "Kontrol wajib: {name}. Tetap aktifkan, atau terima risiko tanpa kontrol ini?",
+        "keep": "Tetap aktifkan",
+        "label": "Saya terima risiko tanpa kontrol ini",
         "turnOn": "Aktifkan lagi",
         "count": "{n} kontrol aktif · {m} risiko diterima"
       },

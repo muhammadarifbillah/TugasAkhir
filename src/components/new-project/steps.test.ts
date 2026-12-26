@@ -17,7 +17,7 @@ import type { InfoControl } from "./info-panel";
 import { NeedsStep } from "./needs-step";
 import { ChoiceCard } from "./option-card";
 import { OptionFieldset, type WizardStepProps } from "./option-group";
-import { SecurityStep } from "./security-step";
+import { ControlCard, SecurityStep } from "./security-step";
 import { UxStep } from "./ux-step";
 
 const LANGS = { en, id } as unknown as Record<"en" | "id", Dictionary>;
@@ -72,6 +72,8 @@ type Handlers = {
   onClick?: (e: unknown) => void;
   onChange?: (e: unknown) => void;
   onKeyDown?: (e: unknown) => void;
+  onToggle?: (e: unknown) => void;
+  "data-control-group"?: string;
 };
 /** The overrides after using one control of a step: its elements are collected during a render, as there is no DOM here. */
 function operate(
@@ -79,7 +81,7 @@ function operate(
   overrides: WizardOverrides,
   find: (props: Handlers) => boolean,
   act: (props: Handlers) => void,
-  { mode, keep }: Setup = {},
+  { dict = LANGS.en, mode, keep, control = info() }: Setup & { control?: InfoControl } = {},
 ): WizardOverrides {
   let next = overrides;
   const found: Handlers[] = [];
@@ -91,8 +93,8 @@ function operate(
       collect(child.props.children);
     });
   const Probe = () => {
-    const resolved = resolveWizard(overrides, LANGS.en, { keep });
-    collect(createElement(Step, { dict: LANGS.en, help, info: info(), resolved, overrides, onChange: (update) => (next = update(next)), mode, keep }));
+    const resolved = resolveWizard(overrides, dict, { keep });
+    collect(createElement(Step, { dict, help, info: control, resolved, overrides, onChange: (update) => (next = update(next)), mode, keep }));
     return null;
   };
   renderToStaticMarkup(createElement(Probe));
@@ -419,6 +421,25 @@ describe("NeedsStep", () => {
       expect(needs(full)).toContain(copy.roles.maxReached);
     });
 
+    it("is not added again in other capitals", () => {
+      const one: WizardOverrides = { ...shop, needs: { roles: ["guest"], customRoles: ["Cashier"] } };
+      expect(type(one, " cashier ")).toBe(one);
+    });
+
+    it("ticks the offered role it names instead, as that one brings its login and access controls", () => {
+      expect(type(shop, " ADMIN ").needs).toEqual({ roles: ["admin"] });
+      expect(type({ ...shop, needs: { roles: ["guest"], customRoles: ["Cashier"] } }, "staff").needs).toEqual({ roles: ["guest", "staff"], customRoles: ["Cashier"] });
+      expect(type(shop, "Staff", { mode: "brief" }).needs).toEqual({ roles: ["guest", "customer", "admin", "staff"] });
+      const ticked: WizardOverrides = { ...shop, needs: { roles: ["admin"] } };
+      expect(type(ticked, "Admin")).toBe(ticked);
+      // By its name in the user's language, and by its id.
+      expect(type(shop, "Pelanggan", { dict: LANGS.id }).needs).toEqual({ roles: ["customer"] });
+      expect(type(shop, "customer", { dict: LANGS.id }).needs).toEqual({ roles: ["customer"] });
+      // Not offered for a shop, so it stays the user's own.
+      expect(type(shop, "Doctor").needs).toEqual({ customRoles: ["Doctor"] });
+      expect(type(shop, "Seller", { mode: "brief", keep: { roles: ["seller"] } }).needs?.roles).toContain("seller");
+    });
+
     it("answers the question in the wizard, where the suggested roles were never ticked", () => {
       const next = type(shop, "Cashier");
       const resolved = resolveWizard(next, LANGS.en);
@@ -531,7 +552,10 @@ describe("SecurityStep", () => {
   const HTTPS = "baseline.httpsHeaders";
   const name = (id: string) => copy.controls[id as keyof typeof copy.controls].name;
   const turnOn = (id: string) => `${copy.waive.turnOn}: ${name(id)}`;
+  const keepOn = (id: string) => `${copy.waive.keep}: ${name(id)}`;
   const accept = (id: string) => `${copy.waive.label}: ${name(id)}`;
+  /** A project saved with a required control off and no accepted risk, as older rules allowed. */
+  const STORED_OFF: Setup = { mode: "brief", keep: { controlsOff: [HTTPS] } };
   const controlOf = (html: string, id: string) => html.split("<div data-control=").find((part) => part.startsWith(`"${id}"`)) ?? "";
   const groups = (html: string) =>
     new Map(
@@ -589,7 +613,7 @@ describe("SecurityStep", () => {
   });
 
   it("opens a group that needs a decision and counts what is off or accepted", () => {
-    const html = security({ ...company, security: { controls: { [HTTPS]: false, "baseline.dependencyCheck": "waived" } } });
+    const html = security({ ...company, security: { controls: { [HTTPS]: false, "baseline.dependencyCheck": "waived" } } }, STORED_OFF);
     const { open, summary } = groups(html).get("baseline")!;
     expect(open).toBe(true);
     expect(summary).toContain(`${choice.status.inactive}: `);
@@ -611,25 +635,92 @@ describe("SecurityStep", () => {
     for (const card of cards(forms, "controls").values()) expect(card).toMatch(new RegExp(`${copy.why.split("{")[0]}[^<{]+<`));
   });
 
-  it("offers a required control that is off to be turned on again or accepted, any other only the switch", () => {
-    const off = tick(SecurityStep, company, "security-controls-baseline-httpsHeaders", false);
-    expect(off.security).toEqual({ controls: { [HTTPS]: false } });
-    const html = security(off);
-    expect(controlOf(html, HTTPS)).toContain(`aria-label="${esc(turnOn(HTTPS))}"`);
-    expect(controlOf(html, HTTPS)).toContain(`aria-label="${esc(accept(HTTPS))}"`);
-    expect(press(SecurityStep, off, turnOn(HTTPS)).security?.controls).toEqual({ [HTTPS]: true });
+  describe("a required control", () => {
+    const HTTPS_BOX = "security-controls-baseline-httpsHeaders";
+    /** Its card while the step asks about it (or not), with what the card reports back. */
+    const cardOf = (overrides: WizardOverrides, asking: boolean, mode?: WizardStepProps["mode"]) => {
+      const asked: boolean[] = [];
+      const Card = (step: WizardStepProps) =>
+        createElement(ControlCard, {
+          step,
+          control: step.resolved.profile.controls.find((c) => c.id === HTTPS)!,
+          context: previewContext(step.resolved),
+          asking,
+          onAsk: (open: boolean) => asked.push(open),
+        });
+      return { Card, asked, html: renderStep(Card)(overrides, { mode }) };
+    };
 
-    const waived = press(SecurityStep, off, accept(HTTPS));
-    expect(waived.security?.controls).toEqual({ [HTTPS]: "waived" });
-    expect(accepted(waived).waived).toEqual([HTTPS]);
-    const after = controlOf(security(waived), HTTPS);
-    expect(after).toContain(`>${choice.status.waived}<`);
-    expect(after).not.toContain(esc(accept(HTTPS)));
-    expect(press(SecurityStep, waived, turnOn(HTTPS)).security?.controls).toEqual({ [HTTPS]: true });
+    it("stays on when it is unticked: the card asks first, in the wizard and in a brief", () => {
+      for (const mode of ["wizard", "brief"] as const) {
+        expect(tick(SecurityStep, company, HTTPS_BOX, false, { mode })).toBe(company);
+        const closed = cardOf(company, false, mode);
+        expect(closed.html).not.toContain("<button type=\"button\" aria-label=\"" + esc(accept(HTTPS)));
+        expect(tick(closed.Card, company, HTTPS_BOX, false, { mode })).toBe(company);
+        expect(closed.asked).toEqual([true]);
 
-    const optional = resolveWizard(company, LANGS.en).profile.controls.find((c) => c.status !== "required")!.id;
-    expect(controlOf(html, optional)).not.toContain(esc(copy.waive.label));
-    expect(controlOf(html, optional)).not.toContain(esc(copy.waive.turnOn));
+        const { html } = cardOf(company, true, mode);
+        expect(html).toContain(esc(fmt(copy.waive.ask, { name: name(HTTPS) })));
+        expect(html).toContain(`aria-label="${esc(accept(HTTPS))}"`);
+        expect(html).toContain(`aria-label="${esc(keepOn(HTTPS))}"`);
+        expect(input(html)).toContain('checked=""');
+        expect(html).toContain('data-control-state="active"');
+      }
+    });
+
+    it("is off only once the risk is accepted, and stays on otherwise", () => {
+      const yes = cardOf(company, true);
+      const waived = press(yes.Card, company, accept(HTTPS));
+      expect(waived.security).toEqual({ controls: { [HTTPS]: "waived" } });
+      expect(accepted(waived).waived).toEqual([HTTPS]);
+      expect(yes.asked).toEqual([false]);
+
+      const no = cardOf(company, true);
+      expect(press(no.Card, company, keepOn(HTTPS))).toBe(company);
+      expect(no.asked).toEqual([false]);
+    });
+
+    it("can be turned on again after its risk was accepted", () => {
+      const waived: WizardOverrides = { ...company, security: { controls: { [HTTPS]: "waived" } } };
+      const card = controlOf(security(waived), HTTPS);
+      expect(card).toContain(`>${choice.status.waived}<`);
+      expect(card).not.toContain(esc(accept(HTTPS)));
+      expect(press(SecurityStep, waived, turnOn(HTTPS)).security?.controls).toEqual({ [HTTPS]: true });
+      expect(tick(SecurityStep, waived, HTTPS_BOX).security?.controls).toEqual({ [HTTPS]: true });
+    });
+
+    it("that a saved project has off without a decision is shown as it is, with both ways out", () => {
+      const stored: WizardOverrides = { ...company, security: { controls: { [HTTPS]: false } } };
+      const html = security(stored, STORED_OFF);
+      expect(input(cards(html, "controls").get(HTTPS)!)).not.toContain("checked=");
+      expect(html).toContain(esc(fmt(copy.warnings.requiredOff, { names: name(HTTPS) })));
+      expect(press(SecurityStep, stored, turnOn(HTTPS), STORED_OFF).security?.controls).toEqual({ [HTTPS]: true });
+      expect(press(SecurityStep, stored, accept(HTTPS), STORED_OFF).security?.controls).toEqual({ [HTTPS]: "waived" });
+    });
+
+    it("is the only kind that asks: the others switch directly", () => {
+      const { id } = resolveWizard(company, LANGS.en).profile.controls.find((c) => c.status !== "required")!;
+      const box = `security-controls-${id.replaceAll(".", "-")}`;
+      expect(tick(SecurityStep, company, box, true).security?.controls).toEqual({ [id]: true });
+      const on: WizardOverrides = { ...company, security: { controls: { [id]: true } } };
+      expect(tick(SecurityStep, on, box, false).security?.controls).toEqual({ [id]: false });
+      expect(controlOf(security(company), id)).not.toContain(esc(copy.waive.label));
+      expect(controlOf(security(company), id)).not.toContain(esc(copy.waive.turnOn));
+    });
+  });
+
+  it("closes the explanation of a control when its group folds, with focus on the group's header", () => {
+    const fold = (openKey: string | null, group: string) => {
+      const events: string[] = [];
+      const control: InfoControl = { ...info(openKey), close: () => events.push("close") };
+      const currentTarget = { open: false, querySelector: (tag: string) => ({ focus: () => events.push(`focus ${tag}`) }) };
+      operate(SecurityStep, company, (p) => p["data-control-group"] === group, (p) => p.onToggle!({ currentTarget }), { control });
+      return events;
+    };
+    expect(fold(`control:${HTTPS}`, "baseline")).toEqual(["close", "focus summary"]);
+    expect(fold(`control:${HTTPS}`, "forms")).toEqual([]);
+    expect(fold("option:data:account", "baseline")).toEqual([]);
+    expect(fold(null, "baseline")).toEqual([]);
   });
 
   it("reports an accepted risk whose control is gone instead of showing it", () => {

@@ -4083,7 +4083,9 @@
         "paymentMismatch": "Payment integration and payment data should be selected together."
       },
       "waive": {
-        "label": "I accept the risk — keep this off",
+        "ask": "Required control: {name}. Keep it on, or accept the risk of going without it?",
+        "keep": "Keep it on",
+        "label": "I accept the risk of going without it",
         "turnOn": "Turn it back on",
         "count": "{n} active controls · {m} accepted risks"
       },

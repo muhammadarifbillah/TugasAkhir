@@ -211,7 +211,13 @@ export interface SavedProjectChoices {
 export interface WizardDefaults {
   outputLanguage?: string;
   /** A saved project's own values: still used when chosen, even if the type or features no longer call for them. */
-  keep?: { roles?: readonly string[]; integrations?: readonly IntegrationId[]; primaryGoal?: PrimaryGoal };
+  keep?: {
+    roles?: readonly string[];
+    integrations?: readonly IntegrationId[];
+    primaryGoal?: PrimaryGoal;
+    /** Controls it has off: only these may be required and off without an accepted risk, as older rules allowed. */
+    controlsOff?: readonly string[];
+  };
 }
 
 export const REQUIRED_CHOICES: readonly { id: RequiredChoice; step: WizardStep; path: string }[] = [
@@ -450,12 +456,13 @@ function resolveAuth(trail: Trail, ctx: OptionContext, chosen: AuthId[] | undefi
   return trail.adjusted("security.auth", auth, auth.filter((a) => a !== "none"), "sensitiveData");
 }
 
-/** Without an override a control is on when required or recommended; a waiver counts only on a required one. */
+/** Without an override a control is on when required or recommended; a required one goes off only by accepting its risk. */
 function resolveControls(
   trail: Trail,
   profile: SecurityProfile,
   chosen: Record<string, boolean | "waived"> = {},
   reason: ReasonCode,
+  keepOff: readonly string[] = [],
 ): Pick<ProjectSecurity, "controls" | "waived"> {
   const controls: string[] = [];
   const waived: string[] = [];
@@ -464,14 +471,15 @@ function resolveControls(
     const choice = chosen[id];
     if (choice !== undefined) overridden = true;
     if (choice === "waived" && status === "required") waived.push(id);
-    else if (typeof choice === "boolean" ? choice : status !== "optional") controls.push(id);
+    else if (choice === false ? status === "required" && !keepOff.includes(id) : choice === true || status !== "optional") controls.push(id);
   }
-  // A control that was off and left the profile is still off, so only the others lose something.
+  // A control that was off and left the profile is still off, so it loses nothing.
   const dropped = Object.entries(chosen).filter(([id, choice]) =>
-    choice === "waived" ? !waived.includes(id) : choice && !controls.includes(id),
+    choice === "waived" ? !waived.includes(id) : choice !== controls.includes(id),
   );
   for (const [id, choice] of dropped) {
-    trail.adjusted(`security.controls.${id}`, choice === "waived" ? "waived" : "active", controls.includes(id) ? "active" : "inactive", reason);
+    const from = choice === "waived" ? "waived" : choice ? "active" : "inactive";
+    trail.adjusted(`security.controls.${id}`, from, controls.includes(id) ? "active" : "inactive", reason);
   }
   trail.meta["security.controls"] = dropped.length > 0 ? { source: "adjusted", reason } : overridden ? { source: "user" } : { source: "auto", reason };
   trail.meta["security.waived"] = waived.length > 0 ? { source: "user" } : { source: "auto" };
@@ -482,6 +490,7 @@ function resolveSecurity(
   trail: Trail,
   ctx: OptionContext,
   o: SecurityOverrides = {},
+  keepOff?: readonly string[],
 ): { security: ProjectSecurity; profile: SecurityProfile } {
   const base = {
     level: pickOne(trail, ctx, "security.level", "securityLevel", o.level),
@@ -492,7 +501,7 @@ function resolveSecurity(
     retention: pickOne(trail, ctx, "security.retention", "retention", o.retention),
   };
   const profile = securityProfile({ ...ctx, security: base });
-  const controls = resolveControls(trail, profile, o.controls, ctx.category ? "features" : "safeDefault");
+  const controls = resolveControls(trail, profile, o.controls, ctx.category ? "features" : "safeDefault", keepOff);
   return { security: { ...base, ...controls, aiNotes: [...(o.aiNotes ?? [])] }, profile };
 }
 
@@ -559,7 +568,7 @@ export function resolveWizard(overrides: WizardOverrides, dict: Dictionary, defa
   const ux = resolveUx(trail, ctx, overrides.ux, defaults.keep?.primaryGoal);
   const needs = resolveNeeds(trail, ctx, overrides.needs, defaults.keep);
   const securityCtx: OptionContext = { ...ctx, roles: needs.roles, integrations: needs.integrations };
-  const { security, profile } = resolveSecurity(trail, securityCtx, overrides.security);
+  const { security, profile } = resolveSecurity(trail, securityCtx, overrides.security, defaults.keep?.controlsOff);
 
   const idea = resolveIdea(trail, overrides.idea);
   const name = text(trail, "name", overrides.name, 120);

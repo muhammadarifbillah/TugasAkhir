@@ -313,13 +313,15 @@ describe("security", () => {
   });
 
   it("applies on, off and accepted-risk overrides", () => {
-    const r = resolve(
+    const r = resolveWizard(
       with_({
         security: {
           level: "standard",
           controls: { "baseline.httpsHeaders": "waived", "baseline.dependencyCheck": false, "baseline.backups": false, "baseline.loggingMonitoring": true },
         },
       }),
+      dict,
+      { keep: { controlsOff: ["baseline.dependencyCheck"] } },
     );
     expect(r.security.waived).toEqual(["baseline.httpsHeaders"]);
     expect(r.security.controls).toContain("baseline.loggingMonitoring");
@@ -329,6 +331,32 @@ describe("security", () => {
     expect(r.adjustments).toEqual([]);
     expect(r.warnings).toContainEqual({ code: "requiredOff", step: 6, detail: dict.wizard.security.controls["baseline.dependencyCheck"].name });
     expectAccepted(r.payload);
+  });
+
+  it("has every required control on or accepted in the payload, however it was switched off", () => {
+    for (const { code } of TEMPLATES)
+      for (const level of [undefined, "basic", "standard", "strict"] as const) {
+        const base = acceptSuggestions(code, ["web"]);
+        const all = resolve(base).profile.controls;
+        const controls = Object.fromEntries(all.map((c, i) => [c.id, i % 2 ? false : ("waived" as const)]));
+        const r = resolve({ ...base, security: { ...base.security, ...(level ? { level } : {}), controls } });
+        const decided = [...r.payload!.security.controls, ...r.payload!.security.waived];
+        for (const c of r.profile.controls) if (c.status === "required") expect(decided, `${code} ${level} ${c.id}`).toContain(c.id);
+        expect(r.warnings.map((w) => w.code), `${code} ${level}`).not.toContain("requiredOff");
+        expectAccepted(r.payload, `${code} ${level}`);
+      }
+  });
+
+  it("turns a control that was off on again once it becomes required, and says so", () => {
+    const off: WizardOverrides = { ...complete, features: [], security: { auth: ["none"], controls: { "baseline.backups": false } } };
+    const before = resolve({ ...off, security: { ...off.security, level: "standard" } });
+    expect(before.security.controls).not.toContain("baseline.backups");
+    expect(before.adjustments).toEqual([]);
+    // Without a chosen level the suggestion rises with the payments.
+    const after = resolve({ ...off, template: "custom", needs: { ...off.needs, integrations: ["payment"] } });
+    expect(after.security.level).toBe("strict");
+    expect(after.security.controls).toContain("baseline.backups");
+    expect(after.adjustments).toEqual([{ path: "security.controls.baseline.backups", from: "inactive", to: "active", reason: "safeDefault" }]);
   });
 
   it("drops a waiver once its control is no longer required or has left", () => {
@@ -724,7 +752,7 @@ describe("overridesFromSaved", () => {
         level: "standard",
         auth: ["emailPassword"],
         retention: "3y",
-        controls: { "baseline.httpsHeaders": "waived", "auth.passwordHash": false, "payment.limitAnomaly": true },
+        controls: { "baseline.httpsHeaders": "waived", "auth.emailVerify": false, "payment.limitAnomaly": true },
         aiNotes: ["Rotate keys"],
       },
     }),
@@ -779,11 +807,11 @@ describe("overridesFromSaved", () => {
   it("keeps a stored control that is off, off", () => {
     const saved = savedFrom(resolve(complete).payload!);
     const security = { ...(saved.security as CreateProjectPayload["security"]), controls: [] };
-    const r = resolve(overridesFromSaved({ ...saved, security }));
+    const own = overridesFromSaved({ ...saved, security });
+    const r = resolveWizard(own, dict, { keep: { controlsOff: Object.keys(own.security!.controls!) } });
     expect(r.security.controls).toEqual([]);
     expect(r.warnings.map((w) => w.code)).toContain("requiredOff");
     // A login picked later still brings its own controls.
-    const own = overridesFromSaved({ ...saved, security });
     const login = resolve({ ...own, security: { ...own.security, auth: ["emailPassword"] } });
     expect(login.security.controls).toContain("auth.passwordHash");
   });
@@ -804,10 +832,11 @@ describe("overridesFromSaved", () => {
 
   it("stores a control override only where it differs from today's rules", () => {
     const controls = { "baseline.httpsHeaders": "waived", "baseline.dependencyCheck": false, "baseline.backups": true } as const;
-    const before = resolve(with_({ security: { controls } }));
+    const saved = { keep: { controlsOff: ["baseline.dependencyCheck"] } };
+    const before = resolveWizard(with_({ security: { controls } }), dict, saved);
     const own = overridesFromSaved(savedFrom(before.payload!));
     expect(own.security?.controls).toEqual(controls);
-    expect(resolve(own).payload).toEqual(before.payload);
+    expect(resolveWizard(own, dict, saved).payload).toEqual(before.payload);
   });
 
   it("lets an automatic requirements draft keep following the choices", () => {

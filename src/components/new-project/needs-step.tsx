@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { MAX_CUSTOM_ROLES, type ProjectNeeds } from "@/lib/project-needs";
 import { stackPresetsFor } from "@/lib/stack-presets";
 import { previewContext, withOverride } from "@/lib/wizard-model";
+import { optionCopy, optionsFor } from "@/lib/wizard-options";
 import { InfoButton } from "./info-panel";
 import { ChoiceCard } from "./option-card";
 import { OptionFieldset, StepAdjustments, StepSection, TextOverride, focusGroup, smallButton, type WizardStepProps } from "./option-group";
@@ -15,7 +16,7 @@ import { OptionPreview } from "./option-preview";
 const STACK_FIELDS = ["language", "framework", "database"] as const;
 
 /** Roles in the user's own words, beside the ones on offer. */
-function CustomRoles({ step: { dict, resolved, onChange, mode } }: { step: WizardStepProps }) {
+function CustomRoles({ step: { dict, resolved, onChange, mode, keep } }: { step: WizardStepProps }) {
   const copy = dict.wizard.needs.roles;
   const { roles, customRoles } = resolved.needs;
   const [typed, setTyped] = useState("");
@@ -25,8 +26,17 @@ function CustomRoles({ step: { dict, resolved, onChange, mode } }: { step: Wizar
     const role = text.trim();
     if (!role || full) return;
     setTyped("");
-    if (customRoles.includes(role)) return;
+    const same = (other: string) => other.trim().toLowerCase() === role.toLowerCase();
+    if (customRoles.some(same)) return;
+    // The offered role brings its login and access controls, which a typed one cannot.
+    const offered = [...optionsFor("roles", previewContext(resolved)).map((o) => o.value), ...(keep?.roles ?? [])].find(
+      (id) => same(id) || same(optionCopy(dict, "roles", id).name),
+    );
     onChange((prev) => {
+      if (offered) {
+        const ticked = prev.needs?.roles ?? (mode === "brief" ? roles : []);
+        return ticked.includes(offered) ? prev : withOverride(prev, "needs.roles", [...ticked, offered]);
+      }
       const next = withOverride(prev, "needs.customRoles", [...customRoles, role]);
       // On its own a typed role replaces the suggested ones, which a saved project already counts as its roles.
       return mode === "brief" && !prev.needs?.roles ? withOverride(next, "needs.roles", roles) : next;

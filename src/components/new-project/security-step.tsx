@@ -7,7 +7,8 @@ import type { Dictionary } from "@/lib/i18n";
 import { CONTROL_GROUPS, type ControlGroup, type ControlReason, type ProfileControl } from "@/lib/security-controls";
 import type { CategoryId } from "@/lib/site-categories";
 import { cn } from "@/lib/utils";
-import { controlState, type InfoPreviewContext } from "@/lib/wizard-info";
+import { controlName } from "@/lib/wizard-detail";
+import { controlState, infoKey, type InfoPreviewContext } from "@/lib/wizard-info";
 import { previewContext, withOverride } from "@/lib/wizard-model";
 import { optionCopy, type OptionGroup } from "@/lib/wizard-options";
 import { InfoButton } from "./info-panel";
@@ -44,7 +45,21 @@ function reasonText(dict: Dictionary, category: CategoryId | null, reasons: read
   return [...names].map(([kind, list]) => fmt(dict.wizard.security.reasons[kind], { name: list.join(", ") })).join(" · ");
 }
 
-function ControlCard({ step, control: { id, status, reasons }, context }: { step: WizardStepProps; control: ProfileControl; context: InfoPreviewContext }) {
+/** One control. A required one is not switched off by its checkbox: that opens a question, and only accepting the risk does it. */
+export function ControlCard({
+  step,
+  control: { id, status, reasons },
+  context,
+  asking,
+  onAsk,
+}: {
+  step: WizardStepProps;
+  control: ProfileControl;
+  context: InfoPreviewContext;
+  /** The question is open; the control is still on. */
+  asking: boolean;
+  onAsk: (open: boolean) => void;
+}) {
   const { dict, info, resolved, onChange } = step;
   const { choice, security: s } = dict.wizard;
   const { name, desc } = s.controls[id as keyof typeof s.controls];
@@ -52,14 +67,15 @@ function ControlCard({ step, control: { id, status, reasons }, context }: { step
   const base = `security-controls-${id.replaceAll(".", "-")}`;
   const set = (value: boolean | "waived") =>
     onChange((prev) => withOverride(prev, "security.controls", { ...prev.security?.controls, [id]: value }));
-  // Both buttons disappear once pressed: focus goes to the control itself.
-  const decide = (label: string, value: true | "waived") => (
+  // The buttons disappear once pressed: focus goes to the control itself. Without a value nothing changes.
+  const decide = (label: string, value?: true | "waived") => (
     <button
       type="button"
       aria-label={`${label}: ${name}`}
       onClick={(e) => {
         e.currentTarget.closest("[data-control]")?.querySelector("input")?.focus();
-        set(value);
+        onAsk(false);
+        if (value) set(value);
       }}
       className={smallButton}
     >
@@ -82,14 +98,15 @@ function ControlCard({ step, control: { id, status, reasons }, context }: { step
         reason={fmt(s.why, { reasons: reasonText(dict, resolved.category, reasons) })}
         preview={<OptionPreview spec={{ group: "controls", value: id, context }} dict={dict} className="h-15" />}
         info={<InfoButton info={info} item={{ kind: "control", controlId: id }} name={name} />}
-        onChange={set}
+        onChange={(on) => (on || status !== "required" ? set(on) : onAsk(true))}
         className="flex-1"
       />
-      {status === "required" && state !== "active" && (
+      {status === "required" && (state !== "active" || asking) && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2 text-xs">
+          {state === "active" && <p className="basis-full leading-relaxed">{fmt(s.waive.ask, { name })}</p>}
           {state === "waived" && <span className="font-medium">{choice.status.waived}</span>}
-          {decide(s.waive.turnOn, true)}
-          {state === "inactive" && decide(s.waive.label, "waived")}
+          {state === "active" ? decide(s.waive.keep) : decide(s.waive.turnOn, true)}
+          {state !== "waived" && decide(s.waive.label, "waived")}
         </div>
       )}
     </div>
@@ -98,12 +115,15 @@ function ControlCard({ step, control: { id, status, reasons }, context }: { step
 
 /** Every control that applies, folded per group; a group opens by itself when one of its required controls needs a decision. */
 function Controls({ step }: { step: WizardStepProps }) {
-  const { dict, resolved } = step;
+  const { dict, info, resolved } = step;
   const { choice, security: s } = dict.wizard;
   const [toggled, setToggled] = useState<Partial<Record<ControlGroup, boolean>>>({});
+  /** The required control the user wants off, until they accept the risk or keep it on. */
+  const [asking, setAsking] = useState<string | null>(null);
   const context = previewContext(resolved);
   const { controls } = resolved.profile;
   const stateOf = (c: ProfileControl) => controlState(resolved.security, c.id);
+  const asked = controls.find((c) => c.id === asking && c.status === "required" && stateOf(c) === "active");
   const tally = (list: readonly ProfileControl[]) =>
     STATES.map((state) => [state, list.filter((c) => stateOf(c) === state).length] as const)
       .filter(([state, n]) => n > 0 || state === "active")
@@ -124,6 +144,8 @@ function Controls({ step }: { step: WizardStepProps }) {
           {resolved.meta["security.controls"].source !== "auto" && <ResetButton step={step} path="security.controls" label={s.controlsTitle} />}
         </div>
         <Warnings step={step} codes={["requiredOff"]} />
+        {/* Always mounted, so that the question is announced while focus stays on the checkbox. */}
+        <p role="status" className="sr-only">{asked ? fmt(s.waive.ask, { name: controlName(dict, asked.id) }) : ""}</p>
         {CONTROL_GROUPS.map((group) => {
           const list = controls.filter((c) => c.group === group);
           if (list.length === 0) return null;
@@ -136,6 +158,11 @@ function Controls({ step }: { step: WizardStepProps }) {
               onToggle={(e) => {
                 const { open } = e.currentTarget;
                 setToggled((prev) => (prev[group] === open ? prev : { ...prev, [group]: open }));
+                // An explanation cannot stay beside a control that is folded away.
+                if (!open && list.some((c) => info.openKey === infoKey({ kind: "control", controlId: c.id }))) {
+                  info.close();
+                  e.currentTarget.querySelector("summary")?.focus();
+                }
               }}
               className="group/controls min-w-0 rounded-xl border border-[var(--border-subtle)]"
             >
@@ -152,7 +179,14 @@ function Controls({ step }: { step: WizardStepProps }) {
               <div className="@container p-3 pt-1">
                 <div className="grid gap-2.5 @lg:grid-cols-2 @4xl:grid-cols-3">
                   {list.map((control) => (
-                    <ControlCard key={control.id} step={step} control={control} context={context} />
+                    <ControlCard
+                      key={control.id}
+                      step={step}
+                      control={control}
+                      context={context}
+                      asking={asked === control}
+                      onAsk={(open) => setAsking(open ? control.id : null)}
+                    />
                   ))}
                 </div>
               </div>

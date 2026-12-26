@@ -237,12 +237,12 @@ describe("OptionPreview", () => {
   });
 
   it("draws every control with its own glyph and its state", () => {
-    const context = contextOf({ template: "company", security: { controls: { "baseline.httpsHeaders": "waived", "baseline.dependencyCheck": false } } });
+    const context = contextOf({ template: "company", security: { controls: { "baseline.httpsHeaders": "waived", "baseline.backups": false } } });
     const drawings = SECURITY_CONTROLS.map((c) => strip(preview("controls", c.id)));
     expect(new Set(drawings).size).toBe(SECURITY_CONTROLS.length);
     const state = (id: string) => preview("controls", id, context).match(/data-control-state="(\w+)"/)![1];
     expect(state("baseline.httpsHeaders")).toBe("waived");
-    expect(state("baseline.dependencyCheck")).toBe("inactive");
+    expect(state("baseline.backups")).toBe("inactive");
     expect(state("baseline.loggingMonitoring")).toBe("active");
   });
 
