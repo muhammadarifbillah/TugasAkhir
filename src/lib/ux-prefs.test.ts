@@ -46,11 +46,11 @@ describe("ux-prefs", () => {
     }
   });
 
-  it("recognises transaction features, not the cart alone or content features", () => {
-    for (const f of ["checkout", "payments", "billing", "enrollment", "booking", "orders"]) {
+  it("recognises transactions a guest can finish, not the cart alone, account-only payments or content features", () => {
+    for (const f of ["checkout", "payments", "booking", "orders"]) {
       expect(hasTransactionFeature([f]), f).toBe(true);
     }
-    expect(hasTransactionFeature(["cart", "articles", "gallery", "common.darkMode"])).toBe(false);
+    expect(hasTransactionFeature(["cart", "billing", "enrollment", "articles", "gallery", "common.darkMode"])).toBe(false);
   });
 
   it("offers the type's own goal plus the ones its features unlock", () => {

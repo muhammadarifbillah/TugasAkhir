@@ -92,6 +92,10 @@ function rolesFor(category: CategoryId | null): RoleId[] {
       return ["guest", "volunteer", "admin"];
     case "event":
       return ["guest", "staff", "admin"];
+    case "company":
+    case "portfolio":
+    case "docs":
+      return ["guest"];
     default:
       return ["guest", "admin"];
   }
@@ -113,7 +117,9 @@ const EXTRA_ROLES: Partial<Record<CategoryId, readonly RoleId[]>> = {
   event: ["customer", "volunteer"],
   restaurant: ["customer", "staff"],
   hotel: ["customer", "staff"],
-  docs: ["member", "editor"],
+  company: ["admin"],
+  portfolio: ["admin"],
+  docs: ["member", "editor", "admin"],
   api: ["member"],
 };
 

@@ -31,11 +31,10 @@ export interface UxPrefs {
   connection: Connection;
 }
 
+/** Transactions a guest could finish; saas billing and lms enrollment always need an account. */
 const TRANSACTION_FEATURES = new Set([
   "checkout",
   "payments",
-  "billing",
-  "enrollment",
   "booking",
   "orders",
   "onlineOrder",

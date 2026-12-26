@@ -276,18 +276,21 @@ export function securityProfile(choices: SecurityChoices): SecurityProfile {
 /** Site types that always have accounts: the same ones that trigger the login controls above. */
 const LOGIN_CATEGORIES: readonly CategoryId[] = ["saas", "community", "blog", "lms", "school", "clinic"];
 const LOGIN_DATA: readonly SecurityDataTag[] = ["account", "payment", "health", "identity"];
+const LOGIN_ROLES: readonly string[] = ["member", "seller", "staff", "admin", "editor", "doctor", "teacher", "moderator"];
 
 /** A custom site (null) counts as needing a login: nothing says it is static. */
 export function needsLoginAccount(
   category: CategoryId | null,
   features: readonly string[],
   data: readonly SecurityDataTag[],
+  roles: readonly string[] = [],
 ): boolean {
   return (
     !category ||
     LOGIN_CATEGORIES.includes(category) ||
     features.includes("common.signIn") ||
-    data.some((d) => LOGIN_DATA.includes(d))
+    data.some((d) => LOGIN_DATA.includes(d)) ||
+    roles.some((r) => LOGIN_ROLES.includes(r))
   );
 }
 
@@ -306,7 +309,7 @@ function impliedSecurity(choices: SecurityChoices) {
   if (data.includes("account") || data.includes("contact") || data.includes("identity")) regulations.push("pdp");
   if (data.includes("payment")) regulations.push("pci");
   if (category === "school") regulations.push("minors");
-  const login = needsLoginAccount(category, features, data);
+  const login = needsLoginAccount(category, features, data, roles);
   const level: SecurityLevel =
     data.includes("payment") || data.includes("health") || regulations.includes("minors") ? "strict" : login ? "standard" : "basic";
   const wantsMfa = roles.includes("admin") || roles.includes("staff") || regulations.includes("health");

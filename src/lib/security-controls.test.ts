@@ -100,13 +100,25 @@ describe("defaultSecurity / parseSecurity / warnings / brief", () => {
     for (const g of ["payment", "health", "minors", "files", "api", "ai"] as const) expect(groups.has(g), g).toBe(false);
     const warnings = securityWarnings(company, profile, choices);
     expect(warnings.sensitiveNoLogin).toBe(false);
+    expect(warnings.suggestMfa).toBe(false);
     expect(warnings.requiredOff).toEqual([]);
+  });
+
+  it("moves a static site to a login once a chosen role signs in", () => {
+    const choices = { category: "company" as const, features: ["contactForm"] };
+    expect(defaultSecurity({ ...choices, roles: ["guest", "admin"] })).toMatchObject({ level: "standard", auth: ["emailPassword", "mfa"] });
+    for (const role of ["member", "seller", "staff", "admin", "editor", "doctor", "teacher", "moderator"]) {
+      expect(needsLoginAccount("company", [], [], [role]), role).toBe(true);
+    }
+    for (const role of ["guest", "customer", "applicant", "volunteer"]) {
+      expect(needsLoginAccount("company", [], [], [role]), role).toBe(false);
+    }
   });
 
   it("asks for a login once accounts or sensitive data are involved", () => {
     const signIn = defaultSecurity({ category: "company", features: ["contactForm", "common.signIn"] });
     expect(signIn.level).toBe("standard");
-    expect(signIn.auth).toEqual(["emailPassword", "social", "mfa"]);
+    expect(signIn.auth).toEqual(["emailPassword", "social"]);
     const paid = defaultSecurity({ category: "company", features: ["common.qrisPayment"] });
     expect(paid.level).toBe("strict");
     expect(paid.auth).toContain("emailPassword");
@@ -131,6 +143,7 @@ describe("defaultSecurity / parseSecurity / warnings / brief", () => {
       expect(securityWarnings(security, securityProfile({ ...choices, security }), choices), category).toMatchObject({
         requiredOff: [],
         sensitiveNoLogin: false,
+        suggestMfa: false,
         paymentMismatch: false,
       });
     }

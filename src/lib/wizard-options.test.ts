@@ -103,7 +103,9 @@ describe("optionsFor", () => {
     expect(recommendedValue("colorMode", ctx({ theme: { themeId: "neon", paletteId: "neon-cyber" } }))).toBe("dark");
     expect(recommendedValue("contentLanguages", ctx({ outputLanguage: "id" }))).toBe("id");
     expect(recommendedValue("securityLevel", ctx({ features: ["contactForm"] }))).toBe("basic");
+    expect(suggested("roles")).toEqual(["guest"]);
     expect(suggested("auth", { features: ["contactForm"] })).toEqual(["none"]);
+    expect(suggested("auth", { features: ["contactForm"], roles: ["admin"] })).toEqual(["emailPassword", "mfa"]);
     expect(suggested("auth", { category: "clinic", features: ["records"], roles: ["doctor"] })).toEqual(["emailPassword", "mfa"]);
     expect(suggested("data", { category: "ecommerce", features: ["checkout"] })).toEqual(["contact", "payment", "location"]);
   });

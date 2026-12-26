@@ -42,6 +42,10 @@ describe("project-needs", () => {
   });
 
   it("offers roles that fit the type and always includes its suggested ones", () => {
+    for (const id of ["company", "portfolio", "docs"] as const) {
+      expect(defaultNeeds(id, []).roles, id).toEqual(["guest"]);
+      expect(relevantRoles(id), id).toContain("admin");
+    }
     expect(relevantRoles("company")).toEqual(["guest", "admin"]);
     expect(relevantRoles("restaurant")).toEqual(["guest", "customer", "staff", "admin"]);
     expect(relevantRoles(null)).toEqual(ROLE_IDS);
