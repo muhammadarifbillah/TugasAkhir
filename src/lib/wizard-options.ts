@@ -18,6 +18,7 @@ import type { Dictionary } from "./i18n";
 import { DEFAULT_TARGETS, TARGETS, type Target } from "./platform";
 import {
   INTEGRATION_IDS,
+  ROLE_IDS,
   SCALE_RELEASES,
   SCALE_USERS,
   defaultNeeds,
@@ -37,7 +38,7 @@ import {
   recommendedSecurityLevel,
 } from "./security-controls";
 import type { CategoryId } from "./site-categories";
-import { featuresFor } from "./site-features";
+import { featureIdsFor, featuresFor } from "./site-features";
 import { findTheme } from "./site-themes";
 import {
   A11Y_EXTRAS,
@@ -47,6 +48,7 @@ import {
   DEVICE_PRIORITIES,
   FLOWS,
   HELPS,
+  PRIMARY_GOALS,
   TONES,
   defaultUxPrefs,
   hasTransactionFeature,
@@ -60,7 +62,7 @@ export const OPTION_GROUPS = [
   "laterFeatures", "scaleUsers", "scaleRelease", "securityLevel", "auth", "data", "regulations", "ops", "retention",
 ] as const;
 export type OptionGroup = (typeof OPTION_GROUPS)[number];
-export type ReasonCode = "siteType" | "targets" | "theme" | "features" | "language" | "staticSite" | "sensitiveData" | "safeDefault";
+export type ReasonCode = "siteType" | "targets" | "theme" | "features" | "language" | "staticSite" | "sensitiveData" | "safeDefault" | "unavailable";
 
 export interface OptionContext {
   category: CategoryId | null;
@@ -169,6 +171,20 @@ export function optionsFor(group: OptionGroup, ctx: OptionContext): OptionSpec[]
     recommended: suggested.includes(value),
     ...(value === "bottomNav" && !ctx.targets.includes("mobile") ? { disabled: "needsMobile" as const } : {}),
   }));
+}
+
+/** Whether the group has the option at all, on offer or not; it may have been removed since it was stored. */
+export function optionExists(group: OptionGroup, value: string, ctx: OptionContext): boolean {
+  // Only these offer fewer options than they have.
+  const known: Partial<Record<OptionGroup, readonly string[]>> = {
+    primaryGoal: PRIMARY_GOALS,
+    devicePriority: DEVICE_PRIORITIES,
+    roles: ROLE_IDS,
+    integrations: INTEGRATION_IDS,
+    flows: FLOWS,
+    laterFeatures: ctx.category ? [...featureIdsFor(ctx.category)] : [],
+  };
+  return (known[group] ?? choicesFor(group, ctx)[0]).includes(value);
 }
 
 /** The first suggested option; null when the group suggests nothing. */

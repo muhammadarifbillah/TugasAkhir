@@ -53,6 +53,8 @@ function Overview({ step: { dict, resolved }, onGo, onFeatures }: { step: Wizard
   const sections = wizardDetail(resolved, dict);
   const allOpen = sections.every(({ id }) => open[id]);
   const needed = new Set(STEPS.flatMap((n) => missingFields(resolved, n, dict)).map(({ path }) => path));
+  // The palette belongs to the theme, so it is only suggested as long as the theme is.
+  if (needed.has("theme")) needed.add("theme.palette");
   const edits: Record<string, (() => void) | undefined> = {
     name: () => focusId("name"),
     description: () => focusId("description"),
@@ -136,7 +138,7 @@ function Overview({ step: { dict, resolved }, onGo, onFeatures }: { step: Wizard
                         )}
                       </dt>
                       <dd className="grid min-w-0 gap-0.5">
-                        <span className="break-words font-medium leading-relaxed text-foreground">{value}</span>
+                        <span data-detail-value={key} className="min-w-0 wrap-anywhere font-medium leading-relaxed text-foreground">{value}</span>
                         {/* What was adjusted is explained above, once. */}
                         {reason && !open && source === "auto" && <span className="text-[11px] leading-snug text-muted-foreground">{reason}</span>}
                       </dd>
@@ -164,7 +166,7 @@ function Overview({ step: { dict, resolved }, onGo, onFeatures }: { step: Wizard
 
 function Coverage({ step: { dict, resolved }, onGo }: { step: WizardStepProps; onGo: (step: WizardStep) => void }) {
   const { coverage: copy, summaryEdit } = dict.wizard;
-  const { rows, missing } = briefCoverage({ ...resolved, designPrefs: resolved.design, uxPrefs: resolved.ux }, dict);
+  const { rows, missing } = briefCoverage({ ...resolved, designPrefs: resolved.design, uxPrefs: resolved.ux, stackChosen: resolved.keyChoices.stackMode }, dict);
   const fix = {
     scope: () => (resolved.description.trim() ? onGo(5) : focusId("description")),
     stack: () => onGo(5),
@@ -184,7 +186,7 @@ function Coverage({ step: { dict, resolved }, onGo }: { step: WizardStepProps; o
               ) : (
                 <span aria-hidden="true">!</span>
               )}
-              <span>
+              <span className="min-w-0 wrap-anywhere">
                 <span className="font-medium">{copy[row.step]}</span> <span className="text-muted-foreground">— {row.detail}</span>
               </span>
             </span>
@@ -205,6 +207,46 @@ function Coverage({ step: { dict, resolved }, onGo }: { step: WizardStepProps; o
       </ul>
       {missing.length > 0 && <p className="text-[11.5px] text-muted-foreground">{fmt(copy.missing, { items: missing.join(", ") })}</p>}
     </section>
+  );
+}
+
+/** A text FUSE fills in until the user writes their own, with the way back. */
+function AutoText({ step, path, id, label, rows, maxLength, placeholder }: {
+  step: WizardStepProps;
+  path: "description" | "requirements";
+  id: string;
+  label: string;
+  rows: number;
+  maxLength: number;
+  placeholder: string;
+}) {
+  const { dict, resolved, overrides, onChange } = step;
+  const own = overrides[path];
+  // A custom site has no description to suggest.
+  const suggests = path === "requirements" || resolved.category !== null;
+  const automatic = own === undefined && suggests;
+  return (
+    <div data-field={path} role="group" aria-label={label} tabIndex={-1} className="grid gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <div className="flex min-h-7 flex-wrap items-center gap-2">
+        <Label htmlFor={id}>{label}</Label>
+        {automatic && <ChoiceBadgeTag dict={dict} badge="auto" id={`${id}-source`} />}
+        {own !== undefined && suggests && (
+          <span className="ml-auto">
+            <ResetButton step={step} path={path} label={label} />
+          </span>
+        )}
+      </div>
+      <Textarea
+        id={id}
+        name={id}
+        rows={rows}
+        maxLength={maxLength}
+        value={own ?? resolved[path]}
+        onChange={(e) => onChange((prev) => withOverride(prev, path, e.target.value))}
+        placeholder={placeholder}
+        aria-describedby={automatic ? `${id}-source` : undefined}
+      />
+    </div>
   );
 }
 
@@ -238,7 +280,7 @@ export function DetailStep({
           tabIndex={-1}
           className="grid gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <p id="detail-missing" className="font-semibold text-foreground">{w.choice.missingTitle}</p>
+          <p id="detail-missing" className="font-semibold text-foreground">{w.details.missingTitle}</p>
           <ul className="grid gap-1.5">
             {missing.map(({ n, fields }) => (
               <li key={n} className="flex flex-wrap items-center justify-between gap-2">
@@ -264,61 +306,51 @@ export function DetailStep({
         <Warnings step={step} codes={resolved.warnings.map(({ code }) => code)} />
       </div>
 
+      <div className="grid gap-2">
+        <div className="flex items-center gap-1.5">
+          <Label htmlFor="name">{d.name}</Label>
+          <ChoiceBadgeTag dict={dict} badge="required" id="name-badge" />
+        </div>
+        <Input
+          id="name"
+          name="name"
+          required
+          maxLength={120}
+          value={overrides.name ?? ""}
+          onChange={(e) => set("name", e.target.value)}
+          placeholder={d.phName}
+          aria-invalid={nameEmptied}
+          aria-describedby="name-missing"
+        />
+        <p id="name-missing" role="status" className={nameEmptied ? "text-xs font-medium text-warning" : "sr-only"}>
+          {nameEmptied ? `${w.details.missingTitle}: ${d.name}` : ""}
+        </p>
+      </div>
+
       <Overview step={step} onGo={onGo} onFeatures={onFeatures} />
       <Coverage step={step} onGo={onGo} />
 
-      <div className="grid gap-4 sm:grid-cols-[1.35fr_1fr] sm:items-start">
-        <div className="grid gap-2">
-          <Label htmlFor="name">{d.name}</Label>
-          <Input
-            id="name"
-            name="name"
-            required
-            maxLength={120}
-            value={overrides.name ?? ""}
-            onChange={(e) => set("name", e.target.value)}
-            placeholder={d.phName}
-            aria-invalid={nameEmptied}
-            aria-describedby="name-missing"
-          />
-          <p id="name-missing" role="status" className={nameEmptied ? "text-xs font-medium text-warning" : "sr-only"}>
-            {nameEmptied ? `${w.choice.missingTitle}: ${d.name}` : ""}
-          </p>
+      <div className="grid gap-2 sm:max-w-md">
+        <div className="flex items-center gap-1.5">
+          <Label htmlFor="outputLanguage">{d.contentLanguage}</Label>
+          <InfoButton info={info} item={{ kind: "language" }} name={d.contentLanguage} />
         </div>
-
-        <div className="grid gap-2">
-          <div className="flex items-center gap-1.5">
-            <Label htmlFor="outputLanguage">{d.contentLanguage}</Label>
-            <InfoButton info={info} item={{ kind: "language" }} name={d.contentLanguage} />
-          </div>
-          <Select name="outputLanguage" value={resolved.outputLanguage} onValueChange={(code) => set("outputLanguage", code)}>
-            <SelectTrigger id="outputLanguage">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(d.languages).map(([code, label]) => (
-                <SelectItem key={code} value={code}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-xs leading-relaxed text-muted-foreground">{d.contentLanguageHint}</p>
-        </div>
+        <Select name="outputLanguage" value={resolved.outputLanguage} onValueChange={(code) => set("outputLanguage", code)}>
+          <SelectTrigger id="outputLanguage">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(d.languages).map(([code, label]) => (
+              <SelectItem key={code} value={code}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs leading-relaxed text-muted-foreground">{d.contentLanguageHint}</p>
       </div>
 
-      <div className="grid gap-2">
-        <Label htmlFor="description">{d.description}</Label>
-        <Textarea
-          id="description"
-          name="description"
-          rows={2}
-          maxLength={2000}
-          value={overrides.description ?? resolved.description}
-          onChange={(e) => set("description", e.target.value)}
-          placeholder={d.phDescription}
-        />
-      </div>
+      <AutoText step={step} path="description" id="description" label={d.description} rows={2} maxLength={2000} placeholder={d.phDescription} />
 
       <fieldset className="grid gap-3 rounded-xl border border-[var(--border-subtle)] p-3">
         <legend className="px-1 text-xs font-semibold text-foreground">{w.idea.label}</legend>
@@ -356,28 +388,7 @@ export function DetailStep({
         />
       </div>
 
-      <div data-field="requirements" role="group" aria-label={d.requirements} tabIndex={-1} className="grid gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <div className="flex min-h-7 flex-wrap items-center gap-2">
-          <Label htmlFor="scopeRequirements">{d.requirements}</Label>
-          {resolved.requirementsSource === "auto" ? (
-            <ChoiceBadgeTag dict={dict} badge="auto" id="scopeRequirements-source" />
-          ) : (
-            <span className="ml-auto">
-              <ResetButton step={step} path="requirements" label={d.requirements} />
-            </span>
-          )}
-        </div>
-        <Textarea
-          id="scopeRequirements"
-          name="scopeRequirements"
-          rows={6}
-          maxLength={10000}
-          value={overrides.requirements ?? resolved.requirements}
-          onChange={(e) => set("requirements", e.target.value)}
-          placeholder={d.phRequirements}
-          aria-describedby={resolved.requirementsSource === "auto" ? "scopeRequirements-source" : undefined}
-        />
-      </div>
+      <AutoText step={step} path="requirements" id="scopeRequirements" label={d.requirements} rows={6} maxLength={10000} placeholder={d.phRequirements} />
 
       <details className="min-w-0 rounded-xl border border-[var(--border-subtle)] p-3 text-xs">
         <summary className="cursor-pointer rounded-md font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{w.details.payloadTitle}</summary>

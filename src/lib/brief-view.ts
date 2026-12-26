@@ -371,7 +371,11 @@ export interface BriefCoverageRow {
 }
 
 export function briefCoverage(
-  project: BriefProjectView & { categoryChecks?: number },
+  project: BriefProjectView & {
+    categoryChecks?: number;
+    /** The user settled who picks the stack, so leaving it to the AI is an answer too. */
+    stackChosen?: boolean;
+  },
   dict: Dictionary,
 ): { rows: BriefCoverageRow[]; missing: string[] } {
   const notFilled = dict.wizard.notFilled;
@@ -401,7 +405,7 @@ export function briefCoverage(
       : dict.wizard.brief?.aiChoosesStack ?? w.needs.stack?.hint ?? "AI chooses";
   rows.push({
     step: "stack",
-    status: needs?.stack.mode === "custom" && stackText(needs) ? "ready" : "partial",
+    status: needs?.stack.mode === "custom" ? (stackText(needs) ? "ready" : "partial") : project.stackChosen ? "ready" : "partial",
     detail: stackDetail,
   });
   const controlCount = security?.controls.length ?? 0;

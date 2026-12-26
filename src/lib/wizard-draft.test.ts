@@ -250,6 +250,13 @@ describe("a draft from before (v1)", () => {
     expect(overrides.ux).toBeDefined();
   });
 
+  it("does not open with an emptied name", () => {
+    for (const name of ["", "  "]) {
+      expect(load({ ...v1, name })!.overrides).not.toHaveProperty("name");
+      expect(reopened({ template: "blog", name })).toEqual({ template: "blog" });
+    }
+  });
+
   it("leaves unknown and malformed parts out", () => {
     const d = load({ ...v1, pat: "ghp_secret", layoutId: "sideways", designPrefs: { colorMode: "neon" }, touched: { design: true } })!;
     expect(JSON.stringify(d)).not.toContain("ghp_secret");

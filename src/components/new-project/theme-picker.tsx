@@ -88,6 +88,7 @@ export function ThemePicker({
                       {!matches.includes(t) && <span className={badge}>{dict.wizard.themeYourChoice}</span>}
                     </span>
                     <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">{dict.wizard.themes[t.id].short}</span>
+                    {recommended.includes(t.id) && <span className="mt-0.5 block text-[11px] leading-snug text-[var(--accent-ink)]">{dict.wizard.reasons.siteType}</span>}
                   </span>
                 </button>
                 <InfoButton info={info} item={{ kind: "theme", themeId: t.id }} name={name} className="absolute right-3 top-3" />

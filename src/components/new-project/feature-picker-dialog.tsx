@@ -31,6 +31,7 @@ export function FeaturePickerDialog({
   open,
   onOpenChange,
   onAgree,
+  returnFocus,
 }: {
   dict: Dictionary;
   help: WizardHelp;
@@ -40,6 +41,8 @@ export function FeaturePickerDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAgree: (ids: string[]) => void;
+  /** Where focus goes on closing instead of the button that opened the list, if there is such a place by then. */
+  returnFocus?: () => HTMLElement | null;
 }) {
   // Opened without a DialogTrigger, so Radix has nothing to refocus on close: return to the button that opened it.
   const opener = useRef<HTMLElement | null>(null);
@@ -69,9 +72,10 @@ export function FeaturePickerDialog({
         }}
         onCloseAutoFocus={(e) => {
           setInfo(null);
-          if (opener.current?.isConnected) {
+          const target = returnFocus?.() ?? opener.current;
+          if (target?.isConnected) {
             e.preventDefault();
-            opener.current.focus();
+            target.focus();
           }
         }}
       >

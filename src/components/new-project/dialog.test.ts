@@ -69,7 +69,8 @@ vi.mock("@/components/ui/dialog", () => {
   const pass = ({ children }: { children?: ReactNode }) => children;
   return {
     Dialog: ({ open, children }: { open: boolean; children?: ReactNode }) => (open ? children : null),
-    DialogContent: pass,
+    // Its handlers stay in reach: closing decides where focus goes.
+    DialogContent: (props: object) => createElement("section", props),
     DialogHeader: pass,
     DialogFooter: pass,
     DialogTitle: pass,
@@ -104,6 +105,7 @@ const node = (name: string): object => ({
   closest: (selector: string) => node(`${name} ^ ${selector}`),
   querySelector: (selector: string) => node(`${name} ${selector}`),
   contains: () => false,
+  scrollIntoView: () => {},
 });
 
 function mount({ lang = "en", lastChoices, d = lang === "id" ? (idDict as unknown as Dictionary) : dict }: { lang?: string; lastChoices?: LastChoices; d?: Dictionary } = {}) {
@@ -192,6 +194,8 @@ const next = (wizard: Wizard) => wizard.one("Continue", (p) => p["data-wizard-ne
 const goOn = (wizard: Wizard) => wizard.act(next(wizard), "onClick");
 const stillNeeded = (wizard: Wizard) => textOf(wizard.byId("wizard-missing").children);
 const needs = (...labels: string[]) => `${w.choice.missingTitle}: ${labels.join(", ")}`;
+/** The same on Detail, where the next thing is creating the project. */
+const needsToCreate = (...labels: string[]) => `${w.details.missingTitle}: ${labels.join(", ")}`;
 
 function pickType(wizard: Wizard, code: string, features?: string[]) {
   wizard.act(wizard.one(code, (p) => p["data-type-card"] === code), "onClick");
@@ -372,7 +376,7 @@ describe("steps that need an answer", () => {
 
   /** The bars that stick to the bottom of a phone; the page keeps focused fields clear of the ones with the marker. */
   function expectOneBar(wizard: Wizard) {
-    const bars = wizard.all((p) => String(p.className).includes("max-sm:sticky"));
+    const bars = wizard.all((p) => /(^|[\s:])sticky/.test(String(p.className)) && !String(p.className).includes("lg:sticky"));
     expect(bars).toHaveLength(1);
     expect(wizard.all((p) => p["data-wizard-footer"] !== undefined)).toEqual(bars);
   }
@@ -410,7 +414,7 @@ describe("creating the project", () => {
     const shown = () => wizard.all((p) => p["data-payload-preview"] !== undefined).map((p) => textOf(p.children));
     expect(shown()).toEqual([]);
     expect(wizard.text()).toContain(w.details.payloadBlocked);
-    expect(stillNeeded(wizard)).toBe(needs(dict.dashboard.name));
+    expect(stillNeeded(wizard)).toBe(needsToCreate(dict.dashboard.name));
 
     wizard.type("name", "  Sari's Bakery ");
     wizard.type("description", "Bread & cake");
@@ -457,6 +461,77 @@ describe("creating the project", () => {
     expect(autosaved(wizard)).toBeUndefined();
   });
 
+  describe("only once", () => {
+    const alerts = (wizard: Wizard) => wizard.all((p) => p.role === "alert").map((p) => textOf(p.children));
+    const ready = () => {
+      const wizard = mount();
+      fillIn(wizard);
+      wizard.type("name", "Sari");
+      return wizard;
+    };
+    const create = (wizard: Wizard) => wizard.one("submit", (p) => p.type === "submit");
+
+    it("sends nothing more after it succeeded, and stays busy while the studio opens", async () => {
+      const wizard = ready();
+      expect(textOf(create(wizard).children)).toBe(w.createProject);
+      await wizard.submit();
+      expect([create(wizard)["aria-disabled"], create(wizard)["aria-busy"]]).toEqual([true, true]);
+      await wizard.submit();
+      expect(bodies("/api/projects")).toHaveLength(1);
+      expect(push).toHaveBeenCalledTimes(1);
+    });
+
+    it("sends nothing more while it is still running", async () => {
+      const wizard = ready();
+      await Promise.all([wizard.submit(), wizard.submit()]);
+      expect(bodies("/api/projects")).toHaveLength(1);
+      wizard.settle();
+      expect([create(wizard)["aria-disabled"], create(wizard)["aria-busy"]]).toEqual([true, true]);
+    });
+
+    it("can be tried again after any failure, which is announced in the footer", async () => {
+      const wizard = ready();
+      wizard.type("githubPat", "ghp_x");
+      const ok = fetchMock.getMockImplementation()!;
+      const failures: [string, string][] = [
+        ["/api/user/github", dict.studio.requestFailed],
+        ["/api/projects", dict.dashboard.failedCreateProject],
+      ];
+      for (const [url, message] of failures) {
+        fetchMock.mockImplementation(async (to: string, init?: RequestInit) => (to === url && init?.method === "POST" ? new Response("{}", { status: 500 }) : ok(to, init)));
+        await wizard.submit();
+        expect(alerts(wizard)).toEqual([message]);
+        const footer = wizard.one("footer", (p) => p["data-wizard-footer"] !== undefined);
+        expect(textOf(footer.children)).toContain(message);
+        expect([create(wizard)["aria-disabled"], create(wizard)["aria-busy"]]).toEqual([false, false]);
+      }
+      fetchMock.mockImplementation(ok);
+      await wizard.submit();
+      expect(alerts(wizard)).toEqual([]);
+      expect(bodies("/api/projects")).toHaveLength(2);
+      expect(push).toHaveBeenCalledTimes(1);
+    });
+
+    it("leads on to the project when only connecting the repo failed, from every step", async () => {
+      const wizard = ready();
+      wizard.act(wizard.one("connect now", (p) => p.role === "radio" && textOf(p.children) === dict.dashboard.githubRepoNow), "onClick");
+      wizard.type("githubNewRepo", "sari");
+      const ok = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (to: string, init?: RequestInit) => (to === "/api/projects/p1/github" ? new Response("{}", { status: 500 }) : ok(to, init)));
+      await wizard.submit();
+      const footer = () => textOf(wizard.one("footer", (p) => p["data-wizard-footer"] !== undefined).children);
+      expect(alerts(wizard)).toEqual([dict.dashboard.githubRepoFailed.replace("{error}", dict.studio.requestFailed)]);
+      expect(footer()).toContain(alerts(wizard)[0]);
+      expect(focused.at(-1)).toBe("[data-wizard-footer]");
+      await wizard.submit();
+      expect(bodies("/api/projects")).toHaveLength(1);
+      wizard.press(fmt(w.backToStep, { n: 3, name: w.stepDesign }));
+      expect(footer()).toContain(dict.dashboard.githubRepoContinue);
+      wizard.press(dict.dashboard.githubRepoContinue);
+      expect(push).toHaveBeenCalledWith("/en/studio/p1/analysis");
+    });
+  });
+
   it("sends nothing before Detail or while something is missing, not even the token", async () => {
     const wizard = mount();
     await wizard.submit();
@@ -472,7 +547,7 @@ describe("creating the project", () => {
     unfinished.type("name", "Sari");
     unfinished.type("githubPat", "ghp_secret");
     const create = unfinished.one("submit", (p) => p.type === "submit");
-    expect([create["aria-disabled"], create["aria-describedby"], create.disabled]).toEqual([true, "wizard-missing", false]);
+    expect([create["aria-disabled"], create["aria-describedby"]]).toEqual([true, "wizard-missing"]);
     await unfinished.submit();
     expect(focused.at(-1)).toBe('[data-field="details.missing"]');
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toEqual([]);
@@ -523,7 +598,7 @@ describe("the last project's choices", () => {
   it("bring the preferences to Detail without the brand, texts, accepted risks and AI notes", () => {
     const wizard = use(LAST);
     expect(stepOf(wizard)).toBe(7);
-    expect(stillNeeded(wizard)).toBe(needs(dict.dashboard.name));
+    expect(stillNeeded(wizard)).toBe(needsToCreate(dict.dashboard.name));
     wizard.type("name", "New");
     const sent = JSON.parse(textOf(wizard.one("payload", (p) => p["data-payload-preview"] !== undefined).children));
     expect(sent.designPrefs).toEqual({ ...saved.designPrefs, brand: { name: "", tagline: "", logo: "later" } });
@@ -537,7 +612,7 @@ describe("the last project's choices", () => {
 
   it("list what is missing with a link per step", () => {
     const wizard = use({ ...LAST, designPrefs: null, security: null });
-    expect(stillNeeded(wizard)).toBe(needs(w.design.colorMode.label, w.design.navigation.label, w.security.level.label, w.security.auth.label, dict.dashboard.name));
+    expect(stillNeeded(wizard)).toBe(needsToCreate(w.design.colorMode.label, w.design.navigation.label, w.security.level.label, w.security.auth.label, dict.dashboard.name));
     // What is still open is not passed off as an automatic answer.
     const row = wizard.one("row", (p) => p["data-detail-row"] === "design.colorMode");
     expect(textOf(row.children)).toContain(w.notFilled);
@@ -576,13 +651,93 @@ describe("another site type or other features", () => {
     pickType(wizard, "blog");
     expect(autosaved(wizard)).toEqual({ ...kept, template: "blog", features: featuresFor("blog").filter((f) => f.core).map((f) => f.id) });
 
+    // Other features of the same type reset nothing: what no longer fits is only left out, and reported.
     const other = reopen(own, 1);
     pickType(other, "e-commerce", ["cart"]);
-    expect(autosaved(other)).toEqual({ ...kept, template: "e-commerce", features: ["cart"] });
+    expect(autosaved(other)).toEqual({ ...own, features: ["cart"] });
+    expect(other.has("type-reset-undo")).toBe(false);
 
     const same = reopen(own, 1);
     pickType(same, "e-commerce");
     expect(autosaved(same)).toEqual(own);
+  });
+
+  describe("the notice that steps 3 to 6 were reset", () => {
+    const notice = (wizard: Wizard) => textOf(wizard.byId("type-reset").children);
+    const undo = (wizard: Wizard) => wizard.act(wizard.byId("type-reset-undo"), "onClick");
+
+    it("says so and takes it back, over several types if need be", () => {
+      const wizard = reopen(own, 1);
+      expect([wizard.byId("type-reset").role, notice(wizard)]).toEqual(["status", ""]);
+      pickType(wizard, "blog");
+      expect(notice(wizard)).toBe(w.typeReset);
+      pickType(wizard, "news");
+      wizard.tick("targets-mobile");
+      undo(wizard);
+      // The platform was changed afterwards, so it stays.
+      expect(autosaved(wizard)).toEqual({ ...own, targets: ["web", "mobile"] });
+      expect(notice(wizard)).toBe("");
+      expect(wizard.has("type-reset-undo")).toBe(false);
+    });
+
+    it("is left out when nothing was chosen there", () => {
+      const wizard = reopen({ template: "e-commerce", targets: ["web"], theme: own.theme }, 1);
+      pickType(wizard, "blog");
+      expect(notice(wizard)).toBe("");
+      // A list that was emptied is a choice.
+      const emptied = reopen({ template: "e-commerce", ux: { flows: [] } }, 1);
+      pickType(emptied, "blog");
+      expect(notice(emptied)).toBe(w.typeReset);
+    });
+
+    it("goes away when dismissed or when step 1 is left", () => {
+      const wizard = reopen(own, 1);
+      pickType(wizard, "blog");
+      wizard.act(wizard.byId("type-reset-dismiss"), "onClick");
+      expect(notice(wizard)).toBe("");
+      expect(autosaved(wizard)?.template).toBe("blog");
+      pickType(wizard, "news");
+      expect(notice(wizard)).toBe("");
+
+      const left = reopen(own, 1);
+      pickType(left, "blog");
+      goOn(left);
+      left.press(fmt(w.backToStep, { n: 1, name: w.stepType }));
+      expect(notice(left)).toBe("");
+    });
+
+    it("stands beside the question about the texts, and taking it back answers that too", () => {
+      const texts: WizardOverrides = { ...own, description: "Mine", requirements: "My list" };
+      const wizard = reopen(texts, 1);
+      pickType(wizard, "blog");
+      expect(wizard.text()).toContain(w.replaceDescConfirm);
+      expect(notice(wizard)).toBe(w.typeReset);
+      undo(wizard);
+      expect(wizard.text()).not.toContain(w.replaceDescConfirm);
+      expect(autosaved(wizard)).toEqual(texts);
+
+      // Answered first: the notice stays until the user goes on, and still brings the replaced texts back.
+      pickType(wizard, "blog");
+      wizard.press(w.replaceDescReplace);
+      expect(stepOf(wizard)).toBe(1);
+      expect(autosaved(wizard)).not.toHaveProperty("description");
+      undo(wizard);
+      expect(autosaved(wizard)).toEqual(texts);
+    });
+  });
+
+  it("move focus to the question about the texts once the feature list has closed", () => {
+    const wizard = reopen({ ...own, description: "Mine" }, 1);
+    wizard.act(wizard.one("blog", (p) => p["data-type-card"] === "blog"), "onClick");
+    wizard.press(help.ui.chooseFeatures);
+    const { onCloseAutoFocus } = wizard.one("dialog", (p) => p.onCloseAutoFocus !== undefined);
+    expect(onCloseAutoFocus).toBeDefined();
+    wizard.press(w.agree);
+    const prevented = vi.fn();
+    (onCloseAutoFocus as (e: object) => void)({ preventDefault: prevented });
+    expect(focused.at(-1)).toBe("[data-replace-keep]");
+    expect(prevented).toHaveBeenCalled();
+    expect(wizard.one("keep", (p) => p["data-replace-keep"] !== undefined).children).toBe(w.replaceDescKeep);
   });
 
   it("from Detail only change the features; what no longer fits is reported", () => {
@@ -605,7 +760,7 @@ describe("another site type or other features", () => {
     expect(wizard.text()).not.toContain(w.replaceDescConfirm);
 
     for (const [answer, description, requirements] of [[w.replaceDescKeep, "Mine", "My list"], [w.replaceDescReplace, undefined, undefined]] as const) {
-      const typed = reopen({ ...own, description: "Mine", requirements: "My list" }, 1);
+      const typed = reopen({ ...kept, template: "e-commerce", description: "Mine", requirements: "My list" }, 1);
       pickType(typed, "blog");
       expect(typed.text()).toContain(w.replaceDescConfirm);
       expect(autosaved(typed)).toMatchObject({ template: "blog", description: "Mine", requirements: "My list" });
@@ -678,9 +833,10 @@ describe("the draft", () => {
     expect(autosaved(wizard)).toEqual(own);
   });
 
-  it("is left alone until the user decides, and is gone after Start new", () => {
+  it("is left alone until the user decides, says so, and is gone after Start new", () => {
     saveDraft(USER, { step: 2, overrides: { template: "blog" } });
     const wizard = mount();
+    expect(wizard.text()).toContain(w.draft.unsaved);
     pickType(wizard, "company");
     expect(autosaved(wizard)).toEqual({ template: "blog" });
     wizard.press(w.draft.startNew);
@@ -760,6 +916,49 @@ describe("Detail", () => {
     expect(wizard.byId("scopeRequirements").value).toBe(long);
   });
 
+  it("gives a changed or cleared description back to the site type", () => {
+    const wizard = open(complete);
+    const automatic = resolveWizard(complete, dict).description;
+    const reset = `${w.choice.reset}: ${dict.dashboard.description}`;
+    expect(wizard.all((p) => p["aria-label"] === reset)).toEqual([]);
+    wizard.type("description", "");
+    expect(wizard.byId("description").value).toBe("");
+    wizard.press(reset);
+    expect(wizard.byId("description").value).toBe(automatic);
+    expect(autosaved(wizard)).not.toHaveProperty("description");
+    // A custom site has no text to go back to.
+    const custom = open({ ...complete, template: "custom", features: undefined, description: "Mine" });
+    expect(custom.all((p) => p["aria-label"] === reset)).toEqual([]);
+  });
+
+  it("asks for the name first, marked as required", () => {
+    const wizard = open({ ...complete, name: undefined });
+    expect(textOf(wizard.byId("name-badge").children)).toBe(w.choice.required);
+    const order = wizard.all((p) => p.id === "name" || p.id === "detail-title" || p.id === "detail-missing").map((p) => p.id);
+    expect(order).toEqual(["detail-missing", "name", "detail-title"]);
+    expect(textOf(wizard.byId("detail-missing").children)).toBe(w.details.missingTitle);
+  });
+
+  it("leaves the palette open as long as the theme is", () => {
+    const wizard = open({ ...complete, theme: undefined });
+    const row = textOf(wizard.one("palette", (p) => p["data-detail-row"] === "theme.palette").children);
+    expect(row).toContain(w.notFilled);
+    expect(textOf(wizard.one("theme", (p) => p["data-detail-brief"] === "theme").children)).toBe(`${w.notFilled} · ${w.layouts.auto.name}`);
+  });
+
+  it("counts the stack as settled when the user left it to the AI", () => {
+    const edit = `${w.summaryEdit}: ${w.coverage.stack}`;
+    expect(open(complete).all((p) => p["aria-label"] === edit)).toEqual([]);
+    expect(open({ ...complete, needs: { roles: ["guest"] } }).all((p) => p["aria-label"] === edit)).toHaveLength(1);
+    expect(open({ ...complete, needs: { roles: ["guest"], stack: { mode: "custom" } } }).all((p) => p["aria-label"] === edit)).toHaveLength(1);
+  });
+
+  it("wraps a value without spaces instead of cutting it off", () => {
+    const wizard = open({ ...complete, name: "x".repeat(120) });
+    const value = wizard.one("name value", (p) => p["data-detail-value"] === "name");
+    expect(value.className).toMatch(/min-w-0.*wrap-anywhere/);
+  });
+
   it("follows the choices with the requirements until the user writes their own, also for a custom site", () => {
     for (const overrides of [complete, { ...complete, template: "custom", features: undefined }]) {
       const wizard = open(overrides);
@@ -792,7 +991,7 @@ describe("Detail", () => {
     wizard.type("name", "S");
     wizard.type("name", " ");
     expect(wizard.byId("name")["aria-invalid"]).toBe(true);
-    expect(textOf(wizard.byId(String(wizard.byId("name")["aria-describedby"])).children)).toBe(needs(dict.dashboard.name));
+    expect(textOf(wizard.byId(String(wizard.byId("name")["aria-describedby"])).children)).toBe(needsToCreate(dict.dashboard.name));
   });
 
   it("applies the fix of a warning and shows each warning once", () => {

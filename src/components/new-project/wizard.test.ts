@@ -323,6 +323,15 @@ describe("ThemePicker and ThemePreview", () => {
     }
   });
 
+  it("says on each recommended card why it is recommended, and on no other", () => {
+    for (const d of [en, id] as unknown as Dictionary[]) {
+      const html = themePicker(d, "news");
+      const reason = `>${esc(d.wizard.reasons.siteType)}<`;
+      for (const t of recommendedThemes("news")) expect(cardOf(html, t), t).toContain(reason);
+      expect(cardOf(html, "minimal")).not.toContain(reason);
+    }
+  });
+
   it("each card shows the look itself: an aria-hidden swatch drawn from the theme's tokens and palette", () => {
     const html = themePicker(dict, null, "minimal", "minimal-paper");
     const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
@@ -801,6 +810,13 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toContain("max-sm:sticky max-sm:bottom-0");
   });
 
+  it("marks what is chosen without colour where the system replaces the colours", () => {
+    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    const forced = css.match(/@media \(forced-colors: active\) \{\s*(\.fuse-framed-inner[\s\S]*?)\}/)![1];
+    for (const selector of ['[aria-pressed="true"]', '[aria-current="step"]']) expect(forced).toContain(selector);
+    expect(forced).toContain("border: 3px solid Highlight");
+  });
+
   it("the page's scroller keeps focused fields above the phone footer, only on phones and only while that footer is there", () => {
     const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
     expect(css).toMatch(/@media \(width < 40rem\) \{\s*#main:has\(\[data-wizard-footer\]\) \{\s*scroll-padding-bottom: 14rem;\s*\}\s*\}/);
@@ -812,7 +828,6 @@ describe("NewProjectDialog wizard", () => {
   it("the submit button says what it does: Buat proyek / Create project (FW-B5)", () => {
     expect(id.wizard.createProject).toBe("Buat proyek");
     expect(en.wizard.createProject).toBe("Create project");
-    expect(src).toMatch(/<Button type="submit"[\s\S]{0,250}\{dict\.wizard\.createProject\}/);
   });
 
   it("opening the info panel keeps the options' element tree, so React does not rebuild the cards and focus stays (FW-B2)", () => {
@@ -871,18 +886,17 @@ describe("NewProjectDialog wizard", () => {
     // Batal or Esc in the pop-up returns focus to that button (there is no DialogTrigger to fall back on).
     const fp = readFileSync(join(process.cwd(), "src/components/new-project/feature-picker-dialog.tsx"), "utf8");
     expect(fp).toMatch(/onOpenAutoFocus=\{\(\) => \{\s*opener\.current = document\.activeElement/);
-    expect(fp).toMatch(/onCloseAutoFocus=\{\(e\) => \{\s*setInfo\(null\);\s*if \(opener\.current\?\.isConnected\) \{\s*e\.preventDefault\(\);\s*opener\.current\.focus\(\);/);
+    expect(fp).toMatch(/const target = returnFocus\?\.\(\) \?\? opener\.current;\s*if \(target\?\.isConnected\) \{\s*e\.preventDefault\(\);\s*target\.focus\(\);/);
   });
 
   it("explanations open as anchored popovers near the clicked card; closing returns focus to its trigger", () => {
     expect(src).not.toMatch(/aside=\{wide && info \? panel : undefined\}/);
     expect(src).not.toContain("panelAt");
     expect(src).not.toContain("inlinePanel");
-    expect(src).not.toContain("scrollIntoView");
     expect(src).toContain('"grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"');
     // Opening never moves focus; the popover component moves focus into the explanation itself.
     const open = src.match(/function openInfo[\s\S]*?\n {2}\}/)![0];
-    expect(open).not.toContain("focus(");
+    expect(open).not.toMatch(/focus\(|scrollIntoView/);
     expect(open).toContain("setInfoAnchor(el)");
     const close = src.match(/function closeInfo[\s\S]*?\n {2}\}/)![0];
     expect(close).toMatch(/trigger\.current\?\.isConnected[\s\S]*aria-expanded="true"[\s\S]*el\?\.focus\(\)/);

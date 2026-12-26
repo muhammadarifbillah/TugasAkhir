@@ -3221,6 +3221,8 @@
     "replaceDescConfirm": "You edited the description or requirements. Replace them with the preset for the new site type?",
     "replaceDescReplace": "Replace",
     "replaceDescKeep": "Keep mine",
+    "typeReset": "Steps 3 to 6 were reset because the site type changed.",
+    "typeResetUndo": "Undo",
     "summaryType": "Site type",
     "summaryFeatures": "Features",
     "summaryFeaturesNone": "No preset features — describe what you need in the requirements.",
@@ -4448,6 +4450,7 @@
     "draft": {
       "resume": "Continue draft (saved {time})",
       "resumeButton": "Continue draft",
+      "unsaved": "Anything you fill in before choosing is not saved, and continuing the draft replaces it.",
       "startNew": "Start new",
       "saved": "Draft saved"
     },
@@ -4547,7 +4550,8 @@
       "language": "Follows the website content language set in the Details step",
       "staticSite": "Based on your features and roles, which need no login",
       "sensitiveData": "For projects with accounts, or with personal or sensitive data",
-      "safeDefault": "A sensible starting point for this project"
+      "safeDefault": "A sensible starting point for this project",
+      "unavailable": "No longer available or not valid"
     },
     "adjustments": {
       "title": "Changed to fit your other choices",
@@ -4574,6 +4578,7 @@
       "noValue": "None",
       "adjustments": "Adjustments",
       "warnings": "Worth checking",
+      "missingTitle": "Still needed before you create the project",
       "missingLink": "Go to {step}",
       "payloadTitle": "Data that will be sent",
       "payloadHint": "Exactly what FUSE receives when you create the project. Your GitHub token is never part of it.",

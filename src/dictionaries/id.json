@@ -523,7 +523,7 @@
     "name": "Nama",
     "template": "Template",
     "description": "Deskripsi",
-    "requirements": "Kebutuhan",
+    "requirements": "Persyaratan",
     "uiPreferences": "Tampilan Website yang Diinginkan",
     "additionalDisplayNotes": "Catatan tampilan tambahan (opsional)",
     "contentLanguage": "Bahasa Konten Website",
@@ -3230,6 +3230,8 @@
     "willCheck": "Pemeriksaan keamanan:",
     "core": "Inti",
     "typeTitle": "Situs apa yang ingin Anda buat?",
+    "typeReset": "Langkah 3 sampai 6 diatur ulang karena jenis situs berubah.",
+    "typeResetUndo": "Urungkan",
     "typeSearchLabel": "Cari jenis situs",
     "typeSearchPlaceholder": "Cari jenis situs, misalnya toko, sekolah, atau forum",
     "typeShelvesLabel": "Saring per kelompok",
@@ -4448,6 +4450,7 @@
     "draft": {
       "resume": "Lanjutkan draf (disimpan {time})",
       "resumeButton": "Lanjutkan draf",
+      "unsaved": "Isian sebelum Anda memilih tidak disimpan, dan akan diganti bila draf dilanjutkan.",
       "startNew": "Mulai baru",
       "saved": "Draf disimpan"
     },
@@ -4547,7 +4550,8 @@
       "language": "Mengikuti bahasa konten website yang diatur di langkah Detail",
       "staticSite": "Berdasarkan fitur dan peran Anda, yang tidak memerlukan login",
       "sensitiveData": "Untuk proyek dengan akun, atau dengan data pribadi atau sensitif",
-      "safeDefault": "Titik awal yang wajar untuk proyek ini"
+      "safeDefault": "Titik awal yang wajar untuk proyek ini",
+      "unavailable": "Tidak lagi tersedia atau tidak valid"
     },
     "adjustments": {
       "title": "Diubah agar sesuai dengan pilihan lain",
@@ -4574,6 +4578,7 @@
       "noValue": "Tidak ada",
       "adjustments": "Penyesuaian",
       "warnings": "Perlu diperiksa",
+      "missingTitle": "Masih perlu diisi sebelum membuat proyek",
       "missingLink": "Buka {step}",
       "payloadTitle": "Data yang akan dikirim",
       "payloadHint": "Persis seperti yang diterima FUSE saat Anda membuat proyek. Token GitHub Anda tidak pernah ikut di dalamnya.",

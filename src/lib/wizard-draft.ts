@@ -106,7 +106,8 @@ const wizard = fields({
   needs,
   security,
   idea: fields(Object.fromEntries(IDEA_FIELDS.map((field) => [field, text]))),
-  name: text,
+  // An emptied name is no choice; kept, the field would open as invalid.
+  name: (v) => (typeof v === "string" && v.trim() ? v : undefined),
   description: text,
   outputLanguage: text,
   requirements: text,

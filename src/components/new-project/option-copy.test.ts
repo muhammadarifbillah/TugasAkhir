@@ -22,6 +22,7 @@ const REASONS: Record<ReasonCode, true> = {
   staticSite: true,
   sensitiveData: true,
   safeDefault: true,
+  unavailable: true,
 };
 
 const leaves = (node: unknown, at = ""): [string, unknown][] =>
@@ -98,7 +99,7 @@ describe("choice, reason and detail copy", () => {
     ...["title", "line", "staleWaiver", "nowRequired"].map((k) => `adjustments.${k}`),
     ...[
       "title", "source", "payloadTitle", "payloadHint", "payloadBlocked", "sourceUser", "sourceAuto", "sourceAdjusted", "missingLink",
-      "warnings", "adjustments", "noValue",
+      "warnings", "adjustments", "noValue", "missingTitle", "openAll", "closeAll",
     ].map((k) => `details.${k}`),
     ...["basics", "theme", "design", "ux", "needs", "security", "notes", "platform"].map((k) => `details.sections.${k}`),
     "targets.label",

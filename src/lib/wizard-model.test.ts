@@ -286,7 +286,7 @@ describe("choices that no longer fit", () => {
   it("keeps a theme whose palette is unknown and takes its first one", () => {
     const r = resolve({ ...complete, theme: { themeId: "neon", paletteId: "gone" } });
     expect(r.theme).toEqual({ themeId: "neon", paletteId: "neon-cyber" });
-    expect(r.adjustments).toEqual([{ path: "theme.palette", from: "gone", to: "neon-cyber", reason: "safeDefault" }]);
+    expect(r.adjustments).toEqual([{ path: "theme.palette", from: "gone", to: "neon-cyber", reason: "unavailable" }]);
     expect(r.missing).toEqual([]);
     expect(rows(r).get("theme")).toMatchObject({ value: "Neon", source: "user" });
     expect(rows(r).get("theme.palette")).toMatchObject({ value: "Cyber", source: "adjusted" });
@@ -498,17 +498,39 @@ describe("payload", () => {
     expectAccepted(r.payload);
   });
 
+  it("tells an option that is gone from one that only does not fit", () => {
+    const reasonOf = (over: WizardOverrides) => resolve(over).adjustments.map((a) => a.reason);
+    const gone = "gone" as never;
+    for (const over of [
+      { template: "gone" },
+      { ...complete, features: ["contactForm", "gone"] },
+      { ...complete, theme: { themeId: gone, paletteId: "x" } },
+      { ...complete, outputLanguage: "xx" },
+      with_({ design: { navigation: gone } }),
+      with_({ ux: { primaryGoal: gone } }),
+      with_({ ux: { flows: [gone] } }),
+      with_({ needs: { roles: ["guest", gone] } }),
+      with_({ needs: { laterFeatures: [gone] } }),
+      with_({ security: { data: [gone] } }),
+    ] as WizardOverrides[])
+      expect(reasonOf(over), JSON.stringify(over)).toEqual(["unavailable"]);
+    expect(reasonOf(with_({ design: { navigation: "bottomNav" } }))).toEqual(["targets"]);
+    expect(reasonOf(with_({ needs: { roles: ["guest", "doctor"] } }))).toEqual(["siteType"]);
+    expect(reasonOf(with_({ needs: { laterFeatures: ["blog"] } }))).toEqual(["features"]);
+    expect(reasonOf(with_({ needs: { roles: ["guest", "doctor", gone] } }))).toEqual(["unavailable"]);
+  });
+
   it("reports a platform that does not exist", () => {
     const r = resolve({ ...complete, targets: ["web", "desktop"] as never });
     expect(r.targets).toEqual(["web"]);
-    expect(r.adjustments).toEqual([{ path: "targets", from: "web,desktop", to: "web", reason: "safeDefault" }]);
+    expect(r.adjustments).toEqual([{ path: "targets", from: "web,desktop", to: "web", reason: "unavailable" }]);
   });
 
   it("reports a reference lost from a line that holds several", () => {
     const r = resolve(with_({ design: { content: { references: ["https://a.id http://b.id"] } } }));
     expect(r.design.content?.references).toEqual(["https://a.id"]);
     expect(r.adjustments).toEqual([
-      { path: "design.content.references", from: "https://a.id,http://b.id", to: "https://a.id", reason: "safeDefault" },
+      { path: "design.content.references", from: "https://a.id,http://b.id", to: "https://a.id", reason: "unavailable" },
     ]);
   });
 
@@ -656,7 +678,7 @@ describe("detail", () => {
 
   it("marks the roles adjusted when only a typed role was cut", () => {
     const r = resolve(with_({ needs: { roles: ["guest"], customRoles: ["x".repeat(41)] } }));
-    expect(rows(r).get("needs.roles")).toMatchObject({ source: "adjusted", reason: dict.wizard.reasons.safeDefault });
+    expect(rows(r).get("needs.roles")).toMatchObject({ source: "adjusted", reason: dict.wizard.reasons.unavailable });
   });
 
   it("words each adjustment in the user's language", () => {

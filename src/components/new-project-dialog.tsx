@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, CircleAlert, Loader2, Rocket } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, Loader2, Rocket, X } from "lucide-react";
 import { DesignStep } from "@/components/new-project/design-step";
 import { DetailStep } from "@/components/new-project/detail-step";
 import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
@@ -75,9 +75,12 @@ export const TEMPLATES = [
   { code: "custom", label: "templateCustom", desc: null, req: null },
 ] as const;
 
-/** Back and Next; on phones a solid bar as wide as the frame that stays in view. */
+/** Back and Next, with what concerns them; on phones a solid bar as wide as the frame that stays in view. */
 const footerBar =
-  "flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:border-t max-sm:border-[var(--border-subtle)] max-sm:bg-[var(--surface-card)] max-sm:px-6 max-sm:py-2 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]";
+  "grid gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:border-t max-sm:border-[var(--border-subtle)] max-sm:bg-[var(--surface-card)] max-sm:px-6 max-sm:py-2 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]";
+/** With the notice about a reset it stays in view on every screen: the cards that cause it are far above. */
+const pinnedBar =
+  "sm:sticky sm:bottom-0 sm:z-10 sm:-mx-8 sm:border-t sm:border-[var(--border-subtle)] sm:bg-[var(--surface-card)] sm:px-8 sm:py-3";
 
 const ALL_STEPS: WizardStep[] = [1, 2, 3, 4, 5, 6, 7];
 
@@ -106,13 +109,12 @@ function lastChoicesOverrides(last: LastChoices): WizardOverrides {
 
 const focusField = (path: string) => document.querySelector<HTMLElement>(`[data-field="${path}"]`)?.focus();
 
+/** For its buttons that disappear once pressed: focus stays in the bar instead of falling to <body>. */
+const focusFooter = () => document.querySelector<HTMLElement>("[data-wizard-footer]")?.focus();
+
 const noopSubscribe = () => () => {};
 const hydratedSnapshot = () => true;
 const serverSnapshot = () => false;
-
-function sameFeatures(a: string[], b: string[]): boolean {
-  return a.length === b.length && a.every((v) => b.includes(v));
-}
 
 export function NewProjectDialog({
   dict,
@@ -141,6 +143,8 @@ export function NewProjectDialog({
   const [pendingCode, setPendingCode] = useState<string | null>(null);
   /** Site type waiting for the user to decide whether its preset replaces their edited text. */
   const [replaceAsk, setReplaceAsk] = useState<string | null>(null);
+  /** The choices before another type reset steps 3 to 6, while that can be taken back. */
+  const [beforeReset, setBeforeReset] = useState<WizardOverrides | null>(null);
   const [githubWarned, setGithubWarned] = useState(false);
   const hydrated = useSyncExternalStore(noopSubscribe, hydratedSnapshot, serverSnapshot);
   const initialDraft = useMemo(() => (hydrated && userId ? loadDraft(userId) : null), [hydrated, userId]);
@@ -155,6 +159,7 @@ export function NewProjectDialog({
   const typeSearchId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
+  const submitting = useRef(false);
   const submitted = useRef(false);
   /** Item whose explanation popover is open. */
   const [info, setInfo] = useState<InfoItem | null>(null);
@@ -167,6 +172,13 @@ export function NewProjectDialog({
   useEffect(() => {
     if (moved.current) headingRef.current?.focus();
   }, [step]);
+
+  // On a wide screen the footer can be out of view when Enter submits.
+  useEffect(() => {
+    if (error || githubWarning) document.querySelector("[data-wizard-alert]")?.scrollIntoView({ block: "nearest" });
+    // The button that was pressed is gone by now.
+    if (githubWarning) focusFooter();
+  }, [error, githubWarning]);
 
   // The GitHub box says whether a token is already stored, by the same rule as Settings.
   useEffect(() => {
@@ -211,6 +223,7 @@ export function NewProjectDialog({
     moved.current = true;
     setError(null);
     setReplaceAsk(null);
+    setBeforeReset(null);
     dismissInfo();
     setVisited([...new Set([...seen, step, next])].sort((a, b) => a - b));
     setStep(next);
@@ -316,12 +329,15 @@ export function NewProjectDialog({
       { description: overrides.description ?? preset.description, requirements: overrides.requirements ?? preset.requirements },
       preset,
     );
-    const changed = template !== code || (picked !== null && !sameFeatures(resolved.features, picked));
+    // Other features of the same type reset nothing: the resolver leaves out what no longer fits and says so.
+    const retyped = template !== code;
+    const chosen = Object.entries(resolved.meta).some(([path, { source }]) => source !== "auto" && /^(design|ux|needs|security)\./.test(path));
+    if (retyped && chosen) setBeforeReset(overrides);
     setOverrides((prev) => ({
       ...prev,
       template: code,
       features: picked ?? undefined,
-      ...(changed ? { design: undefined, ux: undefined, needs: undefined, security: undefined } : {}),
+      ...(retyped ? { design: undefined, ux: undefined, needs: undefined, security: undefined } : {}),
     }));
     if (action === "ask") {
       // Never overwrite typed text silently: stay on step 1 and ask inline.
@@ -331,17 +347,26 @@ export function NewProjectDialog({
     if (action === "apply") applyPreset();
   }
 
-  /** Goes on once the replace question is answered, unless the platform is still open. */
+  /** Goes on once the replace question is answered, unless the platform or the reset still needs a look. */
   function answerReplace(replace: boolean) {
     if (replace) applyPreset();
     setReplaceAsk(null);
-    goOn();
+    if (beforeReset && resolved.missingByStep[1].length === 0) focusFooter();
+    else goOn();
+  }
+
+  function undoReset() {
+    // The platform is the only other choice on this step, and may have been made since.
+    if (beforeReset) setOverrides((prev) => ({ ...beforeReset, targets: prev.targets }));
+    setBeforeReset(null);
+    setReplaceAsk(null);
+    focusFooter();
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     // Enter in a field of steps 1-6 does not create a project.
-    if (step !== 7) return;
+    if (step !== 7 || submitting.current || submitted.current) return;
     if (!payload) {
       focusField("details.missing");
       return;
@@ -351,8 +376,13 @@ export function NewProjectDialog({
       document.getElementById("githubExistingRepo")?.focus();
       return;
     }
+    submitting.current = true;
     setLoading(true);
     setError(null);
+    const stop = () => {
+      submitting.current = false;
+      setLoading(false);
+    };
 
     // Validate the optional token before creating the project so a bad token
     // cannot leave a project behind without the repo push it was meant for.
@@ -366,12 +396,12 @@ export function NewProjectDialog({
         if (!gh.ok) {
           const data = (await gh.json().catch(() => null)) as { code?: string } | null;
           setError(patErrorText(data?.code, dict));
-          setLoading(false);
+          stop();
           return;
         }
       } catch {
         setError(dict.settings.githubPatUnreachable);
-        setLoading(false);
+        stop();
         return;
       }
     }
@@ -385,10 +415,12 @@ export function NewProjectDialog({
       const data = (await res.json().catch(() => ({}))) as { project?: { id: string }; code?: string };
       if (data.code === "PROMPT_REJECTED") {
         setError(dict.studio.promptRejected);
+        stop();
         return;
       }
       if (!res.ok || !data.project) {
         setError(createProjectErrorText(res.status, dict));
+        stop();
         return;
       }
       submitted.current = true;
@@ -401,14 +433,15 @@ export function NewProjectDialog({
             projectId: data.project.id,
             message: dict.dashboard.githubRepoFailed.replace("{error}", githubError),
           });
+          stop();
           return;
         }
       }
+      // Still busy: the page stays here until the studio has loaded.
       router.push(`/${lang}/studio/${data.project.id}/analysis`);
     } catch {
       setError(dict.dashboard.failedCreateProject);
-    } finally {
-      setLoading(false);
+      stop();
     }
   }
 
@@ -463,31 +496,79 @@ export function NewProjectDialog({
   );
 
   const stepProps: WizardStepProps = { dict, help, info: infoControl, resolved, overrides, onChange: setOverrides };
-  const missingText = (steps: readonly WizardStep[]) => {
+  const missingText = (steps: readonly WizardStep[], title = dict.wizard.choice.missingTitle) => {
     const labels = steps.flatMap((n) => missingFields(resolved, n, dict)).map((field) => field.label);
-    return labels.length > 0 ? `${dict.wizard.choice.missingTitle}: ${labels.join(", ")}` : "";
+    return labels.length > 0 ? `${title}: ${labels.join(", ")}` : "";
   };
-  const missing = missingText(step === 7 ? ALL_STEPS : [step]);
+  const missing = step === 7 ? missingText(ALL_STEPS, dict.wizard.details.missingTitle) : missingText([step]);
   // Not `disabled`: the keyboard would skip the button, and the reason with it. Pressed, it leads to what is missing.
   const gate = { "aria-disabled": missing !== "", "aria-describedby": "wizard-missing" };
   const gateClass =
     "aria-disabled:cursor-not-allowed aria-disabled:border-[var(--border-strong)] aria-disabled:bg-secondary aria-disabled:text-muted-foreground aria-disabled:shadow-none aria-disabled:hover:bg-secondary";
 
-  const footer = (forward: ReactNode) => (
-    <div data-wizard-footer className={footerBar}>
-      {step > 1 && (
-        <Button type="button" variant="ghost" onClick={() => go((step - 1) as WizardStep)} disabled={loading}>
-          <ArrowLeft className="size-4" aria-hidden="true" /> {dict.wizard.back}
-        </Button>
+  const bar = (children: ReactNode) => (
+    <div data-wizard-footer={beforeReset ? "pinned" : ""} tabIndex={-1} className={cn(footerBar, beforeReset && pinnedBar)}>
+      {step === 1 && (
+        <div className={beforeReset ? "flex items-center gap-2 rounded-lg border border-[var(--accent-ring)] bg-[var(--accent-soft)] py-1 pl-3 pr-1 text-xs" : "sr-only"}>
+          <p id="type-reset" role="status" className="min-w-0 flex-1 leading-snug">{beforeReset ? dict.wizard.typeReset : ""}</p>
+          {beforeReset && (
+            <>
+              <Button type="button" id="type-reset-undo" variant="outline" size="sm" onClick={undoReset}>
+                {dict.wizard.typeResetUndo}
+              </Button>
+              <Button
+                type="button"
+                id="type-reset-dismiss"
+                variant="ghost"
+                size="sm"
+                className="px-2"
+                aria-label={`${help.ui.close}: ${dict.wizard.typeReset}`}
+                onClick={() => {
+                  setBeforeReset(null);
+                  focusFooter();
+                }}
+              >
+                <X className="size-4" aria-hidden="true" />
+              </Button>
+            </>
+          )}
+        </div>
       )}
-      <div className="flex min-w-0 flex-col gap-2 sm:ml-auto sm:flex-row sm:items-center sm:justify-end sm:gap-3">
-        <p id="wizard-missing" role="status" className={missing ? "text-xs font-medium leading-snug text-foreground sm:max-w-md sm:text-right" : "sr-only"}>
-          {missing}
+      {error && (
+        <p role="alert" data-wizard-alert className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          {error}
         </p>
-        {forward}
-      </div>
+      )}
+      {children}
     </div>
   );
+  const footer = (forward: ReactNode) =>
+    bar(
+      githubWarning ? (
+        <>
+          <p role="alert" data-wizard-alert className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
+            {githubWarning.message}
+          </p>
+          <Button type="button" size="lg" className="w-full" onClick={() => router.push(`/${lang}/studio/${githubWarning.projectId}/analysis`)}>
+            {dict.dashboard.githubRepoContinue}
+          </Button>
+        </>
+      ) : (
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+          {step > 1 && (
+            <Button type="button" variant="ghost" onClick={() => go((step - 1) as WizardStep)} disabled={loading}>
+              <ArrowLeft className="size-4" aria-hidden="true" /> {dict.wizard.back}
+            </Button>
+          )}
+          <div className="flex min-w-0 flex-col gap-2 sm:ml-auto sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+            <p id="wizard-missing" role="status" className={missing ? "text-xs font-medium leading-snug text-foreground sm:max-w-md sm:text-right" : "sr-only"}>
+              {missing}
+            </p>
+            {forward}
+          </div>
+        </div>
+      ),
+    );
   const continueFooter = () =>
     footer(
       <Button type="button" data-wizard-next onClick={goOn} {...gate} className={cn("shrink-0", gateClass)}>
@@ -517,7 +598,10 @@ export function NewProjectDialog({
       <div className="fuse-framed-inner p-6 sm:p-8">
         {draftAvailable && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sub)]/60 px-3 py-2 text-sm" role="status">
-            <span>{fmt(dict.wizard.draft.resume, { time: new Date(draftAvailable.savedAt).toLocaleString(lang === "id" ? "id-ID" : "en-US") })}</span>
+            <span className="grid min-w-0 gap-0.5 sm:max-w-xl">
+              <span>{fmt(dict.wizard.draft.resume, { time: new Date(draftAvailable.savedAt).toLocaleString(lang === "id" ? "id-ID" : "en-US") })}</span>
+              <span className="text-xs leading-relaxed text-muted-foreground">{dict.wizard.draft.unsaved}</span>
+            </span>
             <div className="flex gap-2">
               <Button type="button" size="sm" onClick={() => resumeDraft(draftAvailable)}>
                 {dict.wizard.draft.resumeButton}
@@ -702,26 +786,21 @@ export function NewProjectDialog({
                   <p className="text-[11.5px] leading-relaxed text-muted-foreground">{dict.wizard.targets.mobileNote}</p>
                 )}
               </OptionFieldset>
-              {question ? (
-                <div
-                  data-wizard-footer
-                  role="group"
-                  aria-label={dict.wizard.replaceDescConfirm}
-                  className="grid gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sub)]/60 p-4 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:bg-[var(--surface-card)]"
-                >
-                  <p className="text-sm leading-relaxed">{dict.wizard.replaceDescConfirm}</p>
-                  <div className="flex flex-wrap justify-end gap-2">
-                    <Button type="button" variant="outline" autoFocus onClick={() => answerReplace(false)}>
-                      {dict.wizard.replaceDescKeep}
-                    </Button>
-                    <Button type="button" onClick={() => answerReplace(true)}>
-                      {dict.wizard.replaceDescReplace}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                continueFooter()
-              )}
+              {question
+                ? bar(
+                    <div role="group" aria-label={dict.wizard.replaceDescConfirm} className="grid gap-2 sm:flex sm:items-center sm:justify-between sm:gap-4">
+                      <p className="text-sm leading-relaxed">{dict.wizard.replaceDescConfirm}</p>
+                      <div className="flex shrink-0 flex-wrap justify-end gap-2">
+                        <Button type="button" variant="outline" autoFocus data-replace-keep onClick={() => answerReplace(false)}>
+                          {dict.wizard.replaceDescKeep}
+                        </Button>
+                        <Button type="button" onClick={() => answerReplace(true)}>
+                          {dict.wizard.replaceDescReplace}
+                        </Button>
+                      </div>
+                    </div>,
+                  )
+                : continueFooter()}
             </>
           )}
 
@@ -815,33 +894,11 @@ export function NewProjectDialog({
                 </div>
               </div>
 
-              {error && (
-                <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                  {error}
-                </p>
-              )}
-
-              {githubWarning ? (
-                <div className="grid gap-3">
-                  <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
-                    {githubWarning.message}
-                  </p>
-                  <Button
-                    type="button"
-                    size="lg"
-                    className="w-full"
-                    onClick={() => router.push(`/${lang}/studio/${githubWarning.projectId}/analysis`)}
-                  >
-                    {dict.dashboard.githubRepoContinue}
-                  </Button>
-                </div>
-              ) : (
-                footer(
-                  <Button type="submit" disabled={loading} {...gate} size="lg" className={cn("sm:min-w-48", gateClass)}>
-                    {loading ? <Loader2 className="animate-spin" /> : <Rocket className="size-4" aria-hidden="true" />}
-                    {dict.wizard.createProject}
-                  </Button>,
-                )
+              {footer(
+                <Button type="submit" {...gate} aria-disabled={missing !== "" || loading} aria-busy={loading} size="lg" className={cn("sm:min-w-48", gateClass)}>
+                  {loading ? <Loader2 className="animate-spin" /> : <Rocket className="size-4" aria-hidden="true" />}
+                  {dict.wizard.createProject}
+                </Button>,
               )}
             </>
           )}
@@ -858,12 +915,10 @@ export function NewProjectDialog({
           if (!open) setPendingCode(null);
         }}
         onAgree={(ids) => {
-          if (pendingCode) {
-            if (step === 7 && pendingCode === template) setOverrides((prev) => ({ ...prev, features: ids }));
-            else chooseTemplate(pendingCode, ids);
-          }
+          if (pendingCode) chooseTemplate(pendingCode, ids);
           setPendingCode(null);
         }}
+        returnFocus={() => document.querySelector<HTMLElement>("[data-replace-keep]")}
       />
 
       {info && content && infoAnchor && (

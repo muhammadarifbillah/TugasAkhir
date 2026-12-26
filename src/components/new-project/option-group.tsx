@@ -339,7 +339,7 @@ export function StepAdjustments({ dict, resolved, adjustments }: { dict: Diction
       <p className="font-semibold text-foreground">{dict.wizard.adjustments.title}</p>
       <ul className="grid gap-0.5">
         {adjustments.map((a) => (
-          <li key={a.path}>{adjustmentText(a, resolved, dict)}</li>
+          <li key={a.path} className="wrap-anywhere">{adjustmentText(a, resolved, dict)}</li>
         ))}
       </ul>
     </div>

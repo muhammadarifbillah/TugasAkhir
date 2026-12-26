@@ -927,6 +927,10 @@ html[data-contrast="high"]:has(.landing) {
       scroll-padding-bottom: 14rem;
     }
   }
+  /* While it carries the notice about a reset, it sticks on every screen. */
+  #main:has([data-wizard-footer="pinned"]) {
+    scroll-padding-bottom: 14rem;
+  }
   /* Porcelain Citadel Light Workspace components: hero banners stay clean Starlight Navy anchors while cards switch to Glazed Porcelain & Heritage Ink-Navy. */
   html[data-workspace-surface="light"]:not(:has(.landing)) .fuse-hero-banner {
     --primary: #6AA8FF;
@@ -1579,4 +1583,11 @@ html[data-contrast="high"] .fuse-instrument::after {
 }
 html[data-contrast="high"] .px-frame {
   border-color: var(--border);
+}
+
+/* Forced colours drop the backgrounds and rings that mark what is chosen in the wizard; a thicker border stays. */
+@media (forced-colors: active) {
+  .fuse-framed-inner :is([aria-pressed="true"], [role="radio"][aria-checked="true"], [aria-current="step"] > :not([aria-hidden])) {
+    border: 3px solid Highlight;
+  }
 }

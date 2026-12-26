@@ -44,7 +44,7 @@ import { SITE_THEMES, findTheme, themeById, themeForType, type ThemeId } from ".
 import { parseUxPrefs, type Connection, type DevicePriority, type Flow, type Help, type PrimaryGoal, type Tone, type UxPrefs } from "./ux-prefs";
 import { controlName, fieldLabel, templateText } from "./wizard-detail";
 import type { InfoPreviewContext } from "./wizard-info";
-import { optionsFor, recommendedValue, suggestionReason, type OptionContext, type OptionGroup, type ReasonCode } from "./wizard-options";
+import { optionExists, optionsFor, recommendedValue, suggestionReason, type OptionContext, type OptionGroup, type ReasonCode } from "./wizard-options";
 
 export { adjustmentText, wizardDetail } from "./wizard-detail";
 
@@ -247,6 +247,9 @@ const UNFIT_REASONS: Partial<Record<OptionGroup, ReasonCode>> = {
   laterFeatures: "features",
 };
 
+const unfitReason = (group: OptionGroup, ctx: OptionContext, dropped: readonly string[]): ReasonCode =>
+  (dropped.every((value) => optionExists(group, value, ctx)) && UNFIT_REASONS[group]) || "unavailable";
+
 /** Records where each value came from while the steps are resolved. */
 class Trail {
   readonly meta: Record<string, FieldMeta> = {};
@@ -281,7 +284,7 @@ function pickOne<T extends string>(
   const suggested = recommendedValue(group, ctx) as T;
   if (chosen === undefined) return trail.auto(path, suggested, suggestionReason(group, ctx));
   if (chosen === keep || optionsFor(group, ctx).some((o) => o.value === chosen && !o.disabled)) return trail.user(path, chosen);
-  return trail.adjusted(path, chosen, instead ?? suggested, UNFIT_REASONS[group] ?? "safeDefault");
+  return trail.adjusted(path, chosen, instead ?? suggested, unfitReason(group, ctx, [chosen]));
 }
 
 /** A checkbox group: the user's options that are offered, in their order; never refilled with the suggestion. */
@@ -298,19 +301,19 @@ function pickMany<T extends string>(
   const given = [...new Set(chosen)];
   const fitting = given.filter((v) => keep.includes(v) || options.some((o) => o.value === v));
   if (fitting.length === given.length) return trail.user(path, fitting);
-  return trail.adjusted(path, given, fitting, UNFIT_REASONS[group] ?? "safeDefault");
+  return trail.adjusted(path, given, fitting, unfitReason(group, ctx, given.filter((v) => !fitting.includes(v))));
 }
 
 /** Free text as typed, cut only where the API would refuse or cut it. */
 function text(trail: Trail, path: string, typed: string | undefined, max: number, fallback = "", reason?: ReasonCode): string {
   if (typed === undefined) return trail.auto(path, fallback, reason);
-  return typed.length > max ? trail.adjusted(path, typed, cutText(typed, max), "safeDefault") : trail.user(path, typed);
+  return typed.length > max ? trail.adjusted(path, typed, cutText(typed, max), "unavailable") : trail.user(path, typed);
 }
 
 function resolveTemplate(trail: Trail, chosen: string | null | undefined): string | null {
   if (!chosen) return trail.auto("template", null);
   if (chosen === "custom" || categoryForTemplate(chosen)) return trail.user("template", chosen);
-  trail.adjusted("template", chosen, "", "safeDefault");
+  trail.adjusted("template", chosen, "", "unavailable");
   return null;
 }
 
@@ -323,34 +326,33 @@ function resolveFeatures(trail: Trail, category: CategoryId | null, chosen: read
   const known = category ? featureIdsFor(category) : new Set<string>();
   const given = [...new Set(chosen)];
   const kept = given.filter((id) => known.has(id));
-  return kept.length === given.length ? trail.user("features", kept) : trail.adjusted("features", given, kept, "siteType");
+  return kept.length === given.length ? trail.user("features", kept) : trail.adjusted("features", given, kept, "unavailable");
 }
 
 function resolveTargets(trail: Trail, chosen: readonly Target[] | undefined): Target[] {
   if (!chosen) return trail.auto("targets", [...DEFAULT_TARGETS], "safeDefault");
   const given = [...new Set(chosen)];
   const known = normalizeTargets(given);
-  return known.length === given.length ? trail.user("targets", known) : trail.adjusted("targets", given, known, "safeDefault");
+  return known.length === given.length ? trail.user("targets", known) : trail.adjusted("targets", given, known, "unavailable");
 }
 
 function resolveOutputLanguage(trail: Trail, dict: Dictionary, chosen: string | undefined, wanted: string | undefined): string {
   const known = (code: string | undefined): code is string => code !== undefined && Object.hasOwn(dict.dashboard.languages, code);
   const fallback = known(wanted) ? wanted : "en";
   if (chosen === undefined) return trail.auto("outputLanguage", fallback, "safeDefault");
-  return known(chosen) ? trail.user("outputLanguage", chosen) : trail.adjusted("outputLanguage", chosen, fallback, "safeDefault");
+  return known(chosen) ? trail.user("outputLanguage", chosen) : trail.adjusted("outputLanguage", chosen, fallback, "unavailable");
 }
 
 function resolveTheme(trail: Trail, category: CategoryId | null, chosen: WizardOverrides["theme"]): { themeId: ThemeId; paletteId: string } {
   const theme = chosen && themeById(chosen.themeId);
   if (theme) {
     const palette = theme.palettes.find((p) => p.id === chosen.paletteId) ?? theme.palettes[0];
-    if (palette.id !== chosen.paletteId) trail.adjusted("theme.palette", chosen.paletteId, palette.id, "safeDefault");
+    if (palette.id !== chosen.paletteId) trail.adjusted("theme.palette", chosen.paletteId, palette.id, "unavailable");
     return trail.user("theme", { themeId: theme.id, paletteId: palette.id });
   }
   const suggested = themeForType(category);
-  const reason = category ? "siteType" : "safeDefault";
-  if (!chosen) return trail.auto("theme", suggested, reason);
-  trail.adjusted("theme", chosen.themeId, suggested.themeId, reason);
+  if (!chosen) return trail.auto("theme", suggested, category ? "siteType" : "safeDefault");
+  trail.adjusted("theme", chosen.themeId, suggested.themeId, "unavailable");
   return suggested;
 }
 
@@ -365,7 +367,7 @@ function resolveReferences(trail: Trail, path: string, chosen: string[] | undefi
   // Split the way parseReferenceLines does, so every reference it drops is counted.
   const given = [...new Set(chosen.flatMap((line) => line.split(/\s+/)).filter(Boolean))];
   const valid = parseReferenceLines(given.join("\n"));
-  return valid.length === given.length ? trail.user(path, valid) : trail.adjusted(path, given, valid, "safeDefault");
+  return valid.length === given.length ? trail.user(path, valid) : trail.adjusted(path, given, valid, "unavailable");
 }
 
 function resolveContent(trail: Trail, ctx: OptionContext, o: Partial<DesignContent> = {}): DesignContent {
@@ -374,7 +376,7 @@ function resolveContent(trail: Trail, ctx: OptionContext, o: Partial<DesignConte
   if (o.initialItems !== undefined && Number.isFinite(o.initialItems)) {
     const path = "design.content.initialItems";
     const allowed = Math.min(500, Math.max(0, Math.round(o.initialItems)));
-    content.initialItems = allowed === o.initialItems ? trail.user(path, allowed) : trail.adjusted(path, o.initialItems, allowed, "safeDefault");
+    content.initialItems = allowed === o.initialItems ? trail.user(path, allowed) : trail.adjusted(path, o.initialItems, allowed, "unavailable");
   }
   return content;
 }
@@ -418,7 +420,7 @@ function resolveUx(trail: Trail, ctx: OptionContext, o: UxOverrides = {}, keepGo
 function resolveCustomRoles(trail: Trail, chosen: readonly string[] = []): string[] {
   const given = [...new Set(chosen.map((r) => r.trim()).filter(Boolean))];
   const kept = [...new Set(given.map((r) => cutText(r, 40)))].slice(0, MAX_CUSTOM_ROLES);
-  if (kept.join() !== given.join()) return trail.adjusted("needs.customRoles", given, kept, "safeDefault");
+  if (kept.join() !== given.join()) return trail.adjusted("needs.customRoles", given, kept, "unavailable");
   return kept.length > 0 ? trail.user("needs.customRoles", kept) : trail.auto("needs.customRoles", kept);
 }
 
