@@ -25,7 +25,7 @@ function reopened(overrides: WizardOverrides): WizardOverrides {
 
 const every: WizardOverrides = {
   template: "company",
-  features: ["contact"],
+  features: ["contactForm"],
   targets: ["web"],
   theme: { themeId: "smooth", paletteId: "smooth-peach" },
   layoutId: "editorial",
@@ -193,7 +193,7 @@ describe("a draft from before (v1)", () => {
     v: 1,
     step: 5,
     template: "company",
-    features: ["contact"],
+    features: ["contactForm"],
     theme: { themeId: "smooth", paletteId: "smooth-peach" },
     layoutId: "editorial",
     targets: ["web", "mobile"],
@@ -221,7 +221,7 @@ describe("a draft from before (v1)", () => {
     expect([d.v, d.step, d.visited]).toEqual([2, 5, [1, 2, 5]]);
     expect(d.overrides).toMatchObject({
       template: "company",
-      features: ["contact"],
+      features: ["contactForm"],
       theme: { themeId: "smooth", paletteId: "smooth-peach" },
       layoutId: "editorial",
       targets: ["web", "mobile"],

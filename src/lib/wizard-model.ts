@@ -42,7 +42,7 @@ import { categoryForTemplate, type CategoryId } from "./site-categories";
 import { featureIdsFor, featuresFor } from "./site-features";
 import { SITE_THEMES, findTheme, themeById, themeForType, type ThemeId } from "./site-themes";
 import { parseUxPrefs, type Connection, type DevicePriority, type Flow, type Help, type PrimaryGoal, type Tone, type UxPrefs } from "./ux-prefs";
-import { controlName, templateText } from "./wizard-detail";
+import { controlName, fieldLabel, templateText } from "./wizard-detail";
 import type { InfoPreviewContext } from "./wizard-info";
 import { optionsFor, recommendedValue, suggestionReason, type OptionContext, type OptionGroup, type ReasonCode } from "./wizard-options";
 
@@ -620,6 +620,11 @@ export function resolveWizard(overrides: WizardOverrides, dict: Dictionary, defa
     payload: null,
   };
   return { ...resolved, payload: buildCreatePayload(resolved) };
+}
+
+/** The required choices of a step that are still open, in order. */
+export function missingFields(resolved: ResolvedWizard, step: WizardStep, dict: Dictionary): { path: string; label: string }[] {
+  return REQUIRED_CHOICES.filter(({ id }) => resolved.missingByStep[step].includes(id)).map(({ path }) => ({ path, label: fieldLabel(dict, path) }));
 }
 
 /** The overrides with one value set, by its path in ResolvedWizard.meta; undefined hands the field back to the suggestion. */

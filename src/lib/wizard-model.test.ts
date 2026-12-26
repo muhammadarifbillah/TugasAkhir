@@ -357,6 +357,10 @@ describe("security", () => {
     expect(after.security.level).toBe("strict");
     expect(after.security.controls).toContain("baseline.backups");
     expect(after.adjustments).toEqual([{ path: "security.controls.baseline.backups", from: "inactive", to: "active", reason: "safeDefault" }]);
+    for (const d of [dict, dictId]) {
+      const { controls } = d.wizard.security;
+      expect(adjustmentText(after.adjustments[0], after, d)).toBe(d.wizard.adjustments.nowRequired.replace("{name}", controls["baseline.backups"].name));
+    }
   });
 
   it("drops a waiver once its control is no longer required or has left", () => {

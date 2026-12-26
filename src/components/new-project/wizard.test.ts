@@ -8,6 +8,7 @@ import id from "@/dictionaries/id.json";
 import helpEn from "@/dictionaries/wizard-help.en.json";
 import helpId from "@/dictionaries/wizard-help.id.json";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
+import { layoutChoiceName } from "@/lib/brief-view";
 import { infoContent } from "@/lib/wizard-info";
 import { fmt } from "@/lib/format";
 import { LAYOUT_IDS, patternKey, recommendedLayout } from "@/lib/layout-styles";
@@ -15,7 +16,7 @@ import { previewRoles } from "@/lib/page-roles";
 import { SHELF_ORDER, SITE_CATEGORIES, type CategoryId } from "@/lib/site-categories";
 import { SITE_FEATURES, featuresFor } from "@/lib/site-features";
 import { TEMPLATE_PAGE_IDS, templatesFor } from "@/lib/site-templates";
-import { NewProjectDialog, layoutChoiceLabel } from "../new-project-dialog";
+import { NewProjectDialog } from "../new-project-dialog";
 import { SITE_THEMES, recommendedThemes } from "@/lib/site-themes";
 import { FeaturePickerDialog } from "./feature-picker-dialog";
 import { GITHUB_CHOICE_DEFAULT, GithubChoice, type GithubChoiceValue, shouldWarnGithubEmpty } from "./github-choice";
@@ -682,9 +683,6 @@ describe("InfoPanel and info buttons", () => {
     const wizard = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
     expect(wizard).toContain("<InfoPopover");
     expect(wizard).toContain("anchor={infoAnchor}");
-    // An option's explanation follows the current choices and shows its drawing.
-    expect(wizard).toContain("infoContent(info, dict, help, lang, previewContext(resolved))");
-    expect(wizard).toContain("preview={content.preview && <OptionPreview spec={content.preview} dict={dict} />}");
     expect(wizard).not.toMatch(/<InfoPanel/);
     const popover = readFileSync(join(process.cwd(), "src/components/new-project/info-panel.tsx"), "utf8");
     expect(popover).toContain("createPortal");
@@ -765,30 +763,12 @@ describe("TypeSkeleton", () => {
 describe("NewProjectDialog wizard", () => {
   const src = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
 
-  it("drops the hidden template input and sends features and theme", () => {
+  // What it does with the choices (gates, draft, payload, focus) is driven through its handlers in dialog.test.ts.
+  it("drops the hidden template input", () => {
     expect(src).not.toContain('name="template"');
     expect(src).toContain("FeaturePickerDialog");
     expect(src).toContain("ThemePicker");
     expect(src).toContain("GithubChoice");
-    expect(src).toMatch(/^\s*features:/m);
-    expect(src).toMatch(/^\s*theme[,:]/m);
-  });
-
-  it("sends the layout style inside theme, auto by default and auto for all-fixed types, picked under the theme", () => {
-    expect(src).toMatch(/useState<LayoutId>\("auto"\)/);
-    expect(src).toMatch(/theme: \{ \.\.\.theme, layoutId: submittedLayout\(category\?\.id \?\? null, layoutId\) \}/);
-    expect(src).toContain("<LayoutPicker");
-    expect(src).toMatch(/layoutId=\{layoutId\}/);
-  });
-
-  it("starts on Glass, preselects the type's first recommended theme until the user picks one, never after", () => {
-    expect(SITE_THEMES[0].id).toBe("glass");
-    expect(src).toMatch(/useState<ThemeValue>\(\{ themeId: SITE_THEMES\[0\]\.id, paletteId: SITE_THEMES\[0\]\.palettes\[0\]\.id \}\)/);
-    expect(src).toMatch(/const \[themePicked, setThemePicked\] = useState\(false\)/);
-    expect(src).toMatch(/if \(!themePicked\) setTheme\(themeForType\(categoryForTemplate\(code\)\?\.id \?\? null\)\)/);
-    const picker = src.match(/<ThemePicker[\s\S]*?\/>/)![0];
-    expect(picker).toContain("category={category?.id ?? null}");
-    expect(picker).toMatch(/onChange=\{\(v\) => \{\s*setThemePicked\(true\);\s*setTheme\(v\);\s*setInfo\(null\);\s*\}\}/);
   });
 
   it("every type card maps to its category's first template code", () => {
@@ -797,7 +777,7 @@ describe("NewProjectDialog wizard", () => {
   });
 
   it("step 2 uses the reusable two-column step layout: options left, a sticky ~350px preview column from lg up", () => {
-    expect(src).toMatch(/<StepColumns\s+aside=\{\s*<ThemePreview[\s\S]{0,300}?layoutId=\{layoutId\}\s*\/>\s*\}/);
+    expect(src.match(/<StepColumns aside=\{themePreview\}>/g)).toHaveLength(2);
     expect(src).not.toContain("wide || !info ? panel : null");
     expect(src).not.toContain("ThemeInfo");
     expect(src).not.toContain("xl:grid-cols-[1fr_1fr]");
@@ -824,11 +804,7 @@ describe("NewProjectDialog wizard", () => {
   it("the page's scroller keeps focused fields above the phone footer, only on phones and only while that footer is there", () => {
     const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
     expect(css).toMatch(/@media \(width < 40rem\) \{\s*#main:has\(\[data-wizard-footer\]\) \{\s*scroll-padding-bottom: 14rem;\s*\}\s*\}/);
-    // Every bar that sticks carries the marker, and nothing else does (step 1 has a plain button row).
-    const bars = [...src.matchAll(/<div[^>]*className=\{(?:cn\()?footerBar[^>]*>/g)].map((m) => m[0]);
-    expect(bars).toHaveLength(2);
-    for (const bar of bars) expect(bar).toContain("data-wizard-footer");
-    expect(src.match(/data-wizard-footer/g)).toHaveLength(2);
+    // That every sticking bar carries the marker, and nothing else does, is checked per step in dialog.test.ts.
     // A margin per control does not work: Chromium ignores it for a textarea that is already in the viewport.
     expect(src).not.toContain("scroll-mb-");
   });
@@ -837,14 +813,6 @@ describe("NewProjectDialog wizard", () => {
     expect(id.wizard.createProject).toBe("Buat proyek");
     expect(en.wizard.createProject).toBe("Create project");
     expect(src).toMatch(/<Button type="submit"[\s\S]{0,250}\{dict\.wizard\.createProject\}/);
-  });
-
-  it("Enter in a field of steps 1-6 does not submit: no token is saved and no project is posted before Detail (FW-B6)", () => {
-    const submit = src.slice(src.indexOf("async function onSubmit"), src.indexOf("async function onSubmit") + 800);
-    const guard = submit.indexOf("if (step !== 7 || !template) return;");
-    expect(guard).toBeGreaterThan(-1);
-    expect(guard).toBeLessThan(submit.indexOf("shouldWarnGithubEmpty"));
-    expect(guard).toBeLessThan(submit.indexOf("setLoading(true)"));
   });
 
   it("opening the info panel keeps the options' element tree, so React does not rebuild the cards and focus stays (FW-B2)", () => {
@@ -918,10 +886,6 @@ describe("NewProjectDialog wizard", () => {
     expect(open).toContain("setInfoAnchor(el)");
     const close = src.match(/function closeInfo[\s\S]*?\n {2}\}/)![0];
     expect(close).toMatch(/trigger\.current\?\.isConnected[\s\S]*aria-expanded="true"[\s\S]*el\?\.focus\(\)/);
-    // A type card hidden by the filter: focus goes to the search box instead of <body>.
-    expect(close).toMatch(/\?\?\s*\(info\?\.kind === "type"\s*\? document\.getElementById\(typeSearchId\)/);
-    // A theme or layout card gone from view: focus goes to the group's pressed chip or option, never to <body>.
-    expect(close).toMatch(/info\?\.kind === "theme" \|\| info\?\.kind === "layout"[\s\S]*data-info-fallback="\$\{info\.kind\}"\] \[aria-pressed="true"\]/);
     // Opening another card drops a pending replace question, the card that raised it keeps it; it shows only while the selected card is the agreed type.
     expect(open).toContain('if (item.kind === "type" && item.code !== replaceAsk) setReplaceAsk(null);');
     expect(src).toContain("replaceQuestion(replaceAsk, picked, template)");
@@ -935,30 +899,10 @@ describe("NewProjectDialog wizard", () => {
     expect(src).not.toContain("shownInfo");
   });
 
-  it("Detail (step 7) summarises every choice and uses additional display notes instead of prefilled UI preferences", () => {
+  it("names the layout style, or says that the pages are fixed", () => {
     for (const d of [en, id] as unknown as Dictionary[]) {
-      expect(layoutChoiceLabel(d, "news", "editorial")).toBe(d.wizard.layouts.editorial.name);
-      expect(layoutChoiceLabel(d, "saas", "editorial")).toBe(d.wizard.layoutFixed);
-    }
-    expect(src).toContain("dict.wizard.summaryTitle");
-    expect(src).toContain("dict.wizard.summaryType");
-    expect(src).toContain("dict.wizard.summaryFeatures");
-    expect(src).toContain("dict.wizard.summaryTheme");
-    for (const key of ["summaryDesign", "summaryUx", "summaryNeeds", "summarySecurity", "summaryPlatform"]) {
-      expect(src, key).toContain(`dict.wizard.${key}`);
-    }
-    expect(src).toContain("chosenFeatureNames.map");
-    expect(src).toContain("featureName(dict, category.id, def)");
-    expect(src).toMatch(/onClick=\{\(\) => go\(1\)\}/);
-    expect(src).toMatch(/onClick=\{\(\) => go\(2\)\}/);
-    expect(src).toContain("onClick={() => setPendingCode(template)}");
-    expect(src).not.toContain("uiPreferencesFromChoices");
-    expect(src).not.toContain("uiPrefsTouched");
-    expect(src).toContain("dict.dashboard.additionalDisplayNotes");
-    expect(src).toMatch(/if \(step === 7 && pendingCode === template\) setFeatures\(ids\);/);
-    for (const d of [en, id] as unknown as { wizard: Record<string, unknown> }[]) {
-      for (const k of ["summaryTitle", "summaryType", "summaryFeatures", "summaryFeaturesNone", "summaryTheme", "summaryThemeValue", "summaryEdit"])
-        expect(typeof d.wizard[k] === "string" && (d.wizard[k] as string).trim(), k).toBeTruthy();
+      expect(layoutChoiceName(d, "news", "editorial")).toBe(d.wizard.layouts.editorial.name);
+      expect(layoutChoiceName(d, "saas", "editorial")).toBe(d.wizard.layoutFixed);
     }
   });
 

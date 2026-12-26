@@ -250,6 +250,9 @@ describe("requirementsDraft / coverage / warnings", () => {
     expect(rows.find((r) => r.step === "scope")?.status).toBe("ready");
     expect(rows.find((r) => r.step === "security")?.status).toBe("ready");
     expect(rows.find((r) => r.step === "recommendations")?.status).toBe("ready");
+    // In words, not as stored ids.
+    const { data } = dict.wizard.security;
+    expect(rows.find((r) => r.step === "data")?.detail).toBe(baseProject.security.data.map((d) => data.items[d as keyof typeof data.items].name).join(", "));
     const empty = briefCoverage(
       { template: "company", features: [], theme: null, targets: ["web"], needs: null, designPrefs: null, uxPrefs: null, security: null, idea: null },
       dict,

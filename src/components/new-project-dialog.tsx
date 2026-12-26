@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, ArrowRight, Check, Loader2, Rocket } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, Loader2, Rocket } from "lucide-react";
 import { DesignStep } from "@/components/new-project/design-step";
+import { DetailStep } from "@/components/new-project/detail-step";
 import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
 import {
   GITHUB_CHOICE_DEFAULT,
@@ -14,14 +15,15 @@ import {
   shouldWarnGithubEmpty,
   wantsGithubConnect,
 } from "@/components/new-project/github-choice";
-import { InfoButton, InfoPopover, type InfoControl } from "@/components/new-project/info-panel";
+import { InfoPopover, type InfoControl } from "@/components/new-project/info-panel";
 import { LayoutPicker } from "@/components/new-project/layout-picker";
 import { NeedsStep } from "@/components/new-project/needs-step";
+import { FieldGroup, OptionFieldset, StepAdjustments, type WizardStepProps } from "@/components/new-project/option-group";
 import { OptionPreview } from "@/components/new-project/option-preview";
 import { SecurityStep } from "@/components/new-project/security-step";
 import { UxStep } from "@/components/new-project/ux-step";
 import { replaceQuestion, templateChangeAction } from "@/components/new-project/preset";
-import { ThemePicker, type ThemeValue } from "@/components/new-project/theme-picker";
+import { ThemePicker } from "@/components/new-project/theme-picker";
 import { StepColumns } from "@/components/new-project/step-columns";
 import { createProjectErrorText } from "@/components/new-project/create-error";
 import { ThemePreview } from "@/components/new-project/theme-preview";
@@ -31,41 +33,23 @@ import { CategoryIcon } from "@/components/site-art/category-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { briefCoverage, requirementsDraft } from "@/lib/brief-view";
 import { csrfFetch } from "@/lib/csrf-client";
-import { parseDesignPrefs } from "@/lib/design-prefs";
 import { patErrorText } from "@/lib/github-connection";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
-import { submittedLayout, type LayoutId } from "@/lib/layout-styles";
-import { hasFlexiblePages } from "@/lib/page-roles";
-import { normalizeTargets } from "@/lib/platform";
-import { IDEA_FIELDS, parseIdea, type ProjectIdea } from "@/lib/project-idea";
-import { SHELF_ORDER, categoryForTemplate, type CategoryId, type ShelfId } from "@/lib/site-categories";
-import { featuresFor } from "@/lib/site-features";
+import { SHELF_ORDER, categoryForTemplate, type ShelfId } from "@/lib/site-categories";
 import { templatesFor } from "@/lib/site-templates";
-import { SITE_THEMES, findTheme, themeForType } from "@/lib/site-themes";
-import { parseUxPrefs } from "@/lib/ux-prefs";
 import { cn } from "@/lib/utils";
 import { clearDraft, loadDraft, saveDraft, type WizardDraft } from "@/lib/wizard-draft";
-import { featureName, infoContent, infoKey, type InfoItem } from "@/lib/wizard-info";
+import { infoContent, infoKey, type InfoItem } from "@/lib/wizard-info";
 import {
+  missingFields,
   overridesFromSaved,
   previewContext,
   resolveWizard,
-  type DesignOverrides,
-  type NeedsOverrides,
-  type SecurityOverrides,
-  type UxOverrides,
+  withOverride,
   type WizardOverrides,
+  type WizardStep,
 } from "@/lib/wizard-model";
 
 // Grouped by shelf (SHELF_ORDER), Custom last.
@@ -93,10 +77,9 @@ export const TEMPLATES = [
 
 /** Back and Next; on phones a solid bar as wide as the frame that stays in view. */
 const footerBar =
-  "flex flex-col-reverse gap-2 sm:flex-row sm:justify-between max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:border-t max-sm:border-[var(--border-subtle)] max-sm:bg-[var(--surface-card)] max-sm:px-6 max-sm:py-2 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]";
+  "flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:border-t max-sm:border-[var(--border-subtle)] max-sm:bg-[var(--surface-card)] max-sm:px-6 max-sm:py-2 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]";
 
-type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7;
-const ALL_STEPS: Step[] = [1, 2, 3, 4, 5, 6, 7];
+const ALL_STEPS: WizardStep[] = [1, 2, 3, 4, 5, 6, 7];
 
 export interface LastChoices {
   template: string;
@@ -110,48 +93,25 @@ export interface LastChoices {
   outputLanguage: string;
 }
 
-interface Touched {
-  design: boolean;
-  ux: boolean;
-  needs: boolean;
-  security: boolean;
-  requirements: boolean;
-  uiPreferences: boolean;
-  targets: boolean;
-}
-
-const NO_TOUCHED: Touched = {
-  design: false,
-  ux: false,
-  needs: false,
-  security: false,
-  requirements: false,
-  uiPreferences: false,
-  targets: false,
-};
-
-/** Readable name of the layout choice, including the fixed-pattern case. */
-export function layoutChoiceLabel(dict: Dictionary, category: CategoryId | null, layoutId: LayoutId) {
-  if (category && !hasFlexiblePages(category)) return dict.wizard.layoutFixed;
-  return dict.wizard.layouts[submittedLayout(category, layoutId)].name;
-}
-
-function safeParse<T>(fn: () => T): T | null {
-  try {
-    return fn();
-  } catch {
-    return null;
+/** The last project's preferences; its name, texts, brand, accepted risks and AI notes belong to that project. */
+function lastChoicesOverrides(last: LastChoices): WizardOverrides {
+  const next = overridesFromSaved({ ...last, name: null, description: null, scopeRequirements: null, idea: null });
+  if (next.design) next.design = { ...next.design, brand: { logo: next.design.brand?.logo } };
+  if (next.security) {
+    const controls = Object.fromEntries(Object.entries(next.security.controls ?? {}).filter(([, choice]) => choice !== "waived"));
+    next.security = { ...next.security, controls, aiNotes: undefined };
   }
+  return next;
 }
+
+const focusField = (path: string) => document.querySelector<HTMLElement>(`[data-field="${path}"]`)?.focus();
 
 const noopSubscribe = () => () => {};
 const hydratedSnapshot = () => true;
 const serverSnapshot = () => false;
 
-function sameFeatures(a: string[] | null, b: string[] | null): boolean {
-  if (a === b) return true;
-  if (!a || !b || a.length !== b.length) return false;
-  return a.every((v) => b.includes(v));
+function sameFeatures(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((v) => b.includes(v));
 }
 
 export function NewProjectDialog({
@@ -168,50 +128,20 @@ export function NewProjectDialog({
   lastChoices?: LastChoices | null;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>(1);
+  const [step, setStep] = useState<WizardStep>(1);
   const [visited, setVisited] = useState<number[]>([1]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [template, setTemplate] = useState<string | null>(null);
-  const [features, setFeatures] = useState<string[] | null>(null);
+  /** Only what the user chose; every value shown or sent comes from `resolved`. */
+  const [overrides, setOverrides] = useState<WizardOverrides>({});
+  const outputLanguage = lang === "id" ? "id" : "en";
+  const resolved = useMemo(() => resolveWizard(overrides, dict, { outputLanguage }), [overrides, dict, outputLanguage]);
+  const { template, category, payload } = resolved;
   /** Template code whose feature pop-up is open; the type only changes on Setuju. */
   const [pendingCode, setPendingCode] = useState<string | null>(null);
   /** Site type waiting for the user to decide whether its preset replaces their edited text. */
   const [replaceAsk, setReplaceAsk] = useState<string | null>(null);
   const [githubWarned, setGithubWarned] = useState(false);
-  const [theme, setTheme] = useState<ThemeValue>({ themeId: SITE_THEMES[0].id, paletteId: SITE_THEMES[0].palettes[0].id });
-  const [themePicked, setThemePicked] = useState(false);
-  const [layoutId, setLayoutId] = useState<LayoutId>("auto");
-  const [targets, setTargets] = useState<string[]>(["web"]);
-  const [platformMsg, setPlatformMsg] = useState(false);
-  const [designPrefs, setDesignPrefs] = useState<DesignOverrides | null>(null);
-  const [uxPrefs, setUxPrefs] = useState<UxOverrides | null>(null);
-  const [needs, setNeeds] = useState<NeedsOverrides | null>(null);
-  const [security, setSecurity] = useState<SecurityOverrides | null>(null);
-  const [idea, setIdea] = useState<ProjectIdea>({});
-  const [name, setName] = useState("");
-  const [outputLanguage, setOutputLanguage] = useState(lang === "id" ? "id" : "en");
-  const [description, setDescription] = useState("");
-  const [requirements, setRequirements] = useState("");
-  const [uiPreferences, setUiPreferences] = useState("");
-  const [touched, setTouched] = useState<Touched>(NO_TOUCHED);
-  // Until the whole wizard keeps overrides, only steps 3 to 6 do; the rest of the state is read in as already chosen.
-  const overrides = useMemo<WizardOverrides>(
-    () => ({
-      template,
-      features: features ?? undefined,
-      targets: normalizeTargets(targets),
-      theme,
-      layoutId,
-      outputLanguage,
-      design: designPrefs ?? undefined,
-      ux: uxPrefs ?? undefined,
-      needs: needs ?? undefined,
-      security: security ?? undefined,
-    }),
-    [template, features, targets, theme, layoutId, outputLanguage, designPrefs, uxPrefs, needs, security],
-  );
-  const resolved = useMemo(() => resolveWizard(overrides, dict), [overrides, dict]);
   const hydrated = useSyncExternalStore(noopSubscribe, hydratedSnapshot, serverSnapshot);
   const initialDraft = useMemo(() => (hydrated && userId ? loadDraft(userId) : null), [hydrated, userId]);
   const [draftDismissed, setDraftDismissed] = useState(false);
@@ -253,65 +183,17 @@ export function NewProjectDialog({
     };
   }, [step, githubStatus]);
 
-  const hasInput = Boolean(
-    template || name.trim() || description.trim() || uiPreferences.trim() || touched.requirements || Object.values(idea).some((v) => v && v.trim()),
-  );
+  const hasInput = Object.values(overrides).some((value) => value !== undefined);
 
   // Autosave the wizard (never the GitHub token) 500 ms after a change.
   useEffect(() => {
     if (!userId || !hydrated || draftAvailable || loading || !hasInput || submitted.current) return;
     const t = setTimeout(() => {
       if (submitted.current) return;
-      saveDraft(userId, {
-        step,
-        template,
-        features,
-        theme,
-        layoutId,
-        targets,
-        ...(designPrefs ? { designPrefs: resolved.design } : {}),
-        ...(uxPrefs ? { uxPrefs: resolved.ux } : {}),
-        ...(needs ? { needs: resolved.needs } : {}),
-        ...(security ? { security: resolved.security } : {}),
-        ...(Object.keys(idea).length > 0 ? { idea } : {}),
-        name,
-        description,
-        requirements,
-        uiPreferences,
-        outputLanguage,
-        touched,
-        themePicked,
-        visited,
-      });
+      saveDraft(userId, { step, overrides, visited });
     }, 500);
     return () => clearTimeout(t);
-  }, [
-    userId,
-    hydrated,
-    draftAvailable,
-    loading,
-    hasInput,
-    step,
-    template,
-    features,
-    theme,
-    layoutId,
-    targets,
-    designPrefs,
-    uxPrefs,
-    resolved,
-    needs,
-    security,
-    idea,
-    name,
-    description,
-    requirements,
-    uiPreferences,
-    outputLanguage,
-    touched,
-    themePicked,
-    visited,
-  ]);
+  }, [userId, hydrated, draftAvailable, loading, hasInput, step, overrides, visited]);
 
   // Warn before leaving with unsaved choices; released once the project exists.
   useEffect(() => {
@@ -325,125 +207,39 @@ export function NewProjectDialog({
     return () => window.removeEventListener("beforeunload", handler);
   }, [hasInput]);
 
-  function go(next: Step) {
+  function go(next: WizardStep, seen: readonly number[] = visited) {
     moved.current = true;
     setError(null);
     setReplaceAsk(null);
-    setInfo(null);
-    setInfoAnchor(null);
-    setVisited((v) => Array.from(new Set([...v, step, next])).sort((a, b) => a - b));
+    dismissInfo();
+    setVisited([...new Set([...seen, step, next])].sort((a, b) => a - b));
     setStep(next);
+    // The effect on `step` does not run when a draft reopens the step already shown.
+    if (next === step) headingRef.current?.focus();
+  }
+
+  function goOn() {
+    const [open] = missingFields(resolved, step, dict);
+    if (open) focusField(open.path);
+    else go((step + 1) as WizardStep);
   }
 
   function resumeDraft(d: WizardDraft) {
-    const code = d.template && TEMPLATES.some((t) => t.code === d.template) ? d.template : null;
-    const catId = code ? (categoryForTemplate(code)?.id ?? null) : null;
-    setTemplate(code);
-    setFeatures(d.features);
-    if (d.theme && findTheme(d.theme.themeId, d.theme.paletteId)) setTheme(d.theme as ThemeValue);
-    setLayoutId((d.layoutId as LayoutId) || "auto");
-    setTargets(d.targets.length ? d.targets : ["web"]);
-    setThemePicked(Boolean(d.themePicked));
-    const design = safeParse(() => parseDesignPrefs(d.designPrefs ?? null));
-    const ux = safeParse(() => parseUxPrefs(d.uxPrefs ?? null));
-    const saved = overridesFromSaved({
-      template: code,
-      features: d.features,
-      needs: d.touched?.needs ? d.needs : null,
-      security: d.touched?.security ? d.security : null,
-    });
-    setDesignPrefs(d.touched?.design && design ? design : null);
-    setUxPrefs(d.touched?.ux && ux ? ux : null);
-    setNeeds(saved.needs ?? null);
-    setSecurity(saved.security ?? null);
-    setIdea(safeParse(() => parseIdea(d.idea ?? null)) ?? {});
-    setTouched({
-      design: Boolean(d.touched?.design),
-      ux: Boolean(d.touched?.ux),
-      needs: Boolean(d.touched?.needs),
-      security: Boolean(d.touched?.security),
-      requirements: Boolean(d.touched?.requirements),
-      uiPreferences: Boolean(d.touched?.uiPreferences),
-      targets: Boolean(d.touched?.targets),
-    });
-    setName(d.name ?? "");
-    setDescription(d.description ?? "");
-    setRequirements(d.requirements ?? "");
-    setUiPreferences(d.uiPreferences ?? "");
-    setOutputLanguage(d.outputLanguage ?? outputLanguage);
-    const stepVal = Math.min(7, Math.max(1, d.step)) as Step;
-    setVisited(Array.from(new Set([...(d.visited ?? []), 1, stepVal])).sort((a, b) => a - b));
+    setOverrides(d.overrides);
     setDraftDismissed(true);
-    moved.current = true;
-    setStep(stepVal);
-    // Keep category-derived theme fallback coherent for legacy drafts without a theme.
-    if (!d.theme) setTheme(themeForType(catId));
+    go(d.step as WizardStep, [1, ...(d.visited ?? [])]);
   }
 
   function discardDraft() {
     if (userId) clearDraft(userId);
     setDraftDismissed(true);
+    headingRef.current?.focus();
   }
 
   function applyLastChoices() {
     if (!lastChoices) return;
-    const code = TEMPLATES.some((t) => t.code === lastChoices.template) ? lastChoices.template : null;
-    if (!code) return;
-    const catId = categoryForTemplate(code)?.id ?? null;
-    const design = safeParse(() => parseDesignPrefs(lastChoices.designPrefs ?? null));
-    const ux = safeParse(() => parseUxPrefs(lastChoices.uxPrefs ?? null));
-    const { template: lastTemplate, features: lastFeatures, needs: lastNeeds, security: lastSecurity } = lastChoices;
-    const saved = overridesFromSaved({ template: lastTemplate, features: lastFeatures, needs: lastNeeds, security: lastSecurity });
-    // An accepted risk belongs to the project it was accepted for.
-    const controls = Object.fromEntries(Object.entries(saved.security?.controls ?? {}).filter(([, choice]) => choice !== "waived"));
-    const sec = saved.security ? { ...saved.security, controls, aiNotes: [] } : null;
-    setTemplate(code);
-    setFeatures(lastChoices.features);
-    if (lastChoices.theme && findTheme(lastChoices.theme.themeId, lastChoices.theme.paletteId)) {
-      setTheme({ themeId: lastChoices.theme.themeId, paletteId: lastChoices.theme.paletteId } as ThemeValue);
-      setThemePicked(true);
-    } else {
-      setTheme(themeForType(catId));
-      setThemePicked(false);
-    }
-    setLayoutId((lastChoices.theme?.layoutId as LayoutId) || "auto");
-    setTargets(lastChoices.targets.length ? lastChoices.targets : ["web"]);
-    // Brand identity is not part of last-used choices.
-    setDesignPrefs(design ? { ...design, brand: { ...design.brand, name: "", tagline: "" } } : null);
-    setUxPrefs(ux);
-    setNeeds(saved.needs ?? null);
-    setSecurity(sec);
-    setTouched({
-      design: Boolean(design),
-      ux: Boolean(ux),
-      needs: Boolean(saved.needs),
-      security: Boolean(sec),
-      requirements: false,
-      uiPreferences: false,
-      targets: true,
-    });
-    setOutputLanguage(lastChoices.outputLanguage || outputLanguage);
-    setIdea({});
-    setName("");
-    setDescription("");
-    setRequirements("");
-    setUiPreferences("");
-    setVisited(ALL_STEPS);
-    moved.current = true;
-    setStep(7);
-    setError(null);
-  }
-
-  function quickDefaults() {
-    setDesignPrefs(null);
-    setUxPrefs(null);
-    setNeeds(null);
-    setSecurity(null);
-    setTouched((t) => ({ ...t, design: false, ux: false, needs: false, security: false, requirements: false }));
-    setVisited((v) => Array.from(new Set([...v, ...ALL_STEPS])).sort((a, b) => a - b));
-    moved.current = true;
-    setError(null);
-    setStep(7);
+    setOverrides(lastChoicesOverrides(lastChoices));
+    go(7, ALL_STEPS);
   }
 
   function openInfo(item: InfoItem, el: HTMLElement) {
@@ -454,16 +250,32 @@ export function NewProjectDialog({
     setInfo(item);
   }
 
+  /** Where focus goes when the trigger itself is gone: the search box, the pressed option, or the question the option belongs to. */
+  function infoFallback(): HTMLElement | null {
+    switch (info?.kind) {
+      case "type":
+        return document.getElementById(typeSearchId);
+      case "theme":
+      case "layout":
+        return document.querySelector(`[data-info-fallback="${info.kind}"] [aria-pressed="true"]`);
+      case "palette":
+        return document.querySelector('[data-info-fallback="theme"] [aria-pressed="true"]');
+      case "option":
+        return document.querySelector(`[data-preview^="${info.group}:"]`)?.closest<HTMLElement>("[data-field]") ?? null;
+      case "stackPreset":
+        return document.querySelector('[data-field="needs.stack.mode"]');
+      case "control":
+        return document.querySelector('[data-field="security.controls"]');
+      default:
+        return null;
+    }
+  }
+
   function closeInfo() {
-    // A filter may have remounted the trigger (its new copy is marked expanded) or hidden it (then the search box or the group's pressed chip).
+    // A filter may have remounted the trigger: its new copy is marked expanded.
     const el = trigger.current?.isConnected
       ? trigger.current
-      : (document.querySelector<HTMLElement>(`[aria-controls="${panelId}"][aria-expanded="true"]`) ??
-        (info?.kind === "type"
-          ? document.getElementById(typeSearchId)
-          : info?.kind === "theme" || info?.kind === "layout"
-            ? document.querySelector<HTMLElement>(`[data-info-fallback="${info.kind}"] [aria-pressed="true"]`)
-            : null));
+      : (document.querySelector<HTMLElement>(`[aria-controls="${panelId}"][aria-expanded="true"]`) ?? infoFallback());
     setInfo(null);
     setInfoAnchor(null);
     el?.focus();
@@ -482,7 +294,7 @@ export function NewProjectDialog({
     close: closeInfo,
   };
 
-  function presetFor(code: string) {
+  function presetFor(code: string | null) {
     const preset = TEMPLATES.find((t) => t.code === code);
     return {
       description: preset?.desc ? dict.dashboard[preset.desc] : "",
@@ -490,76 +302,50 @@ export function NewProjectDialog({
     };
   }
 
-  function applyPreset(code: string) {
-    const preset = presetFor(code);
-    setDescription(preset.description);
-    setRequirements(preset.requirements);
-    setTouched((t) => ({ ...t, requirements: false }));
+  /** Hands both texts back to the site type. */
+  function applyPreset() {
+    setOverrides((prev) => ({ ...prev, description: undefined, requirements: undefined }));
   }
 
   function chooseTemplate(code: string, picked: string[] | null) {
     // Re-picking the same type keeps what the user already typed.
+    const preset = presetFor(template);
     const action = templateChangeAction(
       template,
       code,
-      { description, requirements: touched.requirements ? requirements : "" },
-      template === null ? null : presetFor(template),
+      { description: overrides.description ?? preset.description, requirements: overrides.requirements ?? preset.requirements },
+      preset,
     );
-    const changed = template !== code || !sameFeatures(features, picked);
-    setTemplate(code);
-    setFeatures(picked);
-    // Follow the type until the user picks a theme; an explicit choice is never overridden.
-    if (!themePicked) setTheme(themeForType(categoryForTemplate(code)?.id ?? null));
-    if (changed) {
-      setTouched((t) => ({ ...t, design: false, ux: false, needs: false, security: false }));
-      setDesignPrefs(null);
-      setUxPrefs(null);
-      setNeeds(null);
-      setSecurity(null);
-    }
+    const changed = template !== code || (picked !== null && !sameFeatures(resolved.features, picked));
+    setOverrides((prev) => ({
+      ...prev,
+      template: code,
+      features: picked ?? undefined,
+      ...(changed ? { design: undefined, ux: undefined, needs: undefined, security: undefined } : {}),
+    }));
     if (action === "ask") {
       // Never overwrite typed text silently: stay on step 1 and ask inline.
       setReplaceAsk(code);
       return;
     }
-    if (action === "apply") applyPreset(code);
+    if (action === "apply") applyPreset();
   }
 
-  function changeOverrides(update: (prev: WizardOverrides) => WizardOverrides) {
-    const next = update(overrides);
-    if (next.design !== overrides.design) {
-      setDesignPrefs(next.design ?? null);
-      setTouched((t) => ({ ...t, design: true }));
-    }
-    if (next.ux !== overrides.ux) {
-      setUxPrefs(next.ux ?? null);
-      setTouched((t) => ({ ...t, ux: true }));
-    }
-    if (next.needs !== overrides.needs) {
-      setNeeds(next.needs ?? null);
-      setTouched((t) => ({ ...t, needs: true }));
-    }
-    if (next.security !== overrides.security) {
-      setSecurity(next.security ?? null);
-      setTouched((t) => ({ ...t, security: true }));
-    }
-  }
-
-  function toggleTarget(t: "web" | "mobile", checked: boolean) {
-    const next = checked ? [...new Set([...targets, t])] : targets.filter((x) => x !== t);
-    if (next.length === 0) {
-      setPlatformMsg(true);
-      return;
-    }
-    setPlatformMsg(false);
-    setTargets(next);
-    setTouched((x) => ({ ...x, targets: true }));
+  /** Goes on once the replace question is answered, unless the platform is still open. */
+  function answerReplace(replace: boolean) {
+    if (replace) applyPreset();
+    setReplaceAsk(null);
+    goOn();
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     // Enter in a field of steps 1-6 does not create a project.
-    if (step !== 7 || !template) return;
+    if (step !== 7) return;
+    if (!payload) {
+      focusField("details.missing");
+      return;
+    }
     if (shouldWarnGithubEmpty(githubChoice, githubWarned)) {
       setGithubWarned(true);
       document.getElementById("githubExistingRepo")?.focus();
@@ -591,26 +377,10 @@ export function NewProjectDialog({
     }
 
     try {
-      const cleanIdea = Object.fromEntries(Object.entries(effectiveIdea).filter(([, v]) => v && v.trim()));
       const res = await csrfFetch("/api/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          description: description.trim(),
-          template,
-          scopeRequirements: effectiveRequirements.trim(),
-          uiPreferences: uiPreferences.trim(),
-          outputLanguage,
-          features: template === "custom" ? null : chosenFeatureIds,
-          theme: { ...theme, layoutId: submittedLayout(category?.id ?? null, layoutId) },
-          targets,
-          designPrefs: effectiveDesign,
-          uxPrefs: effectiveUx,
-          needs: effectiveNeeds,
-          security: effectiveSecurity,
-          idea: Object.keys(cleanIdea).length > 0 ? cleanIdea : {},
-        }),
+        body: JSON.stringify(payload),
       });
       const data = (await res.json().catch(() => ({}))) as { project?: { id: string }; code?: string };
       if (data.code === "PROMPT_REJECTED") {
@@ -660,8 +430,6 @@ export function NewProjectDialog({
     dict.wizard.securityTitle,
     dict.wizard.stepDetails,
   ];
-  const category = categoryForTemplate(template);
-  const categoryId = category?.id ?? null;
   const pendingCategory = categoryForTemplate(pendingCode)?.id ?? null;
   const typeText = (t: (typeof TEMPLATES)[number]) => typeSearchText(t.code, dict.dashboard[t.label], t.desc ? dict.dashboard[t.desc] : "", dict);
   const visibleTypes = filterTypeCards(TEMPLATES, typeShelf, typeQuery, typeText);
@@ -677,7 +445,8 @@ export function NewProjectDialog({
     // The clear button unmounts; keep focus in the search box instead of dropping it on <body>.
     document.getElementById(typeSearchId)?.focus();
   };
-  const content = info && infoContent(info, dict, help, lang, previewContext(resolved));
+  const context = previewContext(resolved);
+  const content = info && infoContent(info, dict, help, lang, context);
   const chooseType = (code: string) => {
     // Hand focus back to the type card before the popover unmounts, so the feature dialog can return it there.
     const card = document.querySelector<HTMLElement>(`[data-type-card="${code}"]`);
@@ -692,128 +461,55 @@ export function NewProjectDialog({
       {categoryForTemplate(info.code) ? help.ui.chooseFeatures : help.ui.customNext} <ArrowRight className="size-4" aria-hidden="true" />
     </Button>
   );
-  const templateDef = TEMPLATES.find((t) => t.code === template);
-  const typeName = templateDef ? dict.dashboard[templateDef.label] : "";
-  const paletteName = (dict.wizard.palettes as Record<string, string>)[theme.paletteId] ?? theme.paletteId;
-  const themeSummary = fmt(dict.wizard.summaryThemeValue, {
-    theme: dict.wizard.themes[theme.themeId].name,
-    palette: paletteName,
-    layout: layoutChoiceLabel(dict, categoryId, layoutId),
-  });
-  const chosenFeatureIds = features ?? (category ? featuresFor(categoryId as CategoryId).filter((f) => f.core).map((f) => f.id) : []);
-  const categoryFeatures = category ? featuresFor(category.id) : [];
-  const chosenFeatureNames = chosenFeatureIds.map((id) => {
-    const def = categoryFeatures.find((f) => f.id === id);
-    return def && category ? featureName(dict, category.id, def) : id;
-  });
 
-  // L2: untouched sections use live defaults so changes in earlier steps flow through.
-  const effectiveDesign = resolved.design;
-  const effectiveUx = resolved.ux;
-  const effectiveNeeds = resolved.needs;
-  const effectiveSecurity = resolved.security;
-  const effectiveIdea = idea;
-  const draftPoints = requirementsDraft(
-    {
-      template,
-      features: chosenFeatureIds,
-      laterFeatures: effectiveNeeds.laterFeatures,
-      needs: effectiveNeeds,
-      uxPrefs: effectiveUx,
-      designPrefs: effectiveDesign,
-      targets,
-      security: effectiveSecurity,
-    },
-    dict,
-  );
-  const presetRequirements = template ? presetFor(template).requirements : "";
-  const effectiveRequirements = touched.requirements
-    ? requirements
-    : template === "custom"
-      ? requirements
-      : draftPoints.length > 0
-        ? draftPoints.join("\n")
-        : presetRequirements;
-
-  const designCopy = dict.wizard.design as unknown as Record<string, { label?: string; items?: Record<string, { name?: string }> }>;
-  const uxCopy = dict.wizard.ux as unknown as Record<string, { label?: string; items?: Record<string, { name?: string }> }>;
-  const needsCopy = dict.wizard.needs as unknown as Record<string, { label?: string; items?: Record<string, { name?: string }> }>;
-  const securityCopy = dict.wizard.security as unknown as {
-    level?: { items?: Record<string, { name?: string }> };
-    waive?: { count?: string };
+  const stepProps: WizardStepProps = { dict, help, info: infoControl, resolved, overrides, onChange: setOverrides };
+  const missingText = (steps: readonly WizardStep[]) => {
+    const labels = steps.flatMap((n) => missingFields(resolved, n, dict)).map((field) => field.label);
+    return labels.length > 0 ? `${dict.wizard.choice.missingTitle}: ${labels.join(", ")}` : "";
   };
-  const labelOf = (copy: Record<string, { items?: Record<string, { name?: string }> }>, group: string, id: string) =>
-    copy[group]?.items?.[id]?.name ?? id;
-  const designSummary = [
-    labelOf(designCopy, "colorMode", effectiveDesign.colorMode),
-    labelOf(designCopy, "navigation", effectiveDesign.navigation),
-    labelOf(designCopy, "imagery", effectiveDesign.imagery),
-    labelOf(designCopy, "density", effectiveDesign.density),
-  ].join(" · ");
-  const uxSummary = [
-    labelOf(uxCopy, "primaryGoal", effectiveUx.primaryGoal),
-    labelOf(uxCopy, "devicePriority", effectiveUx.devicePriority),
-    `WCAG ${effectiveUx.accessibility.level}`,
-  ].join(" · ");
-  const needsSummary = [
-    [...effectiveNeeds.roles.map((r) => labelOf(needsCopy, "roles", r)), ...effectiveNeeds.customRoles].join(", "),
-    effectiveNeeds.stack.mode === "custom"
-      ? [effectiveNeeds.stack.language, effectiveNeeds.stack.framework, effectiveNeeds.stack.database]
-          .filter(Boolean)
-          .join(", ") || needsCopy.stack?.label || "Stack"
-      : (needsCopy.stack?.items?.ai?.name ?? dict.wizard.needs.stack.modes.ai.name),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const platformSummary = targets.map((t) => (t === "mobile" ? dict.wizard.platformMobile : dict.wizard.platformWeb)).join(", ");
-  const securitySummary = [
-    securityCopy.level?.items?.[effectiveSecurity.level]?.name ?? effectiveSecurity.level,
-    fmt(securityCopy.waive?.count ?? "{n} active controls · {m} accepted risks", {
-      n: effectiveSecurity.controls.length,
-      m: effectiveSecurity.waived.length,
-    }),
-  ].join(" · ");
+  const missing = missingText(step === 7 ? ALL_STEPS : [step]);
+  // Not `disabled`: the keyboard would skip the button, and the reason with it. Pressed, it leads to what is missing.
+  const gate = { "aria-disabled": missing !== "", "aria-describedby": "wizard-missing" };
+  const gateClass =
+    "aria-disabled:cursor-not-allowed aria-disabled:border-[var(--border-strong)] aria-disabled:bg-secondary aria-disabled:text-muted-foreground aria-disabled:shadow-none aria-disabled:hover:bg-secondary";
 
-  const ideaDict = dict.wizard.idea as unknown as Record<string, { label?: string; placeholder?: string; placeholders?: Record<string, string> }>;
-  const coverage = briefCoverage(
-    {
-      template,
-      features: chosenFeatureIds,
-      theme: category ? theme : null,
-      targets,
-      needs: effectiveNeeds,
-      designPrefs: effectiveDesign,
-      uxPrefs: effectiveUx,
-      security: effectiveSecurity,
-      idea: effectiveIdea,
-      description,
-      outputLanguage,
-    },
-    dict,
-  );
-  const coverageStep = (id: string): Step =>
-    id === "scope" ? 7 : id === "stack" ? 5 : id === "security" || id === "data" ? 6 : 7;
-  const coverageLabel = (id: string) =>
-    (dict.wizard.coverage as unknown as Record<string, string>)[id] ?? id;
-
-  const stepProps = { dict, help, info: infoControl, resolved, overrides, onChange: changeOverrides };
-
-  const stepFooter = (offerSkip: boolean) => (
-    <div data-wizard-footer className={cn(footerBar, "sm:items-center")}>
-      <Button type="button" variant="ghost" onClick={() => go((step - 1) as Step)}>
-        <ArrowLeft className="size-4" aria-hidden="true" /> {dict.wizard.back}
-      </Button>
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {offerSkip && (
-          <Button type="button" variant="outline" onClick={() => go(7)}>
-            {dict.wizard.skipToDetails}
-          </Button>
-        )}
-        <Button type="button" onClick={() => go((step + 1) as Step)}>
-          {fmt(dict.wizard.nextTo, { step: stepNames[step] })} <ArrowRight className="size-4" aria-hidden="true" />
+  const footer = (forward: ReactNode) => (
+    <div data-wizard-footer className={footerBar}>
+      {step > 1 && (
+        <Button type="button" variant="ghost" onClick={() => go((step - 1) as WizardStep)} disabled={loading}>
+          <ArrowLeft className="size-4" aria-hidden="true" /> {dict.wizard.back}
         </Button>
+      )}
+      <div className="flex min-w-0 flex-col gap-2 sm:ml-auto sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+        <p id="wizard-missing" role="status" className={missing ? "text-xs font-medium leading-snug text-foreground sm:max-w-md sm:text-right" : "sr-only"}>
+          {missing}
+        </p>
+        {forward}
       </div>
     </div>
+  );
+  const continueFooter = () =>
+    footer(
+      <Button type="button" data-wizard-next onClick={goOn} {...gate} className={cn("shrink-0", gateClass)}>
+        {fmt(dict.wizard.nextTo, { step: stepNames[step] })} <ArrowRight className="size-4" aria-hidden="true" />
+      </Button>,
+    );
+
+  const themePreview = (
+    <ThemePreview
+      dict={dict}
+      category={category}
+      themeId={context.themeDetail.theme.id}
+      paletteId={context.themeDetail.palette.id}
+      layoutId={resolved.layoutId}
+      design={resolved.design}
+      ux={resolved.ux}
+      targets={resolved.targets}
+      outputLanguage={resolved.outputLanguage}
+    />
+  );
+  const adjustedAt = (...roots: string[]) => (
+    <StepAdjustments dict={dict} resolved={resolved} adjustments={resolved.adjustments.filter(({ path }) => roots.includes(path.split(".")[0]))} />
   );
 
   return (
@@ -835,20 +531,21 @@ export function NewProjectDialog({
         <form onSubmit={onSubmit} className="flex flex-col gap-6">
           <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" aria-label={fmt(dict.wizard.steps, { n: step })}>
             {stepNames.map((label, i) => {
-              const n = (i + 1) as Step;
+              const n = (i + 1) as WizardStep;
               const current = n === step;
               const canVisit = !current && visited.includes(n);
+              const open = missingText([n]);
               return (
                 <li key={label} className="flex items-center gap-2" aria-current={current ? "step" : undefined}>
                   {i > 0 && <span aria-hidden="true" className="text-muted-foreground">·</span>}
                   {canVisit ? (
                     <button
                       type="button"
-                      aria-label={fmt(dict.wizard.backToStep, { n, name: label })}
+                      aria-label={[fmt(dict.wizard.backToStep, { n, name: label }), open].filter(Boolean).join(". ")}
                       onClick={() => go(n)}
                       className="flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-muted-foreground hover:bg-[var(--surface-sub)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <Check className="size-3" aria-hidden="true" />
+                      {open ? <CircleAlert className="size-3 text-warning" aria-hidden="true" /> : <Check className="size-3" aria-hidden="true" />}
                       <span className="font-mono tabular-nums">{n}</span> {label}
                     </button>
                   ) : (
@@ -935,7 +632,14 @@ export function NewProjectDialog({
                   </div>
                 )}
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {adjustedAt("template", "features", "targets")}
+              <div
+                data-field="template"
+                role="group"
+                aria-label={dict.wizard.typeTitle}
+                tabIndex={-1}
+                className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4", "rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}
+              >
                 {visibleTypes.map((t) => {
                   const active = picked === t.code;
                   const open = info?.kind === "type" && info.code === t.code;
@@ -993,447 +697,98 @@ export function NewProjectDialog({
               </div>
               {/* Always mounted so the question is announced when it appears. */}
               <p role="status" className="sr-only">{question ? dict.wizard.replaceDescConfirm : ""}</p>
-              {question && (
-                <div role="group" aria-label={dict.wizard.replaceDescConfirm} className="grid gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sub)]/60 p-4">
+              <OptionFieldset step={stepProps} group="targets" path="targets" label={dict.wizard.targets.label} hint={dict.wizard.targets.hint}>
+                {resolved.keyChoices.targets && resolved.targets.includes("mobile") && (
+                  <p className="text-[11.5px] leading-relaxed text-muted-foreground">{dict.wizard.targets.mobileNote}</p>
+                )}
+              </OptionFieldset>
+              {question ? (
+                <div
+                  data-wizard-footer
+                  role="group"
+                  aria-label={dict.wizard.replaceDescConfirm}
+                  className="grid gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sub)]/60 p-4 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:bg-[var(--surface-card)]"
+                >
                   <p className="text-sm leading-relaxed">{dict.wizard.replaceDescConfirm}</p>
                   <div className="flex flex-wrap justify-end gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      autoFocus
-                      onClick={() => {
-                        setReplaceAsk(null);
-                        go(2);
-                      }}
-                    >
+                    <Button type="button" variant="outline" autoFocus onClick={() => answerReplace(false)}>
                       {dict.wizard.replaceDescKeep}
                     </Button>
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        applyPreset(question);
-                        setReplaceAsk(null);
-                        go(2);
-                      }}
-                    >
+                    <Button type="button" onClick={() => answerReplace(true)}>
                       {dict.wizard.replaceDescReplace}
                     </Button>
                   </div>
                 </div>
-              )}
-              {template && !question && (
-                <>
-                  <fieldset className="grid gap-2 rounded-xl border border-[var(--border-subtle)] p-3">
-                    <legend className="px-1 text-xs font-semibold text-foreground">{dict.wizard.platformLabel}</legend>
-                    <p className="text-[11.5px] leading-relaxed text-muted-foreground">{dict.wizard.platformHint}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {(["web", "mobile"] as const).map((t) => (
-                        <label
-                          key={t}
-                          className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-[var(--border-subtle)] px-3 text-xs has-[:checked]:border-[var(--accent-mid)] has-[:checked]:bg-[var(--accent-soft)]"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={targets.includes(t)}
-                            onChange={(e) => toggleTarget(t, e.target.checked)}
-                            className="size-4 accent-primary"
-                          />
-                          {t === "mobile" ? dict.wizard.platformMobile : dict.wizard.platformWeb}
-                        </label>
-                      ))}
-                    </div>
-                    <p role="status" className="text-[11.5px] text-muted-foreground">{platformMsg ? dict.wizard.platformRequired : ""}</p>
-                  </fieldset>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Button type="button" variant="outline" onClick={quickDefaults}>
-                      {dict.wizard.quickDefault}
-                    </Button>
-                    <Button type="button" onClick={() => go(2)}>
-                      {fmt(dict.wizard.nextTo, { step: stepNames[1] })} <ArrowRight className="size-4" aria-hidden="true" />
-                    </Button>
-                  </div>
-                </>
+              ) : (
+                continueFooter()
               )}
             </>
           )}
 
           {step === 2 && (
             <>
-              <StepColumns
-                aside={
-                  <ThemePreview
+              {adjustedAt("theme", "layoutId")}
+              <StepColumns aside={themePreview}>
+                <FieldGroup dict={dict} path="theme" label={dict.wizard.stepTheme} badge="required" describedBy="theme-missing" emphasis>
+                  <p id="theme-missing" role="status" className={resolved.keyChoices.theme ? "sr-only" : "text-xs font-medium text-warning"}>
+                    {resolved.keyChoices.theme ? "" : fmt(dict.wizard.themeNotChosen, { theme: dict.wizard.themes[context.themeDetail.theme.id].name })}
+                  </p>
+                  <ThemePicker
                     dict={dict}
-                    category={categoryId}
-                    themeId={theme.themeId}
-                    paletteId={theme.paletteId}
-                    layoutId={layoutId}
+                    category={category}
+                    value={resolved.keyChoices.theme ? resolved.theme : null}
+                    onChange={(theme) => {
+                      setOverrides((prev) => ({ ...prev, theme }));
+                      setInfo(null);
+                    }}
+                    info={infoControl}
                   />
-                }
-              >
-                <ThemePicker
-                  dict={dict}
-                  category={category?.id ?? null}
-                  value={theme}
-                  onChange={(v) => {
-                    setThemePicked(true);
-                    setTheme(v);
-                    setInfo(null);
-                  }}
-                  info={infoControl}
-                />
+                </FieldGroup>
                 <LayoutPicker
                   dict={dict}
-                  category={category?.id ?? null}
-                  value={layoutId}
-                  onChange={setLayoutId}
+                  category={category}
+                  value={resolved.layoutId}
+                  onChange={(layoutId) => setOverrides((prev) => withOverride(prev, "layoutId", layoutId === "auto" ? undefined : layoutId))}
                   info={infoControl}
                 />
               </StepColumns>
-              {stepFooter(false)}
+              {continueFooter()}
             </>
           )}
 
           {step === 3 && (
             <>
-              <StepColumns
-                aside={
-                  <ThemePreview
-                    dict={dict}
-                    category={categoryId}
-                    themeId={theme.themeId}
-                    paletteId={theme.paletteId}
-                    layoutId={layoutId}
-                    design={resolved.design}
-                    ux={resolved.ux}
-                    targets={resolved.targets}
-                    outputLanguage={resolved.outputLanguage}
-                  />
-                }
-              >
+              <StepColumns aside={themePreview}>
                 <DesignStep {...stepProps} />
               </StepColumns>
-              {stepFooter(true)}
+              {continueFooter()}
             </>
           )}
 
           {step === 4 && (
             <>
               <UxStep {...stepProps} />
-              {stepFooter(true)}
+              {continueFooter()}
             </>
           )}
 
           {step === 5 && (
             <>
               <NeedsStep {...stepProps} />
-              {stepFooter(true)}
+              {continueFooter()}
             </>
           )}
 
           {step === 6 && (
             <>
               <SecurityStep {...stepProps} />
-              {stepFooter(true)}
+              {continueFooter()}
             </>
           )}
 
           {step === 7 && (
             <>
-              <div className="grid gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sub)]/60 p-4">
-                <p className="text-sm font-semibold">{dict.wizard.summaryTitle}</p>
-                <dl className="grid gap-3 text-xs">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="grid gap-0.5">
-                      <dt className="text-muted-foreground">{dict.wizard.summaryType}</dt>
-                      <dd className="font-medium text-foreground">{typeName}</dd>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 px-2 text-xs"
-                      aria-label={`${dict.wizard.summaryEdit}: ${dict.wizard.summaryType}`}
-                      onClick={() => go(1)}
-                    >
-                      {dict.wizard.summaryEdit}
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-                    <div className="grid gap-1">
-                      <dt className="text-muted-foreground">{dict.wizard.summaryFeatures}</dt>
-                      <dd className="font-medium text-foreground">
-                        {chosenFeatureNames.length > 0 ? (
-                          <span className="flex flex-wrap gap-1.5">
-                            {chosenFeatureNames.map((feature) => (
-                              <span key={feature} className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-1.5 py-0.5 text-[11px] font-medium">
-                                {feature}
-                              </span>
-                            ))}
-                          </span>
-                        ) : (
-                          <span className="font-normal text-muted-foreground">{dict.wizard.summaryFeaturesNone}</span>
-                        )}
-                      </dd>
-                    </div>
-                    {template && template !== "custom" && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 px-2 text-xs"
-                        aria-label={`${dict.wizard.summaryEdit}: ${dict.wizard.summaryFeatures}`}
-                        onClick={() => setPendingCode(template)}
-                      >
-                        {dict.wizard.summaryEdit}
-                      </Button>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-                    <div className="grid gap-0.5">
-                      <dt className="text-muted-foreground">{dict.wizard.summaryTheme}</dt>
-                      <dd className="font-medium text-foreground">{themeSummary}</dd>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 px-2 text-xs"
-                      aria-label={`${dict.wizard.summaryEdit}: ${dict.wizard.summaryTheme}`}
-                      onClick={() => go(2)}
-                    >
-                      {dict.wizard.summaryEdit}
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-                    <div className="grid gap-0.5">
-                      <dt className="text-muted-foreground">{dict.wizard.summaryPlatform}</dt>
-                      <dd className="font-medium text-foreground">{platformSummary}</dd>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 px-2 text-xs"
-                      aria-label={`${dict.wizard.summaryEdit}: ${dict.wizard.summaryPlatform}`}
-                      onClick={() => go(1)}
-                    >
-                      {dict.wizard.summaryEdit}
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-                    <div className="grid gap-0.5">
-                      <dt className="text-muted-foreground">{dict.wizard.summaryDesign}</dt>
-                      <dd className="font-medium text-foreground">{designSummary}</dd>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 px-2 text-xs"
-                      aria-label={`${dict.wizard.summaryEdit}: ${dict.wizard.summaryDesign}`}
-                      onClick={() => go(3)}
-                    >
-                      {dict.wizard.summaryEdit}
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-                    <div className="grid gap-0.5">
-                      <dt className="text-muted-foreground">{dict.wizard.summaryUx}</dt>
-                      <dd className="font-medium text-foreground">{uxSummary}</dd>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 px-2 text-xs"
-                      aria-label={`${dict.wizard.summaryEdit}: ${dict.wizard.summaryUx}`}
-                      onClick={() => go(4)}
-                    >
-                      {dict.wizard.summaryEdit}
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-                    <div className="grid gap-0.5">
-                      <dt className="text-muted-foreground">{dict.wizard.summaryNeeds}</dt>
-                      <dd className="font-medium text-foreground">{needsSummary}</dd>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 px-2 text-xs"
-                      aria-label={`${dict.wizard.summaryEdit}: ${dict.wizard.summaryNeeds}`}
-                      onClick={() => go(5)}
-                    >
-                      {dict.wizard.summaryEdit}
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-                    <div className="grid gap-0.5">
-                      <dt className="text-muted-foreground">{dict.wizard.summarySecurity}</dt>
-                      <dd className="font-medium text-foreground">{securitySummary}</dd>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 px-2 text-xs"
-                      aria-label={`${dict.wizard.summaryEdit}: ${dict.wizard.summarySecurity}`}
-                      onClick={() => go(6)}
-                    >
-                      {dict.wizard.summaryEdit}
-                    </Button>
-                  </div>
-                </dl>
-              </div>
-
-              <div className="grid gap-2">
-                <p className="text-xs font-semibold">{dict.wizard.coverage.title}</p>
-                <ul className="grid gap-1.5 text-xs">
-                  {coverage.rows.map((row) => (
-                    <li key={row.step} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] px-2.5 py-1.5">
-                      <span className="flex items-center gap-1.5">
-                        {row.status === "ready" ? (
-                          <Check className="size-3.5 text-[var(--accent-strong)]" aria-hidden="true" />
-                        ) : (
-                          <span aria-hidden="true">!</span>
-                        )}
-                        <span className="font-medium">{coverageLabel(row.step)}</span>
-                        <span className="text-muted-foreground">— {row.detail}</span>
-                      </span>
-                      {row.status !== "ready" && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-[11px]"
-                          aria-label={`${dict.wizard.summaryEdit}: ${coverageLabel(row.step)}`}
-                          onClick={() => go(coverageStep(row.step))}
-                        >
-                          {dict.wizard.summaryEdit}
-                        </Button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {coverage.missing.length > 0 && (
-                  <p className="text-[11.5px] text-muted-foreground">
-                    {fmt(dict.wizard.coverage.missing, { items: coverage.missing.join(", ") })}
-                  </p>
-                )}
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-[1.35fr_1fr] sm:items-start">
-                <div className="grid gap-2">
-                  <Label htmlFor="name">{dict.dashboard.name}</Label>
-                  <Input
-                    id="name"
-                    name="name"
-                    required
-                    maxLength={120}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={dict.dashboard.phName}
-                  />
-                </div>
-
-                <div className="grid gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <Label htmlFor="outputLanguage">{dict.dashboard.contentLanguage}</Label>
-                    <InfoButton info={infoControl} item={{ kind: "language" }} name={dict.dashboard.contentLanguage} />
-                  </div>
-                  <Select name="outputLanguage" value={outputLanguage} onValueChange={setOutputLanguage}>
-                    <SelectTrigger id="outputLanguage">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(dict.dashboard.languages).map(([code, label]) => (
-                        <SelectItem key={code} value={code}>
-                          {label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs leading-relaxed text-muted-foreground">{dict.dashboard.contentLanguageHint}</p>
-                </div>
-              </div>
-
-              <div className="grid gap-2">
-                <Label htmlFor="description">{dict.dashboard.description}</Label>
-                <Textarea
-                  id="description"
-                  name="description"
-                  rows={2}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder={dict.dashboard.phDescription}
-                />
-              </div>
-
-              <fieldset className="grid gap-3 rounded-xl border border-[var(--border-subtle)] p-3">
-                <legend className="px-1 text-xs font-semibold text-foreground">{dict.wizard.idea.label}</legend>
-                <p className="text-[11.5px] leading-relaxed text-muted-foreground">{dict.wizard.idea.hint}</p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {IDEA_FIELDS.map((field) => {
-                    const copy = ideaDict[field];
-                    const placeholder = copy?.placeholders?.[categoryId ?? "default"] ?? copy?.placeholder ?? "";
-                    return (
-                      <label key={field} className={cn("grid gap-1 text-xs", field === "mvp" && "sm:col-span-2")}>
-                        <span className="font-medium">{copy?.label ?? field}</span>
-                        <Textarea
-                          rows={2}
-                          maxLength={500}
-                          value={idea[field] ?? ""}
-                          onChange={(e) => setIdea((prev) => ({ ...prev, [field]: e.target.value }))}
-                          placeholder={placeholder}
-                        />
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
-
-              <div className="grid gap-2">
-                <Label htmlFor="uiPreferences">{dict.dashboard.additionalDisplayNotes}</Label>
-                <Textarea
-                  id="uiPreferences"
-                  name="uiPreferences"
-                  rows={2}
-                  value={uiPreferences}
-                  onChange={(e) => {
-                    setUiPreferences(e.target.value);
-                    setTouched((t) => ({ ...t, uiPreferences: true }));
-                  }}
-                  placeholder={dict.dashboard.phUiPreferences}
-                />
-              </div>
-
-              <div className="grid gap-2">
-                <Label htmlFor="scopeRequirements">{dict.dashboard.requirements}</Label>
-                <Textarea
-                  id="scopeRequirements"
-                  name="scopeRequirements"
-                  rows={4}
-                  value={effectiveRequirements}
-                  onChange={(e) => {
-                    setRequirements(e.target.value);
-                    setTouched((t) => ({ ...t, requirements: true }));
-                  }}
-                  placeholder={dict.dashboard.phRequirements}
-                />
-              </div>
-
-              <details className="rounded-xl border border-[var(--border-subtle)] p-3 text-xs">
-                <summary className="cursor-pointer font-semibold">{dict.wizard.previewAi}</summary>
-                <p className="mt-1 text-[11.5px] text-muted-foreground">{dict.wizard.previewAiNote}</p>
-                <pre className="mt-2 whitespace-pre-wrap font-sans text-[11.5px] text-foreground">
-                  {JSON.stringify(
-                    { template, features: chosenFeatureIds, targets, needs: effectiveNeeds, designPrefs: effectiveDesign, uxPrefs: effectiveUx, security: effectiveSecurity, idea: effectiveIdea, requirements: effectiveRequirements },
-                    null,
-                    2,
-                  )}
-                </pre>
-              </details>
+              <DetailStep step={stepProps} stepNames={stepNames} onGo={go} onFeatures={() => setPendingCode(template)} />
 
               <div className="grid gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sub)]/60 p-4">
                 <p className="text-xs font-semibold">{dict.dashboard.githubConnectTitle}</p>
@@ -1481,15 +836,12 @@ export function NewProjectDialog({
                   </Button>
                 </div>
               ) : (
-                <div data-wizard-footer className={footerBar}>
-                  <Button type="button" variant="ghost" size="lg" onClick={() => go(6)} disabled={loading}>
-                    <ArrowLeft className="size-4" aria-hidden="true" /> {dict.wizard.back}
-                  </Button>
-                  <Button type="submit" disabled={loading} size="lg" className="sm:min-w-48">
+                footer(
+                  <Button type="submit" disabled={loading} {...gate} size="lg" className={cn("sm:min-w-48", gateClass)}>
                     {loading ? <Loader2 className="animate-spin" /> : <Rocket className="size-4" aria-hidden="true" />}
                     {dict.wizard.createProject}
-                  </Button>
-                </div>
+                  </Button>,
+                )
               )}
             </>
           )}
@@ -1500,14 +852,14 @@ export function NewProjectDialog({
         dict={dict}
         help={help}
         category={pendingCategory}
-        initial={pendingCode === template ? features : null}
+        initial={pendingCode === template ? resolved.features : null}
         open={pendingCode !== null}
         onOpenChange={(open) => {
           if (!open) setPendingCode(null);
         }}
         onAgree={(ids) => {
           if (pendingCode) {
-            if (step === 7 && pendingCode === template) setFeatures(ids);
+            if (step === 7 && pendingCode === template) setOverrides((prev) => ({ ...prev, features: ids }));
             else chooseTemplate(pendingCode, ids);
           }
           setPendingCode(null);

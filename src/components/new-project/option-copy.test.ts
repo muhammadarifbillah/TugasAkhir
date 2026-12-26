@@ -95,7 +95,7 @@ describe("choice, reason and detail copy", () => {
     ].map((k) => `choice.${k}`),
     ...[...OPTION_GROUPS, "controls", "outputLanguage"].map((group) => `choice.impact.${group}`),
     ...Object.keys(REASONS).map((code) => `reasons.${code}`),
-    ...["title", "line", "staleWaiver"].map((k) => `adjustments.${k}`),
+    ...["title", "line", "staleWaiver", "nowRequired"].map((k) => `adjustments.${k}`),
     ...[
       "title", "source", "payloadTitle", "payloadHint", "payloadBlocked", "sourceUser", "sourceAuto", "sourceAdjusted", "missingLink",
       "warnings", "adjustments", "noValue",
@@ -123,6 +123,8 @@ describe("choice, reason and detail copy", () => {
       expect(placeholders(read(dict, "choice.automaticBecause")), lang).toEqual(["{reason}"]);
       expect(placeholders(read(dict, "adjustments.line")), lang).toEqual(["{field}", "{from}", "{reason}", "{to}"]);
       expect(placeholders(read(dict, "adjustments.staleWaiver")), lang).toEqual(["{name}"]);
+      expect(placeholders(read(dict, "adjustments.nowRequired")), lang).toEqual(["{name}"]);
+      expect(placeholders(read(dict, "themeNotChosen")), lang).toEqual(["{theme}"]);
       expect(placeholders(read(dict, "details.missingLink")), lang).toEqual(["{step}"]);
     }
   });

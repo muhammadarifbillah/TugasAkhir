@@ -47,10 +47,8 @@ describe("L6: the prefilled requirements promise only the type's core features",
     expect(en.dashboard.templateRestaurantReq).not.toMatch(/order-ahead/i);
   });
 
-  it("the content language starts with the UI language (preferredLanguage is a default nobody chooses)", () => {
-    const dialog = readFileSync("src/components/new-project-dialog.tsx", "utf8");
-    expect(dialog).toContain('useState(lang === "id" ? "id" : "en")');
-    expect(dialog).not.toContain("preferredLanguage");
+  it("the content language never starts from the profile's preferredLanguage, a default nobody chooses", () => {
+    expect(readFileSync("src/components/new-project-dialog.tsx", "utf8")).not.toContain("preferredLanguage");
   });
 });
 

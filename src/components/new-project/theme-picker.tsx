@@ -31,20 +31,21 @@ export function ThemePicker({
 }: {
   dict: Dictionary;
   category: CategoryId | null;
-  value: ThemeValue;
+  /** Null until the user picks one. */
+  value: ThemeValue | null;
   onChange: (value: ThemeValue) => void;
   info: InfoControl;
 }) {
   const recommended = recommendedThemes(category);
   const [filter, setFilter] = useState<Filter>(recommended.length > 0 ? "recommended" : "all");
-  const theme = SITE_THEMES.find((t) => t.id === value.themeId) ?? SITE_THEMES[0];
-  const slot = Math.max(0, theme.palettes.findIndex((p) => p.id === value.paletteId));
+  const theme = value && (SITE_THEMES.find((t) => t.id === value.themeId) ?? SITE_THEMES[0]);
+  const slot = Math.max(0, theme?.palettes.findIndex((p) => p.id === value?.paletteId) ?? 0);
   const filters: Filter[] = [...(recommended.length > 0 ? ["recommended" as const] : []), "all", ...THEME_GROUPS];
   const matches = SITE_THEMES.filter((t) =>
     filter === "all" ? true : filter === "recommended" ? recommended.includes(t.id) : t.group === filter,
   );
   // The chosen theme stays on screen even when the filter would hide it.
-  const shown = matches.includes(theme) ? matches : [...matches, theme];
+  const shown = !theme || matches.includes(theme) ? matches : [...matches, theme];
 
   return (
     <div className="grid gap-4">
@@ -67,7 +68,7 @@ export function ThemePicker({
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           {shown.map((t) => {
-            const active = t.id === theme.id;
+            const active = t.id === theme?.id;
             const name = dict.wizard.themes[t.id].name;
             return (
               <div key={t.id} className="relative">
@@ -96,34 +97,36 @@ export function ThemePicker({
         </div>
       </div>
 
-      <div className="grid gap-2">
-        <p id="palette-label" className="text-xs font-semibold">{dict.wizard.paletteLabel}</p>
-        <div role="group" aria-labelledby="palette-label" className="flex flex-wrap gap-2">
-          {theme.palettes.map((p) => {
-            const active = p.id === value.paletteId;
-            const name = (dict.wizard.palettes as Record<string, string>)[p.id];
-            return (
-              <div key={p.id} className="flex items-center gap-1">
-                <button
-                  type="button"
-                  data-palette-id={p.id}
-                  aria-pressed={active}
-                  onClick={() => onChange({ themeId: theme.id, paletteId: p.id })}
-                  className={cn(cardClass(active), "flex items-center gap-2 px-3 py-2")}
-                >
-                  <span aria-hidden="true" className="flex overflow-hidden rounded-md border border-[var(--border-subtle)]">
-                    {[p.bg, p.surface, p.accent, p.ink].map((c, i) => (
-                      <span key={i} className="block size-4" style={{ background: c }} />
-                    ))}
-                  </span>
-                  <span className="text-xs font-medium text-foreground">{name}</span>
-                </button>
-                <InfoButton info={info} item={{ kind: "palette", themeId: theme.id, paletteId: p.id }} name={name} />
-              </div>
-            );
-          })}
+      {theme && (
+        <div className="grid gap-2">
+          <p id="palette-label" className="text-xs font-semibold">{dict.wizard.paletteLabel}</p>
+          <div role="group" aria-labelledby="palette-label" className="flex flex-wrap gap-2">
+            {theme.palettes.map((p) => {
+              const active = p.id === value?.paletteId;
+              const name = (dict.wizard.palettes as Record<string, string>)[p.id];
+              return (
+                <div key={p.id} className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    data-palette-id={p.id}
+                    aria-pressed={active}
+                    onClick={() => onChange({ themeId: theme.id, paletteId: p.id })}
+                    className={cn(cardClass(active), "flex items-center gap-2 px-3 py-2")}
+                  >
+                    <span aria-hidden="true" className="flex overflow-hidden rounded-md border border-[var(--border-subtle)]">
+                      {[p.bg, p.surface, p.accent, p.ink].map((c, i) => (
+                        <span key={i} className="block size-4" style={{ background: c }} />
+                      ))}
+                    </span>
+                    <span className="text-xs font-medium text-foreground">{name}</span>
+                  </button>
+                  <InfoButton info={info} item={{ kind: "palette", themeId: theme.id, paletteId: p.id }} name={name} />
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

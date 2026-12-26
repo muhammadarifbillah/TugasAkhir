@@ -413,7 +413,7 @@ export function briefCoverage(
   rows.push({
     step: "data",
     status: security && security.data.length > 0 ? "ready" : "needsAi",
-    detail: security && security.data.length > 0 ? security.data.join(", ") : (dict.wizard.coverage?.status?.needsAi ?? "Needs AI"),
+    detail: security && security.data.length > 0 ? security.data.map((d) => itemName(dict, "security", "data", d)).join(", ") : (dict.wizard.coverage?.status?.needsAi ?? "Needs AI"),
   });
   const catalogCount = project.categoryChecks ?? (category ? 3 : 0);
   rows.push({

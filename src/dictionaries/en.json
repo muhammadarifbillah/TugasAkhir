@@ -3150,6 +3150,7 @@
       "dark": "Dark & technical"
     },
     "themeYourChoice": "Your choice",
+    "themeNotChosen": "No theme chosen yet. The preview shows the suggested one: {theme}.",
     "themeCount": "Themes shown: {n}",
     "palettes": {
       "glass-ocean": "Ocean",
@@ -3220,12 +3221,10 @@
     "replaceDescConfirm": "You edited the description or requirements. Replace them with the preset for the new site type?",
     "replaceDescReplace": "Replace",
     "replaceDescKeep": "Keep mine",
-    "summaryTitle": "Your choices so far",
     "summaryType": "Site type",
     "summaryFeatures": "Features",
     "summaryFeaturesNone": "No preset features — describe what you need in the requirements.",
     "summaryTheme": "Theme and layout",
-    "summaryThemeValue": "{theme} · {palette} palette · layout: {layout}",
     "summaryEdit": "Edit",
     "uiPrefsPreset": "Theme {theme}, {palette} palette, layout style: {layout}.",
     "willCheck": "Security check:",
@@ -3333,7 +3332,6 @@
     "needsTitle": "Needs",
     "securityTitle": "Security",
     "nextTo": "Continue: {step}",
-    "skipToDetails": "Skip to Details (use suggestions)",
     "backToStep": "Back to step {n}: {name}",
     "notFilled": "Not filled",
     "summaryDesign": "Design",
@@ -3343,8 +3341,6 @@
     "summaryPlatform": "Platform",
     "platformLabel": "Platform",
     "platformHint": "Where the site or app will run.",
-    "platformWeb": "Web",
-    "platformMobile": "Mobile",
     "design": {
       "colorMode": {
         "label": "Color mode",
@@ -4086,8 +4082,7 @@
         "ask": "Required control: {name}. Keep it on, or accept the risk of going without it?",
         "keep": "Keep it on",
         "label": "I accept the risk of going without it",
-        "turnOn": "Turn it back on",
-        "count": "{n} active controls · {m} accepted risks"
+        "turnOn": "Turn it back on"
       },
       "controls": {
         "auth.passwordHash": {
@@ -4390,7 +4385,6 @@
         }
       }
     },
-    "platformRequired": "Pick at least one platform.",
     "coverage": {
       "title": "Brief completeness",
       "scope": "Scope",
@@ -4458,9 +4452,6 @@
       "saved": "Draft saved"
     },
     "lastProject": "Use choices from last project ({type})",
-    "quickDefault": "Quick create with defaults",
-    "previewAi": "What the AI will read",
-    "previewAiNote": "The AI receives the English version of this brief.",
     "leaveConfirm": "You have unsaved choices. Leave this page?",
     "leaveStay": "Stay",
     "leaveLeave": "Leave",
@@ -4477,6 +4468,7 @@
     "targets": {
       "label": "Platform",
       "hint": "Where the site or app will run. Pick one or both.",
+      "mobileNote": "Mobile makes the bottom bar and mobile-first available in the next steps. A web-only site is never made mobile-first.",
       "items": {
         "web": {
           "name": "Web",
@@ -4560,7 +4552,8 @@
     "adjustments": {
       "title": "Changed to fit your other choices",
       "line": "{field}: {from} → {to} ({reason})",
-      "staleWaiver": "{name} is no longer a required control, so its accepted risk was removed."
+      "staleWaiver": "{name} is no longer a required control, so its accepted risk was removed.",
+      "nowRequired": "{name} is now a required control, so it was turned back on."
     },
     "details": {
       "title": "All your choices",
@@ -4584,7 +4577,9 @@
       "missingLink": "Go to {step}",
       "payloadTitle": "Data that will be sent",
       "payloadHint": "Exactly what FUSE receives when you create the project. Your GitHub token is never part of it.",
-      "payloadBlocked": "The data appears here once every required choice is filled in."
+      "payloadBlocked": "The data appears here once every required choice is filled in.",
+      "openAll": "Open all",
+      "closeAll": "Close all"
     }
   },
   "game": {

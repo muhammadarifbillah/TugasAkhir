@@ -3150,6 +3150,7 @@
       "dark": "Gelap & teknis"
     },
     "themeYourChoice": "Pilihan Anda",
+    "themeNotChosen": "Belum ada tema yang dipilih. Pratinjau memakai tema yang disarankan: {theme}.",
     "themeCount": "Tema ditampilkan: {n}",
     "palettes": {
       "glass-ocean": "Samudra",
@@ -3220,12 +3221,10 @@
     "replaceDescConfirm": "Anda sudah mengubah deskripsi atau persyaratan. Ganti dengan isian bawaan untuk jenis situs baru?",
     "replaceDescReplace": "Ganti",
     "replaceDescKeep": "Pertahankan punya saya",
-    "summaryTitle": "Pilihan Anda sejauh ini",
     "summaryType": "Jenis situs",
     "summaryFeatures": "Fitur",
     "summaryFeaturesNone": "Tidak ada fitur bawaan — jelaskan kebutuhan Anda di persyaratan.",
     "summaryTheme": "Tema dan tata letak",
-    "summaryThemeValue": "{theme} · palet {palette} · tata letak: {layout}",
     "summaryEdit": "Ubah",
     "uiPrefsPreset": "Tema {theme}, palet {palette}, gaya tata letak: {layout}.",
     "willCheck": "Pemeriksaan keamanan:",
@@ -3333,7 +3332,6 @@
     "needsTitle": "Kebutuhan",
     "securityTitle": "Keamanan",
     "nextTo": "Lanjut: {step}",
-    "skipToDetails": "Lewati ke Detail (pakai saran)",
     "backToStep": "Kembali ke langkah {n}: {name}",
     "notFilled": "Belum diisi",
     "summaryDesign": "Desain",
@@ -3343,8 +3341,6 @@
     "summaryPlatform": "Platform",
     "platformLabel": "Platform",
     "platformHint": "Tempat situs atau aplikasi berjalan.",
-    "platformWeb": "Web",
-    "platformMobile": "Mobile",
     "design": {
       "colorMode": {
         "label": "Mode warna",
@@ -4086,8 +4082,7 @@
         "ask": "Kontrol wajib: {name}. Tetap aktifkan, atau terima risiko tanpa kontrol ini?",
         "keep": "Tetap aktifkan",
         "label": "Saya terima risiko tanpa kontrol ini",
-        "turnOn": "Aktifkan lagi",
-        "count": "{n} kontrol aktif · {m} risiko diterima"
+        "turnOn": "Aktifkan lagi"
       },
       "controls": {
         "auth.passwordHash": {
@@ -4390,7 +4385,6 @@
         }
       }
     },
-    "platformRequired": "Pilih minimal satu platform.",
     "coverage": {
       "title": "Kelengkapan brief",
       "scope": "Cakupan",
@@ -4458,9 +4452,6 @@
       "saved": "Draf disimpan"
     },
     "lastProject": "Pakai pilihan proyek terakhir ({type})",
-    "quickDefault": "Buat cepat dengan default",
-    "previewAi": "Yang akan dibaca AI",
-    "previewAiNote": "AI menerima versi bahasa Inggris dari brief ini.",
     "leaveConfirm": "Pilihan Anda belum tersimpan. Tinggalkan halaman ini?",
     "leaveStay": "Tetap di sini",
     "leaveLeave": "Keluar",
@@ -4477,6 +4468,7 @@
     "targets": {
       "label": "Platform",
       "hint": "Tempat situs atau aplikasi berjalan. Pilih salah satu atau keduanya.",
+      "mobileNote": "Mobile membuka pilihan bilah bawah dan Mobile dulu di langkah berikutnya. Situs yang hanya Web tidak pernah dipaksa Mobile dulu.",
       "items": {
         "web": {
           "name": "Web",
@@ -4560,7 +4552,8 @@
     "adjustments": {
       "title": "Diubah agar sesuai dengan pilihan lain",
       "line": "{field}: {from} → {to} ({reason})",
-      "staleWaiver": "{name} bukan lagi kontrol wajib, jadi penerimaan risikonya dihapus."
+      "staleWaiver": "{name} bukan lagi kontrol wajib, jadi penerimaan risikonya dihapus.",
+      "nowRequired": "{name} kini menjadi kontrol wajib, jadi diaktifkan lagi."
     },
     "details": {
       "title": "Semua pilihan Anda",
@@ -4584,7 +4577,9 @@
       "missingLink": "Buka {step}",
       "payloadTitle": "Data yang akan dikirim",
       "payloadHint": "Persis seperti yang diterima FUSE saat Anda membuat proyek. Token GitHub Anda tidak pernah ikut di dalamnya.",
-      "payloadBlocked": "Data muncul di sini setelah semua pilihan wajib terisi."
+      "payloadBlocked": "Data muncul di sini setelah semua pilihan wajib terisi.",
+      "openAll": "Buka semua",
+      "closeAll": "Tutup semua"
     }
   },
   "game": {

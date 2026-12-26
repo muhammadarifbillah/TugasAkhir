@@ -81,6 +81,13 @@ function detailFields(dict: Dictionary): [section: keyof Dictionary["wizard"]["d
   ];
 }
 
+const fieldAt = (dict: Dictionary, path: string) => detailFields(dict).flatMap(([, fields]) => fields).find(([p]) => p === path);
+
+/** The label of a value by its path in ResolvedWizard.meta. */
+export function fieldLabel(dict: Dictionary, path: string): string {
+  return fieldAt(dict, path)?.[1] ?? path;
+}
+
 /** A site type's text on the dashboard: its name, "Desc" or "Req"; "" when it has none, as Custom has no description. */
 export function templateText(dict: Dictionary, template: string | null, part: "" | "Desc" | "Req" = ""): string {
   if (!template) return "";
@@ -161,11 +168,13 @@ export function adjustmentText(adjustment: WizardAdjustment, resolved: ResolvedW
   if (path.startsWith("security.controls.")) {
     const name = controlName(dict, path.slice("security.controls.".length));
     if (from === "waived") return fmt(w.adjustments.staleWaiver, { name });
+    // Only a control that became required is switched on against the user's choice.
+    if (to === "active") return fmt(w.adjustments.nowRequired, { name });
     return line(name, (status) => w.choice.status[status as keyof typeof w.choice.status]);
   }
   if (path === "layoutId") return line(w.layoutLabel, (id) => w.layouts[id as LayoutId]?.name ?? id);
   if (path === "needs.customRoles") return line(w.needs.roles.customLabel, (value) => value.split(",").join(", "));
-  const field = detailFields(dict).flatMap(([, fields]) => fields).find(([p]) => p === path);
+  const field = fieldAt(dict, path);
   if (!field) return line(path, (value) => value);
   if (!field[2]) return line(field[1], (value) => valueName(dict, resolved, field, value));
   return line(field[1], (value) => value.split(",").filter(Boolean).map((id) => valueName(dict, resolved, field, id)).join(", "));
