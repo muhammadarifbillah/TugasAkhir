@@ -3496,7 +3496,7 @@
             },
             "later": {
               "name": "I will upload one later",
-              "desc": "Leave space for a logo."
+              "desc": "Brand name as text until your logo is ready."
             }
           }
         }
@@ -3586,13 +3586,16 @@
       "accessibilityExtras": {
         "items": {
           "textResize": {
-            "name": "text resizing"
+            "name": "Text resizing",
+            "desc": "Text can be enlarged without breaking the page."
           },
           "highContrast": {
-            "name": "high contrast"
+            "name": "High contrast",
+            "desc": "Stronger contrast between text and background."
           },
           "keyboardFirst": {
-            "name": "keyboard-first navigation"
+            "name": "Keyboard-first navigation",
+            "desc": "Everything can be done without a mouse."
           }
         }
       },
@@ -3603,10 +3606,12 @@
         "limit": "Up to 3 languages.",
         "items": {
           "en": {
-            "name": "English"
+            "name": "English",
+            "desc": "Text written in English."
           },
           "id": {
-            "name": "Bahasa Indonesia"
+            "name": "Bahasa Indonesia",
+            "desc": "Text written in Indonesian."
           }
         }
       },
@@ -3800,11 +3805,33 @@
         "modes": {
           "ai": {
             "name": "Let the AI choose",
-            "desc": "Recommended for most projects."
+            "desc": "The AI picks a language, framework and database that suit the project."
           },
           "custom": {
             "name": "I have a preference",
             "desc": "The AI will honor it unless insecure."
+          }
+        },
+        "presets": {
+          "static-web": {
+            "name": "Astro + SQLite",
+            "desc": "Quick-loading pages for sites that are mostly there to be read."
+          },
+          "next-fullstack": {
+            "name": "Next.js + PostgreSQL",
+            "desc": "Pages and server in one TypeScript codebase, for sites with accounts and data."
+          },
+          "laravel-mysql": {
+            "name": "Laravel + MySQL",
+            "desc": "A mature PHP framework with built-in tools for login, forms and databases."
+          },
+          "django-postgres": {
+            "name": "Django + PostgreSQL",
+            "desc": "A Python framework with a ready-made admin area, for sites that manage a lot of data."
+          },
+          "mobile-expo": {
+            "name": "Expo + PostgreSQL",
+            "desc": "One React Native codebase for Android and iPhone apps."
           }
         },
         "fields": {
@@ -3832,13 +3859,16 @@
           "label": "Expected users",
           "items": {
             "small": {
-              "name": "Under 1,000"
+              "name": "Under 1,000",
+              "desc": "A new site, or one for a small group."
             },
             "medium": {
-              "name": "1,000–50,000"
+              "name": "1,000–50,000",
+              "desc": "An established site with steady traffic."
             },
             "large": {
-              "name": "Over 50,000"
+              "name": "Over 50,000",
+              "desc": "Heavy traffic, with many people online at once."
             }
           }
         },
@@ -3846,13 +3876,16 @@
           "label": "Target release",
           "items": {
             "2w": {
-              "name": "2 weeks"
+              "name": "2 weeks",
+              "desc": "A first version with only the essentials."
             },
             "1to3m": {
-              "name": "1–3 months"
+              "name": "1–3 months",
+              "desc": "Time to build and test the main features."
             },
             "later": {
-              "name": "Later"
+              "name": "Later",
+              "desc": "More than three months, or no date yet."
             }
           }
         }
@@ -3886,19 +3919,24 @@
         "hint": "How users sign in.",
         "items": {
           "none": {
-            "name": "No login"
+            "name": "No login",
+            "desc": "Everyone uses the site without an account."
           },
           "emailPassword": {
-            "name": "Email and password"
+            "name": "Email and password",
+            "desc": "People create an account with their email and a password."
           },
           "social": {
-            "name": "Social sign-in"
+            "name": "Social sign-in",
+            "desc": "People sign in with an account they already have, such as Google."
           },
           "otp": {
-            "name": "One-time code"
+            "name": "One-time code",
+            "desc": "People sign in with a short-lived code sent to them."
           },
           "mfa": {
-            "name": "Two-factor (MFA)"
+            "name": "Two-factor (MFA)",
+            "desc": "A second check after signing in, such as a code from an app."
           }
         }
       },
@@ -3907,31 +3945,40 @@
         "hint": "What personal or sensitive data the site stores.",
         "items": {
           "account": {
-            "name": "Account data"
+            "name": "Account data",
+            "desc": "Email, password and other sign-in details."
           },
           "contact": {
-            "name": "Contact details"
+            "name": "Contact details",
+            "desc": "Names, email addresses and phone numbers."
           },
           "payment": {
-            "name": "Payment data"
+            "name": "Payment data",
+            "desc": "Payments and transactions."
           },
           "health": {
-            "name": "Health data"
+            "name": "Health data",
+            "desc": "Health information about patients."
           },
           "identity": {
-            "name": "Identity documents"
+            "name": "Identity documents",
+            "desc": "Identity documents or numbers, such as an ID card."
           },
           "files": {
-            "name": "Uploaded files"
+            "name": "Uploaded files",
+            "desc": "Documents and images people upload."
           },
           "location": {
-            "name": "Location"
+            "name": "Location",
+            "desc": "Addresses or places."
           },
           "content": {
-            "name": "Published content"
+            "name": "Published content",
+            "desc": "Text, images and records created on the site."
           },
           "usage": {
-            "name": "Usage history"
+            "name": "Usage history",
+            "desc": "What people read, click or score."
           }
         }
       },
@@ -3940,16 +3987,20 @@
         "hint": "Rules that apply to this project.",
         "items": {
           "pdp": {
-            "name": "Personal data protection (UU PDP)"
+            "name": "Personal data protection (UU PDP)",
+            "desc": "Indonesia's law on collecting and storing personal data."
           },
           "pci": {
-            "name": "Card payments (PCI DSS)"
+            "name": "Card payments (PCI DSS)",
+            "desc": "The card industry's standard for handling card payments."
           },
           "health": {
-            "name": "Health records"
+            "name": "Health records",
+            "desc": "Rules that keep patient records confidential."
           },
           "minors": {
-            "name": "Minors / students"
+            "name": "Minors / students",
+            "desc": "Extra protection and guardian consent for children's data."
           }
         }
       },
@@ -3958,16 +4009,20 @@
         "hint": "Day-to-day protection.",
         "items": {
           "auditLog": {
-            "name": "Audit log"
+            "name": "Audit log",
+            "desc": "A record of who changed what and when."
           },
           "backup": {
-            "name": "Data backups"
+            "name": "Data backups",
+            "desc": "Regular copies, so lost data can be restored."
           },
           "rateLimit": {
-            "name": "Rate limiting"
+            "name": "Rate limiting",
+            "desc": "A cap on repeated requests in a short time."
           },
           "incidentResponse": {
-            "name": "Incident response"
+            "name": "Incident response",
+            "desc": "A plan for data breaches and downtime."
           }
         }
       },
@@ -3976,16 +4031,20 @@
         "hint": "How long data is kept.",
         "items": {
           "6m": {
-            "name": "6 months"
+            "name": "6 months",
+            "desc": "Data is kept for six months at most."
           },
           "1y": {
-            "name": "1 year"
+            "name": "1 year",
+            "desc": "Data is kept for one year at most."
           },
           "3y": {
-            "name": "3 years"
+            "name": "3 years",
+            "desc": "Data is kept for three years at most."
           },
           "untilDeleted": {
-            "name": "Until deleted"
+            "name": "Until deleted",
+            "desc": "Data stays until someone deletes it."
           }
         }
       },
@@ -4028,6 +4087,7 @@
       "waive": {
         "label": "I accept the risk — keep this off",
         "undo": "Cancel",
+        "turnOn": "Turn it back on",
         "waived": "Risk accepted",
         "count": "{n} active controls · {m} accepted risks"
       },
@@ -4414,6 +4474,114 @@
       "emptyStack": "You chose your own stack but left all fields empty.",
       "bigScopeShortRelease": "More than 8 must-have features for a 2-week release is a big scope.",
       "apply": "Apply suggestion"
+    },
+    "targets": {
+      "label": "Platform",
+      "hint": "Where the site or app will run. Pick one or both.",
+      "items": {
+        "web": {
+          "name": "Web",
+          "desc": "Opened in a browser, with desktop and tablet as the main sizes."
+        },
+        "mobile": {
+          "name": "Mobile",
+          "desc": "Laid out for phone screens."
+        }
+      }
+    },
+    "choice": {
+      "required": "Required",
+      "optional": "Optional",
+      "recommended": "Recommended",
+      "automatic": "Automatic",
+      "recommendedBecause": "Recommended · {reason}",
+      "automaticBecause": "Automatic · {reason}",
+      "reset": "Back to automatic",
+      "disabledNeedsMobile": "Only available with the Mobile platform",
+      "disabledNeedsWeb": "Only available with the Web platform",
+      "missingTitle": "Still needed before you continue",
+      "popupAbout": "About this option",
+      "popupWhy": "Why it is recommended",
+      "popupImpact": "What it changes",
+      "status": {
+        "active": "Active",
+        "inactive": "Off",
+        "waived": "Risk accepted"
+      },
+      "impact": {
+        "targets": "Sets which mockup sizes you can generate: desktop and tablet for Web, phone for Mobile. The navigation and device priority options follow it too.",
+        "colorMode": "Both adds a light/dark switch to the site. If your palette does not suit the mode you pick, the AI derives a version that does and keeps text readable.",
+        "navigation": "Sets where the menu sits in the mockups and the finished site.",
+        "imagery": "Sets what fills the visual areas of the mockups and pages. Photos take longer to load than icons or plain text.",
+        "iconStyle": "Sets how icons look in the mockups and pages. With No icons, menus and buttons use text only.",
+        "density": "Sets the spacing between items, and so how much fits on one screen. Compact spacing with large text is harder to read.",
+        "textScale": "Sets the base text size in the mockups and pages.",
+        "motionLevel": "Sets how much animation the pages get. The AI is always told to respect a visitor's reduced-motion setting.",
+        "logo": "Either way the site starts with your brand name as text. The upload option tells the AI that your own logo will replace it.",
+        "contentSource": "Tells the AI whether to write sample text for the pages or leave the writing to you.",
+        "primaryGoal": "Becomes the main button at the top of the home page.",
+        "devicePriority": "Tells the AI which screen size to design first in the mockups and pages.",
+        "accessibilityLevel": "Sets the WCAG level the design and code aim for. The Testing stage gets the same target.",
+        "accessibilityExtras": "Added to the accessibility target for the design, the code and the Testing stage.",
+        "contentLanguages": "Sets the languages of the site's text. With more than one, the site gets a language switcher and every page needs translating.",
+        "tone": "Sets the wording of buttons, messages and other short text.",
+        "flows": "Tells the AI which of these patterns to build into forms and checkout.",
+        "help": "Tells the AI which kinds of help to build into the site.",
+        "connection": "Tells the AI which connection speed the pages must suit. Choosing photos for slow connections shows a warning.",
+        "roles": "Sets who the AI plans screens and permissions for. Some roles, such as Admin, also add access and login controls to the Security step.",
+        "integrations": "Tells the AI which outside services to connect. Payments also adds payment controls to the Security step.",
+        "stackMode": "Decides who picks the language, framework and database for your code. Your own preference is followed unless it is insecure.",
+        "laterFeatures": "Marks these features for after the first release. They stay in the brief, along with their security checks.",
+        "scaleUsers": "Tells the AI how many users to plan the project for.",
+        "scaleRelease": "Tells the AI when the first release is due. Two weeks with more than 8 must-have features shows a warning.",
+        "securityLevel": "Decides how many security controls are required. Strict requires every control that applies to your site.",
+        "auth": "Sets how people sign in and brings in the controls that go with it, such as password hashing for email and password.",
+        "data": "Fills the data classification in the Analysis stage. Most kinds also bring in controls, such as encryption for health data.",
+        "regulations": "Brings in the controls each rule calls for, such as consent for personal data. It does not certify that the site complies.",
+        "ops": "Tells the AI which of these measures to plan for. It does not change the list of controls.",
+        "retention": "Tells the AI how long the site should keep data. Deleting it automatically is a separate control.",
+        "controls": "Active controls become requirements in Analysis, are built in Development and are checked in Testing. An accepted risk is not built, and Testing flags it.",
+        "outputLanguage": "Sets the language the AI uses for page text, sample content and documentation. The content language suggestion follows it."
+      }
+    },
+    "reasons": {
+      "siteType": "Suits this type of site",
+      "targets": "Fits the platforms you chose",
+      "theme": "Dark themes start in dark mode, all others in light",
+      "features": "Fits the features in this project",
+      "language": "Same as the website content language",
+      "staticSite": "Based on your features and roles, which need no login",
+      "sensitiveData": "For projects with accounts, or with personal or sensitive data",
+      "safeDefault": "A sensible starting point for this project"
+    },
+    "adjustments": {
+      "title": "Changed to fit your other choices",
+      "line": "{field}: {from} → {to} ({reason})",
+      "staleWaiver": "{name} is no longer a required control, so its accepted risk was removed."
+    },
+    "details": {
+      "title": "All your choices",
+      "source": "Source",
+      "sourceUser": "Your choice",
+      "sourceAuto": "Automatic",
+      "sourceAdjusted": "Adjusted",
+      "sections": {
+        "basics": "Basics",
+        "theme": "Theme and layout",
+        "design": "Design",
+        "ux": "User experience",
+        "needs": "Needs",
+        "security": "Security",
+        "notes": "Requirements and notes",
+        "platform": "Platform"
+      },
+      "noValue": "None",
+      "adjustments": "Adjustments",
+      "warnings": "Worth checking",
+      "missingLink": "Go to {step}",
+      "payloadTitle": "Data that will be sent",
+      "payloadHint": "Exactly what FUSE receives when you create the project. Your GitHub token is never part of it.",
+      "payloadBlocked": "The data appears here once every required choice is filled in."
     }
   },
   "game": {

@@ -3496,7 +3496,7 @@
             },
             "later": {
               "name": "Saya unggah nanti",
-              "desc": "Sisakan ruang untuk logo."
+              "desc": "Nama merek berupa teks sampai logo Anda siap."
             }
           }
         }
@@ -3586,13 +3586,16 @@
       "accessibilityExtras": {
         "items": {
           "textResize": {
-            "name": "perubahan ukuran teks"
+            "name": "Perubahan ukuran teks",
+            "desc": "Teks bisa diperbesar tanpa merusak halaman."
           },
           "highContrast": {
-            "name": "kontras tinggi"
+            "name": "Kontras tinggi",
+            "desc": "Teks dan latar dibuat lebih kontras."
           },
           "keyboardFirst": {
-            "name": "navigasi keyboard"
+            "name": "Navigasi keyboard",
+            "desc": "Semua hal bisa dilakukan tanpa mouse."
           }
         }
       },
@@ -3603,10 +3606,12 @@
         "limit": "Maksimal 3 bahasa.",
         "items": {
           "en": {
-            "name": "English"
+            "name": "English",
+            "desc": "Teks ditulis dalam bahasa Inggris."
           },
           "id": {
-            "name": "Bahasa Indonesia"
+            "name": "Bahasa Indonesia",
+            "desc": "Teks ditulis dalam bahasa Indonesia."
           }
         }
       },
@@ -3800,11 +3805,33 @@
         "modes": {
           "ai": {
             "name": "Biarkan AI memilih",
-            "desc": "Disarankan untuk sebagian besar proyek."
+            "desc": "AI memilih bahasa, framework, dan database yang cocok untuk proyek."
           },
           "custom": {
             "name": "Saya punya preferensi",
             "desc": "AI menghormatinya kecuali tidak aman."
+          }
+        },
+        "presets": {
+          "static-web": {
+            "name": "Astro + SQLite",
+            "desc": "Halaman yang cepat dimuat untuk situs yang isinya terutama untuk dibaca."
+          },
+          "next-fullstack": {
+            "name": "Next.js + PostgreSQL",
+            "desc": "Halaman dan server dalam satu basis kode TypeScript, untuk situs dengan akun dan data."
+          },
+          "laravel-mysql": {
+            "name": "Laravel + MySQL",
+            "desc": "Framework PHP yang matang dengan alat bawaan untuk login, formulir, dan database."
+          },
+          "django-postgres": {
+            "name": "Django + PostgreSQL",
+            "desc": "Framework Python dengan area admin siap pakai, untuk situs yang mengelola banyak data."
+          },
+          "mobile-expo": {
+            "name": "Expo + PostgreSQL",
+            "desc": "Satu basis kode React Native untuk aplikasi Android dan iPhone."
           }
         },
         "fields": {
@@ -3832,13 +3859,16 @@
           "label": "Perkiraan pengguna",
           "items": {
             "small": {
-              "name": "Di bawah 1.000"
+              "name": "Di bawah 1.000",
+              "desc": "Situs baru atau untuk kelompok kecil."
             },
             "medium": {
-              "name": "1.000–50.000"
+              "name": "1.000–50.000",
+              "desc": "Situs mapan dengan kunjungan yang stabil."
             },
             "large": {
-              "name": "Di atas 50.000"
+              "name": "Di atas 50.000",
+              "desc": "Kunjungan padat, banyak orang membuka situs bersamaan."
             }
           }
         },
@@ -3846,13 +3876,16 @@
           "label": "Target rilis",
           "items": {
             "2w": {
-              "name": "2 minggu"
+              "name": "2 minggu",
+              "desc": "Versi pertama dengan hal terpenting saja."
             },
             "1to3m": {
-              "name": "1–3 bulan"
+              "name": "1–3 bulan",
+              "desc": "Cukup waktu untuk membuat dan menguji fitur utama."
             },
             "later": {
-              "name": "Lebih lama"
+              "name": "Lebih lama",
+              "desc": "Lebih dari tiga bulan, atau belum ada tanggal."
             }
           }
         }
@@ -3886,19 +3919,24 @@
         "hint": "Bagaimana pengguna masuk.",
         "items": {
           "none": {
-            "name": "Tanpa login"
+            "name": "Tanpa login",
+            "desc": "Semua orang memakai situs tanpa akun."
           },
           "emailPassword": {
-            "name": "Email dan kata sandi"
+            "name": "Email dan kata sandi",
+            "desc": "Pengguna membuat akun dengan email dan kata sandi."
           },
           "social": {
-            "name": "Login media sosial"
+            "name": "Login media sosial",
+            "desc": "Pengguna masuk dengan akun yang sudah dimiliki, seperti Google."
           },
           "otp": {
-            "name": "Kode sekali pakai"
+            "name": "Kode sekali pakai",
+            "desc": "Pengguna masuk dengan kode singkat yang dikirim kepadanya."
           },
           "mfa": {
-            "name": "Dua faktor (MFA)"
+            "name": "Dua faktor (MFA)",
+            "desc": "Pemeriksaan kedua setelah login, seperti kode dari aplikasi."
           }
         }
       },
@@ -3907,31 +3945,40 @@
         "hint": "Data pribadi atau sensitif yang disimpan situs.",
         "items": {
           "account": {
-            "name": "Data akun"
+            "name": "Data akun",
+            "desc": "Email, kata sandi, dan data login lainnya."
           },
           "contact": {
-            "name": "Data kontak"
+            "name": "Data kontak",
+            "desc": "Nama, alamat email, dan nomor telepon."
           },
           "payment": {
-            "name": "Data pembayaran"
+            "name": "Data pembayaran",
+            "desc": "Pembayaran dan transaksi."
           },
           "health": {
-            "name": "Data kesehatan"
+            "name": "Data kesehatan",
+            "desc": "Informasi kesehatan pasien."
           },
           "identity": {
-            "name": "Dokumen identitas"
+            "name": "Dokumen identitas",
+            "desc": "Dokumen atau nomor identitas, seperti KTP."
           },
           "files": {
-            "name": "Berkas unggahan"
+            "name": "Berkas unggahan",
+            "desc": "Dokumen dan gambar yang diunggah pengguna."
           },
           "location": {
-            "name": "Lokasi"
+            "name": "Lokasi",
+            "desc": "Alamat atau tempat."
           },
           "content": {
-            "name": "Konten terbit"
+            "name": "Konten terbit",
+            "desc": "Teks, gambar, dan data yang dibuat di situs."
           },
           "usage": {
-            "name": "Riwayat penggunaan"
+            "name": "Riwayat penggunaan",
+            "desc": "Bacaan, klik, atau nilai pengguna."
           }
         }
       },
@@ -3940,16 +3987,20 @@
         "hint": "Aturan yang berlaku untuk proyek ini.",
         "items": {
           "pdp": {
-            "name": "Pelindungan data pribadi (UU PDP)"
+            "name": "Pelindungan data pribadi (UU PDP)",
+            "desc": "Undang-undang Indonesia tentang pengumpulan dan penyimpanan data pribadi."
           },
           "pci": {
-            "name": "Pembayaran kartu (PCI DSS)"
+            "name": "Pembayaran kartu (PCI DSS)",
+            "desc": "Standar industri kartu untuk menangani pembayaran kartu."
           },
           "health": {
-            "name": "Rekam medis"
+            "name": "Rekam medis",
+            "desc": "Aturan yang menjaga kerahasiaan rekam medis pasien."
           },
           "minors": {
-            "name": "Anak / siswa"
+            "name": "Anak / siswa",
+            "desc": "Perlindungan tambahan dan persetujuan wali untuk data anak."
           }
         }
       },
@@ -3958,16 +4009,20 @@
         "hint": "Perlindungan harian.",
         "items": {
           "auditLog": {
-            "name": "Log audit"
+            "name": "Log audit",
+            "desc": "Catatan siapa mengubah apa dan kapan."
           },
           "backup": {
-            "name": "Cadangan data"
+            "name": "Cadangan data",
+            "desc": "Salinan rutin agar data yang hilang bisa dipulihkan."
           },
           "rateLimit": {
-            "name": "Pembatasan laju"
+            "name": "Pembatasan laju",
+            "desc": "Batas permintaan berulang dalam waktu singkat."
           },
           "incidentResponse": {
-            "name": "Respons insiden"
+            "name": "Respons insiden",
+            "desc": "Rencana untuk kebocoran data dan gangguan layanan."
           }
         }
       },
@@ -3976,16 +4031,20 @@
         "hint": "Berapa lama data disimpan.",
         "items": {
           "6m": {
-            "name": "6 bulan"
+            "name": "6 bulan",
+            "desc": "Data disimpan paling lama enam bulan."
           },
           "1y": {
-            "name": "1 tahun"
+            "name": "1 tahun",
+            "desc": "Data disimpan paling lama satu tahun."
           },
           "3y": {
-            "name": "3 tahun"
+            "name": "3 tahun",
+            "desc": "Data disimpan paling lama tiga tahun."
           },
           "untilDeleted": {
-            "name": "Sampai dihapus"
+            "name": "Sampai dihapus",
+            "desc": "Data tetap ada sampai seseorang menghapusnya."
           }
         }
       },
@@ -4028,6 +4087,7 @@
       "waive": {
         "label": "Saya terima risikonya — biarkan mati",
         "undo": "Batalkan",
+        "turnOn": "Aktifkan lagi",
         "waived": "Risiko diterima",
         "count": "{n} kontrol aktif · {m} risiko diterima"
       },
@@ -4414,6 +4474,114 @@
       "emptyStack": "Anda memilih stack sendiri tetapi semua kolom dikosongkan.",
       "bigScopeShortRelease": "Lebih dari 8 fitur wajib untuk rilis 2 minggu adalah cakupan besar.",
       "apply": "Terapkan saran"
+    },
+    "targets": {
+      "label": "Platform",
+      "hint": "Tempat situs atau aplikasi berjalan. Pilih salah satu atau keduanya.",
+      "items": {
+        "web": {
+          "name": "Web",
+          "desc": "Dibuka di browser, dengan desktop dan tablet sebagai ukuran utama."
+        },
+        "mobile": {
+          "name": "Mobile",
+          "desc": "Ditata untuk layar ponsel."
+        }
+      }
+    },
+    "choice": {
+      "required": "Wajib",
+      "optional": "Opsional",
+      "recommended": "Disarankan",
+      "automatic": "Otomatis",
+      "recommendedBecause": "Disarankan · {reason}",
+      "automaticBecause": "Otomatis · {reason}",
+      "reset": "Kembalikan ke otomatis",
+      "disabledNeedsMobile": "Hanya tersedia dengan platform Mobile",
+      "disabledNeedsWeb": "Hanya tersedia dengan platform Web",
+      "missingTitle": "Masih perlu diisi sebelum lanjut",
+      "popupAbout": "Tentang pilihan ini",
+      "popupWhy": "Mengapa disarankan",
+      "popupImpact": "Dampak ke proyek",
+      "status": {
+        "active": "Aktif",
+        "inactive": "Nonaktif",
+        "waived": "Risiko diterima"
+      },
+      "impact": {
+        "targets": "Menentukan ukuran mockup yang bisa dibuat: desktop dan tablet untuk Web, ponsel untuk Mobile. Pilihan navigasi dan prioritas perangkat juga mengikutinya.",
+        "colorMode": "Pilihan Keduanya menambahkan tombol terang/gelap di situs. Jika palet Anda tidak cocok dengan mode yang dipilih, AI membuat versi yang sesuai dan menjaga teks tetap terbaca.",
+        "navigation": "Menentukan letak menu di mockup dan situs jadi.",
+        "imagery": "Menentukan isi area visual di mockup dan halaman. Foto lebih lama dimuat daripada ikon atau teks biasa.",
+        "iconStyle": "Menentukan tampilan ikon di mockup dan halaman. Dengan Tanpa ikon, menu dan tombol hanya memakai teks.",
+        "density": "Menentukan jarak antarelemen, jadi juga banyaknya konten dalam satu layar. Jarak padat dengan teks besar lebih sulit dibaca.",
+        "textScale": "Menentukan ukuran teks dasar di mockup dan halaman.",
+        "motionLevel": "Menentukan banyaknya animasi di halaman. AI selalu diminta mengikuti pengaturan kurangi gerakan di perangkat pengunjung.",
+        "logo": "Apa pun pilihannya, situs dimulai dengan nama merek berupa teks. Pilihan unggah memberi tahu AI bahwa logo Anda akan menggantikannya.",
+        "contentSource": "Memberi tahu AI apakah perlu menulis teks contoh untuk halaman atau Anda yang akan menulisnya.",
+        "primaryGoal": "Menjadi tombol utama di bagian atas beranda.",
+        "devicePriority": "Memberi tahu AI ukuran layar mana yang dirancang lebih dulu di mockup dan halaman.",
+        "accessibilityLevel": "Menentukan level WCAG yang dituju desain dan kode. Tahap Pengujian memakai target yang sama.",
+        "accessibilityExtras": "Ditambahkan ke target aksesibilitas untuk desain, kode, dan Tahap Pengujian.",
+        "contentLanguages": "Menentukan bahasa teks di situs. Jika lebih dari satu, situs mendapat tombol ganti bahasa dan setiap halaman perlu diterjemahkan.",
+        "tone": "Menentukan gaya kata pada tombol, pesan, dan teks singkat lainnya.",
+        "flows": "Memberi tahu AI pola mana yang dibuat di formulir dan checkout.",
+        "help": "Memberi tahu AI jenis bantuan apa yang dibuat di situs.",
+        "connection": "Memberi tahu AI kecepatan koneksi yang harus dilayani halaman. Memilih foto untuk koneksi lambat memunculkan peringatan.",
+        "roles": "Menentukan untuk siapa AI merancang layar dan hak akses. Sebagian peran, seperti Admin, juga menambah kontrol akses dan login di langkah Keamanan.",
+        "integrations": "Memberi tahu AI layanan luar mana yang dihubungkan. Pembayaran juga menambah kontrol pembayaran di langkah Keamanan.",
+        "stackMode": "Menentukan siapa yang memilih bahasa, framework, dan database untuk kode Anda. Preferensi Anda diikuti kecuali tidak aman.",
+        "laterFeatures": "Menandai fitur ini untuk dikerjakan setelah rilis pertama. Fitur tetap ada di brief beserta pemeriksaan keamanannya.",
+        "scaleUsers": "Memberi tahu AI jumlah pengguna yang perlu diperhitungkan.",
+        "scaleRelease": "Memberi tahu AI kapan rilis pertama ditargetkan. Dua minggu dengan lebih dari 8 fitur wajib memunculkan peringatan.",
+        "securityLevel": "Menentukan seberapa banyak kontrol keamanan yang wajib. Tingkat Ketat mewajibkan semua kontrol yang berlaku untuk situs Anda.",
+        "auth": "Menentukan cara pengguna masuk dan memunculkan kontrol yang menyertainya, seperti hash kata sandi untuk email dan kata sandi.",
+        "data": "Mengisi klasifikasi data di tahap Analisis. Sebagian besar jenis data juga memunculkan kontrol, seperti enkripsi untuk data kesehatan.",
+        "regulations": "Memunculkan kontrol yang diminta tiap aturan, seperti persetujuan untuk data pribadi. Ini bukan sertifikasi bahwa situs sudah patuh.",
+        "ops": "Memberi tahu AI perlindungan mana yang perlu direncanakan. Daftar kontrol tidak ikut berubah.",
+        "retention": "Memberi tahu AI berapa lama situs menyimpan data. Penghapusan otomatis adalah kontrol tersendiri.",
+        "controls": "Kontrol aktif menjadi kebutuhan di tahap Analisis, dibuat di Pengembangan, dan diperiksa di Pengujian. Risiko yang diterima tidak dibuat dan ditandai saat Pengujian.",
+        "outputLanguage": "Menentukan bahasa yang dipakai AI untuk teks halaman, isi contoh, dan dokumentasi. Saran bahasa konten mengikutinya."
+      }
+    },
+    "reasons": {
+      "siteType": "Cocok untuk jenis situs ini",
+      "targets": "Sesuai dengan platform yang Anda pilih",
+      "theme": "Tema gelap dimulai dengan mode gelap, tema lain dengan mode terang",
+      "features": "Sesuai dengan fitur di proyek ini",
+      "language": "Sama dengan bahasa konten website",
+      "staticSite": "Berdasarkan fitur dan peran Anda, yang tidak memerlukan login",
+      "sensitiveData": "Untuk proyek dengan akun, atau dengan data pribadi atau sensitif",
+      "safeDefault": "Titik awal yang wajar untuk proyek ini"
+    },
+    "adjustments": {
+      "title": "Diubah agar sesuai dengan pilihan lain",
+      "line": "{field}: {from} → {to} ({reason})",
+      "staleWaiver": "{name} bukan lagi kontrol wajib, jadi penerimaan risikonya dihapus."
+    },
+    "details": {
+      "title": "Semua pilihan Anda",
+      "source": "Sumber",
+      "sourceUser": "Pilihan Anda",
+      "sourceAuto": "Otomatis",
+      "sourceAdjusted": "Disesuaikan",
+      "sections": {
+        "basics": "Dasar proyek",
+        "theme": "Tema dan tata letak",
+        "design": "Desain",
+        "ux": "Pengalaman pengguna",
+        "needs": "Kebutuhan",
+        "security": "Keamanan",
+        "notes": "Persyaratan dan catatan",
+        "platform": "Platform"
+      },
+      "noValue": "Tidak ada",
+      "adjustments": "Penyesuaian",
+      "warnings": "Perlu diperiksa",
+      "missingLink": "Buka {step}",
+      "payloadTitle": "Data yang akan dikirim",
+      "payloadHint": "Persis seperti yang diterima FUSE saat Anda membuat proyek. Token GitHub Anda tidak pernah ikut di dalamnya.",
+      "payloadBlocked": "Data muncul di sini setelah semua pilihan wajib terisi."
     }
   },
   "game": {
