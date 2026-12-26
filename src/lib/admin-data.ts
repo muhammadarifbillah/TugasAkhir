@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { PAGE_SIZE, pageWindow } from "@/lib/admin-query";
 import type { AdminParams } from "@/lib/admin-query";
 import { countHandoverDeliverables } from "@/lib/deliverables";
+import { readLanguagePlan } from "@/lib/language-plan";
 import { stageProgress } from "@/lib/stages";
 
 const DAY = 86_400_000;
@@ -508,7 +509,8 @@ export async function adminProjectRows(
                WHERE f."projectId" = p.id AND f.severity = 'critical')::int AS critical,
              (SELECT count(*) FROM security_findings f
                WHERE f."projectId" = p.id AND f.severity = 'high')::int AS high,
-             COALESCE(p."languagePlan"->'recommendedStack'->>'framework', '') AS stack
+             -- Second: a stack stored without its plan, see readLanguagePlan().
+             COALESCE(p."languagePlan"->'recommendedStack'->>'framework', p."languagePlan"->>'framework', '') AS stack
       FROM projects p
       JOIN users u ON u.id = p."userId"
       ${where}
@@ -657,9 +659,8 @@ export async function projectDetail(id: string): Promise<AdminProjectDetail | nu
   const requirements: Record<string, number> = {};
   for (const row of links) requirements[row.status] = row._count._all;
 
-  const plan = project.languagePlan as Record<string, unknown> | null;
-  const recommended = (plan?.recommendedStack as Record<string, unknown> | null) ?? null;
-  const stack = typeof recommended?.framework === "string" ? recommended.framework : "";
+  const framework = readLanguagePlan(project.languagePlan)?.recommendedStack.framework;
+  const stack = typeof framework === "string" ? framework : "";
 
   return {
     project: {

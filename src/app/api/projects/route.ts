@@ -11,6 +11,7 @@ import { seedAnalysis } from "@/lib/analysis-seed";
 import type { Prisma } from "@/generated/prisma/client";
 import { createProjectSchema } from "@/lib/api-schemas";
 import { parseJsonBody } from "@/lib/http";
+import { ownStack, userPlan } from "@/lib/language-plan";
 import { DEFAULT_TARGETS } from "@/lib/platform";
 import { validateProjectChoices } from "@/lib/project-brief";
 import { categoryForTemplate } from "@/lib/site-categories";
@@ -75,19 +76,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Later features must be selected features." }, { status: 400 });
   }
   const targets = body.targets ?? [...DEFAULT_TARGETS];
-  const customStack = needs?.stack.mode === "custom" ? needs.stack : null;
-  const customStackPlan = customStack
-    ? {
-        recommendedStack: {
-          ...(customStack.language ? { language: customStack.language } : {}),
-          ...(customStack.framework ? { framework: customStack.framework } : {}),
-          ...(customStack.database ? { database: customStack.database } : {}),
-          ...(customStack.hosting ? { hosting: customStack.hosting } : {}),
-        },
-        securityRequirements: [],
-        decidedByUser: true,
-      }
-    : null;
+  const stack = ownStack(needs);
 
   const stages = await prisma.stage.findMany({
     where: { code: { in: STAGE_DEFINITIONS.map((s) => s.code) } },
@@ -117,7 +106,7 @@ export async function POST(request: Request) {
         uxPrefs: (uxPrefs ?? undefined) as Prisma.InputJsonValue | undefined,
         security: (security ?? undefined) as Prisma.InputJsonValue | undefined,
         idea: (idea ?? undefined) as Prisma.InputJsonValue | undefined,
-        ...(customStackPlan ? { languagePlan: customStackPlan } : {}),
+        ...(stack ? { languagePlan: userPlan(stack) as unknown as Prisma.InputJsonValue } : {}),
         outputLanguage:
           body.outputLanguage && OUTPUT_LANGUAGES.includes(body.outputLanguage)
             ? body.outputLanguage

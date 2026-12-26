@@ -959,7 +959,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     if (result.mermaid?.length) setDiagrams(result.mermaid);
     if (result.processes?.length) setProcesses(result.processes);
     if (result.architecture?.length) setArchitecture(result.architecture);
-    if (result.recommendedStack || result.securityRequirements) {
+    // For a project made from a brief these are only a proposal until the user accepts them.
+    if (props.briefFirst !== true && (result.recommendedStack || result.securityRequirements)) {
       setAnalysisInfo((prev) => ({
         recommendedStack: result.recommendedStack ?? prev?.recommendedStack ?? null,
         securityRequirements: result.securityRequirements ?? prev?.securityRequirements ?? [],

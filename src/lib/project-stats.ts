@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { readLanguagePlan } from "@/lib/language-plan";
 
 /**
  * Security score. Prefers the deterministic score produced by the scanner
@@ -121,11 +122,13 @@ export function getProjectStack(project: {
   globalSpec: Prisma.JsonValue | null;
   languagePlan: Prisma.JsonValue | null;
 }): string {
-  const plan = (project.languagePlan as Record<string, unknown> | null) ?? null;
-  const stack = (plan?.recommendedStack as Record<string, unknown> | null) ?? null;
+  const stack = readLanguagePlan(project.languagePlan)?.recommendedStack;
   if (stack && Array.isArray(stack.languages) && stack.languages.length > 0) {
     return stack.languages.join(" + ");
   }
+  // The user's own stack and the catalog's name one language or framework each.
+  const named = [stack?.language, stack?.framework].filter((v) => typeof v === "string" && v);
+  if (named.length > 0) return named.join(" + ");
   const gs = (project.globalSpec as Record<string, unknown> | null) ?? null;
   const analysis = (gs?.analysis as Record<string, unknown> | null) ?? null;
   if (analysis && Array.isArray(analysis.languages) && analysis.languages.length > 0) {

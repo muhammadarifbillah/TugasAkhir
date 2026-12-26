@@ -9,6 +9,8 @@ import { seedAnalysis } from "./analysis-seed";
 import { requirementsDraft } from "./brief-view";
 import { defaultDesignPrefs } from "./design-prefs";
 import type { Dictionary } from "./i18n";
+import { Prisma } from "@/generated/prisma/client";
+import { userPlan } from "./language-plan";
 import { defaultNeeds } from "./project-needs";
 import { defaultSecurity } from "./security-controls";
 import { STAGE_DEFINITIONS } from "./stages";
@@ -94,7 +96,7 @@ describe("Stage 1 analysis routes", () => {
       'validateCsrfRequest(request, "/api/projects/[id]/analysis/catalog")',
       "rateLimited(`analysis-catalog:${userId}`, 20)",
       'kind: z.enum(["recommendations", "stack"])',
-      "const hasStack = Boolean(analysis.recommendedStack) || Boolean(fresh.languagePlan)",
+      "const hasStack = Boolean(analysis.recommendedStack) || readLanguagePlan(fresh.languagePlan) !== null",
       "catalogRecommendations(fresh, dict)",
       "const titles = new Set(existing.map((r) => r.title.trim().toLowerCase()))",
       "if (titles.has(key)) continue",
@@ -261,6 +263,65 @@ describe("project routes carry the wizard choices", () => {
       expect(data).toEqual({ targets: ["web", "mobile"] });
     });
 
+    describe("the stack plan after an edit", () => {
+      const own = (stack: Record<string, unknown>) => ({ ...choices.needs, stack: { mode: "custom", ...stack } });
+      const ai = choices.needs;
+      const laravel = { language: "PHP", framework: "Laravel" };
+      /** A project as POST stores and seeds it. */
+      async function created(needs: unknown) {
+        mocks.create.mockClear();
+        mocks.persist.mockClear();
+        mocks.findProject.mockResolvedValue({ globalSpec: { analysis: {} } });
+        const { data, seeded } = await createWith({ ...choices, needs });
+        const { analysis } = mocks.update.mock.calls.at(-1)![0].data.globalSpec;
+        mocks.update.mockClear();
+        return { languagePlan: data.languagePlan ?? null, globalSpec: { analysis: { ...seeded, ...analysis } }, needs };
+      }
+      const planAfter = async (project: Record<string, unknown>, body: Record<string, unknown>) => {
+        mocks.update.mockClear();
+        const { status, data } = await patchWith(project, body);
+        expect(status).toBe(200);
+        return data.languagePlan === Prisma.DbNull ? null : "languagePlan" in data ? data.languagePlan : project.languagePlan;
+      };
+
+      it("keeps the user's stack in the shape it was created in", async () => {
+        const project = await created(own(laravel));
+        expect(project.languagePlan).toEqual({ recommendedStack: laravel, securityRequirements: [], decidedByUser: true });
+        expect(await planAfter(project, { needs: own({ ...laravel, database: "MySQL" }) })).toEqual({ ...project.languagePlan, recommendedStack: { ...laravel, database: "MySQL" } });
+        expect(await planAfter(project, { description: "New" })).toEqual(project.languagePlan);
+      });
+
+      it("drops the user's plan when the choice is left to the AI, and brings one when it no longer is", async () => {
+        expect(await planAfter(await created(own(laravel)), { needs: ai })).toBeNull();
+        expect(await planAfter(await created(ai), { needs: own(laravel) })).toEqual(userPlan(laravel));
+      });
+
+      it("stores no plan for an own stack without anything filled in, and clears one stored before", async () => {
+        const project = await created(own({}));
+        expect(project.languagePlan).toBeNull();
+        const stored = { ...project, languagePlan: { recommendedStack: {}, securityRequirements: [], decidedByUser: true } };
+        for (const body of [{ needs: ai }, { description: "New" }]) expect(await planAfter(stored, body)).toBeNull();
+      });
+
+      it("leaves a stack the AI chose alone on any other edit", async () => {
+        const project = await created(ai);
+        const chosen = { recommendedStack: { languages: ["Go"] }, securityRequirements: ["Hash"], decidedByUser: false };
+        const analysis = { ...project.globalSpec.analysis, recommendedStack: chosen.recommendedStack };
+        for (const briefItems of [analysis.briefItems, [...analysis.briefItems, "ai:stack"]]) {
+          mocks.update.mockClear();
+          const { data } = await patchWith({ ...project, languagePlan: chosen, globalSpec: { analysis: { ...analysis, briefItems } } }, { description: "New" });
+          expect(data).not.toHaveProperty("languagePlan");
+          expect(data.globalSpec.analysis.recommendedStack).toEqual(chosen.recommendedStack);
+        }
+      });
+
+      it("repairs a stack that an earlier version stored without its plan", async () => {
+        const damaged = { ...(await created(own(laravel))), languagePlan: laravel };
+        expect(await planAfter(damaged, { description: "New" })).toEqual(userPlan(laravel));
+        expect(await planAfter(damaged, { needs: ai })).toBeNull();
+      });
+    });
+
     describe("sent by the Edit brief dialog", () => {
       const dialogDict = en as unknown as Dictionary;
       const texts = { name: "Shop", description: "Bread", uiPreferences: "Warm", outputLanguage: "en", theme: null };
@@ -278,11 +339,15 @@ describe("project routes carry the wizard choices", () => {
         const saved = overridesFromSaved(brief, [dialogDict]);
         const { body, view } = editBrief(brief, saved, change(saved), dialogDict);
         // As the page hands it over: what is null in the database reads as empty.
-        const row = Object.fromEntries(Object.entries(brief).map(([k, v]) => [k, v === "" || (k === "features" && brief.features.length === 0) ? null : v]));
-        const { status, data } = await patchWith(row, JSON.parse(JSON.stringify(body)));
+        const row: Record<string, unknown> = Object.fromEntries(
+          Object.entries(brief).map(([k, v]) => [k, v === "" || (k === "features" && brief.features.length === 0) ? null : v]),
+        );
+        const { result, briefItems } = seedAnalysis(brief, dialogDict);
+        const stack = result.recommendedStack as Record<string, unknown> | undefined;
+        row.languagePlan = stack ? userPlan(stack) : null;
+        const { status, data } = await patchWith({ ...row, globalSpec: { analysis: { source: "brief", briefItems, ...result } } }, JSON.parse(JSON.stringify(body)));
         expect(status).toBe(200);
         delete data.globalSpec;
-        delete data.languagePlan;
         return { row, stored: { ...row, ...data }, view };
       }
 

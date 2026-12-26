@@ -4,6 +4,7 @@ import { categoryForTemplate } from "./site-categories";
 import { COMMON_CHECKS, SITE_FEATURES, COMMON_FEATURES, type FeatureDef } from "./site-features";
 import { featureName } from "./wizard-info";
 import { parseDesignPrefs } from "./design-prefs";
+import { ownStack } from "./language-plan";
 import { normalizeTargets } from "./platform";
 import type { ProjectNeeds } from "./project-needs";
 import { safeParse } from "./safe-parse";
@@ -107,17 +108,10 @@ export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput
     briefItems.push("roles");
   }
 
-  if (needs?.stack.mode === "custom") {
-    const stack = {
-      ...(needs.stack.language ? { language: needs.stack.language } : {}),
-      ...(needs.stack.framework ? { framework: needs.stack.framework } : {}),
-      ...(needs.stack.database ? { database: needs.stack.database } : {}),
-      ...(needs.stack.hosting ? { hosting: needs.stack.hosting } : {}),
-    };
-    if (Object.keys(stack).length > 0) {
-      result.recommendedStack = stack;
-      briefItems.push("stack");
-    }
+  const stack = ownStack(needs);
+  if (stack) {
+    result.recommendedStack = stack;
+    briefItems.push("stack");
   }
 
   if (security) {
@@ -174,7 +168,7 @@ export interface SeedRefresh {
   analysis: Record<string, unknown>;
   /** New requirement texts when the brief owns security; null means AI owns it (do not touch rows). */
   requirementTexts: string[] | null;
-  /** New brief stack, null to clear languagePlan, undefined when AI owns the stack. */
+  /** New brief stack, null to clear languagePlan, undefined when the stack is not the brief's. */
   stack: Record<string, unknown> | null | undefined;
 }
 
@@ -207,7 +201,8 @@ export function refreshSeedAnalysis(analysis: Record<string, unknown>, seed: See
   apply("data", "data", "dataClassification", seeded.dataClassification);
 
   let stack: Record<string, unknown> | null | undefined;
-  if (briefItems.has("ai:stack")) {
+  // Without a stack in the brief, now or before, a stored one is not the brief's to clear.
+  if (briefItems.has("ai:stack") || (!seeded.recommendedStack && !briefItems.has("stack"))) {
     stack = undefined;
   } else {
     const value = seeded.recommendedStack;

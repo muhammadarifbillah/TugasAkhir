@@ -9,6 +9,7 @@ import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { loadStageGuardByCode, StageLockedError, stageWriteError, writeErrorUnderLock } from "@/lib/stage-guard";
 import { applyProposal } from "@/lib/analysis-proposal";
+import { readLanguagePlan } from "@/lib/language-plan";
 import type { AnalysisProposal } from "@/lib/gap-prompt";
 import { requirementIdFor } from "@/lib/requirement-id";
 
@@ -97,8 +98,8 @@ export async function POST(request: Request, { params }: RouteProps) {
         });
       }
 
-      const prevPlan = (fresh.languagePlan as Record<string, unknown> | null) ?? null;
-      let nextPlan: Record<string, unknown> | null = prevPlan;
+      const prevPlan = readLanguagePlan(fresh.languagePlan);
+      let nextPlan: object | null = prevPlan;
       if (applied.stackAccepted) {
         nextPlan = {
           ...(prevPlan ?? {}),

@@ -19,6 +19,7 @@ import {
   validateArtifactPath,
 } from "@/lib/artifact-paths";
 import { classifyProposal } from "@/lib/gap-prompt";
+import { readLanguagePlan } from "@/lib/language-plan";
 import { randomUUID } from "node:crypto";
 
 /**
@@ -413,7 +414,7 @@ export async function persistStageResult(input: {
     const existingAnalysis = (globalSpec.analysis as Record<string, unknown> | null) ?? {};
     // Wizard projects (seeded from a brief) never let AI overwrite the brief: AI results become proposals.
     const proposalMode = stageCode === "analysis" && typeof existingAnalysis.source === "string";
-    const existingPlan = (project.languagePlan as Record<string, unknown> | null) ?? null;
+    const existingPlan = readLanguagePlan(project.languagePlan);
     const existingArtifacts =
       (globalSpec.codeArtifacts as Record<string, string> | null) ?? null;
 

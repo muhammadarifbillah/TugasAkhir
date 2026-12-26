@@ -20,6 +20,7 @@ import { parseGithubSync, syncForRepo } from "@/lib/github-sync";
 import { hasUsableModel } from "@/lib/ai/resolve-model";
 import { projectBriefView } from "@/lib/brief-view";
 import { analysisCoverage } from "@/lib/analysis-coverage";
+import { readLanguagePlan, securityRequirementsOf } from "@/lib/language-plan";
 import type { AnalysisProposal } from "@/lib/gap-prompt";
 
 interface StudioPageProps {
@@ -112,14 +113,10 @@ export default async function StudioPage(props: StudioPageProps) {
   const design = (globalSpec.design as Record<string, unknown> | null) ?? null;
   const analysis = (globalSpec.analysis as Record<string, unknown> | null) ?? null;
   const testing = (globalSpec.testing as Record<string, unknown> | null) ?? null;
-  // The background recommendation (Workstream A) lands in languagePlan;
-  // prefer it so the studio shows the stack without waiting for a chat turn.
-  const languagePlan = (project.languagePlan as Record<string, unknown> | null) ?? null;
-  const analysisStackInfo =
-    (languagePlan?.recommendedStack as Record<string, unknown> | null) ?? null;
-  const analysisRequirements = Array.isArray(languagePlan?.securityRequirements)
-    ? (languagePlan.securityRequirements as string[])
-    : (analysis?.securityRequirements as string[] | undefined) ?? [];
+  // The plan comes first for the stack: it holds the user's own choice.
+  const languagePlan = readLanguagePlan(project.languagePlan);
+  const analysisStackInfo = languagePlan?.recommendedStack ?? null;
+  const analysisRequirements = securityRequirementsOf(analysis, project.languagePlan);
   const analysisStage = stages.find((ps) => ps.stage.code === "analysis");
   const analysisRecs = analysisStage?.recommendations ?? [];
   const catalogCount = analysisRecs.filter((r) => r.basis.includes("catalog")).length;

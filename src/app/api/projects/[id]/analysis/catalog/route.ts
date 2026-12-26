@@ -9,6 +9,7 @@ import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { loadStageGuardByCode, StageLockedError, stageWriteError, writeErrorUnderLock } from "@/lib/stage-guard";
 import { getDictionary } from "@/lib/i18n";
+import { readLanguagePlan } from "@/lib/language-plan";
 import { catalogRecommendations, defaultStackFor } from "@/lib/catalog-recommendations";
 
 interface RouteProps {
@@ -53,7 +54,7 @@ export async function POST(request: Request, { params }: RouteProps) {
       const analysis = (spec.analysis as Record<string, unknown> | null) ?? {};
 
       if (parsed.data.kind === "stack") {
-        const hasStack = Boolean(analysis.recommendedStack) || Boolean(fresh.languagePlan);
+        const hasStack = Boolean(analysis.recommendedStack) || readLanguagePlan(fresh.languagePlan) !== null;
         if (hasStack) return { kind: "ok" as const, created: 0, skippedStack: true };
         const stack = defaultStackFor(fresh.template);
         const briefItems = Array.isArray(analysis.briefItems)

@@ -20,6 +20,7 @@ import { getDictionary, locales } from "@/lib/i18n";
 import { refreshedRequirements, sameText } from "@/lib/brief-view";
 import { refreshSeedAnalysis, renamedSummary, seedAnalysis } from "@/lib/analysis-seed";
 import { categoryForTemplate } from "@/lib/site-categories";
+import { readLanguagePlan, userPlan } from "@/lib/language-plan";
 import { prefJson } from "@/lib/pref-json";
 import { safeParse } from "@/lib/safe-parse";
 import { syncProjectRequirements } from "@/lib/requirements";
@@ -228,7 +229,10 @@ export async function PATCH(request: Request, { params }: RouteProps) {
     if (refresh) {
       data.globalSpec = refresh.globalSpec;
       if (refresh.stack !== undefined) {
-        data.languagePlan = refresh.stack === null ? Prisma.DbNull : (refresh.stack as Prisma.InputJsonValue);
+        data.languagePlan = refresh.stack === null ? Prisma.DbNull : (userPlan(refresh.stack) as unknown as Prisma.InputJsonValue);
+      } else if (project.languagePlan !== null && !readLanguagePlan(project.languagePlan)) {
+        // An own stack without anything filled in used to be stored as the user's decision.
+        data.languagePlan = Prisma.DbNull;
       }
     }
   } else if (body.name !== undefined && body.name !== project.name) {
