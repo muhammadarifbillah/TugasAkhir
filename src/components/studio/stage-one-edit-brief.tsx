@@ -207,7 +207,7 @@ export function StageOneEditBrief({
           <DialogDescription>{dict.studio.editBriefHint}</DialogDescription>
         </DialogHeader>
         {/* The dialog itself does not scroll: the explanation floats over it, positioned from the dialog's own box. */}
-        <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 pt-2">
+        <div className="-mx-1 flex min-h-0 flex-1 scroll-pb-24 flex-col gap-4 overflow-y-auto px-1 pt-2">
           <div role="tablist" aria-label={dict.studio.editBriefTitle} className="flex flex-wrap gap-1.5 border-b border-[var(--border-subtle)] pb-2">
             {tabs.map((t) => (
               <button

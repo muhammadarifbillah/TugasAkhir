@@ -791,7 +791,7 @@ export function NewProjectDialog({
   const stepProps = { dict, help, info: infoControl, resolved, overrides, onChange: changeOverrides };
 
   const stepFooter = (offerSkip: boolean) => (
-    <div className={cn(footerBar, "sm:items-center")}>
+    <div data-wizard-footer className={cn(footerBar, "sm:items-center")}>
       <Button type="button" variant="ghost" onClick={() => go((step - 1) as Step)}>
         <ArrowLeft className="size-4" aria-hidden="true" /> {dict.wizard.back}
       </Button>
@@ -824,8 +824,7 @@ export function NewProjectDialog({
             </div>
           </div>
         )}
-        {/* The scroll margin keeps a field that takes focus on a phone above the fixed footer, the form's last child. */}
-        <form onSubmit={onSubmit} className="flex flex-col gap-6 max-sm:[&>:not(:last-child)_:is(input,textarea,button)]:scroll-mb-44">
+        <form onSubmit={onSubmit} className="flex flex-col gap-6">
           <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" aria-label={fmt(dict.wizard.steps, { n: step })}>
             {stepNames.map((label, i) => {
               const n = (i + 1) as Step;
@@ -1501,7 +1500,7 @@ export function NewProjectDialog({
                   </Button>
                 </div>
               ) : (
-                <div className={footerBar}>
+                <div data-wizard-footer className={footerBar}>
                   <Button type="button" variant="ghost" size="lg" onClick={() => go(6)} disabled={loading}>
                     <ArrowLeft className="size-4" aria-hidden="true" /> {dict.wizard.back}
                   </Button>

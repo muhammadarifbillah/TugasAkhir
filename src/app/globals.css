@@ -921,6 +921,12 @@ html[data-contrast="high"]:has(.landing) {
     background-image: linear-gradient(168deg, #1A2947 0%, #111C33 46%, #091122 100%);
     box-shadow: inset 0 1px 0 rgb(244 247 252 / 0.1);
   }
+  /* The wizard's footer sticks on phones: what takes focus stops above it, with room for its label. */
+  @media (width < 40rem) {
+    #main:has([data-wizard-footer]) {
+      scroll-padding-bottom: 14rem;
+    }
+  }
   /* Porcelain Citadel Light Workspace components: hero banners stay clean Starlight Navy anchors while cards switch to Glazed Porcelain & Heritage Ink-Navy. */
   html[data-workspace-surface="light"]:not(:has(.landing)) .fuse-hero-banner {
     --primary: #6AA8FF;

@@ -821,6 +821,18 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toContain("max-sm:sticky max-sm:bottom-0");
   });
 
+  it("the page's scroller keeps focused fields above the phone footer, only on phones and only while that footer is there", () => {
+    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    expect(css).toMatch(/@media \(width < 40rem\) \{\s*#main:has\(\[data-wizard-footer\]\) \{\s*scroll-padding-bottom: 14rem;\s*\}\s*\}/);
+    // Every bar that sticks carries the marker, and nothing else does (step 1 has a plain button row).
+    const bars = [...src.matchAll(/<div[^>]*className=\{(?:cn\()?footerBar[^>]*>/g)].map((m) => m[0]);
+    expect(bars).toHaveLength(2);
+    for (const bar of bars) expect(bar).toContain("data-wizard-footer");
+    expect(src.match(/data-wizard-footer/g)).toHaveLength(2);
+    // A margin per control does not work: Chromium ignores it for a textarea that is already in the viewport.
+    expect(src).not.toContain("scroll-mb-");
+  });
+
   it("the submit button says what it does: Buat proyek / Create project (FW-B5)", () => {
     expect(id.wizard.createProject).toBe("Buat proyek");
     expect(en.wizard.createProject).toBe("Create project");
