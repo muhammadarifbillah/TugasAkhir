@@ -49,9 +49,12 @@ export const DESIGN_DRAWINGS: Drawings<
     );
   },
 
-  navigation: ({ value, context }) => (
-    <Framed look={siteLook(context, { navigation: value as DesignPrefs["navigation"] })} device={value === "bottomNav" ? "mobile" : "desktop"} />
-  ),
+  navigation: ({ value, context }) => {
+    const { targets } = context;
+    // The bottom bar and the compact menu belong to small screens; the others follow the platform (none chosen yet: a browser).
+    const phone = value === "bottomNav" || value === "hamburger" || (targets.length > 0 && !targets.includes("web"));
+    return <Framed look={siteLook(context, { navigation: value as DesignPrefs["navigation"] })} device={phone ? "mobile" : "desktop"} />;
+  },
 
   imagery: ({ value, context }) => {
     const look = siteLook(context, { imagery: value as DesignPrefs["imagery"] });

@@ -57,11 +57,17 @@ export const ACCENT_LINE = "bg-[var(--pv-accent)] opacity-100";
 export const BOX = "rounded-md border border-[color-mix(in_srgb,var(--pv-muted)_55%,transparent)] bg-[var(--pv-surface)] text-[var(--pv-ink)]";
 const ON = "border-transparent bg-[var(--pv-accent)] text-[var(--pv-on-accent)]";
 
-/** An icon in a square; `on` fills it with the accent. */
-export function Tile({ icon: Icon, on, className }: { icon: LucideIcon; on?: boolean; className?: string }) {
+/** An icon in a square; `on` fills it with the accent, `crossed` strikes it out. */
+export function Tile({ icon: Icon, on, crossed, className }: { icon: LucideIcon; on?: boolean; crossed?: boolean; className?: string }) {
   return (
-    <span className={cn("flex size-8 shrink-0 items-center justify-center", BOX, on && ON, className)}>
+    <span className={cn("relative flex size-8 shrink-0 items-center justify-center", BOX, on && ON, className)}>
       <Icon className="size-1/2" />
+      {crossed && (
+        <span
+          data-crossed=""
+          className={cn("absolute h-0.5 w-3/4 rotate-45 rounded-full bg-current ring-2", on ? "ring-[var(--pv-accent)]" : "ring-[var(--pv-surface)]")}
+        />
+      )}
     </span>
   );
 }

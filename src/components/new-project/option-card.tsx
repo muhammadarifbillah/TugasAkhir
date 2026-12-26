@@ -34,6 +34,7 @@ export function ChoiceCard({
   value?: string;
   checked: boolean;
   disabled?: boolean;
+  /** The group needs an answer; only a radio passes this on to the browser. */
   required?: boolean;
   label: string;
   description?: string;
@@ -49,6 +50,8 @@ export function ChoiceCard({
   onChange: (checked: boolean) => void;
   className?: string;
 }): ReactNode {
+  // On a checkbox the browser would demand this very box, while a required group only needs one of them.
+  const mustPick = (type === "radio" && required) || undefined;
   const blocked = disabled ? disabledReason : undefined;
   const describedBy = [badge && `${id}-badge`, description && `${id}-desc`, reason && `${id}-reason`, blocked && `${id}-blocked`].filter(Boolean).join(" ");
   return (
@@ -78,8 +81,8 @@ export function ChoiceCard({
             value={value}
             checked={checked}
             disabled={disabled}
-            required={required}
-            aria-required={required || undefined}
+            required={mustPick}
+            aria-required={mustPick}
             aria-labelledby={`${id}-label`}
             aria-describedby={describedBy || undefined}
             onChange={(e) => onChange(e.target.checked)}

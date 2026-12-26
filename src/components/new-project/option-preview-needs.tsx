@@ -1,5 +1,8 @@
 import {
+  Accessibility,
   AppWindow,
+  Bell,
+  Bot,
   ChartColumn,
   ClipboardList,
   Code,
@@ -14,25 +17,32 @@ import {
   HandHeart,
   HardDrive,
   Hourglass,
+  Image,
+  Languages,
   Layers,
+  LogIn,
   Mail,
   MapPin,
   MessageCircle,
+  MonitorDown,
+  Moon,
   PenLine,
   Puzzle,
+  Search,
+  Share2,
   ShoppingBag,
   SlidersHorizontal,
   Sparkles,
   Stethoscope,
   Store,
+  TextQuote,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
 import type { IntegrationId, RoleId } from "@/lib/project-needs";
-import { featuresFor } from "@/lib/site-features";
+import { COMMON_FEATURES, SITE_FEATURES } from "@/lib/site-features";
 import { stackPresetById } from "@/lib/stack-presets";
 import { cn } from "@/lib/utils";
-import { optionCopy } from "@/lib/wizard-options";
 import { ACCENT_LINE, BOX, INK_LINE, Line, Stage, Tile, icon, pick, type Drawings } from "./option-preview-parts";
 import { DATA_ICONS } from "./option-preview-security";
 
@@ -58,6 +68,27 @@ const INTEGRATION_ICONS: Record<IntegrationId, LucideIcon> = {
   storage: HardDrive,
   analytics: ChartColumn,
 };
+/** The features every site type shares; the others are told by the data they handle. */
+const COMMON_FEATURE_ICONS: Record<string, LucideIcon> = {
+  "common.signIn": LogIn,
+  "common.darkMode": Moon,
+  "common.multilingual": Languages,
+  "common.pwa": MonitorDown,
+  "common.notifications": Bell,
+  "common.whatsapp": INTEGRATION_ICONS.whatsapp,
+  "common.map": INTEGRATION_ICONS.maps,
+  "common.qrisPayment": INTEGRATION_ICONS.payment,
+  "common.privacyAnalytics": INTEGRATION_ICONS.analytics,
+  "common.accessibility": Accessibility,
+  "common.seoSharing": Share2,
+  "common.contactForm": INTEGRATION_ICONS.email,
+  "common.aiChatbot": Bot,
+  "common.aiSemanticSearch": Search,
+  "common.aiTranslation": Languages,
+  "common.aiAltText": Image,
+  "common.aiSummary": TextQuote,
+  "common.aiModeration": Gavel,
+};
 const LAYER_ICONS = [Code, Layers, Database];
 
 /** Language, framework and database on top of each other; a missing name is a line. */
@@ -67,7 +98,7 @@ function StackLayers({ names = [], open }: { names?: string[]; open?: boolean })
       {LAYER_ICONS.map((Icon, i) => (
         <span key={i} data-stack-layer="" className={cn(BOX, "flex h-4 items-center gap-1.5 rounded px-1.5", open && "border-dashed bg-transparent")}>
           <Icon className="size-3 shrink-0 text-[var(--pv-accent)]" />
-          {names[i] ? <span className="truncate text-[10px] font-medium leading-none">{names[i]}</span> : <Line className={cn("w-1/2", !open && INK_LINE)} />}
+          {names[i] ? <span className="truncate text-[10px] font-medium leading-[14px]">{names[i]}</span> : <Line className={cn("w-1/2", !open && INK_LINE)} />}
         </span>
       ))}
     </span>
@@ -124,22 +155,17 @@ export const NEEDS_DRAWINGS: Drawings<"roles" | "integrations" | "stackMode" | "
     );
   },
 
-  laterFeatures: ({ value, context, dict }) => {
-    const feature = context.category ? featuresFor(context.category).find((f) => f.id === value) : undefined;
-    const Icon = feature?.ai ? Sparkles : icon(DATA_ICONS, feature?.data[0] ?? "", Puzzle);
+  // First release, then this feature in a later one.
+  laterFeatures: ({ value, context: { category } }) => {
+    const feature = [...COMMON_FEATURES, ...(category ? SITE_FEATURES[category] : [])].find((f) => f.id === value);
     return (
       <Stage className="gap-0">
-        {/* The first release: one square per chosen feature, this one taken out. */}
-        <span className="mr-2 grid shrink-0 grid-cols-5 gap-0.5">
-          {context.features.map((id) => (
-            <span key={id} className={cn("block size-2 rounded-[2px] border", id === value ? "border-dashed border-[var(--pv-muted)]" : "border-transparent bg-[var(--pv-accent)]")} />
-          ))}
-        </span>
+        <Line className={cn("w-8 rounded-r-none", ACCENT_LINE)} />
         <Tile icon={Flag} on className="rounded-full" />
-        <span className="block w-6 shrink-0 border-t-2 border-dashed border-[var(--pv-muted)]" />
-        <span className="flex h-9 min-w-0 items-center gap-1.5 rounded-md border border-dashed border-[var(--pv-muted)] px-2 text-[var(--pv-ink)]">
-          <Icon className="size-4 shrink-0" />
-          <span className="truncate text-[10px] font-medium">{optionCopy(dict, "laterFeatures", value, context.category).name}</span>
+        <span className="block w-10 border-t-2 border-dashed border-[var(--pv-muted)]" />
+        <span className="relative">
+          <Tile icon={icon(COMMON_FEATURE_ICONS, value, icon(DATA_ICONS, feature?.data[0] ?? "", Puzzle))} className="size-11 border-dashed border-[var(--pv-muted)]" />
+          {feature?.ai && <Sparkles className="absolute -right-5 -top-1 size-4 text-[var(--pv-accent)]" />}
         </span>
       </Stage>
     );

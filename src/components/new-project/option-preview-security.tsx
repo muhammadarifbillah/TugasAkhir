@@ -166,6 +166,8 @@ const CONTROL_ICONS: Record<string, LucideIcon> = {
   "baseline.loggingMonitoring": Activity,
   "baseline.incidentResponse": Siren,
 };
+/** Controls that forbid what their glyph shows. */
+const FORBIDS = ["payment.noCardStorage", "health.noAiDiagnosis"];
 
 const FIELD = cn(BOX, "flex h-4 w-24 items-center gap-1.5 px-1.5");
 const dots = (n: number, className: string) => Array.from({ length: n }, (_, i) => <Line key={i} className={className} />);
@@ -333,7 +335,6 @@ export const SECURITY_DRAWINGS: Drawings<"securityLevel" | "auth" | "data" | "re
   // Six half years: how many of them the data is kept, and what happens then.
   retention: ({ value }) => {
     const kept = pick({ "6m": 1, "1y": 2, "3y": 6 }, value, 6);
-    const forever = value === "untilDeleted";
     return (
       <Stage className="gap-2">
         <span className="flex gap-0.5">
@@ -341,11 +342,10 @@ export const SECURITY_DRAWINGS: Drawings<"securityLevel" | "auth" | "data" | "re
             <span
               key={i}
               className={cn("block h-5 w-4 rounded-sm border", i < kept ? "border-[var(--pv-accent)] bg-[var(--pv-accent)]" : "border-dashed border-[var(--pv-muted)]")}
-              style={forever ? { opacity: 1 - i * 0.14 } : undefined}
             />
           ))}
         </span>
-        {forever ? <InfinityIcon className="size-7 text-[var(--pv-accent)]" /> : <Trash2 className="size-6" />}
+        {value === "untilDeleted" ? <InfinityIcon className="size-7 text-[var(--pv-accent)]" /> : <Trash2 className="size-6" />}
       </Stage>
     );
   },
@@ -355,7 +355,12 @@ export const SECURITY_DRAWINGS: Drawings<"securityLevel" | "auth" | "data" | "re
     const optional = context.profile.controls.find((c) => c.id === value)?.status !== "required";
     return (
       <Stage>
-        <Tile icon={icon(CONTROL_ICONS, value, Shield)} on={state === "active"} className={cn("size-10", optional && "border-dashed", state !== "active" && "opacity-70")} />
+        <Tile
+          icon={icon(CONTROL_ICONS, value, Shield)}
+          on={state === "active"}
+          crossed={FORBIDS.includes(value)}
+          className={cn("size-10", optional && "border-dashed", state !== "active" && "opacity-70")}
+        />
         <span className="flex w-16 flex-col gap-1.5">
           <Line className={INK_LINE} />
           <Line className="w-2/3" />

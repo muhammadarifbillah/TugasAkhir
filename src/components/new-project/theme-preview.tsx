@@ -107,7 +107,10 @@ export function previewPalette(p: PaletteDef, mode: "light" | "dark"): PaletteDe
     for (let step = 1; step <= 20 && [bg, surface].some((b) => contrastRatio(out, b) < min); step++) out = shade(color, dark ? 255 : 0, step / 20);
     return out;
   };
-  const accent = readable(p.accent, 3);
+  // A black accent would only turn grey on a dark page; such a palette carries its colour in the surface.
+  const accentChannels = [1, 3, 5].map((i) => parseInt(p.accent.slice(i, i + 2), 16));
+  const blackAccent = Math.max(...accentChannels) < 48 && Math.max(...accentChannels) - Math.min(...accentChannels) < 16;
+  const accent = readable(dark && blackAccent ? p.surface : p.accent, 3);
   const [black, white] = [shade(accent, 0, 1), shade(accent, 255, 1)];
   return {
     ...p,
@@ -207,21 +210,24 @@ export function SitePage({
   const bar = (width: string, color: string) => (
     <span className="block h-1 shrink-0" style={{ width, background: color, borderRadius: paint.pill ? 999 : 0 }} />
   );
+  // A phone on a card, where only short bars fit beside each other.
+  const tiny = device === "mobile" && !brand;
   const name = (
     <span className="flex min-w-0 items-center gap-1">
       {design.brand.logo === "later" && <ImagePlus aria-hidden="true" className="size-2.5 shrink-0" />}
       {brand ? (
         <span className={cn("min-w-0 truncate font-semibold leading-tight", design.textScale === "large" ? "text-[13px]" : "text-[10px]")}>{brand}</span>
       ) : (
-        bar("18px", p.ink)
+        bar(tiny ? "10px" : "18px", p.ink)
       )}
     </span>
   );
   const links = (stacked: boolean) =>
-    NAV_ICONS.map((icon, i) => (
+    // A card (no brand name) is too low for four links under each other.
+    NAV_ICONS.slice(0, stacked && !brand ? 3 : 4).map((icon, i) => (
       <span key={i} className="flex items-center gap-1" style={{ color: i ? p.muted : p.accent }}>
         <StyledIcon icon={icon} iconStyle={design.iconStyle} className="size-2.5" />
-        {(stacked || design.iconStyle === "none") && bar(stacked && design.iconStyle !== "none" ? "50%" : "12px", i ? p.muted : p.accent)}
+        {((stacked && !tiny) || design.iconStyle === "none") && bar(stacked && design.iconStyle !== "none" ? "50%" : "12px", i ? p.muted : p.accent)}
       </span>
     ));
   const chip = languages && <span className="shrink-0 text-[8px] font-semibold leading-none">{languages.join(" ").toUpperCase()}</span>;
@@ -239,7 +245,7 @@ export function SitePage({
           {name}
           <span className="flex shrink-0 items-center gap-1">
             {chip}
-            {navigation === "topbar" && <>{bar("10px", p.muted)}{bar("10px", p.muted)}{bar("10px", p.accent)}</>}
+            {navigation === "topbar" && [p.muted, p.muted, p.accent].map((color, i) => <span key={i}>{bar(tiny ? "6px" : "10px", color)}</span>)}
             {navigation === "hamburger" && <Menu aria-hidden="true" className="size-3" />}
           </span>
         </span>
@@ -296,7 +302,11 @@ function ChosenPages({
         "grid gap-2 overflow-hidden rounded-xl border border-[var(--border-subtle)] p-2",
         wideFirst ? "grid-cols-[5fr_3fr]" : "grid-cols-2",
       )}
-      style={d.colorMode !== "system" ? themeLook(theme, first).root : { background: `linear-gradient(90deg, ${first.bg} ${cut}, ${second.bg} ${cut})` }}
+      style={
+        d.colorMode !== "system"
+          ? themeLook(theme, first).root
+          : { backgroundImage: `linear-gradient(90deg, ${first.bg} ${cut}, ${second.bg} ${cut})`, backgroundOrigin: "border-box" }
+      }
     >
       {roles.map((role, i) => {
         const device = devices[i] ?? devices[0];

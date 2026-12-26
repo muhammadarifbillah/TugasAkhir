@@ -11,7 +11,7 @@ import type { Dictionary } from "@/lib/i18n";
 import type { Target } from "@/lib/platform";
 import { SECURITY_CONTROLS } from "@/lib/security-controls";
 import { SITE_CATEGORIES } from "@/lib/site-categories";
-import { featuresFor } from "@/lib/site-features";
+import { COMMON_FEATURES, featuresFor } from "@/lib/site-features";
 import { SITE_THEMES } from "@/lib/site-themes";
 import { STACK_PRESETS } from "@/lib/stack-presets";
 import { infoContent, type InfoPreviewContext, type OptionPreviewSpec } from "@/lib/wizard-info";
@@ -114,6 +114,12 @@ describe("ChoiceCard", () => {
     expect(input(card({ disabled: true }))).toContain('disabled=""');
   });
 
+  it("never makes the browser demand a checkbox: a required group needs one tick, not every one", () => {
+    const html = card({ type: "checkbox", required: true, badge: "required" });
+    expect(input(html)).not.toMatch(/required=/);
+    expect(html).toContain(`>${en.wizard.choice.required}<`);
+  });
+
   it("keeps the info button outside the label, so opening it cannot change the choice", () => {
     const button = createElement(InfoButton, { info, item: { kind: "option", group: "colorMode", value: "dark" }, name: "Dark" });
     const html = card({ info: button, preview: createElement(OptionPreview, { spec: { group: "colorMode", value: "dark", context: contextOf() }, dict }) });
@@ -146,12 +152,63 @@ describe("OptionPreview", () => {
   it("draws the options of a group differently, not only their name", () => {
     for (const context of CONTEXTS)
       for (const group of OPTION_GROUPS) {
+        // Features of one type that handle the same data share an icon; the shared features have a test of their own.
+        if (group === "laterFeatures") continue;
         const drawings = optionsFor(group, context).map(({ value }) => strip(preview(group, value, context)));
         expect(new Set(drawings).size, `${context.category} ${group}`).toBe(drawings.length);
         // Without the words either: the drawing itself has to differ.
         const wordless = drawings.map((d) => d.replace(/>[^<]+</g, "><"));
         expect(new Set(wordless).size, `${context.category} ${group} without text`).toBe(drawings.length);
       }
+  });
+
+  describe("later features", () => {
+    const context = contextOf({ template: "e-commerce", features: featuresFor("ecommerce").map((f) => f.id) });
+    const icons = (group: OptionPreviewSpec["group"], value: string) =>
+      [...preview(group, value, context).matchAll(/class="lucide lucide-([\w-]+)/g)].map((m) => m[1]);
+
+    it("gives every shared feature its own icon, the same one as its integration", () => {
+      const drawn = COMMON_FEATURES.map((f) => icons("laterFeatures", f.id).join(" "));
+      expect(new Set(drawn).size, drawn.join("\n")).toBe(COMMON_FEATURES.length);
+      for (const [i, d] of drawn.entries()) expect(d, COMMON_FEATURES[i].id).not.toContain("puzzle");
+      for (const [feature, integration] of [["map", "maps"], ["whatsapp", "whatsapp"], ["qrisPayment", "payment"], ["privacyAnalytics", "analytics"]])
+        expect(icons("laterFeatures", `common.${feature}`).at(-1), feature).toBe(icons("integrations", integration).at(-1));
+      expect(icons("laterFeatures", "common.darkMode")).toContain("moon");
+      expect(icons("laterFeatures", "common.multilingual")).toContain("languages");
+      expect(icons("laterFeatures", "common.notifications")).toContain("bell");
+    });
+
+    it("marks AI features with a sparkle beside what they work on", () => {
+      expect(icons("laterFeatures", "aiReviewSummary")).toEqual(expect.arrayContaining(["file-text", "sparkles"]));
+      expect(icons("laterFeatures", "aiRecommendations")).toEqual(expect.arrayContaining(["activity", "sparkles"]));
+      expect(icons("laterFeatures", "common.aiTranslation")).toEqual(expect.arrayContaining(["languages", "sparkles"]));
+      expect(icons("laterFeatures", "promoCodes")).not.toContain("sparkles");
+    });
+
+    it("stays small however many features are chosen, and leaves the name to the card", () => {
+      const html = preview("laterFeatures", "common.map", context);
+      expect((html.match(/<(span|svg|path|circle)/g) ?? []).length).toBeLessThan(20);
+      expect(html.replace(/<[^>]*>/g, "")).toBe("");
+    });
+  });
+
+  it("draws the navigation on a device the project has, and the compact menu always on a phone", () => {
+    const device = (nav: string, targets: Target[]) => preview("navigation", nav, contextOf({ targets })).match(/data-device-frame="(\w+)"/)![1];
+    for (const nav of ["topbar", "sidebar", "bottomNav", "hamburger"]) expect(device(nav, ["mobile"]), nav).toBe("mobile");
+    for (const targets of [["web"], ["web", "mobile"]] as Target[][])
+      expect(["topbar", "sidebar", "bottomNav", "hamburger"].map((nav) => device(nav, targets))).toEqual(["desktop", "desktop", "mobile", "mobile"]);
+  });
+
+  it("crosses out what a control forbids", () => {
+    const crossed = SECURITY_CONTROLS.map((c) => c.id).filter((id) => preview("controls", id).includes("data-crossed"));
+    expect(crossed).toEqual(["payment.noCardStorage", "health.noAiDiagnosis"]);
+  });
+
+  it("keeps data that stays until deleted whole: no fading, no bin", () => {
+    const html = preview("retention", "untilDeleted");
+    expect(html).not.toMatch(/opacity:|lucide-trash/);
+    expect(html).toContain("lucide-infinity");
+    expect(preview("retention", "3y")).toContain("lucide-trash");
   });
 
   it("draws every control with its own glyph and its state", () => {
@@ -233,6 +290,13 @@ describe("previewPalette", () => {
         }
       }
   });
+
+  it("keeps the palette's colour in dark mode when its accent is black", () => {
+    const yellow = SITE_THEMES.flatMap((t) => t.palettes).find((p) => p.id === "swiss-yellow")!;
+    expect(previewPalette(yellow, "dark").accent).toBe(yellow.surface);
+    const navy = SITE_THEMES.flatMap((t) => t.palettes).find((p) => p.id === "corporate-navy")!;
+    expect(previewPalette(navy, "dark").accent).not.toBe(navy.surface);
+  });
 });
 
 describe("ThemePreview with the design choices", () => {
@@ -269,7 +333,16 @@ describe("ThemePreview with the design choices", () => {
     expect(background(light)).not.toBe(background(dark));
     const modes = (html: string) => [...html.matchAll(/data-mode="(\w+)"/g)].map((m) => m[1]);
     expect(modes(light)).toEqual(["light", "light"]);
-    expect(modes(render({ design: design({ colorMode: "system" }) }))).toEqual(["light", "dark"]);
+    const both = render({ design: design({ colorMode: "system" }) });
+    expect(modes(both)).toEqual(["light", "dark"]);
+    // Otherwise the gradient starts over under the border.
+    expect(root(both)).toContain("background-origin:border-box");
+  });
+
+  it("shows the whole sidebar menu in the big preview and a shorter one on a card", () => {
+    const links = (html: string) => ["house", "search", "heart", "user-round"].filter((name) => html.includes(`lucide-${name} `));
+    expect(links(render({ design: design({ navigation: "sidebar" }) }))).toHaveLength(4);
+    expect(links(preview("navigation", "sidebar"))).toHaveLength(3);
   });
 
   it("draws a bottom bar only on a phone and never without the Mobile platform", () => {
