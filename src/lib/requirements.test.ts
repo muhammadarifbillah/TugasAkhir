@@ -207,6 +207,29 @@ describe("requirement ids of a brief-based project", () => {
     expect(new Set(Object.values(idsByText())).size).toBe(items().length);
   });
 
+  it("never reuses an id past the limit for ids the model names", async () => {
+    store.mentioned = ["REQ-SEC-999999"];
+    const seen = new Map(items().map((i) => [i.id, i.text]));
+    const some = (from: number) => ({ ...security, controls: [...security.controls, ...withFiles.controls.filter((c) => c.startsWith("files.")).slice(from, from + 1)] });
+    for (const next of [some(0), security, some(1), security, some(2)]) {
+      await edit({ security: next });
+      for (const { id, text } of items()) {
+        expect(seen.get(id) ?? text, id).toBe(text);
+        seen.set(id, text);
+      }
+    }
+    expect([...seen.keys()]).toEqual(expect.arrayContaining(["REQ-SEC-1000000", "REQ-SEC-1000001", "REQ-SEC-1000002"]));
+  });
+
+  it.each([1.5, -3, Number.MAX_SAFE_INTEGER, 1e300, "12", null])("numbers on normally after a stored number that cannot be one: %s", async (lastRequirement) => {
+    const count = items().length;
+    analysis().lastRequirement = lastRequirement;
+    await edit({ security: withFiles });
+    expect(analysis().lastRequirement).toBe(items().length);
+    expect(items().length).toBeGreaterThan(count);
+    expect(new Set(items().map((i) => i.id)).size).toBe(items().length);
+  });
+
   it("every list of requirements that is shown or exported is read in id order", () => {
     for (const path of [
       "src/app/api/projects/[id]/traceability/route.ts",

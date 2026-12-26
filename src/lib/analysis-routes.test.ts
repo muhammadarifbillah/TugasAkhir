@@ -606,6 +606,50 @@ describe("project routes carry the wizard choices", () => {
         expect(analysis()).toEqual(approved);
       });
 
+      it("refuses to approve a Stage 1 that could not follow the brief, until it follows again", async () => {
+        await clickUseBrief();
+        const filled = structuredClone(analysis());
+        /** Saves another description while the stored security cannot be read. */
+        const editUnreadable = async (description: string) => {
+          const { summary } = analysis();
+          row.security = { level: "none" };
+          expect((await patch({ description })).status).toBe(200);
+          expect(analysis()).toMatchObject({ summary, reviewed: false, briefPending: true });
+          expect(await approve()).toMatchObject({ status: 409, body: { code: "BRIEF_CHANGED" }, data: undefined });
+          expect((await clickUseBrief()).status).toBe(422);
+        };
+
+        await editUnreadable("Cakes");
+        await patch({ security: choices.security });
+        expect(analysis()).toEqual({ ...filled, summary: (filled.summary as string).replace("Bread", "Cakes") });
+        // Back to the very same brief: nobody approved it, so it is not approved now.
+        await editUnreadable("Pies");
+        await patch({ security: choices.security, description: "Bread" });
+        expect(analysis()).toEqual(filled);
+        // The button clears it as well.
+        await editUnreadable("Tarts");
+        row.security = choices.security;
+        await clickUseBrief();
+        expect(analysis()).toEqual({ ...filled, summary: (filled.summary as string).replace("Bread", "Tarts") });
+        expect((await approve()).status).toBe(200);
+      });
+
+      it("renames a summary that still opens with an older name, but not one that opens otherwise", async () => {
+        await clickUseBrief();
+        await approve();
+        const approved = structuredClone(analysis()) as { summary: string; briefItems: string[] };
+        mocks.stageError.mockReturnValue({ status: 409, body: {} });
+        await patch({ name: "Bakery" });
+        mocks.stageError.mockReturnValue(null);
+        await patch({ name: "Patisserie" });
+        expect(analysis()).toEqual({ ...approved, summary: approved.summary.replace("Shop — ", "Patisserie — ") });
+
+        for (const own of [{ summary: "We sell bread" }, { briefItems: [...approved.briefItems, "ai:scope"] }]) {
+          row.globalSpec = { analysis: { ...approved, ...own } };
+          expect((await patch({ name: `${row.name} 2` })).data).not.toHaveProperty("globalSpec");
+        }
+      });
+
       it("audits a click on use brief only when it changed something", async () => {
         await clickUseBrief();
         expect(mocks.audit).toHaveBeenCalledTimes(1);

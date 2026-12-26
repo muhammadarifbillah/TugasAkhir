@@ -22,7 +22,7 @@ export function droppedRequirementIds(existing: string[], kept: readonly string[
   return existing.filter((reqId) => requirementNumber(reqId) > 0 && !kept.includes(reqId));
 }
 
-/** Ids the model names are not checked: a number above this is not one the project handed out. */
+/** Ids the model names are not checked: a number above this does not move the count. */
 const MAX_REQUIREMENT = 999_999;
 
 export interface RequirementItem {
@@ -72,9 +72,13 @@ export function assignRequirementIds(
   match(stored, (it) => it.id, sameText);
   match(rows, (row) => row.reqId, sameText);
 
-  const taken = new Set([...stored.map((it) => it.id), ...rows.map((row) => row.reqId), ...mentioned]);
-  const numbers = [Number(analysis.lastRequirement ?? 0), ...[...taken].map(requirementNumber)];
-  let last = Math.max(0, ...numbers.filter((n) => n <= MAX_REQUIREMENT));
+  const own = [...stored.map((it) => it.id), ...rows.map((row) => row.reqId)];
+  const taken = new Set([...own, ...mentioned]);
+  // The project's own numbers count in full, as long as there is room left to count on from them.
+  const ownNumbers = [analysis.lastRequirement, ...own.map(requirementNumber)].filter(
+    (n): n is number => Number.isSafeInteger(n) && (n as number) < Number.MAX_SAFE_INTEGER - MAX_REQUIREMENT,
+  );
+  let last = Math.max(0, ...ownNumbers, ...mentioned.map(requirementNumber).filter((n) => n <= MAX_REQUIREMENT));
   const newId = () => {
     while (taken.has(requirementIdFor(last))) last++;
     return requirementIdFor(last++);

@@ -3,7 +3,7 @@ import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
 import { analysisCoverage } from "./analysis-coverage";
 import { applyProposal } from "./analysis-proposal";
-import { refreshSeedAnalysis, sameSummary, seedAnalysis } from "./analysis-seed";
+import { refreshSeedAnalysis, seedAnalysis, summaryUnder } from "./analysis-seed";
 import { defaultDesignPrefs } from "./design-prefs";
 import { defaultNeeds } from "./project-needs";
 import { defaultSecurity } from "./security-controls";
@@ -105,19 +105,18 @@ describe("Stage 1 seed from the brief", () => {
   });
 });
 
-describe("sameSummary", () => {
+describe("summaryUnder", () => {
   const summary = (name: string, description: string) => seedAnalysis({ name, description, template: "marketplace", features }, dict).result.summary;
 
-  it("ignores only the project name at the start", () => {
-    for (const from of ["Shop", "a — b", ""]) expect(sameSummary(summary(from, "Roti"), summary("Bakery", "Roti"), "Bakery"), from).toBe(true);
-    expect(sameSummary(summary("Shop", "Roti"), summary("Bakery", "Kue"), "Bakery")).toBe(false);
-    expect(sameSummary(undefined, summary("Bakery", "Roti"), "Bakery")).toBe(false);
-    expect(sameSummary("Ringkasan AI", "Ringkasan AI", "Bakery")).toBe(true);
+  it("replaces only the project name at the start, whichever it is", () => {
+    for (const from of ["Shop", "a — b", ""]) expect(summaryUnder("Bakery", summary(from, "Roti"), summary("Bakery", "Kue")), from).toBe(summary("Bakery", "Roti"));
+    for (const other of [undefined, "Ringkasan AI", "Shop — milik kami"]) expect(summaryUnder("Bakery", other, summary("Bakery", "Roti"))).toBeNull();
+    expect(summaryUnder("Bakery", summary("Shop", "Roti"), "Ringkasan AI")).toBeNull();
   });
 
-  it("does not take text that was removed from the brief for a name", () => {
-    const start = summary("Shop", "")!.slice("Shop — ".length);
-    expect(sameSummary(summary("Shop", `Roti — ${start}`), summary("Bakery", ""), "Bakery")).toBe(false);
+  it("does not take text that follows the name for a part of it", () => {
+    const description = `Roti — ${summary("Shop", "")!.slice("Shop — ".length)}`;
+    expect(summaryUnder("Bakery", summary("Shop", description), summary("Bakery", ""))).toBe(summary("Bakery", description));
   });
 });
 

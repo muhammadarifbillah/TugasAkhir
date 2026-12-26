@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { Prisma, type Project } from "@/generated/prisma/client";
-import { refreshSeedAnalysis, renamedSummary, sameSummary, seedAnalysis, type SeedRefresh } from "@/lib/analysis-seed";
+import { refreshSeedAnalysis, renamedSummary, seedAnalysis, summaryUnder, type SeedRefresh } from "@/lib/analysis-seed";
 import { refreshedRequirements, sameText } from "@/lib/brief-view";
 import { parseDesignPrefs } from "@/lib/design-prefs";
 import { isLocale, locales, type Dictionary } from "@/lib/i18n";
@@ -189,7 +189,7 @@ export async function applyBriefPatch(
   }
 
   const analysis = analysisOf(project);
-  const renamed = body.name !== undefined && body.name !== project.name ? renamedAnalysis(analysis, project.name, body.name) : null;
+  const renamed = body.name !== undefined && body.name !== project.name ? renamedAnalysis(analysis, project.name, edited, dicts) : null;
   let next: Record<string, unknown> | null = null;
   if (!briefChanged) {
     // A name may change at any time, a finished stage may not.
@@ -201,18 +201,21 @@ export async function applyBriefPatch(
   } else if (isBriefFirst(analysis)) {
     const known = await loadRequirementRows(tx, id);
     const refresh = refreshedAnalysis(edited, analysis, dicts, known);
-    if (analysis.briefPending === true) {
+    if (analysis.reviewed !== true && (analysis.briefPending !== true || analysis.briefUnreadable === true)) {
+      // Nobody approved this Stage 1: it follows, or waits only for the brief to be readable again.
+      if (refresh) {
+        next = { ...refresh.analysis, briefPending: false };
+        if (refresh.requirements) await syncProjectRequirements(tx, id, refresh.requirements);
+        Object.assign(data, planAfter(project, refresh.stack));
+      } else {
+        next = { ...waiting(renamed ?? analysis), briefUnreadable: true };
+      }
+    } else if (analysis.briefPending === true) {
       next = (refresh && approvedAgain(analysis, refresh.analysis, edited.name)) ?? waiting(renamed ?? analysis);
-    } else if (analysis.reviewed === true) {
+    } else {
       // What the brief said before this edit, under the new name; what is stored may be older than both.
       const before = refresh && refreshedAnalysis({ ...project, name: edited.name }, analysis, dicts, known);
       next = before && briefChanges(before.analysis, refresh.analysis).length === 0 ? renamed : waiting(renamed ?? analysis);
-    } else if (!refresh) {
-      next = { ...analysis, reviewed: false };
-    } else {
-      next = refresh.analysis;
-      if (refresh.requirements) await syncProjectRequirements(tx, id, refresh.requirements);
-      Object.assign(data, planAfter(project, refresh.stack));
     }
   }
 
@@ -267,10 +270,18 @@ const planColumn = (stack: Record<string, unknown> | null) =>
   stack === null ? Prisma.DbNull : (userPlan(stack) as unknown as Prisma.InputJsonValue);
 
 /** The seeded Stage 1 summary opens with the project's name; a new name changes nothing else. Null when there is nothing to write. */
-function renamedAnalysis(analysis: Record<string, unknown>, from: string, to: string): Record<string, unknown> | null {
+function renamedAnalysis(
+  analysis: Record<string, unknown>,
+  from: string,
+  to: Parameters<typeof refreshedAnalysis>[0],
+  dicts: readonly Dictionary[],
+): Record<string, unknown> | null {
   const { briefItems } = analysis;
   if (!Array.isArray(briefItems) || !briefItems.includes("summary") || briefItems.includes("ai:scope")) return null;
-  const summary = renamedSummary(analysis.summary, from, to);
+  const summary =
+    renamedSummary(analysis.summary, from, to.name) ??
+    // It may open with an older name: a finished stage does not follow a rename.
+    summaryUnder(to.name, analysis.summary, refreshedAnalysis(to, analysis, dicts, { rows: [], mentioned: [] })?.analysis.summary);
   return summary === null ? null : { ...analysis, summary };
 }
 
@@ -284,7 +295,7 @@ function waiting(approved: Record<string, unknown>): Record<string, unknown> {
 /** The approval back, under the current name, when the brief says again what was approved; null when it does not. */
 function approvedAgain(stored: Record<string, unknown>, refreshed: Record<string, unknown>, name: string): Record<string, unknown> | null {
   // The project may have been renamed while the stage was finished and its summary could not follow.
-  const named = sameSummary(stored.summary, refreshed.summary, name) ? { ...stored, summary: refreshed.summary } : stored;
+  const named = summaryUnder(name, stored.summary, refreshed.summary) === refreshed.summary ? { ...stored, summary: refreshed.summary } : stored;
   return briefChanges(named, refreshed).length === 0 ? { ...named, reviewed: true, briefPending: false } : null;
 }
 
@@ -314,6 +325,7 @@ function refreshedAnalysis(
     const refreshed = refreshSeedAnalysis(analysis, seed, known, otherTexts);
     // The AI's check was of the brief as it was.
     if (refreshed && briefChanges(analysis, refreshed.analysis).length > 0) delete refreshed.analysis.checkedAt;
+    delete refreshed?.analysis.briefUnreadable;
     return refreshed;
   } catch (err) {
     console.warn("[brief-patch] brief refresh failed", err);
