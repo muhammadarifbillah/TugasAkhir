@@ -309,6 +309,16 @@ describe("infoContent", () => {
     expect(custom.sections[2].items).toHaveLength(4);
   });
 
+  it("draws a layout style and a feature when it knows the choices, the feature for the type it belongs to", () => {
+    const dict = en as unknown as Dictionary;
+    const context = previewContext(resolveWizard({ template: "news" }, dict));
+    const layout = { kind: "layout", layoutId: "visual", category: "news" } as const;
+    const feature = { kind: "feature", category: "blog", featureId: "comments" } as const;
+    expect(infoContent(layout, dict, helpEn, "en", context).preview).toEqual({ group: "layouts", value: "visual", context });
+    expect(infoContent(feature, dict, helpEn, "en", context).preview).toEqual({ group: "features", value: "comments", context: { ...context, category: "blog" } });
+    for (const item of [layout, feature]) expect(infoContent(item, dict, helpEn, "en").preview).toBeUndefined();
+  });
+
   it("GitHub: now, later, the token it needs and a link to the guide section", () => {
     for (const [lang, dict, help] of LANGS) {
       const c = infoContent({ kind: "github" }, dict, help, lang);

@@ -8,6 +8,7 @@ import { contrastRatio } from "@/lib/contrast";
 import type { DesignPrefs } from "@/lib/design-prefs";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
+import { LAYOUT_IDS } from "@/lib/layout-styles";
 import type { Target } from "@/lib/platform";
 import { SECURITY_CONTROLS } from "@/lib/security-controls";
 import { SITE_CATEGORIES } from "@/lib/site-categories";
@@ -162,6 +163,42 @@ describe("OptionPreview", () => {
       }
   });
 
+  describe("layout styles", () => {
+    const pages = (html: string) => [...html.matchAll(/data-pattern="([^"]+)"/g)].map((m) => m[1]);
+
+    it("draws the home and list page of each style in the user's palette", () => {
+      const context = contextOf({ theme: { themeId: "smooth", paletteId: "smooth-peach" } });
+      for (const layout of ["visual", "editorial", "focused"]) {
+        const html = preview("layouts", layout, context);
+        expect(pages(html)).toEqual([`${layout}.home`, `${layout}.list`]);
+        expect(html).toContain(`background-color:${context.themeDetail.palette.bg}`);
+        expect(html).not.toContain("data-undecided");
+        // Several stand side by side: blocks, no pictures.
+        expect((html.match(/</g) ?? []).length, layout).toBeLessThan(260);
+      }
+      expect(new Set(LAYOUT_IDS.map((l) => strip(preview("layouts", l)).replace(/ data-pattern="[^"]*"/g, ""))).size).toBe(LAYOUT_IDS.length);
+    });
+
+    it("draws the one left to the AI as undecided", () => {
+      const html = preview("layouts", "auto");
+      expect(pages(html)).toEqual(["auto.home", "auto.list"]);
+      expect(html).toContain("data-undecided");
+      expect(html).toContain("lucide-sparkles");
+      expect(html).toContain("dashed");
+    });
+  });
+
+  it("draws a feature as part of the site, with the icon it has among the later ones", () => {
+    const context = contextOf({ template: "e-commerce" });
+    const icons = (group: OptionPreviewSpec["group"], value: string) => [...preview(group, value, context).matchAll(/class="lucide lucide-([\w-]+)/g)].map((m) => m[1]);
+    for (const { id } of featuresFor("ecommerce")) {
+      // The later ones start with the flag of the first release.
+      const [site, ...feature] = icons("features", id);
+      expect([site, ...feature], id).toEqual(["app-window", ...icons("laterFeatures", id).slice(1)]);
+      expect(feature.length, id).toBeGreaterThan(0);
+    }
+  });
+
   describe("later features", () => {
     const context = contextOf({ template: "e-commerce", features: featuresFor("ecommerce").map((f) => f.id) });
     const icons = (group: OptionPreviewSpec["group"], value: string) =>
@@ -256,7 +293,7 @@ describe("OptionPreview", () => {
   });
 
   it("still draws something for a value it does not know", () => {
-    for (const group of [...OPTION_GROUPS, "controls", "stackPreset"] as const) expect(preview(group, "constructor"), group).toContain("data-preview=");
+    for (const group of [...OPTION_GROUPS, "controls", "stackPreset", "layouts", "features"] as const) expect(preview(group, "constructor"), group).toContain("data-preview=");
   });
 
   it("shows what each design option is about", () => {

@@ -19,6 +19,7 @@ import { InfoPopover, type InfoControl } from "@/components/new-project/info-pan
 import { LayoutPicker } from "@/components/new-project/layout-picker";
 import { NeedsStep } from "@/components/new-project/needs-step";
 import { FieldGroup, OptionFieldset, StepAdjustments, type WizardStepProps } from "@/components/new-project/option-group";
+import { ChoiceBadgeTag } from "@/components/new-project/option-card";
 import { OptionPreview } from "@/components/new-project/option-preview";
 import { SecurityStep } from "@/components/new-project/security-step";
 import { UxStep } from "@/components/new-project/ux-step";
@@ -659,6 +660,14 @@ export function NewProjectDialog({
 
           <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold leading-snug focus:outline-none max-sm:scroll-mt-20">
             {headings[step - 1]}
+            {step === 1 && (
+              <>
+                {" "}
+                <span className="inline-flex align-middle leading-normal">
+                  <ChoiceBadgeTag dict={dict} badge="required" id="type-required" />
+                </span>
+              </>
+            )}
           </h2>
           <p aria-live="polite" className="sr-only">{info ? content?.title : ""}</p>
 
@@ -839,6 +848,7 @@ export function NewProjectDialog({
                   value={resolved.layoutId}
                   onChange={(layoutId) => setOverrides((prev) => withOverride(prev, "layoutId", layoutId === "auto" ? undefined : layoutId))}
                   info={infoControl}
+                  context={context}
                 />
               </StepColumns>
               {continueFooter()}
@@ -919,6 +929,7 @@ export function NewProjectDialog({
         dict={dict}
         help={help}
         category={pendingCategory}
+        context={context}
         initial={pendingCode === template ? resolved.features : null}
         open={pendingCode !== null}
         onOpenChange={(open) => {

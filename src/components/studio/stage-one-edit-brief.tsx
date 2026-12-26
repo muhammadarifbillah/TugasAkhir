@@ -101,7 +101,8 @@ export function StageOneEditBrief({
   );
   const ideaRead = useMemo(() => (brief.idea ?? null) === null || safeParse(() => [parseIdea(brief.idea)]) !== null, [brief.idea]);
   const noPlatform = !saved.targets && !overrides.targets?.length;
-  const content = info && infoContent(info.item, dict, help, lang, previewContext(view));
+  const context = previewContext(view);
+  const content = info && infoContent(info.item, dict, help, lang, context);
 
   const tabNames: Record<TabId, string> = { details: w.stepDetails, design: w.stepDesign, ux: w.stepUx, needs: w.stepNeeds, security: w.stepSecurity };
   const goName = (id: TabId) => fmt(w.details.missingLink, { step: tabNames[id] });
@@ -443,6 +444,7 @@ export function StageOneEditBrief({
         dict={dict}
         help={help}
         category={category}
+        context={context}
         initial={view.features}
         open={pickerOpen}
         onOpenChange={setPickerOpen}

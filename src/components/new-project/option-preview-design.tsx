@@ -1,5 +1,6 @@
 import { Bell, Heart, House, ImagePlus, Moon, PenLine, Search, Sparkles, Sun, type LucideIcon } from "lucide-react";
 import type { DesignPrefs } from "@/lib/design-prefs";
+import type { LayoutId } from "@/lib/layout-styles";
 import { cn } from "@/lib/utils";
 import { PagePattern, Picture, StyledIcon } from "./page-pattern";
 import { ACCENT_LINE, INK_LINE, Line, SiteStage, Stage, pick, siteLook, type Drawings } from "./option-preview-parts";
@@ -34,8 +35,34 @@ function ModePage({ look, icon: Icon }: { look: Look; icon: LucideIcon }) {
 const BLANK = "h-1.5 border border-dashed border-[var(--pv-muted)] bg-transparent opacity-100";
 
 export const DESIGN_DRAWINGS: Drawings<
-  "targets" | "colorMode" | "navigation" | "imagery" | "iconStyle" | "density" | "textScale" | "motionLevel" | "logo" | "contentSource"
+  "layouts" | "targets" | "colorMode" | "navigation" | "imagery" | "iconStyle" | "density" | "textScale" | "motionLevel" | "logo" | "contentSource"
 > = {
+  // The two pages that follow the style in nearly every type; left to the AI they are only an outline.
+  layouts: ({ value, context }) => {
+    const look = siteLook(context);
+    const paint = themePaint(look.theme, look.palette);
+    const auto = value === "auto";
+    const open = `1px dashed ${paint.muted}`;
+    return (
+      <SiteStage look={look} className="relative items-stretch gap-2">
+        {(["home", "list"] as const).map((role) => (
+          <span key={role} data-undecided={auto || undefined} className={cn("flex min-w-0 flex-1 flex-col overflow-hidden", auto && "opacity-45")}>
+            <PagePattern
+              role={role}
+              layout={value as LayoutId}
+              paint={auto ? { ...paint, panel: { ...paint.panel, background: "transparent", border: open }, media: { border: open, borderRadius: paint.media.borderRadius } } : paint}
+            />
+          </span>
+        ))}
+        {auto && (
+          <span className="absolute inset-0 m-auto flex size-9 items-center justify-center rounded-full bg-[var(--pv-accent)] text-[var(--pv-on-accent)]">
+            <Sparkles className="size-5" />
+          </span>
+        )}
+      </SiteStage>
+    );
+  },
+
   targets: ({ value, context }) => <Framed look={siteLook(context)} device={value === "mobile" ? "mobile" : "desktop"} />,
 
   colorMode: ({ value, context }) => {

@@ -16,8 +16,9 @@ import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import type { CategoryId } from "@/lib/site-categories";
 import { SITE_FEATURES, featuresFor, type FeatureDef } from "@/lib/site-features";
 import { cn } from "@/lib/utils";
-import { infoContent, type InfoItem } from "@/lib/wizard-info";
+import { infoContent, type InfoItem, type InfoPreviewContext } from "@/lib/wizard-info";
 import { InfoButton, InfoPopover, type InfoControl } from "./info-panel";
+import { OptionPreview } from "./option-preview";
 
 type FeatureCopy = Record<string, { name: string; desc: string }>;
 
@@ -27,6 +28,7 @@ export function FeaturePickerDialog({
   dict,
   help,
   category,
+  context,
   initial,
   open,
   onOpenChange,
@@ -36,6 +38,8 @@ export function FeaturePickerDialog({
   dict: Dictionary;
   help: WizardHelp;
   category: CategoryId | null;
+  /** The choices so far, for the drawing in an explanation. */
+  context: InfoPreviewContext;
   /** The last agreed selection for this category; null starts from the core features. */
   initial: string[] | null;
   open: boolean;
@@ -85,6 +89,7 @@ export function FeaturePickerDialog({
             dict={dict}
             help={help}
             category={category}
+            context={context}
             initial={initial}
             infoId={infoId}
             infoAnchor={info?.anchor ?? null}
@@ -112,6 +117,7 @@ function FeatureForm({
   dict,
   help,
   category,
+  context,
   initial,
   infoId,
   infoAnchor,
@@ -123,6 +129,7 @@ function FeatureForm({
   dict: Dictionary;
   help: WizardHelp;
   category: CategoryId;
+  context: InfoPreviewContext;
   initial: string[] | null;
   infoId: string | null;
   infoAnchor: HTMLElement | null;
@@ -144,7 +151,7 @@ function FeatureForm({
   const checkNames = { ...dict.wizard.commonChecks, ...dict.categories.items[category].checks } as Record<string, string>;
   const commonRegion = `feature-common-${category}`;
   const shown = all.find((f) => f.id === infoId);
-  const content = shown ? infoContent({ kind: "feature", category, featureId: shown.id }, dict, help, "") : null;
+  const content = shown ? infoContent({ kind: "feature", category, featureId: shown.id }, dict, help, "", context) : null;
 
   function toggle(id: string, on: boolean) {
     const next = new Set(selected);
@@ -268,6 +275,7 @@ function FeatureForm({
           closeLabel={help.ui.close}
           onClose={info.close}
           onDismiss={dropInfo}
+          preview={content.preview && <OptionPreview spec={content.preview} dict={dict} />}
           anchor={infoAnchor}
           portal={false}
         />

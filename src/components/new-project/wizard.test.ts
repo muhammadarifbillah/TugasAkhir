@@ -10,6 +10,7 @@ import helpId from "@/dictionaries/wizard-help.id.json";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { layoutChoiceName } from "@/lib/brief-view";
 import { infoContent } from "@/lib/wizard-info";
+import { previewContext, resolveWizard } from "@/lib/wizard-model";
 import { fmt } from "@/lib/format";
 import { LAYOUT_IDS, patternKey, recommendedLayout } from "@/lib/layout-styles";
 import { previewRoles } from "@/lib/page-roles";
@@ -54,11 +55,13 @@ const control = (openKey: string | null = null): InfoControl => ({
   close: () => {},
 });
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#x27;");
+const context = previewContext(resolveWizard({}, en as unknown as Dictionary));
 const INFO_W = 352;
 const inputs = (html: string) => [...html.matchAll(/<input[^>]*>/g)].map((m) => m[0]);
 const picker = (initial: string[] | null = null) =>
   renderToStaticMarkup(
     createElement(FeaturePickerDialog, {
+      context,
       dict,
       help,
       category: "ecommerce",
@@ -107,7 +110,7 @@ describe("FeaturePickerDialog", () => {
   it("groups features under real headings in the order core, additional, AI, common", () => {
     for (const [d, h] of [[en, helpEn], [id, helpId]] as unknown as [Dictionary, WizardHelp][]) {
       const html = renderToStaticMarkup(
-        createElement(FeaturePickerDialog, { dict: d, help: h, category: "ecommerce", initial: null, open: true, onOpenChange: () => {}, onAgree: () => {} }),
+        createElement(FeaturePickerDialog, { context, dict: d, help: h, category: "ecommerce", initial: null, open: true, onOpenChange: () => {}, onAgree: () => {} }),
       );
       const headings = [...html.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
       expect(headings).toHaveLength(4);
@@ -417,7 +420,7 @@ describe("LayoutPicker and the two-page preview", () => {
 
   it("offers the four styles as pressed-state buttons in two columns, auto pressed, the type's style marked Recommended", () => {
     for (const d of [en, id] as unknown as Dictionary[]) {
-      const html = renderToStaticMarkup(createElement(LayoutPicker, { dict: d, category: "news", value: "auto", onChange: () => {}, info: control() }));
+      const html = renderToStaticMarkup(createElement(LayoutPicker, { context, dict: d, category: "news", value: "auto", onChange: () => {}, info: control() }));
       expect((html.match(/data-layout-id="/g) ?? []).length).toBe(LAYOUT_IDS.length);
       for (const l of LAYOUT_IDS) expect(html).toContain(esc(d.wizard.layouts[l].name));
       expect(html).toMatch(/data-layout-id="auto"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-layout-id="auto"/);
@@ -428,13 +431,13 @@ describe("LayoutPicker and the two-page preview", () => {
       expect((html.match(new RegExp(esc(d.wizard.layoutRecommended), "g")) ?? []).length).toBe(1);
     }
     // Custom has no recommendation.
-    const custom = renderToStaticMarkup(createElement(LayoutPicker, { dict, category: null, value: "auto", onChange: () => {}, info: control() }));
+    const custom = renderToStaticMarkup(createElement(LayoutPicker, { context, dict, category: null, value: "auto", onChange: () => {}, info: control() }));
     expect(custom).not.toContain(esc(en.wizard.layoutRecommended));
   });
 
   it("offers no style when every page of the type is fixed, and says so in one sentence", () => {
     for (const d of [en, id] as unknown as Dictionary[]) {
-      const html = renderToStaticMarkup(createElement(LayoutPicker, { dict: d, category: "saas", value: "auto", onChange: () => {}, info: control() }));
+      const html = renderToStaticMarkup(createElement(LayoutPicker, { context, dict: d, category: "saas", value: "auto", onChange: () => {}, info: control() }));
       expect(html).not.toContain("data-layout-id");
       expect(html).not.toContain(esc(d.wizard.layoutRecommended));
       expect(html).toContain(esc(d.wizard.layoutAllFixed));
@@ -671,7 +674,7 @@ describe("InfoPanel and info buttons", () => {
       const card = elementAt(themes, themes.lastIndexOf("<button", at), "button");
       expect(card.match(/<button/g)).toHaveLength(1);
     }
-    const layouts = renderToStaticMarkup(createElement(LayoutPicker, { dict, category: "news", value: "auto", onChange: () => {}, info: control() }));
+    const layouts = renderToStaticMarkup(createElement(LayoutPicker, { context, dict, category: "news", value: "auto", onChange: () => {}, info: control() }));
     expect(infoButtons(layouts).map((b) => b.match(/aria-label="Info: ([^"]*)"/)![1])).toEqual(LAYOUT_IDS.map((l) => esc(en.wizard.layouts[l].name)));
     for (const b of infoButtons(layouts)) expect(sized(b)).toBe(true);
     // Where focus goes when the open card is gone: the theme filter chips, the layout options.

@@ -37,7 +37,7 @@ export interface InfoPreviewContext extends OptionContext {
   themeDetail: { theme: SiteTheme; palette: PaletteDef };
 }
 export interface OptionPreviewSpec {
-  group: OptionGroup | "controls" | "stackPreset";
+  group: OptionGroup | "controls" | "stackPreset" | "layouts" | "features";
   value: string;
   context: InfoPreviewContext;
 }
@@ -239,7 +239,7 @@ export function infoContent(item: InfoItem, dict: Dictionary, help: WizardHelp, 
             },
       ];
       if (fixed.length) sections.push({ title: u.fixedPages, items: fixed.map((r) => line(r, patternText(dict, `fixed.${r}`))) });
-      return { title: dict.wizard.layouts[layoutId].name, lead: dict.wizard.layouts[layoutId].desc, sections };
+      return { title: dict.wizard.layouts[layoutId].name, lead: dict.wizard.layouts[layoutId].desc, sections, ...drawn("layouts", layoutId) };
     }
     case "github":
       return {
@@ -286,7 +286,8 @@ export function infoContent(item: InfoItem, dict: Dictionary, help: WizardHelp, 
           { title: u.aiRisk, items: llm.map((c) => ({ text: help.risks[c as keyof WizardHelp["risks"]] })) },
           { title: u.aiSafeguard, text: u.safeguardNote, items: llm.map(entry) },
         );
-      return { title: copy[key].name, sections };
+      // The list may be open for another type than the one agreed to so far.
+      return { title: copy[key].name, sections, ...(context ? { preview: { group: "features", value: featureId, context: { ...context, category } } } : {}) };
     }
     case "option": {
       const { group, value } = item;

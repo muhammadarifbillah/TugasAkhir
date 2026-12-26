@@ -40,6 +40,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { IntegrationId, RoleId } from "@/lib/project-needs";
+import type { CategoryId } from "@/lib/site-categories";
 import { COMMON_FEATURES, SITE_FEATURES } from "@/lib/site-features";
 import { stackPresetById } from "@/lib/stack-presets";
 import { cn } from "@/lib/utils";
@@ -119,7 +120,18 @@ function Month({ weeks, className }: { weeks: number; className?: string }) {
   );
 }
 
-export const NEEDS_DRAWINGS: Drawings<"roles" | "integrations" | "stackMode" | "stackPreset" | "laterFeatures" | "scaleUsers" | "scaleRelease"> = {
+/** A feature by its icon, or that of the data it handles; one that uses AI has a sparkle. */
+function FeatureTile({ id, category, on, className }: { id: string; category: CategoryId | null; on?: boolean; className?: string }) {
+  const feature = [...COMMON_FEATURES, ...(category ? SITE_FEATURES[category] : [])].find((f) => f.id === id);
+  return (
+    <span className="relative">
+      <Tile icon={icon(COMMON_FEATURE_ICONS, id, icon(DATA_ICONS, feature?.data[0] ?? "", Puzzle))} on={on} className={cn("size-11", className)} />
+      {feature?.ai && <Sparkles className="absolute -right-5 -top-1 size-4 text-[var(--pv-accent)]" />}
+    </span>
+  );
+}
+
+export const NEEDS_DRAWINGS: Drawings<"roles" | "integrations" | "stackMode" | "stackPreset" | "features" | "laterFeatures" | "scaleUsers" | "scaleRelease"> = {
   roles: ({ value }) => (
     <Stage>
       <Tile icon={icon(ROLE_ICONS, value, UserRound)} on className="size-11 rounded-full" />
@@ -155,21 +167,24 @@ export const NEEDS_DRAWINGS: Drawings<"roles" | "integrations" | "stackMode" | "
     );
   },
 
+  // Part of the site itself, unlike an integration.
+  features: ({ value, context: { category } }) => (
+    <Stage className="gap-0">
+      <Tile icon={AppWindow} className="size-11" />
+      <span className="block w-6 border-t-2 border-[var(--pv-accent)]" />
+      <FeatureTile id={value} category={category} on />
+    </Stage>
+  ),
+
   // First release, then this feature in a later one.
-  laterFeatures: ({ value, context: { category } }) => {
-    const feature = [...COMMON_FEATURES, ...(category ? SITE_FEATURES[category] : [])].find((f) => f.id === value);
-    return (
-      <Stage className="gap-0">
-        <Line className={cn("w-5 rounded-r-none", ACCENT_LINE)} />
-        <Tile icon={Flag} on className="rounded-full" />
-        <span className="block w-6 border-t-2 border-dashed border-[var(--pv-muted)]" />
-        <span className="relative">
-          <Tile icon={icon(COMMON_FEATURE_ICONS, value, icon(DATA_ICONS, feature?.data[0] ?? "", Puzzle))} className="size-11 border-dashed border-[var(--pv-muted)]" />
-          {feature?.ai && <Sparkles className="absolute -right-5 -top-1 size-4 text-[var(--pv-accent)]" />}
-        </span>
-      </Stage>
-    );
-  },
+  laterFeatures: ({ value, context: { category } }) => (
+    <Stage className="gap-0">
+      <Line className={cn("w-5 rounded-r-none", ACCENT_LINE)} />
+      <Tile icon={Flag} on className="rounded-full" />
+      <span className="block w-6 border-t-2 border-dashed border-[var(--pv-muted)]" />
+      <FeatureTile id={value} category={category} className="border-dashed border-[var(--pv-muted)]" />
+    </Stage>
+  ),
 
   scaleUsers: ({ value }) => {
     const { people, size } = pick(

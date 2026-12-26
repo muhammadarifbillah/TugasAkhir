@@ -172,6 +172,16 @@ describe("steps that need an answer", () => {
     goOn(wizard);
   }
 
+  it("marks the site type as required in the heading of its step only", () => {
+    const wizard = mount();
+    const heading = () => textOf(wizard.one("heading", (_, type) => type === "h2").children);
+    expect(textOf(wizard.byId("type-required").children)).toBe(w.choice.required);
+    expect(heading()).toContain(w.typeTitle);
+    fillIn(wizard, 2);
+    expect(wizard.has("type-required")).toBe(false);
+    expect(heading()).toBe(w.themeTitle);
+  });
+
   it("suggests Web without ticking it, needs one platform and may be emptied again", () => {
     const wizard = mount();
     pickType(wizard, "company");
@@ -898,6 +908,27 @@ describe("the explanation beside an option", () => {
     wizard.press(help.ui.close);
     expect(popup(wizard)).toEqual([]);
     expect(focused.at(-1)).toBe("trigger");
+  });
+
+  it("draws a layout style on its card and in its explanation, in the theme on screen", () => {
+    const wizard = mount();
+    fillIn(wizard, 2);
+    const drawn = (id: string) => wizard.all((p) => p["data-preview"] === `layouts:${id}`);
+    for (const id of ["auto", "visual", "editorial", "focused"]) expect(drawn(id), id).toHaveLength(1);
+    for (const id of ["auto", "visual"] as const) {
+      wizard.press(fmt(help.ui.infoFor, { name: w.layouts[id].name }));
+      expect(drawn(id), id).toHaveLength(2);
+      wizard.press(help.ui.close);
+    }
+  });
+
+  it("draws a feature in the feature list, for the type being picked", () => {
+    const wizard = mount();
+    wizard.act(wizard.one("blog", (p) => p["data-type-card"] === "blog"), "onClick");
+    wizard.press(help.ui.chooseFeatures);
+    expect(wizard.all((p) => String(p["data-preview"]).startsWith("features:"))).toEqual([]);
+    wizard.press(fmt(help.ui.infoFor, { name: w.features.blog.comments.name }));
+    expect(wizard.all((p) => p["data-preview"] === "features:comments")).toHaveLength(1);
   });
 
   it("gives focus to what is left of the question when the button itself is gone", () => {
