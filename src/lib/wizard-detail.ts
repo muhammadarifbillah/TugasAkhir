@@ -1,0 +1,164 @@
+/** Readable rows of a resolved wizard for the Detail step, and the wording of its adjustments. */
+import { layoutChoiceName, outputLanguageName } from "./brief-view";
+import { fmt } from "./format";
+import type { Dictionary } from "./i18n";
+import type { LayoutId } from "./layout-styles";
+import { IDEA_FIELDS } from "./project-idea";
+import type { DetailRow, DetailSection, ResolvedWizard, WizardAdjustment } from "./wizard-model";
+import { optionCopy, type OptionGroup } from "./wizard-options";
+
+/** `path` is the key of the value in ResolvedWizard.meta; `group` names its options. */
+type Field = [path: string, label: string, group?: OptionGroup];
+
+function detailFields(dict: Dictionary): [section: keyof Dictionary["wizard"]["details"]["sections"], fields: Field[]][] {
+  const { wizard: w, dashboard: d } = dict;
+  return [
+    ["basics", [
+      ["name", d.name],
+      ["description", d.description],
+      ["template", w.summaryType],
+      ["features", w.summaryFeatures, "laterFeatures"],
+      ["targets", w.targets.label, "targets"],
+    ]],
+    ["theme", [
+      ["theme", w.stepTheme],
+      ["theme.palette", w.paletteLabel],
+      ["layoutId", w.layoutLabel],
+    ]],
+    ["design", [
+      ["design.colorMode", w.design.colorMode.label, "colorMode"],
+      ["design.navigation", w.design.navigation.label, "navigation"],
+      ["design.imagery", w.design.imagery.label, "imagery"],
+      ["design.iconStyle", w.design.iconStyle.label, "iconStyle"],
+      ["design.density", w.design.density.label, "density"],
+      ["design.textScale", w.design.textScale.label, "textScale"],
+      ["design.motionLevel", w.design.motionLevel.label, "motionLevel"],
+      ["design.brand.name", w.design.brand.name.label],
+      ["design.brand.tagline", w.design.brand.tagline.label],
+      ["design.brand.logo", w.design.brand.logo.label, "logo"],
+      ["design.content.source", w.content.label, "contentSource"],
+      ["design.content.initialItems", w.content.initialItems.label],
+      ["design.content.references", w.content.references.label],
+    ]],
+    ["ux", [
+      ["ux.primaryGoal", w.ux.primaryGoal.label, "primaryGoal"],
+      ["ux.devicePriority", w.ux.devicePriority.label, "devicePriority"],
+      ["ux.accessibility.level", w.ux.accessibility.level.label, "accessibilityLevel"],
+      ["ux.accessibility.extras", `${w.ux.accessibility.label} (${w.ux.accessibility.extras.label})`, "accessibilityExtras"],
+      ["ux.contentLanguages", w.ux.contentLanguages.label, "contentLanguages"],
+      ["ux.tone", w.ux.tone.label, "tone"],
+      ["ux.flows", w.ux.flows.label, "flows"],
+      ["ux.help", w.ux.help.label, "help"],
+      ["ux.connection", w.ux.connection.label, "connection"],
+    ]],
+    ["needs", [
+      ["needs.roles", w.needs.roles.label, "roles"],
+      ["needs.integrations", w.needs.integrations.label, "integrations"],
+      ["needs.stack.mode", w.needs.stack.label, "stackMode"],
+      ["needs.stack.language", w.needs.stack.fields.language.label],
+      ["needs.stack.framework", w.needs.stack.fields.framework.label],
+      ["needs.stack.database", w.needs.stack.fields.database.label],
+      ["needs.laterFeatures", w.needs.later.label, "laterFeatures"],
+      ["needs.scale.users", w.needs.scale.users.label, "scaleUsers"],
+      ["needs.scale.release", w.needs.scale.release.label, "scaleRelease"],
+    ]],
+    ["security", [
+      ["security.level", w.security.level.label, "securityLevel"],
+      ["security.auth", w.security.auth.label, "auth"],
+      ["security.data", w.security.data.label, "data"],
+      ["security.regulations", w.security.regulations.label, "regulations"],
+      ["security.ops", w.security.ops.label, "ops"],
+      ["security.retention", w.security.retention.label, "retention"],
+      ["security.controls", w.brief.controls],
+      ["security.waived", w.brief.waived],
+    ]],
+    ["notes", [
+      ["requirements", d.requirements],
+      ["uiPreferences", d.additionalDisplayNotes],
+      ["outputLanguage", d.contentLanguage],
+      ...IDEA_FIELDS.map((field): Field => [`idea.${field}`, w.idea[field].label]),
+    ]],
+  ];
+}
+
+/** A site type's text on the dashboard: its name, "Desc" or "Req"; "" when it has none, as Custom has no description. */
+export function templateText(dict: Dictionary, template: string | null, part: "" | "Desc" | "Req" = ""): string {
+  if (!template) return "";
+  // The codes are hyphenated ("e-commerce"), the keys camel-cased ("templateEcommerce").
+  const key = `template${template.replaceAll("-", "")}${part}`.toLowerCase();
+  const text = Object.entries(dict.dashboard).find(([k]) => k.toLowerCase() === key)?.[1];
+  return typeof text === "string" ? text : "";
+}
+
+export function controlName(dict: Dictionary, id: string): string {
+  return (dict.wizard.security.controls as Record<string, { name: string }>)[id]?.name ?? id;
+}
+
+function valueName(dict: Dictionary, resolved: ResolvedWizard, [path, , group]: Field, id: string): string {
+  if (group) return optionCopy(dict, group, id, resolved.category).name;
+  switch (path) {
+    case "template":
+      return templateText(dict, id) || id;
+    case "theme":
+      return (dict.wizard.themes as Record<string, { name: string }>)[id]?.name ?? id;
+    case "theme.palette":
+      return (dict.wizard.palettes as Record<string, string>)[id] ?? id;
+    case "outputLanguage":
+      return outputLanguageName(dict, id);
+    case "security.controls":
+    case "security.waived":
+      return controlName(dict, id);
+    default:
+      return id.trim();
+  }
+}
+
+function valueOf(resolved: ResolvedWizard, path: string): unknown {
+  switch (path) {
+    case "theme":
+      return resolved.theme?.themeId;
+    case "theme.palette":
+      return resolved.theme?.paletteId;
+    case "needs.roles":
+      return [...resolved.needs.roles, ...resolved.needs.customRoles];
+    default:
+      return path.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], resolved);
+  }
+}
+
+/** Every effective value, from the same object the payload is built from; a value that is not sent has no row. */
+export function wizardDetail(resolved: ResolvedWizard, dict: Dictionary): DetailSection[] {
+  const { sections, noValue } = dict.wizard.details;
+  const row = (field: Field): DetailRow[] => {
+    const [path, label] = field;
+    const value = valueOf(resolved, path);
+    if (value === undefined) return [];
+    const text =
+      path === "layoutId"
+        ? layoutChoiceName(dict, resolved.category, resolved.layoutId)
+        : [value ?? ""].flat().map((id) => valueName(dict, resolved, field, String(id))).join(", ");
+    const { source, reason } = resolved.meta[path === "theme.palette" ? "theme" : path] ?? { source: "auto" };
+    return [{ key: path, label, value: text || noValue, source, ...(reason ? { reason: dict.wizard.reasons[reason] } : {}) }];
+  };
+  return detailFields(dict).map(([id, fields]) => ({ id, title: sections[id], rows: fields.flatMap(row) }));
+}
+
+/** One sentence saying what was changed and why, for a list of adjustments. */
+export function adjustmentText(adjustment: WizardAdjustment, resolved: ResolvedWizard, dict: Dictionary): string {
+  const { path, from, to, reason } = adjustment;
+  const w = dict.wizard;
+  const line = (field: string, show: (value: string) => string) =>
+    fmt(w.adjustments.line, { field, from: show(from) || w.details.noValue, to: show(to) || w.details.noValue, reason: w.reasons[reason] });
+
+  if (path.startsWith("security.controls.")) {
+    const name = controlName(dict, path.slice("security.controls.".length));
+    if (from === "waived") return fmt(w.adjustments.staleWaiver, { name });
+    return line(name, (status) => w.choice.status[status as keyof typeof w.choice.status]);
+  }
+  if (path === "layoutId") return line(w.layoutLabel, (id) => w.layouts[id as LayoutId]?.name ?? id);
+  if (path === "needs.customRoles") return line(w.needs.roles.customLabel, (value) => value.split(",").join(", "));
+  const field = detailFields(dict).flatMap(([, fields]) => fields).find(([p]) => p === path);
+  if (!field) return line(path, (value) => value);
+  if (!field[2]) return line(field[1], (value) => valueName(dict, resolved, field, value));
+  return line(field[1], (value) => value.split(",").filter(Boolean).map((id) => valueName(dict, resolved, field, id)).join(", "));
+}

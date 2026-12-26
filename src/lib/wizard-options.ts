@@ -38,6 +38,7 @@ import {
 } from "./security-controls";
 import type { CategoryId } from "./site-categories";
 import { featuresFor } from "./site-features";
+import { findTheme } from "./site-themes";
 import {
   A11Y_EXTRAS,
   ACCESSIBILITY_LEVELS,
@@ -178,7 +179,7 @@ export function recommendedValue(group: OptionGroup, ctx: OptionContext): string
 export function suggestionReason(group: OptionGroup, ctx: OptionContext): ReasonCode {
   switch (group) {
     case "colorMode":
-      return "theme";
+      return findTheme(ctx.theme?.themeId ?? "", ctx.theme?.paletteId ?? "") ? "theme" : "safeDefault";
     case "devicePriority":
     case "navigation":
       return "targets";

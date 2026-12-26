@@ -320,20 +320,27 @@ export function sameText(a: string, b: string): boolean {
   return plain(a) === plain(b);
 }
 
+type StoredChoices = Omit<DraftChoices, "laterFeatures">;
+
+function storedDraft(project: StoredChoices, dict: Dictionary): string {
+  const laterFeatures = safeParse(() => parseNeeds(project.needs ?? null))?.laterFeatures;
+  return requirementsDraft({ ...project, laterFeatures }, dict).join("\n");
+}
+
+/** The dictionary whose automatic draft of these choices the stored text still is; undefined for the user's own or empty text. */
+export function draftDictionary(stored: string, project: StoredChoices, dicts: readonly Dictionary[]): Dictionary | undefined {
+  return stored.trim() ? dicts.find((d) => sameText(stored, storedDraft(project, d))) : undefined;
+}
+
 /** Stored requirements after an edit: an untouched automatic draft follows the new choices, in its own language; the user's text stays. */
 export function refreshedRequirements(
   stored: string,
-  before: Omit<DraftChoices, "laterFeatures">,
-  after: Omit<DraftChoices, "laterFeatures">,
+  before: StoredChoices,
+  after: StoredChoices,
   dicts: readonly Dictionary[],
 ): string {
-  if (!stored.trim()) return stored;
-  const draft = (project: typeof before, dict: Dictionary) => {
-    const laterFeatures = safeParse(() => parseNeeds(project.needs ?? null))?.laterFeatures;
-    return requirementsDraft({ ...project, laterFeatures }, dict).join("\n");
-  };
-  const dict = dicts.find((d) => sameText(stored, draft(before, d)));
-  return dict ? draft(after, dict) : stored;
+  const dict = draftDictionary(stored, before, dicts);
+  return dict ? storedDraft(after, dict) : stored;
 }
 
 export type DesignUxWarning =

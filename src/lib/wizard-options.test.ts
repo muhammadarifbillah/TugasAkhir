@@ -130,7 +130,8 @@ describe("optionsFor", () => {
 
 describe("option metadata", () => {
   it("explains where a suggestion comes from", () => {
-    expect(suggestionReason("colorMode", ctx())).toBe("theme");
+    expect(suggestionReason("colorMode", ctx({ theme: { themeId: "neon", paletteId: "neon-cyber" } }))).toBe("theme");
+    for (const theme of [null, {}, { themeId: "neon", paletteId: "gone" }]) expect(suggestionReason("colorMode", ctx({ theme }))).toBe("safeDefault");
     expect(suggestionReason("devicePriority", ctx())).toBe("targets");
     expect(suggestionReason("navigation", ctx())).toBe("targets");
     for (const g of ["roles", "imagery", "primaryGoal"] as const) expect(suggestionReason(g, ctx())).toBe("siteType");
