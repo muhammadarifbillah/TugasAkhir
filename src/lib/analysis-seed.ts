@@ -10,9 +10,9 @@ import type { ProjectNeeds } from "./project-needs";
 import { safeParse } from "./safe-parse";
 import { CONTROL_BY_ID, type ProjectSecurity } from "./security-controls";
 import type { ProjectIdea } from "./project-idea";
-import { ideaComplete } from "./project-idea";
 import type { UxPrefs } from "./ux-prefs";
-import { assignRequirementIds, type RequirementItem, type RequirementRows } from "./requirement-id";
+import { assignRequirementIds, extraRequirementKey, normalRequirement, type RequirementItem, type RequirementRows } from "./requirement-id";
+import { briefIsUsed } from "./stage-one";
 
 export interface SeedProject {
   name: string;
@@ -49,6 +49,8 @@ const DATA_LABELS: Record<string, string> = {
   usage: "usage history (behavioural data)",
 };
 
+const NO_PERSONAL_DATA = "none: no personal data is handled (public)";
+
 const summaryOpening = (name: string) => `${name} — `;
 
 /** A seeded summary under the project's new name; null when it does not open the way seedAnalysis writes it. */
@@ -69,41 +71,38 @@ export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput
   const requirementKeys: string[] = [];
   const result: StageResult = {};
 
-  // Summary only when there is enough substance; otherwise leave scope partial for the AI.
-  if (ideaComplete(idea) || (project.description?.trim().length ?? 0) >= 80) {
-    const categoryName = category
-      ? (dict.categories.items as Record<string, { name?: string }>)[category.id]?.name ?? category.id
-      : project.template ?? "custom";
-    const defs: FeatureDef[] = category
-      ? [...SITE_FEATURES[category.id], ...COMMON_FEATURES]
-      : [...COMMON_FEATURES];
-    const byId = new Map(defs.map((f) => [f.id, f]));
-    const later = new Set(needs?.laterFeatures ?? []);
-    const namesOf = (ids: string[]) =>
-      ids.flatMap((id) => {
-        const def = byId.get(id);
-        return category && def ? [featureName(dict, category.id, def)] : [];
-      });
-    const mvpNames = namesOf(features.filter((f) => !later.has(f)));
-    const laterNames = namesOf(features.filter((f) => later.has(f)));
-    const platforms = normalizeTargets(project.targets).map((t) => dict.wizard.targets.items[t].name);
-    const design = safeParse(() => parseDesignPrefs(project.designPrefs));
-    const parts: string[] = [`${summaryOpening(project.name)}${categoryName}.`];
-    if (project.description?.trim()) parts.push(project.description.trim());
-    if (idea?.problem) parts.push(`Problem: ${idea.problem}.`);
-    if (idea?.audience) parts.push(`Audience: ${idea.audience}.`);
-    if (idea?.value) parts.push(`Value: ${idea.value}.`);
-    if (platforms.length > 0) parts.push(`Platforms: ${platforms.join(", ")}.`);
-    if (mvpNames.length > 0) parts.push(`MVP features: ${mvpNames.join(", ")}.`);
-    if (laterNames.length > 0) parts.push(`Later phase: ${laterNames.join(", ")}.`);
-    if (ux?.primaryGoal) parts.push(`Primary visitor goal: ${ux.primaryGoal}.`);
-    if (design) {
-      const { colorMode, navigation } = dict.wizard.design;
-      parts.push(`Color mode: ${colorMode.items[design.colorMode].name}. Navigation: ${navigation.items[design.navigation].name}.`);
-    }
-    result.summary = parts.join(" ");
-    briefItems.push("summary");
+  const categoryName = category
+    ? (dict.categories.items as Record<string, { name?: string }>)[category.id]?.name ?? category.id
+    : project.template ?? "custom";
+  const defs: FeatureDef[] = category
+    ? [...SITE_FEATURES[category.id], ...COMMON_FEATURES]
+    : [...COMMON_FEATURES];
+  const byId = new Map(defs.map((f) => [f.id, f]));
+  const later = new Set(needs?.laterFeatures ?? []);
+  const namesOf = (ids: string[]) =>
+    ids.flatMap((id) => {
+      const def = byId.get(id);
+      return category && def ? [featureName(dict, category.id, def)] : [];
+    });
+  const mvpNames = namesOf(features.filter((f) => !later.has(f)));
+  const laterNames = namesOf(features.filter((f) => later.has(f)));
+  const platforms = normalizeTargets(project.targets).map((t) => dict.wizard.targets.items[t].name);
+  const design = safeParse(() => parseDesignPrefs(project.designPrefs));
+  const parts: string[] = [`${summaryOpening(project.name)}${categoryName}.`];
+  if (project.description?.trim()) parts.push(project.description.trim());
+  if (idea?.problem) parts.push(`Problem: ${idea.problem}.`);
+  if (idea?.audience) parts.push(`Audience: ${idea.audience}.`);
+  if (idea?.value) parts.push(`Value: ${idea.value}.`);
+  if (platforms.length > 0) parts.push(`Platforms: ${platforms.join(", ")}.`);
+  if (mvpNames.length > 0) parts.push(`MVP features: ${mvpNames.join(", ")}.`);
+  if (laterNames.length > 0) parts.push(`Later phase: ${laterNames.join(", ")}.`);
+  if (ux?.primaryGoal) parts.push(`Primary visitor goal: ${ux.primaryGoal}.`);
+  if (design) {
+    const { colorMode, navigation } = dict.wizard.design;
+    parts.push(`Color mode: ${colorMode.items[design.colorMode].name}. Navigation: ${navigation.items[design.navigation].name}.`);
   }
+  result.summary = parts.join(" ");
+  briefItems.push("summary");
 
   const roles = needs ? [...needs.roles, ...needs.customRoles] : [];
   if (roles.length > 0) {
@@ -152,8 +151,7 @@ export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput
     }
     if (security.waived.length > 0) {
       const waivedNames = security.waived.map((id) => w.security.controls[id]?.name ?? id).join(", ");
-      result.summary = `${result.summary ?? ""}${result.summary ? " " : ""}Accepted risk (user chose not to implement): ${waivedNames}.`.trim();
-      if (!briefItems.includes("summary")) briefItems.push("summary");
+      result.summary += ` Accepted risk (user chose not to implement): ${waivedNames}.`;
     }
     if (reqs.length > 0) {
       result.securityRequirements = reqs;
@@ -161,12 +159,22 @@ export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput
     }
   }
 
-  if (security && security.data.length > 0) {
-    result.dataClassification = security.data.map((tag) => `${tag}: ${DATA_LABELS[tag] ?? tag}`);
+  if (security) {
+    result.dataClassification = security.data.length > 0 ? security.data.map((tag) => `${tag}: ${DATA_LABELS[tag] ?? tag}`) : [NO_PERSONAL_DATA];
     briefItems.push("data");
   }
 
   return { result, briefItems, requirementKeys, requirementCount: result.securityRequirements?.length ?? 0 };
+}
+
+/** The texts of `extra` that are neither in `base` nor said twice. */
+function withoutRepeats(extra: unknown, base: readonly string[] = []): string[] {
+  const seen = new Set(base.map(normalRequirement));
+  return (Array.isArray(extra) ? extra : []).filter((text): text is string => {
+    if (typeof text !== "string" || !text.trim() || seen.has(normalRequirement(text))) return false;
+    seen.add(normalRequirement(text));
+    return true;
+  });
 }
 
 export interface SeedRefresh {
@@ -178,8 +186,9 @@ export interface SeedRefresh {
 }
 
 /**
- * Rebuilds the brief-owned Stage 1 parts after an Edit Brief save. Steps marked
- * `ai:*` and the pending proposal are preserved; legacy projects (no source) are skipped.
+ * Rebuilds the brief-owned Stage 1 parts, followed by the accepted `additions`. Steps marked
+ * `ai:*` (except a stack the user has chosen since) and the pending proposal are preserved;
+ * legacy projects (no source) are skipped.
  * `known` and `otherTexts` are what assignRequirementIds needs before the result may be stored.
  */
 export function refreshSeedAnalysis(
@@ -209,30 +218,31 @@ export function refreshSeedAnalysis(
   };
   apply("summary", "scope", "summary", seeded.summary);
   apply("roles", "scope", "roles", seeded.roles);
-  apply("data", "data", "dataClassification", seeded.dataClassification);
+  const additions = (analysis.additions as { requirements?: unknown; data?: unknown } | null | undefined) ?? {};
+  const extraData = withoutRepeats(additions.data, seeded.dataClassification);
+  const briefData = extraData.length > 0 ? seeded.dataClassification?.filter((d) => d !== NO_PERSONAL_DATA) : seeded.dataClassification;
+  apply("data", "data", "dataClassification", extraData.length > 0 ? [...(briefData ?? []), ...extraData] : briefData);
 
-  let stack: Record<string, unknown> | null | undefined;
-  // Without a stack in the brief, now or before, a stored one is not the brief's to clear.
-  if (briefItems.has("ai:stack") || (!seeded.recommendedStack && !briefItems.has("stack"))) {
-    stack = undefined;
+  let stack = seeded.recommendedStack as Record<string, unknown> | null | undefined;
+  if (stack) {
+    next.recommendedStack = stack;
+    briefItems.delete("ai:stack");
+    briefItems.add("stack");
+  } else if (!briefItems.has("ai:stack") && (briefItems.has("stack") || !briefIsUsed(analysis))) {
+    stack = null;
+    delete next.recommendedStack;
+    briefItems.delete("stack");
   } else {
-    const value = seeded.recommendedStack;
-    stack =
-      value && typeof value === "object" && !Array.isArray(value)
-        ? (value as Record<string, unknown>)
-        : null;
-    if (stack) {
-      next.recommendedStack = stack;
-      briefItems.add("stack");
-    } else {
-      delete next.recommendedStack;
-      briefItems.delete("stack");
-    }
+    // Without a stack in the brief, now or before, a stored one is not the brief's to clear.
+    stack = undefined;
   }
 
   let requirements: RequirementItem[] | null = null;
   if (!briefItems.has("ai:security")) {
-    const wanted = (seeded.securityRequirements ?? []).map((text, i) => ({ text, key: seed.requirementKeys[i] }));
+    const wanted = [
+      ...(seeded.securityRequirements ?? []).map((text, i) => ({ text, key: seed.requirementKeys[i] })),
+      ...withoutRepeats(additions.requirements, seeded.securityRequirements).map((text) => ({ text, key: extraRequirementKey(text) })),
+    ];
     const assigned = assignRequirementIds(wanted, analysis, known, otherTexts);
     requirements = assigned.requirementItems;
     if (assigned.lastRequirement > 0) next.lastRequirement = assigned.lastRequirement;

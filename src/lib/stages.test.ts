@@ -31,6 +31,23 @@ test("analysis completes when all sub-steps are satisfied", () => {
   assert.deepEqual(completionGaps("analysis", spec, { recommendationCount: 3 }), []);
 });
 
+test("a used brief never waits for recommendations", () => {
+  const analysis = {
+    source: "brief",
+    summary: "Shop",
+    recommendedStack: { framework: "Laravel" },
+    securityRequirements: ["Hash passwords"],
+    dataClassification: ["PII"],
+  };
+  for (const recommendationCount of [0, 2, 3]) {
+    assert.deepEqual(completionGaps("analysis", { analysis }, { recommendationCount }), []);
+    assert.deepEqual(completionGaps("analysis", { analysis: { ...analysis, recommendedStack: undefined } }, { recommendationCount }), ["stack", "security", "data"]);
+  }
+  // Not used yet, and from before the brief: the rule of three stays.
+  assert.ok(completionGaps("analysis", { analysis: { source: "brief", briefUsed: false } }, { recommendationCount: 3 }).includes("scope"));
+  assert.deepEqual(completionGaps("analysis", { analysis: { ...analysis, source: undefined } }, { recommendationCount: 2 }), ["recommendations"]);
+});
+
 test("sequential lock: later steps stay locked while an earlier one is unmet", () => {
   const spec = {
     analysis: {

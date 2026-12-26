@@ -447,6 +447,8 @@ export function ThreatModelView({
  * An unknown label is returned as written (the text after the last colon), or "" when there is none.
  */
 export function classifyData(item: string): string {
+  // The brief's own statement that there is no personal data names the very label it rules out.
+  if (/^none:.*\(public\)$/.test(item)) return "public";
   // With "description: label", only the label decides ("Data non-pribadi: rahasia" is Rahasia).
   const colon = item.lastIndexOf(":");
   const written = colon >= 0 ? item.slice(colon + 1).trim() : "";

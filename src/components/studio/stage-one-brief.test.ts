@@ -77,6 +77,13 @@ describe("StageOneBrief rendered card", () => {
     expect(html).toContain(dictId.wizard.coverage.status.needsAi);
   });
 
+  it("opens for a new project whose brief is not used yet, with nothing filled in", async () => {
+    const analysis = { source: "brief", briefUsed: false, reviewed: false, briefItems: [] };
+    const html = await render({ coverage: analysisCoverage({ analysis }, 0) });
+    expect(html).toContain(dictId.studio.editBrief);
+    expect(html.split(dictId.wizard.coverage.status.needsAi)).toHaveLength(6);
+  });
+
   it("points to Settings and disables AI when no model is configured", async () => {
     const html = await render({ hasModel: false });
     expect(html).toContain(dictId.studio.noModel);

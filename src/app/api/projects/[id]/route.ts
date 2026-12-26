@@ -9,6 +9,7 @@ import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { analysisWriteError, applyBriefPatch, briefFieldsSchema } from "@/lib/brief-patch";
 import { StageLockedError } from "@/lib/stage-guard";
+import { briefIsUsed, isBriefFirst } from "@/lib/stage-one";
 import { getDictionary, locales } from "@/lib/i18n";
 
 const bodySchema = z.object({
@@ -55,6 +56,8 @@ export async function PATCH(request: Request, { params }: RouteProps) {
         const fresh = await tx.project.findUniqueOrThrow({ where: { id } });
         const spec = (fresh.globalSpec as Record<string, unknown> | null) ?? {};
         const analysis = (spec.analysis as Record<string, unknown> | null) ?? {};
+        if (isBriefFirst(analysis) && !briefIsUsed(analysis)) return { kind: "brief" as const, error: "Use the brief first.", code: "BRIEF_NOT_USED" };
+        if (analysis.briefPending === true) return { kind: "brief" as const, error: "Apply the changed brief first.", code: "BRIEF_CHANGED" };
         await tx.project.update({
           where: { id },
           data: { globalSpec: { ...spec, analysis: { ...analysis, reviewed: true } } as Prisma.InputJsonValue },
@@ -63,6 +66,7 @@ export async function PATCH(request: Request, { params }: RouteProps) {
       });
       if (reviewed.kind === "notFound") return NextResponse.json({ error: "Not found" }, { status: 404 });
       if (reviewed.kind === "stage") return NextResponse.json(reviewed.refused.body, { status: reviewed.refused.status });
+      if (reviewed.kind === "brief") return NextResponse.json({ error: reviewed.error, code: reviewed.code }, { status: 409 });
       await writeAudit(userId, "UPDATE_PROJECT", { projectId: id, updated: ["analysisReviewed"] }, requestIp(request));
       return NextResponse.json({ ok: true });
     } catch (err) {

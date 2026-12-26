@@ -6,7 +6,7 @@ import { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { DISCONNECT_PATCH, type GithubSyncPatch } from "./github-sync";
 import { patchGithubSync } from "./github-sync-job";
 import { persistStageResult } from "./ai/result";
-import { applyBriefPatch, type BriefFields } from "./brief-patch";
+import { applyBriefPatch, fillFromBrief, type BriefFields } from "./brief-patch";
 import { storedDraft } from "./brief-view";
 import { getDictionary, locales } from "./i18n";
 import { defaultSecurity, SECURITY_CONTROLS } from "./security-controls";
@@ -263,6 +263,31 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
     expect((await spec()).analysis.requirementItems.map((it) => it.id)).toEqual(before.map((r) => r.reqId));
     expect(await rows()).toEqual(before);
   }, 30_000);
+
+  it("fillFromBrief: a double click fills a new project once, with one row per requirement", async () => {
+    const dicts = await Promise.all(locales.map(getDictionary));
+    const data = {
+      template: "e-commerce", features: ["cart"], targets: ["web"], security: defaultSecurity({ category: "ecommerce", features: ["cart"] }) as unknown as Prisma.InputJsonValue,
+      status: "in_progress" as const, globalSpec: { analysis: { source: "brief", briefUsed: false, reviewed: false, briefItems: [] } },
+    };
+    await db.projectStage.update({ where: { id: analysisStageId }, data: { status: "active", completedAt: null, completionPercentage: 0 } });
+    await db.securityRequirement.deleteMany({ where: { projectId } });
+    await db.project.update({ where: { id: projectId }, data });
+    const click = () => db.$transaction((tx) => fillFromBrief(tx, { projectId, userId, dicts }));
+    const state = () => db.project.findUniqueOrThrow({
+      where: { id: projectId },
+      select: { globalSpec: true, languagePlan: true, requirements: { orderBy: { reqId: "asc" } }, projectStages: { where: { id: analysisStageId }, select: { completionPercentage: true } } },
+    });
+    expect((await Promise.all([click(), click()])).map((o) => o.kind)).toEqual(["ok", "ok"]);
+    const filled = await state();
+    const { analysis } = filled.globalSpec as { analysis: { briefUsed: boolean; requirementItems: { id: string; text: string }[] } };
+    expect(analysis.briefUsed).toBe(true);
+    expect(filled.requirements.map((r) => [r.reqId, r.text])).toEqual(analysis.requirementItems.map((it) => [it.id, it.text]));
+    // Without a stack the summary is there, and recommendations are no gap.
+    expect(filled.projectStages[0].completionPercentage).toBe(40);
+    await click();
+    expect(await state()).toEqual(filled);
+  });
 
   it("persistStageResult never renumbers the requirements of a brief-based project", async () => {
     await db.securityRequirement.deleteMany({ where: { projectId } });

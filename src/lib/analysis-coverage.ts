@@ -1,3 +1,5 @@
+import { briefIsUsed, isBriefFirst } from "./stage-one";
+
 export type AnalysisStepId = "scope" | "stack" | "security" | "data" | "recommendations";
 export type CoverageStatus = "brief" | "partial" | "needsAi" | "catalog" | "ai";
 export interface AnalysisCoverage {
@@ -27,10 +29,11 @@ export function analysisCoverage(
   const spec = (globalSpec as Record<string, unknown> | null) ?? {};
   const analysis = ((spec.analysis as AnalysisRecord) ?? {}) as Record<string, unknown>;
   const briefItems = Array.isArray(analysis.briefItems) ? (analysis.briefItems as string[]) : [];
-  const legacy = briefItems.length === 0;
+  const legacy = briefItems.length === 0 && !isBriefFirst(analysis);
 
   const summary = typeof analysis.summary === "string" && analysis.summary.trim().length > 0;
-  const roles = Array.isArray(analysis.roles) && analysis.roles.length > 0;
+  // A used brief without roles is the user's choice, not a gap.
+  const roles = (Array.isArray(analysis.roles) && analysis.roles.length > 0) || (summary && briefIsUsed(analysis));
   const scope: CoverageStatus = summary && roles
     ? legacy || hasAiItem(briefItems, "scope")
       ? "ai"

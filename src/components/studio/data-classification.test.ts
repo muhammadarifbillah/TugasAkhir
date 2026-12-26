@@ -8,6 +8,7 @@ describe("M9: data classification reads Indonesian and English labels", () => {
   it.each([
     ["Menu dan harga: publik", "public"],
     ["Menu prices: public", "public"],
+    ["none: no personal data is handled (public)", "public"],
     ["Catatan staf: internal", "internal"],
     ["Kata sandi admin: rahasia", "confidential"],
     ["Admin password hash: confidential", "confidential"],

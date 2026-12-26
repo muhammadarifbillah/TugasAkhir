@@ -5,9 +5,7 @@ import { rateLimited } from "@/lib/rate-limit";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { STAGE_DEFINITIONS } from "@/lib/stages";
-import { getDictionary, locales } from "@/lib/i18n";
-import { persistStageResult } from "@/lib/ai/result";
-import { seedAnalysis } from "@/lib/analysis-seed";
+import { locales } from "@/lib/i18n";
 import type { Prisma } from "@/generated/prisma/client";
 import { createProjectSchema } from "@/lib/api-schemas";
 import { parseJsonBody } from "@/lib/http";
@@ -113,7 +111,8 @@ export async function POST(request: Request) {
             : "en",
         status: "in_progress",
         currentStageIndex: 0,
-        globalSpec: {},
+        // Stage 1 stays empty until the user asks for the brief to be used.
+        globalSpec: { analysis: { source: "brief", briefUsed: false, reviewed: false, briefItems: [] } },
         projectStages: {
           create: stages.map((s) => ({
             stageId: s.id,
@@ -127,36 +126,6 @@ export async function POST(request: Request) {
   });
 
   await writeAudit(session.user.id, "CREATE_PROJECT", { projectId: project.id }, requestIp(request));
-
-  // No background AI: Stage 1 is seeded from the brief without a model.
-  try {
-    const outputLanguage = project.outputLanguage;
-    const dict = await getDictionary(outputLanguage);
-    const seed = seedAnalysis(project, dict);
-    const analysisStageId = stages.find((s) => s.code === "analysis")!.id;
-    const projectStage = project.projectStages.find((ps) => ps.stageId === analysisStageId);
-    if (projectStage) {
-      await persistStageResult({
-        projectStageId: projectStage.id,
-        userId: session.user.id,
-        result: seed.result,
-      });
-      const fresh = await prisma.project.findUnique({ where: { id: project.id }, select: { globalSpec: true } });
-      const spec = (fresh?.globalSpec as Record<string, unknown> | null) ?? {};
-      const analysis = (spec.analysis as Record<string, unknown> | null) ?? {};
-      await prisma.project.update({
-        where: { id: project.id },
-        data: {
-          globalSpec: {
-            ...spec,
-            analysis: { ...analysis, source: "brief", reviewed: false, briefItems: seed.briefItems },
-          } as Prisma.InputJsonValue,
-        },
-      });
-    }
-  } catch (error) {
-    console.warn("[projects] Stage 1 seed failed; project still created.", error);
-  }
 
   return NextResponse.json({ project }, { status: 201 });
 }

@@ -36,6 +36,3 @@ export function ideaBrief(idea: ProjectIdea | null | undefined, dictEn: Dictiona
   return lines.length ? `Idea canvas:\n${lines.join("\n")}` : "";
 }
 
-export function ideaComplete(idea: ProjectIdea | null | undefined): boolean {
-  return Boolean(idea?.problem && idea?.audience);
-}

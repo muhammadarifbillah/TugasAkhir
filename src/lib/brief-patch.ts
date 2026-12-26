@@ -1,21 +1,23 @@
 import { z } from "zod";
 import { Prisma, type Project } from "@/generated/prisma/client";
-import { refreshSeedAnalysis, renamedSummary, seedAnalysis } from "@/lib/analysis-seed";
+import { refreshSeedAnalysis, renamedSummary, seedAnalysis, type SeedRefresh } from "@/lib/analysis-seed";
 import { refreshedRequirements, sameText } from "@/lib/brief-view";
 import { parseDesignPrefs } from "@/lib/design-prefs";
 import { isLocale, locales, type Dictionary } from "@/lib/i18n";
-import { readLanguagePlan, userPlan } from "@/lib/language-plan";
+import { ownStack, readLanguagePlan, userPlan } from "@/lib/language-plan";
 import { prefJson } from "@/lib/pref-json";
 import { validateProjectChoices } from "@/lib/project-brief";
 import { parseIdea } from "@/lib/project-idea";
 import { parseNeeds } from "@/lib/project-needs";
 import { loadRequirementRows, syncProjectRequirements } from "@/lib/requirements";
-import type { RequirementItem, RequirementRows } from "@/lib/requirement-id";
+import type { RequirementRows } from "@/lib/requirement-id";
 import { safeParse } from "@/lib/safe-parse";
 import { PromptRejectedError } from "@/lib/sanitize";
 import { parseSecurity } from "@/lib/security-controls";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { stageWriteError, writeErrorUnderLock, type StageWriteError } from "@/lib/stage-guard";
+import { briefChanges, briefIsUsed, isBriefFirst } from "@/lib/stage-one";
+import { stageProgress } from "@/lib/stages";
 import { parseUxPrefs } from "@/lib/ux-prefs";
 
 export const briefFieldsSchema = z.object({
@@ -74,19 +76,26 @@ export async function analysisWriteError(
   return stage ? writeErrorUnderLock(stage.id, userId, tx) : stageWriteError(null);
 }
 
+/** The project as it is now, held by its row lock; null when it is not this user's. */
+async function lockedProject(tx: Prisma.TransactionClient, id: string, userId: string): Promise<Project | null> {
+  const locked = await tx.$queryRaw<{ id: string; userId: string }[]>`
+    SELECT "id", "userId" FROM "projects" WHERE "id" = ${id} FOR UPDATE
+  `;
+  return locked[0]?.userId === userId ? tx.project.findUniqueOrThrow({ where: { id } }) : null;
+}
+
 /**
  * The one way to change a stored brief. Everything is read after the project row lock, so an edit
  * builds on what an earlier request saved. Nothing is written unless the outcome is "ok".
+ * Stage 1 follows at once only while the brief is used and not approved: before that the user has not
+ * asked for it, and after it the change waits for fillFromBrief.
  */
 export async function applyBriefPatch(
   tx: Prisma.TransactionClient,
   { projectId: id, userId, fields: body, dicts }: { projectId: string; userId: string; fields: BriefFields; dicts: readonly Dictionary[] },
 ): Promise<BriefPatchOutcome> {
-  const locked = await tx.$queryRaw<{ id: string; userId: string }[]>`
-    SELECT "id", "userId" FROM "projects" WHERE "id" = ${id} FOR UPDATE
-  `;
-  if (!locked[0] || locked[0].userId !== userId) return { kind: "notFound" };
-  const project = await tx.project.findUniqueOrThrow({ where: { id } });
+  const project = await lockedProject(tx, id, userId);
+  if (!project) return { kind: "notFound" };
 
   const briefChanged = BRIEF_FIELDS.some((f) => body[f] !== undefined);
   if (briefChanged) {
@@ -178,54 +187,102 @@ export async function applyBriefPatch(
     }
   }
 
-  // Refresh the Stage 1 brief-derived draft items so the page reflects the edited brief.
-  let refresh: ReturnType<typeof refreshedAnalysis> = null;
-  if (briefChanged) {
-    refresh = refreshedAnalysis(edited, dicts, await loadRequirementRows(tx, id));
-    if (refresh) {
-      data.globalSpec = refresh.globalSpec;
-      if (refresh.stack !== undefined) {
-        data.languagePlan = refresh.stack === null ? Prisma.DbNull : (userPlan(refresh.stack) as unknown as Prisma.InputJsonValue);
-      } else if (project.languagePlan !== null && !readLanguagePlan(project.languagePlan)) {
-        // An own stack without anything filled in used to be stored as the user's decision.
-        data.languagePlan = Prisma.DbNull;
-      }
-    }
-  } else if (body.name !== undefined && body.name !== project.name) {
-    const globalSpec = renamedAnalysis(project, body.name);
+  const analysis = analysisOf(project);
+  const renamed = body.name !== undefined && body.name !== project.name ? renamedAnalysis(analysis, project.name, body.name) : null;
+  let next: Record<string, unknown> | null = null;
+  if (!briefChanged) {
     // A name may change at any time, a finished stage may not.
-    if (globalSpec && !(await analysisWriteError(tx, id, userId))) data.globalSpec = globalSpec;
+    if (renamed && !(await analysisWriteError(tx, id, userId))) next = renamed;
+  } else if (isBriefFirst(analysis) && !briefIsUsed(analysis)) {
+    // The plan holds the user's own stack from the start, for the labels outside Stage 1.
+    const own = ownStack(prefs.needs);
+    if (body.needs !== undefined && JSON.stringify(own) !== JSON.stringify(ownStack(storedNeeds))) data.languagePlan = planColumn(own);
+  } else if (isBriefFirst(analysis)) {
+    const refresh = refreshedAnalysis(edited, analysis, dicts, await loadRequirementRows(tx, id));
+    if (!refresh) next = { ...analysis, reviewed: false };
+    else if (analysis.reviewed === true || analysis.briefPending === true) next = waitingAnalysis(renamed ?? analysis, refresh.analysis) ?? renamed;
+    else {
+      next = refresh.analysis;
+      Object.assign(data, await applyRefresh(tx, project, refresh));
+    }
   }
 
-  if (refresh?.requirements) await syncProjectRequirements(tx, id, refresh.requirements);
+  if (next) data.globalSpec = withAnalysis(project, next);
   const updated = await tx.project.update({ where: { id }, data });
   return { kind: "ok", project: updated, updated: Object.keys(data).filter((k) => k !== "globalSpec") };
 }
 
-const refused = (body: { error: string; code?: string }): BriefPatchOutcome => ({ kind: "refused", status: 400, body });
+/** Fills Stage 1 from the brief as it is now, or applies a change that waited. Safe to repeat: an approved result stays as it is. */
+export async function fillFromBrief(
+  tx: Prisma.TransactionClient,
+  { projectId: id, userId, dicts }: { projectId: string; userId: string; dicts: readonly Dictionary[] },
+): Promise<BriefPatchOutcome> {
+  const project = await lockedProject(tx, id, userId);
+  if (!project) return { kind: "notFound" };
+  const stageError = await analysisWriteError(tx, id, userId);
+  if (stageError) return { kind: "refused", ...stageError };
+  const analysis = analysisOf(project);
+  if (!isBriefFirst(analysis)) return refused({ error: "This project has no brief-based Stage 1.", code: "NOT_BRIEF_BASED" }, 409);
+  if (briefIsUsed(analysis) && analysis.reviewed === true) return { kind: "ok", project, updated: [] };
 
-/** The seeded Stage 1 summary opens with the project's name; a new name changes nothing else. Null when there is nothing to write. */
-function renamedAnalysis(project: Pick<Project, "name" | "globalSpec">, to: string): Prisma.InputJsonValue | null {
-  const spec = (project.globalSpec as Record<string, unknown> | null) ?? {};
-  const analysis = (spec.analysis as Record<string, unknown> | null | undefined) ?? {};
-  const { briefItems } = analysis;
-  if (!Array.isArray(briefItems) || !briefItems.includes("summary") || briefItems.includes("ai:scope")) return null;
-  const summary = renamedSummary(analysis.summary, project.name, to);
-  return summary === null ? null : ({ ...spec, analysis: { ...analysis, summary } } as Prisma.InputJsonValue);
+  const refresh = refreshedAnalysis(project, analysis, dicts, await loadRequirementRows(tx, id));
+  if (!refresh) return refused({ error: "The brief could not be read. Edit it and try again.", code: "BRIEF_UNREADABLE" }, 422);
+  const globalSpec = withAnalysis(project, { ...refresh.analysis, briefUsed: true, briefPending: false });
+  const columns = await applyRefresh(tx, project, refresh);
+  await tx.projectStage.updateMany({
+    where: { projectId: id, stage: { code: "analysis" } },
+    data: { completionPercentage: stageProgress("analysis", globalSpec) },
+  });
+  const updated = await tx.project.update({ where: { id }, data: { ...columns, globalSpec: globalSpec as Prisma.InputJsonValue } });
+  return { kind: "ok", project: updated, updated: Object.keys(columns) };
 }
 
+const refused = (body: { error: string; code?: string }, status = 400): BriefPatchOutcome => ({ kind: "refused", status, body });
+
+const analysisOf = (project: Pick<Project, "globalSpec">): Record<string, unknown> =>
+  ((project.globalSpec as Record<string, unknown> | null)?.analysis as Record<string, unknown> | null | undefined) ?? {};
+
+const withAnalysis = (project: Pick<Project, "globalSpec">, analysis: Record<string, unknown>): Record<string, unknown> => ({
+  ...(project.globalSpec as Record<string, unknown> | null),
+  analysis,
+});
+
+const planColumn = (stack: Record<string, unknown> | null) =>
+  stack === null ? Prisma.DbNull : (userPlan(stack) as unknown as Prisma.InputJsonValue);
+
+/** The seeded Stage 1 summary opens with the project's name; a new name changes nothing else. Null when there is nothing to write. */
+function renamedAnalysis(analysis: Record<string, unknown>, from: string, to: string): Record<string, unknown> | null {
+  const { briefItems } = analysis;
+  if (!Array.isArray(briefItems) || !briefItems.includes("summary") || briefItems.includes("ai:scope")) return null;
+  const summary = renamedSummary(analysis.summary, from, to);
+  return summary === null ? null : { ...analysis, summary };
+}
+
+/** An approved Stage 1 beside a changed brief: only its state changes. Null when that stays the same too. */
+function waitingAnalysis(approved: Record<string, unknown>, refreshed: Record<string, unknown>): Record<string, unknown> | null {
+  if (briefChanges(approved, refreshed).length === 0) {
+    return approved.briefPending === true ? { ...approved, reviewed: true, briefPending: false } : null;
+  }
+  const waiting: Record<string, unknown> = { ...approved, reviewed: false, briefPending: true };
+  delete waiting.checkedAt;
+  return waiting;
+}
+
+/** Stores a refresh outside the project row and returns the columns that go with it. */
+async function applyRefresh(tx: Prisma.TransactionClient, project: Project, { requirements, stack }: SeedRefresh) {
+  if (requirements) await syncProjectRequirements(tx, project.id, requirements);
+  if (stack !== undefined) return { languagePlan: planColumn(stack) };
+  // An own stack without anything filled in used to be stored as the user's decision.
+  return project.languagePlan !== null && !readLanguagePlan(project.languagePlan) ? { languagePlan: Prisma.DbNull } : {};
+}
+
+/** Stage 1 as this brief makes it; null when the brief holds something that cannot be read. */
 function refreshedAnalysis(
-  project: Parameters<typeof seedAnalysis>[0] & Pick<Project, "globalSpec" | "outputLanguage">,
+  project: Parameters<typeof seedAnalysis>[0] & Pick<Project, "outputLanguage">,
+  analysis: Record<string, unknown>,
   dicts: readonly Dictionary[],
   known: RequirementRows,
-): {
-  globalSpec: Prisma.InputJsonValue;
-  requirements: RequirementItem[] | null;
-  stack: Record<string, unknown> | null | undefined;
-} | null {
-  const spec = (project.globalSpec as Record<string, unknown> | null) ?? {};
-  const analysis = (spec.analysis as Record<string, unknown> | null) ?? null;
-  if (!analysis) return null;
+): SeedRefresh | null {
   try {
     // An unknown language falls back to the first one, as getDictionary does.
     const dict = dicts[locales.findIndex((l) => l === project.outputLanguage)] ?? dicts[0];
@@ -235,18 +292,11 @@ function refreshedAnalysis(
       requirementKeys.forEach((key, i) => otherTexts.set(key, [...(otherTexts.get(key) ?? []), result.securityRequirements![i]]));
     }
     const refreshed = refreshSeedAnalysis(analysis, seed, known, otherTexts);
-    if (!refreshed) return null;
-    return {
-      globalSpec: { ...spec, analysis: refreshed.analysis } as unknown as Prisma.InputJsonValue,
-      requirements: refreshed.requirements,
-      stack: refreshed.stack,
-    };
+    // The AI's check was of the brief as it was.
+    if (refreshed && briefChanges(analysis, refreshed.analysis).length > 0) delete refreshed.analysis.checkedAt;
+    return refreshed;
   } catch (err) {
     console.warn("[brief-patch] brief refresh failed", err);
-    return {
-      globalSpec: { ...spec, analysis: { ...analysis, reviewed: false } } as Prisma.InputJsonValue,
-      requirements: null,
-      stack: undefined,
-    };
+    return null;
   }
 }

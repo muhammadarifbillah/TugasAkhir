@@ -1,5 +1,6 @@
 import { generateErdFromSchema } from "@/lib/erd";
 import { scanIsStale } from "@/lib/project-stats";
+import { briefIsUsed } from "@/lib/stage-one";
 
 export interface StageStep {
   /** Stable machine id, also the dict key: dict.stages.<code>.steps.<id>.label/.detail */
@@ -399,7 +400,7 @@ function openSevereFindings(stage: Record<string, unknown>): number {
 }
 
 export interface StepCheckContext {
-  /** Count of recommendations persisted for this stage (>= 3 required). */
+  /** Count of recommendations persisted for this stage (>= 3 required, except in Stage 1 of a used brief). */
   recommendationCount?: number;
   /** Count of Deliverable rows for this project (handover "export" step). */
   deliverableCount?: number;
@@ -537,9 +538,12 @@ export function completionGaps(
   }
 
   // Sequential lock: a step cannot be met if any earlier step is unmet.
+  // With a used brief, no recommendations is a valid outcome of Stage 1, so that step is never a gap.
+  const recsOptional = stageCode === "analysis" && briefIsUsed(stage);
   let blocked = false;
   const result: string[] = [];
   for (const step of steps) {
+    if (recsOptional && step.id === "recommendations") continue;
     if (blocked || !met[step.id]) {
       if (!result.includes(step.id)) result.push(step.id);
       blocked = true;

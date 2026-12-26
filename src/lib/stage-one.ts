@@ -1,0 +1,36 @@
+const record = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value : [value]).filter((v): v is string => typeof v === "string" && v !== "");
+
+/** Whether Stage 1 belongs to a wizard brief; projects from before the brief have no source. */
+export function isBriefFirst(analysis: unknown): boolean {
+  return typeof record(analysis).source === "string";
+}
+
+/** Whether that brief fills Stage 1. Projects from before the "use brief" button never stored it, and count as used. */
+export function briefIsUsed(analysis: unknown): boolean {
+  return isBriefFirst(analysis) && record(analysis).briefUsed !== false;
+}
+
+export interface BriefChange {
+  step: "scope" | "stack" | "security" | "data";
+  added: string[];
+  removed: string[];
+}
+
+const SHOWN: [BriefChange["step"], (analysis: Record<string, unknown>) => string[]][] = [
+  ["scope", (a) => [...strings(a.summary), ...strings(a.roles)]],
+  ["stack", (a) => Object.entries(record(a.recommendedStack)).flatMap(([field, value]) => strings(value).map((v) => `${field}: ${v}`))],
+  ["security", (a) => strings(a.securityRequirements)],
+  ["data", (a) => strings(a.dataClassification)],
+];
+
+/** What differs between two Stage 1 results per sub-step; the order of a list is not a change. */
+export function briefChanges(before: Record<string, unknown>, after: Record<string, unknown>): BriefChange[] {
+  return SHOWN.flatMap(([step, shown]) => {
+    const [from, to] = [shown(before), shown(after)];
+    const added = to.filter((v) => !from.includes(v));
+    const removed = from.filter((v) => !to.includes(v));
+    return added.length + removed.length > 0 ? [{ step, added, removed }] : [];
+  });
+}

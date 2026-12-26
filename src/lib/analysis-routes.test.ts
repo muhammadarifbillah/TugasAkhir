@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PATCH } from "@/app/api/projects/[id]/route";
+import { POST as USE_BRIEF } from "@/app/api/projects/[id]/analysis/brief/route";
 import { POST } from "@/app/api/projects/route";
 import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
@@ -12,6 +13,7 @@ import type { Dictionary } from "./i18n";
 import { Prisma } from "@/generated/prisma/client";
 import { userPlan } from "./language-plan";
 import { defaultNeeds } from "./project-needs";
+import { getProjectStack } from "./project-stats";
 import { defaultSecurity } from "./security-controls";
 import { STAGE_DEFINITIONS } from "./stages";
 import { defaultUxPrefs } from "./ux-prefs";
@@ -27,10 +29,14 @@ const mocks = vi.hoisted(() => ({
   lock: vi.fn(),
   sync: vi.fn(),
   audit: vi.fn(),
+  session: vi.fn(),
+  csrf: vi.fn(),
+  limited: vi.fn(),
+  stageUpdate: vi.fn(),
 }));
-vi.mock("@/auth", () => ({ auth: async () => ({ user: { id: "u1" } }) }));
-vi.mock("@/lib/validate-csrf", () => ({ validateCsrfRequest: async () => null }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimited: () => false }));
+vi.mock("@/auth", () => ({ auth: mocks.session }));
+vi.mock("@/lib/validate-csrf", () => ({ validateCsrfRequest: mocks.csrf }));
+vi.mock("@/lib/rate-limit", () => ({ rateLimited: mocks.limited }));
 vi.mock("@/lib/audit", () => ({ requestIp: () => null, writeAudit: mocks.audit }));
 vi.mock("@/lib/ai/result", () => ({ persistStageResult: mocks.persist }));
 vi.mock("@/lib/requirements", () => ({ syncProjectRequirements: mocks.sync, loadRequirementRows: async () => ({ rows: [], mentioned: [] }) }));
@@ -42,7 +48,7 @@ vi.mock("@/lib/stage-guard", () => ({
 }));
 vi.mock("@/lib/prisma", () => {
   const project = { create: mocks.create, update: mocks.update, findUnique: mocks.findProject, findUniqueOrThrow: mocks.findProject };
-  const tx = { project, projectStage: { findFirst: async () => ({ id: "ps1" }) }, $queryRaw: mocks.lock };
+  const tx = { project, projectStage: { findFirst: async () => ({ id: "ps1" }), updateMany: mocks.stageUpdate }, $queryRaw: mocks.lock };
   const prisma = { ...tx, stage: { findMany: mocks.findStages }, $transaction: (fn: (db: unknown) => unknown) => fn(tx) };
   return { prisma };
 });
@@ -126,8 +132,6 @@ describe("Stage 1 analysis routes", () => {
     expect(projectPatch).toContain("reviewed: true");
     expect(projectPatch).toContain("analysisReviewed must be sent alone");
     expect(projectPatch).toContain("refreshSeedAnalysis(analysis, seed, known, otherTexts)");
-    expect(projectPatch).toContain("syncProjectRequirements(tx, id, refresh.requirements)");
-    expect(projectPatch).toContain("data.languagePlan = refresh.stack === null ? Prisma.DbNull");
   });
 });
 
@@ -142,25 +146,33 @@ describe("project routes carry the wizard choices", () => {
     mocks.create.mockImplementation(async ({ data }) => ({ ...data, id: "p1", projectStages: [{ id: "ps1", stageId: "analysis" }] }));
     mocks.update.mockImplementation(async ({ data }) => data);
     mocks.lock.mockResolvedValue([{ id: "p1", userId: "u1" }]);
+    mocks.session.mockResolvedValue({ user: { id: "u1" } });
   });
 
   async function createWith(body: Record<string, unknown>) {
     const res = await POST(send("POST", { name: "Shop", template: "e-commerce", features: ["cart"], idea, ...body }));
     expect(res.status).toBe(201);
-    return { data: mocks.create.mock.calls[0][0].data, seeded: mocks.persist.mock.calls[0][0].result };
+    return { data: mocks.create.mock.calls[0][0].data };
   }
   const withStack = (stack: Record<string, string>) => ({ needs: { ...defaultNeeds("ecommerce", ["cart"]), stack: { mode: "custom", ...stack } } });
+  const clickUseBrief = async () => {
+    const res = await USE_BRIEF(send("POST", {}), { params: Promise.resolve({ id: "p1" }) });
+    return { status: res.status, body: await res.json() };
+  };
 
-  it("falls back to the default platform and seeds the summary with it", async () => {
-    const { data, seeded } = await createWith({});
-    expect(data.targets).toEqual(["web"]);
-    expect(seeded.summary).toContain("Platforms: Web.");
+  it("falls back to the default platform", async () => {
+    expect((await createWith({})).data.targets).toEqual(["web"]);
   });
 
   it("keeps the platforms that were sent", async () => {
-    const { data, seeded } = await createWith({ targets: ["web", "mobile"] });
-    expect(data.targets).toEqual(["web", "mobile"]);
-    expect(seeded.summary).toContain("Platforms: Web, Mobile.");
+    expect((await createWith({ targets: ["web", "mobile"] })).data.targets).toEqual(["web", "mobile"]);
+  });
+
+  it("creates a project whose Stage 1 waits for the user, with the user's stack", async () => {
+    const { data } = await createWith({ ...withStack({ framework: "Laravel" }), security: defaultSecurity({ category: "ecommerce", features: ["cart"] }) });
+    expect(data.globalSpec).toEqual({ analysis: { source: "brief", briefUsed: false, reviewed: false, briefItems: [] } });
+    expect(data.languagePlan).toEqual(userPlan({ framework: "Laravel" }));
+    for (const write of [mocks.persist, mocks.update, mocks.sync]) expect(write).not.toHaveBeenCalled();
   });
 
   it("stores hosting in the user's stack only when it was sent", async () => {
@@ -346,15 +358,16 @@ describe("project routes carry the wizard choices", () => {
       const own = (stack: Record<string, unknown>) => ({ ...choices.needs, stack: { mode: "custom", ...stack } });
       const ai = choices.needs;
       const laravel = { language: "PHP", framework: "Laravel" };
-      /** A project as POST stores and seeds it. */
+      /** A project as POST stores it, with its brief used. */
       async function created(needs: unknown) {
         mocks.create.mockClear();
-        mocks.persist.mockClear();
-        mocks.findProject.mockResolvedValue({ globalSpec: { analysis: {} } });
-        const { data, seeded } = await createWith({ ...choices, needs });
-        const { analysis } = mocks.update.mock.calls.at(-1)![0].data.globalSpec;
+        const { data } = await createWith({ ...choices, needs });
+        mocks.findProject.mockResolvedValue({ languagePlan: null, ...data, id: "p1", userId: "u1" });
+        expect((await clickUseBrief()).status).toBe(200);
+        const { globalSpec, languagePlan = data.languagePlan } = mocks.update.mock.calls.at(-1)![0].data;
         mocks.update.mockClear();
-        return { languagePlan: data.languagePlan ?? null, globalSpec: { analysis: { ...seeded, ...analysis } }, needs };
+        mocks.sync.mockClear();
+        return { languagePlan: languagePlan === Prisma.DbNull ? null : (languagePlan ?? null), globalSpec, needs };
       }
       const planAfter = async (project: Record<string, unknown>, body: Record<string, unknown>) => {
         mocks.update.mockClear();
@@ -398,6 +411,176 @@ describe("project routes carry the wizard choices", () => {
         const damaged = { ...(await created(own(laravel))), languagePlan: laravel };
         expect(await planAfter(damaged, { description: "New" })).toEqual(userPlan(laravel));
         expect(await planAfter(damaged, { needs: ai })).toBeNull();
+      });
+    });
+
+    describe("Stage 1 follows the brief only as far as the user agreed", () => {
+      const unusedAnalysis = { source: "brief", briefUsed: false, reviewed: false, briefItems: [] };
+      const own = (stack: Record<string, unknown>) => ({ ...choices.needs, stack: { mode: "custom", ...stack } });
+      /** The stored project; every update a handler makes is applied to it. */
+      let row: Record<string, unknown>;
+      const analysis = () => (row.globalSpec as { analysis: Record<string, unknown> }).analysis;
+      beforeEach(() => {
+        row = {
+          id: "p1", userId: "u1", name: "Shop", description: "Bread", theme: null, idea, outputLanguage: "en", scopeRequirements: "Mine",
+          ...choices, needs: own({ framework: "Laravel" }), languagePlan: userPlan({ framework: "Laravel" }),
+          globalSpec: { analysis: unusedAnalysis, marker: 1 },
+        };
+        mocks.findProject.mockImplementation(async () => structuredClone(row));
+        mocks.update.mockImplementation(async ({ data }) => {
+          for (const [k, v] of Object.entries(data)) row[k] = v === Prisma.DbNull ? null : structuredClone(v);
+          return row;
+        });
+      });
+      /** PATCHes the project; returns what was written, without the calls before it. */
+      async function patch(body: Record<string, unknown>) {
+        mocks.update.mockClear();
+        mocks.sync.mockClear();
+        const res = await PATCH(send("PATCH", body), { params: Promise.resolve({ id: "p1" }) });
+        return { status: res.status, body: await res.json(), data: mocks.update.mock.calls[0]?.[0].data };
+      }
+      const approve = () => patch({ analysisReviewed: true });
+
+      it("fills every sub-step from the brief, and the same again on a second click", async () => {
+        analysis().checkedAt = "2026-01-01T00:00:00.000Z";
+        expect(await clickUseBrief()).toEqual({ status: 200, body: { ok: true } });
+        expect(analysis()).toMatchObject({ source: "brief", briefUsed: true, briefPending: false, reviewed: false, recommendedStack: { framework: "Laravel" } });
+        expect(analysis().summary).toMatch(/^Shop — /);
+        expect(analysis()).not.toHaveProperty("checkedAt");
+        for (const key of ["roles", "securityRequirements", "dataClassification"]) expect((analysis()[key] as string[]).length, key).toBeGreaterThan(0);
+        expect(row.globalSpec).toHaveProperty("marker", 1);
+        expect(row.languagePlan).toEqual(userPlan({ framework: "Laravel" }));
+        expect(mocks.sync.mock.calls[0].slice(1)).toEqual(["p1", analysis().requirementItems]);
+        expect(mocks.stageUpdate).toHaveBeenCalledWith({ where: { projectId: "p1", stage: { code: "analysis" } }, data: { completionPercentage: 100 } });
+        expect(mocks.audit).toHaveBeenCalledWith("u1", "UPDATE_PROJECT", { projectId: "p1", fields: ["analysisBrief"] }, null);
+
+        const filled = structuredClone(row);
+        await clickUseBrief();
+        expect(row).toEqual(filled);
+      });
+
+      it("keeps an approval when the click arrives again late, also on a project from before the button", async () => {
+        await clickUseBrief();
+        await approve();
+        for (const before of [structuredClone(analysis()), { source: "brief", reviewed: true, briefItems: ["summary"], summary: "Shop — old" }]) {
+          row.globalSpec = { analysis: before };
+          mocks.update.mockClear();
+          mocks.sync.mockClear();
+          expect((await clickUseBrief()).status).toBe(200);
+          expect(mocks.update).not.toHaveBeenCalled();
+          expect(mocks.sync).not.toHaveBeenCalled();
+        }
+      });
+
+      it.each([
+        ["a missing CSRF token", () => mocks.csrf.mockResolvedValue(Response.json({ error: "CSRF" }, { status: 403 })), 403, { error: "CSRF" }],
+        ["no session", () => mocks.session.mockResolvedValue(null), 401, { code: "SESSION_EXPIRED" }],
+        ["too many requests", () => mocks.limited.mockImplementation((key: string, max: number) => key === "analysis-brief:u1" && max === 20), 429, { code: "RATE_LIMITED" }],
+        ["another user's project", () => mocks.lock.mockResolvedValue([{ id: "p1", userId: "u2" }]), 404, { code: "NOT_FOUND" }],
+        ["a finished stage", () => mocks.stageError.mockReturnValue({ status: 409, body: { error: "STAGE_LOCKED", stage: "analysis" } }), 409, { error: "STAGE_LOCKED" }],
+        ["a project without a brief-based Stage 1", () => (row.globalSpec = { analysis: { summary: "Old" } }), 409, { code: "NOT_BRIEF_BASED" }],
+        ["a brief that cannot be read", () => (row.security = { level: "none" }), 422, { code: "BRIEF_UNREADABLE" }],
+      ])("fills nothing for %s", async (_, arrange, status, body) => {
+        arrange();
+        expect(await clickUseBrief()).toMatchObject({ status, body });
+        for (const write of [mocks.update, mocks.sync, mocks.stageUpdate, mocks.audit]) expect(write).not.toHaveBeenCalled();
+      });
+
+      it("changes only the brief while it is not used", async () => {
+        const { status, data } = await patch({ description: "Cakes", uxPrefs: { ...choices.uxPrefs, tone: "casual" } });
+        expect(status).toBe(200);
+        expect(Object.keys(data).sort()).toEqual(["description", "uxPrefs"]);
+        expect((await patch({ name: "New" })).data).toEqual({ name: "New" });
+        expect(mocks.sync).not.toHaveBeenCalled();
+      });
+
+      it("keeps the stack label of an unused brief equal to the user's stack", async () => {
+        await patch({ needs: own({ framework: "Django" }) });
+        expect(row.languagePlan).toEqual(userPlan({ framework: "Django" }));
+        expect(analysis()).toEqual(unusedAnalysis);
+        await patch({ needs: choices.needs });
+        expect(row.languagePlan).toBeNull();
+        await clickUseBrief();
+        expect(analysis()).not.toHaveProperty("recommendedStack");
+      });
+
+      it("follows a used brief at once until it is approved", async () => {
+        await clickUseBrief();
+        analysis().checkedAt = "2026-01-01T00:00:00.000Z";
+        await patch({ security: { ...choices.security, data: [...choices.security.data, "files"] } });
+        expect(analysis().dataClassification).toContain("files: uploaded files (may contain personal data)");
+        expect(analysis()).toMatchObject({ reviewed: false, briefPending: false });
+        expect(analysis()).not.toHaveProperty("checkedAt");
+        expect(mocks.sync).toHaveBeenCalledTimes(1);
+      });
+
+      it("waits for the user when an approved brief changes, and applies on request", async () => {
+        await clickUseBrief();
+        await approve();
+        analysis().checkedAt = "2026-01-01T00:00:00.000Z";
+        const approved = structuredClone(analysis());
+        delete approved.checkedAt;
+        const needs = own({ framework: "Django" });
+        const { data } = await patch({ needs });
+        expect(row.needs).toMatchObject({ stack: { framework: "Django" } });
+        expect(analysis()).toEqual({ ...approved, reviewed: false, briefPending: true });
+        expect(data).not.toHaveProperty("languagePlan");
+        expect(row.languagePlan).toEqual(userPlan({ framework: "Laravel" }));
+        expect(mocks.sync).not.toHaveBeenCalled();
+        expect(await approve()).toMatchObject({ status: 409, body: { code: "BRIEF_CHANGED" }, data: undefined });
+
+        await clickUseBrief();
+        expect(analysis()).toMatchObject({ reviewed: false, briefPending: false, recommendedStack: { framework: "Django" } });
+        expect(row.languagePlan).toEqual(userPlan({ framework: "Django" }));
+        expect((await approve()).status).toBe(200);
+        expect(analysis().reviewed).toBe(true);
+      });
+
+      it("keeps the approval for a choice Stage 1 does not show, and restores it when the change is undone", async () => {
+        await clickUseBrief();
+        await approve();
+        const approved = structuredClone(analysis());
+        const { data } = await patch({ designPrefs: { ...choices.designPrefs, density: "compact" } });
+        expect(data).not.toHaveProperty("globalSpec");
+
+        await patch({ targets: ["web", "mobile"] });
+        expect(analysis().briefPending).toBe(true);
+        await patch({ description: "Cakes" });
+        expect(analysis().briefPending).toBe(true);
+        await patch({ targets: ["web"], description: "Bread" });
+        expect(analysis()).toEqual(approved);
+        expect(mocks.sync).not.toHaveBeenCalled();
+      });
+
+      it("renames an approved summary without asking again, alone or beside another edit", async () => {
+        await clickUseBrief();
+        await approve();
+        const { summary } = analysis() as { summary: string };
+        const approved = structuredClone(analysis());
+        await patch({ name: "New" });
+        expect(analysis()).toEqual({ ...approved, summary: summary.replace("Shop — ", "New — ") });
+        await patch({ name: "Newer", designPrefs: { ...choices.designPrefs, density: "compact" } });
+        expect(analysis()).toEqual({ ...approved, summary: summary.replace("Shop — ", "Newer — ") });
+        await patch({ name: "Newest", targets: ["web", "mobile"] });
+        expect(analysis()).toEqual({ ...approved, reviewed: false, briefPending: true, summary: summary.replace("Shop — ", "Newest — ") });
+      });
+
+      it("refuses to approve a brief that is not used yet", async () => {
+        expect(await approve()).toMatchObject({ status: 409, body: { code: "BRIEF_NOT_USED" }, data: undefined });
+        row.globalSpec = { analysis: { summary: "Old", reviewed: false } };
+        expect((await approve()).status).toBe(200);
+      });
+
+      it("shows the user's Laravel everywhere after an accepted AI stack", async () => {
+        const go = { languages: ["Go"], framework: "Gin" };
+        row.needs = choices.needs;
+        row.languagePlan = { ...userPlan(go), securityRequirements: ["Hash"] };
+        row.globalSpec = { analysis: { source: "brief", reviewed: false, briefItems: ["summary", "ai:stack"], summary: "Shop — old", recommendedStack: go } };
+        await patch({ needs: own({ language: "PHP", framework: "Laravel" }) });
+        expect(analysis().recommendedStack).toEqual({ language: "PHP", framework: "Laravel" });
+        expect(analysis().briefItems).not.toContain("ai:stack");
+        expect(row.languagePlan).toEqual(userPlan({ language: "PHP", framework: "Laravel" }));
+        expect(getProjectStack(row as never)).toBe("PHP + Laravel");
       });
     });
 

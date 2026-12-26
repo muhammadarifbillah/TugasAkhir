@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
-import { applyBriefPatch, type BriefFields } from "./brief-patch";
+import { applyBriefPatch, fillFromBrief, type BriefFields } from "./brief-patch";
 import type { Dictionary } from "./i18n";
 import { defaultNeeds } from "./project-needs";
 import { backfillProjectRequirements } from "./requirements";
@@ -40,7 +40,7 @@ vi.mock("@/lib/prisma", () => {
     prisma: {
       project,
       securityRequirement,
-      projectStage: { findFirst: async () => ({ id: "ps1" }) },
+      projectStage: { findFirst: async () => ({ id: "ps1" }), updateMany: async () => {} },
       aiRecommendation: { findMany: async () => [{ requirementIds: store.mentioned }] },
       $queryRaw: async () => [{ id: "p1", userId: "u1" }],
     },
@@ -137,6 +137,25 @@ describe("requirement ids of a brief-based project", () => {
     const before = structuredClone({ rows: rows(), analysis: analysis() });
     await edit({ security: withFiles });
     expect({ rows: rows(), analysis: analysis() }).toEqual(before);
+  });
+
+  it("leaves rows and links alone while a change waits, and keeps them on the click that applies it", async () => {
+    const { prisma } = await import("./prisma");
+    const apply = async () => expect((await fillFromBrief(prisma as never, { projectId: "p1", userId: "u1", dicts })).kind).toBe("ok");
+    linkAll();
+    analysis().reviewed = true;
+    const before = structuredClone(rows());
+    await edit({ security: withFiles });
+    expect(analysis()).toMatchObject({ reviewed: false, briefPending: true });
+    expect(rows()).toEqual(before);
+
+    await apply();
+    const applied = structuredClone({ rows: rows(), analysis: analysis() });
+    expect(applied.analysis).toMatchObject({ briefUsed: true, briefPending: false, reviewed: false });
+    expect(linked()).toEqual(before);
+    expect(rows().length).toBeGreaterThan(before.length);
+    await apply();
+    expect({ rows: rows(), analysis: analysis() }).toEqual(applied);
   });
 
   it("keeps the ids of items stored without keys while the list changes", async () => {

@@ -44,13 +44,16 @@ describe("Stage 1 seed from the brief", () => {
     expect(seed.briefItems).toEqual(expect.arrayContaining(["summary", "roles", "security", "data"]));
   });
 
-  it("leaves the summary empty when the brief has no scope substance", () => {
-    const seed = seedAnalysis(
-      { name: "Kosong", description: "Singkat.", template: "marketplace", features },
-      dict,
-    );
-    expect(seed.result.summary).toBeUndefined();
-    expect(seed.briefItems).not.toContain("summary");
+  it("always writes a summary, also for a short brief without an idea", () => {
+    const seed = seedAnalysis({ name: "Kopi", description: "", template: "restaurant", features: ["menu"] }, dict);
+    expect(seed.result.summary).toMatch(/^Kopi — /);
+    expect(seed.briefItems).toContain("summary");
+  });
+
+  it("states that no personal data is handled when the user chose none", () => {
+    const seed = seedAnalysis({ name: "A", description: "", template: "marketplace", features, security: { ...security, data: [] } }, dict);
+    expect(seed.result.dataClassification).toEqual(["none: no personal data is handled (public)"]);
+    expect(seedAnalysis({ name: "A", description: "", template: "marketplace", features }, dict).result.dataClassification).toBeUndefined();
   });
 
   describe("summary of the wizard choices", () => {
@@ -201,11 +204,19 @@ describe("refreshSeedAnalysis", () => {
     };
     const kept = refreshSeedAnalysis(aiOwned, seed)!;
     expect(kept.analysis.summary).toBe("Ringkasan AI");
-    expect(kept.analysis.recommendedStack).toEqual({ framework: "Next.js" });
     expect(kept.analysis.securityRequirements).toEqual(["REQ AI"]);
     expect(kept.analysis.dataClassification).toEqual(["usage: usage history"]);
     expect(kept.requirements).toBeNull();
-    expect(kept.stack).toBeUndefined();
+    // The user's own stack always wins, and the marker goes with the stack it stood for.
+    expect(kept.analysis.recommendedStack).toEqual({ framework: "Laravel" });
+    expect(kept.stack).toEqual({ framework: "Laravel" });
+    expect(kept.analysis.briefItems).toEqual(["ai:scope", "ai:security", "ai:data", "stack"]);
+
+    const aiChooses = { ...seed, result: { ...seed.result, recommendedStack: undefined } };
+    const left = refreshSeedAnalysis(aiOwned, aiChooses)!;
+    expect(left.analysis.recommendedStack).toEqual({ framework: "Next.js" });
+    expect(left.stack).toBeUndefined();
+    expect(left.analysis.briefItems).toEqual(aiOwned.briefItems);
 
     const emptied = refreshSeedAnalysis(
       { source: "brief", briefItems: ["summary", "roles", "stack", "security", "data"], summary: "x", roles: ["y"], recommendedStack: { framework: "x" }, securityRequirements: ["z"], dataClassification: ["d"] },
@@ -219,6 +230,28 @@ describe("refreshSeedAnalysis", () => {
     expect(emptied.analysis.briefItems).toEqual([]);
     expect(emptied.requirements).toEqual([]);
     expect(emptied.stack).toBeNull();
+  });
+
+  it("puts accepted additions after the brief's own, once, on every refresh", () => {
+    const additions = { requirements: ["Hapus nomor telepon setelah 30 hari", " req BARU "], data: ["loyalty: nomor kartu member"] };
+    const once = refreshSeedAnalysis({ source: "brief", briefItems: [], additions }, seed)!;
+    const twice = refreshSeedAnalysis(once.analysis, seed)!;
+    for (const { analysis, requirements } of [once, twice]) {
+      expect(analysis.securityRequirements).toEqual(["REQ baru", "Hapus nomor telepon setelah 30 hari"]);
+      expect(requirements?.map((it) => it.key)).toEqual(["control:forms.csrf", "extra:hapus nomor telepon setelah 30 hari"]);
+      expect(analysis.dataClassification).toEqual(["account: account data", "loyalty: nomor kartu member"]);
+      expect(analysis.additions).toEqual(additions);
+    }
+    expect(twice.analysis).toEqual(once.analysis);
+    // An added type of data replaces the statement that there is none.
+    const noData = { ...seed, result: { ...seed.result, dataClassification: ["none: no personal data is handled (public)"] } };
+    expect(refreshSeedAnalysis({ source: "brief", briefItems: [], additions }, noData)!.analysis.dataClassification).toEqual(["loyalty: nomor kartu member"]);
+  });
+
+  it("clears the stack of a brief that is used for the first time without one", () => {
+    const noStack = { ...seed, result: { ...seed.result, recommendedStack: undefined } };
+    expect(refreshSeedAnalysis({ source: "brief", briefUsed: false, briefItems: [] }, noStack)!.stack).toBeNull();
+    expect(refreshSeedAnalysis({ source: "brief", briefItems: [] }, noStack)!.stack).toBeUndefined();
   });
 
   it("leaves legacy projects without source untouched", () => {
@@ -263,6 +296,14 @@ describe("analysisCoverage", () => {
     expect(accepted.stack).toBe("ai");
     expect(accepted.recommendations).toBe("ai");
     expect(accepted.missing).toEqual([]);
+
+    // No roles is the user's choice: the scope of a used brief is not partial.
+    const noRoles = { source: "brief", briefItems: ["summary"], summary: "Ringkasan" };
+    expect(analysisCoverage({ analysis: noRoles }, 0).scope).toBe("brief");
+    expect(analysisCoverage({ analysis: { ...noRoles, source: undefined } }, 0).scope).toBe("partial");
+    // Before the brief is used nothing is filled in, and the user's stack is not the AI's.
+    const unused = analysisCoverage({ analysis: { source: "brief", briefUsed: false, briefItems: [] }, languagePlan: { recommendedStack: {} } }, 0);
+    expect(unused).toMatchObject({ scope: "needsAi", stack: "brief", security: "needsAi", data: "needsAi" });
 
     const catalog = analysisCoverage({ analysis: { briefItems: [] } }, 3, { catalog: 3, ai: 0 });
     expect(catalog.recommendations).toBe("catalog");
