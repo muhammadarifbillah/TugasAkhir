@@ -35,6 +35,36 @@ describe("RecommendationCard edit form", () => {
   });
 });
 
+describe("RecommendationCard Stage 1 optional checkbox", () => {
+  it("renders an optional checkbox with step, innovation and catalog badges, and strips the innovation prefix", () => {
+    const html = render({
+      rec: {
+        ...rec,
+        title: "[innovation] Smart checkout",
+        basis: ["catalog"],
+        nistControl: { taskCode: "PO.1.2", iso27001Mapping: [] },
+      },
+      stageCode: "analysis",
+      optionalCheck: true,
+      onToggleApplied: noop,
+    });
+    expect(html.match(/type="checkbox"/g)).toHaveLength(1);
+    expect(html).not.toContain(">Terapkan<");
+    expect(html).toContain(dict.studio.stageSteps.security);
+    expect(html).toContain(dict.studio.stageSteps.data);
+    expect(html).toContain(dict.studio.innovationBadge);
+    expect(html).toContain(dict.studio.catalogBasis);
+    expect(html).not.toContain("[innovation] Smart checkout");
+    expect(html).toContain("Smart checkout");
+  });
+
+  it("disables the Stage 1 checkbox when read-only", () => {
+    const html = render({ stageCode: "analysis", optionalCheck: true });
+    expect(html).toContain('type="checkbox"');
+    expect(html).toContain("disabled");
+  });
+});
+
 describe("RecommendationCard read-only applied state", () => {
   it("labels an unapplied recommendation only when asked, with no applied badge", () => {
     const html = render({ showNotApplied: true });

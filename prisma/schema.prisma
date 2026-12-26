@@ -271,6 +271,11 @@ model Project {
   uiPreferences     String? // desired website visual look, colors, pages, references
   features          Json? // chosen feature ids of the site type (wizard)
   theme             Json? // chosen { themeId, paletteId } (wizard)
+  needs             Json? // wizard Needs: roles, integrations, stack, laterFeatures, scale
+  designPrefs       Json? // wizard Design preferences
+  uxPrefs           Json? // wizard User Experience preferences
+  security          Json? // wizard Security: level, auth, data, regulations, controls, waived
+  idea              Json? // Detail idea canvas
   targets           String[] @default(["web", "mobile"]) // mockup platforms the project needs
   badgePublic       Boolean       @default(false) // user opt-in for the public badge
   githubRepo        String? // connected GitHub repo (canonical html_url)
@@ -378,6 +383,8 @@ model AiRecommendation {
   suggestedCode   String?
   filePath        String? // source file the suggested fix applies to
   requirementIds  String[] // traceability: SecurityRequirement.reqId values this addresses
+  basis           String[]              @default([]) // where the advice came from (brief ids or "catalog")
+  feedback        Int? // user rating: -1 or 1
   isApplied       Boolean               @default(false)
   createdAt       DateTime              @default(now())
 

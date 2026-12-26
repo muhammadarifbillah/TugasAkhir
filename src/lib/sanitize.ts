@@ -45,3 +45,18 @@ const INJECTION_PATTERNS: { name: string; re: RegExp }[] = [
 export function scanPromptInjection(text: string): string[] {
   return INJECTION_PATTERNS.filter((pattern) => pattern.re.test(text)).map((pattern) => pattern.name);
 }
+
+export class PromptRejectedError extends Error {
+  readonly code = "PROMPT_REJECTED";
+  constructor() {
+    super("Prompt rejected");
+    this.name = "PromptRejectedError";
+  }
+}
+
+/** Redacts secrets, trims, and rejects instruction-override signals in free text stored for prompts. */
+export function safeFreeText(text: string): string {
+  const clean = sanitizePrompt(text).trim();
+  if (scanPromptInjection(clean).length > 0) throw new PromptRejectedError();
+  return clean;
+}

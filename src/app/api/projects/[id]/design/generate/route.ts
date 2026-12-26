@@ -13,6 +13,8 @@ import { classifyProviderError, EmptyModelOutputError, logAiError } from "@/lib/
 import { recordAiUsage } from "@/lib/ai/usage";
 import { reopenNote } from "@/lib/reopen";
 import { projectBrief } from "@/lib/project-brief";
+import { designBrief, parseDesignPrefs } from "@/lib/design-prefs";
+import { parseUxPrefs, uxBrief } from "@/lib/ux-prefs";
 import en from "@/dictionaries/en.json";
 import {
   createScreen,
@@ -142,6 +144,8 @@ export async function POST(request: Request, { params }: RouteProps) {
     `- Project: ${project.name}. ${project.description ?? ""}`.trim(),
     project.uiPreferences ? `- Visual preferences: ${project.uiPreferences}` : "",
     projectBrief(project, en),
+    designBrief(parseDesignPrefs(project.designPrefs), en, project.theme as { themeId?: string; paletteId?: string } | null),
+    uxBrief(parseUxPrefs(project.uxPrefs), en),
     `- Write all visible copy in this language: ${project.outputLanguage}.`,
     "Make it modern, accessible (semantic tags, good contrast) and visually polished.",
   ].filter(Boolean);

@@ -1,0 +1,134 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import id from "@/dictionaries/id.json";
+
+const source = (path: string) => readFileSync(path, "utf8");
+
+describe("Stage 1 brief card and optional AI proposal UI", () => {
+  const brief = source("src/components/studio/stage-one-brief.tsx");
+  const edit = source("src/components/studio/stage-one-edit-brief.tsx");
+  const workspace = source("src/components/studio/studio-workspace.tsx");
+  const page = source("src/app/[lang]/studio/[projectId]/[stage]/page.tsx");
+
+  it("renders the brief as a structured dl with edit button, coverage text/icons and review state", () => {
+    expect(brief).toContain("s.briefCardTitle");
+    expect(brief).toContain("<dl");
+    expect(brief).toContain("<dt");
+    expect(brief).toContain("s.editBrief");
+    expect(brief).toContain("dict.wizard.coverage.status");
+    expect(brief).toContain("<StatusIcon");
+    expect(brief).toContain("analysisReviewed");
+    expect(brief).not.toContain("aiMade");
+  });
+
+  it("offers the AI gap button, per-step buttons, catalog fallback and no-model settings link", () => {
+    expect(brief).toContain("s.aiGapButton");
+    expect(brief).toContain("csrfFetch(`/api/projects/${projectId}/analysis`");
+    expect(brief).toContain("JSON.stringify(step ? { step } : {})");
+    expect(brief).toContain("dict.workspace.askAiForStep");
+    expect(brief).toContain("s.catalogReco");
+    expect(brief).toContain("s.catalogStack");
+    expect(brief).toContain("/analysis/catalog");
+    expect(brief).toContain("s.noModel");
+    expect(brief).toContain("s.addApiKey");
+    expect(brief).toContain("href={`/${lang}/settings`}");
+    expect(brief).toContain('aria-live="polite"');
+    expect(brief).toContain('aria-busy={running !== null}');
+    expect(brief).toContain("motion-reduce:animate-none");
+    expect(brief).toContain("dict.errors.tryAgain");
+    expect(brief).toContain("openProposalSignal");
+    expect(brief).toContain("setProposalOpen(true)");
+  });
+
+  it("shows the pending proposal banner and a checkbox proposal dialog with fill-only defaults", () => {
+    expect(brief).toContain("s.pendingProposal");
+    expect(brief).toContain("s.openProposal");
+    expect(brief).toContain("s.proposalTitle");
+    expect(brief).toContain("s.proposalHint");
+    expect(brief).toContain("s.proposalFromBrief");
+    expect(brief).toContain("s.proposalDifferent");
+    expect(brief).toContain("s.fromChoices");
+    expect(brief).toContain('i.kind === "fill"');
+    expect(brief).toContain("s.proposalSave");
+    expect(brief).toContain("s.proposalIgnore");
+    expect(brief).toContain("/analysis/proposal");
+    expect(brief).toContain("JSON.stringify({ proposalId: proposal.id, accept: [...selected] })");
+  });
+
+  it("edits the brief through a tabbed dialog reusing wizard steps", () => {
+    for (const marker of [
+      "DesignStep",
+      "UxStep",
+      "NeedsStep",
+      "SecurityStep",
+      "FeaturePickerDialog",
+      "IDEA_FIELDS",
+      "dict.studio.editBriefHint",
+      "csrfFetch(`/api/projects/${projectId}`",
+      "description",
+      "scopeRequirements",
+      "uiPreferences",
+      "designPrefs",
+      "uxPrefs",
+      "security",
+      "idea",
+    ]) {
+      expect(edit, marker).toContain(marker);
+    }
+    expect(edit.match(/role="tab"/g)?.length).toBe(1);
+    expect(edit).toContain("w.stepDesign");
+    expect(edit).toContain("w.stepUx");
+    expect(edit).toContain("w.stepNeeds");
+    expect(edit).toContain("w.stepSecurity");
+  });
+
+  it("wires the brief card, review dialog and stack choice labels into the workspace", () => {
+    expect(workspace).toContain("<StageOneBrief");
+    expect(workspace).toContain("props.briefView");
+    expect(workspace).toContain("props.analysisCoverage");
+    expect(workspace).toContain("props.analysisProposal");
+    expect(workspace).toContain("dict.studio.aiMade");
+    expect(workspace).toContain("dict.studio.fromChoices");
+    expect(workspace).toContain("dict.studio.userStackLabel");
+    expect(workspace).toContain("dict.studio.aiStackLabel");
+    expect(workspace).toContain("dict.studio.reviewDialogTitle");
+    expect(workspace).toContain("dict.studio.markReviewed");
+    expect(workspace).toContain("JSON.stringify({ analysisReviewed: true })");
+    expect(workspace).toContain("reviewRequired={analysisReviewNeeded}");
+    expect(workspace).toContain("externalBusy={analysisStepBusy !== null}");
+    expect(workspace).toContain("onBusyChange={setBriefCardBusy}");
+    expect(workspace).toContain('data.code === "REVIEW_REQUIRED"');
+    expect(workspace).toContain("getStepResultContent(s.id");
+    expect(workspace).not.toContain("sendPrompt(\n                              \"Run the stage analysis");
+  });
+
+  it("passes brief, coverage, proposal, review state, model availability and help from the server page", () => {
+    for (const marker of [
+      "projectBriefView(",
+      "analysisCoverage(",
+      "hasUsableModel(",
+      "getWizardHelp(",
+      "briefView={briefView}",
+      "analysisCoverage={coverage}",
+      "analysisProposal={analysisProposal}",
+      "analysisReviewed={analysis?.reviewed !== false}",
+      "hasModel={hasModel}",
+      "wizardHelp={wizardHelp}",
+      "decidedByUser",
+      "aiStack",
+      "basis: r.basis",
+    ]) {
+      expect(page, marker).toContain(marker);
+    }
+  });
+
+  it("uses localized Indonesian labels for review, proposal and catalog states", () => {
+    expect(id.studio.reviewStage1).toBe("Tinjau hasil Tahap 1");
+    expect(id.studio.markReviewed).toBe("Sudah saya tinjau");
+    expect(id.studio.proposalSave).toBe("Simpan pilihan");
+    expect(id.studio.proposalIgnore).toBe("Abaikan semua");
+    expect(id.studio.aiGapButton).toBe("Lengkapi kekurangan dengan AI");
+    expect(id.studio.selectedRecsHint).toBe("Centang opsional, dipakai sebagai konteks AI");
+    expect(id.studio.catalogBasis).toBe("Dari katalog");
+  });
+});

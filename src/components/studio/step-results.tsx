@@ -226,7 +226,7 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
 
   const recommendationsResult = (cardId: string, cardTitle: string): StepResultContent => {
     const has = recommendations.length > 0;
-    const list = <RecommendationList recommendations={recommendations} dict={dict} />;
+    const list = <RecommendationList recommendations={recommendations} dict={dict} stageCode={stageCode} optionalCheck={stageCode === "analysis"} />;
     return {
       title: label,
       overview: has ? (

@@ -96,6 +96,58 @@ describe("NextActionBar on a completed stage", () => {
     expect(html.match(/^<div class="([^"]*)"/)?.[1].split(" ")).toContain("overflow-x-clip");
   });
 
+  it("offers Review Stage 1 instead of Complete while the draft is unreviewed", () => {
+    let reviewed = 0;
+    const html = renderToStaticMarkup(
+      createElement(NextActionBar, {
+        dict: id as unknown as Dictionary,
+        stageCompleted: false,
+        projectCompleted: false,
+        isHandover: false,
+        gaps: [],
+        currentStep: null,
+        nextStage: null,
+        completing: false,
+        onComplete: noop,
+        onAskAi: noop,
+        onViewResult: noop,
+        reviewRequired: true,
+        onReview: () => {
+          reviewed += 1;
+        },
+      }),
+    );
+    expect(html).toContain(id.studio.reviewStage1);
+    expect(html).not.toContain(id.studio.completeStage);
+    expect(reviewed).toBe(0);
+  });
+
+  it("disables per-step AI buttons and shows progress on the busy step", () => {
+    const html = renderToStaticMarkup(
+      createElement(NextActionBar, {
+        dict: id as unknown as Dictionary,
+        stageCompleted: false,
+        projectCompleted: false,
+        isHandover: false,
+        gaps: [
+          { id: "scope", label: "Ruang lingkup" },
+          { id: "stack", label: "Stack" },
+        ],
+        currentStep: { id: "scope", label: "Ruang lingkup" },
+        nextStage: null,
+        completing: false,
+        onComplete: noop,
+        onAskAi: noop,
+        onViewResult: noop,
+        aiDisabled: true,
+        aiBusyStep: "scope",
+      }),
+    );
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain("disabled=\"\"");
+    expect(html).toContain("motion-reduce:animate-none");
+  });
+
   it("says Tahap, never Stage, in Indonesian", () => {
     expect(id.workspace.nextActionDone).toBe("Tahap ini sudah selesai.");
     for (const key of NEW_KEYS) {
@@ -128,7 +180,7 @@ describe("studio notices (FW-B3, FW-B4)", () => {
   });
 
   it("the next-step line knows when a problem notice shows below it", () => {
-    expect(ws).toMatch(/<NextActionBar[\s\S]{0,1000}problems=\{\s*Boolean\(errors\.stage\)/);
+    expect(ws).toMatch(/<NextActionBar[\s\S]{0,1600}problems=\{\s*Boolean\(errors\.stage\)/);
   });
 
   it("a finished project with new problems gets the reopen dialog; without them it stays closed", () => {

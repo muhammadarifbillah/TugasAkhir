@@ -1,0 +1,212 @@
+import { z } from "zod";
+import type { Dictionary } from "@/lib/i18n";
+import type { CategoryId } from "./site-categories";
+import { safeFreeText } from "./sanitize";
+
+export const ROLE_IDS = [
+  "guest",
+  "member",
+  "customer",
+  "seller",
+  "staff",
+  "admin",
+  "editor",
+  "doctor",
+  "teacher",
+  "applicant",
+  "volunteer",
+  "moderator",
+] as const;
+export type RoleId = (typeof ROLE_IDS)[number];
+
+export const INTEGRATION_IDS = ["payment", "email", "whatsapp", "maps", "storage", "analytics"] as const;
+export type IntegrationId = (typeof INTEGRATION_IDS)[number];
+
+export const SCALE_USERS = ["small", "medium", "large"] as const;
+export const SCALE_RELEASES = ["2w", "1to3m", "later"] as const;
+export const MAX_CUSTOM_ROLES = 5;
+
+export interface ProjectNeeds {
+  roles: RoleId[];
+  customRoles: string[];
+  integrations: IntegrationId[];
+  stack:
+    | { mode: "ai" }
+    | { mode: "custom"; language?: string; framework?: string; database?: string; hosting?: string };
+  laterFeatures: string[];
+  scale: { users: "small" | "medium" | "large"; release: "2w" | "1to3m" | "later" };
+}
+
+const EMAIL_FEATURES = new Set([
+  "newsletter",
+  "notifications",
+  "reminders",
+  "common.notifications",
+  "common.contactForm",
+]);
+const PAYMENT_FEATURES = new Set([
+  "checkout",
+  "payments",
+  "billing",
+  "onlineOrder",
+  "ticketing",
+  "donations",
+  "common.qrisPayment",
+]);
+const STORAGE_FEATURES = new Set([
+  "assignments",
+  "admissionDocs",
+  "cvUpload",
+  "onlineCheckIn",
+  "media",
+  "postImages",
+  "resume",
+]);
+
+function rolesFor(category: CategoryId | null): RoleId[] {
+  switch (category) {
+    case "ecommerce":
+      return ["guest", "customer", "admin"];
+    case "marketplace":
+      return ["guest", "customer", "seller", "admin"];
+    case "saas":
+      return ["member", "admin"];
+    case "lms":
+      return ["member", "staff", "admin"];
+    case "school":
+      return ["guest", "member", "staff", "admin"];
+    case "clinic":
+      return ["guest", "customer", "doctor", "admin"];
+    case "community":
+      return ["member", "moderator", "admin"];
+    case "blog":
+    case "news":
+      return ["member", "editor", "admin"];
+    case "jobs":
+      return ["guest", "applicant", "admin"];
+    case "nonprofit":
+      return ["guest", "volunteer", "admin"];
+    case "event":
+      return ["guest", "staff", "admin"];
+    default:
+      return ["guest", "admin"];
+  }
+}
+
+function integrationsFor(features: readonly string[]): IntegrationId[] {
+  const out = new Set<IntegrationId>();
+  for (const f of features) {
+    if (PAYMENT_FEATURES.has(f)) out.add("payment");
+    if (EMAIL_FEATURES.has(f)) out.add("email");
+    if (f === "common.whatsapp") out.add("whatsapp");
+    if (f === "common.map" || f === "locationHours") out.add("maps");
+    if (f === "common.privacyAnalytics") out.add("analytics");
+    if (STORAGE_FEATURES.has(f)) out.add("storage");
+  }
+  return INTEGRATION_IDS.filter((id) => out.has(id));
+}
+
+export function defaultNeeds(category: CategoryId | null, features: readonly string[]): ProjectNeeds {
+  return {
+    roles: rolesFor(category),
+    customRoles: [],
+    integrations: integrationsFor(features),
+    stack: { mode: "ai" },
+    laterFeatures: [],
+    scale: { users: "small", release: "1to3m" },
+  };
+}
+
+const stackSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("ai") }),
+  z.object({
+    mode: z.literal("custom"),
+    language: z.string().max(60).optional(),
+    framework: z.string().max(60).optional(),
+    database: z.string().max(60).optional(),
+    hosting: z.string().max(60).optional(),
+  }),
+]);
+
+const needsSchema = z.object({
+  roles: z.array(z.enum(ROLE_IDS)).max(ROLE_IDS.length).default([]),
+  customRoles: z.array(z.string().trim().max(40)).max(MAX_CUSTOM_ROLES).default([]),
+  integrations: z.array(z.enum(INTEGRATION_IDS)).default([]),
+  stack: stackSchema,
+  laterFeatures: z.array(z.string().max(60)).default([]),
+  scale: z
+    .object({ users: z.enum(SCALE_USERS), release: z.enum(SCALE_RELEASES) })
+    .default({ users: "small", release: "1to3m" }),
+});
+
+export function parseNeeds(raw: unknown): ProjectNeeds | null {
+  if (raw === null || raw === undefined) return null;
+  const p = needsSchema.parse(raw);
+  const customRoles = [...new Set(p.customRoles.map(safeFreeText).filter((r) => r.length > 0))];
+  const stack =
+    p.stack.mode === "custom"
+      ? {
+          mode: "custom" as const,
+          ...(p.stack.language !== undefined ? { language: safeFreeText(p.stack.language) } : {}),
+          ...(p.stack.framework !== undefined ? { framework: safeFreeText(p.stack.framework) } : {}),
+          ...(p.stack.database !== undefined ? { database: safeFreeText(p.stack.database) } : {}),
+          ...(p.stack.hosting !== undefined ? { hosting: safeFreeText(p.stack.hosting) } : {}),
+        }
+      : p.stack;
+  return {
+    roles: [...new Set(p.roles)],
+    customRoles,
+    integrations: [...new Set(p.integrations)],
+    stack,
+    laterFeatures: [...new Set(p.laterFeatures)],
+    scale: p.scale,
+  };
+}
+
+export function isCustomStackEmpty(stack: Extract<ProjectNeeds["stack"], { mode: "custom" }>): boolean {
+  return !["language", "framework", "database", "hosting"].some((k) => (stack as Record<string, unknown>)[k]);
+}
+
+export type NeedsWarning = "emptyStack" | "bigScopeShortRelease";
+
+export function needsWarnings(
+  needs: ProjectNeeds | null | undefined,
+  features: readonly string[],
+): NeedsWarning[] {
+  if (!needs) return [];
+  const out: NeedsWarning[] = [];
+  if (needs.stack.mode === "custom" && isCustomStackEmpty(needs.stack)) out.push("emptyStack");
+  const mvpCount = features.filter((f) => !needs.laterFeatures.includes(f)).length;
+  if (mvpCount > 8 && needs.scale.release === "2w") out.push("bigScopeShortRelease");
+  return out;
+}
+
+/** English prompt lines for Needs; "" when absent. */
+export function needsBrief(needs: ProjectNeeds | null | undefined, dictEn: Dictionary): string {
+  if (!needs) return "";
+  const w = dictEn.wizard as unknown as {
+    needs: Record<string, { items?: Record<string, { name?: string }> }>;
+  };
+  const item = (group: string, id: string) => w.needs?.[group]?.items?.[id]?.name ?? id;
+  const lines: string[] = ["User needs:"];
+  const roles = [...needs.roles.map((r) => item("roles", r)), ...needs.customRoles];
+  lines.push(`- User roles: ${roles.join(", ") || "none"}.`);
+  if (needs.integrations.length > 0) {
+    lines.push(`- Integrations: ${needs.integrations.map((i) => item("integrations", i)).join(", ")}.`);
+  }
+  if (needs.stack.mode === "custom") {
+    const parts = [needs.stack.language, needs.stack.framework, needs.stack.database, needs.stack.hosting].filter(Boolean);
+    lines.push(
+      `- User stack preference (honor unless insecure; explain): ${parts.join(", ") || "no specific technology given"}.`,
+    );
+  } else {
+    lines.push("- Stack: let the AI choose a suitable modern stack.");
+  }
+  if (needs.laterFeatures.length > 0) {
+    lines.push(`- Features deferred to a later phase: ${needs.laterFeatures.join(", ")}.`);
+  }
+  const users: Record<string, string> = { small: "< 1,000", medium: "1,000–50,000", large: "> 50,000" };
+  const release: Record<string, string> = { "2w": "2 weeks", "1to3m": "1–3 months", later: "later" };
+  lines.push(`- Expected scale: ${users[needs.scale.users]} users; target release: ${release[needs.scale.release]}.`);
+  return lines.join("\n");
+}

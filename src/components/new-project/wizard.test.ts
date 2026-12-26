@@ -15,7 +15,7 @@ import { previewRoles } from "@/lib/page-roles";
 import { SHELF_ORDER, SITE_CATEGORIES, type CategoryId } from "@/lib/site-categories";
 import { SITE_FEATURES, featuresFor } from "@/lib/site-features";
 import { TEMPLATE_PAGE_IDS, templatesFor } from "@/lib/site-templates";
-import { NewProjectDialog, layoutChoiceLabel, uiPreferencesFromChoices } from "../new-project-dialog";
+import { NewProjectDialog, layoutChoiceLabel } from "../new-project-dialog";
 import { SITE_THEMES, recommendedThemes } from "@/lib/site-themes";
 import { FeaturePickerDialog } from "./feature-picker-dialog";
 import { GITHUB_CHOICE_DEFAULT, GithubChoice, type GithubChoiceValue, shouldWarnGithubEmpty } from "./github-choice";
@@ -817,9 +817,9 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toMatch(/<Button type="submit"[\s\S]{0,250}\{dict\.wizard\.createProject\}/);
   });
 
-  it("Enter in a field of step 1 or 2 does not submit: no token is saved and no project is posted before step 3 (FW-B6)", () => {
+  it("Enter in a field of steps 1-6 does not submit: no token is saved and no project is posted before Detail (FW-B6)", () => {
     const submit = src.slice(src.indexOf("async function onSubmit"), src.indexOf("async function onSubmit") + 800);
-    const guard = submit.indexOf("if (step !== 3 || !template) return;");
+    const guard = submit.indexOf("if (step !== 7 || !template) return;");
     expect(guard).toBeGreaterThan(-1);
     expect(guard).toBeLessThan(submit.indexOf("shouldWarnGithubEmpty"));
     expect(guard).toBeLessThan(submit.indexOf("setLoading(true)"));
@@ -913,15 +913,8 @@ describe("NewProjectDialog wizard", () => {
     expect(src).not.toContain("shownInfo");
   });
 
-  it("step 3 summarises the earlier choices and prefills UI preferences from them", () => {
+  it("Detail (step 7) summarises every choice and uses additional display notes instead of prefilled UI preferences", () => {
     for (const d of [en, id] as unknown as Dictionary[]) {
-      expect(uiPreferencesFromChoices(d, "news", { themeId: "glass", paletteId: "glass-ocean" }, "editorial")).toBe(
-        fmt(d.wizard.uiPrefsPreset, {
-          theme: d.wizard.themes.glass.name,
-          palette: d.wizard.palettes["glass-ocean"],
-          layout: d.wizard.layouts.editorial.name,
-        }),
-      );
       expect(layoutChoiceLabel(d, "news", "editorial")).toBe(d.wizard.layouts.editorial.name);
       expect(layoutChoiceLabel(d, "saas", "editorial")).toBe(d.wizard.layoutFixed);
     }
@@ -929,16 +922,20 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toContain("dict.wizard.summaryType");
     expect(src).toContain("dict.wizard.summaryFeatures");
     expect(src).toContain("dict.wizard.summaryTheme");
+    for (const key of ["summaryDesign", "summaryUx", "summaryNeeds", "summarySecurity", "summaryPlatform"]) {
+      expect(src, key).toContain(`dict.wizard.${key}`);
+    }
     expect(src).toContain("chosenFeatureNames.map");
     expect(src).toContain("featureName(dict, category.id, def)");
     expect(src).toMatch(/onClick=\{\(\) => go\(1\)\}/);
     expect(src).toMatch(/onClick=\{\(\) => go\(2\)\}/);
     expect(src).toContain("onClick={() => setPendingCode(template)}");
-    expect(src).toMatch(/if \(next === 3 && !uiPrefsTouched\) \{\s*setUiPreferences\(uiPreferencesFromChoices\(/);
-    expect(src).toContain("setUiPrefsTouched(true)");
-    expect(src).toMatch(/if \(step === 3 && pendingCode === template\) setFeatures\(ids\);/);
+    expect(src).not.toContain("uiPreferencesFromChoices");
+    expect(src).not.toContain("uiPrefsTouched");
+    expect(src).toContain("dict.dashboard.additionalDisplayNotes");
+    expect(src).toMatch(/if \(step === 7 && pendingCode === template\) setFeatures\(ids\);/);
     for (const d of [en, id] as unknown as { wizard: Record<string, unknown> }[]) {
-      for (const k of ["summaryTitle", "summaryType", "summaryFeatures", "summaryFeaturesNone", "summaryTheme", "summaryThemeValue", "summaryEdit", "uiPrefsPreset"])
+      for (const k of ["summaryTitle", "summaryType", "summaryFeatures", "summaryFeaturesNone", "summaryTheme", "summaryThemeValue", "summaryEdit"])
         expect(typeof d.wizard[k] === "string" && (d.wizard[k] as string).trim(), k).toBeTruthy();
     }
   });

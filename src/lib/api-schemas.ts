@@ -33,6 +33,12 @@ export const createProjectSchema = z.object({
   outputLanguage: z.string().optional(),
   features: z.array(z.string().max(60)).max(MAX_FEATURES).nullish(),
   theme: z.object({ themeId: z.string().max(60), paletteId: z.string().max(60), layoutId: z.string().max(60).optional() }).nullish(),
+  targets: z.array(z.enum(["web", "mobile"])).min(1).max(2).optional(),
+  needs: z.unknown().optional(),
+  designPrefs: z.unknown().optional(),
+  uxPrefs: z.unknown().optional(),
+  security: z.unknown().optional(),
+  idea: z.unknown().optional(),
 });
 
 export const updateRecommendationSchema = z

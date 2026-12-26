@@ -11,6 +11,7 @@ import { CodeViewer } from "@/components/studio/code-editor";
 import { fmt } from "@/lib/format";
 import { levelBadgeClass, severityRank, severityVariant } from "@/lib/severity";
 import { scoreBadgeVariant, scoreBand, scoreBgClass } from "@/lib/project-stats";
+import { recommendationStep, splitInnovation } from "@/lib/recommendation-meta";
 import type { Dictionary } from "@/lib/i18n";
 
 export interface RecommendationRow {
@@ -23,6 +24,7 @@ export interface RecommendationRow {
   filePath: string | null;
   isApplied: boolean;
   nistControl: { taskCode: string; iso27001Mapping: string[] } | null;
+  basis?: string[];
 }
 
 type WorkspaceDict = Dictionary["workspace"];
@@ -119,6 +121,8 @@ export function RecommendationCard({
   onEdit,
   showNotApplied,
   defaultEditing = false,
+  stageCode,
+  optionalCheck = false,
 }: {
   rec: RecommendationRow;
   dict: Dictionary;
@@ -130,8 +134,18 @@ export function RecommendationCard({
   /** Read-only view: an unapplied recommendation gets a muted label instead of a toggle. */
   showNotApplied?: boolean;
   defaultEditing?: boolean;
+  stageCode?: string;
+  /** Stage 1: a checkbox marks optional preferences for later AI context, not a code patch. */
+  optionalCheck?: boolean;
 }) {
   const [editing, setEditing] = useState(defaultEditing);
+  const { innovation, title: displayTitle } = splitInnovation(rec.title);
+  const stepLabels = optionalCheck && stageCode
+    ? recommendationStep(rec.nistControl?.taskCode, stageCode).map(
+        (s) => (dict.studio.stageSteps as Record<string, string>)[s] ?? s,
+      )
+    : [];
+  const fromCatalog = Boolean(rec.basis?.includes("catalog"));
   // The form needs a live onEdit; the draft state below is kept so it is back if the stage is reopened.
   const showForm = editing && !!onEdit;
   const [applying, setApplying] = useState(false);
@@ -165,7 +179,22 @@ export function RecommendationCard({
             {rec.nistControl.taskCode}
           </Badge>
         )}
-        {onEdit && !showForm && (
+        {stepLabels.map((label) => (
+          <Badge key={label} variant="muted" className="text-[11px]">
+            {label}
+          </Badge>
+        ))}
+        {innovation && (
+          <Badge variant="info" className="text-[11px]">
+            {dict.studio.innovationBadge}
+          </Badge>
+        )}
+        {fromCatalog && (
+          <Badge variant="outline" className="text-[11px]">
+            {dict.studio.catalogBasis}
+          </Badge>
+        )}
+        {!optionalCheck && onEdit && !showForm && (
           <button
             type="button"
             onClick={startEdit}
@@ -176,7 +205,7 @@ export function RecommendationCard({
             <Pencil className="size-3.5" />
           </button>
         )}
-        {onToggleApplied ? (
+        {optionalCheck ? null : onToggleApplied ? (
           <button
             type="button"
             onClick={() => {
@@ -274,7 +303,21 @@ export function RecommendationCard({
         </div>
       ) : (
         <>
-          <p className="text-sm font-medium">{rec.title}</p>
+          {optionalCheck ? (
+            <label className="flex cursor-pointer items-start gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 accent-primary"
+                checked={rec.isApplied}
+                disabled={!onToggleApplied}
+                aria-label={displayTitle}
+                onChange={() => onToggleApplied?.(rec)}
+              />
+              <span>{displayTitle}</span>
+            </label>
+          ) : (
+            <p className="text-sm font-medium">{displayTitle}</p>
+          )}
           <p className="mt-1 whitespace-pre-line text-xs text-muted-foreground">{rec.content}</p>
           {rec.filePath && <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">{rec.filePath}</p>}
           {onAutoFix && rec.suggestedCode && rec.filePath && (
@@ -296,6 +339,8 @@ export function RecommendationList({
   onAutoFix,
   onEdit,
   showNotApplied,
+  stageCode,
+  optionalCheck,
 }: {
   recommendations: RecommendationRow[];
   dict: Dictionary;
@@ -304,12 +349,33 @@ export function RecommendationList({
   onAutoFix?: (rec: RecommendationRow) => void;
   onEdit?: (rec: RecommendationRow, patch: RecommendationEdit) => void;
   showNotApplied?: boolean;
+  stageCode?: string;
+  optionalCheck?: boolean;
 }) {
   const sorted = [...recommendations].sort((a, b) => severityRank(a.severity) - severityRank(b.severity));
   return (
     <div className="flex flex-col gap-2">
+      {optionalCheck && (
+        <>
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--accent-ink)]">
+            {dict.studio.aiMade}
+          </p>
+          <p className="text-[11px] text-muted-foreground">{dict.studio.selectedRecsHint}</p>
+        </>
+      )}
       {sorted.map((r) => (
-        <RecommendationCard key={r.id} rec={r} dict={dict} onToggleApplied={onToggleApplied} onApply={onApply} onAutoFix={onAutoFix} onEdit={onEdit} showNotApplied={showNotApplied} />
+        <RecommendationCard
+          key={r.id}
+          rec={r}
+          dict={dict}
+          onToggleApplied={onToggleApplied}
+          onApply={onApply}
+          onAutoFix={onAutoFix}
+          onEdit={onEdit}
+          showNotApplied={showNotApplied}
+          stageCode={stageCode}
+          optionalCheck={optionalCheck}
+        />
       ))}
     </div>
   );

@@ -74,6 +74,11 @@ import { RunWorkspace } from "@/components/studio/run-workspace";
 import type { ScanFinding } from "@/components/studio/security-scan-panel";
 import { StepResultDialog } from "@/components/studio/step-result-dialog";
 import { getStepResultContent, downloadBpmnProcess } from "@/components/studio/step-results";
+import { StageOneBrief } from "@/components/studio/stage-one-brief";
+import type { EditBriefProject } from "@/components/studio/stage-one-edit-brief";
+import type { AnalysisCoverage, AnalysisStepId } from "@/lib/analysis-coverage";
+import type { BriefSection } from "@/lib/brief-view";
+import type { AnalysisProposal } from "@/lib/gap-prompt";
 import { BpmnViewer } from "@/components/studio/bpmn-viewer";
 import { StageStepper } from "@/components/studio/stage-stepper";
 import { StudioComposer } from "@/components/studio/studio-composer";
@@ -110,7 +115,7 @@ import type { ProcessPlan } from "@/lib/bpmn";
 import { buildBpmnXml } from "@/lib/bpmn";
 import { navDirection } from "@/lib/nav-direction";
 import type { DesignChoice, PlanResult } from "@/lib/ai/result";
-import type { Dictionary } from "@/lib/i18n";
+import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import type { ScoreInfo } from "@/lib/project-stats";
 import { stageIsComplete, type StageProgress } from "@/lib/stages";
 import {
@@ -234,7 +239,19 @@ export interface StudioWorkspaceProps {
     recommendedStack: Record<string, unknown> | null;
     securityRequirements: string[];
     summary: string;
+    decidedByUser?: boolean;
+    aiStack?: Record<string, unknown> | null;
   } | null;
+  /** Stage 1 brief card data (all optional so other callers keep working). */
+  briefView?: BriefSection[];
+  analysisCoverage?: AnalysisCoverage;
+  analysisProposal?: AnalysisProposal | null;
+  analysisReviewed?: boolean;
+  hasModel?: boolean;
+  wizardHelp?: WizardHelp;
+  brief?: EditBriefProject;
+  /** Seeded from a wizard brief: Stage 1 AI results become proposals, not direct writes. */
+  briefFirst?: boolean;
   designDatabaseSchema: string[];
   designErdDiagram: string;
   designAuthFlowDiagram: string;
@@ -455,6 +472,11 @@ function PaneResizeHandle({
   );
 }
 
+const ANALYSIS_STEPS: readonly AnalysisStepId[] = ["scope", "stack", "security", "data", "recommendations"];
+function isAnalysisStepId(id: string): id is AnalysisStepId {
+  return (ANALYSIS_STEPS as readonly string[]).includes(id);
+}
+
 export function StudioWorkspace(props: StudioWorkspaceProps) {
   return (
     <ToastProvider dismissLabel={props.dict.workspace.dismiss}>
@@ -563,6 +585,15 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const [confirmRestore, setConfirmRestore] = useState<SnapshotRow | null>(null);
   const [confirmDeleteDb, setConfirmDeleteDb] = useState(false);
   const [confirmComplete, setConfirmComplete] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [editBriefSignal, setEditBriefSignal] = useState(0);
+  const [openProposalSignal, setOpenProposalSignal] = useState(0);
+  const [analysisStepBusy, setAnalysisStepBusy] = useState<AnalysisStepId | null>(null);
+  const [briefCardBusy, setBriefCardBusy] = useState(false);
+  const analysisStepRef = useRef(false);
+  const briefFirst = isAnalysis && props.briefFirst === true;
+  const briefAiBlocked = briefFirst && (stageLocked || props.hasModel === false);
   const [confirmReopen, setConfirmReopen] = useState(false);
   const [reopening, setReopening] = useState(false);
   const [dbBusy, setDbBusy] = useState(false);
@@ -861,7 +892,37 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     focusComposerInput();
   }
 
+  async function runBriefAnalysis(stepId: AnalysisStepId) {
+    if (analysisStepRef.current || briefAiBlocked || briefCardBusy) return;
+    analysisStepRef.current = true;
+    setAnalysisStepBusy(stepId);
+    try {
+      const res = await stageFetch(`/api/projects/${project.id}/analysis`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ step: stepId }),
+      });
+      const data = (await res.json().catch(() => null)) as ApiError | null;
+      if (!res.ok) {
+        addToast("error", aiErrorText(data ?? {}, aiReasons(dict), dict.studio.aiGapFailed));
+        return;
+      }
+      setOpenProposalSignal((n) => n + 1);
+      router.refresh();
+    } catch {
+      addToast("error", dict.studio.networkError);
+    } finally {
+      analysisStepRef.current = false;
+      setAnalysisStepBusy(null);
+    }
+  }
+
   function askAiForStep(stepId: string) {
+    // Wizard briefs fill Stage 1 through the proposal endpoint instead of the free chat.
+    if (briefFirst && !briefAiBlocked && isAnalysisStepId(stepId)) {
+      void runBriefAnalysis(stepId);
+      return;
+    }
     const meta = stepMeta(stepId);
     setInput(fmt(w.stepPrompt, { step: meta.label, detail: meta.detail }).trim());
     setChatMode("plan");
@@ -1083,8 +1144,12 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectStageId: stage.projectStageId }),
       });
-      const data = (await res.json()) as { error?: string; message?: string; gaps?: string[] };
+      const data = (await res.json()) as { error?: string; message?: string; gaps?: string[]; code?: string };
       if (!res.ok) {
+        if (data.code === "REVIEW_REQUIRED") {
+          setReviewOpen(true);
+          return;
+        }
         // A 409 STAGE_BLOCKED message was localized by stageFetch (stale scan: "scan again").
         setAreaError(
           "stage",
@@ -1101,6 +1166,30 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       setAreaError("stage", dict.studio.networkError);
     } finally {
       setCompleting(false);
+    }
+  }
+
+  async function markStageOneReviewed() {
+    if (reviewBusy) return;
+    setReviewBusy(true);
+    try {
+      const res = await csrfFetch(`/api/projects/${project.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ analysisReviewed: true }),
+      });
+      const data = (await res.json().catch(() => null)) as (ApiError & { ok?: boolean }) | null;
+      if (!res.ok || !data?.ok) {
+        addToast("error", aiErrorText(data ?? {}, aiReasons(dict), dict.studio.requestFailed));
+        return;
+      }
+      setReviewOpen(false);
+      addToast("success", dict.studio.reviewedToast);
+      router.refresh();
+    } catch {
+      addToast("error", dict.studio.networkError);
+    } finally {
+      setReviewBusy(false);
     }
   }
 
@@ -1645,6 +1734,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
   const panelTabs = panelTabsFor(stage.code);
   const canComplete = completionGaps.length === 0 && !stageAlreadyCompleted;
+  const analysisReviewNeeded = isAnalysis && props.analysisReviewed === false && !stageLocked;
   const completeLabel = isHandover ? dict.studio.finishProject : dict.studio.completeStage;
   const commands: PaletteCommand[] = [
     ...stageLinks
@@ -1776,6 +1866,49 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         onOpenFile: (p) => openFile(p),
       })
     : null;
+
+  const reviewContents =
+    reviewOpen && isAnalysis
+      ? stage.steps.map((s) => {
+          const status = props.analysisCoverage?.[s.id as AnalysisStepId];
+          const origin =
+            status === "catalog"
+              ? dict.studio.catalogBasis
+              : status === "ai" || status === "needsAi"
+                ? dict.studio.aiMade
+                : dict.studio.fromChoices;
+          return {
+            id: s.id,
+            label: stepMeta(s.id).label || s.id,
+            origin,
+            content: getStepResultContent(s.id, {
+              dict,
+              stageCode: stage.code,
+              label: stepMeta(s.id).label || s.id,
+              analysisInfo,
+              dataClassification: props.analysisDataClassification,
+              recommendations,
+              designScreens,
+              uiDesign,
+              architecture,
+              threatModel,
+              diagrams,
+              processes,
+              databaseSchema: props.designDatabaseSchema,
+              erdDiagram: props.designErdDiagram,
+              authFlowDiagram: props.designAuthFlowDiagram,
+              codeArtifacts,
+              testingFindings: props.testingFindings,
+              testingFixedArtifacts: props.testingFixedArtifacts,
+              score: scoreInfo.score,
+              handoverManualBook: props.handoverManualBook,
+              handoverComplianceReport: props.handoverComplianceReport,
+              handoverReleaseChecklist: props.handoverReleaseChecklist,
+              onOpenFile: (p) => openFile(p),
+            }),
+          };
+        })
+      : [];
 
   const mobileTabs: readonly MobileTab[] = ["navigate", "chat", "security"];
   const mobilePanelId: Record<MobileTab, string> = {
@@ -2030,6 +2163,10 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           onComplete={() => setConfirmComplete(true)}
           onAskAi={askAiForStep}
           onViewResult={openStepResult}
+          reviewRequired={analysisReviewNeeded}
+          onReview={() => setReviewOpen(true)}
+          aiDisabled={briefFirst && (briefAiBlocked || analysisStepBusy !== null || briefCardBusy)}
+          aiBusyStep={analysisStepBusy}
           problems={
             Boolean(errors.stage) ||
             testingProblems ||
@@ -2580,6 +2717,27 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           >
             {isAnalysis && (
               <div className="space-y-4 p-4">
+                {props.briefFirst === true && props.briefView && props.analysisCoverage && props.wizardHelp && props.brief && (
+                  <StageOneBrief
+                    lang={lang}
+                    dict={dict}
+                    help={props.wizardHelp}
+                    projectId={project.id}
+                    readOnly={stageLocked}
+                    hasModel={props.hasModel !== false}
+                    briefView={props.briefView}
+                    coverage={props.analysisCoverage}
+                    proposal={props.analysisProposal ?? null}
+                    analysisReviewed={props.analysisReviewed !== false}
+                    brief={props.brief}
+                    openEditSignal={editBriefSignal}
+                    openProposalSignal={openProposalSignal}
+                    externalBusy={analysisStepBusy !== null}
+                    onBusyChange={setBriefCardBusy}
+                    onRefresh={() => router.refresh()}
+                    onSaved={() => router.refresh()}
+                  />
+                )}
                 <div className="card-elevated flex flex-wrap items-center justify-between gap-3 rounded-[12px] border bg-card px-4 py-3 border-[var(--border-subtle)]">
                   <div className="flex items-center gap-2.5 text-xs font-semibold">
                     <span className="flex size-8 items-center justify-center rounded-lg bg-secondary text-foreground border border-[var(--border-subtle)]">
@@ -2675,43 +2833,57 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </div>
                 </div>
                 <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-                  <div className="fuse-card-header px-4 py-2.5">
+                  <div className="fuse-card-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                     <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.stackTitle}</h3>
+                    {analysisInfo?.recommendedStack && (
+                      <Badge variant={analysisInfo.decidedByUser ? "success" : "info"}>
+                        {analysisInfo.decidedByUser
+                          ? dict.studio.userStackLabel
+                          : props.analysisCoverage?.stack === "brief" || props.analysisCoverage?.stack === "catalog"
+                            ? dict.studio.fromChoices
+                            : dict.studio.aiMade}
+                      </Badge>
+                    )}
                   </div>
                   <div className="p-4">
                     {analysisInfo?.recommendedStack ? (
-                      <dl className="grid gap-2 font-mono text-xs sm:grid-cols-2">
-                        {Object.entries(analysisInfo.recommendedStack).map(([k, v]) => (
-                          <div key={k} className="rounded-lg border px-3 py-2 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
-                            <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</dt>
-                            <dd className="mt-0.5 font-semibold text-foreground">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
+                      <div className="space-y-3">
+                        <dl className="grid gap-2 font-mono text-xs sm:grid-cols-2">
+                          {Object.entries(analysisInfo.recommendedStack).map(([k, v]) => (
+                            <div key={k} className="rounded-lg border px-3 py-2 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+                              <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</dt>
+                              <dd className="mt-0.5 font-semibold text-foreground">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                        {analysisInfo.decidedByUser && analysisInfo.aiStack && (
+                          <div className="rounded-lg border border-[var(--border-subtle)] bg-background p-3">
+                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                              {dict.studio.aiStackLabel}
+                            </p>
+                            <dl className="grid gap-2 font-mono text-xs sm:grid-cols-2">
+                              {Object.entries(analysisInfo.aiStack).map(([k, v]) => (
+                                <div key={k} className="rounded-lg border px-3 py-2 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+                                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</dt>
+                                  <dd className="mt-0.5 font-semibold text-foreground">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
+                                </div>
+                              ))}
+                            </dl>
                           </div>
-                        ))}
-                      </dl>
-                    ) : (
-                      <div className="flex flex-col gap-2.5">
-                        <p className="text-xs text-muted-foreground">{dict.studio.askAnalyze}</p>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="self-start border-[var(--border-strong)] hover:border-[var(--accent-mid)]"
-                          onClick={() =>
-                            sendPrompt(
-                              "Run the stage analysis for this project and output the full structured JSON result (recommendedStack, securityRequirements, recommendations).",
-                            )
-                          }
-                          disabled={loading}
-                        >
-                          <Wand2 className="size-3.5" /> {dict.studio.startStage}
-                        </Button>
+                        )}
                       </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">{dict.studio.askAnalyze}</p>
                     )}
                   </div>
                 </div>
                 {analysisInfo?.securityRequirements && analysisInfo.securityRequirements.length > 0 && (
                   <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-                    <div className="fuse-card-header px-4 py-2.5">
+                    <div className="fuse-card-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.securityRequirementsTitle}</h3>
+                      <Badge variant={props.analysisCoverage?.security === "ai" ? "info" : "success"}>
+                        {props.analysisCoverage?.security === "ai" ? dict.studio.aiMade : dict.studio.fromChoices}
+                      </Badge>
                     </div>
                     <div className="p-4">
                       <NumberedList items={analysisInfo.securityRequirements} tone="success" />
@@ -2720,8 +2892,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                 )}
                 {props.analysisDataClassification.length > 0 && (
                   <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-                    <div className="fuse-card-header px-4 py-2.5">
+                    <div className="fuse-card-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{w.dataTitle}</h3>
+                      <Badge variant={props.analysisCoverage?.data === "ai" ? "info" : "success"}>
+                        {props.analysisCoverage?.data === "ai" ? dict.studio.aiMade : dict.studio.fromChoices}
+                      </Badge>
                     </div>
                     <div className="p-4">
                       <DataClassificationTable items={props.analysisDataClassification} dict={dict} />
@@ -2979,9 +3154,15 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                               key={s.id}
                               type="button"
                               onClick={() => askAiForStep(s.id)}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-[var(--accent-mid)] hover:bg-secondary hover:text-[var(--accent-ink)]"
+                              disabled={briefFirst && (briefAiBlocked || analysisStepBusy !== null || briefCardBusy)}
+                              aria-busy={analysisStepBusy === s.id}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-[var(--accent-mid)] hover:bg-secondary hover:text-[var(--accent-ink)] disabled:pointer-events-none disabled:opacity-50"
                             >
-                              <Wand2 className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                              {analysisStepBusy === s.id ? (
+                                <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                              ) : (
+                                <Wand2 className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                              )}
                               <span>{meta.label}</span>
                             </button>
                           );
@@ -3401,6 +3582,46 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                 labels={{ overview: w.tabOverview, visual: w.tabVisual, raw: w.tabRaw }}
               />
             )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
+        <DialogContent className="max-h-[92dvh] max-w-3xl overflow-y-auto" closeLabel={dict.common.close}>
+          <DialogHeader>
+            <DialogTitle>{dict.studio.reviewDialogTitle}</DialogTitle>
+            <DialogDescription>{dict.studio.editBriefHint}</DialogDescription>
+          </DialogHeader>
+          <div className="mt-2 space-y-3">
+            {reviewContents.map(({ id, label, origin, content }) => (
+              <section key={id} className="rounded-lg border border-[var(--border-subtle)] bg-card p-3">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-xs font-semibold uppercase tracking-[0.12em]">{label}</h4>
+                  <Badge variant={origin === dict.studio.fromChoices ? "success" : "info"}>{origin}</Badge>
+                </div>
+                <div className="space-y-2">
+                  {content.overview}
+                  {content.visual}
+                </div>
+              </section>
+            ))}
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setReviewOpen(false);
+                  setCenterTab("workspace");
+                  setEditBriefSignal((n) => n + 1);
+                }}
+                disabled={reviewBusy}
+              >
+                {dict.studio.editBrief}
+              </Button>
+              <Button onClick={() => void markStageOneReviewed()} disabled={reviewBusy}>
+                {reviewBusy && <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                {dict.studio.markReviewed}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

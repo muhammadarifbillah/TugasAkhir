@@ -13,6 +13,7 @@ import { countHandoverDeliverables } from "@/lib/deliverables";
 import { runStageSync } from "@/lib/github-sync-job";
 import { loadStageGuard, stageWriteError } from "@/lib/stage-guard";
 import { githubErrorLogLine } from "@/lib/github-push-error";
+import { analysisReviewRequired } from "@/lib/analysis-coverage";
 
 const bodySchema = z.object({
   projectStageId: z.string().min(1),
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
       };
       const gaps = completionGaps(fresh.stage.code, spec, ctx);
       if (completeRefusal(fresh.status, gaps) === "GAPS") return { kind: "gaps" as const, gaps };
+      if (fresh.stage.code === "analysis" && analysisReviewRequired(spec)) return { kind: "review" as const };
 
       const [before, all] = await Promise.all([
         tx.projectStage.count({ where: { projectId: fresh.projectId, stage: { orderIndex: { lt: fresh.stage.orderIndex } } } }),
@@ -107,6 +109,9 @@ export async function POST(request: Request) {
     }
     if (outcome.kind === "gaps") {
       return NextResponse.json({ error: "Stage requirements are not met.", gaps: outcome.gaps }, { status: 422 });
+    }
+    if (outcome.kind === "review") {
+      return NextResponse.json({ error: "Review the Stage 1 results first.", code: "REVIEW_REQUIRED" }, { status: 409 });
     }
 
     await writeAudit(userId, "COMPLETE_STAGE", {

@@ -4,6 +4,12 @@ import { getStageDefinition } from "@/lib/stages";
 import { sanitizePrompt } from "@/lib/sanitize";
 import { reopenNote } from "@/lib/reopen";
 import { projectBrief, securityChecksBrief } from "@/lib/project-brief";
+import { parseNeeds, needsBrief } from "@/lib/project-needs";
+import { parseDesignPrefs, designBrief } from "@/lib/design-prefs";
+import { parseUxPrefs, uxBrief } from "@/lib/ux-prefs";
+import { parseSecurity, securityProfile, securityBrief } from "@/lib/security-controls";
+import { parseIdea, ideaBrief } from "@/lib/project-idea";
+import { safeParse } from "@/lib/safe-parse";
 import en from "@/dictionaries/en.json";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -19,9 +25,41 @@ export function composeSystemPrompt(opts: {
   outputLanguage: string;
   globalSpec: Prisma.JsonValue | null;
   latestCode: string | null;
+  needs?: unknown;
+  designPrefs?: unknown;
+  uxPrefs?: unknown;
+  security?: unknown;
+  idea?: unknown;
+  appliedRecommendations?: string;
 }): string {
   const def = getStageDefinition(opts.stageCode);
   const brief = projectBrief(opts, en);
+  const features = Array.isArray(opts.features)
+    ? (opts.features as unknown[]).filter((f): f is string => typeof f === "string")
+    : [];
+  const needs = safeParse(() => parseNeeds(opts.needs ?? null));
+  const designPrefs = safeParse(() => parseDesignPrefs(opts.designPrefs ?? null));
+  const uxPrefs = safeParse(() => parseUxPrefs(opts.uxPrefs ?? null));
+  const idea = safeParse(() => parseIdea(opts.idea ?? null));
+  const security = safeParse(() => parseSecurity(opts.security ?? null));
+  const theme = (opts.theme as { themeId?: string; paletteId?: string } | null) ?? null;
+  const profile = securityProfile({
+    template: opts.template,
+    features,
+    ...(needs ? { roles: needs.roles, integrations: needs.integrations } : {}),
+    ...(security
+      ? { security: { level: security.level, data: security.data, regulations: security.regulations } }
+      : {}),
+  });
+  const briefBlocks = [
+    brief,
+    needsBrief(needs, en),
+    designBrief(designPrefs, en, theme),
+    uxBrief(uxPrefs, en),
+    securityBrief(security, profile, en, { template: opts.template, features }),
+    ideaBrief(idea, en),
+  ].filter(Boolean);
+  const selectedRecs = opts.appliedRecommendations?.trim() ?? "";
   const context = opts.globalSpec
     ? sanitizePrompt(JSON.stringify(projectContext(opts.globalSpec), null, 2).slice(0, 20000))
     : "None yet.";
@@ -31,12 +69,19 @@ export function composeSystemPrompt(opts: {
   const visualStage = opts.stageCode === "design" || opts.stageCode === "development";
   const uiPreferences = [
     opts.uiPreferences ?? "Not specified",
-    visualStage ? brief : "",
+    visualStage ? briefBlocks.join("\n\n") : "",
     approvedDesign ?? "",
+    visualStage && security
+      ? "Use the promised security controls (authentication, access, payment, privacy) in the architecture, auth flows, and STRIDE threat model."
+      : "",
   ].filter(Boolean).join("\n\n");
   const scopeRequirements = [
     opts.scopeRequirements ?? "Not specified",
-    opts.stageCode === "analysis" ? brief : "",
+    opts.stageCode === "analysis" ? briefBlocks.join("\n\n") : "",
+    opts.stageCode === "testing" ? [uxBrief(uxPrefs, en), securityBrief(security, profile, en, { template: opts.template, features })].filter(Boolean).join("\n\n") : "",
+    opts.stageCode === "development" && security
+      ? "Implement every promised security control in the generated code."
+      : "",
   ].filter(Boolean).join("\n\n");
 
   const prompt = def.systemPromptTemplate
@@ -60,9 +105,20 @@ export function composeSystemPrompt(opts: {
 
   // The Testing template has no brief placeholder, so the picker's promised checks are appended for the audit.
   const checks = opts.stageCode === "testing" ? securityChecksBrief(opts, en) : "";
-  const audited = checks
-    ? `${prompt}\n\n=== FEATURE SECURITY CHECKS ===\nAudit the code against every check below and report a finding for each one the code does not meet.\n${checks}`
-    : prompt;
+  const promised = security
+    ? securityBrief(security, profile, en, { template: opts.template, features })
+    : "";
+  const audited = [
+    prompt,
+    checks
+      ? `=== FEATURE SECURITY CHECKS ===\nAudit the code against every check below and report a finding for each one the code does not meet.\n${checks}`
+      : "",
+    opts.stageCode === "testing" && promised
+      ? `=== PROMISED SECURITY CONTROLS ===\nAudit the code against every active control below and report each one not met; flag waived controls as accepted risks.\n${promised}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 
   // Clarifying questions are opt-in and structured so the UI can render them as
   // choices instead of burying them in prose.
@@ -83,5 +139,6 @@ option must be the one you would choose. Never ask more than one question per
 turn. If a reasonable assumption is enough, clearly state it and omit "choices".`;
 
   const note = reopenNote(opts.globalSpec, opts.stageCode);
-  return note ? `${full}\n\n${note}` : full;
+  const extra = [selectedRecs, note].filter(Boolean).join("\n\n");
+  return extra ? `${full}\n\n${extra}` : full;
 }

@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { PageTransition } from "@/components/page-transition";
 import { StudioWorkspace } from "@/components/studio/studio-workspace";
 import { prisma } from "@/lib/prisma";
-import { getDictionary, type Locale } from "@/lib/i18n";
+import { getDictionary, getWizardHelp, type Locale } from "@/lib/i18n";
 import { pageTitle } from "@/lib/page-title";
 import { ownedProjectName } from "@/lib/project-title";
 import { STAGE_DEFINITIONS, completionGaps, progressFromGaps, stageIsComplete } from "@/lib/stages";
@@ -17,6 +17,10 @@ import { countHandoverDeliverables } from "@/lib/deliverables";
 import { finishedGaps, reopenPendingFrom } from "@/lib/reopen";
 import { monstersOf } from "@/lib/gamification";
 import { parseGithubSync, syncForRepo } from "@/lib/github-sync";
+import { hasUsableModel } from "@/lib/ai/resolve-model";
+import { projectBriefView } from "@/lib/brief-view";
+import { analysisCoverage } from "@/lib/analysis-coverage";
+import type { AnalysisProposal } from "@/lib/gap-prompt";
 
 interface StudioPageProps {
   params: Promise<{ lang: string; projectId: string; stage: string }>;
@@ -116,6 +120,44 @@ export default async function StudioPage(props: StudioPageProps) {
   const analysisRequirements = Array.isArray(languagePlan?.securityRequirements)
     ? (languagePlan.securityRequirements as string[])
     : (analysis?.securityRequirements as string[] | undefined) ?? [];
+  const analysisStage = stages.find((ps) => ps.stage.code === "analysis");
+  const analysisRecs = analysisStage?.recommendations ?? [];
+  const catalogCount = analysisRecs.filter((r) => r.basis.includes("catalog")).length;
+  const coverage = analysisCoverage(project.globalSpec, analysisRecs.length, {
+    catalog: catalogCount,
+    ai: analysisRecs.length - catalogCount,
+  });
+  const proposalRaw = analysis?.proposal as Partial<AnalysisProposal> | null | undefined;
+  const analysisProposal =
+    proposalRaw && typeof proposalRaw.id === "string" && Array.isArray(proposalRaw.items)
+      ? (proposalRaw as AnalysisProposal)
+      : null;
+  const briefView = projectBriefView(
+    {
+      template: project.template,
+      features: project.features,
+      theme: project.theme,
+      targets: project.targets as string[],
+      needs: project.needs,
+      designPrefs: project.designPrefs,
+      uxPrefs: project.uxPrefs,
+      security: project.security,
+      idea: project.idea,
+      description: project.description,
+      scopeRequirements: project.scopeRequirements,
+      uiPreferences: project.uiPreferences,
+      outputLanguage: project.outputLanguage,
+    },
+    dict,
+  );
+  const wizardHelp = await getWizardHelp(lang);
+  const hasModel = await hasUsableModel(session.user.id).catch(() => false);
+  const decidedByUser = languagePlan?.decidedByUser === true;
+  const aiStack = (analysis?.recommendedStack as Record<string, unknown> | null) ?? null;
+  const stackDiffers =
+    decidedByUser &&
+    aiStack !== null &&
+    JSON.stringify(aiStack) !== JSON.stringify(analysisStackInfo);
 
   const [snapshots, findingRows] = await Promise.all([
     prisma.websiteSnapshot.findMany({
@@ -223,6 +265,7 @@ export default async function StudioPage(props: StudioPageProps) {
           suggestedCode: r.suggestedCode,
           filePath: r.filePath,
           isApplied: r.isApplied,
+          basis: r.basis,
           nistControl: r.nistControl
             ? {
                 taskCode: r.nistControl.taskCode,
@@ -250,9 +293,34 @@ export default async function StudioPage(props: StudioPageProps) {
                 recommendedStack: analysisStackInfo ?? (analysis?.recommendedStack as Record<string, unknown> | null) ?? null,
                 securityRequirements: analysisRequirements,
                 summary: (analysis?.summary as string | undefined) ?? "",
+                decidedByUser,
+                aiStack: stackDiffers ? aiStack : null,
               }
             : null
         }
+        briefView={briefView}
+        analysisCoverage={coverage}
+        analysisProposal={analysisProposal}
+        analysisReviewed={analysis?.reviewed !== false}
+        briefFirst={typeof analysis?.source === "string"}
+        hasModel={hasModel}
+        wizardHelp={wizardHelp}
+        brief={{
+          template: project.template,
+          features: Array.isArray(project.features) ? (project.features as string[]) : [],
+          theme: project.theme,
+          targets: project.targets as string[],
+          needs: project.needs,
+          designPrefs: project.designPrefs,
+          uxPrefs: project.uxPrefs,
+          security: project.security,
+          idea: project.idea,
+          name: project.name,
+          description: project.description ?? "",
+          scopeRequirements: project.scopeRequirements ?? "",
+          uiPreferences: project.uiPreferences ?? "",
+          outputLanguage: project.outputLanguage,
+        }}
         designDatabaseSchema={(design?.databaseSchema as string[] | undefined) ?? []}
         designErdDiagram={(design?.erdDiagram as string | undefined) ?? ""}
         designAuthFlowDiagram={(design?.authFlowDiagram as string | undefined) ?? ""}

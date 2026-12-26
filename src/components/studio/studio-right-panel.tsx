@@ -507,6 +507,8 @@ function RecommendationsSection(props: StudioRightPanelProps) {
             onAutoFix={isCodeStage && !readOnly ? props.onAutoFix : undefined}
             onEdit={readOnly ? undefined : props.onEditRecommendation}
             showNotApplied={readOnly}
+            stageCode={props.stage.code}
+            optionalCheck={props.stage.code === "analysis"}
           />
         </>
       )}

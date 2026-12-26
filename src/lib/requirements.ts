@@ -1,7 +1,34 @@
 import { prisma } from "@/lib/prisma";
-import { requirementIdFor } from "@/lib/requirement-id";
+import { requirementIdFor, surplusRequirementIds } from "@/lib/requirement-id";
+import type { Prisma } from "@/generated/prisma/client";
 
 export { requirementIdFor } from "@/lib/requirement-id";
+
+/** Syncs requirement rows to a rebuilt brief list; linked surplus rows are kept. */
+export async function syncProjectRequirements(
+  tx: Prisma.TransactionClient,
+  projectId: string,
+  texts: string[],
+): Promise<void> {
+  const existing = await tx.securityRequirement.findMany({
+    where: { projectId },
+    select: { reqId: true },
+  });
+  for (let i = 0; i < texts.length; i++) {
+    const reqId = requirementIdFor(i);
+    await tx.securityRequirement.upsert({
+      where: { projectId_reqId: { projectId, reqId } },
+      update: { text: texts[i] },
+      create: { projectId, reqId, text: texts[i] },
+    });
+  }
+  const surplus = surplusRequirementIds(existing.map((r) => r.reqId), texts.length);
+  if (surplus.length > 0) {
+    await tx.securityRequirement.deleteMany({
+      where: { projectId, reqId: { in: surplus }, links: { none: {} } },
+    });
+  }
+}
 
 /**
  * Backfills SecurityRequirement rows from the security requirements already

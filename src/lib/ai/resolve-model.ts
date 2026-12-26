@@ -91,4 +91,15 @@ export async function resolveUserModel(userId: string): Promise<ResolvedModel> {
   };
 }
 
+/** True when the user has a usable default model (or an env fallback). */
+export async function hasUsableModel(userId: string): Promise<boolean> {
+  try {
+    await resolveUserModel(userId);
+    return true;
+  } catch (err) {
+    if (err instanceof NoModelConfiguredError) return false;
+    throw err;
+  }
+}
+
 export { buildModel } from "@/lib/ai/provider";

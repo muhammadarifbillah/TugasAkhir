@@ -34,6 +34,10 @@ export function NextActionBar({
   onReopen,
   onAskAi,
   onViewResult,
+  reviewRequired,
+  onReview,
+  aiDisabled,
+  aiBusyStep,
 }: {
   dict: Dictionary;
   stageCompleted: boolean;
@@ -53,6 +57,13 @@ export function NextActionBar({
   onComplete: () => void;
   onAskAi: (stepId: string) => void;
   onViewResult: (stepId: string) => void;
+  /** Stage 1 draft from the brief must be reviewed before completion. */
+  reviewRequired?: boolean;
+  onReview?: () => void;
+  /** Disables the per-step AI buttons (locked stage, no model, or a run in flight). */
+  aiDisabled?: boolean;
+  /** Step whose AI request is currently running. */
+  aiBusyStep?: string | null;
 }) {
   const w = dict.workspace;
 
@@ -97,6 +108,18 @@ export function NextActionBar({
   }
 
   if (gaps.length === 0) {
+    if (reviewRequired && onReview) {
+      return (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 overflow-x-clip border-t px-3.5 py-1.5 short:py-1 text-xs border-[var(--border-strong)] bg-secondary/85">
+          <span className="flex items-center gap-1.5 font-medium text-foreground">
+            <CheckCircle2 className="size-4 text-success" aria-hidden="true" /> {w.nextActionReady}
+          </span>
+          <Button size="sm" className="ms-auto h-7" onClick={onReview}>
+            <Eye className="size-3.5" aria-hidden="true" /> {dict.studio.reviewStage1}
+          </Button>
+        </div>
+      );
+    }
     return (
       // The ping ring keeps its scaled-up end state; clip it so it cannot widen the page.
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 overflow-x-clip border-t px-3.5 py-1.5 short:py-1 text-xs border-[var(--border-strong)] bg-secondary/85">
@@ -151,10 +174,16 @@ export function NextActionBar({
                 <button
                   type="button"
                   onClick={() => onAskAi(g.id)}
+                  disabled={aiDisabled}
+                  aria-busy={aiBusyStep === g.id}
                   title={fmt(w.askStepHint, { step: g.label })}
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors border-[var(--border-strong)] bg-[var(--surface-inset)] text-foreground hover:border-[var(--accent-mid)] hover:bg-secondary"
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors border-[var(--border-strong)] bg-[var(--surface-inset)] text-foreground hover:border-[var(--accent-mid)] hover:bg-secondary disabled:pointer-events-none disabled:opacity-50"
                 >
-                  <Wand2 className="size-3 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />
+                  {aiBusyStep === g.id ? (
+                    <Loader2 className="size-3 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                  ) : (
+                    <Wand2 className="size-3 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />
+                  )}
                   {g.label}
                 </button>
               </li>
@@ -183,8 +212,15 @@ export function NextActionBar({
             size="sm"
             className="h-7 px-3 text-[11px] font-semibold"
             onClick={() => onAskAi(currentStep.id)}
+            disabled={aiDisabled || aiBusyStep === currentStep.id}
+            aria-busy={aiBusyStep === currentStep.id}
           >
-            <Wand2 className="size-3.5" aria-hidden="true" /> {w.askAiForStep}
+            {aiBusyStep === currentStep.id ? (
+              <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            ) : (
+              <Wand2 className="size-3.5" aria-hidden="true" />
+            )}{" "}
+            {w.askAiForStep}
           </Button>
         </div>
       )}

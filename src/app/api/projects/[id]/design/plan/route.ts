@@ -14,6 +14,8 @@ import { recordAiUsage } from "@/lib/ai/usage";
 import { extractJson } from "@/lib/ai/result";
 import { reopenNote } from "@/lib/reopen";
 import { projectBrief } from "@/lib/project-brief";
+import { designBrief, parseDesignPrefs } from "@/lib/design-prefs";
+import { parseUxPrefs, uxBrief } from "@/lib/ux-prefs";
 import en from "@/dictionaries/en.json";
 import { effectiveDesignPlan, normalizePlan, type DesignPlan } from "@/lib/design";
 import type { Prisma } from "@/generated/prisma/client";
@@ -112,6 +114,8 @@ export async function POST(request: Request, { params }: RouteProps) {
     project.scopeRequirements ? `Scope/requirements: ${project.scopeRequirements}` : "",
     project.uiPreferences ? `Visual preferences: ${project.uiPreferences}` : "",
     projectBrief(project, en),
+    designBrief(parseDesignPrefs(project.designPrefs), en, project.theme as { themeId?: string; paletteId?: string } | null),
+    uxBrief(parseUxPrefs(project.uxPrefs), en),
     knownRoles.length > 0
       ? `User roles already identified in Analysis: ${knownRoles.join(", ")}.`
       : "No roles identified yet — infer them from the project.",

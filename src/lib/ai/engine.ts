@@ -10,6 +10,7 @@ import { countHandoverDeliverables } from "@/lib/deliverables";
 import { sanitizePrompt } from "@/lib/sanitize";
 import { writeAudit } from "@/lib/audit";
 import { composeSystemPrompt } from "@/lib/ai/system-prompt";
+import { appliedRecommendationsContext } from "@/lib/recommendation-meta";
 import {
   parsePlanResult,
   parseStageResult,
@@ -19,6 +20,20 @@ import {
   type PlanResult,
   type StageResult,
 } from "@/lib/ai/result";
+
+/** Checked Stage 1 recommendations become optional context for later AI stages. */
+async function analysisRecsContext(projectId: string): Promise<string> {
+  const recs = await prisma.aiRecommendation.findMany({
+    where: {
+      isApplied: true,
+      projectStage: { projectId, stage: { code: "analysis" } },
+    },
+    select: { title: true, content: true, isApplied: true },
+    orderBy: { createdAt: "asc" },
+    take: 10,
+  });
+  return appliedRecommendationsContext(recs.map((r) => ({ ...r, stageCode: "analysis" })));
+}
 
 function summarizeCodeArtifacts(artifacts: Record<string, string> | null): string | null {
   if (!artifacts) return null;
@@ -181,6 +196,12 @@ export async function runStageTurn(input: {
     outputLanguage: project.outputLanguage,
     globalSpec: project.globalSpec,
     latestCode,
+    needs: project.needs,
+    designPrefs: project.designPrefs,
+    uxPrefs: project.uxPrefs,
+    security: project.security,
+    idea: project.idea,
+    appliedRecommendations: await analysisRecsContext(project.id),
   });
 
   const chat =
@@ -413,6 +434,12 @@ export async function runPlanTurn(input: {
     outputLanguage: project.outputLanguage,
     globalSpec: project.globalSpec,
     latestCode,
+    needs: project.needs,
+    designPrefs: project.designPrefs,
+    uxPrefs: project.uxPrefs,
+    security: project.security,
+    idea: project.idea,
+    appliedRecommendations: await analysisRecsContext(project.id),
   });
 
   // Append plan-mode instruction
@@ -561,6 +588,12 @@ export async function runBuildTurn(input: {
     outputLanguage: project.outputLanguage,
     globalSpec: project.globalSpec,
     latestCode,
+    needs: project.needs,
+    designPrefs: project.designPrefs,
+    uxPrefs: project.uxPrefs,
+    security: project.security,
+    idea: project.idea,
+    appliedRecommendations: await analysisRecsContext(project.id),
   });
 
   // Append build-mode instruction with approved plan

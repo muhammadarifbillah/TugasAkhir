@@ -6,9 +6,10 @@ import { auth } from "@/auth";
 import { FuseLockup } from "@/components/brand/fuse-lockup";
 import { Corak } from "@/components/landing/corak";
 import { Hallmark } from "@/components/landing/hallmark";
-import { NewProjectDialog } from "@/components/new-project-dialog";
+import { NewProjectDialog, type LastChoices } from "@/components/new-project-dialog";
 import { getDictionary, getWizardHelp, type Locale } from "@/lib/i18n";
 import { pageTitle } from "@/lib/page-title";
+import { prisma } from "@/lib/prisma";
 
 interface NewProjectProps {
   params: Promise<{ lang: string }>;
@@ -29,6 +30,32 @@ export default async function NewProjectPage({ params }: NewProjectProps) {
   const help = await getWizardHelp(locale);
   const session = await auth();
   if (!session?.user?.id) redirect(`/${lang}/login`);
+
+  // H6: last project's choices seed the quick-start button; brand identity and AI notes are never copied.
+  const last = await prisma.project.findFirst({
+    where: { userId: session.user.id },
+    orderBy: { updatedAt: "desc" },
+    select: { template: true, features: true, theme: true, targets: true, needs: true, designPrefs: true, uxPrefs: true, security: true, outputLanguage: true },
+  });
+  const lastTheme = last?.theme && typeof last.theme === "object" && !Array.isArray(last.theme) ? (last.theme as Record<string, unknown>) : null;
+  const lastChoices: LastChoices | null =
+    last?.template && typeof lastTheme?.themeId === "string" && typeof lastTheme?.paletteId === "string"
+      ? {
+          template: last.template,
+          features: Array.isArray(last.features) ? last.features.filter((f): f is string => typeof f === "string") : null,
+          theme: {
+            themeId: lastTheme.themeId,
+            paletteId: lastTheme.paletteId,
+            ...(typeof lastTheme.layoutId === "string" ? { layoutId: lastTheme.layoutId } : {}),
+          },
+          targets: Array.isArray(last.targets) ? last.targets : ["web"],
+          needs: last.needs,
+          designPrefs: last.designPrefs,
+          uxPrefs: last.uxPrefs,
+          security: last.security,
+          outputLanguage: last.outputLanguage,
+        }
+      : null;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:py-8">
@@ -88,7 +115,7 @@ export default async function NewProjectPage({ params }: NewProjectProps) {
           </div>
         </header>
 
-        <NewProjectDialog dict={dict} help={help} lang={lang} />
+        <NewProjectDialog dict={dict} help={help} lang={lang} userId={session.user.id} lastChoices={lastChoices} />
         <p className="px-1 text-[11.5px] leading-relaxed text-muted-foreground sm:hidden">{dict.app.frameworkNote}</p>
       </div>
     </div>

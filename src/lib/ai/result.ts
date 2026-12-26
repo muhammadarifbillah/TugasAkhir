@@ -18,6 +18,8 @@ import {
   MAX_MODEL_OUTPUT_CHARS,
   validateArtifactPath,
 } from "@/lib/artifact-paths";
+import { classifyProposal } from "@/lib/gap-prompt";
+import { randomUUID } from "node:crypto";
 
 /**
  * Model-supplied file maps must not contain traversing or absolute paths and
@@ -44,6 +46,7 @@ export const recommendationSchema = z.object({
   likelihood: z.string().optional(),
   impact: z.string().optional(),
   mitigation: z.string().optional(),
+  basis: z.array(z.string()).optional(),
 });
 
 /** One recommended answer the user can pick or customise. */
@@ -68,6 +71,7 @@ export const stageResultSchema = z
     choices: choicesSchema.optional(),
     recommendedStack: z.any().optional(),
     securityRequirements: z.array(z.string()).optional(),
+    extraRequirements: z.array(z.string()).optional(),
     dataClassification: z.array(z.string()).optional(),
     uiDesign: z.array(z.string()).optional(),
     /** Structured design plan (roles → pages) used by the Design Studio. */
@@ -406,6 +410,10 @@ export async function persistStageResult(input: {
     if (refused) throw new StageLockedError(refused);
 
     const globalSpec = (project.globalSpec as Record<string, unknown> | null) ?? {};
+    const existingAnalysis = (globalSpec.analysis as Record<string, unknown> | null) ?? {};
+    // Wizard projects (seeded from a brief) never let AI overwrite the brief: AI results become proposals.
+    const proposalMode = stageCode === "analysis" && typeof existingAnalysis.source === "string";
+    const existingPlan = (project.languagePlan as Record<string, unknown> | null) ?? null;
     const existingArtifacts =
       (globalSpec.codeArtifacts as Record<string, string> | null) ?? null;
 
@@ -436,8 +444,8 @@ export async function persistStageResult(input: {
     }
 
     const stageKnowledge: Record<string, unknown> = {};
-    if (result.summary) stageKnowledge.summary = result.summary;
-    if (stageCode === "analysis") {
+    if (result.summary && !proposalMode) stageKnowledge.summary = result.summary;
+    if (stageCode === "analysis" && !proposalMode) {
       Object.assign(stageKnowledge, analysisKnowledge(result));
     }
     if (stageCode === "design" && result.uiDesign) {
@@ -449,8 +457,23 @@ export async function persistStageResult(input: {
     if (stageCode === "design" && result.processes) {
       stageKnowledge.processes = result.processes;
     }
-    if (stageCode === "analysis" && result.roles) {
+    if (stageCode === "analysis" && result.roles && !proposalMode) {
       stageKnowledge.roles = result.roles;
+    }
+    if (proposalMode) {
+      const briefItems = Array.isArray(existingAnalysis.briefItems)
+        ? (existingAnalysis.briefItems as unknown[]).filter((v): v is string => typeof v === "string")
+        : [];
+      const items = classifyProposal(briefItems, existingAnalysis, result);
+      if (items.length > 0) {
+        nextSpec = {
+          ...nextSpec,
+          analysis: {
+            ...existingAnalysis,
+            proposal: { id: randomUUID(), createdAt: new Date().toISOString(), items },
+          },
+        };
+      }
     }
 
     if (result.architecture) stageKnowledge.architecture = result.architecture;
@@ -480,8 +503,8 @@ export async function persistStageResult(input: {
       where: { id: project.id },
       data: {
         globalSpec: nextSpec as unknown as Prisma.InputJsonValue,
-        // The plan is only replaced when the model actually proposed a stack.
-        ...(stageCode === "analysis" && result.recommendedStack
+        // The plan is only replaced when the model actually proposed a stack, and never over a user's choice.
+        ...(stageCode === "analysis" && result.recommendedStack && !proposalMode && existingPlan?.decidedByUser !== true
           ? {
               languagePlan: {
                 recommendedStack: result.recommendedStack,
@@ -509,7 +532,7 @@ export async function persistStageResult(input: {
 
     // Only a result that actually lists requirements may resync them; a reply
     // without the list would otherwise delete every unlinked requirement.
-    if (stageCode === "analysis" && stageKnowledge.securityRequirements) {
+    if (stageCode === "analysis" && !proposalMode && stageKnowledge.securityRequirements) {
       const texts = stageKnowledge.securityRequirements as string[];
       for (let i = 0; i < texts.length; i++) {
         const reqId = requirementIdFor(i);
@@ -540,6 +563,30 @@ export async function persistStageResult(input: {
     let recommendationsSaved = 0;
     const touchedIds: string[] = [];
     if (recs.length > 0) {
+      const allowedBasis = new Set<string>(["catalog", "stack"]);
+      const featureIds = Array.isArray(project.features) ? (project.features as unknown[]) : [];
+      for (const f of featureIds) if (typeof f === "string") allowedBasis.add(`feature.${f}`);
+      const needs = (project.needs as Record<string, unknown> | null) ?? null;
+      if (needs) {
+        if (Array.isArray(needs.roles)) for (const r of needs.roles) allowedBasis.add(`needs.roles.${r}`);
+        if (Array.isArray(needs.integrations)) {
+          for (const i of needs.integrations) allowedBasis.add(`needs.integrations.${i}`);
+        }
+      }
+      const sec = (project.security as Record<string, unknown> | null) ?? null;
+      if (sec) {
+        for (const key of ["data", "auth", "regulations", "controls"] as const) {
+          const list = sec[key];
+          if (Array.isArray(list)) {
+            for (const v of list) {
+              const prefix = key === "controls" ? "security.control" : `security.${key}`;
+              allowedBasis.add(`${prefix}.${v}`);
+            }
+          }
+        }
+      }
+      const filterBasis = (basis: string[] | undefined): string[] =>
+        [...new Set((basis ?? []).filter((b) => typeof b === "string" && allowedBasis.has(b)))].slice(0, 20);
       // One row per title in the stage: a stage that runs again (or a reparse, or the top-up)
       // updates its open recommendations instead of adding copies; applied ones stay as they are.
       const existingRecs = await tx.aiRecommendation.findMany({
@@ -583,6 +630,7 @@ export async function persistStageResult(input: {
           suggestedCode: r.suggestedCode ?? null,
           filePath: r.filePath,
           requirementIds: r.requirementIds ?? [],
+          basis: filterBasis((r as { basis?: string[] }).basis),
         };
         let row;
         if (step.action === "update") {
