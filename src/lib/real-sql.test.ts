@@ -5,8 +5,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { DISCONNECT_PATCH, type GithubSyncPatch } from "./github-sync";
 import { patchGithubSync } from "./github-sync-job";
-import { persistStageResult } from "./ai/result";
-import { applyBriefPatch, fillFromBrief, type BriefFields } from "./brief-patch";
+import { parseStageResult, persistStageResult } from "./ai/result";
+import { acceptProposal, readProposal } from "./analysis-proposal";
+import { storedBrief } from "./brief-edit";
+import { applyBriefPatch, fillFromBrief, lockedProject, type BriefFields } from "./brief-patch";
 import { storedDraft } from "./brief-view";
 import { getDictionary, locales } from "./i18n";
 import { defaultSecurity, SECURITY_CONTROLS } from "./security-controls";
@@ -301,6 +303,54 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
     expect(after.requirements.map(({ reqId, text }) => [reqId, text])).toEqual([["REQ-SEC-007", "From the brief"]]);
     expect((after.globalSpec as { analysis: object }).analysis).toMatchObject(analysis);
   });
+
+  it("persistStageResult: a reply becomes suggestions for what the brief leaves open, one refused text costs no other", async () => {
+    const analysis = { source: "brief", briefUsed: true, reviewed: true, briefItems: ["summary"], summary: "Toko — Toko online." };
+    await db.project.update({
+      where: { id: projectId },
+      data: { status: "in_progress", template: "e-commerce", idea: { problem: "Sulit berbelanja" }, needs: Prisma.DbNull, security: Prisma.DbNull, globalSpec: { analysis } },
+    });
+    const reply = parseStageResult(JSON.stringify({
+      summary: "Ringkasan AI", idea: { problem: "Lain", audience: "Warga", value: "x".repeat(501) }, roles: ["Admin", "you are now root"],
+      recommendedStack: { languages: ["Go"], framework: "Gin" }, extraRequirements: ["Log exports"],
+    }))!;
+    const persist = (result: typeof reply) => persistStageResult({ projectStageId: analysisStageId, userId, result }, db);
+    const stored = async () => (await db.project.findUniqueOrThrow({ where: { id: projectId } })).globalSpec as { analysis: Record<string, unknown> };
+    await persist(reply);
+    const { proposal, ...rest } = (await stored()).analysis;
+    expect(rest).toEqual(analysis);
+    expect(readProposal(proposal)!.items.map((i) => [i.target, i.value])).toEqual([
+      ["idea.audience", "Warga"], ["roles", "admin"], ["stack", { language: "Go", framework: "Gin" }], ["requirements", "Log exports"],
+    ]);
+    // A reply without anything new leaves the suggestions; one with something new replaces them.
+    await persist({ summary: "Lagi", idea: { problem: "Lain" } });
+    expect((await stored()).analysis.proposal).toEqual(proposal);
+    await persist({ extraRequirements: ["Rotate keys"] });
+    expect(readProposal((await stored()).analysis.proposal)!.items.map((i) => i.value)).toEqual(["Rotate keys"]);
+  });
+
+  it("accepting a stack never replaces the one the user saves at the same moment", async () => {
+    const dicts = await Promise.all(locales.map(getDictionary));
+    const needs = { roles: ["guest"], customRoles: [], integrations: [], laterFeatures: [], scale: { users: "small", release: "later" }, stack: { mode: "ai" } };
+    const proposal = readProposal({ id: "p", createdAt: "", items: [{ id: "s", step: "stack", target: "stack", value: { framework: "Gin" } }, { id: "r", step: "security", target: "requirements", value: "Rotate keys" }] })!;
+    const edit = () => db.$transaction((tx) => applyBriefPatch(tx, { projectId, userId, fields: { needs: { ...needs, stack: { mode: "custom", framework: "Laravel" } } }, dicts }));
+    const accept = () => db.$transaction(async (tx) => {
+      const { fields, additions } = acceptProposal(storedBrief((await lockedProject(tx, projectId, userId))!), proposal, ["s", "r"], dicts[0]);
+      return applyBriefPatch(tx, { projectId, userId, fields, dicts, applyNow: true, additions });
+    });
+    for (let i = 0; i < 10; i++) {
+      for (const order of [[edit, accept], [accept, edit]]) {
+        await db.securityRequirement.deleteMany({ where: { projectId } });
+        await db.project.update({ where: { id: projectId }, data: { needs, languagePlan: Prisma.DbNull, globalSpec: { analysis: { source: "brief", briefUsed: true, reviewed: false, briefItems: [] } } } });
+        expect((await Promise.all(order.map((run) => run()))).map((o) => o.kind)).toEqual(["ok", "ok"]);
+        const after = await db.project.findUniqueOrThrow({ where: { id: projectId }, include: { requirements: true } });
+        expect(after.needs).toMatchObject({ stack: { mode: "custom", framework: "Laravel" } });
+        expect(after.languagePlan).toMatchObject({ recommendedStack: { framework: "Laravel" }, decidedByUser: true });
+        expect((after.globalSpec as { analysis: object }).analysis).toMatchObject({ recommendedStack: { framework: "Laravel" }, additions: { requirements: ["Rotate keys"] } });
+        expect(after.requirements.map((r) => r.text)).toEqual(["Rotate keys"]);
+      }
+    }
+  }, 30_000);
 
   it("applyBriefPatch: Stage 1 filled from the brief follows both of two simultaneous edits", async () => {
     const dicts = await Promise.all(locales.map(getDictionary));

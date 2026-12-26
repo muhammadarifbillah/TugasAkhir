@@ -1,6 +1,7 @@
-const record = (value: unknown): Record<string, unknown> =>
+export const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-const strings = (value: unknown): string[] => (Array.isArray(value) ? value : [value]).filter((v): v is string => typeof v === "string" && v !== "");
+/** The filled-in texts of a list, or of a single value. */
+export const strings = (value: unknown): string[] => (Array.isArray(value) ? value : [value]).filter((v): v is string => typeof v === "string" && v !== "");
 
 /** Whether Stage 1 belongs to a wizard brief; projects from before the brief have no source. */
 export function isBriefFirst(analysis: unknown): boolean {

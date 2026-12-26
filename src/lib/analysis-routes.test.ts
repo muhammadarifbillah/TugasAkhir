@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PATCH } from "@/app/api/projects/[id]/route";
 import { POST as USE_BRIEF } from "@/app/api/projects/[id]/analysis/brief/route";
+import { DELETE as IGNORE, POST as ACCEPT } from "@/app/api/projects/[id]/analysis/proposal/route";
 import { POST } from "@/app/api/projects/route";
 import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
@@ -15,6 +16,7 @@ import { userPlan } from "./language-plan";
 import { defaultNeeds } from "./project-needs";
 import { getProjectStack } from "./project-stats";
 import { defaultSecurity } from "./security-controls";
+import type { ProposalItem } from "./stage-one-check";
 import { STAGE_DEFINITIONS } from "./stages";
 import { defaultUxPrefs } from "./ux-prefs";
 import { overridesFromSaved, withOverride, type WizardOverrides } from "./wizard-model";
@@ -82,20 +84,12 @@ describe("Stage 1 analysis routes", () => {
     }
   });
 
-  it("validates proposal accept/ignore, keeps stale ids as 409 and records accepted requirements", () => {
+  it("validates proposal accept/ignore", () => {
     for (const marker of [
       'validateCsrfRequest(request, "/api/projects/[id]/analysis/proposal")',
       "rateLimited(`analysis-proposal:${userId}`, 30)",
       "proposalId: z.string().min(1)",
       "accept: z.array(z.string()).max(200).default([])",
-      "PROPOSAL_STALE",
-      "status: 409",
-      "applyProposal(analysis, proposal, parsed.data.accept)",
-      "syncProjectRequirements(tx, id, assigned.requirementItems)",
-      "decidedByUser: true",
-      "analysisProposalIgnored",
-      "export async function DELETE",
-      "FOR UPDATE",
     ]) {
       expect(proposal, marker).toContain(marker);
     }
@@ -131,7 +125,7 @@ describe("Stage 1 analysis routes", () => {
     expect(projectPatch).toContain('body.analysisReviewed === true');
     expect(projectPatch).toContain("reviewed: true");
     expect(projectPatch).toContain("analysisReviewed must be sent alone");
-    expect(projectPatch).toContain("refreshSeedAnalysis(analysis, seed, known, otherTexts)");
+    expect(projectPatch).toContain("seed, known, otherTexts)");
   });
 });
 
@@ -675,6 +669,170 @@ describe("project routes carry the wizard choices", () => {
         expect(analysis().briefItems).not.toContain("ai:stack");
         expect(row.languagePlan).toEqual(userPlan({ language: "PHP", framework: "Laravel" }));
         expect(getProjectStack(row as never)).toBe("PHP + Laravel");
+      });
+
+      describe("and accepted AI suggestions change the brief itself", () => {
+        const items = {
+          audience: { step: "scope", target: "idea.audience", value: "Warga kota" },
+          metric: { step: "scope", target: "idea.successMetric", value: "100 pesanan" },
+          role: { step: "scope", target: "roles", value: "Kasir" },
+          stack: { step: "stack", target: "stack", value: { language: "Go", framework: "Gin" } },
+          files: { step: "data", target: "dataTags", value: "files" },
+          loyalty: { step: "data", target: "data", value: "loyalty: nomor kartu" },
+          keys: { step: "security", target: "requirements", value: "Rotate keys" },
+        } satisfies Record<string, Omit<ProposalItem, "id">>;
+        type Item = keyof typeof items;
+        const suggest = (...ids: Item[]) => {
+          analysis().proposal = { id: "prop", createdAt: "2026-01-01T00:00:00.000Z", items: ids.map((id) => ({ id, ...items[id] })) };
+        };
+        const answer = async (method: "POST" | "DELETE", body?: unknown) => {
+          for (const write of [mocks.update, mocks.sync, mocks.audit]) write.mockClear();
+          const handler = method === "POST" ? ACCEPT : IGNORE;
+          const res = await handler(send(method, body), { params: Promise.resolve({ id: "p1" }) });
+          return { status: res.status, body: await res.json() };
+        };
+        const accept = (...ids: string[]) => answer("POST", { proposalId: "prop", accept: ids });
+        const acceptAll = async (...ids: Item[]) => {
+          suggest(...ids);
+          expect(await accept(...ids)).toEqual({ status: 200, body: { ok: true, accepted: ids, skipped: [] } });
+          expect(analysis()).not.toHaveProperty("proposal");
+        };
+        beforeEach(async () => {
+          row.needs = choices.needs;
+          row.languagePlan = null;
+          await clickUseBrief();
+        });
+
+        it("makes an accepted stack the user's own, which the next edit replaces as a whole", async () => {
+          await acceptAll("stack");
+          expect(row.needs).toEqual(own({ language: "Go", framework: "Gin" }));
+          expect(row.languagePlan).toEqual(userPlan({ language: "Go", framework: "Gin" }));
+          expect((row.languagePlan as { decidedByUser: boolean }).decidedByUser).toBe(true);
+          expect(analysis().recommendedStack).toEqual({ language: "Go", framework: "Gin" });
+          expect(row.scopeRequirements).toBe("Mine");
+
+          await patch({ needs: own({ framework: "Laravel" }) });
+          expect(analysis().recommendedStack).toEqual({ framework: "Laravel" });
+          expect(row.languagePlan).toEqual(userPlan({ framework: "Laravel" }));
+          expect(getProjectStack(row as never)).toBe("Laravel");
+        });
+
+        it("adds a type of data with the controls it requires, to the brief and to Stage 1", async () => {
+          analysis().checkedAt = "2026-01-01T00:00:00.000Z";
+          await acceptAll("files");
+          const { data, controls } = row.security as typeof choices.security;
+          expect(data).toEqual([...choices.security.data, "files"]);
+          expect(controls).toEqual(expect.arrayContaining([...choices.security.controls, "files.privateStorage", "files.typeSizeLimit"]));
+          expect(analysis().dataClassification).toContain("files: uploaded files (may contain personal data)");
+          expect((analysis().requirementItems as { key: string }[]).map((it) => it.key)).toContain("control:files.privateStorage");
+          expect(analysis()).not.toHaveProperty("checkedAt");
+          expect(analysis()).not.toHaveProperty("additions.data.0");
+        });
+
+        it("adds a requirement under the brief's own, keeping their ids, also through a later edit", async () => {
+          const before = analysis().requirementItems as { id: string }[];
+          await acceptAll("keys", "loyalty");
+          expect(analysis().additions).toEqual({ requirements: ["Rotate keys"], data: ["loyalty: nomor kartu"] });
+          const now = analysis().requirementItems as { id: string; text: string }[];
+          expect(now.slice(0, -1)).toEqual(before);
+          expect(now.at(-1)).toMatchObject({ text: "Rotate keys" });
+          expect(mocks.sync.mock.calls).toEqual([[expect.anything(), "p1", now]]);
+          for (const column of ["needs", "security", "idea"] as const) expect(row[column]).toEqual({ ...choices, idea }[column]);
+
+          await patch({ description: "Cakes" });
+          expect(analysis().requirementItems).toEqual(now);
+          expect(analysis().dataClassification).toContain("loyalty: nomor kartu");
+        });
+
+        it("fills what is still empty now and reports what the user filled in meanwhile", async () => {
+          row.idea = { problem: "Hard to shop" };
+          suggest("audience", "metric", "stack", "role");
+          await patch({ idea: { problem: "Hard to shop", audience: "Pelajar" }, needs: own({ framework: "Laravel" }) });
+          expect((await accept("audience", "metric", "stack", "role")).body).toEqual({ ok: true, accepted: ["metric", "role"], skipped: ["audience", "stack"] });
+          expect(row.idea).toEqual({ problem: "Hard to shop", audience: "Pelajar", successMetric: "100 pesanan" });
+          expect(row.needs).toEqual({ ...own({ framework: "Laravel" }), customRoles: ["Kasir"] });
+          expect(analysis().roles).toContain("Kasir");
+          expect(mocks.audit).toHaveBeenCalledWith("u1", "UPDATE_PROJECT", { projectId: "p1", fields: ["analysisProposal"], accepted: 2 }, null);
+        });
+
+        it.each([["stack", { mode: "custom", language: "Go", framework: "Gin" }], ["role", { mode: "ai" }]] as const)("saves no suggestion beside an accepted %s on a project without needs", async (item, stack) => {
+          row.needs = null;
+          const { security } = row;
+          await acceptAll(item);
+          expect(row.needs).toEqual({ roles: [], customRoles: item === "role" ? ["Kasir"] : [], integrations: [], laterFeatures: [], scale: { users: "small", release: "1to3m" }, stack });
+          expect(row.security).toEqual(security);
+          expect([row.designPrefs, row.uxPrefs]).toEqual([choices.designPrefs, choices.uxPrefs]);
+        });
+
+        it("applies to an approved Stage 1 at once, which then needs approval again", async () => {
+          await approve();
+          await acceptAll("metric");
+          expect(analysis()).toMatchObject({ reviewed: false, briefPending: false });
+          expect((await approve()).status).toBe(200);
+        });
+
+        it("applies a change that was waiting as well, and undoing that change brings no approval back", async () => {
+          await approve();
+          await patch({ description: "Cakes" });
+          expect(analysis().briefPending).toBe(true);
+          await acceptAll("keys");
+          expect(analysis()).toMatchObject({ reviewed: false, briefPending: false });
+          expect(analysis().summary).toContain("Cakes");
+          await patch({ description: "Bread" });
+          expect(analysis()).toMatchObject({ reviewed: false, briefPending: false });
+          expect(analysis().securityRequirements).toContain("Rotate keys");
+        });
+
+        it("leaves an approval and a waiting change alone when nothing was accepted", async () => {
+          await approve();
+          const approved = structuredClone(analysis());
+          suggest("audience");
+          expect((await accept()).body).toEqual({ ok: true, accepted: [], skipped: [] });
+          expect(analysis()).toEqual(approved);
+          suggest("audience");
+          expect((await accept("audience")).body).toEqual({ ok: true, accepted: [], skipped: ["audience"] });
+          expect(analysis()).toEqual(approved);
+          suggest("audience");
+          expect((await answer("DELETE")).body).toEqual({ ok: true });
+          expect(analysis()).toEqual(approved);
+        });
+
+        it("shows what is accepted beside lists an earlier version left to the AI", async () => {
+          row.globalSpec = { analysis: { source: "brief", reviewed: true, briefItems: ["summary", "ai:scope", "ai:security", "ai:data"], summary: "Ringkasan AI", roles: ["Kurir"], securityRequirements: ["Dari AI"], dataClassification: ["loyalty: lama"] } };
+          await acceptAll("keys", "files", "role");
+          expect(analysis()).toMatchObject({ summary: "Ringkasan AI", reviewed: false });
+          expect(analysis().roles).toEqual(expect.arrayContaining(["Kurir", "Kasir", "customer"]));
+          expect(analysis().securityRequirements).toEqual(expect.arrayContaining(["Dari AI", "Rotate keys"]));
+          expect((analysis().securityRequirements as string[]).length).toBeGreaterThan(5);
+          expect(analysis().dataClassification).toEqual(expect.arrayContaining(["loyalty: lama", "files: uploaded files (may contain personal data)"]));
+        });
+
+        it.each([
+          ["a brief that is not used yet", () => (row.globalSpec = { analysis: { ...unusedAnalysis, proposal: analysis().proposal } }), 409, "BRIEF_NOT_USED"],
+          ["a brief that cannot be read", () => (row.security = { level: "none" }), 422, "BRIEF_UNREADABLE"],
+          ["another proposal", () => ((analysis().proposal as { id: string }).id = "newer"), 409, "PROPOSAL_STALE"],
+          ["a proposal in the old format", () => (analysis().proposal = { id: "prop", createdAt: "", items: [{ id: "keys", step: "security", kind: "add", value: ["Rotate keys"] }] }), 409, "PROPOSAL_STALE"],
+          ["no proposal", () => delete analysis().proposal, 404, "NO_PROPOSAL"],
+          ["another user's project", () => mocks.lock.mockResolvedValue([{ id: "p1", userId: "u2" }]), 404, "NOT_FOUND"],
+          ["no session", () => mocks.session.mockResolvedValue(null), 401, "SESSION_EXPIRED"],
+          ["too many requests", () => mocks.limited.mockReturnValue(true), 429, "RATE_LIMITED"],
+        ])("writes nothing for %s", async (_, arrange, status, code) => {
+          suggest("keys", "metric");
+          arrange();
+          const before = structuredClone(row);
+          expect(await accept("keys", "metric")).toMatchObject({ status, body: { code } });
+          expect(row).toEqual(before);
+          for (const write of [mocks.update, mocks.sync, mocks.audit]) expect(write).not.toHaveBeenCalled();
+        });
+
+        it("refuses both answers on a finished stage and without a CSRF token", async () => {
+          suggest("keys");
+          mocks.stageError.mockReturnValue({ status: 409, body: { error: "STAGE_LOCKED", stage: "analysis" } });
+          for (const res of [await accept("keys"), await answer("DELETE")]) expect(res).toMatchObject({ status: 409, body: { error: "STAGE_LOCKED" } });
+          mocks.csrf.mockImplementation(async () => Response.json({ error: "CSRF" }, { status: 403 }));
+          for (const res of [await accept("keys"), await answer("DELETE")]) expect(res.status).toBe(403);
+          expect(mocks.update).not.toHaveBeenCalled();
+        });
       });
     });
 

@@ -26,6 +26,30 @@ export interface EditBriefProject {
   outputLanguage: string;
 }
 
+type NullableText = "description" | "scopeRequirements" | "uiPreferences";
+
+/** A project row as the dialog edits it. */
+export function storedBrief(
+  project: Omit<EditBriefProject, NullableText | "features"> & Record<NullableText, string | null> & { features: unknown },
+): EditBriefProject {
+  return {
+    template: project.template,
+    features: Array.isArray(project.features) ? (project.features as string[]) : [],
+    theme: project.theme,
+    targets: project.targets,
+    needs: project.needs,
+    designPrefs: project.designPrefs,
+    uxPrefs: project.uxPrefs,
+    security: project.security,
+    idea: project.idea,
+    name: project.name,
+    description: project.description ?? "",
+    scopeRequirements: project.scopeRequirements ?? "",
+    uiPreferences: project.uiPreferences ?? "",
+    outputLanguage: project.outputLanguage,
+  };
+}
+
 /** The sections with choices, and the column each is stored in. */
 const SECTIONS = { design: "designPrefs", ux: "uxPrefs", needs: "needs", security: "security" } as const;
 export type SectionId = keyof typeof SECTIONS;

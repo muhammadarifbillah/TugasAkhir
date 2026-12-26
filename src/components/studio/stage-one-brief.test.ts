@@ -5,8 +5,8 @@ import id from "@/dictionaries/id.json";
 import en from "@/dictionaries/en.json";
 import { getWizardHelp, type Dictionary } from "@/lib/i18n";
 import { analysisCoverage } from "@/lib/analysis-coverage";
-import type { AnalysisProposal } from "@/lib/gap-prompt";
-import { StageOneBrief } from "./stage-one-brief";
+import type { AnalysisProposal, ProposalItem } from "@/lib/stage-one-check";
+import { StageOneBrief, proposalText } from "./stage-one-brief";
 
 const dictId = id as unknown as Dictionary;
 const dictEn = en as unknown as Dictionary;
@@ -35,7 +35,7 @@ const briefView = [
 const proposal: AnalysisProposal = {
   id: "p1",
   createdAt: "2026-01-01T00:00:00.000Z",
-  items: [{ id: "i1", step: "scope", kind: "fill", value: "Ringkasan usulan AI" }],
+  items: [{ id: "i1", step: "scope", target: "idea.value", value: "Belanja lebih cepat" }],
 };
 
 async function render(
@@ -98,6 +98,17 @@ describe("StageOneBrief rendered card", () => {
     expect(html).toContain(dictId.studio.pendingProposal);
     expect(html).toContain(dictId.studio.openProposal);
     expect(html).toContain(dictId.studio.reviewed);
+  });
+
+  it.each<[ProposalItem["target"], ProposalItem["value"], string]>([
+    ["idea.value", "Belanja lebih cepat", `${id.wizard.idea.value.label}: Belanja lebih cepat`],
+    ["roles", "doctor", "Dokter"],
+    ["roles", "Kasir", "Kasir"],
+    ["dataTags", ["payment", "files"], "Data pembayaran, Berkas unggahan"],
+    ["stack", { framework: "Gin" }, `${id.wizard.needs.stack.fields.framework.label}: Gin`],
+    ["requirements", "Rotate keys", "Rotate keys"],
+  ])("words a suggestion for %s in the interface language", (target, value, text) => {
+    expect(proposalText({ id: "i", step: "scope", target, value }, dictId)).toBe(text);
   });
 
   it("renders English labels when given the English dictionary", async () => {

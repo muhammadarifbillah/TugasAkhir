@@ -12,7 +12,7 @@ import { CONTROL_BY_ID, type ProjectSecurity } from "./security-controls";
 import type { ProjectIdea } from "./project-idea";
 import type { UxPrefs } from "./ux-prefs";
 import { assignRequirementIds, extraRequirementKey, normalRequirement, type RequirementItem, type RequirementRows } from "./requirement-id";
-import { briefIsUsed } from "./stage-one";
+import { briefIsUsed, record, strings } from "./stage-one";
 
 export interface SeedProject {
   name: string;
@@ -187,6 +187,34 @@ function withoutRepeats(extra: unknown, base: readonly string[] = []): string[] 
     seen.add(normalRequirement(text));
     return true;
   });
+}
+
+/** Accepted suggestions the brief itself has no field for. */
+export interface BriefAdditions {
+  requirements: string[];
+  data: string[];
+}
+
+/**
+ * Stage 1 with these additions, to be refreshed from the brief. Lists an earlier version left to the AI (`ai:*`) follow the
+ * brief again from here on: what none of `seeds`, the same brief in every language, says stays as an addition. A summary the
+ * AI wrote stays as well, with the roles of the brief added to its own.
+ */
+export function withAdditions(analysis: Record<string, unknown>, added: BriefAdditions, seeds: readonly SeedOutput[]): Record<string, unknown> {
+  const briefItems = strings(analysis.briefItems);
+  const stored = record(analysis.additions);
+  const left = (marker: string, list: unknown, said: string[]) => (briefItems.includes(marker) ? withoutRepeats(list, said) : []);
+  const requirements = left("ai:security", analysis.securityRequirements, seeds.flatMap((s) => s.result.securityRequirements ?? []));
+  const data = left("ai:data", analysis.dataClassification, [NO_PERSONAL_DATA, ...seeds.flatMap((s) => s.result.dataClassification ?? [])]);
+  return {
+    ...analysis,
+    ...(briefItems.includes("ai:scope") ? { roles: withoutRepeats([...strings(analysis.roles), ...(seeds[0]?.result.roles ?? [])]) } : {}),
+    briefItems: briefItems.filter((item) => item !== "ai:security" && item !== "ai:data"),
+    additions: {
+      requirements: withoutRepeats([...strings(stored.requirements), ...requirements, ...added.requirements]),
+      data: withoutRepeats([...strings(stored.data), ...data, ...added.data]),
+    },
+  };
 }
 
 export interface SeedRefresh {

@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { Prisma, type Project } from "@/generated/prisma/client";
-import { refreshSeedAnalysis, renamedSummary, seedAnalysis, summaryUnder, type SeedRefresh } from "@/lib/analysis-seed";
+import { refreshSeedAnalysis, renamedSummary, seedAnalysis, summaryUnder, withAdditions, type BriefAdditions, type SeedRefresh } from "@/lib/analysis-seed";
 import { refreshedRequirements, sameText } from "@/lib/brief-view";
 import { parseDesignPrefs } from "@/lib/design-prefs";
 import { isLocale, locales, type Dictionary } from "@/lib/i18n";
@@ -78,7 +78,7 @@ export async function analysisWriteError(
 }
 
 /** The project as it is now, held by its row lock; null when it is not this user's. */
-async function lockedProject(tx: Prisma.TransactionClient, id: string, userId: string): Promise<Project | null> {
+export async function lockedProject(tx: Prisma.TransactionClient, id: string, userId: string): Promise<Project | null> {
   const locked = await tx.$queryRaw<{ id: string; userId: string }[]>`
     SELECT "id", "userId" FROM "projects" WHERE "id" = ${id} FOR UPDATE
   `;
@@ -90,15 +90,24 @@ async function lockedProject(tx: Prisma.TransactionClient, id: string, userId: s
  * builds on what an earlier request saved. Nothing is written unless the outcome is "ok".
  * Stage 1 follows at once only while the brief is used and not approved: before that the user has not
  * asked for it, and after it the change waits for fillFromBrief.
+ * With `applyNow`, for accepted suggestions on a used brief, it follows in every case, together with a change that was
+ * waiting; it is never approved afterwards, and is refused when the brief cannot be read.
  */
 export async function applyBriefPatch(
   tx: Prisma.TransactionClient,
-  { projectId: id, userId, fields: body, dicts }: { projectId: string; userId: string; fields: BriefFields; dicts: readonly Dictionary[] },
+  {
+    projectId: id,
+    userId,
+    fields: body,
+    dicts,
+    applyNow = false,
+    additions,
+  }: { projectId: string; userId: string; fields: BriefFields; dicts: readonly Dictionary[]; applyNow?: boolean; additions?: BriefAdditions },
 ): Promise<BriefPatchOutcome> {
   const project = await lockedProject(tx, id, userId);
   if (!project) return { kind: "notFound" };
 
-  const briefChanged = BRIEF_FIELDS.some((f) => body[f] !== undefined);
+  const briefChanged = applyNow || BRIEF_FIELDS.some((f) => body[f] !== undefined);
   if (briefChanged) {
     const stageError = await analysisWriteError(tx, id, userId);
     if (stageError) return { kind: "refused", ...stageError };
@@ -200,8 +209,9 @@ export async function applyBriefPatch(
     if (body.needs !== undefined && JSON.stringify(own) !== JSON.stringify(ownStack(storedNeeds))) data.languagePlan = planColumn(own);
   } else if (isBriefFirst(analysis)) {
     const known = await loadRequirementRows(tx, id);
-    const refresh = refreshedAnalysis(edited, analysis, dicts, known);
-    if (analysis.reviewed !== true && (analysis.briefPending !== true || analysis.briefUnreadable === true)) {
+    const refresh = refreshedAnalysis(edited, analysis, dicts, known, additions);
+    if (applyNow && !refresh) return UNREADABLE;
+    if (applyNow || (analysis.reviewed !== true && (analysis.briefPending !== true || analysis.briefUnreadable === true))) {
       // Nobody approved this Stage 1: it follows, or waits only for the brief to be readable again.
       if (refresh) {
         next = { ...refresh.analysis, briefPending: false };
@@ -241,7 +251,7 @@ export async function fillFromBrief(
   if (briefIsUsed(analysis) && analysis.reviewed === true) return { kind: "ok", project, updated: [] };
 
   const refresh = refreshedAnalysis(project, analysis, dicts, await loadRequirementRows(tx, id));
-  if (!refresh) return refused({ error: "The brief could not be read. Edit it and try again.", code: "BRIEF_UNREADABLE" }, 422);
+  if (!refresh) return UNREADABLE;
   const globalSpec = withAnalysis(project, { ...refresh.analysis, briefUsed: true, briefPending: false });
   const plan = planAfter(project, refresh.stack);
   if (Object.keys(plan).length === 0 && isDeepStrictEqual(JSON.parse(JSON.stringify(globalSpec)), project.globalSpec)) {
@@ -257,11 +267,12 @@ export async function fillFromBrief(
 }
 
 const refused = (body: { error: string; code?: string }, status = 400): BriefPatchOutcome => ({ kind: "refused", status, body });
+const UNREADABLE = refused({ error: "The brief could not be read. Edit it and try again.", code: "BRIEF_UNREADABLE" }, 422);
 
-const analysisOf = (project: Pick<Project, "globalSpec">): Record<string, unknown> =>
+export const analysisOf = (project: Pick<Project, "globalSpec">): Record<string, unknown> =>
   ((project.globalSpec as Record<string, unknown> | null)?.analysis as Record<string, unknown> | null | undefined) ?? {};
 
-const withAnalysis = (project: Pick<Project, "globalSpec">, analysis: Record<string, unknown>): Record<string, unknown> => ({
+export const withAnalysis = (project: Pick<Project, "globalSpec">, analysis: Record<string, unknown>): Record<string, unknown> => ({
   ...(project.globalSpec as Record<string, unknown> | null),
   analysis,
 });
@@ -313,16 +324,18 @@ function refreshedAnalysis(
   analysis: Record<string, unknown>,
   dicts: readonly Dictionary[],
   known: RequirementRows,
+  additions?: BriefAdditions,
 ): SeedRefresh | null {
   try {
     // An unknown language falls back to the first one, as getDictionary does.
     const dict = dicts[locales.findIndex((l) => l === project.outputLanguage)] ?? dicts[0];
     const seed = seedAnalysis(project, dict);
+    const seeds = dicts.map((d) => seedAnalysis(project, d));
     const otherTexts = new Map<string, string[]>();
-    for (const { requirementKeys, result } of dicts.map((d) => seedAnalysis(project, d))) {
+    for (const { requirementKeys, result } of seeds) {
       requirementKeys.forEach((key, i) => otherTexts.set(key, [...(otherTexts.get(key) ?? []), result.securityRequirements![i]]));
     }
-    const refreshed = refreshSeedAnalysis(analysis, seed, known, otherTexts);
+    const refreshed = refreshSeedAnalysis(additions ? withAdditions(analysis, additions, seeds) : analysis, seed, known, otherTexts);
     // The AI's check was of the brief as it was.
     if (refreshed && briefChanges(analysis, refreshed.analysis).length > 0) delete refreshed.analysis.checkedAt;
     delete refreshed?.analysis.briefUnreadable;

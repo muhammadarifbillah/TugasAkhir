@@ -40,15 +40,13 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     expect(brief).toContain("setProposalOpen(true)");
   });
 
-  it("shows the pending proposal banner and a checkbox proposal dialog with fill-only defaults", () => {
+  it("shows the pending proposal banner and a checkbox proposal dialog with nothing ticked", () => {
     expect(brief).toContain("s.pendingProposal");
     expect(brief).toContain("s.openProposal");
     expect(brief).toContain("s.proposalTitle");
     expect(brief).toContain("s.proposalHint");
     expect(brief).toContain("s.proposalFromBrief");
-    expect(brief).toContain("s.proposalDifferent");
-    expect(brief).toContain("s.fromChoices");
-    expect(brief).toContain('i.kind === "fill"');
+    expect(brief).toContain("new Set<string>()");
     expect(brief).toContain("s.proposalSave");
     expect(brief).toContain("s.proposalIgnore");
     expect(brief).toContain("/analysis/proposal");

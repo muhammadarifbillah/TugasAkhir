@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
 import { analysisCoverage } from "./analysis-coverage";
-import { applyProposal } from "./analysis-proposal";
-import { refreshSeedAnalysis, seedAnalysis, summaryUnder } from "./analysis-seed";
+import { acceptProposal, readProposal } from "./analysis-proposal";
+import { refreshSeedAnalysis, seedAnalysis, summaryUnder, withAdditions } from "./analysis-seed";
+import { editBrief, type EditBriefProject } from "./brief-edit";
 import { defaultDesignPrefs } from "./design-prefs";
-import { defaultNeeds } from "./project-needs";
-import { defaultSecurity } from "./security-controls";
-import type { AnalysisProposal } from "./gap-prompt";
+import { defaultNeeds, parseNeeds } from "./project-needs";
+import { defaultSecurity, parseSecurity, securityProfile, type ProjectSecurity } from "./security-controls";
+import type { AnalysisProposal, ProposalItem } from "./stage-one-check";
+import { overridesFromSaved, withOverride } from "./wizard-model";
 
 const dict = id as unknown as Dictionary;
 const category = "marketplace" as const;
@@ -19,6 +21,20 @@ const security = defaultSecurity({
   roles: needs.roles,
   integrations: needs.integrations,
 });
+
+/** A stored proposal whose items are named i0, i1, ... */
+function proposalOf(...items: [ProposalItem["step"], ProposalItem["target"], ProposalItem["value"]][]): AnalysisProposal {
+  return { id: "p1", createdAt: "2026-01-01T00:00:00.000Z", items: items.map(([step, target, value], i) => ({ id: `i${i}`, step, target, value })) };
+}
+/** What a brief with these requirements gives. */
+function seedOf(securityRequirements: string[]) {
+  return {
+    result: { summary: "Dari brief", roles: ["admin"], securityRequirements, dataClassification: ["account: account data"] },
+    briefItems: ["summary", "roles", "security", "data"],
+    requirementKeys: securityRequirements.map((_, i) => `control:${i}`),
+    requirementCount: securityRequirements.length,
+  };
+}
 
 describe("Stage 1 seed from the brief", () => {
   it("builds summary, roles, security requirements and data from the brief without recommendations", () => {
@@ -120,53 +136,159 @@ describe("summaryUnder", () => {
   });
 });
 
-describe("applyProposal", () => {
-  it("appends accepted security requirements, sets the stack and leaves brief text alone", () => {
-    const proposal: AnalysisProposal = {
-      id: "p1",
-      createdAt: "2026-01-01T00:00:00.000Z",
-      items: [
-        { id: "p_scope", step: "scope", kind: "fill", value: "Ringkasan AI" },
-        { id: "p_stack", step: "stack", kind: "conflict", value: { framework: "Laravel" }, previous: { framework: "Next.js" } },
-        { id: "p_sec", step: "security", kind: "add", value: ["Tambahan keamanan baru"] },
-        { id: "p_data", step: "data", kind: "add", value: ["usage: usage history"] },
-      ],
-    };
-    const analysis = {
-      summary: "Ringkasan user",
-      recommendedStack: { framework: "Next.js" },
-      securityRequirements: ["REQ-1 lama"],
-      dataClassification: ["account: account data"],
-      briefItems: ["summary", "stack", "security", "data"],
-    };
-    const applied = applyProposal(analysis, proposal, ["p_stack", "p_sec", "p_data"]);
-    expect(applied.accepted).toEqual(["p_stack", "p_sec", "p_data"]);
-    expect(applied.analysis.recommendedStack).toEqual({ framework: "Laravel" });
-    expect(applied.analysis.securityRequirements).toEqual(["REQ-1 lama", "Tambahan keamanan baru"]);
-    expect(applied.analysis.dataClassification).toEqual(["account: account data", "usage: usage history"]);
-    expect(applied.analysis.summary).toBe("Ringkasan user");
-    expect(applied.analysis.reviewed).toBe(false);
-    expect(applied.analysis.proposal).toBeUndefined();
-    expect(applied.addedRequirements).toEqual(["Tambahan keamanan baru"]);
-    expect(applied.stackAccepted).toBe(true);
-    expect(applied.analysis.briefItems).toEqual(
-      expect.arrayContaining(["ai:stack", "ai:security", "ai:data"]),
-    );
+describe("readProposal", () => {
+  const proposal = proposalOf(["scope", "idea.value", "Cepat"], ["stack", "stack", { framework: "Gin" }]);
+
+  it("reads what the classification stores", () => {
+    expect(readProposal(JSON.parse(JSON.stringify(proposal)))).toEqual(proposal);
   });
 
-  it("marks accepted empty-brief items only as AI-owned, never as brief-owned", () => {
-    const proposal: AnalysisProposal = {
-      id: "p2",
-      createdAt: "2026-01-01T00:00:00.000Z",
-      items: [
-        { id: "p_scope", step: "scope", kind: "fill", value: "Ringkasan AI" },
-        { id: "p_stack", step: "stack", kind: "fill", value: { framework: "Laravel" } },
-        { id: "p_sec", step: "security", kind: "fill", value: ["Satu keamanan"] },
-        { id: "p_data", step: "data", kind: "fill", value: ["account: account data"] },
-      ],
+  it.each([
+    ["nothing", undefined],
+    ["the format without a target", { ...proposal, items: [{ id: "p_stack_0", step: "stack", kind: "fill", value: { framework: "Gin" } }] }],
+    ["a stack that is no record", proposalOf(["stack", "stack", ["Go"]])],
+    ["a text that is a record", proposalOf(["scope", "roles", { name: "Kasir" }])],
+  ])("gives null for %s", (_, raw) => {
+    expect(readProposal(raw)).toBeNull();
+  });
+});
+
+describe("acceptProposal", () => {
+  const shop = ["cart", "checkout"];
+  const shopNeeds = defaultNeeds("ecommerce", shop);
+  const project: EditBriefProject = {
+    name: "Toko", description: "Roti", template: "e-commerce", features: shop, targets: ["web"], theme: null, outputLanguage: "id", scopeRequirements: "Tulisan saya", uiPreferences: "",
+    needs: shopNeeds,
+    designPrefs: null,
+    uxPrefs: null,
+    security: defaultSecurity({ category: "ecommerce", features: shop }),
+    idea: { problem: "Sulit berbelanja" },
+  };
+  const accept = (change: Partial<EditBriefProject>, ...items: Parameters<typeof proposalOf>) => {
+    const proposal = proposalOf(...items);
+    return acceptProposal({ ...project, ...change }, proposal, proposal.items.map((i) => i.id), dict);
+  };
+  const controlsOf = (needsOf: { roles: string[]; integrations: never[] | typeof shopNeeds.integrations }, chosen: ProjectSecurity) =>
+    securityProfile({ template: project.template, features: shop, ...needsOf, security: chosen }).controls;
+
+  it("fills the brief as an edit by the user would, and nothing else", () => {
+    const { fields, additions, accepted, skipped } = accept(
+      {},
+      ["scope", "idea.audience", "Warga kota"],
+      ["scope", "roles", "staff"],
+      ["scope", "roles", "Kasir"],
+      ["stack", "stack", { language: "Go", framework: "Gin" }],
+      ["security", "requirements", "Log exports"],
+      ["data", "data", "loyalty: kartu"],
+    );
+    expect(accepted).toHaveLength(6);
+    expect(skipped).toEqual([]);
+    expect(fields.idea).toEqual({ problem: "Sulit berbelanja", audience: "Warga kota" });
+    expect(fields.needs).toEqual({ ...shopNeeds, roles: [...shopNeeds.roles, "staff"], customRoles: ["Kasir"], stack: { mode: "custom", language: "Go", framework: "Gin" } });
+    expect(additions).toEqual({ requirements: ["Log exports"], data: ["loyalty: kartu"] });
+    expect(Object.keys(fields).sort()).toEqual(["idea", "needs", "security"]);
+  });
+
+  it("takes only what was chosen and reports ids it does not know", () => {
+    const proposal = proposalOf(["scope", "idea.value", "Cepat"], ["scope", "roles", "Kasir"]);
+    const { fields, accepted, skipped } = acceptProposal(project, proposal, ["i1", "i1", "gone"], dict);
+    expect([accepted, skipped]).toEqual([["i1"], ["gone"]]);
+    expect(fields.idea).toBeUndefined();
+    expect(fields.needs).toMatchObject({ customRoles: ["Kasir"], stack: { mode: "ai" } });
+  });
+
+  it("skips what the user filled in meanwhile", () => {
+    const stack = { mode: "custom" as const, framework: "Laravel" };
+    const { fields, accepted, skipped } = accept(
+      { idea: { audience: "Pelajar" }, needs: { ...shopNeeds, customRoles: ["A", "B", "C", "D", "kasir"], stack } },
+      ["scope", "idea.audience", "Warga"],
+      ["scope", "roles", "Kasir"],
+      ["scope", "roles", "Kurir"],
+      ["scope", "roles", "customer"],
+      ["stack", "stack", { framework: "Gin" }],
+      ["data", "dataTags", "payment"],
+      ["data", "data", "payment: kartu"],
+    );
+    expect(accepted).toEqual([]);
+    expect(skipped).toHaveLength(7);
+    expect(Object.values(fields).filter((v) => v !== undefined)).toEqual([]);
+  });
+
+  it("turns on what a new type of data requires and keeps the user's own choices", () => {
+    const plain = defaultSecurity({ category: "ecommerce", features: shop });
+    const [waived] = plain.controls.filter((c) => c.startsWith("baseline."));
+    const mine = { ...plain, level: "standard" as const, controls: plain.controls.filter((c) => c !== waived && c !== "payment.txNotify"), waived: [waived], aiNotes: ["Catatan"] };
+    const { fields } = accept({ security: mine }, ["data", "dataTags", "health"]);
+    const saved = parseSecurity(fields.security, { template: project.template, features: shop, roles: shopNeeds.roles, integrations: shopNeeds.integrations })!;
+    expect(saved).toEqual(fields.security);
+    expect(saved).toMatchObject({ level: "standard", auth: mine.auth, regulations: mine.regulations, waived: [waived], aiNotes: ["Catatan"], data: [...mine.data, "health"] });
+    expect(saved.controls).toEqual(expect.arrayContaining(["health.encryptFields", "health.recordAccessLog", "health.explicitConsent"]));
+    // Recommended, and turned off by the user.
+    expect(saved.controls).not.toContain("payment.txNotify");
+    for (const { id, status } of controlsOf(shopNeeds, saved)) if (status === "required") expect([...saved.controls, ...saved.waived], id).toContain(id);
+    const saves = overridesFromSaved({ ...project, security: mine }, [dict]);
+    expect(saved).toEqual(editBrief({ ...project, security: mine }, saves, withOverride(saves, "security.data", [...mine.data, "health"]), dict).body.security);
+  });
+
+  describe("without stored needs", () => {
+    it("saves only the accepted stack, no suggested role or integration", () => {
+      const { fields } = accept({ needs: null }, ["stack", "stack", { framework: "Gin" }]);
+      expect(fields.needs).toEqual({ ...parseNeeds({ stack: { mode: "custom", framework: "Gin" } }) });
+      expect(fields.needs).toMatchObject({ roles: [], customRoles: [], integrations: [] });
+      expect(fields.security).toBeUndefined();
+    });
+
+    it("saves only the accepted roles, and what they require", () => {
+      const basic = defaultSecurity({ category: "company", features: [] });
+      const { fields } = accept({ template: "company", features: [], needs: null, security: basic }, ["scope", "roles", "admin"], ["scope", "roles", "Kasir"]);
+      expect(fields.needs).toMatchObject({ roles: ["admin"], customRoles: ["Kasir"], stack: { mode: "ai" }, integrations: [] });
+      expect(basic.controls).not.toContain("access.rbac");
+      expect((fields.security as ProjectSecurity).controls).toEqual(expect.arrayContaining([...basic.controls, "access.rbac", "auth.passwordHash"]));
+    });
+
+    it("turns no control off, and lets go only of a risk that is none any more", () => {
+      const all = defaultSecurity({ category: "ecommerce", features: shop });
+      const risks = { ...all, controls: all.controls.filter((c) => c !== "access.rbac" && c !== "baseline.backups"), waived: ["access.rbac", "baseline.backups"] };
+      const { fields } = accept({ needs: null, security: risks }, ["stack", "stack", { framework: "Gin" }], ["data", "dataTags", "files"]);
+      const own = parseNeeds(fields.needs)!;
+      const saved = parseSecurity(fields.security, { template: project.template, features: shop, roles: own.roles, integrations: own.integrations })!;
+      expect(saved.controls).toEqual(expect.arrayContaining([...risks.controls, "files.privateStorage"]));
+      expect(saved.waived).toEqual(["baseline.backups"]);
+    });
+  });
+
+  it("writes into no column it cannot read, and brings no security choices of its own", () => {
+    const damaged = { idea: { problem: "x", budget: 5 }, needs: { roles: ["pirate"] }, security: { level: "none" } };
+    const items: Parameters<typeof proposalOf> = [["scope", "idea.value", "Cepat"], ["scope", "roles", "Kasir"], ["stack", "stack", { framework: "Gin" }], ["data", "dataTags", "payment"], ["data", "data", "payment: kartu"]];
+    expect(accept(damaged, ...items)).toMatchObject({ accepted: [], fields: { needs: undefined, security: undefined, idea: undefined } });
+    const empty = accept({ security: null }, ["data", "dataTags", "payment"], ["data", "data", "payment: kartu"]);
+    expect(empty).toMatchObject({ accepted: ["i1"], skipped: ["i0"], additions: { data: ["payment: kartu"] }, fields: { security: undefined } });
+  });
+});
+
+describe("withAdditions", () => {
+  const inEnglish = { ...seedOf(["Hash passwords", "Use CSRF tokens"]), requirementKeys: ["control:a", "control:b"] };
+  const inIndonesian = { ...seedOf(["Hash kata sandi", "Pakai token CSRF"]), requirementKeys: ["control:a", "control:b"] };
+
+  it("adds each text once, whichever way it is written", () => {
+    const once = withAdditions({ additions: { requirements: ["Rotate keys"] } }, { requirements: ["rotate  KEYS", "Log exports"], data: ["loyalty"] }, [inEnglish]);
+    expect(once.additions).toEqual({ requirements: ["Rotate keys", "Log exports"], data: ["loyalty"] });
+    expect(withAdditions(once, { requirements: ["log exports"], data: ["Loyalty"] }, [inEnglish])).toEqual(once);
+  });
+
+  it("hands the lists an earlier version left to the AI back to the brief without losing one", () => {
+    const old = {
+      source: "brief", briefItems: ["summary", "ai:scope", "ai:security", "ai:data"], summary: "Ringkasan AI", roles: ["Kasir"],
+      securityRequirements: ["hash  passwords", "Dari AI"], dataClassification: ["none: no personal data is handled (public)", "loyalty: kartu"],
     };
-    const applied = applyProposal({ briefItems: [] }, proposal, ["p_scope", "p_stack", "p_sec", "p_data"]);
-    expect(applied.analysis.briefItems).toEqual(["ai:scope", "ai:stack", "ai:security", "ai:data"]);
+    const adopted = withAdditions(old, { requirements: ["Baru"], data: [] }, [inIndonesian, inEnglish]);
+    expect(adopted).toMatchObject({ summary: "Ringkasan AI", roles: ["Kasir", "admin"], additions: { requirements: ["Dari AI", "Baru"], data: ["loyalty: kartu"] } });
+    expect(adopted.briefItems).toEqual(["summary", "ai:scope"]);
+    const { analysis } = refreshSeedAnalysis(adopted, inIndonesian)!;
+    expect(analysis).toMatchObject({
+      summary: "Ringkasan AI", roles: ["Kasir", "admin"],
+      securityRequirements: ["Hash kata sandi", "Pakai token CSRF", "Dari AI", "Baru"], dataClassification: ["account: account data", "loyalty: kartu"],
+    });
   });
 });
 

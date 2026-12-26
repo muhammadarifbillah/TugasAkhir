@@ -78,7 +78,7 @@ import { StageOneBrief } from "@/components/studio/stage-one-brief";
 import type { EditBriefProject } from "@/lib/brief-edit";
 import type { AnalysisCoverage, AnalysisStepId } from "@/lib/analysis-coverage";
 import type { BriefSection } from "@/lib/brief-view";
-import type { AnalysisProposal } from "@/lib/gap-prompt";
+import type { AnalysisProposal } from "@/lib/stage-one-check";
 import { BpmnViewer } from "@/components/studio/bpmn-viewer";
 import { StageStepper } from "@/components/studio/stage-stepper";
 import { StudioComposer } from "@/components/studio/studio-composer";

@@ -18,7 +18,7 @@ import {
   MAX_MODEL_OUTPUT_CHARS,
   validateArtifactPath,
 } from "@/lib/artifact-paths";
-import { classifyProposal } from "@/lib/gap-prompt";
+import { classifyProposal } from "@/lib/stage-one-check";
 import { readLanguagePlan } from "@/lib/language-plan";
 import { randomUUID } from "node:crypto";
 
@@ -66,9 +66,19 @@ export const choicesSchema = z.object({
 
 export type DesignChoice = z.infer<typeof choicesSchema>;
 
+// A field that does not fit is left out; it must not cost the user the rest of the reply.
+const ideaText = z.string().max(500).optional().catch(undefined);
+const ideaResultSchema = z
+  .object({ problem: ideaText, audience: ideaText, value: ideaText, successMetric: ideaText, mvp: ideaText })
+  .partial()
+  .optional()
+  .catch(undefined);
+
 export const stageResultSchema = z
   .object({
     summary: z.string().optional(),
+    /** Idea fields for a brief that leaves them empty (Analysis). */
+    idea: ideaResultSchema,
     choices: choicesSchema.optional(),
     recommendedStack: z.any().optional(),
     securityRequirements: z.array(z.string()).optional(),
@@ -462,10 +472,7 @@ export async function persistStageResult(input: {
       stageKnowledge.roles = result.roles;
     }
     if (proposalMode) {
-      const briefItems = Array.isArray(existingAnalysis.briefItems)
-        ? (existingAnalysis.briefItems as unknown[]).filter((v): v is string => typeof v === "string")
-        : [];
-      const items = classifyProposal(briefItems, existingAnalysis, result);
+      const items = classifyProposal(project, existingAnalysis, result);
       if (items.length > 0) {
         nextSpec = {
           ...nextSpec,

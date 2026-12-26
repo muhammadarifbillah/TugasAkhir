@@ -21,7 +21,8 @@ import { hasUsableModel } from "@/lib/ai/resolve-model";
 import { projectBriefView } from "@/lib/brief-view";
 import { analysisCoverage } from "@/lib/analysis-coverage";
 import { readLanguagePlan, securityRequirementsOf } from "@/lib/language-plan";
-import type { AnalysisProposal } from "@/lib/gap-prompt";
+import { readProposal } from "@/lib/analysis-proposal";
+import { storedBrief } from "@/lib/brief-edit";
 
 interface StudioPageProps {
   params: Promise<{ lang: string; projectId: string; stage: string }>;
@@ -124,11 +125,7 @@ export default async function StudioPage(props: StudioPageProps) {
     catalog: catalogCount,
     ai: analysisRecs.length - catalogCount,
   });
-  const proposalRaw = analysis?.proposal as Partial<AnalysisProposal> | null | undefined;
-  const analysisProposal =
-    proposalRaw && typeof proposalRaw.id === "string" && Array.isArray(proposalRaw.items)
-      ? (proposalRaw as AnalysisProposal)
-      : null;
+  const analysisProposal = readProposal(analysis?.proposal);
   const briefView = projectBriefView(
     {
       template: project.template,
@@ -302,22 +299,7 @@ export default async function StudioPage(props: StudioPageProps) {
         briefFirst={typeof analysis?.source === "string"}
         hasModel={hasModel}
         wizardHelp={wizardHelp}
-        brief={{
-          template: project.template,
-          features: Array.isArray(project.features) ? (project.features as string[]) : [],
-          theme: project.theme,
-          targets: project.targets as string[],
-          needs: project.needs,
-          designPrefs: project.designPrefs,
-          uxPrefs: project.uxPrefs,
-          security: project.security,
-          idea: project.idea,
-          name: project.name,
-          description: project.description ?? "",
-          scopeRequirements: project.scopeRequirements ?? "",
-          uiPreferences: project.uiPreferences ?? "",
-          outputLanguage: project.outputLanguage,
-        }}
+        brief={storedBrief(project)}
         designDatabaseSchema={(design?.databaseSchema as string[] | undefined) ?? []}
         designErdDiagram={(design?.erdDiagram as string | undefined) ?? ""}
         designAuthFlowDiagram={(design?.authFlowDiagram as string | undefined) ?? ""}

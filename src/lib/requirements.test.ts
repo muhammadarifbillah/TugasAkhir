@@ -221,6 +221,36 @@ describe("requirement ids of a brief-based project", () => {
     expect([...seen.keys()]).toEqual(expect.arrayContaining(["REQ-SEC-1000000", "REQ-SEC-1000001", "REQ-SEC-1000002"]));
   });
 
+  it("keeps one id per requirement through any order of edits, accepted suggestions and named ids", async () => {
+    const { prisma } = await import("./prisma");
+    const texts = ["Rotate keys", "rotate  KEYS", "Log exports", "Hapus nomor telepon", " log exports"];
+    const plain = (text: string) => text.trim().toLowerCase().replace(/\s+/g, " ");
+    let seed = 7;
+    const pick = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    const seen = new Map(items().map((i) => [i.id, i.key]));
+    const accepted = new Set<string>();
+    for (let step = 0; step < 60; step++) {
+      const action = pick(4);
+      if (action === 0) await edit({ security: [security, withFiles, withoutFirst][pick(3)] });
+      else if (action === 1) await edit({ outputLanguage: pick(2) ? "id" : "en" });
+      else if (action === 2) store.mentioned.push(`REQ-SEC-${String(pick(60) + 1).padStart(3, "0")}`);
+      else {
+        const text = texts[pick(texts.length)];
+        accepted.add(plain(text));
+        const outcome = await applyBriefPatch(prisma as never, { projectId: "p1", userId: "u1", fields: {}, dicts, applyNow: true, additions: { requirements: [text], data: [] } });
+        expect(outcome.kind).toBe("ok");
+      }
+      for (const { id, key } of items()) {
+        expect(seen.get(id) ?? key, id).toBe(key);
+        seen.set(id, key);
+      }
+      expect(new Set(items().map((i) => i.id)).size).toBe(items().length);
+      expect(items().filter((i) => i.key!.startsWith("extra:")).map((i) => plain(i.text)).sort()).toEqual([...accepted].sort());
+      expect(rows().map(({ reqId, text }) => [reqId, text]).sort()).toEqual(items().map(({ id, text }) => [id, text]).sort());
+    }
+    expect(accepted.size).toBe(3);
+  });
+
   it.each([1.5, -3, Number.MAX_SAFE_INTEGER, 1e300, "12", null])("numbers on normally after a stored number that cannot be one: %s", async (lastRequirement) => {
     const count = items().length;
     analysis().lastRequirement = lastRequirement;

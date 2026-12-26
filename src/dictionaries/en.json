@@ -951,7 +951,6 @@
     "proposalTitle": "AI suggestions",
     "proposalHint": "Nothing is saved until you choose Save choices.",
     "proposalFromBrief": "From brief",
-    "proposalDifferent": "Differs from your choice",
     "proposalSave": "Save choices",
     "proposalIgnore": "Ignore all",
     "pendingProposal": "There are AI suggestions not reviewed yet",

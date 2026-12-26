@@ -20,13 +20,15 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { csrfFetch } from "@/lib/csrf-client";
 import type { AnalysisCoverage, AnalysisStepId, CoverageStatus } from "@/lib/analysis-coverage";
-import type { AnalysisProposal, ProposalItem } from "@/lib/gap-prompt";
+import type { AnalysisProposal, ProposalItem } from "@/lib/stage-one-check";
 import type { BriefSection } from "@/lib/brief-view";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { aiErrorText, aiReasons } from "@/lib/stage-locked";
 import { StageOneEditBrief } from "@/components/studio/stage-one-edit-brief";
 import type { EditBriefProject } from "@/lib/brief-edit";
 import { cn } from "@/lib/utils";
+import { fieldLabel } from "@/lib/wizard-detail";
+import { optionCopy } from "@/lib/wizard-options";
 
 const STEP_ORDER: AnalysisStepId[] = ["scope", "stack", "security", "data", "recommendations"];
 const PROPOSAL_STEPS: ProposalItem["step"][] = ["scope", "stack", "security", "data"];
@@ -39,16 +41,14 @@ function StatusIcon({ status }: { status: CoverageStatus }) {
   return <AlertTriangle className="size-3.5 text-warning" aria-hidden="true" />;
 }
 
-function formatProposalValue(value: unknown): string {
-  if (value === null || value === undefined) return "";
-  if (typeof value === "string") return value;
-  if (Array.isArray(value)) return value.map(formatProposalValue).filter(Boolean).join(", ");
-  if (typeof value === "object") {
-    return Object.entries(value as Record<string, unknown>)
-      .map(([k, v]) => `${k}: ${formatProposalValue(v)}`)
-      .join(" · ");
+export function proposalText({ target, value }: ProposalItem, dict: Dictionary): string {
+  if (typeof value === "object" && !Array.isArray(value)) {
+    return Object.entries(value).map(([field, v]) => `${fieldLabel(dict, `needs.stack.${field}`)}: ${v}`).join(" · ");
   }
-  return String(value);
+  const name = (text: string) =>
+    target === "roles" ? optionCopy(dict, "roles", text).name : target === "dataTags" ? optionCopy(dict, "data", text).name : text;
+  const text = [value].flat().map(name).join(", ");
+  return target.startsWith("idea.") ? `${fieldLabel(dict, target)}: ${text}` : text;
 }
 
 export function StageOneBrief({
@@ -116,7 +116,7 @@ export function StageOneBrief({
   const selected =
     selectedDraft && proposal && selectedDraft.id === proposal.id
       ? selectedDraft.ids
-      : new Set(proposal?.items.filter((i) => i.kind === "fill").map((i) => i.id) ?? []);
+      : new Set<string>();
 
   if ((openEditSignal ?? 0) !== seenEditSignal) {
     setSeenEditSignal(openEditSignal ?? 0);
@@ -472,30 +472,7 @@ export function StageOneBrief({
                               checked={selected.has(item.id)}
                               onChange={() => toggleProposal(item.id)}
                             />
-                            <span className="min-w-0 flex-1">
-                              {item.kind === "conflict" && (
-                                <Badge variant="warning" className="mb-1.5">{s.proposalDifferent}</Badge>
-                              )}
-                              <span className="block whitespace-pre-line break-words text-foreground">
-                                {formatProposalValue(item.value)}
-                              </span>
-                              {item.kind === "conflict" && item.previous !== undefined && (
-                                <span className="mt-2 grid gap-1 sm:grid-cols-2">
-                                  <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-2">
-                                    <span className="block text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                      {s.fromChoices}
-                                    </span>
-                                    <span className="mt-0.5 block break-words">{formatProposalValue(item.previous)}</span>
-                                  </span>
-                                  <span className="rounded border border-[var(--accent-ring)] bg-[var(--accent-soft)] p-2">
-                                    <span className="block text-[10.5px] font-semibold uppercase tracking-wider text-[var(--accent-ink)]">
-                                      {s.proposalTitle}
-                                    </span>
-                                    <span className="mt-0.5 block break-words">{formatProposalValue(item.value)}</span>
-                                  </span>
-                                </span>
-                              )}
-                            </span>
+                            <span className="min-w-0 flex-1 break-words text-foreground">{proposalText(item, dict)}</span>
                           </label>
                         </li>
                       ))}
@@ -510,7 +487,7 @@ export function StageOneBrief({
                 <Button variant="outline" onClick={() => void saveProposal(true)} disabled={savingProposal}>
                   {s.proposalIgnore}
                 </Button>
-                <Button onClick={() => void saveProposal(false)} disabled={savingProposal}>
+                <Button onClick={() => void saveProposal(false)} disabled={savingProposal || selected.size === 0}>
                   {savingProposal && <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
                   {s.proposalSave}
                 </Button>

@@ -1,18 +1,17 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma, Project } from "@/generated/prisma/client";
 import { auth } from "@/auth";
 import { requestIp, writeAudit } from "@/lib/audit";
 import { rateLimited } from "@/lib/rate-limit";
 import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
-import { loadStageGuardByCode, StageLockedError, stageWriteError, writeErrorUnderLock } from "@/lib/stage-guard";
-import { applyProposal } from "@/lib/analysis-proposal";
-import { readLanguagePlan } from "@/lib/language-plan";
-import type { AnalysisProposal } from "@/lib/gap-prompt";
-import { assignRequirementIds, extraRequirementKey, storedRequirementItems } from "@/lib/requirement-id";
-import { loadRequirementRows, syncProjectRequirements } from "@/lib/requirements";
+import { acceptProposal, readProposal } from "@/lib/analysis-proposal";
+import { storedBrief } from "@/lib/brief-edit";
+import { analysisOf, analysisWriteError, applyBriefPatch, lockedProject, withAnalysis } from "@/lib/brief-patch";
+import { getDictionary, locales } from "@/lib/i18n";
+import { briefIsUsed, isBriefFirst } from "@/lib/stage-one";
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -25,6 +24,15 @@ const bodySchema = z
   })
   .strict();
 
+const refused = (status: number, error: string, code: string) => ({ kind: "refused" as const, status, body: { error, code } });
+
+async function dropProposal(tx: Prisma.TransactionClient, project: Project) {
+  const analysis = { ...analysisOf(project) };
+  delete analysis.proposal;
+  await tx.project.update({ where: { id: project.id }, data: { globalSpec: withAnalysis(project, analysis) as Prisma.InputJsonValue } });
+}
+
+/** Changes the brief by the accepted suggestions and applies it to Stage 1; the rest of the proposal is dropped. */
 export async function POST(request: Request, { params }: RouteProps) {
   const csrfError = await validateCsrfRequest(request, "/api/projects/[id]/analysis/proposal");
   if (csrfError) return csrfError;
@@ -42,91 +50,42 @@ export async function POST(request: Request, { params }: RouteProps) {
   const parsed = await parseJsonBody(request, bodySchema);
   if (!parsed.ok) return parsed.response;
 
-  const guard = await loadStageGuardByCode(id, "analysis", userId);
-  const guardError = stageWriteError(guard);
-  if (guardError) return NextResponse.json(guardError.body, { status: guardError.status });
-  const stageId = guard!.projectStageId;
-
   try {
+    const dicts = await Promise.all(locales.map(getDictionary));
     const outcome = await prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<{ id: string; userId: string }[]>`
-        SELECT "id", "userId" FROM "projects" WHERE "id" = ${id} FOR UPDATE
-      `;
-      if (!locked[0] || locked[0].userId !== userId) return { kind: "notFound" as const };
-      try {
-        const refused = await writeErrorUnderLock(stageId, userId, tx);
-        if (refused) return { kind: "stage" as const, refused };
-      } catch (err) {
-        if (err instanceof StageLockedError) return { kind: "stage" as const, refused: { status: err.status, body: err.body } };
-        throw err;
+      const project = await lockedProject(tx, id, userId);
+      if (!project) return { kind: "notFound" as const };
+      const stageError = await analysisWriteError(tx, id, userId);
+      if (stageError) return { kind: "refused" as const, ...stageError };
+      const analysis = analysisOf(project);
+      if (isBriefFirst(analysis) && !briefIsUsed(analysis)) return refused(409, "Use the brief first.", "BRIEF_NOT_USED");
+      if (!isBriefFirst(analysis) || !analysis.proposal) return refused(404, "No pending proposal.", "NO_PROPOSAL");
+      const proposal = readProposal(analysis.proposal);
+      if (!proposal || proposal.id !== parsed.data.proposalId) return refused(409, "Proposal is out of date.", "PROPOSAL_STALE");
+
+      const { fields, additions, accepted, skipped } = acceptProposal(storedBrief(project), proposal, parsed.data.accept, dicts[0]);
+      let current = project;
+      if (accepted.length > 0) {
+        const patched = await applyBriefPatch(tx, { projectId: id, userId, fields, dicts, applyNow: true, additions });
+        if (patched.kind !== "ok") return patched;
+        current = patched.project;
       }
-
-      const fresh = await tx.project.findUniqueOrThrow({ where: { id } });
-      const spec = (fresh.globalSpec as Record<string, unknown> | null) ?? {};
-      const analysis = (spec.analysis as Record<string, unknown> | null) ?? {};
-      const proposal = (analysis.proposal as AnalysisProposal | null | undefined) ?? null;
-      if (!proposal || !proposal.id) return { kind: "empty" as const };
-      if (proposal.id !== parsed.data.proposalId) return { kind: "stale" as const };
-
-      const beforeReqs = Array.isArray(analysis.securityRequirements)
-        ? (analysis.securityRequirements as unknown[]).filter((v): v is string => typeof v === "string")
-        : [];
-      const applied = applyProposal(analysis, proposal, parsed.data.accept);
-      const nextAnalysis: Record<string, unknown> = { ...applied.analysis };
-      const afterReqs = Array.isArray(nextAnalysis.securityRequirements)
-        ? (nextAnalysis.securityRequirements as string[])
-        : beforeReqs;
-
-      if (applied.addedRequirements.length > 0) {
-        const keys = new Map(storedRequirementItems(analysis).map((it) => [it.text, it.key]));
-        const wanted = afterReqs.map((text, i) => ({ text, key: i < beforeReqs.length ? keys.get(text) : extraRequirementKey(text) }));
-        const assigned = assignRequirementIds(wanted, analysis, await loadRequirementRows(tx, id));
-        Object.assign(nextAnalysis, assigned);
-        await syncProjectRequirements(tx, id, assigned.requirementItems);
-      }
-
-      const prevPlan = readLanguagePlan(fresh.languagePlan);
-      let nextPlan: object | null = prevPlan;
-      if (applied.stackAccepted) {
-        nextPlan = {
-          ...(prevPlan ?? {}),
-          recommendedStack: nextAnalysis.recommendedStack,
-          securityRequirements: afterReqs,
-          decidedByUser: true,
-        };
-      } else if (prevPlan && applied.addedRequirements.length > 0) {
-        nextPlan = { ...prevPlan, securityRequirements: afterReqs };
-      }
-
-      await tx.project.update({
-        where: { id },
-        data: {
-          globalSpec: { ...spec, analysis: nextAnalysis } as Prisma.InputJsonValue,
-          ...(nextPlan && nextPlan !== prevPlan ? { languagePlan: nextPlan as Prisma.InputJsonValue } : {}),
-        },
-      });
-      return {
-        kind: "ok" as const,
-        accepted: applied.accepted.length,
-        addedRequirements: applied.addedRequirements.length,
-        stackAccepted: applied.stackAccepted,
-      };
+      await dropProposal(tx, current);
+      return { kind: "ok" as const, accepted, skipped };
     });
 
     if (outcome.kind === "notFound") return NextResponse.json({ error: "Not found", code: "NOT_FOUND" }, { status: 404 });
-    if (outcome.kind === "stage") return NextResponse.json(outcome.refused.body, { status: outcome.refused.status });
-    if (outcome.kind === "empty") return NextResponse.json({ error: "No pending proposal.", code: "NO_PROPOSAL" }, { status: 404 });
-    if (outcome.kind === "stale") return NextResponse.json({ error: "Proposal is out of date.", code: "PROPOSAL_STALE" }, { status: 409 });
+    if (outcome.kind === "refused") return NextResponse.json(outcome.body, { status: outcome.status });
+    const { accepted, skipped } = outcome;
 
     await writeAudit(
       userId,
       "UPDATE_PROJECT",
-      { projectId: id, fields: ["analysisProposal"], accepted: outcome.accepted },
+      { projectId: id, fields: ["analysisProposal"], accepted: accepted.length },
       requestIp(request),
     );
-    return NextResponse.json({ ok: true, accepted: outcome.accepted });
+    return NextResponse.json({ ok: true, accepted, skipped });
   } catch (err) {
-    if (err instanceof StageLockedError) return NextResponse.json(err.body, { status: err.status });
     console.error("[api/projects/[id]/analysis/proposal]", err);
     return NextResponse.json({ error: "Failed to save proposal." }, { status: 500 });
   }
@@ -146,39 +105,22 @@ export async function DELETE(request: Request, { params }: RouteProps) {
   }
 
   const { id } = await params;
-  const guard = await loadStageGuardByCode(id, "analysis", userId);
-  const guardError = stageWriteError(guard);
-  if (guardError) return NextResponse.json(guardError.body, { status: guardError.status });
-  const stageId = guard!.projectStageId;
-
   try {
     const outcome = await prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<{ id: string; userId: string }[]>`
-        SELECT "id", "userId" FROM "projects" WHERE "id" = ${id} FOR UPDATE
-      `;
-      if (!locked[0] || locked[0].userId !== userId) return { kind: "notFound" as const };
-      const refused = await writeErrorUnderLock(stageId, userId, tx);
-      if (refused) return { kind: "stage" as const, refused };
-      const fresh = await tx.project.findUniqueOrThrow({ where: { id } });
-      const spec = (fresh.globalSpec as Record<string, unknown> | null) ?? {};
-      const analysis = (spec.analysis as Record<string, unknown> | null) ?? {};
-      if (!analysis.proposal) return { kind: "ok" as const, ignored: false };
-      const nextAnalysis = { ...analysis };
-      delete nextAnalysis.proposal;
-      await tx.project.update({
-        where: { id },
-        data: { globalSpec: { ...spec, analysis: nextAnalysis } as Prisma.InputJsonValue },
-      });
-      return { kind: "ok" as const, ignored: true };
+      const project = await lockedProject(tx, id, userId);
+      if (!project) return { kind: "notFound" as const };
+      const stageError = await analysisWriteError(tx, id, userId);
+      if (stageError) return { kind: "refused" as const, ...stageError };
+      if (analysisOf(project).proposal) await dropProposal(tx, project);
+      return { kind: "ok" as const };
     });
 
     if (outcome.kind === "notFound") return NextResponse.json({ error: "Not found", code: "NOT_FOUND" }, { status: 404 });
-    if (outcome.kind === "stage") return NextResponse.json(outcome.refused.body, { status: outcome.refused.status });
+    if (outcome.kind === "refused") return NextResponse.json(outcome.body, { status: outcome.status });
 
     await writeAudit(userId, "UPDATE_PROJECT", { projectId: id, fields: ["analysisProposalIgnored"] }, requestIp(request));
     return NextResponse.json({ ok: true });
   } catch (err) {
-    if (err instanceof StageLockedError) return NextResponse.json(err.body, { status: err.status });
     console.error("[api/projects/[id]/analysis/proposal] DELETE", err);
     return NextResponse.json({ error: "Failed to ignore proposal." }, { status: 500 });
   }

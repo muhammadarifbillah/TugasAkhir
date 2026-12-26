@@ -10,7 +10,7 @@ import { loadStageGuardByCode, StageLockedError, stageWriteError } from "@/lib/s
 import { runStageTurn } from "@/lib/ai/engine";
 import { classifyProviderError, logAiError } from "@/lib/ai/errors";
 import { analysisCoverage } from "@/lib/analysis-coverage";
-import { gapPrompt } from "@/lib/gap-prompt";
+import { gapPrompt } from "@/lib/stage-one-check";
 
 interface RouteProps {
   params: Promise<{ id: string }>;
