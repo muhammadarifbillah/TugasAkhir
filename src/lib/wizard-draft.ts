@@ -1,37 +1,24 @@
-export const DRAFT_VERSION = 1;
+import { isLayoutId } from "./layout-styles";
+import { IDEA_FIELDS } from "./project-idea";
+import { CONTROL_BY_ID } from "./security-controls";
+import {
+  overridesFromSaved,
+  type DesignOverrides,
+  type NeedsOverrides,
+  type SecurityOverrides,
+  type UxOverrides,
+  type WizardOverrides,
+} from "./wizard-model";
+
+export const DRAFT_VERSION = 2;
 export const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-export interface WizardDraftTouched {
-  design?: boolean;
-  ux?: boolean;
-  needs?: boolean;
-  security?: boolean;
-  requirements?: boolean;
-  uiPreferences?: boolean;
-  targets?: boolean;
-}
-
+/** Only the user's own choices; everything else is worked out again on resume. */
 export interface WizardDraft {
   v: typeof DRAFT_VERSION;
   savedAt: number;
   step: number;
-  template: string | null;
-  features: string[] | null;
-  theme: { themeId: string; paletteId: string } | null;
-  layoutId: string;
-  targets: string[];
-  designPrefs?: unknown;
-  uxPrefs?: unknown;
-  needs?: unknown;
-  security?: unknown;
-  idea?: unknown;
-  name?: string;
-  description?: string;
-  requirements?: string;
-  uiPreferences?: string;
-  outputLanguage?: string;
-  touched?: WizardDraftTouched;
-  themePicked?: boolean;
+  overrides: WizardOverrides;
   visited?: number[];
 }
 
@@ -50,31 +37,95 @@ export function draftKey(userId: string): string {
   return `fuse.projectDraft.${userId}`;
 }
 
+/** The value if it may stay, else undefined. */
+type Clean = (value: unknown) => unknown;
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const text: Clean = (v) => (typeof v === "string" ? v : undefined);
+const texts: Clean = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : undefined);
+const controls: Clean = (v) =>
+  isRecord(v)
+    ? Object.fromEntries(Object.entries(v).filter(([id, choice]) => CONTROL_BY_ID.has(id) && (typeof choice === "boolean" || choice === "waived")))
+    : undefined;
+/** Copies the listed fields only, so a token passed by mistake can never reach storage. */
+const fields =
+  (spec: Record<string, Clean>): Clean =>
+  (v) => {
+    if (!isRecord(v)) return undefined;
+    const cleaned = Object.entries(spec).map(([key, clean]) => [key, Object.hasOwn(v, key) ? clean(v[key]) : undefined] as const);
+    return Object.fromEntries(cleaned.filter(([, value]) => value !== undefined));
+  };
+
+const design = fields({
+  colorMode: text,
+  navigation: text,
+  imagery: text,
+  iconStyle: text,
+  density: text,
+  textScale: text,
+  motionLevel: text,
+  brand: fields({ name: text, tagline: text, logo: text }),
+  content: fields({ source: text, initialItems: (v) => (typeof v === "number" ? v : undefined), references: texts }),
+} satisfies Record<keyof DesignOverrides, Clean>);
+const ux = fields({
+  primaryGoal: text,
+  devicePriority: text,
+  accessibility: fields({ level: text, extras: texts }),
+  contentLanguages: texts,
+  tone: text,
+  flows: texts,
+  help: texts,
+  connection: text,
+} satisfies Record<keyof UxOverrides, Clean>);
+const needs = fields({
+  roles: texts,
+  customRoles: texts,
+  integrations: texts,
+  stack: fields({ mode: text, language: text, framework: text, database: text }),
+  laterFeatures: texts,
+  scale: fields({ users: text, release: text }),
+} satisfies Record<keyof NeedsOverrides, Clean>);
+const security = fields({
+  level: text,
+  auth: texts,
+  data: texts,
+  regulations: texts,
+  ops: texts,
+  retention: text,
+  controls,
+  aiNotes: texts,
+} satisfies Record<keyof SecurityOverrides, Clean>);
+const wizard = fields({
+  template: text,
+  features: texts,
+  targets: texts,
+  theme: (v) => (isRecord(v) && text(v.themeId) && text(v.paletteId) !== undefined ? { themeId: v.themeId, paletteId: v.paletteId } : undefined),
+  layoutId: (v) => (isLayoutId(v) ? v : undefined),
+  design,
+  ux,
+  needs,
+  security,
+  idea: fields(Object.fromEntries(IDEA_FIELDS.map((field) => [field, text]))),
+  name: text,
+  description: text,
+  outputLanguage: text,
+  requirements: text,
+  uiPreferences: text,
+} satisfies Record<keyof WizardOverrides, Clean>);
+
+/** Only known fields of the right type. An option that does not exist is left to the resolver, which replaces it and says so. */
+export function sanitizeOverrides(raw: unknown): WizardOverrides {
+  return (wizard(raw) ?? {}) as WizardOverrides;
+}
+
 export function saveDraft(userId: string, draft: DraftInput, storage: DraftStorage | null = defaultStorage()): void {
   if (!storage || !userId) return;
-  // Whitelist keys so a PAT/token passed by mistake can never reach storage.
   const payload: WizardDraft = {
     v: DRAFT_VERSION,
     savedAt: Date.now(),
     step: draft.step,
-    template: draft.template,
-    features: draft.features,
-    theme: draft.theme,
-    layoutId: draft.layoutId,
-    targets: draft.targets,
-    ...(draft.designPrefs !== undefined ? { designPrefs: draft.designPrefs } : {}),
-    ...(draft.uxPrefs !== undefined ? { uxPrefs: draft.uxPrefs } : {}),
-    ...(draft.needs !== undefined ? { needs: draft.needs } : {}),
-    ...(draft.security !== undefined ? { security: draft.security } : {}),
-    ...(draft.idea !== undefined ? { idea: draft.idea } : {}),
-    ...(draft.name !== undefined ? { name: draft.name } : {}),
-    ...(draft.description !== undefined ? { description: draft.description } : {}),
-    ...(draft.requirements !== undefined ? { requirements: draft.requirements } : {}),
-    ...(draft.uiPreferences !== undefined ? { uiPreferences: draft.uiPreferences } : {}),
-    ...(draft.outputLanguage !== undefined ? { outputLanguage: draft.outputLanguage } : {}),
-    ...(draft.touched !== undefined ? { touched: draft.touched } : {}),
-    ...(draft.themePicked !== undefined ? { themePicked: draft.themePicked } : {}),
-    ...(draft.visited !== undefined ? { visited: draft.visited } : {}),
+    overrides: sanitizeOverrides(draft.overrides),
+    ...(draft.visited ? { visited: draft.visited } : {}),
   };
   try {
     storage.setItem(draftKey(userId), JSON.stringify(payload));
@@ -83,8 +134,29 @@ export function saveDraft(userId: string, draft: DraftInput, storage: DraftStora
   }
 }
 
-const str = (v: unknown, max: number): string | undefined => (typeof v === "string" ? v.slice(0, max) : undefined);
-const bool = (v: unknown): boolean | undefined => (typeof v === "boolean" ? v : undefined);
+/** A v1 draft stored every value, with flags for the ones the user had touched; only those are choices. */
+function migrateV1(d: Record<string, unknown>): WizardOverrides {
+  const touched = isRecord(d.touched) ? d.touched : {};
+  const own = (flag: unknown, value: unknown) => (flag === true ? value : undefined);
+  const words = (value: unknown) => (typeof value === "string" ? value : undefined);
+  const overrides = overridesFromSaved({
+    template: words(d.template),
+    features: d.features,
+    theme: own(d.themePicked, d.theme),
+    targets: own(touched.targets, d.targets),
+    designPrefs: own(touched.design, d.designPrefs),
+    uxPrefs: own(touched.ux, d.uxPrefs),
+    needs: own(touched.needs, d.needs),
+    security: own(touched.security, d.security),
+    name: words(d.name),
+    description: words(d.description),
+    scopeRequirements: words(own(touched.requirements, d.requirements)),
+    uiPreferences: words(own(touched.uiPreferences, d.uiPreferences)),
+    outputLanguage: words(d.outputLanguage),
+  });
+  // The idea as typed: parsing it for storage would drop all of it over one refused field.
+  return sanitizeOverrides({ ...overrides, idea: d.idea, layoutId: d.layoutId === "auto" ? undefined : d.layoutId });
+}
 
 export function loadDraft(
   userId: string,
@@ -92,64 +164,23 @@ export function loadDraft(
   storage: DraftStorage | null = defaultStorage(),
 ): WizardDraft | null {
   if (!storage || !userId) return null;
-  let raw: string | null;
+  let d: unknown;
   try {
-    raw = storage.getItem(draftKey(userId));
+    d = JSON.parse(storage.getItem(draftKey(userId)) ?? "null");
   } catch {
     return null;
   }
-  if (!raw) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!parsed || typeof parsed !== "object") return null;
-  const d = parsed as Record<string, unknown>;
-  if (d.v !== DRAFT_VERSION) return null;
-  if (typeof d.savedAt !== "number" || !Number.isFinite(d.savedAt)) return null;
-  if (now - d.savedAt > DRAFT_TTL_MS || d.savedAt > now + 60_000) return null;
-  if (typeof d.step !== "number" || d.step < 1 || d.step > 7) return null;
-  const theme =
-    d.theme && typeof d.theme === "object" && typeof (d.theme as Record<string, unknown>).themeId === "string" && typeof (d.theme as Record<string, unknown>).paletteId === "string"
-      ? { themeId: String((d.theme as Record<string, unknown>).themeId), paletteId: String((d.theme as Record<string, unknown>).paletteId) }
-      : null;
-  const features = Array.isArray(d.features) ? d.features.filter((x): x is string => typeof x === "string") : null;
-  const targets = Array.isArray(d.targets) ? d.targets.filter((x): x is string => typeof x === "string") : [];
-  const visited = Array.isArray(d.visited) ? d.visited.filter((x): x is number => typeof x === "number" && x >= 1 && x <= 7) : [];
-  const touchedRaw = d.touched && typeof d.touched === "object" ? (d.touched as Record<string, unknown>) : {};
-  const touched: WizardDraftTouched = {
-    design: bool(touchedRaw.design),
-    ux: bool(touchedRaw.ux),
-    needs: bool(touchedRaw.needs),
-    security: bool(touchedRaw.security),
-    requirements: bool(touchedRaw.requirements),
-    uiPreferences: bool(touchedRaw.uiPreferences),
-    targets: bool(touchedRaw.targets),
-  };
+  if (!isRecord(d)) return null;
+  if (d.v !== 1 && !(d.v === DRAFT_VERSION && isRecord(d.overrides))) return null;
+  if (typeof d.savedAt !== "number" || now - d.savedAt > DRAFT_TTL_MS || d.savedAt > now + 60_000) return null;
+  const isStep = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 7;
+  if (!isStep(d.step)) return null;
   return {
     v: DRAFT_VERSION,
     savedAt: d.savedAt,
     step: d.step,
-    template: str(d.template, 60) ?? null,
-    features,
-    theme,
-    layoutId: str(d.layoutId, 30) ?? "auto",
-    targets,
-    designPrefs: d.designPrefs,
-    uxPrefs: d.uxPrefs,
-    needs: d.needs,
-    security: d.security,
-    idea: d.idea,
-    name: str(d.name, 120),
-    description: str(d.description, 2000),
-    requirements: str(d.requirements, 10000),
-    uiPreferences: str(d.uiPreferences, 10000),
-    outputLanguage: str(d.outputLanguage, 10),
-    touched,
-    themePicked: bool(d.themePicked),
-    visited,
+    overrides: d.v === 1 ? migrateV1(d) : sanitizeOverrides(d.overrides),
+    visited: Array.isArray(d.visited) ? d.visited.filter(isStep) : [],
   };
 }
 
