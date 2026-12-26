@@ -75,7 +75,7 @@ import type { ScanFinding } from "@/components/studio/security-scan-panel";
 import { StepResultDialog } from "@/components/studio/step-result-dialog";
 import { getStepResultContent, downloadBpmnProcess } from "@/components/studio/step-results";
 import { StageOneBrief } from "@/components/studio/stage-one-brief";
-import type { EditBriefProject } from "@/components/studio/stage-one-edit-brief";
+import type { EditBriefProject } from "@/lib/brief-edit";
 import type { AnalysisCoverage, AnalysisStepId } from "@/lib/analysis-coverage";
 import type { BriefSection } from "@/lib/brief-view";
 import type { AnalysisProposal } from "@/lib/gap-prompt";

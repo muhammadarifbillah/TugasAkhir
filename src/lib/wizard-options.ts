@@ -84,7 +84,6 @@ const MULTI_GROUPS: readonly OptionGroup[] = [
   "targets", "contentLanguages", "roles", "integrations", "laterFeatures", "auth", "data", "regulations", "ops",
   "accessibilityExtras", "flows", "help",
 ];
-const REQUIRED_GROUPS: readonly OptionGroup[] = ["targets", "contentLanguages", "roles", "auth"];
 
 /** The values on offer and the suggested ones among them. */
 function choicesFor(group: OptionGroup, ctx: OptionContext): [offered: readonly string[], suggested: readonly string[]] {
@@ -223,11 +222,6 @@ export function suggestionReason(group: OptionGroup, ctx: OptionContext): Reason
 
 export function optionSelection(group: OptionGroup): "radio" | "checkbox" {
   return MULTI_GROUPS.includes(group) ? "checkbox" : "radio";
-}
-
-/** Checkbox groups that need at least one pick. */
-export function groupRequired(group: OptionGroup): boolean {
-  return REQUIRED_GROUPS.includes(group);
 }
 
 /** Where each group's items live under `wizard` in the dictionary. */

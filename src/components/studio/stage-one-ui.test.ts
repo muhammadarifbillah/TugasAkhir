@@ -6,7 +6,7 @@ const source = (path: string) => readFileSync(path, "utf8");
 
 describe("Stage 1 brief card and optional AI proposal UI", () => {
   const brief = source("src/components/studio/stage-one-brief.tsx");
-  const edit = source("src/components/studio/stage-one-edit-brief.tsx");
+  const edit = source("src/components/studio/stage-one-edit-brief.tsx") + source("src/lib/brief-edit.ts");
   const workspace = source("src/components/studio/studio-workspace.tsx");
   const page = source("src/app/[lang]/studio/[projectId]/[stage]/page.tsx");
 

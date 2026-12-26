@@ -3246,7 +3246,6 @@
     "summaryFeaturesNone": "No preset features — describe what you need in the requirements.",
     "summaryTheme": "Theme and layout",
     "summaryEdit": "Edit",
-    "uiPrefsPreset": "Theme {theme}, {palette} palette, layout style: {layout}.",
     "willCheck": "Security check:",
     "core": "Core",
     "typeTitle": "What kind of site are you building?",
@@ -4468,9 +4467,6 @@
       "saved": "Draft saved"
     },
     "lastProject": "Use choices from last project ({type})",
-    "leaveConfirm": "You have unsaved choices. Leave this page?",
-    "leaveStay": "Stay",
-    "leaveLeave": "Leave",
     "warnings": {
       "motionVsA11y": "Expressive animation with AAA accessibility: keep motion optional and always respect reduced-motion.",
       "largeTextCompact": "Large text with compact density can hurt readability; consider standard density.",

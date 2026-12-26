@@ -24,7 +24,8 @@ import type { AnalysisProposal, ProposalItem } from "@/lib/gap-prompt";
 import type { BriefSection } from "@/lib/brief-view";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { aiErrorText, aiReasons } from "@/lib/stage-locked";
-import { StageOneEditBrief, type EditBriefProject } from "@/components/studio/stage-one-edit-brief";
+import { StageOneEditBrief } from "@/components/studio/stage-one-edit-brief";
+import type { EditBriefProject } from "@/lib/brief-edit";
 import { cn } from "@/lib/utils";
 
 const STEP_ORDER: AnalysisStepId[] = ["scope", "stack", "security", "data", "recommendations"];

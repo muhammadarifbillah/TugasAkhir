@@ -3242,7 +3242,6 @@
     "summaryFeaturesNone": "Tidak ada fitur bawaan — jelaskan kebutuhan Anda di persyaratan.",
     "summaryTheme": "Tema dan tata letak",
     "summaryEdit": "Ubah",
-    "uiPrefsPreset": "Tema {theme}, palet {palette}, gaya tata letak: {layout}.",
     "willCheck": "Pemeriksaan keamanan:",
     "core": "Inti",
     "typeTitle": "Situs apa yang ingin Anda buat?",
@@ -4468,9 +4467,6 @@
       "saved": "Draf disimpan"
     },
     "lastProject": "Pakai pilihan proyek terakhir ({type})",
-    "leaveConfirm": "Pilihan Anda belum tersimpan. Tinggalkan halaman ini?",
-    "leaveStay": "Tetap di sini",
-    "leaveLeave": "Keluar",
     "warnings": {
       "motionVsA11y": "Animasi ekspresif dengan aksesibilitas AAA: jadikan gerakan opsional dan selalu hormati reduced-motion.",
       "largeTextCompact": "Teks besar dengan kepadatan padat mengurangi keterbacaan; pertimbangkan kepadatan standar.",

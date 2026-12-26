@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import type { Dictionary } from "@/lib/i18n";
-import { isTarget, normalizeTargets } from "./platform";
+import { normalizeTargets } from "./platform";
 import { SITE_CATEGORIES } from "./site-categories";
 import { featuresFor } from "./site-features";
 import {
   OPTION_GROUPS,
-  groupRequired,
   optionCopy,
   optionSelection,
   optionsFor,
@@ -34,8 +33,6 @@ describe("platform targets", () => {
     expect(normalizeTargets(["mobile", "web", "mobile", "tv"])).toEqual(["web", "mobile"]);
     expect(normalizeTargets([])).toEqual([]);
     expect(normalizeTargets("web")).toEqual([]);
-    expect(isTarget("mobile")).toBe(true);
-    expect(isTarget("tv")).toBe(false);
   });
 });
 
@@ -153,7 +150,7 @@ describe("option metadata", () => {
     expect(suggestionReason("integrations", ctx())).toBe("safeDefault");
   });
 
-  it("marks multi-choice and required groups", () => {
+  it("marks multi-choice groups", () => {
     const checkbox = OPTION_GROUPS.filter((g) => optionSelection(g) === "checkbox");
     expect([...checkbox].sort()).toEqual(
       [
@@ -161,7 +158,6 @@ describe("option metadata", () => {
         "integrations", "laterFeatures",
       ].sort(),
     );
-    expect(OPTION_GROUPS.filter(groupRequired)).toEqual(["targets", "contentLanguages", "roles", "auth"]);
   });
 
   it("reads each group's copy from its own dictionary path", () => {

@@ -9,7 +9,8 @@ import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { resolveWizard, type WizardOverrides } from "@/lib/wizard-model";
 import { StageOneBrief } from "./stage-one-brief";
-import { StageOneEditBrief, type EditBriefProject } from "./stage-one-edit-brief";
+import type { EditBriefProject } from "@/lib/brief-edit";
+import { StageOneEditBrief } from "./stage-one-edit-brief";
 
 vi.mock("react", async (original) => (await import("@/components/new-project/test-host")).hostHooks(await original<typeof import("react")>()));
 vi.mock("react-dom", () => ({ createPortal: (child: ReactNode) => child, flushSync: (run: () => void) => run() }));

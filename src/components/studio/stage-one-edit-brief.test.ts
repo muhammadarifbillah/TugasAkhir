@@ -9,7 +9,8 @@ import { defaultNeeds, type ProjectNeeds } from "@/lib/project-needs";
 import { defaultSecurity } from "@/lib/security-controls";
 import type { UxPrefs } from "@/lib/ux-prefs";
 import { overridesFromSaved, withOverride, type WizardOverrides } from "@/lib/wizard-model";
-import { StageOneEditBrief, editBrief, type EditBriefProject } from "./stage-one-edit-brief";
+import { editBrief, type EditBriefProject } from "@/lib/brief-edit";
+import { StageOneEditBrief } from "./stage-one-edit-brief";
 
 const sent = vi.hoisted(() => ({ bodies: [] as Record<string, unknown>[], buttons: [] as { text: ReactNode; onClick?: () => void }[] }));
 
