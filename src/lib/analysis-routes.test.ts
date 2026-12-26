@@ -26,11 +26,12 @@ const mocks = vi.hoisted(() => ({
   stageError: vi.fn(),
   lock: vi.fn(),
   sync: vi.fn(),
+  audit: vi.fn(),
 }));
 vi.mock("@/auth", () => ({ auth: async () => ({ user: { id: "u1" } }) }));
 vi.mock("@/lib/validate-csrf", () => ({ validateCsrfRequest: async () => null }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimited: () => false }));
-vi.mock("@/lib/audit", () => ({ requestIp: () => null, writeAudit: async () => {} }));
+vi.mock("@/lib/audit", () => ({ requestIp: () => null, writeAudit: mocks.audit }));
 vi.mock("@/lib/ai/result", () => ({ persistStageResult: mocks.persist }));
 vi.mock("@/lib/requirements", () => ({ syncProjectRequirements: mocks.sync }));
 vi.mock("@/lib/stage-guard", () => ({
@@ -312,6 +313,18 @@ describe("project routes carry the wizard choices", () => {
         expect(status).toBe(200);
         expect(Object.assign({}, ...mocks.update.mock.calls.map(([call]) => call.data))).toMatchObject({ badgePublic: true, description: "New" });
         expect(mocks.lock).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([
+        ["an open stage", null],
+        ["a finished stage", { status: 409, body: { error: "STAGE_LOCKED", stage: "analysis", message: "m" } }],
+      ])("saves and audits only the badge on %s", async (_, stageError) => {
+        mocks.stageError.mockReturnValue(stageError);
+        const { status, body } = await patchBehind({}, { badgePublic: true });
+        expect([status, body.project.badgePublic]).toEqual([200, true]);
+        expect(Object.assign({}, ...mocks.update.mock.calls.map(([call]) => call.data))).toEqual({ badgePublic: true });
+        expect(mocks.sync).not.toHaveBeenCalled();
+        expect(mocks.audit.mock.calls).toEqual([["u1", "UPDATE_PROJECT", { projectId: "p1", updated: ["badgePublic"] }, null]]);
       });
 
       it.each([

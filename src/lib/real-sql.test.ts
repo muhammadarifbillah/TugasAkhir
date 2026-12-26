@@ -9,6 +9,7 @@ import { persistStageResult } from "./ai/result";
 import { applyBriefPatch, type BriefFields } from "./brief-patch";
 import { storedDraft } from "./brief-view";
 import { getDictionary, locales } from "./i18n";
+import { defaultSecurity } from "./security-controls";
 import { StageLockedError } from "./stage-guard";
 
 // Only a throw-away database: never DATABASE_URL, which holds real data.
@@ -217,6 +218,40 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
         expect(outcomes.map((o) => o.kind)).toEqual(["ok", "ok"]);
         const after = await db.project.findUniqueOrThrow({ where: { id: projectId }, select: { scopeRequirements: true, targets: true } });
         expect(after).toEqual({ scopeRequirements: "Tulisan saya", targets: ["web", "mobile"] });
+      }
+    }
+  }, 30_000);
+
+  it("applyBriefPatch: Stage 1 filled from the brief follows both of two simultaneous edits", async () => {
+    const dicts = await Promise.all(locales.map(getDictionary));
+    const description = "Toko roti rumahan yang menerima pesanan harian dari warga sekitar dan mengantarnya sebelum pukul tujuh pagi.";
+    const text: BriefFields = { description, scopeRequirements: "Tulisan saya" };
+    const choices: BriefFields = { targets: ["web", "mobile"], security: defaultSecurity({ category: "ecommerce", features: ["cart"] }) };
+    await db.projectStage.update({ where: { id: analysisStageId }, data: { status: "active", completedAt: null } });
+    for (let i = 0; i < 10; i++) {
+      for (const edits of [[text, choices], [choices, text]]) {
+        await db.securityRequirement.deleteMany({ where: { projectId } });
+        await db.project.update({
+          where: { id: projectId },
+          data: {
+            template: "e-commerce", features: ["cart"], targets: ["web"], description: null, scopeRequirements: "", security: Prisma.DbNull,
+            status: "in_progress", globalSpec: { marker: "kept", analysis: { source: "brief", reviewed: false, briefItems: [] } },
+          },
+        });
+        const outcomes = await Promise.all(
+          edits.map((fields) => db.$transaction((tx) => applyBriefPatch(tx, { projectId, userId, fields, dicts }))),
+        );
+        expect(outcomes.map((o) => o.kind)).toEqual(["ok", "ok"]);
+        const after = await db.project.findUniqueOrThrow({
+          where: { id: projectId },
+          select: { scopeRequirements: true, globalSpec: true, requirements: { select: { reqId: true, text: true }, orderBy: { reqId: "asc" } } },
+        });
+        const spec = after.globalSpec as { marker: string; analysis: { summary: string; requirementItems: { id: string; text: string }[] } };
+        expect([after.scopeRequirements, spec.marker]).toEqual(["Tulisan saya", "kept"]);
+        expect(spec.analysis.summary).toContain(description);
+        expect(spec.analysis.summary).toContain("Platforms: Web, Mobile.");
+        expect(after.requirements.length).toBeGreaterThan(0);
+        expect(after.requirements).toEqual(spec.analysis.requirementItems.map(({ id, text }) => ({ reqId: id, text })));
       }
     }
   }, 30_000);
