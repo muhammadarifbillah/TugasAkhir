@@ -189,6 +189,7 @@ export function OptionFieldset({
   hint,
   empty,
   warnings = [],
+  lead,
   children,
 }: {
   step: WizardStepProps;
@@ -200,6 +201,8 @@ export function OptionFieldset({
   empty?: string;
   /** Warnings this group can cause; shown under its cards while they apply. */
   warnings?: readonly WizardWarningCode[];
+  /** What to know before choosing, above the cards. */
+  lead?: ReactNode;
   /** Notes or fields that belong to the group, under the cards. */
   children?: ReactNode;
 }) {
@@ -266,6 +269,7 @@ export function OptionFieldset({
           {missing ? `${choice.missingTitle}: ${label}` : ""}
         </p>
       )}
+      {lead}
       <div className={cn("grid", columnsFor(options.length, key))}>
         {options.map(({ value, recommended, disabled }) => {
           const { name, desc } = optionCopy(dict, group, value, resolved.category);

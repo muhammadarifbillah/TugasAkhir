@@ -198,19 +198,24 @@ function Controls({ step }: { step: WizardStepProps }) {
   );
 }
 
-export function SecurityStep(props: WizardStepProps) {
+/** Level and controls of a saved project before another level reset them; the dialog holds them, as it reports the reset too. */
+export interface LevelReset {
+  before: WizardOverrides["security"];
+  setBefore: (before: WizardOverrides["security"]) => void;
+}
+
+export function SecurityStep({ levelReset, ...props }: WizardStepProps & { levelReset?: LevelReset }) {
   const { dict, resolved, overrides, onChange, mode } = props;
   const { choice, security: s } = dict.wizard;
   const own = Object.keys(overrides.security?.controls ?? {}).length;
-  /** Level and controls of a saved project before another level reset them. */
-  const [before, setBefore] = useState<WizardOverrides["security"]>();
-  const undoable = own === 0 && before;
+  const before = levelReset?.before;
   const otherLevel = (prev: WizardOverrides, next: WizardOverrides) =>
     next.security?.level !== prev.security?.level && next.security?.level !== resolved.security.level;
   const step: WizardStepProps = {
     ...props,
     onChange: (update) => {
-      if (own > 0 && otherLevel(overrides, update(overrides))) setBefore(overrides.security);
+      // A level that resets nothing leaves the way back to the choices an earlier one reset.
+      if (own > 0 && otherLevel(overrides, update(overrides))) levelReset?.setBefore(overrides.security);
       onChange((prev) => {
         let next = update(prev);
         const { auth } = next.security ?? {};
@@ -224,7 +229,7 @@ export function SecurityStep(props: WizardStepProps) {
       });
     },
   };
-  const resetNote = undoable
+  const resetNote = before
     ? fmt(s.level.wasReset, { names: Object.keys(before.controls ?? {}).map((id) => controlName(dict, id)).join(", ") })
     : own > 0
       ? fmt(s.level.resets, { n: own })
@@ -235,29 +240,36 @@ export function SecurityStep(props: WizardStepProps) {
       <StepAdjustments dict={dict} resolved={resolved} adjustments={resolved.adjustments.filter((a) => a.path.startsWith("security."))} />
 
       <StepSection title={choice.keyTitle} hint={choice.keyHint}>
-        <OptionFieldset step={step} group="securityLevel" path="security.level" label={s.level.label} hint={s.level.hint}>
-          {mode === "brief" && (
-            <div
-              role="status"
-              className={resetNote ? "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs" : "sr-only"}
-            >
-              <span>{resetNote}</span>
-              {undoable && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    focusGroup(e.currentTarget);
-                    setBefore(undefined);
-                    onChange((prev) => ({ ...prev, security: { ...prev.security, level: before.level, controls: before.controls } }));
-                  }}
-                  className={smallButton}
-                >
-                  {dict.wizard.typeResetUndo}
-                </button>
-              )}
-            </div>
-          )}
-        </OptionFieldset>
+        <OptionFieldset
+          step={step}
+          group="securityLevel"
+          path="security.level"
+          label={s.level.label}
+          hint={s.level.hint}
+          lead={
+            mode === "brief" && (
+              <div
+                role="status"
+                className={resetNote ? "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs" : "sr-only"}
+              >
+                <span>{resetNote}</span>
+                {before && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      focusGroup(e.currentTarget);
+                      levelReset.setBefore(undefined);
+                      onChange((prev) => ({ ...prev, security: { ...prev.security, level: before.level, controls: before.controls } }));
+                    }}
+                    className={smallButton}
+                  >
+                    {dict.wizard.typeResetUndo}
+                  </button>
+                )}
+              </div>
+            )
+          }
+        />
         <OptionFieldset
           step={step}
           group="auth"

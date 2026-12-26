@@ -22,11 +22,11 @@ import { storedDraft } from "@/lib/brief-view";
 import { csrfFetch } from "@/lib/csrf-client";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
-import { validateProjectChoices } from "@/lib/project-brief";
-import { IDEA_FIELDS } from "@/lib/project-idea";
-import { parseNeeds } from "@/lib/project-needs";
+import { IDEA_FIELDS, parseIdea } from "@/lib/project-idea";
+import { parseNeeds, relevantIntegrations } from "@/lib/project-needs";
 import { safeParse } from "@/lib/safe-parse";
 import { categoryForTemplate } from "@/lib/site-categories";
+import { relevantGoals } from "@/lib/ux-prefs";
 import { controlName, fieldLabel } from "@/lib/wizard-detail";
 import { infoContent, infoKey, type InfoItem } from "@/lib/wizard-info";
 import {
@@ -70,7 +70,12 @@ const TAB_IDS: readonly TabId[] = ["details", ...SECTION_IDS];
 const MAX_REQUIREMENTS = 4000;
 
 const sameItems = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((item) => b.includes(item));
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** A list of options has no order: unticking and ticking again is no change. Only the user's own words are kept in order. */
+const canonical = (value: unknown) =>
+  JSON.stringify(value, (key, v) =>
+    Array.isArray(v) && key !== "references" && key !== "customRoles" && v.every((item) => typeof item === "string") ? [...v].sort() : v,
+  );
+const same = (a: unknown, b: unknown) => canonical(a) === canonical(b);
 const inSection = (id: SectionId) => (a: WizardAdjustment) => a.path.startsWith(`${id}.`);
 
 /** Hosting is no longer asked, but what an older project says about it stays. */
@@ -79,40 +84,78 @@ function storedHosting(needs: unknown): string | undefined {
   return stack?.mode === "custom" ? stack.hosting : undefined;
 }
 
+type Keep = NonNullable<WizardDefaults["keep"]>;
+
 /**
- * What the tabs show and what the PATCH sends, from the same values. A section, text or list that nothing changed goes
- * back exactly as it was stored; one that was never stored, or that the server would refuse, is left out and stays as it is.
+ * The project's own choices, which stay valid even where its site type does not call for them. One that a feature called
+ * for goes with that feature.
  */
-export function editBrief(brief: EditBriefProject, saved: WizardOverrides, overrides: WizardOverrides, dict: Dictionary) {
-  // The project's own choices stay valid, even where its site type no longer calls for them.
-  const own = { primaryGoal: saved.ux?.primaryGoal, roles: saved.needs?.roles, integrations: saved.needs?.integrations } as WizardDefaults["keep"];
+function ownChoices(saved: WizardOverrides, features: readonly string[] = []): Keep {
+  const category = categoryForTemplate(saved.template)?.id ?? null;
+  const had = saved.features ?? [];
+  const stays = (then: readonly string[], now: readonly string[]) => (value: string) => !then.includes(value) || now.includes(value);
+  const goal = saved.ux?.primaryGoal;
+  return {
+    roles: saved.needs?.roles,
+    integrations: saved.needs?.integrations?.filter(stays(relevantIntegrations(had), relevantIntegrations(features))),
+    primaryGoal: goal && stays(relevantGoals(category, had), relevantGoals(category, features))(goal) ? goal : undefined,
+  };
+}
+
+/**
+ * What the tabs show and what the PATCH sends, from the same values. The body holds only what was changed; the rest stays
+ * in the database exactly as it is, whatever it is.
+ */
+export function editBrief(
+  brief: EditBriefProject,
+  saved: WizardOverrides,
+  overrides: WizardOverrides,
+  dict: Dictionary,
+  /** Sections without stored choices whose suggestions the user wants saved. */
+  accepted: readonly SectionId[] = [],
+) {
+  const own = ownChoices(saved, saved.features);
   const status = new Map(resolveWizard(saved, dict, { keep: own }).profile.controls.map((c) => [c.id, c.status]));
   const controls = Object.entries(saved.security?.controls ?? {});
-  const keep: WizardDefaults["keep"] = {
-    ...own,
-    // One that was only recommended comes on when a change makes it required.
-    controlsOff: controls.filter(([id, choice]) => choice === false && status.get(id) === "required").map(([id]) => id),
-  };
+  const controlsWith = (fits: (id: string, choice: boolean | "waived") => boolean) => controls.filter(([id, choice]) => fits(id, choice)).map(([id]) => id);
+  // One that was only recommended comes on when a change makes it required.
+  const controlsOff = controlsWith((id, choice) => choice === false && status.get(id) === "required");
+  const keep: Keep = { ...ownChoices(saved, overrides.features), controlsOff };
   // What today's rules would change stays as well, until the platforms, features or roles behind it change.
   const { navigation } = saved.design ?? {};
   const { devicePriority, flows } = saved.ux ?? {};
-  const laterFeatures = saved.needs?.laterFeatures?.filter((f) => saved.features?.includes(f));
+  const laterFeatures = saved.needs?.laterFeatures;
   const auth = saved.security?.auth;
-  const controlsOn = controls.filter(([id, choice]) => choice === true && !status.has(id)).map(([id]) => id);
-  const before = resolveWizard(saved, dict, { keep: { ...keep, navigation, devicePriority, flows, laterFeatures, auth, controlsOn } });
+  const controlsOn = controlsWith((id, choice) => choice === true && !status.has(id));
+  const waived = controlsWith((id, choice) => choice === "waived" && status.get(id) !== "required");
+  const before = resolveWizard(saved, dict, { keep: { ...own, controlsOff, navigation, devicePriority, flows, laterFeatures, auth, controlsOn, waived } });
 
   const fitted = resolveWizard(overrides, dict, { keep });
   const sameTargets = sameItems(fitted.targets, before.targets);
   const sameFeatures = sameItems(fitted.features, before.features);
   const sameSite =
     sameFeatures && sameItems(fitted.needs.roles, before.needs.roles) && sameItems(fitted.needs.integrations, before.needs.integrations);
+  const asStored: Keep = {
+    ...keep,
+    ...(sameTargets ? { navigation, devicePriority } : {}),
+    ...(sameFeatures ? { flows, laterFeatures } : {}),
+    ...(sameSite ? { controlsOn } : {}),
+    auth,
+    waived,
+  };
+  const kept = resolveWizard(overrides, dict, { keep: asStored });
+  const sent = SECTION_IDS.filter((id) => {
+    if (saved[id]) return !same(kept[id], before[id]);
+    // Without stored choices, only what differs from the suggestions was chosen.
+    if (accepted.includes(id)) return true;
+    return overrides[id] !== undefined && !same(kept[id], resolveWizard({ ...overrides, [id]: undefined }, dict, { keep: asStored })[id]);
+  });
+  // Both are fine in the database, but the server refuses them in a section that is sent.
   const resolved = resolveWizard(overrides, dict, {
     keep: {
-      ...keep,
-      ...(sameTargets ? { navigation, devicePriority } : {}),
-      ...(sameFeatures ? { flows, laterFeatures } : {}),
-      ...(sameSite ? { controlsOn } : {}),
-      auth,
+      ...asStored,
+      ...(sent.includes("needs") ? { laterFeatures: asStored.laterFeatures?.filter((f) => overrides.features?.includes(f)) } : {}),
+      ...(sent.includes("security") ? { waived: [] } : {}),
     },
   });
 
@@ -124,32 +167,36 @@ export function editBrief(brief: EditBriefProject, saved: WizardOverrides, overr
   const { content, ...design } = resolved.design;
   const edited: Record<SectionId, unknown> = {
     // A project stored without content choices does not get them by way of another design choice.
-    design: saved.design && !overrides.design?.content ? design : { ...design, content },
+    design: saved.design && !saved.design.content && same(content, before.design.content) ? design : { ...design, content },
     ux: resolved.ux,
     needs: resolved.needs.stack.mode === "custom" && hosting ? { ...resolved.needs, stack: { ...resolved.needs.stack, hosting } } : resolved.needs,
     security: resolved.security,
   };
-  const section = (id: SectionId): unknown => {
-    if (!overrides[id]) return undefined;
-    const untouched = saved[id] && same(resolved[id], before[id]) && !adjustments.some(inSection(id));
-    return untouched ? brief[SECTIONS[id]] : edited[id];
-  };
-
-  const featuresKept = sameItems(overrides.features ?? [], saved.features ?? []);
-  const featuresValid = brief.features.length > 0 && validateProjectChoices(brief.template ?? "custom", brief.features, brief.theme).ok;
-  const targetsKept = saved.targets ? sameTargets : !overrides.targets;
+  const ifSent = (id: SectionId) => (sent.includes(id) ? edited[id] : undefined);
+  const name = resolved.name.trim();
   const body = {
-    name: resolved.name.trim(),
-    description: overrides.description === saved.description ? brief.description || undefined : resolved.description,
-    uiPreferences: overrides.uiPreferences === saved.uiPreferences ? brief.uiPreferences || undefined : resolved.uiPreferences,
-    targets: !targetsKept ? resolved.targets : saved.targets?.length === brief.targets.length ? brief.targets : undefined,
-    features: !featuresKept ? resolved.features : featuresValid ? brief.features : undefined,
-    designPrefs: section("design"),
-    uxPrefs: section("ux"),
-    needs: section("needs"),
-    security: section("security"),
-    idea: !same(resolved.idea, before.idea) ? resolved.idea : saved.idea ? brief.idea : undefined,
+    name: name === brief.name.trim() ? undefined : name,
+    description: overrides.description === saved.description ? undefined : resolved.description,
+    uiPreferences: overrides.uiPreferences === saved.uiPreferences ? undefined : resolved.uiPreferences,
+    targets: same(overrides.targets ?? [], saved.targets ?? []) ? undefined : resolved.targets,
+    features: same(overrides.features ?? [], saved.features ?? []) ? undefined : resolved.features,
+    designPrefs: ifSent("design"),
+    uxPrefs: ifSent("ux"),
+    needs: ifSent("needs"),
+    security: ifSent("security"),
+    idea: same(resolved.idea, before.idea) ? undefined : resolved.idea,
   };
+  // What was already empty is no reason to hold back a change of something else.
+  const roles = ({ needs }: ResolvedWizard) => [...needs.roles, ...needs.customRoles];
+  const emptied = (
+    [
+      ["name", body.name === ""],
+      ["targets", body.targets?.length === 0],
+      ["ux.contentLanguages", resolved.ux.contentLanguages.length === 0 && before.ux.contentLanguages.length > 0],
+      ["needs.roles", roles(resolved).length === 0 && roles(before).length > 0],
+      ["security.auth", resolved.security.auth.length === 0 && before.security.auth.length > 0],
+    ] as const
+  ).flatMap(([path, empty]) => (empty ? [path] : []));
   // An automatic text describes what is stored after this save, as the server writes it.
   const requirements =
     overrides.requirements ??
@@ -179,6 +226,11 @@ export function editBrief(brief: EditBriefProject, saved: WizardOverrides, overr
   return {
     view,
     stale,
+    sent,
+    /** Required choices the user emptied, by path. */
+    emptied,
+    /** Sections with stored data that cannot be read. */
+    unreadable: SECTION_IDS.filter((id) => !saved[id] && (brief[SECTIONS[id]] ?? null) !== null),
     /** What the steps offer besides today's options. */
     keep,
     /** Automatic controls that came or went with a change on another tab. */
@@ -251,28 +303,28 @@ export function StageOneEditBrief({
   const [info, setInfo] = useState<{ item: InfoItem; anchor: HTMLElement } | null>(null);
   const panelId = `${useId()}-info`;
 
-  const { view, stale, keep, followed, body } = useMemo(() => editBrief(brief, saved, overrides, dict), [brief, saved, overrides, dict]);
+  const [accepted, setAccepted] = useState<readonly SectionId[]>([]);
+  const [beforeLevel, setBeforeLevel] = useState<WizardOverrides["security"]>();
+
+  const { view, stale, sent, emptied, unreadable, keep, followed, body } = useMemo(
+    () => editBrief(brief, saved, overrides, dict, accepted),
+    [brief, saved, overrides, dict, accepted],
+  );
+  const ideaRead = useMemo(() => (brief.idea ?? null) === null || safeParse(() => [parseIdea(brief.idea)]) !== null, [brief.idea]);
+  const noPlatform = !overrides.targets;
   const content = info && infoContent(info.item, dict, help, lang, previewContext(view));
 
   const tabNames: Record<TabId, string> = { details: w.stepDetails, design: w.stepDesign, ux: w.stepUx, needs: w.stepNeeds, security: w.stepSecurity };
   const goName = (id: TabId) => fmt(w.details.missingLink, { step: tabNames[id] });
-  // Only what is really empty: a choice the project never stored is no reason to hold the rest back.
-  const missing = (
-    [
-      ["details", "name", !view.name.trim()],
-      ["details", "targets", view.targets.length === 0],
-      ["ux", "ux.contentLanguages", view.ux.contentLanguages.length === 0],
-      ["needs", "needs.roles", view.needs.roles.length + view.needs.customRoles.length === 0],
-      ["security", "security.auth", view.security.auth.length === 0],
-    ] as [TabId, string, boolean][]
-  )
-    .filter(([, , empty]) => empty)
-    .map(([id, path]) => ({ id, path, go: () => goTo(id, path === "name" ? "#editBriefName" : `[data-field="${path}"]`) }));
+  const missing = emptied.map((path) => {
+    const id: TabId = SECTION_IDS.find((section) => path.startsWith(`${section}.`)) ?? "details";
+    return { id, path, go: () => goTo(id, path === "name" ? "#editBriefName" : `[data-field="${path}"]`) };
+  });
   const follows = SECTION_IDS.filter(
     (id) =>
       // Told beside the field while it is being typed.
       view.adjustments.some((a) => inSection(id)(a) && a.path !== "design.content.references") ||
-      (id === "security" && followed.on.length + followed.off.length > 0),
+      (id === "security" && (beforeLevel !== undefined || followed.on.length + followed.off.length > 0)),
   );
 
   function goTo(id: TabId, selector = `#edit-brief-${id}`) {
@@ -316,6 +368,7 @@ export function StageOneEditBrief({
   async function save() {
     if (saving) return;
     if (missing.length > 0) return missing[0].go();
+    if (Object.values(body).every((value) => value === undefined)) return onOpenChange(false);
     setSaving(true);
     setError(null);
     onError(null);
@@ -343,6 +396,7 @@ export function StageOneEditBrief({
   const staleNote = (belongs: (a: WizardAdjustment) => boolean) => {
     const list = stale.filter(belongs);
     if (list.length === 0) return null;
+    const controlOf = ({ path }: WizardAdjustment) => controlName(dict, path.slice("security.controls.".length));
     return (
       <div className={noteBox}>
         <div>
@@ -352,10 +406,12 @@ export function StageOneEditBrief({
         <ul className="grid gap-1.5">
           {list.map((a) => (
             <li key={a.path} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <span className="min-w-0 wrap-anywhere">{adjustmentText(a, view, dict)}</span>
+              <span className="min-w-0 wrap-anywhere">
+                {a.from === "waived" ? fmt(s.editBriefStaleRisk, { name: controlOf(a) }) : adjustmentText(a, view, dict)}
+              </span>
               <button
                 type="button"
-                aria-label={`${w.warnings.apply}: ${a.path.startsWith("security.controls.") ? controlName(dict, a.path.slice("security.controls.".length)) : fieldLabel(dict, a.path)}`}
+                aria-label={`${w.warnings.apply}: ${a.path.startsWith("security.controls.") ? controlOf(a) : fieldLabel(dict, a.path)}`}
                 onClick={(e) => {
                   // The button disappears once pressed.
                   e.currentTarget.closest<HTMLElement>('[role="tabpanel"]')?.focus();
@@ -372,18 +428,22 @@ export function StageOneEditBrief({
     );
   };
 
-  /** Whether what a section shows is saved, for a project that never stored it. */
+  /** Whether what a section shows is saved, for a project without choices that can be read there. */
   const emptyNote = (id: SectionId) =>
     !saved[id] && (
       <div role="status" className={`${noteBox} justify-items-start`}>
-        <p>{overrides[id] ? s.editBriefFirst : s.editBriefEmpty}</p>
-        {!overrides[id] && (
+        <p>
+          {unreadable.includes(id)
+            ? sent.includes(id) ? s.editBriefReplaces : s.editBriefUnreadable
+            : sent.includes(id) ? s.editBriefFirst : s.editBriefEmpty}
+        </p>
+        {!sent.includes(id) && !unreadable.includes(id) && (
           <button
             type="button"
             aria-label={`${s.editBriefEmptyUse}: ${tabNames[id]}`}
             onClick={(e) => {
               e.currentTarget.closest<HTMLElement>('[role="tabpanel"]')?.focus();
-              setOverrides((prev) => ({ ...prev, [id]: {} }));
+              setAccepted((prev) => [...prev, id]);
             }}
             className={smallButton}
           >
@@ -406,7 +466,7 @@ export function StageOneEditBrief({
       {children}
     </div>
   );
-  const choices = (id: SectionId, Step: (props: WizardStepProps) => ReactNode) =>
+  const choices = (id: SectionId, children: ReactNode) =>
     panel(
       id,
       <>
@@ -424,7 +484,7 @@ export function StageOneEditBrief({
             )}
           </div>
         )}
-        <Step {...step} />
+        {children}
       </>,
     );
 
@@ -501,7 +561,15 @@ export function StageOneEditBrief({
               <Label htmlFor="editBriefUi">{d.additionalDisplayNotes}</Label>
               <Textarea id="editBriefUi" value={view.uiPreferences} onChange={(e) => set("uiPreferences", e.target.value)} maxLength={10000} rows={2} />
             </div>
-            <OptionFieldset step={step} group="targets" path="targets" label={w.targets.label} hint={w.targets.hint} />
+            <OptionFieldset
+              // Web is only assumed then, so it is suggested instead of ticked.
+              step={noPlatform ? { ...step, resolved: { ...view, targets: [], meta: { ...view.meta, targets: { source: "user" } } } } : step}
+              group="targets"
+              path="targets"
+              label={w.targets.label}
+              hint={w.targets.hint}
+              lead={noPlatform && <p className="text-xs leading-relaxed text-foreground">{s.editBriefNoPlatform}</p>}
+            />
             {staleNote((a) => a.path === "features")}
             <div className="grid gap-2 rounded-xl border border-[var(--border-subtle)] p-3">
               <div className="flex items-center justify-between gap-2">
@@ -519,6 +587,7 @@ export function StageOneEditBrief({
             <fieldset className="grid gap-2 rounded-xl border border-[var(--border-subtle)] p-3">
               <legend className="px-1 text-xs font-semibold text-foreground">{w.idea.label}</legend>
               <p className="text-[11.5px] text-muted-foreground">{w.idea.hint}</p>
+              {!ideaRead && <p className={noteBox}>{saved.idea ? s.editBriefIdeaPartial : s.editBriefIdeaUnreadable}</p>}
               {IDEA_FIELDS.map((field) => (
                 <div key={field} className="grid gap-1">
                   <Label htmlFor={`editBriefIdea-${field}`}>{w.idea[field].label}</Label>
@@ -535,10 +604,10 @@ export function StageOneEditBrief({
             </fieldset>
           </>,
         )}
-        {choices("design", DesignStep)}
-        {choices("ux", UxStep)}
-        {choices("needs", NeedsStep)}
-        {choices("security", SecurityStep)}
+        {choices("design", <DesignStep {...step} />)}
+        {choices("ux", <UxStep {...step} />)}
+        {choices("needs", <NeedsStep {...step} />)}
+        {choices("security", <SecurityStep {...step} levelReset={{ before: beforeLevel, setBefore: setBeforeLevel }} />)}
 
         {content && info && (
           <InfoPopover

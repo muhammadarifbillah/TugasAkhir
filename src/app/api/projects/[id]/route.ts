@@ -21,6 +21,7 @@ import { refreshedRequirements, sameText } from "@/lib/brief-view";
 import { refreshSeedAnalysis, seedAnalysis } from "@/lib/analysis-seed";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { prefJson } from "@/lib/pref-json";
+import { safeParse } from "@/lib/safe-parse";
 import { syncProjectRequirements } from "@/lib/requirements";
 
 const bodySchema = z.object({
@@ -114,6 +115,8 @@ export async function PATCH(request: Request, { params }: RouteProps) {
     idea?: ReturnType<typeof parseIdea>;
   } = {};
   let features: string[] | undefined;
+  // Old data that cannot be read must not refuse an edit of something else.
+  const storedNeeds = safeParse(() => parseNeeds(project.needs));
   try {
     if (body.features !== undefined) {
       const choices = validateProjectChoices(project.template ?? "custom", body.features, project.theme ?? undefined);
@@ -125,7 +128,7 @@ export async function PATCH(request: Request, { params }: RouteProps) {
     if (body.uxPrefs !== undefined) prefs.uxPrefs = parseUxPrefs(body.uxPrefs);
     if (body.idea !== undefined) prefs.idea = parseIdea(body.idea);
     if (body.security !== undefined) {
-      const effectiveNeeds = body.needs !== undefined ? prefs.needs : parseNeeds(project.needs);
+      const effectiveNeeds = body.needs !== undefined ? prefs.needs : storedNeeds;
       const effectiveFeatures = features ?? (Array.isArray(project.features) ? (project.features as string[]) : []);
       prefs.security = parseSecurity(body.security, {
         category: categoryForTemplate(project.template)?.id ?? null,
@@ -142,7 +145,7 @@ export async function PATCH(request: Request, { params }: RouteProps) {
 
   if (features !== undefined) {
     data.features = features;
-    const existingNeeds = body.needs !== undefined ? prefs.needs : parseNeeds(project.needs);
+    const existingNeeds = body.needs !== undefined ? prefs.needs : storedNeeds;
     if (existingNeeds && existingNeeds.laterFeatures.some((f) => !features.includes(f))) {
       return NextResponse.json({ error: "Later features must be selected features." }, { status: 400 });
     }
@@ -228,6 +231,9 @@ export async function PATCH(request: Request, { params }: RouteProps) {
         data.languagePlan = refresh.stack === null ? Prisma.DbNull : (refresh.stack as Prisma.InputJsonValue);
       }
     }
+  } else if (body.name !== undefined && body.name !== project.name) {
+    const globalSpec = await renamedAnalysis(id, session.user.id, project.name, body.name);
+    if (globalSpec) data.globalSpec = globalSpec;
   }
 
   const updated = await prisma.$transaction(async (tx) => {
@@ -250,6 +256,19 @@ export async function PATCH(request: Request, { params }: RouteProps) {
       targets: updated.targets,
     },
   });
+}
+
+/** The seeded Stage 1 summary opens with the project's name; a new name changes nothing else. Null when there is nothing to write. */
+async function renamedAnalysis(projectId: string, userId: string, from: string, to: string): Promise<Prisma.InputJsonValue | null> {
+  // A name may change at any time, a finished stage may not.
+  if (stageWriteError(await loadStageGuardByCode(projectId, "analysis", userId))) return null;
+  const fresh = await prisma.project.findUnique({ where: { id: projectId } });
+  const spec = (fresh?.globalSpec as Record<string, unknown> | null | undefined) ?? {};
+  const analysis = (spec.analysis as Record<string, unknown> | null | undefined) ?? {};
+  const { summary, briefItems } = analysis;
+  if (typeof summary !== "string" || !summary.startsWith(`${from} - `)) return null;
+  if (!Array.isArray(briefItems) || !briefItems.includes("summary") || briefItems.includes("ai:scope")) return null;
+  return { ...spec, analysis: { ...analysis, summary: to + summary.slice(from.length) } } as Prisma.InputJsonValue;
 }
 
 async function refreshedAnalysis(

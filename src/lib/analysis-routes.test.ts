@@ -299,6 +299,33 @@ describe("project routes carry the wizard choices", () => {
         expect({ ...stored, scopeRequirements: row.scopeRequirements }).toEqual({ ...row, uxPrefs: { ...(ux as object), tone: "casual" } });
       });
 
+      it.each([
+        ["a stale accepted risk", { security: { ...choices.security, controls: choices.security.controls, waived: ["health.encryptFields"] } }],
+        ["keys nobody knows", { needs: { ...choices.needs, budget: 5 }, designPrefs: { ...choices.designPrefs, x: 1 }, uxPrefs: { ...choices.uxPrefs, y: [2] }, security: { ...choices.security, z: 3 }, idea: { ...idea, budget: 5 } }],
+        ["unreadable needs", { needs: { roles: ["pirate"] } }],
+        ["unreadable security", { security: { level: "none" } }],
+      ])("renames a project with %s and touches nothing else", async (_, odd) => {
+        const brief = { ...projects[0][1], ...odd } as EditBriefProject;
+        const { body } = editBrief(brief, overridesFromSaved(brief, [dialogDict]), { ...overridesFromSaved(brief, [dialogDict]), name: "New" }, dialogDict);
+        const analysis = { source: "brief", reviewed: true, briefItems: ["summary"], summary: "Shop - E-commerce. Bread", roles: ["guest"] };
+        const { status, data } = await patchWith({ ...brief, globalSpec: { analysis, design: { a: 1 } } }, JSON.parse(JSON.stringify(body)));
+        expect(status).toBe(200);
+        expect(data).toEqual({ name: "New", globalSpec: { analysis: { ...analysis, summary: "New - E-commerce. Bread" }, design: { a: 1 } } });
+      });
+
+      it("saves other features and security beside stored needs it cannot read", async () => {
+        const { status, data } = await patchWith({ needs: { roles: ["pirate"] } }, { features: ["cart"], security: defaultSecurity({ category: "ecommerce", features: ["cart"] }) });
+        expect(status).toBe(200);
+        expect(data).not.toHaveProperty("needs");
+        // What is sent stays checked.
+        expect((await patchWith({}, { needs: { roles: ["pirate"] } })).status).toBe(400);
+      });
+
+      it("leaves a summary the AI wrote alone on a rename", async () => {
+        const analysis = { source: "brief", briefItems: ["summary", "ai:scope"], summary: "Shop - by the AI" };
+        expect((await patchWith({ globalSpec: { analysis } }, { name: "New" })).data).toEqual({ name: "New" });
+      });
+
       it("writes the automatic draft the dialog showed", async () => {
         const { stored, view } = await store(projects[0][1], (o) => ({ ...withOverride(o, "design.colorMode", "dark"), targets: ["web", "mobile"] }));
         expect(stored.scopeRequirements).toBe(view.requirements);

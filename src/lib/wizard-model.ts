@@ -225,6 +225,8 @@ export interface WizardDefaults {
     flows?: readonly Flow[];
     laterFeatures?: readonly string[];
     auth?: readonly AuthId[];
+    /** Accepted risks on controls that are not required any more. */
+    waived?: readonly string[];
   };
 }
 
@@ -475,7 +477,7 @@ function resolveControls(
   profile: SecurityProfile,
   chosen: Record<string, boolean | "waived"> = {},
   reason: ReasonCode,
-  { controlsOff: keepOff = [], controlsOn: keepOn = [] }: Keep = {},
+  { controlsOff: keepOff = [], controlsOn: keepOn = [], waived: keepWaived = [] }: Keep = {},
 ): Pick<ProjectSecurity, "controls" | "waived"> {
   const controls: string[] = [];
   const waived: string[] = [];
@@ -483,10 +485,11 @@ function resolveControls(
   for (const { id, status } of profile.controls) {
     const choice = chosen[id];
     if (choice !== undefined) overridden = true;
-    if (choice === "waived" && status === "required") waived.push(id);
+    if (choice === "waived" && (status === "required" || keepWaived.includes(id))) waived.push(id);
     else if (choice === false ? status === "required" && !keepOff.includes(id) : choice === true || status !== "optional") controls.push(id);
   }
   controls.push(...keepOn.filter((id) => chosen[id] === true && !controls.includes(id)));
+  waived.push(...keepWaived.filter((id) => chosen[id] === "waived" && !waived.includes(id)));
   // A control that was off and left the profile is still off, so it loses nothing.
   const dropped = Object.entries(chosen).filter(([id, choice]) =>
     choice === "waived" ? !waived.includes(id) : choice !== controls.includes(id),
@@ -709,6 +712,13 @@ function savedControls(saved: SavedProjectChoices, needs: ProjectNeeds | null, s
   ]);
 }
 
+/** The known fields of a stored idea that parseIdea refuses as a whole. */
+function readableIdea(raw: unknown): ProjectIdea | null {
+  const stored = (raw ?? {}) as Record<string, unknown>;
+  const known = IDEA_FIELDS.filter((field) => typeof stored[field] === "string" && stored[field]);
+  return known.length > 0 ? Object.fromEntries(known.map((field) => [field, stored[field]])) : null;
+}
+
 /**
  * A stored project (or the last choices) as overrides; missing and malformed parts are left out.
  * With `dicts`, requirements that are still the automatic draft in one of those languages keep following the choices;
@@ -741,7 +751,7 @@ export function overridesFromSaved(saved: SavedProjectChoices, dicts: readonly D
     const { level, auth, data, regulations, ops, retention, aiNotes } = security;
     out.security = { level, auth, data, regulations, ops, retention, controls: savedControls(saved, needs, security), aiNotes };
   }
-  const idea = safeParse(() => parseIdea(saved.idea));
+  const idea = safeParse(() => parseIdea(saved.idea)) ?? readableIdea(saved.idea);
   if (idea) out.idea = idea;
 
   if (typeof saved.name === "string") out.name = saved.name;

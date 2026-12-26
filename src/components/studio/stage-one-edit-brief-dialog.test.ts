@@ -138,9 +138,27 @@ describe("saving", () => {
 
   it("takes a role of the user's own instead of an offered one", async () => {
     const dialog = edit({ ...full, needs: { ...payload.needs, roles: [], customRoles: ["Cashier"] } });
+    dialog.act(dialog.button(`${w.needs.roles.remove}: Cashier`), "onClick");
+    expect(dialog.notice("missing")).toBe(`${s.editBriefMissing}:${w.needs.roles.label}`);
+    dialog.tick("needs-roles-guest");
     expect(dialog.notice("missing")).toBe("");
+  });
+
+  it("closes without a request when nothing was changed", async () => {
+    const dialog = edit(full);
     await dialog.click();
-    expect(bodies()).toHaveLength(1);
+    expect(bodies()).toEqual([]);
+    expect(events.open).toHaveBeenCalledWith(false);
+    expect(events.saved).not.toHaveBeenCalled();
+  });
+
+  it("is not held up by a list that was already empty, which only shows what it lacks", async () => {
+    const dialog = edit({ ...full, security: { ...payload.security, auth: [] } });
+    expect([dialog.save()["aria-disabled"], dialog.notice("missing")]).toEqual([false, ""]);
+    expect(dialog.text()).toContain(`${w.choice.missingTitle}: ${w.security.auth.label}`);
+    dialog.type("editBriefName", "New");
+    await dialog.click();
+    expect(bodies()).toEqual([{ name: "New" }]);
   });
 
   it("is never held up by choices the project did not store, and writes none of them", async () => {
@@ -148,13 +166,14 @@ describe("saving", () => {
     expect(dialog.save()["aria-disabled"]).toBe(false);
     dialog.type("editBriefName", "New");
     await dialog.click();
-    expect(bodies()).toEqual([{ name: "New", targets: ["web"] }]);
+    expect(bodies()).toEqual([{ name: "New" }]);
     expect(events.saved).toHaveBeenCalledTimes(1);
     expect(events.open).toHaveBeenCalledWith(false);
   });
 
   it("happens once per press, and can be tried again after an error", async () => {
     const dialog = edit(full);
+    dialog.type("editBriefName", "New");
     fetchMock.mockImplementation(async () => new Response(JSON.stringify({ code: "PROMPT_REJECTED" }), { status: 400 }));
     dialog.act(dialog.save(), "onClick");
     expect([dialog.save()["aria-disabled"], dialog.save()["aria-busy"]]).toEqual([true, true]);
@@ -199,7 +218,19 @@ describe("Details", () => {
     dialog.press(`${w.summaryEdit}: ${w.summaryFeatures}`);
     dialog.press(w.agree);
     await dialog.click();
-    expect(bodies()[0].features).toEqual(["promoCodes", "cart", "checkout"]);
+    expect(bodies()).toEqual([]);
+  });
+
+  it("does not pass Web off as stored when no platform is", async () => {
+    const dialog = edit({ ...bare, targets: [] });
+    expect(dialog.byId("targets-web").checked).toBe(false);
+    expect(dialog.text()).toContain(s.editBriefNoPlatform);
+    expect(dialog.text()).toContain(`${w.choice.missingTitle}: ${w.targets.label}`);
+    expect(dialog.save()["aria-disabled"]).toBe(false);
+    dialog.tick("targets-web");
+    expect(dialog.text()).not.toContain(s.editBriefNoPlatform);
+    await dialog.click();
+    expect(bodies()).toEqual([{ targets: ["web"] }]);
   });
 
   it("shows before saving what another platform changes, with the way there", async () => {
@@ -227,22 +258,20 @@ describe("a stored choice that no longer fits", () => {
     expect(dialog.byId("ux-devicePriority-mobileFirst").checked).toBe(true);
     expect(dialog.text()).toContain(s.editBriefStale);
     expect(dialog.notice("follows")).toBe("");
-    await dialog.click();
-    expect(bodies()[0].uxPrefs).toEqual(old.uxPrefs);
-
     dialog.press(`${w.warnings.apply}: ${w.ux.devicePriority.label}`);
     expect(dialog.byId("ux-devicePriority-desktopFirst").checked).toBe(true);
     expect(dialog.text()).not.toContain(s.editBriefStale);
     await dialog.click();
-    expect(bodies()[1].uxPrefs).toEqual({ ...payload.uxPrefs, devicePriority: "desktopFirst" });
+    expect(bodies()).toEqual([{ uxPrefs: { ...payload.uxPrefs, devicePriority: "desktopFirst" } }]);
   });
 
   it("leaves a control whose reason is gone to the same button", async () => {
     const security = { ...payload.security, controls: [...payload.security.controls, "health.encryptFields"] };
     const dialog = edit({ ...full, security });
     dialog.press(`${w.warnings.apply}: ${w.security.controls["health.encryptFields"].name}`);
+    dialog.act(dialog.tab("security"), "onClick");
     await dialog.click();
-    expect(bodies()[0].security).toEqual(payload.security);
+    expect(bodies()).toEqual([{ security: payload.security }]);
   });
 });
 
@@ -255,21 +284,48 @@ describe("a section without stored choices", () => {
     expect(dialog.text()).toContain(s.editBriefFirst);
     await dialog.click();
     expect(bodies()[0].designPrefs).toMatchObject({ colorMode: "light", navigation: "topbar" });
-    expect(bodies()[0]).not.toHaveProperty("uxPrefs");
+    expect(Object.keys(bodies()[0])).toEqual(["designPrefs"]);
+  });
+
+  it("is empty again once its only edit is undone", () => {
+    const dialog = edit(bare);
+    const notes = () => dialog.text().split(s.editBriefEmpty).length - 1;
+    expect(notes()).toBe(4);
+    dialog.type("design-brand-name", "Sari");
+    expect(notes()).toBe(3);
+    dialog.type("design-brand-name", "");
+    expect(notes()).toBe(4);
   });
 });
 
 describe("another protection level", () => {
-  it("says that it reset the controls, and can be undone", async () => {
+  const names = w.security.controls[HTTPS].name;
+  const wasReset = fmt(w.security.level.wasReset, { names });
+
+  it("says above the levels that it resets the controls, and afterwards that it did, also beside Save", async () => {
     const dialog = edit(full);
-    const names = w.security.controls[HTTPS].name;
-    expect(dialog.text()).toContain(fmt(w.security.level.resets, { n: 1 }));
+    const order = () => dialog.all((p, type) => p.id === "security-level-basic" || (type === "span" && [fmt(w.security.level.resets, { n: 1 }), wasReset].includes(textOf(p.children)))).map((p) => p.id ?? "note");
+    expect(order()).toEqual(["note", "security-level-basic"]);
+    expect(dialog.notice("follows")).toBe("");
     dialog.tick("security-level-standard");
-    expect(dialog.text()).toContain(fmt(w.security.level.wasReset, { names }));
+    expect(dialog.text()).toContain(wasReset);
+    expect(order()).toEqual(["note", "security-level-basic"]);
+    expect(dialog.notice("follows")).toBe(`${s.editBriefFollows}:${w.stepSecurity}`);
+  });
+
+  it("can be undone after other edits too, back to the level and controls from before", async () => {
+    const dialog = edit(full);
+    dialog.tick("security-level-standard");
+    // A choice made since, on this tab or another, does not take the way back away.
+    dialog.tick("security-controls-baseline-backups", false);
+    dialog.act(dialog.tab("details"), "onClick");
+    dialog.type("editBriefName", "New");
+    expect(dialog.text()).toContain(wasReset);
     dialog.press(w.typeResetUndo);
-    expect(dialog.text()).not.toContain(fmt(w.security.level.wasReset, { names }));
+    expect(dialog.text()).not.toContain(wasReset);
+    expect(dialog.notice("follows")).toBe("");
     await dialog.click();
-    expect(bodies()[0].security).toEqual(payload.security);
+    expect(bodies()).toEqual([{ name: "New" }]);
   });
 });
 
