@@ -6,6 +6,9 @@ import { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { DISCONNECT_PATCH, type GithubSyncPatch } from "./github-sync";
 import { patchGithubSync } from "./github-sync-job";
 import { persistStageResult } from "./ai/result";
+import { applyBriefPatch, type BriefFields } from "./brief-patch";
+import { storedDraft } from "./brief-view";
+import { getDictionary, locales } from "./i18n";
 import { StageLockedError } from "./stage-guard";
 
 // Only a throw-away database: never DATABASE_URL, which holds real data.
@@ -195,4 +198,26 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
     expect(out.spec).toEqual({ marker: "before" });
     expect(out.snapshots).toBe(0);
   });
+
+  it("applyBriefPatch: text saved beside a platform change is never replaced by the automatic draft", async () => {
+    const dicts = await Promise.all(locales.map(getDictionary));
+    const brief = { template: "e-commerce", features: ["cart"], targets: ["web"] };
+    const own: BriefFields = { scopeRequirements: "Tulisan saya" };
+    const platforms: BriefFields = { targets: ["web", "mobile"] };
+    await db.projectStage.update({ where: { id: analysisStageId }, data: { status: "active", completedAt: null } });
+    for (let i = 0; i < 10; i++) {
+      for (const edits of [[own, platforms], [platforms, own]]) {
+        await db.project.update({
+          where: { id: projectId },
+          data: { ...brief, status: "in_progress", scopeRequirements: storedDraft(brief, dicts[0]) },
+        });
+        const outcomes = await Promise.all(
+          edits.map((fields) => db.$transaction((tx) => applyBriefPatch(tx, { projectId, userId, fields, dicts }))),
+        );
+        expect(outcomes.map((o) => o.kind)).toEqual(["ok", "ok"]);
+        const after = await db.project.findUniqueOrThrow({ where: { id: projectId }, select: { scopeRequirements: true, targets: true } });
+        expect(after).toEqual({ scopeRequirements: "Tulisan saya", targets: ["web", "mobile"] });
+      }
+    }
+  }, 30_000);
 });
