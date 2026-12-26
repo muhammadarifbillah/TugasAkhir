@@ -1,7 +1,16 @@
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { Prisma, type Project } from "@/generated/prisma/client";
-import { refreshSeedAnalysis, renamedSummary, seedAnalysis, summaryUnder, withAdditions, type BriefAdditions, type SeedRefresh } from "@/lib/analysis-seed";
+import {
+  NO_ADDITIONS,
+  refreshSeedAnalysis,
+  renamedSummary,
+  seedAnalysis,
+  summaryUnder,
+  withAdditions,
+  type BriefAdditions,
+  type SeedRefresh,
+} from "@/lib/analysis-seed";
 import { refreshedRequirements, sameText } from "@/lib/brief-view";
 import { parseDesignPrefs } from "@/lib/design-prefs";
 import { isLocale, locales, type Dictionary } from "@/lib/i18n";
@@ -90,8 +99,8 @@ export async function lockedProject(tx: Prisma.TransactionClient, id: string, us
  * builds on what an earlier request saved. Nothing is written unless the outcome is "ok".
  * Stage 1 follows at once only while the brief is used and not approved: before that the user has not
  * asked for it, and after it the change waits for fillFromBrief.
- * With `applyNow`, for accepted suggestions on a used brief, it follows in every case, together with a change that was
- * waiting; it is never approved afterwards, and is refused when the brief cannot be read.
+ * With `applyNow`, for accepted suggestions and removed additions on a used brief, it follows in every case, together with a
+ * change that was waiting; it is never approved afterwards, and is refused when the brief cannot be read.
  */
 export async function applyBriefPatch(
   tx: Prisma.TransactionClient,
@@ -101,8 +110,17 @@ export async function applyBriefPatch(
     fields: body,
     dicts,
     applyNow = false,
-    additions,
-  }: { projectId: string; userId: string; fields: BriefFields; dicts: readonly Dictionary[]; applyNow?: boolean; additions?: BriefAdditions },
+    additions = NO_ADDITIONS,
+    removed = NO_ADDITIONS,
+  }: {
+    projectId: string;
+    userId: string;
+    fields: BriefFields;
+    dicts: readonly Dictionary[];
+    applyNow?: boolean;
+    additions?: BriefAdditions;
+    removed?: BriefAdditions;
+  },
 ): Promise<BriefPatchOutcome> {
   const project = await lockedProject(tx, id, userId);
   if (!project) return { kind: "notFound" };
@@ -209,7 +227,7 @@ export async function applyBriefPatch(
     if (body.needs !== undefined && JSON.stringify(own) !== JSON.stringify(ownStack(storedNeeds))) data.languagePlan = planColumn(own);
   } else if (isBriefFirst(analysis)) {
     const known = await loadRequirementRows(tx, id);
-    const refresh = refreshedAnalysis(edited, analysis, dicts, known, additions);
+    const refresh = refreshedAnalysis(edited, analysis, dicts, known, applyNow ? { additions, removed } : undefined);
     if (applyNow && !refresh) return UNREADABLE;
     if (applyNow || (analysis.reviewed !== true && (analysis.briefPending !== true || analysis.briefUnreadable === true))) {
       // Nobody approved this Stage 1: it follows, or waits only for the brief to be readable again.
@@ -324,7 +342,7 @@ function refreshedAnalysis(
   analysis: Record<string, unknown>,
   dicts: readonly Dictionary[],
   known: RequirementRows,
-  additions?: BriefAdditions,
+  change?: { additions: BriefAdditions; removed: BriefAdditions },
 ): SeedRefresh | null {
   try {
     // An unknown language falls back to the first one, as getDictionary does.
@@ -335,7 +353,8 @@ function refreshedAnalysis(
     for (const { requirementKeys, result } of seeds) {
       requirementKeys.forEach((key, i) => otherTexts.set(key, [...(otherTexts.get(key) ?? []), result.securityRequirements![i]]));
     }
-    const refreshed = refreshSeedAnalysis(additions ? withAdditions(analysis, additions, seeds) : analysis, seed, known, otherTexts);
+    const current = change ? withAdditions(analysis, change.additions, seeds, change.removed) : analysis;
+    const refreshed = refreshSeedAnalysis(current, seed, known, otherTexts);
     // The AI's check was of the brief as it was.
     if (refreshed && briefChanges(analysis, refreshed.analysis).length > 0) delete refreshed.analysis.checkedAt;
     delete refreshed?.analysis.briefUnreadable;

@@ -194,13 +194,19 @@ export interface BriefAdditions {
   requirements: string[];
   data: string[];
 }
+export const NO_ADDITIONS: BriefAdditions = { requirements: [], data: [] };
 
 /**
- * Stage 1 with these additions, to be refreshed from the brief. Lists an earlier version left to the AI (`ai:*`) follow the
+ * Stage 1 with these additions and without the `removed` ones, to be refreshed from the brief. Lists an earlier version left to the AI (`ai:*`) follow the
  * brief again from here on: what none of `seeds`, the same brief in every language, says stays as an addition. A summary the
  * AI wrote stays as well, with the roles of the brief added to its own.
  */
-export function withAdditions(analysis: Record<string, unknown>, added: BriefAdditions, seeds: readonly SeedOutput[]): Record<string, unknown> {
+export function withAdditions(
+  analysis: Record<string, unknown>,
+  added: BriefAdditions,
+  seeds: readonly SeedOutput[],
+  removed: BriefAdditions = NO_ADDITIONS,
+): Record<string, unknown> {
   const briefItems = strings(analysis.briefItems);
   const stored = record(analysis.additions);
   const left = (marker: string, list: unknown, said: string[]) => (briefItems.includes(marker) ? withoutRepeats(list, said) : []);
@@ -211,8 +217,8 @@ export function withAdditions(analysis: Record<string, unknown>, added: BriefAdd
     ...(briefItems.includes("ai:scope") ? { roles: withoutRepeats([...strings(analysis.roles), ...(seeds[0]?.result.roles ?? [])]) } : {}),
     briefItems: briefItems.filter((item) => item !== "ai:security" && item !== "ai:data"),
     additions: {
-      requirements: withoutRepeats([...strings(stored.requirements), ...requirements, ...added.requirements]),
-      data: withoutRepeats([...strings(stored.data), ...data, ...added.data]),
+      requirements: withoutRepeats([...strings(stored.requirements), ...requirements, ...added.requirements], removed.requirements),
+      data: withoutRepeats([...strings(stored.data), ...data, ...added.data], removed.data),
     },
   };
 }

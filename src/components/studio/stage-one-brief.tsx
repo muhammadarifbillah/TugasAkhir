@@ -113,9 +113,10 @@ export function StageOneBrief({
     if (openProposalSignal) setProposalOpen(true);
   }
 
+  // Accepted suggestions leave the proposal, whose id stays.
   const selected =
     selectedDraft && proposal && selectedDraft.id === proposal.id
-      ? selectedDraft.ids
+      ? new Set(proposal.items.filter((i) => selectedDraft.ids.has(i.id)).map((i) => i.id))
       : new Set<string>();
 
   if ((openEditSignal ?? 0) !== seenEditSignal) {

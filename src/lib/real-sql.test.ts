@@ -322,11 +322,21 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
     expect(readProposal(proposal)!.items.map((i) => [i.target, i.value])).toEqual([
       ["idea.audience", "Warga"], ["roles", "admin"], ["stack", { language: "Go", framework: "Gin" }], ["requirements", "Log exports"],
     ]);
-    // A reply without anything new leaves the suggestions; one with something new replaces them.
-    await persist({ summary: "Lagi", idea: { problem: "Lain" } });
+    // A reply without anything new leaves the suggestions; one with something new adds to them.
+    await persist(reply);
     expect((await stored()).analysis.proposal).toEqual(proposal);
-    await persist({ extraRequirements: ["Rotate keys"] });
-    expect(readProposal((await stored()).analysis.proposal)!.items.map((i) => i.value)).toEqual(["Rotate keys"]);
+    await persist({ extraRequirements: ["log  EXPORTS", "Rotate keys"] });
+    const merged = readProposal((await stored()).analysis.proposal)!;
+    expect(merged).toMatchObject({ ...(proposal as object), items: [...readProposal(proposal)!.items, { value: "Rotate keys" }] });
+
+    // A check of everything replaces them, also with nothing.
+    const check = (result: typeof reply) => persistStageResult({ projectStageId: analysisStageId, userId, result, replaceProposal: true }, db);
+    await check({ extraRequirements: ["Hash passwords"] });
+    const checked = readProposal((await stored()).analysis.proposal)!;
+    expect(checked.items.map((i) => i.value)).toEqual(["Hash passwords"]);
+    expect(checked.id).not.toBe(merged.id);
+    await check({ summary: "Tidak ada temuan" });
+    expect((await stored()).analysis).toEqual(analysis);
   });
 
   it("accepting a stack never replaces the one the user saves at the same moment", async () => {

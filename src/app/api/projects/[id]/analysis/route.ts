@@ -66,6 +66,7 @@ export async function POST(request: Request, { params }: RouteProps) {
       projectStageId: stageId,
       userPrompt: prompt,
       signal: request.signal,
+      replaceProposal: !parsed.data.step,
     });
 
     // Drop stale Stage 1 recommendations from earlier full AI runs (L6), keeping chosen or linked ones.

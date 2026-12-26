@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PATCH } from "@/app/api/projects/[id]/route";
+import { DELETE as REMOVE } from "@/app/api/projects/[id]/analysis/additions/route";
 import { POST as USE_BRIEF } from "@/app/api/projects/[id]/analysis/brief/route";
 import { DELETE as IGNORE, POST as ACCEPT } from "@/app/api/projects/[id]/analysis/proposal/route";
 import { POST } from "@/app/api/projects/route";
@@ -72,6 +73,8 @@ describe("Stage 1 analysis routes", () => {
       "step: z.enum([\"scope\", \"stack\", \"security\", \"data\", \"recommendations\"]).optional()",
       "gapPrompt(project, coverage, parsed.data.step)",
       "runStageTurn({",
+      // Only a check of everything has judged the open suggestions again.
+      "replaceProposal: !parsed.data.step",
       "if (!parsed.data.step && result.recommendations.length > 0)",
       "StageLockedError",
       "classifyProviderError(err)",
@@ -788,13 +791,92 @@ describe("project routes carry the wizard choices", () => {
           const approved = structuredClone(analysis());
           suggest("audience");
           expect((await accept()).body).toEqual({ ok: true, accepted: [], skipped: [] });
-          expect(analysis()).toEqual(approved);
-          suggest("audience");
+          expect((await accept("gone")).body).toEqual({ ok: true, accepted: [], skipped: ["gone"] });
+          expect(analysis()).toMatchObject({ ...approved, proposal: { items: [{ id: "audience" }] } });
           expect((await accept("audience")).body).toEqual({ ok: true, accepted: [], skipped: ["audience"] });
           expect(analysis()).toEqual(approved);
           suggest("audience");
           expect((await answer("DELETE")).body).toEqual({ ok: true });
           expect(analysis()).toEqual(approved);
+        });
+
+        it("keeps what was not decided open under the same proposal, until nothing is left", async () => {
+          const open = () => (analysis().proposal as { items: { id: string }[] } | undefined)?.items.map((i) => i.id);
+          suggest("audience", "metric", "keys", "loyalty", "role");
+          // The audience is filled in already, so it is decided as well.
+          expect((await accept("metric", "audience")).body).toEqual({ ok: true, accepted: ["metric"], skipped: ["audience"] });
+          expect([(analysis().proposal as { id: string }).id, open()]).toEqual(["prop", ["keys", "loyalty", "role"]]);
+          // The same screen, clicked again and then with another choice.
+          expect((await accept("metric")).body).toEqual({ ok: true, accepted: [], skipped: ["metric"] });
+          expect((await accept("role")).body).toMatchObject({ accepted: ["role"] });
+          await patch({ description: "Cakes" });
+          expect(open()).toEqual(["keys", "loyalty"]);
+          expect((await accept("keys", "loyalty")).body).toMatchObject({ accepted: ["keys", "loyalty"] });
+          expect(analysis()).not.toHaveProperty("proposal");
+          suggest("audience", "keys");
+          await answer("DELETE");
+          expect(analysis()).not.toHaveProperty("proposal");
+        });
+
+        describe("and an addition can be removed again", () => {
+          const remove = async (kind: unknown, text: unknown) => {
+            for (const write of [mocks.update, mocks.sync, mocks.audit]) write.mockClear();
+            const res = await REMOVE(send("DELETE", { kind, text }), { params: Promise.resolve({ id: "p1" }) });
+            return { status: res.status, body: await res.json() };
+          };
+
+          it("takes it out of Stage 1 however it is written, and leaves the rest", async () => {
+            const before = structuredClone(analysis());
+            await acceptAll("keys", "loyalty");
+            suggest("role");
+            analysis().checkedAt = "2026-01-01T00:00:00.000Z";
+            expect(await remove("requirements", " rotate  KEYS ")).toEqual({ status: 200, body: { ok: true } });
+            expect(analysis()).toMatchObject({ additions: { requirements: [], data: ["loyalty: nomor kartu"] }, reviewed: false, proposal: { id: "prop" } });
+            expect(analysis()).not.toHaveProperty("checkedAt");
+            expect(analysis().requirementItems).toEqual(before.requirementItems);
+            expect(mocks.sync.mock.calls).toEqual([[expect.anything(), "p1", before.requirementItems]]);
+            expect(mocks.audit.mock.calls).toEqual([["u1", "UPDATE_PROJECT", { projectId: "p1", fields: ["analysisAdditions"] }, null]]);
+            await remove("data", "Loyalty: nomor kartu");
+            expect(analysis().dataClassification).toEqual(before.dataClassification);
+            for (const column of ["needs", "security", "idea"] as const) expect(row[column]).toEqual({ ...choices, idea }[column]);
+          });
+
+          it("asks for approval again and applies a change that was waiting, as accepting does", async () => {
+            await acceptAll("keys");
+            await approve();
+            await patch({ description: "Cakes" });
+            expect(analysis().briefPending).toBe(true);
+            await remove("requirements", "Rotate keys");
+            expect(analysis()).toMatchObject({ reviewed: false, briefPending: false });
+            expect(analysis().summary).toContain("Cakes");
+            await patch({ description: "Bread" });
+            expect(analysis()).toMatchObject({ reviewed: false, briefPending: false });
+          });
+
+          it.each([
+            ["a missing CSRF token", () => mocks.csrf.mockResolvedValue(Response.json({ code: "CSRF" }, { status: 403 })), 403, { code: "CSRF" }],
+            ["no session", () => mocks.session.mockResolvedValue(null), 401, { code: "SESSION_EXPIRED" }],
+            ["too many requests", () => mocks.limited.mockImplementation((key: string, max: number) => key === "analysis-additions:u1" && max === 30), 429, { code: "RATE_LIMITED" }],
+            ["another user's project", () => mocks.lock.mockResolvedValue([{ id: "p1", userId: "u2" }]), 404, { code: "NOT_FOUND" }],
+            ["a finished stage", () => mocks.stageError.mockReturnValue({ status: 409, body: { error: "STAGE_LOCKED", stage: "analysis" } }), 409, { error: "STAGE_LOCKED" }],
+            ["a brief that is not used yet", () => (analysis().briefUsed = false), 409, { code: "BRIEF_NOT_USED" }],
+            ["a brief that cannot be read", () => (row.security = { level: "none" }), 422, { code: "BRIEF_UNREADABLE" }],
+            ["an addition of the other kind", () => (analysis().additions = { data: ["Rotate keys"] }), 404, { code: "NOT_FOUND" }],
+            ["a project without additions", () => delete analysis().additions, 404, { code: "NOT_FOUND" }],
+          ])("writes nothing for %s", async (_, arrange, status, body) => {
+            await acceptAll("keys");
+            arrange();
+            const before = structuredClone(row);
+            expect(await remove("requirements", "Rotate keys")).toMatchObject({ status, body });
+            expect(row).toEqual(before);
+            for (const write of [mocks.update, mocks.sync, mocks.audit]) expect(write).not.toHaveBeenCalled();
+          });
+
+          it("refuses a requirement of the brief itself and a body it does not know", async () => {
+            const [own] = analysis().securityRequirements as string[];
+            expect((await remove("requirements", own)).status).toBe(404);
+            for (const [kind, text] of [["roles", "Kasir"], ["data", ""], ["data", 5]]) expect((await remove(kind, text)).status).toBe(400);
+          });
         });
 
         it("shows what is accepted beside lists an earlier version left to the AI", async () => {

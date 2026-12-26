@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/dictionaries/en.json";
 import { stageResultSchema, type StageResult } from "./ai/result";
 import { defaultNeeds } from "./project-needs";
-import { classifyProposal, gapPrompt, type BriefProject } from "./stage-one-check";
+import { classifyProposal, gapPrompt, mergeSuggestions, type BriefProject } from "./stage-one-check";
 import { defaultSecurity } from "./security-controls";
 import type { AnalysisCoverage } from "./analysis-coverage";
 
@@ -149,9 +149,36 @@ describe("classifyProposal", () => {
     expect(propose(result, damaged)).toEqual([["security", "requirements", "R"], ["data", "data", "loyalty"]]);
   });
 
-  it("gives every item its own id", () => {
-    const items = classifyProposal(project, {}, { roles: ["A", "B"], extraRequirements: ["C", "D"], dataClassification: ["payment", "E"] });
+  it("gives every item its own id, the same for the same suggestion in another reply", () => {
+    const items = classifyProposal(project, {}, { roles: ["A", "B"], extraRequirements: ["A", "D"], dataClassification: ["payment", "E"] });
     expect(new Set(items.map((i) => i.id)).size).toBe(6);
+    const [again, other] = classifyProposal(project, {}, { extraRequirements: [" d ", "F"] });
+    expect(again.id).toBe(items.find((i) => i.value === "D")!.id);
+    expect(items.map((i) => i.id)).not.toContain(other.id);
+  });
+});
+
+describe("mergeSuggestions", () => {
+  const project: BriefProject = { name: "Toko", description: null, scopeRequirements: null, uiPreferences: null, template: "e-commerce", features: [], theme: null };
+  const from = (result: StageResult) => classifyProposal(project, {}, result);
+
+  it("adds what is new under the open ones and counts the same suggestion once", () => {
+    const open = from({ idea: { value: "Cepat" }, recommendedStack: { language: "Go", framework: "Gin" }, extraRequirements: ["Rotate keys"] });
+    // As Postgres returns it: with other key order; and with an id from before ids named the suggestion.
+    const stored = open.map((item, i) => ({ ...item, id: `p_${i}`, value: item.target === "stack" ? { framework: "Gin", language: "Go" } : item.value }));
+    const fresh = from({ idea: { value: "Murah" }, recommendedStack: { language: "go", framework: "gin" }, extraRequirements: ["rotate  KEYS", "Log exports"] });
+    const merged = mergeSuggestions(stored, fresh);
+    expect(merged.slice(0, 3)).toEqual(stored);
+    expect(merged.slice(3).map((i) => i.value)).toEqual(["Murah", "Log exports"]);
+  });
+
+  it("keeps the oldest forty", () => {
+    const batch = (name: string) => from({ extraRequirements: Array.from({ length: 20 }, (_, i) => `${name} ${i}`) });
+    const open = mergeSuggestions(batch("a"), batch("b").slice(0, 15));
+    const merged = mergeSuggestions(open, batch("c"));
+    expect(merged).toHaveLength(40);
+    expect(merged.slice(0, 35)).toEqual(open);
+    expect(merged.at(-1)!.value).toBe("c 4");
   });
 });
 

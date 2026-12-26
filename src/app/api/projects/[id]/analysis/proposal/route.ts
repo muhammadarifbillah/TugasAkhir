@@ -12,6 +12,7 @@ import { storedBrief } from "@/lib/brief-edit";
 import { analysisOf, analysisWriteError, applyBriefPatch, lockedProject, withAnalysis } from "@/lib/brief-patch";
 import { getDictionary, locales } from "@/lib/i18n";
 import { briefIsUsed, isBriefFirst } from "@/lib/stage-one";
+import type { AnalysisProposal } from "@/lib/stage-one-check";
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -26,13 +27,15 @@ const bodySchema = z
 
 const refused = (status: number, error: string, code: string) => ({ kind: "refused" as const, status, body: { error, code } });
 
-async function dropProposal(tx: Prisma.TransactionClient, project: Project) {
+/** Leaves only these suggestions open; without any the proposal is gone. */
+async function keepOpen(tx: Prisma.TransactionClient, project: Project, proposal: AnalysisProposal | null) {
   const analysis = { ...analysisOf(project) };
-  delete analysis.proposal;
+  if (proposal && proposal.items.length > 0) analysis.proposal = proposal;
+  else delete analysis.proposal;
   await tx.project.update({ where: { id: project.id }, data: { globalSpec: withAnalysis(project, analysis) as Prisma.InputJsonValue } });
 }
 
-/** Changes the brief by the accepted suggestions and applies it to Stage 1; the rest of the proposal is dropped. */
+/** Changes the brief by the accepted suggestions and applies it to Stage 1; the ones not sent stay open. */
 export async function POST(request: Request, { params }: RouteProps) {
   const csrfError = await validateCsrfRequest(request, "/api/projects/[id]/analysis/proposal");
   if (csrfError) return csrfError;
@@ -70,7 +73,8 @@ export async function POST(request: Request, { params }: RouteProps) {
         if (patched.kind !== "ok") return patched;
         current = patched.project;
       }
-      await dropProposal(tx, current);
+      const items = proposal.items.filter((item) => !parsed.data.accept.includes(item.id));
+      if (items.length < proposal.items.length) await keepOpen(tx, current, { ...proposal, items });
       return { kind: "ok" as const, accepted, skipped };
     });
 
@@ -111,7 +115,7 @@ export async function DELETE(request: Request, { params }: RouteProps) {
       if (!project) return { kind: "notFound" as const };
       const stageError = await analysisWriteError(tx, id, userId);
       if (stageError) return { kind: "refused" as const, ...stageError };
-      if (analysisOf(project).proposal) await dropProposal(tx, project);
+      if (analysisOf(project).proposal) await keepOpen(tx, project, null);
       return { kind: "ok" as const };
     });
 

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
+import type { BriefAdditions } from "./analysis-seed";
 import { applyBriefPatch, fillFromBrief, type BriefFields } from "./brief-patch";
 import type { Dictionary } from "./i18n";
 import { defaultNeeds } from "./project-needs";
@@ -219,6 +220,25 @@ describe("requirement ids of a brief-based project", () => {
       }
     }
     expect([...seen.keys()]).toEqual(expect.arrayContaining(["REQ-SEC-1000000", "REQ-SEC-1000001", "REQ-SEC-1000002"]));
+  });
+
+  it("keeps the row of a removed addition only while it has links, and gives it back when it returns", async () => {
+    const { prisma } = await import("./prisma");
+    const change = async (options: { additions?: BriefAdditions; removed?: BriefAdditions }) =>
+      expect((await applyBriefPatch(prisma as never, { projectId: "p1", userId: "u1", fields: {}, dicts, applyNow: true, ...options })).kind).toBe("ok");
+    const both = { requirements: ["Rotate keys", "Log exports"], data: [] };
+    const count = items().length;
+    await change({ additions: both });
+    const [keys, logs] = rows().slice(-2);
+    Object.assign(keys, { links: ["evidence"] });
+    await change({ removed: both });
+    expect(items()).toHaveLength(count);
+    expect(rows()).toHaveLength(count + 1);
+    expect(rows().at(-1)).toEqual(keys);
+    await change({ additions: both });
+    const id = (text: string) => items().find((i) => i.text === text)!.id;
+    expect(id("Rotate keys")).toBe(keys.reqId);
+    expect(id("Log exports")).not.toBe(logs.reqId);
   });
 
   it("keeps one id per requirement through any order of edits, accepted suggestions and named ids", async () => {

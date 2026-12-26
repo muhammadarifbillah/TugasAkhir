@@ -18,7 +18,8 @@ import {
   MAX_MODEL_OUTPUT_CHARS,
   validateArtifactPath,
 } from "@/lib/artifact-paths";
-import { classifyProposal } from "@/lib/stage-one-check";
+import { readProposal } from "@/lib/analysis-proposal";
+import { classifyProposal, mergeSuggestions } from "@/lib/stage-one-check";
 import { readLanguagePlan } from "@/lib/language-plan";
 import { randomUUID } from "node:crypto";
 
@@ -380,6 +381,8 @@ export async function persistStageResult(input: {
   projectStageId: string;
   userId: string;
   result: StageResult;
+  /** The reply judged all of Stage 1 again: its suggestions replace the open ones instead of joining them. */
+  replaceProposal?: boolean;
 }, db: PrismaClient = prisma): Promise<PersistedResult> {
   const { result } = input;
 
@@ -472,15 +475,13 @@ export async function persistStageResult(input: {
       stageKnowledge.roles = result.roles;
     }
     if (proposalMode) {
-      const items = classifyProposal(project, existingAnalysis, result);
-      if (items.length > 0) {
-        nextSpec = {
-          ...nextSpec,
-          analysis: {
-            ...existingAnalysis,
-            proposal: { id: randomUUID(), createdAt: new Date().toISOString(), items },
-          },
-        };
+      const open = input.replaceProposal ? null : readProposal(existingAnalysis.proposal);
+      const items = mergeSuggestions(open?.items ?? [], classifyProposal(project, existingAnalysis, result));
+      if (input.replaceProposal || items.length > (open?.items.length ?? 0)) {
+        const analysis: Record<string, unknown> = { ...existingAnalysis };
+        if (items.length > 0) analysis.proposal = { ...(open ?? { id: randomUUID(), createdAt: new Date().toISOString() }), items };
+        else delete analysis.proposal;
+        nextSpec = { ...nextSpec, analysis };
       }
     }
 

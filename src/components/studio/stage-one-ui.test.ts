@@ -47,6 +47,8 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     expect(brief).toContain("s.proposalHint");
     expect(brief).toContain("s.proposalFromBrief");
     expect(brief).toContain("new Set<string>()");
+    // What was accepted before stays in the draft of the same proposal, but is no longer open.
+    expect(brief).toContain("proposal.items.filter((i) => selectedDraft.ids.has(i.id))");
     expect(brief).toContain("s.proposalSave");
     expect(brief).toContain("s.proposalIgnore");
     expect(brief).toContain("/analysis/proposal");

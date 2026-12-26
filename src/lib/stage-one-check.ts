@@ -256,13 +256,30 @@ function newTexts(target: ProposalTarget, given: readonly string[], known: reado
   return out;
 }
 
+/** Names a suggestion by what it says, so an id on an open screen can never come to mean another one. */
+function suggestionId({ target, value }: Pick<ProposalItem, "target" | "value">): string {
+  // Postgres does not keep the order of the stack's fields.
+  const text = typeof value === "object" && !Array.isArray(value)
+    ? Object.entries(value).map(([field, v]) => `${field}=${v}`).sort().join("|")
+    : [value].flat().join("|");
+  return `${target}:${normalRequirement(text)}`;
+}
+
+const MAX_OPEN = 40;
+
+/** The open suggestions with those of another reply under them, each once; when there are too many the oldest stay. */
+export function mergeSuggestions(open: readonly ProposalItem[], fresh: readonly ProposalItem[]): ProposalItem[] {
+  const known = new Set(open.map(suggestionId));
+  return [...open, ...fresh.filter((item) => !known.has(suggestionId(item)))].slice(0, MAX_OPEN);
+}
+
 /** What a Stage 1 AI result adds to the brief, as separate suggestions. Nothing is changed until the user accepts one. */
 export function classifyProposal(project: BriefProject, analysis: Record<string, unknown>, result: StageResult): ProposalItem[] {
   const { security, offered, take } = briefPlaces(project);
   const additions = record(analysis.additions);
   const items: ProposalItem[] = [];
   const add = (step: ProposalItem["step"], target: ProposalTarget, value: string | Record<string, string>) => {
-    if (take(target, typeof value === "string" ? value : undefined)) items.push({ id: `p_${step}_${items.length}`, step, target, value });
+    if (take(target, typeof value === "string" ? value : undefined)) items.push({ id: suggestionId({ target, value }), step, target, value });
   };
 
   for (const field of IDEA_FIELDS) {

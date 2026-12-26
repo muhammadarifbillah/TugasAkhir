@@ -156,6 +156,8 @@ export async function runStageTurn(input: {
   projectStageId: string;
   userPrompt: string;
   signal?: AbortSignal;
+  /** See persistStageResult. */
+  replaceProposal?: boolean;
 }): Promise<StageTurnResult> {
   const projectStage = await prisma.projectStage.findUnique({
     where: { id: input.projectStageId },
@@ -341,6 +343,7 @@ export async function runStageTurn(input: {
     projectStageId: projectStage.id,
     userId: input.userId,
     result,
+    replaceProposal: input.replaceProposal,
   }).catch(noteRefusal(chat.id, project.outputLanguage));
 
   // Second pass: guarantee a minimum of 3 actionable recommendations per stage.
