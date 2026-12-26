@@ -19,6 +19,11 @@ describe("stack-presets", () => {
     expect(ids(null, ["web", "mobile"])).toEqual(["next-fullstack", "laravel-mysql", "django-postgres"]);
   });
 
+  it("offers nothing until a platform is chosen", () => {
+    expect(stackPresetsFor("company", [])).toEqual([]);
+    expect(stackPresetsFor(null, [])).toEqual([]);
+  });
+
   it("looks a preset up by id", () => {
     expect(stackPresetById("laravel-mysql")).toMatchObject({ language: "PHP", framework: "Laravel", database: "MySQL" });
     expect(stackPresetById("nope")).toBeUndefined();

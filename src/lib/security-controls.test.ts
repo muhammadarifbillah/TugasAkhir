@@ -16,6 +16,7 @@ import {
   securityBrief,
   securityProfile,
   securityWarnings,
+  type SecurityChoices,
 } from "./security-controls";
 
 const dict = en as unknown as Dictionary;
@@ -97,7 +98,7 @@ describe("defaultSecurity / parseSecurity / warnings / brief", () => {
     const profile = securityProfile({ ...choices, security: company });
     expect(company.controls).toEqual(profile.controls.filter((c) => c.status === "required").map((c) => c.id));
     const groups = new Set(profile.controls.filter((c) => company.controls.includes(c.id)).map((c) => c.group));
-    for (const g of ["payment", "health", "minors", "files", "api", "ai"] as const) expect(groups.has(g), g).toBe(false);
+    for (const g of ["auth", "payment", "health", "minors", "files", "api", "ai"] as const) expect(groups.has(g), g).toBe(false);
     const warnings = securityWarnings(company, profile, choices);
     expect(warnings.sensitiveNoLogin).toBe(false);
     expect(warnings.suggestMfa).toBe(false);
@@ -133,14 +134,19 @@ describe("defaultSecurity / parseSecurity / warnings / brief", () => {
   });
 
   it("gives every site type a default that parses and does not warn about itself", () => {
-    for (const { id: category } of SITE_CATEGORIES) {
-      const features = SITE_FEATURES[category].filter((f) => f.core).map((f) => f.id);
-      const choices = { category, features };
+    const cases: SecurityChoices[] = [
+      { category: null, features: [] },
+      ...SITE_CATEGORIES.map(({ id }) => ({ category: id, features: SITE_FEATURES[id].filter((f) => f.core).map((f) => f.id) })),
+      { category: "school", features: [], roles: ["guest", "member"] },
+      { category: "clinic", features: ["schedule"], roles: ["guest"] },
+    ];
+    for (const choices of cases) {
+      const label = `${choices.category} ${choices.roles ?? "default roles"}`;
       const security = defaultSecurity(choices);
-      expect(parseSecurity(security, choices), category).toEqual(security);
-      expect(security.level, category).toBe(recommendedSecurityLevel(choices));
-      expect(security.auth, category).toEqual(defaultAuth(choices));
-      expect(securityWarnings(security, securityProfile({ ...choices, security }), choices), category).toMatchObject({
+      expect(parseSecurity(security, choices), label).toEqual(security);
+      expect(security.level, label).toBe(recommendedSecurityLevel(choices));
+      expect(security.auth, label).toEqual(defaultAuth(choices));
+      expect(securityWarnings(security, securityProfile({ ...choices, security }), choices), label).toMatchObject({
         requiredOff: [],
         sensitiveNoLogin: false,
         suggestMfa: false,

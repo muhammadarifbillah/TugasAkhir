@@ -65,11 +65,11 @@ const c = (
 ): SecurityControlDef => ({ id, group, level, nist, iso, triggers, ...(ref ? { ref } : {}) });
 
 export const SECURITY_CONTROLS: readonly SecurityControlDef[] = [
-  c("auth.passwordHash", "auth", "basic", "PW.5.1", "A.8.5", { data: ["account", "contact"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
+  c("auth.passwordHash", "auth", "basic", "PW.5.1", "A.8.5", { data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
   c("auth.rateLimitLogin", "auth", "basic", "PW.5.1", "A.8.5", { data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
   c("auth.secureSession", "auth", "basic", "PW.1.2", "A.8.5", { data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
   c("auth.passwordReset", "auth", "basic", "PW.5.1", "A.8.5", { data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
-  c("auth.emailVerify", "auth", "standard", "PW.5.1", "A.8.5", { data: ["account", "contact"], features: ["common.signIn"], roles: ["admin", "staff", "member"] }),
+  c("auth.emailVerify", "auth", "standard", "PW.5.1", "A.8.5", { data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"] }),
   c("auth.mfaAdmin", "auth", "standard", "PW.1.2", "A.8.5", { roles: ["admin", "staff"], regulations: ["health"], categories: ["clinic", "school", "saas"] }),
   c("auth.oauthState", "auth", "standard", "PW.1.3", "A.8.26", { features: ["common.signIn"], checks: ["oauthSignIn"] }),
 
@@ -312,7 +312,8 @@ function impliedSecurity(choices: SecurityChoices) {
   const login = needsLoginAccount(category, features, data, roles);
   const level: SecurityLevel =
     data.includes("payment") || data.includes("health") || regulations.includes("minors") ? "strict" : login ? "standard" : "basic";
-  const wantsMfa = roles.includes("admin") || roles.includes("staff") || regulations.includes("health");
+  const wantsMfa =
+    roles.includes("admin") || roles.includes("staff") || regulations.includes("health") || category === "clinic" || category === "school";
   const auth: AuthId[] = [login ? "emailPassword" : "none"];
   if (login && features.includes("common.signIn")) auth.push("social");
   if (login && wantsMfa) auth.push("mfa");
