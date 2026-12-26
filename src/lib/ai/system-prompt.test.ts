@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
+import { defaultSecurity } from "@/lib/security-controls";
 import { composeSystemPrompt } from "./system-prompt";
 
 const base = {
@@ -27,6 +28,12 @@ describe("composeSystemPrompt", () => {
   it("the testing prompt asks the auditor to report each check that is not met", () => {
     const prompt = composeSystemPrompt({ ...base, stageCode: "testing" });
     expect(prompt).toMatch(/Audit the code against every check below/);
+  });
+
+  it("counts the controls required by the saved login method", () => {
+    const security = { ...defaultSecurity({ category: "company", features: ["contactForm"] }), auth: ["emailPassword"] };
+    const prompt = composeSystemPrompt({ ...base, template: "company", features: ["contactForm"], security, stageCode: "design" });
+    expect(prompt).toMatch(new RegExp(`Required but not yet selected: .*${en.wizard.security.controls["auth.passwordHash"].name}`));
   });
 
   it("a custom project without a type gets no checks section", () => {

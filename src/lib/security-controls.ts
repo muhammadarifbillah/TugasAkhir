@@ -42,6 +42,7 @@ export interface ControlTrigger {
   roles?: readonly string[];
   integrations?: readonly IntegrationId[];
   regulations?: readonly RegulationId[];
+  auth?: readonly AuthId[];
 }
 
 export interface SecurityControlDef {
@@ -65,13 +66,13 @@ const c = (
 ): SecurityControlDef => ({ id, group, level, nist, iso, triggers, ...(ref ? { ref } : {}) });
 
 export const SECURITY_CONTROLS: readonly SecurityControlDef[] = [
-  c("auth.passwordHash", "auth", "basic", "PW.5.1", "A.8.5", { data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
-  c("auth.rateLimitLogin", "auth", "basic", "PW.5.1", "A.8.5", { data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
-  c("auth.secureSession", "auth", "basic", "PW.1.2", "A.8.5", { data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
-  c("auth.passwordReset", "auth", "basic", "PW.5.1", "A.8.5", { data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
-  c("auth.emailVerify", "auth", "standard", "PW.5.1", "A.8.5", { data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"] }),
-  c("auth.mfaAdmin", "auth", "standard", "PW.1.2", "A.8.5", { roles: ["admin", "staff"], regulations: ["health"], categories: ["clinic", "school", "saas"] }),
-  c("auth.oauthState", "auth", "standard", "PW.1.3", "A.8.26", { features: ["common.signIn"], checks: ["oauthSignIn"] }),
+  c("auth.passwordHash", "auth", "basic", "PW.5.1", "A.8.5", { auth: ["emailPassword"], data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
+  c("auth.rateLimitLogin", "auth", "basic", "PW.5.1", "A.8.5", { auth: ["emailPassword", "otp"], data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
+  c("auth.secureSession", "auth", "basic", "PW.1.2", "A.8.5", { auth: ["emailPassword", "social", "otp"], data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
+  c("auth.passwordReset", "auth", "basic", "PW.5.1", "A.8.5", { auth: ["emailPassword"], data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
+  c("auth.emailVerify", "auth", "standard", "PW.5.1", "A.8.5", { auth: ["emailPassword"], data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"] }),
+  c("auth.mfaAdmin", "auth", "standard", "PW.1.2", "A.8.5", { auth: ["mfa"], roles: ["admin", "staff"], regulations: ["health"], categories: ["clinic", "school", "saas"] }),
+  c("auth.oauthState", "auth", "standard", "PW.1.3", "A.8.26", { auth: ["social"], features: ["common.signIn"], checks: ["oauthSignIn"] }),
 
   c("access.rbac", "access", "basic", "PW.1.2", "A.5.15", { features: ["roles", "tenants", "multiSeller", "editorRoles", "moderation"], roles: ["admin", "staff", "editor", "moderator", "doctor", "teacher"], categories: ["saas", "marketplace", "news", "community", "school"] }),
   c("access.ownershipCheck", "access", "basic", "PW.1.2", "A.5.15", { checks: ["orderAccess", "buyerData", "bookingAccess", "cvAccess", "privateDocs"], features: ["orders", "customerAccount", "guestAccount", "applications", "privateSpaces"] }),
@@ -157,7 +158,7 @@ export interface ProjectSecurity {
 
 export type ControlStatus = "required" | "recommended" | "optional";
 export interface ControlReason {
-  kind: "data" | "feature" | "check" | "category" | "role" | "integration" | "regulation" | "baseline";
+  kind: "data" | "feature" | "check" | "category" | "role" | "integration" | "regulation" | "login" | "baseline";
   id: string;
 }
 export interface ProfileControl {
@@ -224,6 +225,7 @@ function matchReason(
     categories: readonly string[];
     roles: readonly string[];
     integrations: readonly string[];
+    auth: readonly string[];
   },
 ): ControlReason[] {
   const out: ControlReason[] = [];
@@ -234,6 +236,7 @@ function matchReason(
   for (const id of trigger.roles ?? []) if (ctx.roles.includes(id)) out.push({ kind: "role", id });
   for (const id of trigger.integrations ?? []) if (ctx.integrations.includes(id)) out.push({ kind: "integration", id });
   for (const id of trigger.regulations ?? []) if (ctx.regulations.includes(id)) out.push({ kind: "regulation", id });
+  for (const id of trigger.auth ?? []) if (ctx.auth.includes(id)) out.push({ kind: "login", id });
   return out;
 }
 
@@ -256,6 +259,7 @@ export function securityProfile(choices: SecurityChoices): SecurityProfile {
     categories: category ? [category] : [],
     roles,
     integrations,
+    auth: security.auth ?? [],
   };
 
   const controls: ProfileControl[] = [];
@@ -364,7 +368,7 @@ export function parseSecurity(raw: unknown, choices?: SecurityChoices): ProjectS
   const waived = [...new Set(p.waived)];
   if (waived.some((id) => controls.includes(id))) throw new Error("A waived control cannot also be active.");
   if (choices && waived.length > 0) {
-    const profile = securityProfile({ ...choices, security: { level: p.level, data: p.data, regulations: p.regulations } });
+    const profile = securityProfile({ ...choices, security: { level: p.level, auth: p.auth, data: p.data, regulations: p.regulations } });
     const required = new Set(profile.controls.filter((x) => x.status === "required").map((x) => x.id));
     if (waived.some((id) => !required.has(id))) throw new Error("Only required inactive controls can be waived.");
   }

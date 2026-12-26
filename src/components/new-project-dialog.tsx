@@ -663,7 +663,7 @@ export function NewProjectDialog({
     features: chosenFeatureIds,
     roles: effectiveNeeds.roles,
     integrations: effectiveNeeds.integrations,
-    security: { level: baseSecurity.level, data: baseSecurity.data, regulations: baseSecurity.regulations },
+    security: { level: baseSecurity.level, auth: baseSecurity.auth, data: baseSecurity.data, regulations: baseSecurity.regulations },
   };
   const secProfile = securityProfile(securityChoices);
   const visibleControls = new Set(secProfile.controls.map((c) => c.id));

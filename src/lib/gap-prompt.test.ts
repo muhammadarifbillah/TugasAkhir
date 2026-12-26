@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import en from "@/dictionaries/en.json";
 import { classifyProposal, gapPrompt } from "./gap-prompt";
+import { defaultSecurity } from "./security-controls";
 import type { AnalysisCoverage } from "./analysis-coverage";
 
 const coverage: AnalysisCoverage = {
@@ -36,6 +38,16 @@ describe("gapPrompt", () => {
     expect(text).toContain("[innovation]");
     expect(text).toContain("stage_result");
     expect(text).toContain("User needs:");
+  });
+
+  it("counts the controls required by the saved login method, in the brief and the priorities", () => {
+    const security = { ...defaultSecurity({ category: "company", features: ["contactForm"] }), auth: ["emailPassword"] };
+    const text = gapPrompt(
+      { name: "X", description: null, scopeRequirements: null, uiPreferences: null, template: "company", features: ["contactForm"], theme: null, security },
+      coverage,
+    );
+    expect(text).toMatch(new RegExp(`Required but not yet selected: .*${en.wizard.security.controls["auth.passwordHash"].name}`));
+    expect(text).toContain("auth.passwordHash (required)");
   });
 
   it("narrows to a single step", () => {

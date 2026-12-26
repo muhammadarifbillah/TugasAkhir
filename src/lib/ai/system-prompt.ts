@@ -48,7 +48,7 @@ export function composeSystemPrompt(opts: {
     features,
     ...(needs ? { roles: needs.roles, integrations: needs.integrations } : {}),
     ...(security
-      ? { security: { level: security.level, data: security.data, regulations: security.regulations } }
+      ? { security: { level: security.level, auth: security.auth, data: security.data, regulations: security.regulations } }
       : {}),
   });
   const briefBlocks = [

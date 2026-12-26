@@ -79,6 +79,7 @@ export function SecurityStep({
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   function clean(next: ProjectSecurity): ProjectSecurity {
+    const visible = new Set(securityProfile({ ...choices, security: next }).controls.map((c) => c.id));
     return {
       ...next,
       auth: [...new Set(next.auth)],
@@ -156,6 +157,7 @@ export function SecurityStep({
     let name = reason.id;
     if (reason.kind === "data") name = s.data?.items?.[reason.id]?.name ?? reason.id;
     else if (reason.kind === "regulation") name = s.regulations?.items?.[reason.id]?.name ?? reason.id;
+    else if (reason.kind === "login") name = s.auth?.items?.[reason.id]?.name ?? reason.id;
     else if (reason.kind === "role") {
       const rolesDict = (dict.wizard.needs as unknown as { roles?: Field }).roles;
       name = rolesDict?.items?.[reason.id]?.name ?? reason.id;

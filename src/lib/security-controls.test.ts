@@ -16,6 +16,7 @@ import {
   securityBrief,
   securityProfile,
   securityWarnings,
+  type AuthId,
   type SecurityChoices,
 } from "./security-controls";
 
@@ -153,6 +154,42 @@ describe("defaultSecurity / parseSecurity / warnings / brief", () => {
         paymentMismatch: false,
       });
     }
+  });
+
+  it("lets the chosen login method require its own controls", () => {
+    const paid = defaultSecurity({ category: "company", features: ["contactForm", "common.qrisPayment"] });
+    expect(paid.auth).toEqual(["emailPassword"]);
+    expect(paid.controls).toEqual(expect.arrayContaining(["auth.passwordHash", "auth.secureSession", "auth.rateLimitLogin"]));
+
+    const choices = { category: "company" as const, features: ["contactForm"] };
+    const base = defaultSecurity(choices);
+    const authControls = (auth: AuthId[]) =>
+      securityProfile({ ...choices, security: { ...base, auth } }).controls.filter((c) => c.group === "auth");
+    const ids = (auth: AuthId[]) => authControls(auth).map((c) => c.id);
+    expect(authControls(["emailPassword"]).find((c) => c.id === "auth.passwordHash")).toMatchObject({
+      status: "required",
+      reasons: [{ kind: "login", id: "emailPassword" }],
+    });
+    expect(ids(["emailPassword"])).toEqual([
+      "auth.passwordHash",
+      "auth.rateLimitLogin",
+      "auth.secureSession",
+      "auth.passwordReset",
+      "auth.emailVerify",
+    ]);
+    expect(ids(["social"])).toEqual(["auth.secureSession", "auth.oauthState"]);
+    expect(ids(["otp"])).toEqual(["auth.rateLimitLogin", "auth.secureSession"]);
+    expect(ids(["mfa"])).toEqual(["auth.mfaAdmin"]);
+    expect(ids(["none"])).toEqual([]);
+
+    const waived = { ...base, waived: ["auth.passwordHash"] };
+    expect(parseSecurity({ ...waived, auth: ["emailPassword"] }, choices)?.waived).toEqual(["auth.passwordHash"]);
+    expect(() => parseSecurity({ ...waived, auth: ["none"] }, choices)).toThrow();
+  });
+
+  it("has a readable reason for a login-triggered control in both languages", () => {
+    expect(en.wizard.security.reasons.login).toContain("{name}");
+    expect(id.wizard.security.reasons.login).toContain("{name}");
   });
 
   it("still refuses to waive a control that is not required", () => {

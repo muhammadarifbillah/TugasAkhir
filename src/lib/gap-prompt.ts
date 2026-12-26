@@ -60,7 +60,7 @@ export function briefContext(
     template: project.template,
     features,
     ...(needs ? { roles: needs.roles, integrations: needs.integrations } : {}),
-    ...(security ? { security: { level: security.level, data: security.data, regulations: security.regulations } } : {}),
+    ...(security ? { security: { level: security.level, auth: security.auth, data: security.data, regulations: security.regulations } } : {}),
   });
   return [
     projectBrief({ template: project.template, features: project.features, theme: project.theme }, dictEn),
@@ -88,7 +88,7 @@ export function gapPrompt(
     template: project.template,
     features,
     ...(needs ? { roles: needs.roles, integrations: needs.integrations } : {}),
-    ...(security ? { security: { level: security.level, data: security.data, regulations: security.regulations } } : {}),
+    ...(security ? { security: { level: security.level, auth: security.auth, data: security.data, regulations: security.regulations } } : {}),
   });
   const brief = briefContext(project, dictEn);
   const targetSteps: AnalysisStepId[] = step ? [step] : coverage.missing.length > 0 ? coverage.missing : [];

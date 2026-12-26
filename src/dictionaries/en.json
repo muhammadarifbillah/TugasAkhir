@@ -3356,7 +3356,7 @@
       "retention": { "label": "Data retention", "hint": "How long data is kept.", "items": { "6m": { "name": "6 months" }, "1y": { "name": "1 year" }, "3y": { "name": "3 years" }, "untilDeleted": { "name": "Until deleted" } } },
       "groups": { "auth": "Accounts & login", "access": "Access control", "privacy": "Privacy & data", "payment": "Money & payments", "health": "Health data", "minors": "Minors", "files": "File uploads", "ugc": "User content", "forms": "Forms", "api": "API", "ai": "AI features", "baseline": "Baseline protection" },
       "status": { "required": "Required", "recommended": "Recommended", "optional": "Optional" },
-      "reasons": { "data": "Data: {name}", "feature": "Feature: {name}", "check": "Security check: {name}", "category": "Site type: {name}", "role": "Role: {name}", "integration": "Integration: {name}", "regulation": "Regulation: {name}", "baseline": "Baseline protection" },
+      "reasons": { "data": "Data: {name}", "feature": "Feature: {name}", "check": "Security check: {name}", "category": "Site type: {name}", "role": "Role: {name}", "integration": "Integration: {name}", "regulation": "Regulation: {name}", "login": "Login method: {name}", "baseline": "Baseline protection" },
       "warnings": { "requiredOff": "Required controls turned off: {names}. Turn them on or accept the risk.", "sensitiveNoLogin": "This site handles sensitive data but has no login.", "suggestMfa": "Add two-factor authentication for admin or staff accounts.", "paymentMismatch": "Payment integration and payment data should be selected together." },
       "waive": { "label": "I accept the risk — keep this off", "undo": "Cancel", "waived": "Risk accepted", "count": "{n} active controls · {m} accepted risks" },
       "controls": {
