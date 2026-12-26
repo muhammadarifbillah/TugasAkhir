@@ -59,6 +59,17 @@ export function renamedSummary(summary: unknown, from: string, to: string): stri
   return typeof summary === "string" && summary.startsWith(opening) ? summaryOpening(to) + summary.slice(opening.length) : null;
 }
 
+/** Whether a stored summary says what the seeded `current` one does, whatever project name it opens with. */
+export function sameSummary(stored: unknown, current: unknown, name: string): boolean {
+  if (typeof stored !== "string" || typeof current !== "string") return false;
+  const opening = summaryOpening(name);
+  if (stored === current || !current.startsWith(opening)) return stored === current;
+  const body = summaryOpening("") + current.slice(opening.length);
+  // A "name" that already holds the site type sentence is a name plus text the brief no longer has.
+  const start = body.slice(0, body.indexOf(".") + 1);
+  return stored.endsWith(body) && !stored.slice(0, -body.length).includes(start);
+}
+
 /** Builds the deterministic Stage 1 draft from the wizard brief, without any AI call. */
 export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput {
   const category = categoryForTemplate(project.template);

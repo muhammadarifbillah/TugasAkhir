@@ -20,6 +20,7 @@ export async function GET(_request: Request, { params }: RouteProps) {
     where: { id },
     include: {
       requirements: {
+        orderBy: { reqId: "asc" },
         include: {
           nistControl: true,
           links: { include: { recommendation: { include: { nistControl: true } } } },

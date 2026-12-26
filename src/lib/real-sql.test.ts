@@ -278,14 +278,16 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
       where: { id: projectId },
       select: { globalSpec: true, languagePlan: true, requirements: { orderBy: { reqId: "asc" } }, projectStages: { where: { id: analysisStageId }, select: { completionPercentage: true } } },
     });
-    expect((await Promise.all([click(), click()])).map((o) => o.kind)).toEqual(["ok", "ok"]);
+    const outcomes = await Promise.all([click(), click()]);
+    expect(outcomes.map((o) => (o.kind === "ok" ? o.updated.length : o.kind)).sort()).toEqual([0, 1]);
     const filled = await state();
     const { analysis } = filled.globalSpec as { analysis: { briefUsed: boolean; requirementItems: { id: string; text: string }[] } };
     expect(analysis.briefUsed).toBe(true);
     expect(filled.requirements.map((r) => [r.reqId, r.text])).toEqual(analysis.requirementItems.map((it) => [it.id, it.text]));
     // Without a stack the summary is there, and recommendations are no gap.
     expect(filled.projectStages[0].completionPercentage).toBe(40);
-    await click();
+    // Also as Postgres returns it, with other key order.
+    expect(await click()).toMatchObject({ kind: "ok", updated: [] });
     expect(await state()).toEqual(filled);
   });
 

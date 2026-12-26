@@ -565,6 +565,56 @@ describe("project routes carry the wizard choices", () => {
         expect(analysis()).toEqual({ ...approved, reviewed: false, briefPending: true, summary: summary.replace("Shop — ", "Newest — ") });
       });
 
+      it("does not take a rename of the finished stage for a change of the brief", async () => {
+        await clickUseBrief();
+        await approve();
+        const approved = structuredClone(analysis()) as { summary: string };
+        mocks.stageError.mockReturnValue({ status: 409, body: { error: "STAGE_LOCKED", stage: "analysis" } });
+        await patch({ name: "Bakery" });
+        mocks.stageError.mockReturnValue(null);
+        expect([row.name, analysis()]).toEqual(["Bakery", approved]);
+
+        expect((await patch({ uiPreferences: "Warm" })).data).toEqual({ uiPreferences: "Warm" });
+        await patch({ security: { ...choices.security, data: [...choices.security.data, "files"] } });
+        expect(analysis()).toEqual({ ...approved, reviewed: false, briefPending: true });
+        await patch({ security: choices.security });
+        expect(analysis()).toEqual({ ...approved, summary: approved.summary.replace("Shop — ", "Bakery — ") });
+        expect(mocks.sync).not.toHaveBeenCalled();
+      });
+
+      it("keeps an old approval without a summary or data line until the brief itself changes", async () => {
+        row.security = { ...choices.security, data: [] };
+        const old = { source: "brief", reviewed: true, briefItems: ["security"], securityRequirements: ["Old text"] };
+        row.globalSpec = { analysis: old };
+        expect((await patch({ uiPreferences: "Warm" })).data).toEqual({ uiPreferences: "Warm" });
+        expect((await patch({ name: "Bakery", designPrefs: { ...choices.designPrefs, density: "compact" } })).data).not.toHaveProperty("globalSpec");
+        await patch({ targets: ["web", "mobile"] });
+        expect(analysis()).toEqual({ ...old, reviewed: false, briefPending: true });
+      });
+
+      it("keeps waiting when an approved brief could not be read for a while", async () => {
+        await clickUseBrief();
+        await approve();
+        const approved = structuredClone(analysis());
+        row.security = { level: "none" };
+        await patch({ description: "Cakes" });
+        expect(analysis()).toEqual({ ...approved, reviewed: false, briefPending: true });
+        await patch({ security: choices.security });
+        expect(analysis()).toEqual({ ...approved, reviewed: false, briefPending: true });
+        expect(mocks.sync).not.toHaveBeenCalled();
+        await patch({ description: "Bread" });
+        expect(analysis()).toEqual(approved);
+      });
+
+      it("audits a click on use brief only when it changed something", async () => {
+        await clickUseBrief();
+        expect(mocks.audit).toHaveBeenCalledTimes(1);
+        await clickUseBrief();
+        await approve();
+        await clickUseBrief();
+        expect(mocks.audit.mock.calls.map((call) => call[2])).toEqual([{ projectId: "p1", fields: ["analysisBrief"] }, { projectId: "p1", updated: ["analysisReviewed"] }]);
+      });
+
       it("refuses to approve a brief that is not used yet", async () => {
         expect(await approve()).toMatchObject({ status: 409, body: { code: "BRIEF_NOT_USED" }, data: undefined });
         row.globalSpec = { analysis: { summary: "Old", reviewed: false } };

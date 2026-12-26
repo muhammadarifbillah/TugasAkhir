@@ -22,6 +22,9 @@ export function droppedRequirementIds(existing: string[], kept: readonly string[
   return existing.filter((reqId) => requirementNumber(reqId) > 0 && !kept.includes(reqId));
 }
 
+/** Ids the model names are not checked: a number above this is not one the project handed out. */
+const MAX_REQUIREMENT = 999_999;
+
 export interface RequirementItem {
   id: string;
   text: string;
@@ -69,10 +72,13 @@ export function assignRequirementIds(
   match(stored, (it) => it.id, sameText);
   match(rows, (row) => row.reqId, sameText);
 
-  let last = Math.max(
-    typeof analysis.lastRequirement === "number" ? analysis.lastRequirement : 0,
-    ...[...stored.map((it) => it.id), ...rows.map((row) => row.reqId), ...mentioned].map(requirementNumber),
-  );
-  const requirementItems = wanted.map(({ text, key }, i) => ({ id: ids[i] ?? requirementIdFor(last++), text, ...(key ? { key } : {}) }));
+  const taken = new Set([...stored.map((it) => it.id), ...rows.map((row) => row.reqId), ...mentioned]);
+  const numbers = [Number(analysis.lastRequirement ?? 0), ...[...taken].map(requirementNumber)];
+  let last = Math.max(0, ...numbers.filter((n) => n <= MAX_REQUIREMENT));
+  const newId = () => {
+    while (taken.has(requirementIdFor(last))) last++;
+    return requirementIdFor(last++);
+  };
+  const requirementItems = wanted.map(({ text, key }, i) => ({ id: ids[i] ?? newId(), text, ...(key ? { key } : {}) }));
   return { requirementItems, lastRequirement: last };
 }

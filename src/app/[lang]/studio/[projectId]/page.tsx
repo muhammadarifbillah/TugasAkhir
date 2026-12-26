@@ -43,6 +43,7 @@ export default async function ProjectOverviewPage(props: ProjectOverviewPageProp
         orderBy: { stage: { orderIndex: "asc" } },
       },
       requirements: {
+        orderBy: { reqId: "asc" },
         include: {
           nistControl: true,
           links: { include: { recommendation: { include: { nistControl: true } } } },

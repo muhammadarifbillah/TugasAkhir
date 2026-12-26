@@ -32,7 +32,9 @@ export async function POST(request: Request, { params }: RouteProps) {
     if (outcome.kind === "notFound") return NextResponse.json({ error: "Not found", code: "NOT_FOUND" }, { status: 404 });
     if (outcome.kind === "refused") return NextResponse.json(outcome.body, { status: outcome.status });
 
-    await writeAudit(userId, "UPDATE_PROJECT", { projectId: id, fields: ["analysisBrief"] }, requestIp(request));
+    if (outcome.updated.length > 0) {
+      await writeAudit(userId, "UPDATE_PROJECT", { projectId: id, fields: ["analysisBrief"] }, requestIp(request));
+    }
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[api/projects/[id]/analysis/brief]", err);

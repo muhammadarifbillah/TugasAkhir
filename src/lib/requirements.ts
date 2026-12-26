@@ -6,7 +6,7 @@ export { requirementIdFor } from "@/lib/requirement-id";
 
 /** What the database knows about a project's requirement ids. */
 export async function loadRequirementRows(tx: Prisma.TransactionClient, projectId: string): Promise<RequirementRows> {
-  const rows = await tx.securityRequirement.findMany({ where: { projectId }, select: { reqId: true, text: true } });
+  const rows = await tx.securityRequirement.findMany({ where: { projectId }, orderBy: { reqId: "asc" }, select: { reqId: true, text: true } });
   const recommendations = await tx.aiRecommendation.findMany({
     where: { projectStage: { projectId }, requirementIds: { isEmpty: false } },
     select: { requirementIds: true },

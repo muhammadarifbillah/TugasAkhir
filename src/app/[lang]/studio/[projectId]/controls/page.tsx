@@ -35,6 +35,7 @@ export default async function ControlsPage(props: ControlsPageProps) {
     where: { id: projectId },
     include: {
       requirements: {
+        orderBy: { reqId: "asc" },
         include: {
           nistControl: true,
           links: { include: { recommendation: { include: { nistControl: true } } } },

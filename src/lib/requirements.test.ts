@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
@@ -182,6 +183,39 @@ describe("requirement ids of a brief-based project", () => {
     await edit({ security: withFiles });
     expect(idsByText()).toMatchObject(before);
     expect(Object.values(idsByText()).filter((id) => !Object.values(before).includes(id))).toContain("REQ-SEC-091");
+  });
+
+  it("ignores impossible numbers, named by the model or stored before", async () => {
+    const before = idsByText();
+    store.mentioned = ["REQ-SEC-77777777777777777777", "REQ-SEC-1000000"];
+    analysis().lastRequirement = 77777777777777777777;
+    await edit({ security: withFiles });
+    const ids = Object.values(idsByText());
+    expect(new Set(ids).size).toBe(items().length);
+    expect(idsByText()).toMatchObject(before);
+    expect(ids.every((id) => /^REQ-SEC-0\d\d$/.test(id))).toBe(true);
+    expect(analysis().lastRequirement).toBe(items().length);
+  });
+
+  it("never lends out an id at the top of the range", async () => {
+    store.mentioned = ["REQ-SEC-999999"];
+    await edit({ security: withFiles });
+    const before = idsByText();
+    analysis().additions = { requirements: ["Hapus nomor telepon"] };
+    await edit({ security: withFiles });
+    expect(idsByText()).toMatchObject(before);
+    expect(new Set(Object.values(idsByText())).size).toBe(items().length);
+  });
+
+  it("every list of requirements that is shown or exported is read in id order", () => {
+    for (const path of [
+      "src/app/api/projects/[id]/traceability/route.ts",
+      "src/lib/export-files.ts",
+      "src/app/[lang]/studio/[projectId]/page.tsx",
+      "src/app/[lang]/studio/[projectId]/controls/page.tsx",
+    ]) {
+      expect(readFileSync(path, "utf8"), path).toMatch(/requirements: \{\s*orderBy: \{ reqId: "asc" \},/);
+    }
   });
 
   it("backfills missing rows under the stored ids, and by position without a brief", async () => {

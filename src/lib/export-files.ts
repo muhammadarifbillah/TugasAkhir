@@ -14,6 +14,7 @@ export async function loadExportProject(projectId: string, userId: string) {
         include: { stage: true, recommendations: { include: { nistControl: true } } },
       },
       requirements: {
+        orderBy: { reqId: "asc" },
         include: {
           nistControl: true,
           links: {
