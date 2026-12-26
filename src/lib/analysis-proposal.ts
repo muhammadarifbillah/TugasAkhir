@@ -3,7 +3,7 @@ import type { BriefAdditions } from "./analysis-seed";
 import { editBrief, type EditBriefProject } from "./brief-edit";
 import type { BriefFields } from "./brief-patch";
 import type { Dictionary } from "./i18n";
-import { defaultNeeds, parseNeeds } from "./project-needs";
+import { defaultNeeds, parseNeeds, type ProjectNeeds } from "./project-needs";
 import { securityProfile, type ProjectSecurity } from "./security-controls";
 import { categoryForTemplate } from "./site-categories";
 import { PROPOSAL_STEPS, PROPOSAL_TARGETS, briefPlaces, type AnalysisProposal, type ProposalItem } from "./stage-one-check";
@@ -27,15 +27,17 @@ export function readProposal(raw: unknown): AnalysisProposal | null {
 }
 
 /**
- * The accepted suggestions as an edit of the brief as it is stored now, made the way the Edit brief dialog makes it.
- * One that no longer applies, because the user decided it meanwhile, is skipped.
+ * The accepted suggestions as an edit of the brief as it is stored now, made the way the Edit brief dialog makes it, except
+ * that it only adds: every control stays on, also one the rules no longer list. One that no longer applies, because the user
+ * decided it meanwhile, is skipped. `releasedRisks` are controls whose accepted risk could not be stored again, because
+ * nothing requires them any more: they stay off without one.
  */
 export function acceptProposal(
   project: EditBriefProject,
   proposal: AnalysisProposal,
   accept: readonly string[],
   dict: Dictionary,
-): { fields: BriefFields; additions: BriefAdditions; accepted: string[]; skipped: string[] } {
+): { fields: BriefFields; additions: BriefAdditions; accepted: string[]; skipped: string[]; releasedRisks: string[] } {
   const { needs, security, offered, take } = briefPlaces(project);
   const category = categoryForTemplate(project.template)?.id ?? null;
   const saved = overridesFromSaved(project, [dict]);
@@ -71,18 +73,34 @@ export function acceptProposal(
     chosen = withOverride(chosen, "needs.customRoles", [...(needs?.customRoles ?? []), ...customRoles]);
   }
   const { body } = editBrief(project, saved, chosen, dict);
-  const nextSecurity = body.security as ProjectSecurity | undefined;
-  const fields: BriefFields = { idea: body.idea, needs: body.needs, security: nextSecurity };
+  let nextNeeds = body.needs as ProjectNeeds | undefined;
   if (needs === null) {
     // Only what was accepted: the suggestions the dialog would save beside it were never chosen.
-    const first = stack || roles.length + customRoles.length > 0 ? parseNeeds({ roles, customRoles, stack: stack ?? { mode: "ai" } }) : null;
-    fields.needs = first ?? undefined;
-    if (first && nextSecurity) {
-      // The server refuses an accepted risk that none of the stored choices requires.
-      const profile = securityProfile({ category, features: project.features, roles: first.roles, integrations: first.integrations, security: nextSecurity });
+    const first = stack || roles.length + customRoles.length > 0;
+    nextNeeds = (first && parseNeeds({ roles, customRoles, stack: stack ?? { mode: "ai" } })) || undefined;
+  }
+
+  let nextSecurity = body.security as ProjectSecurity | undefined;
+  let releasedRisks: string[] = [];
+  if (security && nextSecurity) {
+    const controls = [...new Set([...nextSecurity.controls, ...security.controls])].filter((id) => !security.waived.includes(id));
+    if (controls.length > security.controls.length || data.length > security.data.length) {
+      const now = nextNeeds ?? needs;
+      const profile = securityProfile({ category, features: project.features, ...(now ? { roles: now.roles, integrations: now.integrations } : {}), security: nextSecurity });
       const required = new Set(profile.controls.filter((c) => c.status === "required").map((c) => c.id));
-      fields.security = { ...nextSecurity, waived: nextSecurity.waived.filter((id) => required.has(id)) };
+      // The server stores an accepted risk only for a control that is required.
+      releasedRisks = security.waived.filter((id) => !required.has(id));
+      nextSecurity = { ...nextSecurity, controls, waived: security.waived.filter((id) => required.has(id)) };
+    } else {
+      // The dialog would only have taken controls away.
+      nextSecurity = undefined;
     }
   }
-  return { fields, additions, accepted, skipped: [...new Set(accept)].filter((id) => !accepted.includes(id)) };
+  return {
+    fields: { idea: body.idea, needs: nextNeeds, security: nextSecurity },
+    additions,
+    accepted,
+    skipped: [...new Set(accept)].filter((id) => !accepted.includes(id)),
+    releasedRisks,
+  };
 }

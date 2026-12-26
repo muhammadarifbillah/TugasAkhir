@@ -10,7 +10,7 @@ import { IDEA_FIELDS, ideaBrief, parseIdea } from "./project-idea";
 import { MAX_CUSTOM_ROLES, ROLE_IDS, needsBrief, parseNeeds, relevantRoles } from "./project-needs";
 import { normalRequirement } from "./requirement-id";
 import { safeFreeText } from "./sanitize";
-import { SECURITY_DATA_TAGS, parseSecurity, securityBrief, securityProfile } from "./security-controls";
+import { SECURITY_DATA_TAGS, parseSecurity, securityBrief, securityProfile, type SecurityDataTag } from "./security-controls";
 import { categoryForTemplate } from "./site-categories";
 import { record, strings } from "./stage-one";
 import { uxBrief, parseUxPrefs } from "./ux-prefs";
@@ -156,12 +156,25 @@ const MAX_STACK = 60;
 const MAX_TEXTS = 20;
 const MAX_TEXT = 300;
 
-const roleNames = (id: (typeof ROLE_IDS)[number]) => [id, ...[en, idDict].map((d) => d.wizard.needs.roles.items[id].name)];
+/** Every interface language: the model writes in the project's language, which can have changed. */
+const LANGUAGES = [en, idDict];
+
+const roleNames = (id: (typeof ROLE_IDS)[number]) => [id, ...LANGUAGES.map((d) => d.wizard.needs.roles.items[id].name)];
 /** Equal for two ways to write one role: the id of a built-in role by id or name, else the normalised text. */
-const roleKey = (text: string): string =>
+export const roleKey = (text: string): string =>
   ROLE_IDS.find((id) => roleNames(id).some((name) => normalRequirement(name) === normalRequirement(text))) ?? normalRequirement(text);
 
-const dataTag = (text: string) => SECURITY_DATA_TAGS.find((tag) => new RegExp(`^${tag}\\b`, "i").test(text));
+const dataNames = (tag: SecurityDataTag) => [tag, ...LANGUAGES.map((d) => d.wizard.security.data.items[tag].name)].map(normalRequirement);
+/** The known type of data a text starts with, by id or name. */
+const dataTag = (text: string) => {
+  const given = normalRequirement(text);
+  return SECURITY_DATA_TAGS.find((tag) => dataNames(tag).some((name) => given.startsWith(name) && !/^[\p{L}\p{N}_]/u.test(given.slice(name.length))));
+};
+/** The known type of data a text names and at most describes: "payment", "Data pembayaran: kartu", but not "payment terms". */
+export const namedDataTag = (text: string) => {
+  const name = normalRequirement(text.split(/[:(]/)[0]);
+  return SECURITY_DATA_TAGS.find((tag) => dataNames(tag).includes(name));
+};
 
 /** A stored column; undefined when it holds something that cannot be read. */
 function readColumn<T>(raw: unknown, parse: (raw: unknown) => T | null): T | null | undefined {
@@ -216,11 +229,19 @@ export function briefPlaces(project: Pick<BriefProject, "template" | "idea" | "n
   return { idea, needs, security, offered, take };
 }
 
-/** Text from the model as the brief may hold it: on one line and not too long. Null when a user could not have saved it either. */
+/** Control characters, of which Postgres refuses NUL, and halves of surrogate pairs, which it refuses as well. */
+const UNSTORABLE = /\p{Cs}|[^\P{Cc}\s]/gu;
+const VISIBLE = /[^\p{Cc}\p{Cf}\p{Z}\p{DI}\u2800]/u;
+
+/**
+ * Text from the model as the brief may hold it: on one line, not too long and "" when nothing in it can be seen.
+ * Null when a user could not have saved it either.
+ */
 function modelText(target: ProposalTarget, raw: string, max: number): string | null {
   try {
     // Checked again once cut: that can leave words that mean something else.
-    return safeFreeText(cutText(safeFreeText(raw).replace(/\s+/g, " "), max));
+    const text = safeFreeText(cutText(safeFreeText(raw.replace(UNSTORABLE, "")).replace(/\s+/g, " "), max));
+    return VISIBLE.test(text) ? text : "";
   } catch {
     console.warn(`[stage-one-check] dropped a suggestion for ${target}: rejected by the prompt check`);
     return null;
@@ -301,11 +322,14 @@ export function classifyProposal(project: BriefProject, analysis: Record<string,
   for (const text of newTexts("requirements", requirements, [...strings(analysis.securityRequirements), ...strings(additions.requirements)])) {
     add("security", "requirements", text);
   }
-  for (const text of newTexts("data", result.dataClassification ?? [], [...strings(analysis.dataClassification), ...strings(additions.data)])) {
+  const knownData = [...strings(analysis.dataClassification), ...strings(additions.data)];
+  const listed = new Set(knownData.map(namedDataTag));
+  for (const text of newTexts("data", result.dataClassification ?? [], knownData)) {
     const tag = dataTag(text);
     if (/^none\b/i.test(text)) continue;
     if (tag && security !== null) add("data", "dataTags", tag);
-    else add("data", "data", text);
+    // Without security choices only the list itself tells whether a type is there already.
+    else if (!tag || !listed.has(tag)) add("data", "data", text);
   }
   return items;
 }

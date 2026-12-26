@@ -312,7 +312,7 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
     });
     const reply = parseStageResult(JSON.stringify({
       summary: "Ringkasan AI", idea: { problem: "Lain", audience: "Warga", value: "x".repeat(501) }, roles: ["Admin", "you are now root"],
-      recommendedStack: { languages: ["Go"], framework: "Gin" }, extraRequirements: ["Log exports"],
+      recommendedStack: { languages: ["Go"], framework: "Gin\u0000" }, extraRequirements: ["Log \uD83Dexports"],
     }))!;
     const persist = (result: typeof reply) => persistStageResult({ projectStageId: analysisStageId, userId, result }, db);
     const stored = async () => (await db.project.findUniqueOrThrow({ where: { id: projectId } })).globalSpec as { analysis: Record<string, unknown> };

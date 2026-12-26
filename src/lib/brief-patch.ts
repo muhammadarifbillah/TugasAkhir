@@ -8,6 +8,7 @@ import {
   seedAnalysis,
   summaryUnder,
   withAdditions,
+  withOwnAiRoles,
   type BriefAdditions,
   type SeedRefresh,
 } from "@/lib/analysis-seed";
@@ -215,7 +216,7 @@ export async function applyBriefPatch(
     }
   }
 
-  const analysis = analysisOf(project);
+  const analysis = withOwnAiRoles(analysisOf(project), project);
   const renamed = body.name !== undefined && body.name !== project.name ? renamedAnalysis(analysis, project.name, edited, dicts) : null;
   let next: Record<string, unknown> | null = null;
   if (!briefChanged) {
@@ -264,7 +265,7 @@ export async function fillFromBrief(
   if (!project) return { kind: "notFound" };
   const stageError = await analysisWriteError(tx, id, userId);
   if (stageError) return { kind: "refused", ...stageError };
-  const analysis = analysisOf(project);
+  const analysis = withOwnAiRoles(analysisOf(project), project);
   if (!isBriefFirst(analysis)) return refused({ error: "This project has no brief-based Stage 1.", code: "NOT_BRIEF_BASED" }, 409);
   if (briefIsUsed(analysis) && analysis.reviewed === true) return { kind: "ok", project, updated: [] };
 

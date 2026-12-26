@@ -66,29 +66,28 @@ export async function POST(request: Request, { params }: RouteProps) {
       const proposal = readProposal(analysis.proposal);
       if (!proposal || proposal.id !== parsed.data.proposalId) return refused(409, "Proposal is out of date.", "PROPOSAL_STALE");
 
-      const { fields, additions, accepted, skipped } = acceptProposal(storedBrief(project), proposal, parsed.data.accept, dicts[0]);
+      const { fields, additions, ...result } = acceptProposal(storedBrief(project), proposal, parsed.data.accept, dicts[0]);
       let current = project;
-      if (accepted.length > 0) {
+      if (result.accepted.length > 0) {
         const patched = await applyBriefPatch(tx, { projectId: id, userId, fields, dicts, applyNow: true, additions });
         if (patched.kind !== "ok") return patched;
         current = patched.project;
       }
       const items = proposal.items.filter((item) => !parsed.data.accept.includes(item.id));
       if (items.length < proposal.items.length) await keepOpen(tx, current, { ...proposal, items });
-      return { kind: "ok" as const, accepted, skipped };
+      return { kind: "ok" as const, result };
     });
 
     if (outcome.kind === "notFound") return NextResponse.json({ error: "Not found", code: "NOT_FOUND" }, { status: 404 });
     if (outcome.kind === "refused") return NextResponse.json(outcome.body, { status: outcome.status });
-    const { accepted, skipped } = outcome;
 
     await writeAudit(
       userId,
       "UPDATE_PROJECT",
-      { projectId: id, fields: ["analysisProposal"], accepted: accepted.length },
+      { projectId: id, fields: ["analysisProposal"], accepted: outcome.result.accepted.length },
       requestIp(request),
     );
-    return NextResponse.json({ ok: true, accepted, skipped });
+    return NextResponse.json({ ok: true, ...outcome.result });
   } catch (err) {
     console.error("[api/projects/[id]/analysis/proposal]", err);
     return NextResponse.json({ error: "Failed to save proposal." }, { status: 500 });

@@ -13,6 +13,7 @@ import type { ProjectIdea } from "./project-idea";
 import type { UxPrefs } from "./ux-prefs";
 import { assignRequirementIds, extraRequirementKey, normalRequirement, type RequirementItem, type RequirementRows } from "./requirement-id";
 import { briefIsUsed, record, strings } from "./stage-one";
+import { namedDataTag, roleKey } from "./stage-one-check";
 
 export interface SeedProject {
   name: string;
@@ -197,9 +198,9 @@ export interface BriefAdditions {
 export const NO_ADDITIONS: BriefAdditions = { requirements: [], data: [] };
 
 /**
- * Stage 1 with these additions and without the `removed` ones, to be refreshed from the brief. Lists an earlier version left to the AI (`ai:*`) follow the
- * brief again from here on: what none of `seeds`, the same brief in every language, says stays as an addition. A summary the
- * AI wrote stays as well, with the roles of the brief added to its own.
+ * Stage 1 with these additions and without the `removed` ones, to be refreshed from the brief. Lists an earlier version
+ * left to the AI (`ai:*`) follow the brief again from here on: what none of `seeds`, the same brief in every language, says
+ * stays as an addition.
  */
 export function withAdditions(
   analysis: Record<string, unknown>,
@@ -214,13 +215,23 @@ export function withAdditions(
   const data = left("ai:data", analysis.dataClassification, [NO_PERSONAL_DATA, ...seeds.flatMap((s) => s.result.dataClassification ?? [])]);
   return {
     ...analysis,
-    ...(briefItems.includes("ai:scope") ? { roles: withoutRepeats([...strings(analysis.roles), ...(seeds[0]?.result.roles ?? [])]) } : {}),
     briefItems: briefItems.filter((item) => item !== "ai:security" && item !== "ai:data"),
     additions: {
       requirements: withoutRepeats([...strings(stored.requirements), ...requirements, ...added.requirements], removed.requirements),
       data: withoutRepeats([...strings(stored.data), ...data, ...added.data], removed.data),
     },
   };
+}
+
+/**
+ * Stage 1 with the AI's own roles named apart (`aiRoles`), where an earlier version kept them in one list with the brief's.
+ * `project` is the brief that list was shown beside, from before any edit: a role it does not have came from the AI.
+ */
+export function withOwnAiRoles(analysis: Record<string, unknown>, project: Pick<SeedProject, "needs">): Record<string, unknown> {
+  if (!strings(analysis.briefItems).includes("ai:scope") || Array.isArray(analysis.aiRoles)) return analysis;
+  const needs = record(project.needs);
+  const inBrief = new Set([...strings(needs.roles), ...strings(needs.customRoles)].map(roleKey));
+  return { ...analysis, aiRoles: strings(analysis.roles).filter((role) => !inBrief.has(roleKey(role))) };
 }
 
 export interface SeedRefresh {
@@ -264,8 +275,21 @@ export function refreshSeedAnalysis(
   };
   apply("summary", "scope", "summary", seeded.summary);
   apply("roles", "scope", "roles", seeded.roles);
-  const additions = (analysis.additions as { requirements?: unknown; data?: unknown } | null | undefined) ?? {};
-  const extraData = withoutRepeats(additions.data, seeded.dataClassification);
+  if (briefItems.has("ai:scope")) {
+    // Beside a summary the AI wrote stay the roles it added; the brief's own come and go with the brief.
+    const roles = [...(seeded.roles ?? []), ...strings(analysis.aiRoles ?? analysis.roles)];
+    next.roles = roles.filter((role, i) => roles.findIndex((other) => roleKey(other) === roleKey(role)) === i);
+  }
+
+  // An addition leaves once the brief says the same itself, in whichever language it was written.
+  const stored = record(analysis.additions);
+  const tags = new Set((seeded.dataClassification ?? []).map(namedDataTag));
+  const additions = {
+    requirements: withoutRepeats(stored.requirements, [...(seeded.securityRequirements ?? []), ...[...(otherTexts?.values() ?? [])].flat()]),
+    data: withoutRepeats(stored.data, seeded.dataClassification).filter((text) => !namedDataTag(text) || !tags.has(namedDataTag(text))),
+  };
+  if (analysis.additions) next.additions = additions;
+  const extraData = additions.data;
   const briefData = extraData.length > 0 ? seeded.dataClassification?.filter((d) => d !== NO_PERSONAL_DATA) : seeded.dataClassification;
   apply("data", "data", "dataClassification", extraData.length > 0 ? [...(briefData ?? []), ...extraData] : briefData);
 
@@ -287,7 +311,7 @@ export function refreshSeedAnalysis(
   if (!briefItems.has("ai:security")) {
     const wanted = [
       ...(seeded.securityRequirements ?? []).map((text, i) => ({ text, key: seed.requirementKeys[i] })),
-      ...withoutRepeats(additions.requirements, seeded.securityRequirements).map((text) => ({ text, key: extraRequirementKey(text) })),
+      ...additions.requirements.map((text) => ({ text, key: extraRequirementKey(text) })),
     ];
     const assigned = assignRequirementIds(wanted, analysis, known, otherTexts);
     requirements = assigned.requirementItems;

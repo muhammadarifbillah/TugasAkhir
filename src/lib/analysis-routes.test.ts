@@ -697,7 +697,7 @@ describe("project routes carry the wizard choices", () => {
         const accept = (...ids: string[]) => answer("POST", { proposalId: "prop", accept: ids });
         const acceptAll = async (...ids: Item[]) => {
           suggest(...ids);
-          expect(await accept(...ids)).toEqual({ status: 200, body: { ok: true, accepted: ids, skipped: [] } });
+          expect(await accept(...ids)).toEqual({ status: 200, body: { ok: true, releasedRisks: [], accepted: ids, skipped: [] } });
           expect(analysis()).not.toHaveProperty("proposal");
         };
         beforeEach(async () => {
@@ -751,7 +751,7 @@ describe("project routes carry the wizard choices", () => {
           row.idea = { problem: "Hard to shop" };
           suggest("audience", "metric", "stack", "role");
           await patch({ idea: { problem: "Hard to shop", audience: "Pelajar" }, needs: own({ framework: "Laravel" }) });
-          expect((await accept("audience", "metric", "stack", "role")).body).toEqual({ ok: true, accepted: ["metric", "role"], skipped: ["audience", "stack"] });
+          expect((await accept("audience", "metric", "stack", "role")).body).toEqual({ ok: true, releasedRisks: [], accepted: ["metric", "role"], skipped: ["audience", "stack"] });
           expect(row.idea).toEqual({ problem: "Hard to shop", audience: "Pelajar", successMetric: "100 pesanan" });
           expect(row.needs).toEqual({ ...own({ framework: "Laravel" }), customRoles: ["Kasir"] });
           expect(analysis().roles).toContain("Kasir");
@@ -790,24 +790,61 @@ describe("project routes carry the wizard choices", () => {
           await approve();
           const approved = structuredClone(analysis());
           suggest("audience");
-          expect((await accept()).body).toEqual({ ok: true, accepted: [], skipped: [] });
-          expect((await accept("gone")).body).toEqual({ ok: true, accepted: [], skipped: ["gone"] });
+          expect((await accept()).body).toEqual({ ok: true, releasedRisks: [], accepted: [], skipped: [] });
+          expect((await accept("gone")).body).toEqual({ ok: true, releasedRisks: [], accepted: [], skipped: ["gone"] });
           expect(analysis()).toMatchObject({ ...approved, proposal: { items: [{ id: "audience" }] } });
-          expect((await accept("audience")).body).toEqual({ ok: true, accepted: [], skipped: ["audience"] });
+          expect((await accept("audience")).body).toEqual({ ok: true, releasedRisks: [], accepted: [], skipped: ["audience"] });
           expect(analysis()).toEqual(approved);
           suggest("audience");
           expect((await answer("DELETE")).body).toEqual({ ok: true });
           expect(analysis()).toEqual(approved);
         });
 
+        it("loses no requirement when a second acceptance follows on a project without needs", async () => {
+          const customer = { id: "customer", step: "scope", target: "roles", value: "customer" };
+          row.needs = null;
+          await clickUseBrief();
+          const texts = () => analysis().securityRequirements as string[];
+          const before = texts();
+          await acceptAll("stack");
+          analysis().proposal = { id: "prop", createdAt: "", items: [customer] };
+          expect((await accept("customer")).body).toMatchObject({ accepted: ["customer"] });
+          expect(row.needs).toMatchObject({ roles: ["customer"], stack: { framework: "Gin" } });
+          expect(texts()).toEqual(before);
+        });
+
+        it("names the accepted risks that none of the choices requires any more", async () => {
+          row.needs = { ...choices.needs, roles: [], integrations: [], laterFeatures: [] };
+          row.security = { ...choices.security, level: "standard", controls: choices.security.controls.filter((c) => c !== "access.rbac"), waived: ["access.rbac"] };
+          suggest("files");
+          expect((await accept("files")).body).toEqual({ ok: true, accepted: ["files"], skipped: [], releasedRisks: ["access.rbac"] });
+          const saved = row.security as typeof choices.security;
+          expect([...saved.controls, ...saved.waived]).not.toContain("access.rbac");
+        });
+
+        it("lets a role leave Stage 1 with the brief, but not one the AI wrote", async () => {
+          const old = { source: "brief", reviewed: true, briefItems: ["summary", "ai:scope"], summary: "Ringkasan AI", roles: ["guest", "customer", "Kurir"], securityRequirements: ["x"] };
+          row.globalSpec = { analysis: old };
+          const withoutCustomer = { ...choices.needs, roles: ["guest", "admin"] };
+          // Also when that is the first thing that happens to the old project, and while it waits for the user.
+          await patch({ needs: withoutCustomer });
+          expect(analysis()).toMatchObject({ roles: old.roles, briefPending: true });
+          await clickUseBrief();
+          expect(analysis()).toMatchObject({ summary: "Ringkasan AI", roles: ["guest", "admin", "Kurir"] });
+          await acceptAll("role");
+          expect(analysis().roles).toEqual(["guest", "admin", "Kasir", "Kurir"]);
+          await patch({ needs: { ...withoutCustomer, roles: ["guest"] } });
+          expect(analysis().roles).toEqual(["guest", "Kurir"]);
+        });
+
         it("keeps what was not decided open under the same proposal, until nothing is left", async () => {
           const open = () => (analysis().proposal as { items: { id: string }[] } | undefined)?.items.map((i) => i.id);
           suggest("audience", "metric", "keys", "loyalty", "role");
           // The audience is filled in already, so it is decided as well.
-          expect((await accept("metric", "audience")).body).toEqual({ ok: true, accepted: ["metric"], skipped: ["audience"] });
+          expect((await accept("metric", "audience")).body).toEqual({ ok: true, releasedRisks: [], accepted: ["metric"], skipped: ["audience"] });
           expect([(analysis().proposal as { id: string }).id, open()]).toEqual(["prop", ["keys", "loyalty", "role"]]);
           // The same screen, clicked again and then with another choice.
-          expect((await accept("metric")).body).toEqual({ ok: true, accepted: [], skipped: ["metric"] });
+          expect((await accept("metric")).body).toEqual({ ok: true, releasedRisks: [], accepted: [], skipped: ["metric"] });
           expect((await accept("role")).body).toMatchObject({ accepted: ["role"] });
           await patch({ description: "Cakes" });
           expect(open()).toEqual(["keys", "loyalty"]);

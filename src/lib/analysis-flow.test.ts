@@ -3,11 +3,13 @@ import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
 import { analysisCoverage } from "./analysis-coverage";
 import { acceptProposal, readProposal } from "./analysis-proposal";
-import { refreshSeedAnalysis, seedAnalysis, summaryUnder, withAdditions } from "./analysis-seed";
+import { refreshSeedAnalysis, seedAnalysis, summaryUnder, withAdditions, withOwnAiRoles } from "./analysis-seed";
 import { editBrief, type EditBriefProject } from "./brief-edit";
 import { defaultDesignPrefs } from "./design-prefs";
-import { defaultNeeds, parseNeeds } from "./project-needs";
-import { defaultSecurity, parseSecurity, securityProfile, type ProjectSecurity } from "./security-controls";
+import { ROLE_IDS, defaultNeeds, parseNeeds, type ProjectNeeds } from "./project-needs";
+import { SECURITY_CONTROLS, SECURITY_DATA_TAGS, defaultSecurity, parseSecurity, securityProfile, type ProjectSecurity } from "./security-controls";
+import { categoryForTemplate } from "./site-categories";
+import { featuresFor } from "./site-features";
 import type { AnalysisProposal, ProposalItem } from "./stage-one-check";
 import { overridesFromSaved, withOverride } from "./wizard-model";
 
@@ -266,6 +268,96 @@ describe("acceptProposal", () => {
   });
 });
 
+describe("accepting only ever adds", () => {
+  type Items = Parameters<typeof proposalOf>;
+  /** Accepts on a project and stores the result as the server does, which refuses what does not pass its checks. */
+  function acceptOn(project: EditBriefProject, ...items: Items) {
+    const proposal = proposalOf(...items);
+    const { fields, accepted, releasedRisks } = acceptProposal(project, proposal, proposal.items.map((i) => i.id), dict);
+    const needsNow = fields.needs === undefined ? parseNeeds(project.needs) : parseNeeds(fields.needs);
+    const choices = { template: project.template, features: project.features, ...(needsNow ? { roles: needsNow.roles, integrations: needsNow.integrations } : {}) };
+    const securityNow = fields.security === undefined ? parseSecurity(project.security) : parseSecurity(fields.security, choices);
+    return { next: { ...project, needs: needsNow, security: securityNow }, accepted, releasedRisks };
+  }
+  const project = (template: string, change: Partial<EditBriefProject> = {}): EditBriefProject => ({
+    name: "Toko", description: "", template, features: [], targets: ["web"], theme: null, outputLanguage: "id", scopeRequirements: "Tulisan saya", uiPreferences: "",
+    needs: null, designPrefs: null, uxPrefs: null, security: null, idea: null, ...change,
+  });
+  const securityOf = (p: EditBriefProject) => p.security as ProjectSecurity;
+  function expectNothingLost(before: EditBriefProject, after: EditBriefProject, released: string[]) {
+    expect(securityOf(after).controls).toEqual(expect.arrayContaining(securityOf(before).controls));
+    expect([...securityOf(after).waived, ...released].sort()).toEqual([...securityOf(before).waived].sort());
+    for (const id of released) expect(securityOf(after).controls).not.toContain(id);
+  }
+
+  const steps: Record<string, Items> = {
+    stack: [["stack", "stack", { framework: "Gin" }]],
+    customer: [["scope", "roles", "customer"]],
+    admin: [["scope", "roles", "admin"]],
+    own: [["scope", "roles", "Kasir"]],
+    files: [["data", "dataTags", "files"]],
+  };
+  const orders = Object.keys(steps).flatMap((a) => Object.keys(steps).filter((b) => b !== a).map((b) => [a, b] as const));
+
+  it.each(["e-commerce", "clinic", "saas", "custom"])("keeps every control of a %s project through two acceptances in any order", (template) => {
+    for (const [first, second] of orders) {
+      const start = project(template, { security: defaultSecurity({ template, features: [] }) });
+      const one = acceptOn(start, ...steps[first]);
+      const two = acceptOn(one.next, ...steps[second]);
+      expect([one.accepted, two.accepted], `${first}, ${second}`).toEqual([["i0"], ["i0"]].map((ids, i) => (steps[[first, second][i]][0][1] === "dataTags" && securityOf(start).data.includes("files") ? [] : ids)));
+      expectNothingLost(start, one.next, one.releasedRisks);
+      expectNothingLost(one.next, two.next, two.releasedRisks);
+    }
+  });
+
+  it("holds for any stored project and any suggestions", () => {
+    let seed = 11;
+    const pick = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    const some = <T,>(from: readonly T[], share = 2) => from.filter(() => pick(share) === 0);
+    let released = 0;
+    let grown = 0;
+    for (let round = 0; round < 300; round++) {
+      const template = ["e-commerce", "clinic", "saas", "custom", "company", "school", "marketplace"][pick(7)];
+      const category = categoryForTemplate(template)?.id ?? null;
+      const ids = some(category ? featuresFor(category) : []).map((f) => f.id);
+      const roles = some(ROLE_IDS, 4);
+      const controls = some(SECURITY_CONTROLS.map((c) => c.id));
+      let current = project(template, {
+        features: ids,
+        needs: [null, { ...defaultNeeds(category, ids), roles }, { ...defaultNeeds(category, ids), stack: { mode: "custom", framework: "Laravel" } }][pick(3)],
+        security: {
+          ...defaultSecurity({ category, features: ids }), level: (["basic", "standard", "strict"] as const)[pick(3)], data: some(SECURITY_DATA_TAGS, 3), controls,
+          waived: some(SECURITY_CONTROLS.map((c) => c.id).filter((id) => !controls.includes(id)), 3),
+        },
+      });
+      for (let step = 0; step < 3; step++) {
+        const items: Items = [
+          ...some(ROLE_IDS, 6).map((id): Items[number] => ["scope", "roles", id]),
+          ...some(SECURITY_DATA_TAGS, 4).map((tag): Items[number] => ["data", "dataTags", tag]),
+          ...some([["stack", "stack", { framework: "Gin" }], ["scope", "roles", "Kasir"]] as Items),
+        ];
+        const { next, releasedRisks } = acceptOn(current, ...items);
+        expectNothingLost(current, next, releasedRisks);
+        expect(securityOf(next).data).toEqual(expect.arrayContaining(securityOf(current).data));
+        expect((next.needs as ProjectNeeds | null)?.roles ?? []).toEqual(expect.arrayContaining((current.needs as ProjectNeeds | null)?.roles ?? []));
+        released += releasedRisks.length;
+        grown += securityOf(next).controls.length - securityOf(current).controls.length;
+        current = next;
+      }
+    }
+    expect(released).toBeGreaterThan(0);
+    expect(grown).toBeGreaterThan(0);
+  });
+
+  it("does not touch a risk when the accepted suggestion asks nothing of security", () => {
+    const security = { ...defaultSecurity({ template: "e-commerce", features: [] }), controls: [], waived: ["access.rbac"] };
+    const first = acceptOn(project("e-commerce", { security }), ...steps.stack);
+    const { next, releasedRisks } = acceptOn(first.next, ...steps.own);
+    expect(next.security).toEqual(security);
+    expect([first.releasedRisks, releasedRisks]).toEqual([[], []]);
+  });
+});
+
 describe("withAdditions", () => {
   const inEnglish = { ...seedOf(["Hash passwords", "Use CSRF tokens"]), requirementKeys: ["control:a", "control:b"] };
   const inIndonesian = { ...seedOf(["Hash kata sandi", "Pakai token CSRF"]), requirementKeys: ["control:a", "control:b"] };
@@ -282,11 +374,11 @@ describe("withAdditions", () => {
       securityRequirements: ["hash  passwords", "Dari AI"], dataClassification: ["none: no personal data is handled (public)", "loyalty: kartu"],
     };
     const adopted = withAdditions(old, { requirements: ["Baru"], data: [] }, [inIndonesian, inEnglish]);
-    expect(adopted).toMatchObject({ summary: "Ringkasan AI", roles: ["Kasir", "admin"], additions: { requirements: ["Dari AI", "Baru"], data: ["loyalty: kartu"] } });
+    expect(adopted).toMatchObject({ summary: "Ringkasan AI", roles: ["Kasir"], additions: { requirements: ["Dari AI", "Baru"], data: ["loyalty: kartu"] } });
     expect(adopted.briefItems).toEqual(["summary", "ai:scope"]);
     const { analysis } = refreshSeedAnalysis(adopted, inIndonesian)!;
     expect(analysis).toMatchObject({
-      summary: "Ringkasan AI", roles: ["Kasir", "admin"],
+      summary: "Ringkasan AI", roles: ["admin", "Kasir"],
       securityRequirements: ["Hash kata sandi", "Pakai token CSRF", "Dari AI", "Baru"], dataClassification: ["account: account data", "loyalty: kartu"],
     });
   });
@@ -370,7 +462,7 @@ describe("refreshSeedAnalysis", () => {
   });
 
   it("puts accepted additions after the brief's own, once, on every refresh", () => {
-    const additions = { requirements: ["Hapus nomor telepon setelah 30 hari", " req BARU "], data: ["loyalty: nomor kartu member"] };
+    const additions = { requirements: ["Hapus nomor telepon setelah 30 hari"], data: ["loyalty: nomor kartu member"] };
     const once = refreshSeedAnalysis({ source: "brief", briefItems: [], additions }, seed)!;
     const twice = refreshSeedAnalysis(once.analysis, seed)!;
     for (const { analysis, requirements } of [once, twice]) {
@@ -383,6 +475,28 @@ describe("refreshSeedAnalysis", () => {
     // An added type of data replaces the statement that there is none.
     const noData = { ...seed, result: { ...seed.result, dataClassification: ["none: no personal data is handled (public)"] } };
     expect(refreshSeedAnalysis({ source: "brief", briefItems: [], additions }, noData)!.analysis.dataClassification).toEqual(["loyalty: nomor kartu member"]);
+  });
+
+  it("lets go of an addition the brief says by now, in either language, and of no other", () => {
+    const additions = {
+      requirements: [" req  BARU ", "New requirement", "REQ baru untuk staf"],
+      data: ["account: email", "Data akun", "ACCOUNT DATA (email)", "Akun cadangan", "account holders of partners", "payment: kartu", "loyalty"],
+    };
+    const { analysis } = refreshSeedAnalysis({ source: "brief", briefItems: [], additions }, seed, undefined, new Map([["control:forms.csrf", ["New requirement", "REQ baru"]]]))!;
+    expect(analysis.additions).toEqual({ requirements: ["REQ baru untuk staf"], data: ["Akun cadangan", "account holders of partners", "payment: kartu", "loyalty"] });
+    expect(analysis.securityRequirements).toEqual(["REQ baru", "REQ baru untuk staf"]);
+  });
+
+  it("puts the AI's own roles after the brief's, each role once", () => {
+    const old = { source: "brief", briefItems: ["ai:scope"], summary: "AI", roles: ["Pelanggan", "guest", "Kasir"] };
+    const own = withOwnAiRoles(old, { needs: { roles: ["guest", "customer"], customRoles: [] } });
+    expect(own.aiRoles).toEqual(["Kasir"]);
+    expect(withOwnAiRoles(own, { needs: null })).toBe(own);
+    expect(refreshSeedAnalysis({ ...old, aiRoles: ["Administrator", "ADMIN"] }, seed)!.analysis.roles).toEqual(["admin", "Administrator"]);
+    // A list nobody has sorted out is the AI's.
+    expect(withOwnAiRoles(old, { needs: null }).aiRoles).toEqual(old.roles);
+    const plain = { ...old, briefItems: ["summary"] };
+    expect(withOwnAiRoles(plain, { needs: null })).toBe(plain);
   });
 
   it("clears the stack of a brief that is used for the first time without one", () => {
