@@ -1,465 +1,214 @@
 "use client";
 
 import { useState } from "react";
-import type { Dictionary } from "@/lib/i18n";
-import {
-  AUTH_IDS,
-  CONTROL_BY_ID,
-  OPS_IDS,
-  REGULATION_IDS,
-  RETENTION_IDS,
-  SECURITY_DATA_TAGS,
-  SECURITY_LEVELS,
-  defaultSecurity,
-  securityProfile,
-  securityWarnings,
-  type ProjectSecurity,
-  type SecurityChoices,
-} from "@/lib/security-controls";
+import { ChevronDown } from "lucide-react";
 import { fmt } from "@/lib/format";
+import type { Dictionary } from "@/lib/i18n";
+import { CONTROL_GROUPS, type ControlGroup, type ControlReason, type ProfileControl } from "@/lib/security-controls";
 import type { CategoryId } from "@/lib/site-categories";
-import type { IntegrationId } from "@/lib/project-needs";
 import { cn } from "@/lib/utils";
+import { controlState, type InfoPreviewContext } from "@/lib/wizard-info";
+import { previewContext, withOverride } from "@/lib/wizard-model";
+import { optionCopy, type OptionGroup } from "@/lib/wizard-options";
+import { InfoButton } from "./info-panel";
+import { ChoiceCard } from "./option-card";
+import { OptionFieldset, ResetButton, StepAdjustments, StepSection, Warnings, smallButton, type WizardStepProps } from "./option-group";
+import { OptionPreview } from "./option-preview";
 
-type Item = { name?: string; desc?: string };
-type Field = { label?: string; hint?: string; items?: Record<string, Item> };
-type SecurityDict = {
-  level?: Field;
-  auth?: Field;
-  data?: Field;
-  regulations?: Field;
-  ops?: Field;
-  retention?: Field;
-  groups?: Record<string, string>;
-  status?: Record<string, string>;
-  reasons?: Record<string, string>;
-  warnings?: Record<string, string>;
-  waive?: { label?: string; undo?: string; waived?: string; count?: string };
-  controls?: Record<string, Item>;
+const STATES = ["active", "inactive", "waived"] as const;
+
+/** Reasons that name an option of the wizard. */
+const REASON_OPTIONS: Partial<Record<ControlReason["kind"], OptionGroup>> = {
+  data: "data",
+  feature: "laterFeatures",
+  role: "roles",
+  integration: "integrations",
+  regulation: "regulations",
+  login: "auth",
 };
 
-const fieldsetClass = "grid gap-2 rounded-xl border border-[var(--border-subtle)] p-3";
-const legendClass = "px-1 text-xs font-semibold text-foreground";
-const cardClass =
-  "flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-left transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring";
-const activeClass = "border-[var(--accent-mid)] bg-[var(--accent-soft)]";
-const idleClass = "border-[var(--border-subtle)] bg-[var(--surface-inset)] hover:border-[var(--border-strong)]";
+function reasonName(dict: Dictionary, category: CategoryId | null, { kind, id }: ControlReason): string {
+  const group = REASON_OPTIONS[kind];
+  if (group) return optionCopy(dict, group, id, category).name;
+  const site = category && dict.categories.items[category];
+  if (kind === "category" && site) return site.name;
+  return ({ ...dict.wizard.commonChecks, ...site?.checks } as Record<string, string>)[id] ?? id;
+}
 
-export function SecurityStep({
-  dict,
-  value,
-  onChange,
-  category,
-  features,
-  roles,
-  integrations,
-}: {
-  dict: Dictionary;
-  value: ProjectSecurity;
-  onChange: (next: ProjectSecurity) => void;
-  category: CategoryId | null;
-  features: readonly string[];
-  roles: readonly string[];
-  integrations: readonly IntegrationId[];
-}) {
-  const s = dict.wizard.security as unknown as SecurityDict;
-  const recommended = dict.wizard.recommendedBadge;
-  const choices: SecurityChoices = {
-    category,
-    features,
-    roles,
-    integrations,
-    security: { level: value.level, auth: value.auth, data: value.data, regulations: value.regulations },
-  };
-  const profile = securityProfile(choices);
-  const defaults = defaultSecurity({ category, features, roles, integrations });
-  const warnings = securityWarnings(value, profile, choices);
-  const visible = new Set(profile.controls.map((c) => c.id));
-  const [pending, setPending] = useState<Set<string>>(new Set());
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
+/** Why a control applies, one part per kind of reason. */
+function reasonText(dict: Dictionary, category: CategoryId | null, reasons: readonly ControlReason[]): string {
+  // The checks are FUSE's own, so they count only when none of the user's answers explains the control.
+  const answers = reasons.filter((r) => r.kind !== "check");
+  const names = new Map<ControlReason["kind"], string[]>();
+  for (const r of answers.length > 0 ? answers : reasons) names.set(r.kind, [...(names.get(r.kind) ?? []), reasonName(dict, category, r)]);
+  return [...names].map(([kind, list]) => fmt(dict.wizard.security.reasons[kind], { name: list.join(", ") })).join(" · ");
+}
 
-  function clean(next: ProjectSecurity): ProjectSecurity {
-    const visible = new Set(securityProfile({ ...choices, security: next }).controls.map((c) => c.id));
-    return {
-      ...next,
-      auth: [...new Set(next.auth)],
-      data: [...new Set(next.data)],
-      regulations: [...new Set(next.regulations)],
-      ops: [...new Set(next.ops)],
-      controls: [...new Set(next.controls.filter((id) => visible.has(id)))],
-      waived: [...new Set(next.waived.filter((id) => visible.has(id) && !next.controls.includes(id)))],
-    };
-  }
-
-  function changeLevel(level: ProjectSecurity["level"]) {
-    const nextProfile = securityProfile({
-      ...choices,
-      security: { ...choices.security, level },
-    });
-    const nextVisible = new Set(nextProfile.controls.map((c) => c.id));
-    const controls = nextProfile.controls
-      .filter((c) => (c.id in touched ? touched[c.id] : c.status === "required" || c.status === "recommended"))
-      .map((c) => c.id);
-    const waived = value.waived.filter((id) => nextVisible.has(id) && !controls.includes(id));
-    onChange(clean({ ...value, level, controls, waived }));
-  }
-
-  function toggleList<T extends string>(list: readonly T[], id: T, checked: boolean): T[] {
-    return checked ? [...new Set([...list, id])] : list.filter((x) => x !== id);
-  }
-
-  function setControl(id: string, checked: boolean) {
-    const pc = profile.controls.find((c) => c.id === id);
-    setTouched((t) => ({ ...t, [id]: checked }));
-    if (checked) {
-      setPending((p) => {
-        const n = new Set(p);
-        n.delete(id);
-        return n;
-      });
-      onChange(clean({ ...value, controls: [...new Set([...value.controls, id])], waived: value.waived.filter((w) => w !== id) }));
-    } else if (pc?.status === "required") {
-      setPending((p) => new Set(p).add(id));
-    } else {
-      onChange(clean({ ...value, controls: value.controls.filter((c) => c !== id) }));
-    }
-  }
-
-  function confirmWaive(id: string, accept: boolean) {
-    setPending((p) => {
-      const n = new Set(p);
-      n.delete(id);
-      return n;
-    });
-    if (accept) {
-      setTouched((t) => ({ ...t, [id]: false }));
-      onChange(clean({ ...value, controls: value.controls.filter((c) => c !== id), waived: [...new Set([...value.waived, id])] }));
-    } else {
-      onChange(clean({ ...value, controls: [...new Set([...value.controls, id])], waived: value.waived.filter((w) => w !== id) }));
-    }
-  }
-
-  const featureLabel = (id: string): string => {
-    const raw = id.startsWith("common.") ? id.slice(7) : id;
-    if (id.startsWith("common.")) {
-      const common = dict.wizard.features.common as Record<string, Item>;
-      return common[raw]?.name ?? id;
-    }
-    if (category) {
-      const byCat = dict.wizard.features[category] as unknown as Record<string, Item>;
-      if (byCat?.[raw]?.name) return byCat[raw].name as string;
-    }
-    return id;
-  };
-
-  function reasonText(reason: { kind: string; id: string }): string {
-    if (reason.kind === "baseline") return s.reasons?.baseline ?? "Baseline protection";
-    let name = reason.id;
-    if (reason.kind === "data") name = s.data?.items?.[reason.id]?.name ?? reason.id;
-    else if (reason.kind === "regulation") name = s.regulations?.items?.[reason.id]?.name ?? reason.id;
-    else if (reason.kind === "login") name = s.auth?.items?.[reason.id]?.name ?? reason.id;
-    else if (reason.kind === "role") {
-      const rolesDict = (dict.wizard.needs as unknown as { roles?: Field }).roles;
-      name = rolesDict?.items?.[reason.id]?.name ?? reason.id;
-    } else if (reason.kind === "integration") {
-      const intDict = (dict.wizard.needs as unknown as { integrations?: Field }).integrations;
-      name = intDict?.items?.[reason.id]?.name ?? reason.id;
-    } else if (reason.kind === "category") {
-      const cats = dict.categories.items as Record<string, { name?: string }>;
-      name = cats[reason.id]?.name ?? reason.id;
-    } else if (reason.kind === "feature") {
-      name = featureLabel(reason.id);
-    } else if (reason.kind === "check") {
-      const cats = dict.categories.items as unknown as Record<string, { checks?: Record<string, string> }>;
-      name = cats[category ?? ""]?.checks?.[reason.id] ?? (dict.wizard.commonChecks as Record<string, string>)[reason.id] ?? reason.id;
-    }
-    return fmt(s.reasons?.[reason.kind] ?? "{name}", { name });
-  }
-
-  const groups = new Map<string, typeof profile.controls>();
-  for (const c of profile.controls) {
-    const list = groups.get(c.group) ?? [];
-    list.push(c);
-    groups.set(c.group, list);
-  }
-
-  const activeCount = value.controls.filter((c) => visible.has(c)).length;
-  const waivedCount = value.waived.filter((c) => visible.has(c)).length;
-  const controlName = (id: string) => s.controls?.[id]?.name ?? id;
+function ControlCard({ step, control: { id, status, reasons }, context }: { step: WizardStepProps; control: ProfileControl; context: InfoPreviewContext }) {
+  const { dict, info, resolved, onChange } = step;
+  const { choice, security: s } = dict.wizard;
+  const { name, desc } = s.controls[id as keyof typeof s.controls];
+  const state = controlState(resolved.security, id);
+  const base = `security-controls-${id.replaceAll(".", "-")}`;
+  const set = (value: boolean | "waived") =>
+    onChange((prev) => withOverride(prev, "security.controls", { ...prev.security?.controls, [id]: value }));
+  // Both buttons disappear once pressed: focus goes to the control itself.
+  const decide = (label: string, value: true | "waived") => (
+    <button
+      type="button"
+      aria-label={`${label}: ${name}`}
+      onClick={(e) => {
+        e.currentTarget.closest("[data-control]")?.querySelector("input")?.focus();
+        set(value);
+      }}
+      className={smallButton}
+    >
+      {label}
+    </button>
+  );
 
   return (
-    <div className="grid gap-3">
-      <fieldset className={fieldsetClass}>
-        <legend className={legendClass}>{s.level?.label}</legend>
-        <p className="text-[11.5px] leading-relaxed text-muted-foreground">{s.level?.hint}</p>
-        <div className="grid gap-2 sm:grid-cols-3">
-          {SECURITY_LEVELS.map((level) => (
-            <label key={level} className={cn(cardClass, value.level === level ? activeClass : idleClass)}>
-              <input
-                type="radio"
-                name="security-level"
-                value={level}
-                checked={value.level === level}
-                onChange={() => changeLevel(level)}
-                className="mt-1 size-4 accent-primary"
-              />
-              <span className="min-w-0 text-[13px] font-medium">
-                {s.level?.items?.[level]?.name ?? level}
-                {defaults.level === level && (
-                  <span className="ml-1.5 rounded-full border border-[var(--border-subtle)] px-1.5 text-[10px] font-medium text-muted-foreground">
-                    {recommended}
-                  </span>
-                )}
-                <span className="mt-0.5 block text-[11.5px] font-normal text-muted-foreground">
-                  {s.level?.items?.[level]?.desc ?? ""}
-                </span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className={fieldsetClass}>
-        <legend className={legendClass}>{s.auth?.label}</legend>
-        <p className="text-[11.5px] leading-relaxed text-muted-foreground">{s.auth?.hint}</p>
-        <div className="flex flex-wrap gap-2">
-          {AUTH_IDS.map((id) => (
-            <label
-              key={id}
-              className={cn(
-                "flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 text-xs",
-                value.auth.includes(id) ? "border-[var(--accent-mid)] bg-[var(--accent-soft)]" : "border-[var(--border-subtle)]",
-              )}
-            >
-              <input
-                type="checkbox"
-                checked={value.auth.includes(id)}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  let auth: ProjectSecurity["auth"] = toggleList(value.auth, id, checked);
-                  if (id === "none" && checked) auth = ["none"];
-                  else if (id !== "none" && checked) auth = auth.filter((a) => a !== "none");
-                  onChange(clean({ ...value, auth }));
-                }}
-                className="size-4 accent-primary"
-              />
-              {s.auth?.items?.[id]?.name ?? id}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className={fieldsetClass}>
-        <legend className={legendClass}>{s.data?.label}</legend>
-        <p className="text-[11.5px] leading-relaxed text-muted-foreground">{s.data?.hint}</p>
-        <div className="flex flex-wrap gap-2">
-          {SECURITY_DATA_TAGS.map((id) => (
-            <label
-              key={id}
-              className={cn(
-                "flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 text-xs",
-                value.data.includes(id) ? "border-[var(--accent-mid)] bg-[var(--accent-soft)]" : "border-[var(--border-subtle)]",
-              )}
-            >
-              <input
-                type="checkbox"
-                checked={value.data.includes(id)}
-                onChange={(e) => onChange(clean({ ...value, data: toggleList(value.data, id, e.target.checked) }))}
-                className="size-4 accent-primary"
-              />
-              {s.data?.items?.[id]?.name ?? id}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className={fieldsetClass}>
-        <legend className={legendClass}>{s.regulations?.label}</legend>
-        <p className="text-[11.5px] leading-relaxed text-muted-foreground">{s.regulations?.hint}</p>
-        <div className="flex flex-wrap gap-2">
-          {REGULATION_IDS.map((id) => (
-            <label
-              key={id}
-              className={cn(
-                "flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 text-xs",
-                value.regulations.includes(id) ? "border-[var(--accent-mid)] bg-[var(--accent-soft)]" : "border-[var(--border-subtle)]",
-              )}
-            >
-              <input
-                type="checkbox"
-                checked={value.regulations.includes(id)}
-                onChange={(e) => onChange(clean({ ...value, regulations: toggleList(value.regulations, id, e.target.checked) }))}
-                className="size-4 accent-primary"
-              />
-              {s.regulations?.items?.[id]?.name ?? id}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <fieldset className={fieldsetClass}>
-          <legend className={legendClass}>{s.ops?.label}</legend>
-          <p className="text-[11.5px] leading-relaxed text-muted-foreground">{s.ops?.hint}</p>
-          <div className="grid gap-1.5">
-            {OPS_IDS.map((id) => (
-              <label key={id} className="flex cursor-pointer items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  checked={value.ops.includes(id)}
-                  onChange={(e) => onChange(clean({ ...value, ops: toggleList(value.ops, id, e.target.checked) }))}
-                  className="size-4 accent-primary"
-                />
-                {s.ops?.items?.[id]?.name ?? id}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className={fieldsetClass}>
-          <legend className={legendClass}>{s.retention?.label}</legend>
-          <p className="text-[11.5px] leading-relaxed text-muted-foreground">{s.retention?.hint}</p>
-          <div className="grid gap-1.5">
-            {RETENTION_IDS.map((id) => (
-              <label key={id} className="flex cursor-pointer items-center gap-2 text-xs">
-                <input
-                  type="radio"
-                  name="security-retention"
-                  value={id}
-                  checked={value.retention === id}
-                  onChange={() => onChange(clean({ ...value, retention: id }))}
-                  className="size-4 accent-primary"
-                />
-                {s.retention?.items?.[id]?.name ?? id}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      </div>
-
-      {(warnings.sensitiveNoLogin || warnings.suggestMfa || warnings.paymentMismatch || warnings.requiredOff.length > 0) && (
-        <div role="status" className="grid gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs">
-          {warnings.requiredOff.length > 0 && (
-            <p>{fmt(s.warnings?.requiredOff ?? "", { names: warnings.requiredOff.map(controlName).join(", ") })}</p>
-          )}
-          {warnings.sensitiveNoLogin && (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>{s.warnings?.sensitiveNoLogin}</span>
-              <button
-                type="button"
-                className="rounded-md border border-[var(--border-strong)] px-2 py-0.5 text-[11px] font-medium"
-                onClick={() =>
-                  onChange(
-                    clean({
-                      ...value,
-                      auth: [...new Set([...value.auth.filter((a) => a !== "none"), "emailPassword"])] as ProjectSecurity["auth"],
-                    }),
-                  )
-                }
-              >
-                {dict.wizard.warnings.apply}
-              </button>
-            </div>
-          )}
-          {warnings.suggestMfa && (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>{s.warnings?.suggestMfa}</span>
-              <button
-                type="button"
-                className="rounded-md border border-[var(--border-strong)] px-2 py-0.5 text-[11px] font-medium"
-                onClick={() =>
-                  onChange(
-                    clean({
-                      ...value,
-                      auth: [...new Set([...value.auth.filter((a) => a !== "none"), "mfa"])] as ProjectSecurity["auth"],
-                      controls: [...new Set([...value.controls, "auth.mfaAdmin"])],
-                    }),
-                  )
-                }
-              >
-                {dict.wizard.warnings.apply}
-              </button>
-            </div>
-          )}
-          {warnings.paymentMismatch && <p>{s.warnings?.paymentMismatch}</p>}
+    <div data-control={id} className="flex min-w-0 flex-col gap-1.5">
+      <ChoiceCard
+        dict={dict}
+        id={base}
+        name={base}
+        type="checkbox"
+        value={id}
+        checked={state === "active"}
+        label={name}
+        description={desc}
+        badge={status}
+        reason={fmt(s.why, { reasons: reasonText(dict, resolved.category, reasons) })}
+        preview={<OptionPreview spec={{ group: "controls", value: id, context }} dict={dict} className="h-15" />}
+        info={<InfoButton info={info} item={{ kind: "control", controlId: id }} name={name} />}
+        onChange={set}
+        className="flex-1"
+      />
+      {status === "required" && state !== "active" && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2 text-xs">
+          {state === "waived" && <span className="font-medium">{choice.status.waived}</span>}
+          {decide(s.waive.turnOn, true)}
+          {state === "inactive" && decide(s.waive.label, "waived")}
         </div>
       )}
+    </div>
+  );
+}
 
-      <p className="text-xs font-medium">
-        {fmt(s.waive?.count ?? "{n} active controls · {m} accepted risks", { n: activeCount, m: waivedCount })}
-      </p>
+/** Every control that applies, folded per group; a group opens by itself when one of its required controls needs a decision. */
+function Controls({ step }: { step: WizardStepProps }) {
+  const { dict, resolved } = step;
+  const { choice, security: s } = dict.wizard;
+  const [toggled, setToggled] = useState<Partial<Record<ControlGroup, boolean>>>({});
+  const context = previewContext(resolved);
+  const { controls } = resolved.profile;
+  const stateOf = (c: ProfileControl) => controlState(resolved.security, c.id);
+  const tally = (list: readonly ProfileControl[]) =>
+    STATES.map((state) => [state, list.filter((c) => stateOf(c) === state).length] as const)
+      .filter(([state, n]) => n > 0 || state === "active")
+      .map(([state, n]) => `${choice.status[state]}: ${n}`)
+      .join(" · ");
 
-      {[...groups.entries()].map(([group, controls]) => {
-        const hasRequired = controls.some((c) => c.status === "required");
-        return (
-          <details key={group} open={hasRequired} className="rounded-xl border border-[var(--border-subtle)] p-3">
-            <summary className="cursor-pointer text-xs font-semibold text-foreground">
-              {s.groups?.[group] ?? group}{" "}
-              <span className="font-normal text-muted-foreground">
-                ({controls.filter((c) => value.controls.includes(c.id)).length}/{controls.length})
-              </span>
-            </summary>
-            <div className="mt-2 grid gap-2">
-              {controls.map((c) => {
-                const def = CONTROL_BY_ID.get(c.id);
-                const copy = s.controls?.[c.id];
-                const checked = value.controls.includes(c.id);
-                const waived = value.waived.includes(c.id);
-                const pendingThis = pending.has(c.id);
-                return (
-                  <div key={c.id} className="grid gap-1.5 rounded-lg border border-[var(--border-subtle)] p-2.5">
-                    <label className="flex cursor-pointer items-start gap-2">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(e) => setControl(c.id, e.target.checked)}
-                        className="mt-0.5 size-4 accent-primary"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-foreground">
-                          {copy?.name ?? c.id}
-                          <span className="rounded-full border border-[var(--border-subtle)] px-1.5 text-[10px] font-medium text-muted-foreground">
-                            {s.status?.[c.status] ?? c.status}
-                          </span>
-                          {waived && (
-                            <span className="rounded-full border border-warning/50 px-1.5 text-[10px] font-medium text-warning">
-                              {s.waive?.waived}
-                            </span>
-                          )}
-                        </span>
-                        <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted-foreground">{copy?.desc}</span>
-                        <span className="mt-1 block text-[11px] text-muted-foreground">
-                          {c.reasons.map(reasonText).join(" · ")}
-                          {def ? ` — NIST ${def.nist} · ISO ${def.iso}${def.ref ? ` · ${def.ref}` : ""}` : ""}
-                        </span>
-                      </span>
-                    </label>
-                    {pendingThis && (
-                      <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning/10 px-2 py-1.5 text-[11.5px]">
-                        <label className="flex cursor-pointer items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={false}
-                            onChange={(e) => confirmWaive(c.id, e.target.checked)}
-                            className="size-4 accent-primary"
-                          />
-                          {s.waive?.label}
-                        </label>
-                        <button
-                          type="button"
-                          className="rounded-md border border-[var(--border-strong)] px-2 py-0.5 text-[11px]"
-                          onClick={() => confirmWaive(c.id, false)}
-                        >
-                          {s.waive?.undo}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </details>
-        );
-      })}
+  return (
+    <StepSection title={s.controlsTitle} hint={s.controlsHint}>
+      <div
+        data-field="security.controls"
+        role="group"
+        aria-label={s.controlsTitle}
+        tabIndex={-1}
+        className="grid gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+          <p role="status" className="text-xs font-medium text-foreground">{tally(controls)}</p>
+          {resolved.meta["security.controls"].source !== "auto" && <ResetButton step={step} path="security.controls" label={s.controlsTitle} />}
+        </div>
+        <Warnings step={step} codes={["requiredOff"]} />
+        {CONTROL_GROUPS.map((group) => {
+          const list = controls.filter((c) => c.group === group);
+          if (list.length === 0) return null;
+          const undecided = list.some((c) => c.status === "required" && stateOf(c) === "inactive");
+          return (
+            <details
+              key={group}
+              data-control-group={group}
+              open={toggled[group] ?? undecided}
+              onToggle={(e) => {
+                const { open } = e.currentTarget;
+                setToggled((prev) => (prev[group] === open ? prev : { ...prev, [group]: open }));
+              }}
+              className="group/controls min-w-0 rounded-xl border border-[var(--border-subtle)]"
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 hover:bg-secondary/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span className="text-[13px] font-semibold text-foreground">{s.groups[group]}</span>
+                  <span className={cn("text-[11.5px]", undecided ? "font-medium text-warning" : "text-muted-foreground")}>{tally(list)}</span>
+                </span>
+                <ChevronDown
+                  className="size-4 shrink-0 text-muted-foreground transition-transform group-open/controls:rotate-180 motion-reduce:transition-none"
+                  aria-hidden="true"
+                />
+              </summary>
+              <div className="@container p-3 pt-1">
+                <div className="grid gap-2.5 @lg:grid-cols-2 @4xl:grid-cols-3">
+                  {list.map((control) => (
+                    <ControlCard key={control.id} step={step} control={control} context={context} />
+                  ))}
+                </div>
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    </StepSection>
+  );
+}
+
+export function SecurityStep(props: WizardStepProps) {
+  const { dict, resolved, onChange } = props;
+  const { choice, security: s } = dict.wizard;
+  const step: WizardStepProps = {
+    ...props,
+    onChange: (update) =>
+      onChange((prev) => {
+        let next = update(prev);
+        const { level, auth } = next.security ?? {};
+        // Another level has its own required controls, so single decisions start over.
+        if (level !== prev.security?.level && level !== resolved.security.level) next = withOverride(next, "security.controls", undefined);
+        // "No login" and a login method rule each other out: the one ticked last stays.
+        if (auth !== prev.security?.auth && auth && auth.length > 1 && auth.includes("none")) {
+          next = withOverride(next, "security.auth", auth.at(-1) === "none" ? ["none"] : auth.filter((a) => a !== "none"));
+        }
+        return next;
+      }),
+  };
+
+  return (
+    <div className="grid gap-6">
+      <StepAdjustments dict={dict} resolved={resolved} adjustments={resolved.adjustments.filter((a) => a.path.startsWith("security."))} />
+
+      <StepSection title={choice.keyTitle} hint={choice.keyHint}>
+        <OptionFieldset step={step} group="securityLevel" path="security.level" label={s.level.label} hint={s.level.hint} />
+        <OptionFieldset
+          step={step}
+          group="auth"
+          path="security.auth"
+          label={s.auth.label}
+          hint={s.auth.hint}
+          warnings={["sensitiveNoLogin", "suggestMfa"]}
+        />
+      </StepSection>
+
+      <StepSection title={choice.otherTitle} hint={choice.otherHint}>
+        <OptionFieldset step={step} group="data" path="security.data" label={s.data.label} hint={s.data.hint} warnings={["paymentMismatch"]} />
+        <OptionFieldset step={step} group="regulations" path="security.regulations" label={s.regulations.label} hint={s.regulations.hint} />
+        <div className="grid items-start gap-3 @5xl:grid-cols-2">
+          <OptionFieldset step={step} group="ops" path="security.ops" label={s.ops.label} hint={s.ops.hint} />
+          <OptionFieldset step={step} group="retention" path="security.retention" label={s.retention.label} hint={s.retention.hint} />
+        </div>
+      </StepSection>
+
+      <Controls step={step} />
     </div>
   );
 }

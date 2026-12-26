@@ -49,8 +49,6 @@ import { submittedLayout, type LayoutId } from "@/lib/layout-styles";
 import { hasFlexiblePages } from "@/lib/page-roles";
 import { normalizeTargets } from "@/lib/platform";
 import { IDEA_FIELDS, parseIdea, type ProjectIdea } from "@/lib/project-idea";
-import { defaultNeeds, needsWarnings, parseNeeds, type ProjectNeeds } from "@/lib/project-needs";
-import { defaultSecurity, parseSecurity, securityProfile, type ProjectSecurity } from "@/lib/security-controls";
 import { SHELF_ORDER, categoryForTemplate, type CategoryId, type ShelfId } from "@/lib/site-categories";
 import { featuresFor } from "@/lib/site-features";
 import { templatesFor } from "@/lib/site-templates";
@@ -59,7 +57,16 @@ import { parseUxPrefs } from "@/lib/ux-prefs";
 import { cn } from "@/lib/utils";
 import { clearDraft, loadDraft, saveDraft, type WizardDraft } from "@/lib/wizard-draft";
 import { featureName, infoContent, infoKey, type InfoItem } from "@/lib/wizard-info";
-import { previewContext, resolveWizard, type DesignOverrides, type UxOverrides, type WizardOverrides } from "@/lib/wizard-model";
+import {
+  overridesFromSaved,
+  previewContext,
+  resolveWizard,
+  type DesignOverrides,
+  type NeedsOverrides,
+  type SecurityOverrides,
+  type UxOverrides,
+  type WizardOverrides,
+} from "@/lib/wizard-model";
 
 // Grouped by shelf (SHELF_ORDER), Custom last.
 export const TEMPLATES = [
@@ -179,8 +186,8 @@ export function NewProjectDialog({
   const [platformMsg, setPlatformMsg] = useState(false);
   const [designPrefs, setDesignPrefs] = useState<DesignOverrides | null>(null);
   const [uxPrefs, setUxPrefs] = useState<UxOverrides | null>(null);
-  const [needs, setNeeds] = useState<ProjectNeeds | null>(null);
-  const [security, setSecurity] = useState<ProjectSecurity | null>(null);
+  const [needs, setNeeds] = useState<NeedsOverrides | null>(null);
+  const [security, setSecurity] = useState<SecurityOverrides | null>(null);
   const [idea, setIdea] = useState<ProjectIdea>({});
   const [name, setName] = useState("");
   const [outputLanguage, setOutputLanguage] = useState(lang === "id" ? "id" : "en");
@@ -188,7 +195,7 @@ export function NewProjectDialog({
   const [requirements, setRequirements] = useState("");
   const [uiPreferences, setUiPreferences] = useState("");
   const [touched, setTouched] = useState<Touched>(NO_TOUCHED);
-  // Until the whole wizard keeps overrides, only steps 3 and 4 do; the rest of the state is read in as already chosen.
+  // Until the whole wizard keeps overrides, only steps 3 to 6 do; the rest of the state is read in as already chosen.
   const overrides = useMemo<WizardOverrides>(
     () => ({
       template,
@@ -199,8 +206,10 @@ export function NewProjectDialog({
       outputLanguage,
       design: designPrefs ?? undefined,
       ux: uxPrefs ?? undefined,
+      needs: needs ?? undefined,
+      security: security ?? undefined,
     }),
-    [template, features, targets, theme, layoutId, outputLanguage, designPrefs, uxPrefs],
+    [template, features, targets, theme, layoutId, outputLanguage, designPrefs, uxPrefs, needs, security],
   );
   const resolved = useMemo(() => resolveWizard(overrides, dict), [overrides, dict]);
   const hydrated = useSyncExternalStore(noopSubscribe, hydratedSnapshot, serverSnapshot);
@@ -262,8 +271,8 @@ export function NewProjectDialog({
         targets,
         ...(designPrefs ? { designPrefs: resolved.design } : {}),
         ...(uxPrefs ? { uxPrefs: resolved.ux } : {}),
-        ...(needs ? { needs } : {}),
-        ...(security ? { security } : {}),
+        ...(needs ? { needs: resolved.needs } : {}),
+        ...(security ? { security: resolved.security } : {}),
         ...(Object.keys(idea).length > 0 ? { idea } : {}),
         name,
         description,
@@ -337,12 +346,16 @@ export function NewProjectDialog({
     setThemePicked(Boolean(d.themePicked));
     const design = safeParse(() => parseDesignPrefs(d.designPrefs ?? null));
     const ux = safeParse(() => parseUxPrefs(d.uxPrefs ?? null));
-    const nd = safeParse(() => parseNeeds(d.needs ?? null));
-    const sec = safeParse(() => parseSecurity(d.security ?? null));
+    const saved = overridesFromSaved({
+      template: code,
+      features: d.features,
+      needs: d.touched?.needs ? d.needs : null,
+      security: d.touched?.security ? d.security : null,
+    });
     setDesignPrefs(d.touched?.design && design ? design : null);
     setUxPrefs(d.touched?.ux && ux ? ux : null);
-    setNeeds(d.touched?.needs && nd ? nd : null);
-    setSecurity(d.touched?.security && sec ? sec : null);
+    setNeeds(saved.needs ?? null);
+    setSecurity(saved.security ?? null);
     setIdea(safeParse(() => parseIdea(d.idea ?? null)) ?? {});
     setTouched({
       design: Boolean(d.touched?.design),
@@ -379,9 +392,11 @@ export function NewProjectDialog({
     const catId = categoryForTemplate(code)?.id ?? null;
     const design = safeParse(() => parseDesignPrefs(lastChoices.designPrefs ?? null));
     const ux = safeParse(() => parseUxPrefs(lastChoices.uxPrefs ?? null));
-    const nd = safeParse(() => parseNeeds(lastChoices.needs ?? null));
-    const rawSec = safeParse(() => parseSecurity(lastChoices.security ?? null));
-    const sec = rawSec ? { ...rawSec, waived: [], aiNotes: [] } : null;
+    const { template: lastTemplate, features: lastFeatures, needs: lastNeeds, security: lastSecurity } = lastChoices;
+    const saved = overridesFromSaved({ template: lastTemplate, features: lastFeatures, needs: lastNeeds, security: lastSecurity });
+    // An accepted risk belongs to the project it was accepted for.
+    const controls = Object.fromEntries(Object.entries(saved.security?.controls ?? {}).filter(([, choice]) => choice !== "waived"));
+    const sec = saved.security ? { ...saved.security, controls, aiNotes: [] } : null;
     setTemplate(code);
     setFeatures(lastChoices.features);
     if (lastChoices.theme && findTheme(lastChoices.theme.themeId, lastChoices.theme.paletteId)) {
@@ -396,12 +411,12 @@ export function NewProjectDialog({
     // Brand identity is not part of last-used choices.
     setDesignPrefs(design ? { ...design, brand: { ...design.brand, name: "", tagline: "" } } : null);
     setUxPrefs(ux);
-    setNeeds(nd);
+    setNeeds(saved.needs ?? null);
     setSecurity(sec);
     setTouched({
       design: Boolean(design),
       ux: Boolean(ux),
-      needs: Boolean(nd),
+      needs: Boolean(saved.needs),
       security: Boolean(sec),
       requirements: false,
       uiPreferences: false,
@@ -519,6 +534,14 @@ export function NewProjectDialog({
     if (next.ux !== overrides.ux) {
       setUxPrefs(next.ux ?? null);
       setTouched((t) => ({ ...t, ux: true }));
+    }
+    if (next.needs !== overrides.needs) {
+      setNeeds(next.needs ?? null);
+      setTouched((t) => ({ ...t, needs: true }));
+    }
+    if (next.security !== overrides.security) {
+      setSecurity(next.security ?? null);
+      setTouched((t) => ({ ...t, security: true }));
     }
   }
 
@@ -687,22 +710,8 @@ export function NewProjectDialog({
   // L2: untouched sections use live defaults so changes in earlier steps flow through.
   const effectiveDesign = resolved.design;
   const effectiveUx = resolved.ux;
-  const effectiveNeeds = needs ?? defaultNeeds(categoryId, chosenFeatureIds);
-  const baseSecurity = security ?? defaultSecurity({ category: categoryId, features: chosenFeatureIds, roles: effectiveNeeds.roles, integrations: effectiveNeeds.integrations });
-  const securityChoices = {
-    category: categoryId,
-    features: chosenFeatureIds,
-    roles: effectiveNeeds.roles,
-    integrations: effectiveNeeds.integrations,
-    security: { level: baseSecurity.level, auth: baseSecurity.auth, data: baseSecurity.data, regulations: baseSecurity.regulations },
-  };
-  const secProfile = securityProfile(securityChoices);
-  const visibleControls = new Set(secProfile.controls.map((c) => c.id));
-  const effectiveSecurity: ProjectSecurity = {
-    ...baseSecurity,
-    controls: [...new Set(baseSecurity.controls.filter((id) => visibleControls.has(id)))],
-    waived: [...new Set(baseSecurity.waived.filter((id) => visibleControls.has(id) && !baseSecurity.controls.includes(id)))],
-  };
+  const effectiveNeeds = resolved.needs;
+  const effectiveSecurity = resolved.security;
   const effectiveIdea = idea;
   const draftPoints = requirementsDraft(
     {
@@ -747,9 +756,9 @@ export function NewProjectDialog({
     `WCAG ${effectiveUx.accessibility.level}`,
   ].join(" · ");
   const needsSummary = [
-    effectiveNeeds.roles.map((r) => labelOf(needsCopy, "roles", r)).join(", "),
+    [...effectiveNeeds.roles.map((r) => labelOf(needsCopy, "roles", r)), ...effectiveNeeds.customRoles].join(", "),
     effectiveNeeds.stack.mode === "custom"
-      ? [effectiveNeeds.stack.language, effectiveNeeds.stack.framework, effectiveNeeds.stack.database, effectiveNeeds.stack.hosting]
+      ? [effectiveNeeds.stack.language, effectiveNeeds.stack.framework, effectiveNeeds.stack.database]
           .filter(Boolean)
           .join(", ") || needsCopy.stack?.label || "Stack"
       : (needsCopy.stack?.items?.ai?.name ?? dict.wizard.needs.stack.modes.ai.name),
@@ -765,7 +774,6 @@ export function NewProjectDialog({
     }),
   ].join(" · ");
 
-  const nWarnings = needsWarnings(effectiveNeeds, chosenFeatureIds);
   const ideaDict = dict.wizard.idea as unknown as Record<string, { label?: string; placeholder?: string; placeholders?: Record<string, string> }>;
   const coverage = briefCoverage(
     {
@@ -1117,41 +1125,14 @@ export function NewProjectDialog({
 
           {step === 5 && (
             <>
-              <NeedsStep
-                dict={dict}
-                value={effectiveNeeds}
-                onChange={(v) => {
-                  setNeeds(v);
-                  setTouched((t) => ({ ...t, needs: true }));
-                }}
-                category={categoryId}
-                features={chosenFeatureIds}
-              />
-              {nWarnings.length > 0 && (
-                <div role="status" className="grid gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs">
-                  {nWarnings.map((w) => (
-                    <p key={w}>{w === "bigScopeShortRelease" ? dict.wizard.warnings.bigScopeShortRelease : dict.wizard.warnings.emptyStack}</p>
-                  ))}
-                </div>
-              )}
+              <NeedsStep {...stepProps} />
               {stepFooter(true)}
             </>
           )}
 
           {step === 6 && (
             <>
-              <SecurityStep
-                dict={dict}
-                value={effectiveSecurity}
-                onChange={(v) => {
-                  setSecurity(v);
-                  setTouched((t) => ({ ...t, security: true }));
-                }}
-                category={categoryId}
-                features={chosenFeatureIds}
-                roles={effectiveNeeds.roles}
-                integrations={effectiveNeeds.integrations}
-              />
+              <SecurityStep {...stepProps} />
               {stepFooter(true)}
             </>
           )}

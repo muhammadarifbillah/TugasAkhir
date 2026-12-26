@@ -21,15 +21,10 @@ import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { normalizeTargets } from "@/lib/platform";
 import { safeParse } from "@/lib/safe-parse";
 import { IDEA_FIELDS, parseIdea, type ProjectIdea } from "@/lib/project-idea";
-import { defaultNeeds, parseNeeds, type ProjectNeeds } from "@/lib/project-needs";
-import {
-  defaultSecurity,
-  parseSecurity,
-  type ProjectSecurity,
-} from "@/lib/security-controls";
+import { parseNeeds } from "@/lib/project-needs";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { infoContent, infoKey, type InfoItem } from "@/lib/wizard-info";
-import { overridesFromSaved, previewContext, resolveWizard, type WizardOverrides } from "@/lib/wizard-model";
+import { overridesFromSaved, previewContext, resolveWizard, type WizardDefaults, type WizardOverrides } from "@/lib/wizard-model";
 
 export interface EditBriefProject {
   template: string | null;
@@ -49,6 +44,46 @@ export interface EditBriefProject {
 }
 
 type TabId = "details" | "design" | "ux" | "needs" | "security";
+
+const sameItems = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((item) => b.includes(item));
+
+/** The project's own choices stay valid, even where its site type no longer calls for them. */
+const keepOf = ({ ux, needs }: WizardOverrides): WizardDefaults["keep"] => ({
+  primaryGoal: ux?.primaryGoal,
+  roles: needs?.roles,
+  integrations: needs?.integrations,
+});
+
+/** Both sections as the PATCH sends them: as stored while neither the user nor another choice changed them, else the effective values. */
+export function needsAndSecurity(
+  brief: Pick<EditBriefProject, "needs" | "security">,
+  saved: WizardOverrides,
+  overrides: WizardOverrides,
+  dict: Dictionary,
+): { needs: unknown; security: unknown } {
+  const keep = keepOf(saved);
+  const before = resolveWizard(saved, dict, { keep });
+  const now = resolveWizard(overrides, dict, { keep });
+
+  // The server refuses a later feature that is not chosen.
+  const laterFits = saved.needs?.laterFeatures?.every((f) => overrides.features?.includes(f));
+  const stack = safeParse(() => parseNeeds(brief.needs))?.stack;
+  const hosting = stack?.mode === "custom" ? stack.hosting : undefined;
+  // Hosting is no longer asked, but what an older project says about it stays.
+  const edited = now.needs.stack.mode === "custom" && hosting ? { ...now.needs, stack: { ...now.needs.stack, hosting } } : now.needs;
+
+  // The controls follow the features, roles and integrations; the server refuses an accepted risk on a control that is not required.
+  const sameSite =
+    sameItems(before.features, now.features) &&
+    sameItems(before.needs.roles, now.needs.roles) &&
+    sameItems(before.needs.integrations, now.needs.integrations);
+  const staleWaiver = now.adjustments.some((a) => a.path.startsWith("security.controls.") && a.from === "waived");
+
+  return {
+    needs: saved.needs && overrides.needs === saved.needs && laterFits ? brief.needs : edited,
+    security: saved.security && overrides.security === saved.security && sameSite && !staleWaiver ? brief.security : now.security,
+  };
+}
 
 export function StageOneEditBrief({
   open,
@@ -80,13 +115,11 @@ export function StageOneEditBrief({
   const [uiPreferences, setUiPreferences] = useState(brief.uiPreferences);
   const [platforms, setPlatforms] = useState<string[]>(targets);
   const [features, setFeatures] = useState<string[]>(brief.features);
-  const [needs, setNeeds] = useState<ProjectNeeds>(() => safeParse(() => parseNeeds(brief.needs)) ?? defaultNeeds(categoryId, brief.features));
   const [saved] = useState(() => overridesFromSaved(brief));
   const [design, setDesign] = useState(saved.design);
   const [ux, setUx] = useState(saved.ux);
-  const [security, setSecurity] = useState<ProjectSecurity>(
-    () => safeParse(() => parseSecurity(brief.security)) ?? defaultSecurity({ category: categoryId, features: brief.features, roles: needs.roles, integrations: needs.integrations }),
-  );
+  const [needs, setNeeds] = useState(saved.needs);
+  const [security, setSecurity] = useState(saved.security);
   const [idea, setIdea] = useState<ProjectIdea>(() => safeParse(() => parseIdea(brief.idea)) ?? {});
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -94,17 +127,20 @@ export function StageOneEditBrief({
   const [info, setInfo] = useState<{ item: InfoItem; anchor: HTMLElement } | null>(null);
   const panelId = `${useId()}-info`;
 
-  // Until the whole form keeps overrides, only the Design and UX tabs do; the rest of the state is read in.
-  const overrides: WizardOverrides = { ...saved, targets: normalizeTargets(platforms), features, design, ux };
-  const resolved = resolveWizard(overrides, dict, { keep: { primaryGoal: saved.ux?.primaryGoal } });
+  // Until the whole form keeps overrides, only the four choice tabs do; the rest of the state is read in.
+  const overrides: WizardOverrides = { ...saved, targets: normalizeTargets(platforms), features, design, ux, needs, security };
+  const keep = keepOf(saved);
+  const resolved = resolveWizard(overrides, dict, { keep });
   const context = previewContext(resolved);
   const content = info && infoContent(info.item, dict, help, "", context);
-  const samePlatforms = platforms.length === targets.length && platforms.every((p) => targets.includes(p));
+  const samePlatforms = sameItems(platforms, targets);
 
   function changeOverrides(update: (prev: WizardOverrides) => WizardOverrides) {
     const next = update(overrides);
     setDesign(next.design);
     setUx(next.ux);
+    setNeeds(next.needs);
+    setSecurity(next.security);
   }
 
   function closeInfo() {
@@ -127,6 +163,7 @@ export function StageOneEditBrief({
     overrides,
     onChange: changeOverrides,
     mode: "brief",
+    keep,
   };
 
   function togglePlatform(value: string) {
@@ -155,11 +192,10 @@ export function StageOneEditBrief({
           uiPreferences,
           targets: platforms,
           features,
-          needs,
           // An untouched section goes back exactly as it was stored.
           designPrefs: design && design === saved.design && samePlatforms ? design : resolved.design,
           uxPrefs: ux && ux === saved.ux && samePlatforms ? ux : resolved.ux,
-          security,
+          ...needsAndSecurity(brief, saved, overrides, dict),
           idea,
         }),
       });
@@ -306,18 +342,10 @@ export function StageOneEditBrief({
             <UxStep {...stepProps} />
           </div>
           <div id="edit-brief-needs" role="tabpanel" hidden={tab !== "needs"}>
-            <NeedsStep dict={dict} value={needs} onChange={setNeeds} category={categoryId} features={features} />
+            <NeedsStep {...stepProps} />
           </div>
           <div id="edit-brief-security" role="tabpanel" hidden={tab !== "security"}>
-            <SecurityStep
-              dict={dict}
-              value={security}
-              onChange={setSecurity}
-              category={categoryId}
-              features={features}
-              roles={needs.roles}
-              integrations={needs.integrations}
-            />
+            <SecurityStep {...stepProps} />
           </div>
 
         </div>
@@ -353,10 +381,6 @@ export function StageOneEditBrief({
         onOpenChange={setPickerOpen}
         onAgree={(ids) => {
           setFeatures(ids);
-          setNeeds((prev) => {
-            const allowed = new Set(ids);
-            return { ...prev, laterFeatures: prev.laterFeatures.filter((f) => allowed.has(f)) };
-          });
           setPickerOpen(false);
         }}
       />

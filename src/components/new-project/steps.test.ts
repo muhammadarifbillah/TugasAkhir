@@ -6,12 +6,18 @@ import id from "@/dictionaries/id.json";
 import helpEn from "@/dictionaries/wizard-help.en.json";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
+import { parseNeeds } from "@/lib/project-needs";
+import { CONTROL_GROUPS, parseSecurity } from "@/lib/security-controls";
+import { featuresFor } from "@/lib/site-features";
+import { stackPresetsFor } from "@/lib/stack-presets";
 import { previewContext, resolveWizard, type WizardDefaults, type WizardOverrides } from "@/lib/wizard-model";
-import { optionCopy, optionsFor, type OptionGroup } from "@/lib/wizard-options";
+import { optionCopy, optionSelection, optionsFor, type OptionGroup } from "@/lib/wizard-options";
 import { DesignStep } from "./design-step";
 import type { InfoControl } from "./info-panel";
+import { NeedsStep } from "./needs-step";
 import { ChoiceCard } from "./option-card";
 import { OptionFieldset, type WizardStepProps } from "./option-group";
+import { SecurityStep } from "./security-step";
 import { UxStep } from "./ux-step";
 
 const LANGS = { en, id } as unknown as Record<"en" | "id", Dictionary>;
@@ -34,10 +40,12 @@ const renderStep =
   (Step: ComponentType<WizardStepProps>) =>
   (overrides: WizardOverrides = {}, { dict = LANGS.en, mode, openKey, keep }: Setup = {}) =>
     renderToStaticMarkup(
-      createElement(Step, { dict, help, info: info(openKey), resolved: resolveWizard(overrides, dict, { keep }), overrides, onChange: () => {}, mode }),
+      createElement(Step, { dict, help, info: info(openKey), resolved: resolveWizard(overrides, dict, { keep }), overrides, onChange: () => {}, mode, keep }),
     );
 const design = renderStep(DesignStep);
 const ux = renderStep(UxStep);
+const needs = renderStep(NeedsStep);
+const security = renderStep(SecurityStep);
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;");
 /** The cards of a group by value. */
@@ -57,6 +65,46 @@ const fieldset = (html: string, path: string) => html.split("<fieldset").find((p
 const missing = (html: string, path: string) => fieldset(html, path).match(/<p[^>]*role="status"[^>]*>([^<]*)<\/p>/)?.[1];
 const missingText = (label: string, dict = LANGS.en) => `${dict.wizard.choice.missingTitle}: ${esc(label)}`;
 
+type Handlers = {
+  id?: string;
+  "aria-label"?: string;
+  children?: ReactNode;
+  onClick?: (e: unknown) => void;
+  onChange?: (e: unknown) => void;
+  onKeyDown?: (e: unknown) => void;
+};
+/** The overrides after using one control of a step: its elements are collected during a render, as there is no DOM here. */
+function operate(
+  Step: ComponentType<WizardStepProps>,
+  overrides: WizardOverrides,
+  find: (props: Handlers) => boolean,
+  act: (props: Handlers) => void,
+  { mode, keep }: Setup = {},
+): WizardOverrides {
+  let next = overrides;
+  const found: Handlers[] = [];
+  const collect = (node: ReactNode): void =>
+    Children.forEach(node, (child) => {
+      if (!isValidElement<Handlers>(child)) return;
+      if (typeof child.type === "function") return collect((child.type as (props: object) => ReactNode)(child.props));
+      if (find(child.props)) found.push(child.props);
+      collect(child.props.children);
+    });
+  const Probe = () => {
+    const resolved = resolveWizard(overrides, LANGS.en, { keep });
+    collect(createElement(Step, { dict: LANGS.en, help, info: info(), resolved, overrides, onChange: (update) => (next = update(next)), mode, keep }));
+    return null;
+  };
+  renderToStaticMarkup(createElement(Probe));
+  expect(found).toHaveLength(1);
+  act(found[0]);
+  return next;
+}
+const tick = (Step: ComponentType<WizardStepProps>, overrides: WizardOverrides, id: string, checked = true, setup?: Setup) =>
+  operate(Step, overrides, (p) => p.id === id && p.onChange !== undefined, (p) => p.onChange!({ target: { checked } }), setup);
+const press = (Step: ComponentType<WizardStepProps>, overrides: WizardOverrides, name: string, setup?: Setup) =>
+  operate(Step, overrides, (p) => p["aria-label"] === name || p.children === name, (p) => p.onClick!({ currentTarget: { closest: () => null } }), setup);
+
 const DESIGN_KEYS = ["colorMode", "navigation"] as const;
 const DESIGN_AUTO = ["imagery", "iconStyle", "density", "textScale", "motionLevel", "logo", "contentSource"] as const;
 const UX_KEYS = ["primaryGoal", "devicePriority"] as const;
@@ -65,12 +113,20 @@ const KEY_FIELDS: Partial<Record<OptionGroup, [path: string, label: (dict: Dicti
   navigation: ["design.navigation", (d) => d.wizard.design.navigation.label],
   primaryGoal: ["ux.primaryGoal", (d) => d.wizard.ux.primaryGoal.label],
   devicePriority: ["ux.devicePriority", (d) => d.wizard.ux.devicePriority.label],
+  roles: ["needs.roles", (d) => d.wizard.needs.roles.label],
+  stackMode: ["needs.stack.mode", (d) => d.wizard.needs.stack.label],
+  securityLevel: ["security.level", (d) => d.wizard.security.level.label],
+  auth: ["security.auth", (d) => d.wizard.security.auth.label],
 };
 const UX_AUTO = ["accessibilityLevel", "accessibilityExtras", "contentLanguages", "tone", "flows", "help", "connection"] as const;
+const NEEDS_GROUPS = ["roles", "stackMode", "integrations", "laterFeatures", "scaleUsers", "scaleRelease"] as const;
+const SECURITY_GROUPS = ["securityLevel", "auth", "data", "regulations", "ops", "retention"] as const;
 
 describe.each([
   ["DesignStep", design, [...DESIGN_KEYS, ...DESIGN_AUTO]],
   ["UxStep", ux, [...UX_KEYS, ...UX_AUTO]],
+  ["NeedsStep", needs, NEEDS_GROUPS],
+  ["SecurityStep", security, SECURITY_GROUPS],
 ] as [string, typeof design, OptionGroup[]][])("%s", (_name, render, groups) => {
   it("offers every option as a card with its drawing and an info button outside the label", () => {
     for (const template of ["e-commerce", "company", "custom"]) {
@@ -90,7 +146,7 @@ describe.each([
   });
 
   it("gives every input its own id and every group its own name", () => {
-    const html = render({ template: "e-commerce", targets: ["web", "mobile"] });
+    const html = render({ template: "e-commerce", targets: ["web", "mobile"], features: ["cart", "checkout", "promoCodes"] });
     const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     expect(new Set(ids).size).toBe(ids.length);
     const names = groups.map((group) => new Set([...cards(html, group).values()].map((card) => input(card).match(/ name="([^"]+)"/)![1])));
@@ -118,8 +174,10 @@ describe.each([
         expect(checked(html, group), group).toEqual([]);
         const suggested = [...cards(html, group).values()].filter((card) => card.includes(`>${dict.wizard.choice.recommended}<`));
         expect(suggested, group).toHaveLength(1);
-        expect(Object.values(dict.wizard.reasons).some((text) => suggested[0].includes(`>${esc(text)}<`)), group).toBe(true);
         const [path, label] = KEY_FIELDS[group]!;
+        // A list gives the reason once for the whole group.
+        const [place, before] = optionSelection(group) === "checkbox" ? [fieldset(html, path), " "] : [suggested[0], ">"];
+        expect(Object.values(dict.wizard.reasons).some((text) => place.includes(`${before}${esc(text)}<`)), group).toBe(true);
         expect(missing(html, path), path).toBe(missingText(label(dict), dict));
         expect(fieldset(html, path)).toContain(`>${dict.wizard.choice.required}<`);
       }
@@ -330,5 +388,297 @@ describe("UxStep", () => {
     expect(fieldset(html, "ux.connection")).toContain(esc(warnings.heavyImagesSlow));
     expect(fieldset(html, "ux.contentLanguages")).toContain(esc(warnings.translationEffort));
     expect(html.split(`>${warnings.apply}<`)).toHaveLength(3);
+  });
+});
+
+describe("NeedsStep", () => {
+  const { choice, warnings, needs: copy } = LANGS.en.wizard;
+  const shop: WizardOverrides = { template: "e-commerce", features: ["cart", "checkout", "promoCodes", "common.map"] };
+
+  it("asks for a role again once every one is unticked, until the user adds one of their own", () => {
+    const html = needs({ ...shop, needs: { roles: [] } });
+    expect(checked(html, "roles")).toEqual([]);
+    expect(missing(html, "needs.roles")).toBe(missingText(copy.roles.label));
+    const own = needs({ ...shop, needs: { roles: [], customRoles: ["Cashier"] } });
+    expect(missing(own, "needs.roles")).toBe("");
+    expect(own).toContain(`aria-label="${copy.roles.remove}: Cashier"`);
+  });
+
+  describe("a role of one's own", () => {
+    const type = (overrides: WizardOverrides, value: string, setup?: Setup) =>
+      operate(NeedsStep, overrides, (p) => p.id === "needs-customRole", (p) => p.onKeyDown!({ key: "Enter", preventDefault: () => {}, currentTarget: { value } }), setup);
+
+    it("is trimmed, kept once and limited in number", () => {
+      expect(type(shop, "  Cashier ").needs).toEqual({ customRoles: ["Cashier"] });
+      const one: WizardOverrides = { ...shop, needs: { roles: ["guest"], customRoles: ["Cashier"] } };
+      expect(type(one, "Cashier")).toBe(one);
+      expect(type(one, "  ")).toBe(one);
+      expect(type(one, "Baker").needs).toEqual({ roles: ["guest"], customRoles: ["Cashier", "Baker"] });
+      const full: WizardOverrides = { ...shop, needs: { customRoles: ["a", "b", "c", "d", "e"] } };
+      expect(type(full, "f")).toBe(full);
+      expect(needs(full)).toContain(copy.roles.maxReached);
+    });
+
+    it("answers the question in the wizard, where the suggested roles were never ticked", () => {
+      const next = type(shop, "Cashier");
+      const resolved = resolveWizard(next, LANGS.en);
+      expect(resolved.missing).not.toContain("roles");
+      expect(resolved.needs.roles).toEqual([]);
+      expect(checked(needs(next), "roles")).toEqual([]);
+    });
+
+    it("keeps the roles a saved project already had, chosen or suggested", () => {
+      const next = type(shop, "Cashier", { mode: "brief" });
+      expect(next.needs).toEqual({ roles: ["guest", "customer", "admin"], customRoles: ["Cashier"] });
+      expect(type({ ...shop, needs: { roles: ["staff"] } }, "Cashier", { mode: "brief" }).needs).toEqual({ roles: ["staff"], customRoles: ["Cashier"] });
+    });
+
+    it("can be removed again", () => {
+      const both: WizardOverrides = { ...shop, needs: { customRoles: ["Cashier", "Baker"] } };
+      expect(press(NeedsStep, both, `${copy.roles.remove}: Cashier`).needs).toEqual({ customRoles: ["Baker"] });
+    });
+  });
+
+  it("starts unticking from what was ticked", () => {
+    expect(tick(NeedsStep, shop, "needs-roles-admin", false, { mode: "brief" }).needs).toEqual({ roles: ["guest", "customer"] });
+    expect(tick(NeedsStep, shop, "needs-integrations-maps", false).needs).toEqual({ integrations: ["payment"] });
+  });
+
+  it("keeps a saved role or integration on offer after it is unticked, although the site type no longer calls for it", () => {
+    const keep: Setup["keep"] = { roles: ["guest", "seller"], integrations: ["whatsapp"] };
+    const html = needs({ template: "company", needs: { roles: ["guest"], integrations: [] } }, { mode: "brief", keep });
+    expect(cards(html, "roles").has("seller")).toBe(true);
+    expect(cards(html, "integrations").has("whatsapp")).toBe(true);
+    expect(cards(needs({ template: "company" }), "roles").has("seller")).toBe(false);
+  });
+
+  it("never asks for hosting", () => {
+    for (const dict of Object.values(LANGS)) expect(needs({ ...shop, needs: { stack: { mode: "custom" } } }, { dict })).not.toMatch(/hosting/i);
+  });
+
+  it("shows ready-made stacks that fit the platforms and site type, each with its drawing and explanation", () => {
+    expect(cards(needs(shop), "stackPreset").size).toBe(0);
+    for (const [template, category, targets] of [["e-commerce", "ecommerce", ["web"]], ["company", "company", ["web", "mobile"]], ["custom", null, ["mobile"]]] as const) {
+      const html = needs({ template, targets: [...targets], needs: { stack: { mode: "custom" } } }, { openKey: "stackPreset:next-fullstack" });
+      const found = cards(html, "stackPreset");
+      expect([...found.keys()]).toEqual(stackPresetsFor(category, targets).map((p) => p.id));
+      expect(found.has("mobile-expo")).toBe(template === "custom");
+      for (const card of found.values()) expect(input(card)).toContain('type="radio"');
+      expect(found.get("next-fullstack")).toMatch(/<button[^>]*aria-expanded="true"/);
+      expect(checked(html, "stackPreset")).toEqual([]);
+    }
+  });
+
+  it("fills the three fields from a ready-made stack and recognises it", () => {
+    const next = tick(NeedsStep, { ...shop, needs: { stack: { mode: "custom", framework: "Rails" } } }, "needs-stack-preset-laravel-mysql");
+    expect(next.needs?.stack).toEqual({ mode: "custom", language: "PHP", framework: "Laravel", database: "MySQL" });
+    const html = needs(next);
+    expect(checked(html, "stackPreset")).toEqual(["laravel-mysql"]);
+    for (const [field, value] of [["language", "PHP"], ["framework", "Laravel"], ["database", "MySQL"]] as const) {
+      expect(html).toMatch(new RegExp(`<label[^>]*for="needs-stack-${field}"[^>]*>${copy.stack.fields[field].label}<`));
+      expect(html.match(new RegExp(`<input[^>]*id="needs-stack-${field}"[^>]*>`))![0]).toMatch(new RegExp(`maxLength="60"[^>]*value="${value}"`));
+    }
+    const edited = needs({ ...next, needs: { stack: { ...next.needs!.stack, database: "SQLite" } } });
+    expect(checked(edited, "stackPreset")).toEqual([]);
+    expect(parseNeeds(resolveWizard(next, LANGS.en).needs)?.stack).toEqual(next.needs?.stack);
+  });
+
+  it("ticks the integrations the features need, and offers only additional features for later", () => {
+    const html = needs(shop);
+    expect(checked(html, "integrations")).toEqual(["payment", "maps"]);
+    expect(cards(html, "integrations").get("maps")).toContain(`>${choice.automatic}<`);
+    expect([...cards(html, "laterFeatures").keys()]).toEqual(["promoCodes", "common.map"]);
+    expect(checked(html, "laterFeatures")).toEqual([]);
+    expect(tick(NeedsStep, shop, "needs-laterFeatures-promoCodes").needs).toEqual({ laterFeatures: ["promoCodes"] });
+    expect(checked(html, "scaleUsers")).toHaveLength(1);
+    expect(input(cards(html, "scaleRelease").get("2w")!)).toContain('type="radio"');
+  });
+
+  it("says in one sentence that a site has no integrations or features to postpone", () => {
+    for (const dict of Object.values(LANGS)) {
+      const html = needs({ template: "portfolio", features: [] }, { dict });
+      for (const [path, text, hint] of [
+        ["needs.integrations", dict.wizard.needs.integrations.none, dict.wizard.needs.integrations.hint],
+        ["needs.laterFeatures", dict.wizard.needs.later.none, dict.wizard.needs.later.hint],
+      ]) {
+        expect(fieldset(html, path)).toContain(`>${esc(text)}<`);
+        expect(fieldset(html, path)).not.toContain(esc(hint));
+        expect(fieldset(html, path)).not.toContain("<input");
+      }
+    }
+  });
+
+  it("shortens only the long feature descriptions on a phone, where the explanation has the full text", () => {
+    const html = needs(shop);
+    for (const card of cards(html, "laterFeatures").values()) expect(card).toContain("@max-sm:line-clamp-2");
+    expect(html.split("line-clamp")).toHaveLength(cards(html, "laterFeatures").size + 1);
+  });
+
+  it("warns about an empty stack and a scope too big for the release, and reports what was changed", () => {
+    const features = featuresFor("ecommerce").slice(0, 10).map((f) => f.id);
+    const html = needs({ ...shop, features, needs: { roles: ["guest", "doctor"], stack: { mode: "custom" }, scale: { release: "2w" } } });
+    expect(fieldset(html, "needs.stack.mode")).toContain(esc(warnings.emptyStack));
+    expect(fieldset(html, "needs.scale.release")).toContain(esc(warnings.bigScopeShortRelease));
+    expect(html).toContain(LANGS.en.wizard.adjustments.title);
+  });
+});
+
+describe("SecurityStep", () => {
+  const { choice, adjustments, security: copy } = LANGS.en.wizard;
+  const company: WizardOverrides = { template: "company", features: [] };
+  const clinic: WizardOverrides = { template: "clinic" };
+  const HASH = "auth.passwordHash";
+  const HTTPS = "baseline.httpsHeaders";
+  const name = (id: string) => copy.controls[id as keyof typeof copy.controls].name;
+  const turnOn = (id: string) => `${copy.waive.turnOn}: ${name(id)}`;
+  const accept = (id: string) => `${copy.waive.label}: ${name(id)}`;
+  const controlOf = (html: string, id: string) => html.split("<div data-control=").find((part) => part.startsWith(`"${id}"`)) ?? "";
+  const groups = (html: string) =>
+    new Map(
+      html
+        .split("<details")
+        .slice(1)
+        .map((part) => [part.match(/data-control-group="(\w+)"/)![1], { open: /^[^>]*\sopen=""/.test(part), summary: part.match(/<summary[^>]*>([\s\S]*?)<\/summary>/)![1].replace(/<[^>]+>/g, " ") }]),
+    );
+  const accepted = (overrides: WizardOverrides) => {
+    const r = resolveWizard(overrides, LANGS.en);
+    return parseSecurity(r.security, { category: r.category, features: r.features, roles: r.needs.roles, integrations: r.needs.integrations })!;
+  };
+
+  it("suggests a static site basic protection and no login, without choosing them", () => {
+    const html = security(company);
+    expect(cards(html, "securityLevel").get("basic")).toContain(`>${choice.recommended}<`);
+    expect(cards(html, "auth").get("none")).toContain(`>${choice.recommended}<`);
+    expect([...checked(html, "securityLevel"), ...checked(html, "auth")]).toEqual([]);
+    const empty = security({ ...company, security: { auth: [] } }, { mode: "brief" });
+    expect(missing(empty, "security.auth")).toBe(missingText(copy.auth.label));
+  });
+
+  it("never combines no login with a login method", () => {
+    const two: WizardOverrides = { ...company, security: { auth: ["emailPassword", "social"] } };
+    expect(tick(SecurityStep, two, "security-auth-none").security).toEqual({ auth: ["none"] });
+    expect(tick(SecurityStep, { ...company, security: { auth: ["none"] } }, "security-auth-otp").security).toEqual({ auth: ["otp"] });
+    expect(tick(SecurityStep, two, "security-auth-social", false).security).toEqual({ auth: ["emailPassword"] });
+    // The suggestion counts as ticked only in a saved project.
+    expect(tick(SecurityStep, clinic, "security-auth-social").security).toEqual({ auth: ["social"] });
+    expect(tick(SecurityStep, clinic, "security-auth-social", true, { mode: "brief" }).security).toEqual({ auth: ["emailPassword", "mfa", "social"] });
+    // Another answer leaves a stored combination to the resolver.
+    const stored: WizardOverrides = { ...company, security: { auth: ["emailPassword", "none"] } };
+    expect(tick(SecurityStep, stored, "security-data-files").security?.auth).toEqual(["emailPassword", "none"]);
+  });
+
+  it("puts the controls back to automatic when the level changes, not when the suggested one is confirmed", () => {
+    const own: WizardOverrides = { ...company, security: { retention: "3y", controls: { [HTTPS]: "waived" } } };
+    expect(tick(SecurityStep, own, "security-level-strict").security).toEqual({ level: "strict", retention: "3y" });
+    expect(tick(SecurityStep, own, "security-level-basic").security).toEqual({ ...own.security, level: "basic" });
+  });
+
+  it("orders the page from the decisions to the controls, with the controls in groups that count what is in them", () => {
+    const html = security(clinic);
+    const at = [...SECURITY_GROUPS.map((group) => html.indexOf(`data-preview="${group}:`)), html.indexOf("<details")];
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    const { profile } = resolveWizard(clinic, LANGS.en);
+    const found = groups(html);
+    expect([...found.keys()]).toEqual(CONTROL_GROUPS.filter((g) => profile.controls.some((c) => c.group === g)));
+    expect([...cards(html, "controls").keys()].sort()).toEqual(profile.controls.map((c) => c.id).sort());
+    for (const [group, { open, summary }] of found) {
+      expect(open, group).toBe(false);
+      expect(summary, group).toContain(`${choice.status.active}: ${profile.controls.filter((c) => c.group === group).length}`);
+      expect(summary, group).not.toContain(choice.status.inactive);
+    }
+  });
+
+  it("opens a group that needs a decision and counts what is off or accepted", () => {
+    const html = security({ ...company, security: { controls: { [HTTPS]: false, "baseline.dependencyCheck": "waived" } } });
+    const { open, summary } = groups(html).get("baseline")!;
+    expect(open).toBe(true);
+    expect(summary).toContain(`${choice.status.inactive}: `);
+    expect(summary).toContain(`${choice.status.waived}: 1`);
+    expect(html).toContain(esc(fmt(copy.warnings.requiredOff, { names: name(HTTPS) })));
+    // An accepted risk is a decision.
+    expect(groups(security({ ...company, security: { controls: { [HTTPS]: "waived" } } })).get("baseline")!.open).toBe(false);
+  });
+
+  it("says why each control applies, by kind and without the internal checks", () => {
+    const html = security({ ...clinic, security: { auth: ["emailPassword"] } });
+    const hash = cards(html, "controls").get(HASH)!;
+    expect(hash).toContain(fmt(copy.reasons.login, { name: copy.auth.items.emailPassword.name }));
+    expect(hash).toContain(fmt(copy.reasons.category, { name: LANGS.en.categories.items.clinic.name }));
+    expect(cards(html, "controls").get("health.recordAccessLog")).not.toContain(copy.reasons.check.split("{")[0]);
+    expect(cards(html, "controls").get(HTTPS)).toContain(esc(copy.reasons.baseline));
+    // Nothing plainer to say: the check itself.
+    const forms = security({ template: "restaurant", features: ["reservations"], needs: { roles: ["guest"], integrations: [] } });
+    for (const card of cards(forms, "controls").values()) expect(card).toMatch(new RegExp(`${copy.why.split("{")[0]}[^<{]+<`));
+  });
+
+  it("offers a required control that is off to be turned on again or accepted, any other only the switch", () => {
+    const off = tick(SecurityStep, company, "security-controls-baseline-httpsHeaders", false);
+    expect(off.security).toEqual({ controls: { [HTTPS]: false } });
+    const html = security(off);
+    expect(controlOf(html, HTTPS)).toContain(`aria-label="${esc(turnOn(HTTPS))}"`);
+    expect(controlOf(html, HTTPS)).toContain(`aria-label="${esc(accept(HTTPS))}"`);
+    expect(press(SecurityStep, off, turnOn(HTTPS)).security?.controls).toEqual({ [HTTPS]: true });
+
+    const waived = press(SecurityStep, off, accept(HTTPS));
+    expect(waived.security?.controls).toEqual({ [HTTPS]: "waived" });
+    expect(accepted(waived).waived).toEqual([HTTPS]);
+    const after = controlOf(security(waived), HTTPS);
+    expect(after).toContain(`>${choice.status.waived}<`);
+    expect(after).not.toContain(esc(accept(HTTPS)));
+    expect(press(SecurityStep, waived, turnOn(HTTPS)).security?.controls).toEqual({ [HTTPS]: true });
+
+    const optional = resolveWizard(company, LANGS.en).profile.controls.find((c) => c.status !== "required")!.id;
+    expect(controlOf(html, optional)).not.toContain(esc(copy.waive.label));
+    expect(controlOf(html, optional)).not.toContain(esc(copy.waive.turnOn));
+  });
+
+  it("reports an accepted risk whose control is gone instead of showing it", () => {
+    const html = security({ ...company, security: { auth: ["none"], controls: { [HASH]: "waived" } } });
+    expect(controlOf(html, HASH)).toBe("");
+    expect(html).toContain(esc(fmt(adjustments.staleWaiver, { name: name(HASH) })));
+  });
+
+  it("hands all controls back at once, only when something was changed", () => {
+    const reset = `${choice.reset}: ${copy.controlsTitle}`;
+    expect(security(company)).not.toContain(reset);
+    const own: WizardOverrides = { ...company, security: { retention: "3y", controls: { [HTTPS]: false } } };
+    expect(press(SecurityStep, own, reset).security).toEqual({ retention: "3y" });
+  });
+
+  it("explains each control in a popup", () => {
+    const html = security(company, { openKey: `control:${HTTPS}` });
+    expect(cards(html, "controls").get(HTTPS)).toMatch(/<button[^>]*aria-expanded="true"/);
+    expect(html.match(/aria-expanded="true"/g)).toHaveLength(1);
+  });
+
+  describe("warnings", () => {
+    const apply = LANGS.en.wizard.warnings.apply;
+    it("adds two-factor to the login methods, on top of a first one", () => {
+      const own: WizardOverrides = { ...clinic, security: { auth: ["social"] } };
+      expect(fieldset(security(own), "security.auth")).toContain(esc(copy.warnings.suggestMfa));
+      const next = press(SecurityStep, own, apply);
+      expect(next.security).toEqual({ auth: ["social", "mfa"] });
+      expect(accepted(next).controls).toContain("auth.mfaAdmin");
+      expect(security(next)).not.toContain(esc(copy.warnings.suggestMfa));
+    });
+
+    it("never leaves two-factor as the only login", () => {
+      const own: WizardOverrides = { template: "e-commerce", needs: { roles: ["admin"] }, security: { auth: ["none"], data: [] } };
+      expect(press(SecurityStep, own, apply).security?.auth).toEqual(["emailPassword", "mfa"]);
+    });
+
+    it("adds a login for sensitive data, and flags payment data without payments", () => {
+      const own: WizardOverrides = { ...company, needs: { roles: ["guest"], integrations: [] }, security: { auth: ["none"], data: ["payment"] } };
+      const html = security(own);
+      expect(fieldset(html, "security.auth")).toContain(esc(copy.warnings.sensitiveNoLogin));
+      expect(fieldset(html, "security.data")).toContain(esc(copy.warnings.paymentMismatch));
+      expect(press(SecurityStep, own, apply).security?.auth).toEqual(["emailPassword"]);
+    });
+  });
+
+  it("keeps the AI's notes without showing them", () => {
+    const own: WizardOverrides = { ...company, security: { aiNotes: ["Rotate keys"] } };
+    expect(security(own)).not.toContain("Rotate keys");
+    expect(tick(SecurityStep, own, "security-level-strict").security?.aiNotes).toEqual(["Rotate keys"]);
   });
 });

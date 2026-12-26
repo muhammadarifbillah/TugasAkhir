@@ -5,8 +5,11 @@ import en from "@/dictionaries/en.json";
 import helpEn from "@/dictionaries/wizard-help.en.json";
 import type { DesignPrefs } from "@/lib/design-prefs";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
+import { defaultNeeds, type ProjectNeeds } from "@/lib/project-needs";
+import { defaultSecurity } from "@/lib/security-controls";
 import type { UxPrefs } from "@/lib/ux-prefs";
-import { StageOneEditBrief, type EditBriefProject } from "./stage-one-edit-brief";
+import { overridesFromSaved, withOverride, type WizardOverrides } from "@/lib/wizard-model";
+import { StageOneEditBrief, needsAndSecurity, type EditBriefProject } from "./stage-one-edit-brief";
 
 const sent = vi.hoisted(() => ({ bodies: [] as Record<string, unknown>[], buttons: [] as { text: ReactNode; onClick?: () => void }[] }));
 
@@ -115,5 +118,83 @@ describe("StageOneEditBrief", () => {
     for (const id of ["design-colorMode-dark", "design-navigation-sidebar", "ux-primaryGoal-donate", "ux-contentLanguages-id"]) expect(input(id), id).toContain('checked=""');
     expect(html).toContain('id="edit-brief-design"');
     expect(html).toContain('id="edit-brief-ux"');
+  });
+
+  describe("needs and security", () => {
+    // A role and an integration the site type does not call for, and hosting, which is no longer asked.
+    const needs: ProjectNeeds = {
+      roles: ["guest", "seller"],
+      customRoles: ["Cashier"],
+      integrations: ["whatsapp"],
+      stack: { mode: "custom", framework: "Laravel", hosting: "Vercel" },
+      laterFeatures: ["common.map"],
+      scale: { users: "medium", release: "later" },
+    };
+    const features = ["common.map", "contactForm"];
+    const choices = { category: "portfolio" as const, features, roles: needs.roles, integrations: needs.integrations };
+    const base = defaultSecurity(choices);
+    const security = { ...base, controls: base.controls.filter((id) => id !== "baseline.httpsHeaders"), waived: ["baseline.httpsHeaders"], aiNotes: ["Rotate keys"] };
+    const stored = project({ needs, security, features });
+    /** What a save sends for both sections after an edit. */
+    const after = (edit: (prev: WizardOverrides) => WizardOverrides, brief = stored) => {
+      const saved = overridesFromSaved(brief);
+      return needsAndSecurity(brief, saved, edit(saved), dict);
+    };
+
+    it("sends both back exactly as stored when nobody touched them", async () => {
+      const body = await save(stored);
+      expect(body.needs).toEqual(needs);
+      expect(body.security).toEqual(security);
+    });
+
+    it("opens and saves a project without them, on the suggested ones", async () => {
+      const body = await save(project());
+      expect(body.needs).toEqual(defaultNeeds("portfolio", []));
+      expect(body.security).toEqual(defaultSecurity({ category: "portfolio", features: [] }));
+    });
+
+    it("keeps stored hosting through any edit while the stack stays the user's own", () => {
+      const scale = after((o) => withOverride(o, "needs.scale.users", "large"));
+      expect(scale.needs).toEqual({ ...needs, scale: { users: "large", release: "later" } });
+      const preset = after((o) => withOverride(o, "needs.stack", { mode: "custom", language: "PHP", framework: "Laravel", database: "MySQL" }));
+      expect(preset.needs).toMatchObject({ stack: { mode: "custom", database: "MySQL", hosting: "Vercel" } });
+      expect(after((o) => withOverride(o, "needs.stack.mode", "ai")).needs).toMatchObject({ stack: { mode: "ai" } });
+      expect(JSON.stringify(after((o) => withOverride(o, "needs.stack.mode", "ai")))).not.toContain("hosting");
+      const without = project({ needs: { ...needs, stack: { mode: "custom", framework: "Laravel" } }, features });
+      expect(JSON.stringify(after((o) => withOverride(o, "needs.scale.users", "large"), without))).not.toContain("hosting");
+    });
+
+    it("leaves one section as stored when only the other is edited", () => {
+      expect(after((o) => withOverride(o, "needs.scale.users", "large")).security).toBe(stored.security);
+      const own = after((o) => withOverride(o, "security.retention", "3y"));
+      expect(own.needs).toBe(stored.needs);
+      expect(own.security).toEqual({ ...security, retention: "3y" });
+    });
+
+    it("lets a deselected feature leave the later phase, as the server refuses it there", () => {
+      const own = after((o) => ({ ...o, features: ["contactForm"] }));
+      expect(own.needs).toEqual({ ...needs, laterFeatures: [] });
+      expect(after((o) => ({ ...o, features: [...features, "common.darkMode"] })).needs).toBe(stored.needs);
+    });
+
+    it("lets the controls follow a role that is added", () => {
+      const own = after((o) => withOverride(o, "needs.roles", ["guest", "seller", "admin"]));
+      expect(own.security).toMatchObject({ waived: ["baseline.httpsHeaders"], aiNotes: ["Rotate keys"] });
+      expect((own.security as typeof security).controls).toContain("access.rbac");
+    });
+
+    it("drops an accepted risk the server would refuse because the control is no longer required", () => {
+      const stale = project({ needs, features, security: { ...security, waived: ["baseline.httpsHeaders", "payment.webhookVerify"] } });
+      expect(after((o) => o, stale).security).toMatchObject({ waived: ["baseline.httpsHeaders"] });
+    });
+
+    it("shows the stored choices as chosen, hosting nowhere", () => {
+      const html = open(stored);
+      const input = (id: string) => html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))?.[0];
+      for (const id of ["needs-roles-seller", "needs-integrations-whatsapp", "needs-stack-mode-custom", "needs-laterFeatures-common.map", "security-level-standard"])
+        expect(input(id), id).toContain('checked=""');
+      expect(html).not.toMatch(/hosting|Vercel/i);
+      expect(html).not.toContain("Rotate keys");
+    });
   });
 });

@@ -12,6 +12,7 @@ import {
   withOverride,
   type ResolvedWizard,
   type WizardAdjustment,
+  type WizardDefaults,
   type WizardOverrides,
   type WizardWarningCode,
 } from "@/lib/wizard-model";
@@ -30,15 +31,18 @@ export interface WizardStepProps {
   onChange: (update: (prev: WizardOverrides) => WizardOverrides) => void;
   /** "brief" edits a saved project: its effective values count as chosen. */
   mode?: "wizard" | "brief";
+  /** A saved project's own values, as given to the resolver: they stay on offer, also once unticked. */
+  keep?: WizardDefaults["keep"];
 }
 
-type WarningCode = Extract<WizardWarningCode, keyof Dictionary["wizard"]["warnings"]>;
-
 /** What "Apply suggestion" sets; the other warnings leave the decision to the user. */
-const FIXES: Partial<Record<WarningCode, [path: string, value: string]>> = {
-  motionVsA11y: ["design.motionLevel", "subtle"],
-  largeTextCompact: ["design.density", "standard"],
-  heavyImagesSlow: ["design.imagery", "illustration"],
+const FIXES: Partial<Record<WizardWarningCode, (resolved: ResolvedWizard) => [path: string, value: unknown]>> = {
+  motionVsA11y: () => ["design.motionLevel", "subtle"],
+  largeTextCompact: () => ["design.density", "standard"],
+  heavyImagesSlow: () => ["design.imagery", "illustration"],
+  sensitiveNoLogin: () => ["security.auth", ["emailPassword"]],
+  // A second step at login needs a first one.
+  suggestMfa: ({ security: { auth } }) => ["security.auth", [...(auth.some((a) => a !== "none") ? auth : ["emailPassword"]), "mfa"]],
 };
 
 function valueAt(node: unknown, path: string): unknown {
@@ -48,10 +52,10 @@ function valueAt(node: unknown, path: string): unknown {
 const idFor = (path: string) => path.replaceAll(".", "-");
 
 /** For a button that disappears once pressed: focus stays in its group instead of falling to <body>. */
-const focusGroup = (button: HTMLElement) => button.closest("fieldset")?.focus();
+export const focusGroup = (button: HTMLElement) => button.closest<HTMLElement>("[data-field]")?.focus();
 
-const smallButton =
-  "inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md border border-[var(--border-strong)] px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-secondary/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none";
+export const smallButton =
+  "inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md border border-[var(--border-strong)] px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-secondary/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 motion-reduce:transition-none";
 
 /** A part of a step under its own heading: the key choices, or everything already filled in. */
 export function StepSection({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
@@ -127,13 +131,63 @@ function columnsFor(count: number, key: boolean): string {
   return cn("grid-cols-2 gap-2 @sm:gap-2.5", count === 4 ? "@3xl:grid-cols-4" : count === 2 ? "@2xl:grid-cols-3" : "@lg:grid-cols-3");
 }
 
+/** Hands a field back to the suggestion. */
+export function ResetButton({ step: { dict, onChange }, path, label }: { step: WizardStepProps; path: string; label: string }) {
+  const { reset } = dict.wizard.choice;
+  return (
+    <button
+      type="button"
+      data-reset
+      aria-label={`${reset}: ${label}`}
+      onClick={(e) => {
+        focusGroup(e.currentTarget);
+        onChange((prev) => withOverride(prev, path, undefined));
+      }}
+      className={smallButton}
+    >
+      <RotateCcw className="size-3" aria-hidden="true" /> {reset}
+    </button>
+  );
+}
+
+/** Those of the given warnings that apply now, with their fix. Always mounted, so that a new one is announced. */
+export function Warnings({ step: { dict, resolved, onChange }, codes }: { step: WizardStepProps; codes: readonly WizardWarningCode[] }) {
+  const active = resolved.warnings.filter((w) => codes.includes(w.code));
+  const text: Record<string, string> = { ...dict.wizard.warnings, ...dict.wizard.security.warnings };
+  return (
+    <div role="status" className={active.length > 0 ? "grid gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs" : "sr-only"}>
+      {active.map(({ code, detail = "" }) => {
+        const fix = FIXES[code];
+        return (
+          <div key={code} className="flex flex-wrap items-center justify-between gap-2">
+            <span>{fmt(text[code], { names: detail })}</span>
+            {fix && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  focusGroup(e.currentTarget);
+                  onChange((prev) => withOverride(prev, ...fix(resolved)));
+                }}
+                className={smallButton}
+              >
+                {dict.wizard.warnings.apply}
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** One group of options as cards, from the resolved wizard: what is checked, suggested, automatic or still missing. */
 export function OptionFieldset({
-  step: { dict, info, resolved, onChange, mode = "wizard" },
+  step,
   group,
   path,
   label,
   hint,
+  empty,
   warnings = [],
   children,
 }: {
@@ -142,12 +196,15 @@ export function OptionFieldset({
   path: string;
   label: string;
   hint?: string;
+  /** Shown instead of the cards when nothing is on offer. */
+  empty?: string;
   /** Warnings this group can cause; shown under its cards while they apply. */
-  warnings?: readonly WarningCode[];
+  warnings?: readonly WizardWarningCode[];
   /** Notes or fields that belong to the group, under the cards. */
   children?: ReactNode;
 }) {
-  const { choice, reasons, warnings: warningText } = dict.wizard;
+  const { dict, info, resolved, onChange, mode = "wizard", keep } = step;
+  const { choice, reasons } = dict.wizard;
   const context = previewContext(resolved);
   const type = optionSelection(group);
   const base = idFor(path);
@@ -163,14 +220,14 @@ export function OptionFieldset({
 
   const offered = optionsFor(group, context);
   // A saved project may keep a choice that its type no longer calls for.
-  const kept = effective.filter((value) => !offered.some((o) => o.value === value));
+  const own = [keep?.[group as keyof typeof keep] ?? []].flat();
+  const kept = [...new Set([...own, ...effective])].filter((value) => !offered.some((o) => o.value === value));
   const options: OptionSpec[] = [...offered, ...kept.map((value) => ({ value, recommended: false }))];
 
   const reason = reasons[suggestionReason(group, context)];
   const automatic = suggested && !undecided;
   // Only a key choice between single options carries the reason on its suggested card; elsewhere the group gives it once.
   const sharedReason = (!key || type === "checkbox") && offered.some((o) => o.recommended);
-  const active = resolved.warnings.filter((w) => (warnings as readonly string[]).includes(w.code)).map((w) => w.code as WarningCode);
 
   function pick(value: string, on: boolean) {
     onChange((prev) => {
@@ -179,6 +236,13 @@ export function OptionFieldset({
       return withOverride(prev, path, on ? [...from, value] : from.filter((v) => v !== value));
     });
   }
+
+  if (empty && options.length === 0)
+    return (
+      <FieldGroup dict={dict} path={path} label={label} badge="optional">
+        <p className="text-[11.5px] leading-relaxed text-muted-foreground">{empty}</p>
+      </FieldGroup>
+    );
 
   return (
     <FieldGroup
@@ -189,23 +253,7 @@ export function OptionFieldset({
       badge={required ? "required" : "optional"}
       emphasis={key}
       describedBy={[sharedReason && `${base}-reason`, required && `${base}-missing`].filter(Boolean).join(" ")}
-      action={
-        !key &&
-        !suggested && (
-          <button
-            type="button"
-            data-reset
-            aria-label={`${choice.reset}: ${label}`}
-            onClick={(e) => {
-              focusGroup(e.currentTarget);
-              onChange((prev) => withOverride(prev, path, undefined));
-            }}
-            className={smallButton}
-          >
-            <RotateCcw className="size-3" aria-hidden="true" /> {choice.reset}
-          </button>
-        )
-      }
+      action={!key && !suggested && <ResetButton step={step} path={path} label={label} />}
     >
       {sharedReason && (
         <p id={`${base}-reason`} className="text-[11px] leading-snug text-[var(--accent-ink)]">
@@ -239,6 +287,7 @@ export function OptionFieldset({
               reason={!sharedReason && recommended ? reason : undefined}
               disabledReason={choice.disabledNeedsMobile}
               compact={!key}
+              clamp={group === "laterFeatures"}
               preview={<OptionPreview spec={{ group, value, context }} dict={dict} compact={!key} className={key ? "h-28" : undefined} />}
               info={<InfoButton info={info} item={{ kind: "option", group, value }} name={name} />}
               onChange={(on) => pick(value, on)}
@@ -246,30 +295,7 @@ export function OptionFieldset({
           );
         })}
       </div>
-      {warnings.length > 0 && (
-        <div role="status" className={active.length > 0 ? "grid gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs" : "sr-only"}>
-          {active.map((code) => {
-            const fix = FIXES[code];
-            return (
-              <div key={code} className="flex flex-wrap items-center justify-between gap-2">
-                <span>{warningText[code]}</span>
-                {fix && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      focusGroup(e.currentTarget);
-                      onChange((prev) => withOverride(prev, ...fix));
-                    }}
-                    className={smallButton}
-                  >
-                    {warningText.apply}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {warnings.length > 0 && <Warnings step={step} codes={warnings} />}
       {children}
     </FieldGroup>
   );

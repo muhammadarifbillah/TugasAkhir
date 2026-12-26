@@ -3335,7 +3335,6 @@
     "nextTo": "Lanjut: {step}",
     "skipToDetails": "Lewati ke Detail (pakai saran)",
     "backToStep": "Kembali ke langkah {n}: {name}",
-    "recommendedBadge": "Disarankan",
     "notFilled": "Belum diisi",
     "summaryDesign": "Desain",
     "summaryUx": "Pengalaman Pengguna",
@@ -3769,6 +3768,7 @@
       "integrations": {
         "label": "Integrasi",
         "hint": "Layanan luar yang terhubung ke situs.",
+        "none": "Tidak ada fitur terpilih yang membutuhkan layanan luar.",
         "items": {
           "payment": {
             "name": "Pembayaran",
@@ -3809,6 +3809,8 @@
             "desc": "AI menghormatinya kecuali tidak aman."
           }
         },
+        "presetsLabel": "Stack siap pakai",
+        "presetsHint": "Pilih satu untuk mengisi kolom di bawah, atau ketik sendiri.",
         "presets": {
           "static-web": {
             "name": "Astro + SQLite",
@@ -3843,15 +3845,10 @@
           "database": {
             "label": "Database",
             "placeholder": "mis. PostgreSQL"
-          },
-          "hosting": {
-            "label": "Hosting",
-            "placeholder": "mis. Vercel"
           }
         }
       },
       "scale": {
-        "label": "Skala dan rilis",
         "users": {
           "label": "Perkiraan pengguna",
           "items": {
@@ -3889,13 +3886,14 @@
       },
       "later": {
         "label": "Fase berikutnya",
-        "hint": "Fitur yang direncanakan setelah rilis pertama."
+        "hint": "Fitur yang direncanakan setelah rilis pertama.",
+        "none": "Hanya fitur tambahan yang bisa ditunda, dan belum ada yang dipilih."
       }
     },
     "security": {
       "level": {
         "label": "Tingkat perlindungan",
-        "hint": "Menentukan kontrol keamanan mana yang wajib.",
+        "hint": "Menentukan kontrol keamanan mana yang wajib. Jika diubah, semua kontrol di bawah kembali ke otomatis.",
         "items": {
           "basic": {
             "name": "Dasar",
@@ -4065,7 +4063,7 @@
         "optional": "Opsional"
       },
       "reasons": {
-        "data": "Data: {name}",
+        "data": "Mengelola: {name}",
         "feature": "Fitur: {name}",
         "check": "Pemeriksaan: {name}",
         "category": "Jenis situs: {name}",
@@ -4073,8 +4071,11 @@
         "integration": "Integrasi: {name}",
         "regulation": "Regulasi: {name}",
         "login": "Metode login: {name}",
-        "baseline": "Perlindungan dasar"
+        "baseline": "Dibutuhkan semua situs"
       },
+      "why": "Mengapa berlaku · {reasons}",
+      "controlsTitle": "Kontrol keamanan",
+      "controlsHint": "Diatur dari jawaban Anda di atas. Buka satu kelompok untuk melihat alasan tiap kontrol atau mematikannya.",
       "warnings": {
         "requiredOff": "Kontrol wajib dimatikan: {names}. Nyalakan lagi atau terima risikonya.",
         "sensitiveNoLogin": "Situs ini memproses data sensitif tetapi tanpa login.",
@@ -4083,9 +4084,7 @@
       },
       "waive": {
         "label": "Saya terima risikonya — biarkan mati",
-        "undo": "Batalkan",
         "turnOn": "Aktifkan lagi",
-        "waived": "Risiko diterima",
         "count": "{n} kontrol aktif · {m} risiko diterima"
       },
       "controls": {

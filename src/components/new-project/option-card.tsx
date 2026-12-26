@@ -40,6 +40,7 @@ export function ChoiceCard({
   preview,
   info,
   compact,
+  clamp,
   onChange,
   className,
 }: {
@@ -66,6 +67,8 @@ export function ChoiceCard({
   info?: ReactNode;
   /** In a narrow container two cards share a row: the input and info button get their own line, the text the full width. */
   compact?: boolean;
+  /** In a narrow container the description stops after two lines; its explanation must carry the full text. */
+  clamp?: boolean;
   onChange: (checked: boolean) => void;
   className?: string;
 }): ReactNode {
@@ -114,7 +117,9 @@ export function ChoiceCard({
               <span id={`${id}-label`} className="text-[13px] font-semibold leading-snug text-foreground">{label}</span>
               {badge && <ChoiceBadgeTag dict={dict} badge={badge} id={`${id}-badge`} />}
             </span>
-            {description && <span id={`${id}-desc`} className="text-[11.5px] leading-relaxed text-muted-foreground">{description}</span>}
+            {description && (
+              <span id={`${id}-desc`} className={cn("text-[11.5px] leading-relaxed text-muted-foreground", clamp && "@max-sm:line-clamp-2")}>{description}</span>
+            )}
             {reason && <span id={`${id}-reason`} className="text-[11px] leading-snug text-[var(--accent-ink)]">{reason}</span>}
             {blocked && <span id={`${id}-blocked`} className="text-[11.5px] font-medium leading-snug text-foreground">{blocked}</span>}
           </span>

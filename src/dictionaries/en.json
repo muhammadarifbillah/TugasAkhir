@@ -3335,7 +3335,6 @@
     "nextTo": "Continue: {step}",
     "skipToDetails": "Skip to Details (use suggestions)",
     "backToStep": "Back to step {n}: {name}",
-    "recommendedBadge": "Suggested",
     "notFilled": "Not filled",
     "summaryDesign": "Design",
     "summaryUx": "User experience",
@@ -3769,6 +3768,7 @@
       "integrations": {
         "label": "Integrations",
         "hint": "External services the site connects to.",
+        "none": "None of the chosen features needs an outside service.",
         "items": {
           "payment": {
             "name": "Payments",
@@ -3809,6 +3809,8 @@
             "desc": "The AI will honor it unless insecure."
           }
         },
+        "presetsLabel": "Ready-made stacks",
+        "presetsHint": "Pick one to fill in the fields below, or type your own.",
         "presets": {
           "static-web": {
             "name": "Astro + SQLite",
@@ -3843,15 +3845,10 @@
           "database": {
             "label": "Database",
             "placeholder": "e.g. PostgreSQL"
-          },
-          "hosting": {
-            "label": "Hosting",
-            "placeholder": "e.g. Vercel"
           }
         }
       },
       "scale": {
-        "label": "Scale and release",
         "users": {
           "label": "Expected users",
           "items": {
@@ -3889,13 +3886,14 @@
       },
       "later": {
         "label": "Later phase",
-        "hint": "Features planned after the first release."
+        "hint": "Features planned after the first release.",
+        "none": "Only additional features can wait, and none are chosen."
       }
     },
     "security": {
       "level": {
         "label": "Protection level",
-        "hint": "Sets which security controls are required.",
+        "hint": "Sets which security controls are required. Changing it puts all controls below back to automatic.",
         "items": {
           "basic": {
             "name": "Basic",
@@ -4065,7 +4063,7 @@
         "optional": "Optional"
       },
       "reasons": {
-        "data": "Data: {name}",
+        "data": "Handles: {name}",
         "feature": "Feature: {name}",
         "check": "Security check: {name}",
         "category": "Site type: {name}",
@@ -4073,8 +4071,11 @@
         "integration": "Integration: {name}",
         "regulation": "Regulation: {name}",
         "login": "Login method: {name}",
-        "baseline": "Baseline protection"
+        "baseline": "Every site needs it"
       },
+      "why": "Why it applies · {reasons}",
+      "controlsTitle": "Security controls",
+      "controlsHint": "Set from your answers above. Open a group to see why each control applies or to switch one off.",
       "warnings": {
         "requiredOff": "Required controls turned off: {names}. Turn them on or accept the risk.",
         "sensitiveNoLogin": "This site handles sensitive data but has no login.",
@@ -4083,9 +4084,7 @@
       },
       "waive": {
         "label": "I accept the risk — keep this off",
-        "undo": "Cancel",
         "turnOn": "Turn it back on",
-        "waived": "Risk accepted",
         "count": "{n} active controls · {m} accepted risks"
       },
       "controls": {
