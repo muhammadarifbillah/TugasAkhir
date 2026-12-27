@@ -19,11 +19,11 @@ const both = parseStageResult(reply)!.findings as Record<string, unknown>[];
 describe.each([["en", en], ["id", id]] as const)("the audit findings in %s", (_, dictionary) => {
   const dict = dictionary as unknown as Dictionary;
   const w = dict.workspace;
-  const show = (stepId: string, testingFindings: Record<string, unknown>[]) => {
-    const { overview, visual } = getStepResultContent(stepId, { dict, stageCode: "testing", label: "L", testingFindings, score: 80 } as unknown as StepResultContext);
+  const show = (stepId: string, testingFindings: Record<string, unknown>[], testingFixedArtifacts: Record<string, string> | null = null) => {
+    const { overview, visual } = getStepResultContent(stepId, { dict, stageCode: "testing", label: "L", testingFindings, testingFixedArtifacts, score: 80 } as unknown as StepResultContext);
     return renderToStaticMarkup(overview) + renderToStaticMarkup(visual);
   };
-  const html = (text: string) => text.replaceAll("&", "&amp;");
+  const html = (text: string) => text.replaceAll("&", "&amp;").replaceAll("'", "&#x27;");
   const note = fmt(w.uxFindingsNote, { count: 1 });
 
   it("reads a finding about something that is in no file", () => {
@@ -49,6 +49,22 @@ describe.each([["en", en], ["id", id]] as const)("the audit findings in %s", (_,
       expect(text).not.toContain(html(w.uxFinding));
       expect(text).not.toContain(note);
     }
+  });
+
+  it("says how to clear a finding that holds the stage, at the finding and at the gap, and only then", () => {
+    const hints = (stepId: string, findings: Record<string, unknown>[], fixed: Record<string, string> | null = null) => show(stepId, findings, fixed).split(html(w.findingHolds)).length - 1;
+    const missing = { severity: "high", title: "No access check", file: "" };
+    const named = { severity: "critical", title: "SQL injection", file: "src/api.ts" };
+    const fix = { "src/api.ts": "fixed" };
+    // Once for each finding that holds the stage.
+    expect(hints("owasp", [missing, named, both[1]])).toBe(2);
+    expect(hints("owasp", [missing, named], fix)).toBe(1);
+    for (const fixed of [null, fix]) expect(hints("remediation", [missing], fixed)).toBeGreaterThan(0);
+    // Fixed, of low severity, or stored earlier without a file.
+    for (const findings of [[], [named], [both[1]], [{ severity: "high", title: "Old" }]]) {
+      for (const step of ["owasp", "remediation"]) expect(hints(step, findings, fix)).toBe(0);
+    }
+    expect(show("remediation", [], null)).toContain(w.noResult);
   });
 
   it("says on the score card which findings do not count, and not that the score comes from them", () => {

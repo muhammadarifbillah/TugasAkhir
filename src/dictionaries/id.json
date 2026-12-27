@@ -1711,6 +1711,7 @@
     "sequenceDiagram": "Diagram sekuens",
     "owaspTitle": "Temuan audit",
     "findingsCount": "{count} temuan teridentifikasi.",
+    "findingHolds": "Temuan tinggi atau kritis yang masih terbuka menahan tahap ini: perbaiki kodenya, lalu minta AI di chat tahap ini mengaudit ulang.",
     "uxFinding": "Aksesibilitas & UX",
     "uxFindingsNote": "{count} di antaranya tentang aksesibilitas dan UX, tidak dihitung dalam skor.",
     "modelFindingsNote": "Usulan audit model, bukan hasil pemindai.",

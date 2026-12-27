@@ -1711,6 +1711,7 @@
     "sequenceDiagram": "Sequence diagram",
     "owaspTitle": "Audit findings",
     "findingsCount": "{count} findings identified.",
+    "findingHolds": "An open high or critical finding holds this stage: fix the code, then ask the AI in this stage's chat to audit it again.",
     "uxFinding": "Accessibility & UX",
     "uxFindingsNote": "{count} of them about accessibility and UX, not counted in the score.",
     "modelFindingsNote": "Suggested by the model, not scanner output.",

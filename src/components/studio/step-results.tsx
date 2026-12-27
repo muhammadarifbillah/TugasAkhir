@@ -47,6 +47,7 @@ import type { DesignScreen as DesignScreenType } from "@/lib/design";
 import type { Dictionary } from "@/lib/i18n";
 import { ROLE_IDS } from "@/lib/project-needs";
 import type { StageOneContent } from "@/lib/stage-one";
+import { findingHoldsStage } from "@/lib/stages";
 import { optionCopy } from "@/lib/wizard-options";
 
 export interface StepResultContent {
@@ -669,10 +670,10 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
             title: w.owaspTitle,
             description: text,
             fullscreenTitle: w.owaspTitle,
-            fullscreenContent: <div className="p-4"><FindingsView findings={findings} dict={dict} /></div>,
+            fullscreenContent: <div className="p-4"><FindingsView findings={findings} fixed={ctx.testingFixedArtifacts} dict={dict} /></div>,
           },
         ],
-        visual: <FindingsView findings={findings} dict={dict} />,
+        visual: <FindingsView findings={findings} fixed={ctx.testingFixedArtifacts} dict={dict} />,
         raw: raw(findings),
       };
     }
@@ -700,8 +701,12 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
     }
     if (stepId === "remediation") {
       const fixed = Object.entries(ctx.testingFixedArtifacts ?? {});
-      if (fixed.length === 0) return { ...none, raw: raw({}) };
-      const text = fmt(w.filesFixed, { count: fixed.length });
+      const holds = ctx.testingFindings.some((f) => findingHoldsStage(f, ctx.testingFixedArtifacts)) ? w.findingHolds : "";
+      if (fixed.length === 0) {
+        const hint = <OverviewSummary title={w.remediationTitle} text={holds} />;
+        return { ...none, ...(holds ? { overview: hint, visual: hint } : {}), raw: raw({}) };
+      }
+      const text = [fmt(w.filesFixed, { count: fixed.length }), holds].filter(Boolean).join(" ");
       return {
         title: label,
         overview: <OverviewSummary title={w.remediationTitle} text={text} />,

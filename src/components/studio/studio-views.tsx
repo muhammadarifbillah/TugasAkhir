@@ -12,7 +12,7 @@ import { fmt } from "@/lib/format";
 import { levelBadgeClass, severityRank, severityVariant } from "@/lib/severity";
 import { scoreBadgeVariant, scoreBand, scoreBgClass } from "@/lib/project-stats";
 import { recommendationStep, splitInnovation } from "@/lib/recommendation-meta";
-import { isUxFinding } from "@/lib/stages";
+import { findingHoldsStage, isUxFinding } from "@/lib/stages";
 import type { Dictionary } from "@/lib/i18n";
 
 export interface RecommendationRow {
@@ -548,7 +548,7 @@ export function ScoreSummary({
   );
 }
 
-export function FindingsView({ findings, dict }: { findings: Record<string, unknown>[]; dict: Dictionary }) {
+export function FindingsView({ findings, fixed, dict }: { findings: Record<string, unknown>[]; fixed: Record<string, string> | null; dict: Dictionary }) {
   const b = severityBreakdown(findings);
   const sorted = [...findings].sort((x, y) => severityRank(String(x.severity)) - severityRank(String(y.severity)));
   return (
@@ -570,6 +570,7 @@ export function FindingsView({ findings, dict }: { findings: Record<string, unkn
           </div>
           <p className="text-xs text-muted-foreground">{String(f.description ?? "")}</p>
           {typeof f.fix === "string" && <p className="mt-1 text-xs text-success">{f.fix}</p>}
+          {findingHoldsStage(f, fixed) && <p className="mt-1 text-xs font-medium text-foreground">{dict.workspace.findingHolds}</p>}
         </div>
       ))}
     </div>

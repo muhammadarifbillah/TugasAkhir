@@ -417,19 +417,19 @@ export function isUxFinding(finding: Record<string, unknown>): boolean {
   return is(finding.category, "ux") && is(finding.severity, "low", "medium");
 }
 
+/** Whether a finding of the AI audit keeps Testing from being completed: a severe one whose file is not fixed. */
+export function findingHoldsStage(finding: unknown, fixedArtifacts: unknown): boolean {
+  const rec = asRecord(finding);
+  if (rec?.severity !== "high" && rec?.severity !== "critical") return false;
+  // Without a file it is from before audits were stored with one (see storedFinding) and holds nothing. An empty name
+  // is about something missing, and holds the stage until a new audit no longer lists it.
+  return typeof rec.file === "string" && !(rec.file in (asRecord(fixedArtifacts) ?? {}));
+}
+
 /** High/critical findings still open: a scanner hit, or a model finding whose file is not fixed. */
 function openSevereFindings(stage: Record<string, unknown>): number {
-  const fixed = asRecord(stage.fixedArtifacts) ?? {};
   const model = Array.isArray(stage.findings) ? stage.findings : [];
-  const modelSevere = model.filter((f) => {
-    const rec = asRecord(f);
-    if (rec?.severity !== "high" && rec?.severity !== "critical") return false;
-    // Findings without a file cannot be checked against the fix map; the fix map
-    // itself is the evidence that remediation was attempted. An empty name does
-    // hold the stage: it is what the model gives for something missing, until a new audit no longer lists it.
-    const file = typeof rec.file === "string" ? rec.file : null;
-    return file !== null && !(file in fixed);
-  }).length;
+  const modelSevere = model.filter((f) => findingHoldsStage(f, stage.fixedArtifacts)).length;
   const counts = asRecord(asRecord(stage.scan)?.counts);
   const critical = typeof counts?.critical === "number" ? counts.critical : 0;
   const high = typeof counts?.high === "number" ? counts.high : 0;

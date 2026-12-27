@@ -427,6 +427,14 @@ function storableRecommendation(rec: z.infer<typeof recommendationSchema>): z.in
   );
 }
 
+/** A finding of a new audit as findingHoldsStage reads it: a known severity in plain form, and a file name, if empty, on a severe one. */
+function storedFinding(finding: z.infer<typeof recommendationSchema>): z.infer<typeof recommendationSchema> {
+  const severity = finding.severity?.trim().toLowerCase();
+  if (!severity || !SEVERITIES.has(severity)) return finding;
+  const severe = severity === "high" || severity === "critical";
+  return { ...finding, severity, ...(severe ? { file: finding.file ?? "" } : {}) };
+}
+
 export async function persistStageResult(input: {
   projectStageId: string;
   userId: string;
@@ -542,7 +550,7 @@ export async function persistStageResult(input: {
     if (result.erdDiagram) stageKnowledge.erdDiagram = result.erdDiagram;
     if (result.authFlowDiagram) stageKnowledge.authFlowDiagram = result.authFlowDiagram;
     if (result.mermaid) stageKnowledge.mermaid = result.mermaid;
-    if (result.findings) stageKnowledge.findings = result.findings;
+    if (result.findings) stageKnowledge.findings = result.findings.map(storedFinding);
     if (result.fixedArtifacts) stageKnowledge.fixedArtifacts = result.fixedArtifacts;
     if (securityScore !== undefined) stageKnowledge.securityScore = securityScore;
     if (result.manualBook) stageKnowledge.manualBook = result.manualBook;
