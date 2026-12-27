@@ -1050,6 +1050,7 @@
       "dialogHint": "The next stages, starting with {stage}, are built on the content below.",
       "dialogContent": "What you approve",
       "dialogChanged": "Just changed",
+      "ownRole": "{name} (your own role)",
       "dialogRest": "What is still open",
       "restTicked": "{n} suggested change(s) ticked but not applied yet, so not part of this content.",
       "restIgnored": "{n} suggested changes and extra suggestions are not used.",

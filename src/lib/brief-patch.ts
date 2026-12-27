@@ -20,7 +20,7 @@ import { briefDifferences, sameStageOne } from "@/lib/brief-differences";
 import { refreshedRequirements, sameText } from "@/lib/brief-view";
 import { parseDesignPrefs } from "@/lib/design-prefs";
 import { isLocale, locales, type Dictionary } from "@/lib/i18n";
-import { ownStack, readLanguagePlan, securityRequirementsOf, userPlan } from "@/lib/language-plan";
+import { ownStack, readLanguagePlan, securityRequirementsOf, stackInForce, userPlan } from "@/lib/language-plan";
 import { prefJson } from "@/lib/pref-json";
 import { validateProjectChoices } from "@/lib/project-brief";
 import { parseIdea } from "@/lib/project-idea";
@@ -32,8 +32,9 @@ import { PromptRejectedError } from "@/lib/sanitize";
 import { parseSecurity } from "@/lib/security-controls";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { EARLIER_WORDS, type SeedWords } from "@/lib/seed-words";
+import { withStackInForce } from "@/lib/stack-in-force";
 import { stageWriteError, writeErrorUnderLock, type StageWriteError } from "@/lib/stage-guard";
-import { briefIsUsed, isBriefFirst, record, strings, type StageOneContent, type WaitingBrief } from "@/lib/stage-one";
+import { briefIsUsed, isBriefFirst, strings, type StageOneContent, type WaitingBrief } from "@/lib/stage-one";
 import { checkedBrief } from "@/lib/stage-one-check";
 import { stageProgress } from "@/lib/stages";
 import { parseUxPrefs } from "@/lib/ux-prefs";
@@ -314,7 +315,8 @@ export async function fillFromBrief(
 
 /** The change that waits for fillFromBrief, computed as it would apply it; null when none does. */
 export function waitingBrief(project: Project, dicts: readonly Dictionary[]): WaitingBrief | null {
-  const analysis = withOwnAiRoles(analysisOf(project), project);
+  // Against the stack the page shows.
+  const analysis = withOwnAiRoles(analysisOf(withStackInForce(project)), project);
   if (!briefIsUsed(analysis) || analysis.briefPending !== true) return null;
   const none = { rows: [], mentioned: [] };
   const refresh = refreshedAnalysis(project, analysis, dicts, none);
@@ -339,13 +341,13 @@ export const withAnalysis = (project: Pick<Project, "globalSpec">, analysis: Rec
   analysis,
 });
 
-/** Stage 1 as a page shows it; the stack in force is that of the plan. */
+/** Stage 1 as a page shows it. */
 export function stageOneContent({ globalSpec, languagePlan }: Pick<Project, "globalSpec" | "languagePlan">): StageOneContent {
   const analysis = analysisOf({ globalSpec });
   return {
     summary: typeof analysis.summary === "string" ? analysis.summary : "",
     roles: strings(analysis.roles),
-    recommendedStack: readLanguagePlan(languagePlan)?.recommendedStack ?? (analysis.recommendedStack ? record(analysis.recommendedStack) : null),
+    recommendedStack: stackInForce({ globalSpec, languagePlan }),
     securityRequirements: securityRequirementsOf(analysis, languagePlan),
     dataClassification: strings(analysis.dataClassification),
   };

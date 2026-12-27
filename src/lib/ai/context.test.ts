@@ -23,6 +23,12 @@ test("says the scope of Stage 1 once", () => {
   assert.deepEqual(out, { analysis: { summary: "Shop" } });
 });
 
+test("leaves out the suggestions nobody took, for a project made from a brief", () => {
+  const proposal = { items: [{ target: "stack", value: { framework: "Django" } }] };
+  assert.deepEqual(projectContext({ analysis: { source: "brief", proposal } }), { analysis: { source: "brief" } });
+  assert.deepEqual(projectContext({ analysis: { proposal } }), { analysis: { proposal } });
+});
+
 test("does not mutate the input spec", () => {
   const spec = { codeArtifacts: { a: "b" }, design: { designScreens: [] } };
   projectContext(spec);

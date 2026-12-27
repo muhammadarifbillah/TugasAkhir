@@ -15,6 +15,7 @@ const base = {
   theme: null,
   outputLanguage: "en",
   globalSpec: null,
+  languagePlan: null,
   latestCode: null,
 };
 
@@ -107,6 +108,6 @@ describe("composeSystemPrompt", () => {
     expect(engine).not.toMatch(/function composeSystemPrompt/);
     const calls = engine.split("composeSystemPrompt({").slice(1);
     expect(calls).toHaveLength(3);
-    for (const call of calls) expect(call.slice(0, call.indexOf("});"))).toContain("targets: project.targets,");
+    for (const call of calls) for (const part of ["targets: project.targets,", "languagePlan: project.languagePlan,"]) expect(call.slice(0, call.indexOf("});"))).toContain(part);
   });
 });

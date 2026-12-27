@@ -4,6 +4,7 @@ import en from "@/dictionaries/en.json";
 import { filterExportFiles, filterSafeArtifacts, sanitizeEnvExample } from "@/lib/artifact-paths";
 import { getProjectScore, getProjectStack, scanEvidence, scanIsStale } from "@/lib/project-stats";
 import { normalizeRecommendationTitle, recommendationKey } from "@/lib/ai/recommendation-plan";
+import { withStackInForce } from "@/lib/stack-in-force";
 import { isBriefFirst } from "@/lib/stage-one";
 import { STAGE_DEFINITIONS, completionGaps } from "@/lib/stages";
 
@@ -1288,7 +1289,7 @@ export function buildDevelopmentBook(
     "",
     "### Scope requirements",
     "",
-    escapeMd(project.scopeRequirements ?? "(not recorded)"),
+    escapeMd(withStackInForce(project).scopeRequirements ?? "(not recorded)"),
     "",
     "### UI preferences",
     "",

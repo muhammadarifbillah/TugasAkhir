@@ -94,6 +94,18 @@ beforeEach(() => {
   };
 });
 
+it("a check is told the stack in force, and no other", async () => {
+  Object.assign(analysis(), { recommendedStack: { framework: "Laravel" }, briefItems: ["summary", "ai:stack"] });
+  world.project.languagePlan = { recommendedStack: { framework: "Gin" }, securityRequirements: [], decidedByUser: false };
+  world.generate.mockResolvedValue(reply({ recommendations: [] }));
+  expect((await check()).status).toBe(200);
+  const sent = JSON.stringify(world.generate.mock.calls[0][0]);
+  expect(sent).toContain("Stack in use: Gin.");
+  expect(sent).not.toContain("Laravel");
+  // The check stands, and it repaired nothing behind the user's back.
+  expect(analysis()).toMatchObject({ checkedAt: expect.any(String), recommendedStack: { framework: "Laravel" } });
+});
+
 describe("a check of all of Stage 1", () => {
   it("that finds nothing asks once, records the check and drops only open recommendations of earlier ones", async () => {
     analysis().proposal = { id: "old", createdAt: "", items: [{ id: "x", step: "security", target: "requirements", value: "Rotate keys" }] };

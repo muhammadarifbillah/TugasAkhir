@@ -1050,6 +1050,7 @@
       "dialogHint": "Tahap berikutnya, mulai dari {stage}, disusun dari isi di bawah ini.",
       "dialogContent": "Yang Anda sahkan",
       "dialogChanged": "Baru berubah",
+      "ownRole": "{name} (peran sendiri)",
       "dialogRest": "Yang masih tersisa",
       "restTicked": "{n} usulan sudah dicentang tetapi belum diterapkan, jadi belum masuk ke isi ini.",
       "restIgnored": "{n} usulan dan saran tidak dipakai.",

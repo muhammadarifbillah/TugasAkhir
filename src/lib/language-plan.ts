@@ -44,6 +44,15 @@ export function readLanguagePlan(raw: unknown): LanguagePlan | null {
   return { recommendedStack, securityRequirements, decidedByUser: plan.decidedByUser === true };
 }
 
+/**
+ * The stack in force: that of the plan, else the one in Stage 1, as it is stored. For a project made from a brief nothing may
+ * name another one; withStackInForce makes the rest of the project follow it.
+ */
+export function stackInForce({ globalSpec, languagePlan }: { globalSpec: unknown; languagePlan: unknown }): Record<string, unknown> | null {
+  const stage = record(record(globalSpec)?.analysis);
+  return readLanguagePlan(languagePlan)?.recommendedStack ?? (stage?.recommendedStack as Record<string, unknown> | null | undefined) ?? null;
+}
+
 /** The security requirements in force. Only projects from before the brief (no `source`) keep them in the plan. */
 export function securityRequirementsOf(analysis: unknown, languagePlan: unknown): string[] {
   const stage = record(analysis);

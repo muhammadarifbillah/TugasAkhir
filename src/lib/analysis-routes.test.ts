@@ -432,6 +432,28 @@ describe("project routes carry the wizard choices", () => {
         expect((await approve()).status).toBe(200);
       });
 
+      it("refuses a stack that was changed behind an open dialog, and counts only the one that is shown", async () => {
+        await clickUseBrief();
+        const shown = stageOneFingerprint(row as unknown as Project);
+        const withPlan = (framework: string) => (row.languagePlan = { ...userPlan({ framework }), decidedByUser: false });
+        withPlan("Gin");
+        expect(analysis().recommendedStack).toEqual({ framework: "Laravel" });
+        expect(await patch({ analysisReviewed: true, stageOne: shown })).toMatchObject({ status: 409, body: { code: "STAGE_ONE_CHANGED" }, data: undefined });
+        const again = stageOneFingerprint(row as unknown as Project);
+        analysis().recommendedStack = { framework: "Rails" };
+        expect(stageOneFingerprint(row as unknown as Project)).toBe(again);
+        expect((await approve()).status).toBe(200);
+      });
+
+      it("shows a waiting change against the stack in force", async () => {
+        await clickUseBrief();
+        await approve();
+        row.languagePlan = { ...userPlan({ framework: "Gin" }), decidedByUser: false };
+        await patch({ needs: own({ framework: "Django" }) });
+        const { changes } = waitingBrief(row as unknown as Project, [en, idDict] as unknown as Dictionary[])!;
+        expect(changes!.filter((change) => change.step === "stack")).toEqual([{ step: "stack", part: "needs.stack.framework", added: ["Django"], removed: ["Gin"] }]);
+      });
+
       it("refuses to approve a Stage 1 with empty parts, and names them", async () => {
         await clickUseBrief();
         const { recommendedStack, ...rest } = analysis();

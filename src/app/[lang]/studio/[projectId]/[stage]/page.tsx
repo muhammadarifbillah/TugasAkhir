@@ -134,7 +134,9 @@ export default async function StudioPage(props: StudioPageProps) {
   const hasModel = await hasUsableModel(session.user.id).catch(() => false);
   const decidedByUser = languagePlan?.decidedByUser === true;
   const aiStack = (analysis?.recommendedStack as Record<string, unknown> | null) ?? null;
+  // On a brief-based project there is no second stack beside the one in force.
   const stackDiffers =
+    !isBriefFirst(analysis) &&
     decidedByUser &&
     aiStack !== null &&
     JSON.stringify(aiStack) !== JSON.stringify(analysisStackInfo);

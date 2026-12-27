@@ -6,10 +6,14 @@ import {
   buildDevelopmentBook,
   buildExportFiles,
   buildManualBook,
+  buildReadme,
   complianceFacts,
   withFuseReadmeSection,
 } from "./docs";
+import en from "@/dictionaries/en.json";
 import { sanitizeEnvExample } from "./artifact-paths";
+import { storedDraft } from "./brief-view";
+import type { Dictionary } from "./i18n";
 import { buildComplianceReportPdf, buildDevelopmentBookPdf, buildManualBookPdf } from "./pdf";
 
 /** Test fixture shaped like the real "UJI Satu Siklus" export (Express app, no lockfile, no build script, no database). */
@@ -204,6 +208,31 @@ describe("compliance report", () => {
     expect(md).toContain("**Stages completed:** 5 of 5");
     expect(md).not.toMatch(/Controls implemented/);
     expect(md).not.toMatch(NO_CLAIM);
+  });
+
+  it("every document names the stack that was approved, also where another one is stored beside it", () => {
+    const needs = { roles: ["guest"], customRoles: [], integrations: [], laterFeatures: [], scale: { users: "small", release: "1to3m" }, stack: { mode: "custom", framework: "Laravel" } };
+    const choices = { template: "restaurant", features: [], targets: ["web"], needs };
+    const stored = (languagePlan: object | null, analysis: object) => {
+      const project = ujiProject();
+      const spec = project.globalSpec as { analysis: object };
+      return {
+        ...project, ...choices, designPrefs: null, uxPrefs: null, security: null, languagePlan, scopeRequirements: storedDraft(choices, en as unknown as Dictionary),
+        globalSpec: { ...spec, analysis: { ...spec.analysis, ...analysis } },
+      } as unknown as ReturnType<typeof ujiProject>;
+    };
+    const plan = { recommendedStack: { framework: "Gin" }, securityRequirements: [], decidedByUser: false };
+    const documents = (project: ReturnType<typeof ujiProject>) => [buildDevelopmentBook(project), pdfText(buildDevelopmentBookPdf(project)), buildManualBook(project), buildReadme(project)];
+    for (const project of [stored(plan, { source: "brief", recommendedStack: { framework: "Laravel" } }), stored(null, { source: "brief", recommendedStack: { framework: "Gin" } })]) {
+      for (const text of documents(project)) {
+        expect(text).toContain("Gin");
+        expect(text).not.toContain("Laravel");
+      }
+    }
+    // Without a brief they read the plan and the text as they are.
+    const [book] = documents(stored(plan, { recommendedStack: { framework: "Laravel" } }));
+    expect(book).toContain("**Recommended stack:** Gin");
+    expect(book).toContain("Laravel");
   });
 
   it("shows the last scan: date, score, findings per severity and tools", () => {

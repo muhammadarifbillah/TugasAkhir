@@ -11,6 +11,7 @@ import { parseUxPrefs, uxBrief } from "@/lib/ux-prefs";
 import { parseSecurity, securityProfile, securityBrief } from "@/lib/security-controls";
 import { parseIdea, ideaBrief } from "@/lib/project-idea";
 import { safeParse } from "@/lib/safe-parse";
+import { withStackInForce } from "@/lib/stack-in-force";
 import en from "@/dictionaries/en.json";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -26,6 +27,7 @@ export function composeSystemPrompt(opts: {
   targets?: unknown;
   outputLanguage: string;
   globalSpec: Prisma.JsonValue | null;
+  languagePlan: unknown;
   latestCode: string | null;
   needs?: unknown;
   designPrefs?: unknown;
@@ -37,11 +39,13 @@ export function composeSystemPrompt(opts: {
   check?: boolean;
 }): string {
   const def = getStageDefinition(opts.stageCode);
+  // Stage 1 itself judges what the brief asks for; every later stage builds on what was approved.
+  const followed = opts.stageCode === "analysis" ? opts : withStackInForce(opts);
   const brief = projectBrief(opts, en);
   const features = Array.isArray(opts.features)
     ? (opts.features as unknown[]).filter((f): f is string => typeof f === "string")
     : [];
-  const needs = safeParse(() => parseNeeds(opts.needs ?? null));
+  const needs = safeParse(() => parseNeeds(followed.needs ?? null));
   const designPrefs = safeParse(() => parseDesignPrefs(opts.designPrefs ?? null));
   const uxPrefs = safeParse(() => parseUxPrefs(opts.uxPrefs ?? null));
   const idea = safeParse(() => parseIdea(opts.idea ?? null));
@@ -64,8 +68,8 @@ export function composeSystemPrompt(opts: {
     ideaBrief(idea, en),
   ].filter(Boolean);
   const selectedRecs = opts.appliedRecommendations?.trim() ?? "";
-  const context = opts.globalSpec
-    ? sanitizePrompt(JSON.stringify(projectContext(opts.globalSpec), null, 2).slice(0, 20000))
+  const context = followed.globalSpec
+    ? sanitizePrompt(JSON.stringify(projectContext(followed.globalSpec), null, 2).slice(0, 20000))
     : "None yet.";
 
   const approvedDesign =
@@ -80,7 +84,7 @@ export function composeSystemPrompt(opts: {
       : "",
   ].filter(Boolean).join("\n\n");
   const scopeRequirements = [
-    opts.scopeRequirements ?? "Not specified",
+    followed.scopeRequirements ?? "Not specified",
     opts.stageCode === "analysis" ? briefBlocks.join("\n\n") : "",
     opts.stageCode === "testing" ? [uxBrief(uxPrefs, en), securityBrief(security, profile, en, { template: opts.template, features })].filter(Boolean).join("\n\n") : "",
     opts.stageCode === "development" && security

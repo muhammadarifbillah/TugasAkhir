@@ -10,6 +10,7 @@ import {
 } from "@/components/brand/fuse-geometry";
 import type { Prisma } from "@/generated/prisma/client";
 import { getProjectStack } from "@/lib/project-stats";
+import { withStackInForce } from "@/lib/stack-in-force";
 import {
   COMPLIANCE_TEXT,
   buildTraceabilityRows,
@@ -569,7 +570,7 @@ export function buildDevelopmentBookPdf(
         <Text style={styles.paragraph}>
           {`Template: ${project.template ?? "custom"}  ·  Output language: ${project.outputLanguage}  ·  Stack: ${stack}`}
         </Text>
-        <Text style={styles.paragraph}>{`Scope: ${project.scopeRequirements ?? "(not recorded)"}`}</Text>
+        <Text style={styles.paragraph}>{`Scope: ${withStackInForce(project).scopeRequirements ?? "(not recorded)"}`}</Text>
         <Text style={styles.paragraph}>{`UI preferences: ${project.uiPreferences ?? "(not recorded)"}`}</Text>
 
       </Page>

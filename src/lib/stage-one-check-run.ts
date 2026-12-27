@@ -2,6 +2,7 @@ import type { Prisma, Project } from "@/generated/prisma/client";
 import type { AnalysisStepId } from "./analysis-coverage";
 import { readProposal } from "./analysis-proposal";
 import { analysisOf, analysisWriteError, lockedProject, withAnalysis } from "./brief-patch";
+import { withStackInForce } from "./stack-in-force";
 import { checkNeeds, checkPrompt, checkedBrief } from "./stage-one-check";
 
 export type CheckStart = Awaited<ReturnType<typeof startCheck>>;
@@ -19,7 +20,7 @@ export async function startCheck(db: Pick<Prisma.TransactionClient, "aiRecommend
   // Chosen and linked ones stay, and so do those of the former catalog, which the AI did not make.
   const open = step ? [] : rows.filter((r) => !r.isApplied && r.links.length === 0 && !r.basis.includes("catalog"));
   const known = rows.filter((r) => !open.includes(r)).map((r) => r.title);
-  const analysis = analysisOf(project);
+  const analysis = analysisOf(withStackInForce(project));
   return {
     project,
     stageId,
@@ -41,7 +42,7 @@ export async function finishCheck(tx: Prisma.TransactionClient, userId: string, 
     where: { projectStageId: stageId, isApplied: false, links: { none: {} }, id: { notIn: [...keep] }, OR: open },
   });
   const analysis = analysisOf(fresh);
-  const same = checkedBrief(fresh) === checkedBrief(project) && checkPrompt({ ...fresh, name: project.name }, analysis, undefined, known) === prompt;
+  const same = checkedBrief(fresh) === checkedBrief(project) && checkPrompt({ ...fresh, name: project.name }, analysisOf(withStackInForce(fresh)), undefined, known) === prompt;
   if (!same) return;
   const globalSpec = withAnalysis(fresh, { ...analysis, checkedAt: new Date().toISOString() });
   await tx.project.update({ where: { id: project.id }, data: { globalSpec: globalSpec as Prisma.InputJsonValue } });

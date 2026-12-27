@@ -44,6 +44,7 @@ import { fmt } from "@/lib/format";
 import { buildBpmnXml, type ProcessPlan } from "@/lib/bpmn";
 import type { DesignScreen as DesignScreenType } from "@/lib/design";
 import type { Dictionary } from "@/lib/i18n";
+import { ROLE_IDS } from "@/lib/project-needs";
 import type { StageOneContent } from "@/lib/stage-one";
 import { optionCopy } from "@/lib/wizard-options";
 
@@ -199,6 +200,16 @@ function MockupGrid({ screens }: { screens: DesignScreenType[] }) {
   );
 }
 
+/** Roles by name; one of the user's own that is called like a built-in role says so. */
+function roleNames(roles: readonly string[], dict: Dictionary): string[] {
+  const plain = (name: string) => name.trim().toLowerCase();
+  const builtIn = new Set(ROLE_IDS.map((id) => plain(optionCopy(dict, "roles", id).name)));
+  return roles.map((role) => {
+    if ((ROLE_IDS as readonly string[]).includes(role)) return optionCopy(dict, "roles", role).name;
+    return builtIn.has(plain(role)) ? fmt(dict.studio.findings.ownRole, { name: role }) : role;
+  });
+}
+
 function StackGrid({ stack }: { stack: Record<string, unknown> }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -267,10 +278,18 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
           <div className="space-y-3 text-sm leading-relaxed text-muted-foreground wrap-anywhere">
             <p className="whitespace-pre-line">{info.summary}</p>
             {info.roles && (
-              <p>
-                <span className="font-medium text-foreground">{dict.wizard.needs.roles.label}:</span>{" "}
-                {info.roles.map((role) => optionCopy(dict, "roles", role).name).join(", ") || dict.wizard.notFilled}
-              </p>
+              <div>
+                <p className="font-medium text-foreground">{dict.wizard.needs.roles.label}</p>
+                {info.roles.length > 0 ? (
+                  <ul className="mt-1 list-disc space-y-0.5 ps-5">
+                    {roleNames(info.roles, dict).map((name, i) => (
+                      <li key={i}>{name}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1">{dict.wizard.notFilled}</p>
+                )}
+              </div>
             )}
           </div>
         );

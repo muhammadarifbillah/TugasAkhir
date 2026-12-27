@@ -1,5 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
-import { readLanguagePlan } from "@/lib/language-plan";
+import { readLanguagePlan, stackInForce } from "@/lib/language-plan";
+import { isBriefFirst } from "@/lib/stage-one";
 
 /**
  * Security score. Prefers the deterministic score produced by the scanner
@@ -122,7 +123,8 @@ export function getProjectStack(project: {
   globalSpec: Prisma.JsonValue | null;
   languagePlan: Prisma.JsonValue | null;
 }): string {
-  const stack = readLanguagePlan(project.languagePlan)?.recommendedStack;
+  const brief = isBriefFirst((project.globalSpec as Record<string, unknown> | null)?.analysis);
+  const stack = brief ? stackInForce(project) : readLanguagePlan(project.languagePlan)?.recommendedStack;
   if (stack && Array.isArray(stack.languages) && stack.languages.length > 0) {
     return stack.languages.join(" + ");
   }
