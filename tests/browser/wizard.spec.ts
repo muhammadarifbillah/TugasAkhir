@@ -304,6 +304,75 @@ test("a resumed draft never shows a later step under the whole banner", async ({
   }
 });
 
+test("a double click that changes the step does nothing more, and the next click counts", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await createProject(context);
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await openWizard(page);
+  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await page.getByLabel(d.name, { exact: true }).fill(NAME);
+  const titles = [w.typeTitle, w.themeTitle, ...STEPS.map(({ title }) => title), w.stepDetails];
+  const names = [w.stepType, w.stepTheme, w.stepDesign, w.stepUx, w.stepNeeds, w.stepSecurity, w.stepDetails];
+  const answers = () => page.locator("[data-payload-preview]").textContent();
+  const before = await answers();
+  /** At one place, as a hand does it: the second press goes to whatever is there by then. */
+  const twice = async (target: Locator, step: number) => {
+    await target.scrollIntoViewIfNeeded();
+    const box = (await target.boundingBox())!;
+    await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.locator("[data-wizard-step]")).toHaveAttribute("data-wizard-step", String(step));
+    await expect(heading(page, titles[step - 1])).toBeFocused();
+    await expect(page.locator("[data-info-popover], [role=dialog]")).toHaveCount(0);
+  };
+  const listed = (n: number) => page.getByRole("button", { name: fmt(w.backToStep, { n, name: names[n - 1] }) });
+
+  await twice(listed(1), 1);
+  for (let n = 2; n <= 7; n++) {
+    await twice(listed(n), n);
+    await twice(listed(1), 1);
+  }
+  for (let n = 2; n <= 7; n++) await twice(next(page), n);
+  expect(await answers()).toBe(before);
+  for (let n = 6; n >= 1; n--) await twice(page.locator("[data-wizard-footer]").getByRole("button", { name: w.back, exact: true }), n);
+  await twice(listed(7), 7);
+  expect(await answers()).toBe(before);
+  await expect(page).toHaveURL(/\/en\/projects\/new$/);
+
+  await twice(listed(3), 3);
+  await page.locator('label[for="design-colorMode-dark"]').click();
+  await expect(card(page, "design.colorMode", "dark")).toBeChecked();
+  // A double click of its own is not the rest of another one.
+  await page.locator('label[for="design-colorMode-light"]').dblclick();
+  await expect(card(page, "design.colorMode", "light")).toBeChecked();
+});
+
+test.describe("with a finger", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("a double tap on Next goes one step and creates nothing", async ({ page, context, user }) => {
+    expect(user.email).toBeTruthy();
+    const sent = creations(page);
+    await createProject(context);
+    await openWizard(page);
+    await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+    await page.getByLabel(d.name, { exact: true }).fill(NAME);
+    await page.getByRole("button", { name: fmt(w.backToStep, { n: 5, name: w.stepNeeds }) }).click();
+    // On phones Next stays where it is, and "Create project" takes its place on the last step.
+    for (const title of [w.securityTitle, w.stepDetails]) {
+      // Half a second later it is a tap of its own.
+      await page.waitForTimeout(600);
+      const box = (await next(page).boundingBox())!;
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      await page.touchscreen.tap(x, y);
+      await page.touchscreen.tap(x, y);
+      await page.waitForTimeout(600);
+      await expect(heading(page, title)).toBeFocused();
+    }
+    expect(sent).toHaveLength(0);
+    await expect(page).toHaveURL(/\/en\/projects\/new$/);
+  });
+});
+
 test("the two badges of a theme stay apart", async ({ page, context, user }) => {
   expect(user.email).toBeTruthy();
   await createProject(context, { ...BLOG, theme: { themeId: "minimal", paletteId: "" } });
