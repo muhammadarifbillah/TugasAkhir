@@ -170,11 +170,8 @@ const dataTag = (text: string) => {
   const given = normalRequirement(text);
   return SECURITY_DATA_TAGS.find((tag) => dataNames(tag).some((name) => given.startsWith(name) && !/^[\p{L}\p{N}_]/u.test(given.slice(name.length))));
 };
-/** The known type of data a text names and at most describes: "payment", "Data pembayaran: kartu", but not "payment terms". */
-export const namedDataTag = (text: string) => {
-  const name = normalRequirement(text.split(/[:(]/)[0]);
-  return SECURITY_DATA_TAGS.find((tag) => dataNames(tag).includes(name));
-};
+/** The known type of data a text is the id or name of, and nothing more: a description can say more than the type does. */
+export const namedDataTag = (text: string) => SECURITY_DATA_TAGS.find((tag) => dataNames(tag).includes(normalRequirement(text)));
 
 /** A stored column; undefined when it holds something that cannot be read. */
 function readColumn<T>(raw: unknown, parse: (raw: unknown) => T | null): T | null | undefined {
@@ -323,7 +320,7 @@ export function classifyProposal(project: BriefProject, analysis: Record<string,
     add("security", "requirements", text);
   }
   const knownData = [...strings(analysis.dataClassification), ...strings(additions.data)];
-  const listed = new Set(knownData.map(namedDataTag));
+  const listed = new Set(knownData.map(dataTag));
   for (const text of newTexts("data", result.dataClassification ?? [], knownData)) {
     const tag = dataTag(text);
     if (/^none\b/i.test(text)) continue;

@@ -229,9 +229,33 @@ export function withAdditions(
  */
 export function withOwnAiRoles(analysis: Record<string, unknown>, project: Pick<SeedProject, "needs">): Record<string, unknown> {
   if (!strings(analysis.briefItems).includes("ai:scope") || Array.isArray(analysis.aiRoles)) return analysis;
-  const needs = record(project.needs);
-  const inBrief = new Set([...strings(needs.roles), ...strings(needs.customRoles)].map(roleKey));
+  const inBrief = new Set(briefRoles(project).map(roleKey));
   return { ...analysis, aiRoles: strings(analysis.roles).filter((role) => !inBrief.has(roleKey(role))) };
+}
+
+function briefRoles(project: Pick<SeedProject, "needs">): string[] {
+  const needs = record(project.needs);
+  return [...strings(needs.roles), ...strings(needs.customRoles)];
+}
+
+/** The brief's roles followed by the AI's own, each once. */
+function withAiRoles(roles: readonly string[], analysis: Record<string, unknown>): string[] {
+  const all = [...roles, ...strings(analysis.aiRoles ?? analysis.roles)];
+  return all.filter((role, i) => all.findIndex((other) => roleKey(other) === roleKey(role)) === i);
+}
+
+/**
+ * An approved Stage 1 about to wait for a changed brief. Its list of roles beside an AI summary can be older than the brief
+ * it was approved with, so `approvedRoles` remembers what that brief, the one in `project`, gave.
+ */
+export function withApprovedRoles(analysis: Record<string, unknown>, project: Pick<SeedProject, "needs">): Record<string, unknown> {
+  return strings(analysis.briefItems).includes("ai:scope") ? { ...analysis, approvedRoles: withAiRoles(briefRoles(project), analysis) } : analysis;
+}
+
+/** Whether the brief gives the roles again that it gave at the approval, however they are written. */
+export function rolesAsApproved(stored: Record<string, unknown>, refreshed: Record<string, unknown>): boolean {
+  const keys = (roles: unknown) => [...new Set(strings(roles).map(roleKey))].sort().join("\n");
+  return keys(stored.approvedRoles ?? stored.roles) === keys(refreshed.roles);
 }
 
 export interface SeedRefresh {
@@ -277,13 +301,12 @@ export function refreshSeedAnalysis(
   apply("roles", "scope", "roles", seeded.roles);
   if (briefItems.has("ai:scope")) {
     // Beside a summary the AI wrote stay the roles it added; the brief's own come and go with the brief.
-    const roles = [...(seeded.roles ?? []), ...strings(analysis.aiRoles ?? analysis.roles)];
-    next.roles = roles.filter((role, i) => roles.findIndex((other) => roleKey(other) === roleKey(role)) === i);
+    next.roles = withAiRoles(seeded.roles ?? [], analysis);
   }
 
   // An addition leaves once the brief says the same itself, in whichever language it was written.
   const stored = record(analysis.additions);
-  const tags = new Set((seeded.dataClassification ?? []).map(namedDataTag));
+  const tags = new Set((seeded.dataClassification ?? []).map((line) => namedDataTag(line.split(":")[0])));
   const additions = {
     requirements: withoutRepeats(stored.requirements, [...(seeded.securityRequirements ?? []), ...[...(otherTexts?.values() ?? [])].flat()]),
     data: withoutRepeats(stored.data, seeded.dataClassification).filter((text) => !namedDataTag(text) || !tags.has(namedDataTag(text))),

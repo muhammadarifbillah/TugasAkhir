@@ -477,13 +477,18 @@ describe("refreshSeedAnalysis", () => {
     expect(refreshSeedAnalysis({ source: "brief", briefItems: [], additions }, noData)!.analysis.dataClassification).toEqual(["loyalty: nomor kartu member"]);
   });
 
-  it("lets go of an addition the brief says by now, in either language, and of no other", () => {
+  it("lets go of an addition the brief says by now, in either language, and of none that says more", () => {
+    const more = [
+      "account (email) and health records of patients", "account: name; health: diagnoses", "Data akun (email) dan riwayat penyakit",
+      "account: encrypted, kept 30 days", "account: email", "Akun cadangan", "payment", "loyalty",
+    ];
     const additions = {
       requirements: [" req  BARU ", "New requirement", "REQ baru untuk staf"],
-      data: ["account: email", "Data akun", "ACCOUNT DATA (email)", "Akun cadangan", "account holders of partners", "payment: kartu", "loyalty"],
+      data: [" ACCOUNT ", "Data  akun", "account data", "Account: account  data", ...more],
     };
     const { analysis } = refreshSeedAnalysis({ source: "brief", briefItems: [], additions }, seed, undefined, new Map([["control:forms.csrf", ["New requirement", "REQ baru"]]]))!;
-    expect(analysis.additions).toEqual({ requirements: ["REQ baru untuk staf"], data: ["Akun cadangan", "account holders of partners", "payment: kartu", "loyalty"] });
+    expect(analysis.additions).toEqual({ requirements: ["REQ baru untuk staf"], data: more });
+    expect(analysis.dataClassification).toEqual(["account: account data", ...more]);
     expect(analysis.securityRequirements).toEqual(["REQ baru", "REQ baru untuk staf"]);
   });
 

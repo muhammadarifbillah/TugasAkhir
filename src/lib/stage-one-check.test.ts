@@ -136,8 +136,8 @@ describe("classifyProposal", () => {
     expect(propose({ dataClassification: ["Data akuntansi", "Lokasinya rahasia"] }).map(([, target]) => target)).toEqual(["data", "data"]);
     expect(propose({ dataClassification: ["Data pembayaran: kartu", "payment"] })).toEqual([["data", "dataTags", "payment"]]);
     // Also where it is only an addition, because the project has no security choices.
-    const additions = { data: ["payment: kartu"] };
-    expect(propose({ dataClassification: ["Data pembayaran", "Lokasi"] }, { security: null }, { additions })).toEqual([["data", "data", "Lokasi"]]);
+    const additions = { data: ["payment methods", "Location data: GPS"] };
+    expect(propose({ dataClassification: ["Data pembayaran", "location", "Lokasi", "Data akun"] }, { security: null }, { additions })).toEqual([["data", "data", "Data akun"]]);
   });
 
   it("strips what the database refuses and drops what nobody can see", () => {

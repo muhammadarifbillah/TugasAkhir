@@ -7,7 +7,9 @@ import {
   renamedSummary,
   seedAnalysis,
   summaryUnder,
+  rolesAsApproved,
   withAdditions,
+  withApprovedRoles,
   withOwnAiRoles,
   type BriefAdditions,
   type SeedRefresh,
@@ -27,7 +29,7 @@ import { PromptRejectedError } from "@/lib/sanitize";
 import { parseSecurity } from "@/lib/security-controls";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { stageWriteError, writeErrorUnderLock, type StageWriteError } from "@/lib/stage-guard";
-import { briefChanges, briefIsUsed, isBriefFirst } from "@/lib/stage-one";
+import { briefChanges, briefIsUsed, isBriefFirst, strings } from "@/lib/stage-one";
 import { stageProgress } from "@/lib/stages";
 import { parseUxPrefs } from "@/lib/ux-prefs";
 
@@ -244,7 +246,8 @@ export async function applyBriefPatch(
     } else {
       // What the brief said before this edit, under the new name; what is stored may be older than both.
       const before = refresh && refreshedAnalysis({ ...project, name: edited.name }, analysis, dicts, known);
-      next = before && briefChanges(before.analysis, refresh.analysis).length === 0 ? renamed : waiting(renamed ?? analysis);
+      const unchanged = before && briefChanges(before.analysis, refresh.analysis).length === 0;
+      next = unchanged ? renamed : waiting(withApprovedRoles(renamed ?? analysis, project));
     }
   }
 
@@ -326,7 +329,11 @@ function waiting(approved: Record<string, unknown>): Record<string, unknown> {
 function approvedAgain(stored: Record<string, unknown>, refreshed: Record<string, unknown>, name: string): Record<string, unknown> | null {
   // The project may have been renamed while the stage was finished and its summary could not follow.
   const named = summaryUnder(name, stored.summary, refreshed.summary) === refreshed.summary ? { ...stored, summary: refreshed.summary } : stored;
-  return briefChanges(named, refreshed).length === 0 ? { ...named, reviewed: true, briefPending: false } : null;
+  const approved: Record<string, unknown> = { ...named, reviewed: true, briefPending: false };
+  delete approved.approvedRoles;
+  if (!strings(stored.briefItems).includes("ai:scope")) return briefChanges(named, refreshed).length === 0 ? approved : null;
+  // The stored list of roles can be older than the brief it was approved with.
+  return rolesAsApproved(stored, refreshed) && briefChanges({ ...named, roles: refreshed.roles }, refreshed).length === 0 ? approved : null;
 }
 
 /** The languagePlan column that goes with a refreshed stack; empty when it stays as it is. */
@@ -359,6 +366,7 @@ function refreshedAnalysis(
     // The AI's check was of the brief as it was.
     if (refreshed && briefChanges(analysis, refreshed.analysis).length > 0) delete refreshed.analysis.checkedAt;
     delete refreshed?.analysis.briefUnreadable;
+    delete refreshed?.analysis.approvedRoles;
     return refreshed;
   } catch (err) {
     console.warn("[brief-patch] brief refresh failed", err);

@@ -837,6 +837,48 @@ describe("project routes carry the wizard choices", () => {
           expect(analysis().roles).toEqual(["guest", "Kurir"]);
         });
 
+        describe("with an approved list of roles that differs from what the brief gives", () => {
+          const lists = [["guest", "Kurir"], ["Tamu", "Pelanggan", "ADMIN", "Kurir"], ["guest", "customer", "admin", "Kurir"]];
+          const files = { ...choices.security, data: [...choices.security.data, "files"] };
+          const roles = (...list: string[]) => ({ needs: { ...choices.needs, roles: list } });
+          /** An approved Stage 1 whose summary and one role the AI wrote; the brief has guest, customer and admin. */
+          const approvedWith = async (list: string[]) => {
+            await approve();
+            analysis().briefItems = [...(analysis().briefItems as string[]), "ai:scope"];
+            analysis().roles = list;
+            return structuredClone(analysis());
+          };
+
+          it.each(lists.map((list) => [list]))("gives the approval back when edits are undone: %j", async (list) => {
+            const approved = await approvedWith(list);
+            await patch({ security: files });
+            expect(analysis()).toMatchObject({ reviewed: false, briefPending: true, roles: list });
+            await patch(roles("guest"));
+            await patch({ security: choices.security });
+            expect(analysis()).toMatchObject({ reviewed: false, briefPending: true });
+            await patch(roles("admin", "customer", "guest"));
+            expect(analysis()).toEqual({ ...approved, aiRoles: ["Kurir"] });
+          });
+
+          it.each(lists.map((list) => [list]))("does not give it back over other roles: %j", async (list) => {
+            await approvedWith(list);
+            for (const other of [roles("guest"), roles("guest", "customer", "admin", "staff"), { needs: { ...choices.needs, customRoles: ["Kasir"] } }]) {
+              await patch({ security: files, ...other });
+              await patch({ security: choices.security });
+              expect(analysis()).toMatchObject({ reviewed: false, briefPending: true, roles: list });
+            }
+            // Applied and approved, that is the list from here on.
+            await clickUseBrief();
+            expect(analysis()).not.toHaveProperty("approvedRoles");
+            expect(analysis().roles).toEqual(["guest", "customer", "admin", "Kasir", "Kurir"]);
+            await approve();
+            const approved = structuredClone(analysis());
+            await patch(roles("guest", "customer", "admin"));
+            await patch({ needs: { ...choices.needs, customRoles: ["Kasir"] } });
+            expect(analysis()).toEqual(approved);
+          });
+        });
+
         it("keeps what was not decided open under the same proposal, until nothing is left", async () => {
           const open = () => (analysis().proposal as { items: { id: string }[] } | undefined)?.items.map((i) => i.id);
           suggest("audience", "metric", "keys", "loyalty", "role");
