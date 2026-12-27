@@ -20,6 +20,9 @@ const eslintConfig = defineConfig([
     "public/sw.js",
     // Generated Vitest coverage report:
     "coverage/**",
+    // What the browser tests leave behind, scripts of the traced pages included:
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 
