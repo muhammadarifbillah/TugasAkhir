@@ -5,36 +5,8 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
 import { config } from "dotenv";
-
-/** The only parameters an address may have: any other could lead to another server or database. */
-const PARAMETERS = ["schema", "sslmode", "connection_limit", "connect_timeout", "pool_timeout"];
-
-/**
- * The database name in a connection string; null for an address that programs could read in different ways. It is taken
- * as written, not from URL: that drops line breaks, and Prisma's migrations use only the first part of a longer path.
- */
-function databaseName(url) {
-  const [, name, query] = /^postgres(?:ql)?:\/\/[^/?#\\\s]+\/([\w-]+)(?:\?([^#\s]*))?$/.exec(url) ?? [];
-  if (!name || [...new URLSearchParams(query).keys()].some((key) => !PARAMETERS.includes(key))) return null;
-  return name.toLowerCase();
-}
-
-/** Why the tests may not use this database, or null. Never repeats any part of an address: it holds a password. */
-export function databaseProblem(testUrl, appUrl) {
-  if (!testUrl?.trim()) return "TEST_DATABASE_URL is empty. See \"Tes browser\" in README.md.";
-  const test = databaseName(testUrl);
-  if (!test) {
-    return `TEST_DATABASE_URL must be postgresql://user:password@host:port/name, the name in letters, digits, "_" and "-" only, with no other parameters than ${PARAMETERS.join(", ")}.`;
-  }
-  if (!test.includes("test")) return "The name of the database in TEST_DATABASE_URL must contain \"test\".";
-  if (!appUrl?.trim()) return null;
-  const app = databaseName(appUrl);
-  if (!app) return "DATABASE_URL cannot be read for certain, so TEST_DATABASE_URL could lead to the same database.";
-  // Whatever the host: one server has many names.
-  return app === test ? "TEST_DATABASE_URL and DATABASE_URL name the same database. Use another name for the tests." : null;
-}
+import { databaseProblem } from "./test-database.mjs";
 
 function start() {
   config({ quiet: true });
@@ -91,4 +63,4 @@ function start() {
   }, 1000);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) start();
+start();

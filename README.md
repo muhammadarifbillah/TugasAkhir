@@ -200,7 +200,7 @@ npm run build
 
 `npm run build` dan `npm run dev` memakai folder `.next` yang sama. Jangan menjalankan build di working copy yang sedang menjalankan `next dev`: hasil keduanya bercampur dan dev server mulai menjawab 404 untuk route yang ada. Jalankan build di CI atau di clone/worktree terpisah. Bila route dev terlanjur 404: hentikan dev server, hapus `.next`, lalu jalankan `npm run dev` lagi.
 
-Tes yang menjalankan SQL nyata (merge `githubSync`, row lock, selesai tahap di bawah lock) hanya berjalan bila `TEST_DATABASE_URL` menunjuk ke PostgreSQL sekali pakai; tanpa variabel itu tes tersebut tampil sebagai *skipped*. Tes membuat dan menghapus schema sendiri. Jangan isi dengan `DATABASE_URL`.
+Tes yang menjalankan SQL nyata (merge `githubSync`, row lock, selesai tahap di bawah lock) hanya berjalan bila `TEST_DATABASE_URL` menunjuk ke PostgreSQL sekali pakai; tanpa variabel itu tes tersebut tampil sebagai *skipped*. Tes membuat dan menghapus schema sendiri. Jangan isi dengan `DATABASE_URL`; tes menolak alamat dengan aturan yang sama seperti tes browser di bawah.
 
 Laporan cakupan tes (output di `coverage/`: teks, HTML, lcov):
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { databaseProblem } from "../../scripts/browser-test-server.mjs";
+import { databaseProblem } from "../../scripts/test-database.mjs";
 
 const APP = "postgresql://me:s3cret@localhost:5432/secure_sdlc?schema=public";
 const TEST = "postgresql://me:s3cret@localhost:5432/fuse_browser_test?schema=public";
@@ -14,7 +14,7 @@ function refused(test: string | undefined, app: string | undefined) {
   for (const part of ["s3cret", "secure_sdlc", "contest", "elsewhere", "localhost", "5432"]) expect(problem).not.toContain(part);
 }
 
-describe("the database of the browser tests", () => {
+describe("a throwaway database for tests", () => {
   it("is a separate one whose name says it is for tests", () => {
     expect(databaseProblem(TEST, APP)).toBeNull();
     expect(databaseProblem(TEST, undefined)).toBeNull();

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { config } from "dotenv";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { DISCONNECT_PATCH, type GithubSyncPatch } from "./github-sync";
@@ -14,20 +15,20 @@ import { finishCheck, startCheck } from "./stage-one-check-run";
 import { getDictionary, locales } from "./i18n";
 import { defaultSecurity, SECURITY_CONTROLS } from "./security-controls";
 import { StageLockedError } from "./stage-guard";
+import { databaseProblem } from "../../scripts/test-database.mjs";
 
 // Only a throw-away database: never DATABASE_URL, which holds real data.
 const url = process.env.TEST_DATABASE_URL;
-if (url) assertThrowAway(url, process.env.DATABASE_URL);
+// Vitest does not read .env. Only looked at: set, the app's own client would connect to it.
+if (url) assertThrowAway(url, process.env.DATABASE_URL ?? config({ quiet: true, processEnv: {} }).parsed?.DATABASE_URL);
 const schema = `fuse_sql_test_${process.pid}_${Date.now()}`;
 const REPO = "https://github.com/me/site";
 const OTHER = "https://github.com/me/other";
 const CODES = ["analysis", "design", "development", "testing", "handover"];
 
-/** Refuses the app's own database and any database whose name does not say it is a test one. */
 function assertThrowAway(testUrl: string, appUrl: string | undefined) {
-  if (appUrl && testUrl === appUrl) throw new Error("TEST_DATABASE_URL must not equal DATABASE_URL.");
-  const name = decodeURIComponent(new URL(testUrl).pathname.slice(1));
-  if (!/test/i.test(name)) throw new Error(`TEST_DATABASE_URL database "${name}" must contain "test".`);
+  const problem = databaseProblem(testUrl, appUrl);
+  if (problem) throw new Error(problem);
 }
 
 describe("assertThrowAway", () => {
@@ -36,6 +37,15 @@ describe("assertThrowAway", () => {
     expect(() => assertThrowAway(app, app)).toThrow(/must not equal/);
     expect(() => assertThrowAway("postgresql://u:p@localhost:5432/secure_sdlc", undefined)).toThrow(/must contain "test"/);
     expect(() => assertThrowAway("postgresql://u:p@127.0.0.1:55432/fuse_fw_test", app)).not.toThrow();
+  });
+
+  it("goes by the same rules as the server of the browser tests, and repeats nothing of the address", () => {
+    const app = "postgresql://u:s3cret@localhost:5432/contest";
+    for (const bad of ["localhost:5432/secure_sdlc/test", "localhost./contest", "localhost/fuse_test?host=elsewhere"]) {
+      const refusal = () => assertThrowAway(`postgresql://u:s3cret@${bad}`, app);
+      expect(refusal, bad).toThrow();
+      expect(refusal, bad).not.toThrow(/s3cret|secure_sdlc|contest|elsewhere/);
+    }
   });
 });
 
