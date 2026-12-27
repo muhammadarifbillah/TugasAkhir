@@ -5,8 +5,6 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
-import { setTimeout } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { config } from "dotenv";
 
@@ -37,14 +35,7 @@ export function databaseProblem(testUrl, appUrl) {
   }
 }
 
-const isFree = (port) =>
-  new Promise((resolve) => {
-    const probe = createServer();
-    probe.once("error", () => resolve(false));
-    probe.listen(Number(port), () => probe.close(() => resolve(true)));
-  });
-
-async function start() {
+function start() {
   config({ quiet: true });
   const problem = databaseProblem(process.env.TEST_DATABASE_URL, process.env.DATABASE_URL);
   if (problem) {
@@ -54,14 +45,6 @@ async function start() {
 
   const port = "3100";
   const origin = `http://localhost:${port}`;
-  // On Windows the port stays taken for a while after the server of an earlier run was stopped.
-  for (let seconds = 0; !(await isFree(port)); seconds++) {
-    if (seconds === 90) {
-      console.error(`[browser-test-server] Port ${port} is in use by something else.`);
-      process.exit(1);
-    }
-    await setTimeout(1000);
-  }
   // Set here, so that neither Next nor Prisma takes them from .env.
   const env = {
     ...process.env,
@@ -90,20 +73,31 @@ async function start() {
   const typesFile = "next-env.d.ts";
   let types = null;
   try {
-    types = readFileSync(typesFile, "utf8");
+    // A run that was stopped while it started has left its own path in it.
+    types = readFileSync(typesFile, "utf8").replaceAll("/.next-browser-test/", "/.next/");
   } catch {
     // A fresh checkout has none.
   }
-  const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", port], { stdio: "inherit", env });
-  child.on("exit", (code) => process.exit(code ?? 0));
+  let up = false;
+  let tries = 0;
+  const run = () => {
+    const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", port], { stdio: "inherit", env });
+    child.on("exit", (code) => {
+      // Where Windows hands out every port from 1024 up, an outgoing connection can have this one for a moment.
+      if (up || ++tries === 20) process.exit(code ?? 0);
+      console.error("[browser-test-server] Next did not start, trying again.");
+      setTimeout(run, 3000);
+    });
+  };
+  run();
 
   // Next points this file at its own build dir while it starts; the main dev server and the typecheck use the other one.
   const restore = setInterval(async () => {
-    const up = await fetch(`${origin}/api/health`).then((res) => res.ok, () => false);
+    up = await fetch(`${origin}/api/health`).then((res) => res.ok, () => false);
     if (!up) return;
     clearInterval(restore);
     if (types !== null && readFileSync(typesFile, "utf8") !== types) writeFileSync(typesFile, types);
   }, 1000);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await start();
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) start();
