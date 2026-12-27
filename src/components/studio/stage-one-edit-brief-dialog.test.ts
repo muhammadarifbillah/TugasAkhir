@@ -544,19 +544,22 @@ describe("the brief card", () => {
     expect(tab()).toEqual(["edit-brief-tab-details"]);
   });
 
-  it("puts the result above the sheet and on screen", async () => {
+  it.each([
+    ["its button, and the page stays there", s.editBrief, []],
+    ["the button, and brings it on screen for one who was further down", `${w.summaryEdit}: ${w.stepSecurity}`, [["stage-one-notice"]]],
+  ])("puts the result in the sheet under %s", async (_, button, scrolled) => {
     const shown = vi.fn();
     vi.stubGlobal("document", { ...documentStub(), getElementById: (id: string) => ({ scrollIntoView: () => shown(id), focus: () => {} }) });
     const sheet = card({ used: false });
-    sheet.press(s.editBrief);
+    sheet.press(button);
     sheet.type("editBriefName", "New");
     sheet.act(sheet.one("Save", (p) => p["aria-describedby"] === "edit-brief-missing"), "onClick");
     await sheet.answer();
     expect(shown).not.toHaveBeenCalled();
     sheet.arrive({});
-    expect(shown.mock.calls).toEqual([["stage-one-notice"]]);
-    const order = sheet.all((p) => p.id === "stage-one-notice" || p["aria-label"] === s.briefCardTitle).map((p) => p.id ?? "sheet");
-    expect(order).toEqual(["stage-one-notice", "sheet"]);
+    expect(shown.mock.calls).toEqual(scrolled);
+    const order = sheet.all((p, type) => p.id === "stage-one-notice" || (type === "section" && p["aria-label"] === s.briefCardTitle) || (type === "button" && textOf(p.children) === s.editBrief)).map((p) => p.id ?? p["aria-label"] ?? "edit");
+    expect(order).toEqual([s.briefCardTitle, "edit", "stage-one-notice"]);
   });
 
   it("never asks to run the AI after an edit: the panel says that its check is outdated, and when Stage 1 has not followed", async () => {

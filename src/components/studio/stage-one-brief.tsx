@@ -334,24 +334,25 @@ export function StageOneBrief({
 
   return (
     <>
-      {/* Always mounted, so that the result is announced. */}
-      <div
-        id={NOTICE_ID}
-        role="status"
-        className={announced?.part === "sheet" ? "flex items-start gap-2 rounded-lg border border-success/35 bg-[var(--success-surface)] px-3 py-2 text-xs leading-relaxed text-success max-md:scroll-mt-72" : "sr-only"}
-      >
-        {announced?.part === "sheet" && (
-          <>
-            <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            {announcedText}
-          </>
-        )}
-      </div>
-
       <BriefSheet
         dict={dict}
         brief={brief}
         state={state}
+        notice={
+          // Always mounted, so that the result is announced.
+          <div
+            id={NOTICE_ID}
+            role="status"
+            className={announced?.part === "sheet" ? "flex items-start gap-2 border-b border-success/35 bg-[var(--success-surface)] px-4 py-2.5 text-xs leading-relaxed text-success" : "sr-only"}
+          >
+            {announced?.part === "sheet" && (
+              <>
+                <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                {announcedText}
+              </>
+            )}
+          </div>
+        }
         changes={waiting?.changes ?? null}
         stackChosen={stackChosen}
         busy={sending === "sheet" || (refreshing && !editOpen)}
@@ -529,7 +530,8 @@ export function StageOneBrief({
           onSaved={() => {
             lastPart.current = editAt.part;
             setChanged("brief");
-            setNotice({ part: editAt.part, text: s.editBriefSaved, saved: true });
+            // From the sheet's own button the notice appears right under it: the page stays there.
+            setNotice({ part: editAt.part, text: s.editBriefSaved, saved: true, quiet: editAt.part === "sheet" && !editAt.tab });
             check.clear();
             startRefresh(onSaved);
           }}

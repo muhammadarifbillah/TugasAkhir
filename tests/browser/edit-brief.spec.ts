@@ -117,6 +117,38 @@ test("another protection level with an accepted risk, and requirements in the us
   }
 });
 
+for (const { width, height } of SIZES) {
+  test(`the mouse finds "Edit brief" where it was, right after saving, at ${width}px`, async ({ page, context, user }) => {
+    expect(user.email).toBeTruthy();
+    const id = await createProject(context);
+    await page.setViewportSize({ width, height });
+    await openStageOne(page, id);
+    const box = (await editButton(page).boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const notice = page.locator("#stage-one-notice");
+    for (const name of ["First", "Second"]) {
+      await page.mouse.click(x, y);
+      await nameField(page).fill(name);
+      await save(page);
+      // What was closed fades out first.
+      await expect(page.locator("[role=dialog]")).toHaveCount(0);
+      if (name === "First") {
+        await page.mouse.click(x, y);
+        await expect(nameField(page)).toHaveValue(name);
+        await page.keyboard.press("Escape");
+        await expect(page.locator("[role=dialog]")).toHaveCount(0);
+      }
+    }
+    await expect(notice).toHaveText(s.editBriefSaved);
+    await expect(notice).toHaveRole("status");
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    expect(await editButton(page).boundingBox()).toEqual(box);
+    await expectFits(page);
+    await page.mouse.click(x, y);
+    await expect(nameField(page)).toHaveValue("Second");
+  });
+}
+
 test("a project without choices has none after a new name either", async ({ page, context, user }) => {
   expect(user.email).toBeTruthy();
   await openStageOne(page, await createProject(context, { name: "From before", template: "blog" }));

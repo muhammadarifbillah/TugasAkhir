@@ -463,6 +463,7 @@ export function BriefSheet({
   dict,
   brief,
   state,
+  notice,
   changes,
   stackChosen,
   busy,
@@ -475,6 +476,8 @@ export function BriefSheet({
   dict: Dictionary;
   brief: EditBriefProject;
   state: BriefSheetState;
+  /** How the last request went, under the header: above it, it would push the Edit button away from the pointer. */
+  notice?: ReactNode;
   /** What applying would change in Stage 1; null when the brief cannot be read. Only for "changed" and "waiting". */
   changes: BriefChange[] | null;
   /** Stage 1 has a stack, also when the brief leaves it to the AI. */
@@ -540,6 +543,7 @@ export function BriefSheet({
           </Button>
         )}
       </div>
+      {notice}
 
       {pending && (
         <div className="grid gap-3 border-b border-[var(--border-subtle)] bg-[var(--warning-surface)] p-4">
