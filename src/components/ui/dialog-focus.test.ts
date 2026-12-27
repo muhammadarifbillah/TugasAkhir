@@ -243,10 +243,11 @@ describe("focus after a dialog closes", () => {
     open = [true, true];
     shown = [true, true];
     mounted.settle();
-    open = shown = [false, false];
-    mounted.settle();
-    await tick();
-    expect(focus()).toBe("opener");
+    for (shown of [[false, true], [false, false]]) {
+      mounted.settle();
+      await tick();
+      expect(focus()).toBe(shown[1] ? "inside the dialog" : "opener");
+    }
   });
 
   it("does not go back to where an earlier dialog came from", async () => {
