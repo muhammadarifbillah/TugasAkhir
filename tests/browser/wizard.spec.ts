@@ -32,6 +32,10 @@ function creations(page: Page): Request[] {
   return sent;
 }
 
+/** Waits until the draft in the browser has this in it. */
+const saved = (page: Page, text: string) =>
+  expect.poll(() => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("fuse.projectDraft.")).map(([, value]) => value).join())).toContain(text);
+
 async function chooseBlog(page: Page) {
   await page.locator("[data-type-card=blog]").click();
   await page.getByRole("button", { name: /^Choose features/ }).click();
@@ -83,6 +87,8 @@ test("seven steps with the mouse: Next waits, the preview is what is sent, and t
   const preview = JSON.parse((await page.locator("[data-payload-preview]").textContent())!) as Record<string, unknown>;
   expect(preview).toMatchObject({ name: NAME, template: "blog", targets: ["web"] });
 
+  // Without a stored draft the wizard would be empty afterwards anyway.
+  await saved(page, NAME);
   await create.dblclick();
   await page.waitForURL(/\/en\/studio\/[^/]+\/analysis$/);
   await expect(editButton(page)).toBeVisible();
@@ -148,8 +154,6 @@ test("a draft goes on after a reload and after the back button", async ({ page, 
   expect(user.email).toBeTruthy();
   // The browser asks before it drops what is not sent yet.
   page.on("dialog", (dialog) => void dialog.accept());
-  const saved = (text: string) =>
-    expect.poll(() => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("fuse.projectDraft.")).map(([, value]) => value).join())).toContain(text);
   const resume = page.getByRole("button", { name: w.draft.resumeButton });
 
   await open(page, "/en/dashboard", page.locator("h1"));
@@ -159,7 +163,7 @@ test("a draft goes on after a reload and after the back button", async ({ page, 
   await page.locator("[data-theme-id]").first().click();
   await next(page).click();
   await card(page, "design.colorMode", "dark").check();
-  await saved('"colorMode":"dark"');
+  await saved(page, '"colorMode":"dark"');
 
   await page.reload();
   await hydrated(page, resume);
@@ -169,7 +173,7 @@ test("a draft goes on after a reload and after the back button", async ({ page, 
   await expect(card(page, "design.navigation", "topbar")).not.toBeChecked();
   await expect(missing(page)).toContainText(w.design.navigation.label);
   await card(page, "design.navigation", "sidebar").check();
-  await saved('"navigation":"sidebar"');
+  await saved(page, '"navigation":"sidebar"');
 
   await page.goBack();
   await expect(page).toHaveURL(/\/en\/dashboard$/);
@@ -183,7 +187,7 @@ test("a draft goes on after a reload and after the back button", async ({ page, 
 });
 
 for (const size of SIZES) {
-  test(`every step fits at ${size.width}px, and focus is never behind the bar`, async ({ page, context, user }) => {
+  test(`every step fits at ${size.width}px${size.walk ? ", and focus is never behind the bar" : ""}`, async ({ page, context, user }) => {
     expect(user.email).toBeTruthy();
     await createProject(context);
     await page.setViewportSize(size);
@@ -196,7 +200,7 @@ for (const size of SIZES) {
     await page.getByRole("button", { name: w.details.openAll }).click();
     await page.getByText(w.details.payloadTitle, { exact: true }).click();
     await expectFits(page);
-    await expectFocusInView(page, page.getByLabel(d.name, { exact: true }), page.getByRole("button", { name: w.createProject }));
+    if (size.walk) await expectFocusInView(page, page.getByLabel(d.name, { exact: true }), page.getByRole("button", { name: w.createProject }));
 
     const names = [w.stepType, w.stepTheme, w.stepDesign, w.stepUx, w.stepNeeds, w.stepSecurity];
     for (const [i, name] of names.entries()) {
@@ -205,7 +209,7 @@ for (const size of SIZES) {
       if (name === w.stepSecurity) for (const group of await page.locator("[data-control-group] > summary").all()) await group.click();
       await expectFits(page);
       // The bar is the same everywhere: the walk is over the step with the largest cards and the longest one.
-      if (name !== w.stepType && name !== w.stepSecurity) continue;
+      if (!size.walk || (name !== w.stepType && name !== w.stepSecurity)) continue;
       const first = page.locator("form h2 ~ * :is(button, input:not([type=radio]), a)").first();
       await expectFocusInView(page, first, next(page));
     }

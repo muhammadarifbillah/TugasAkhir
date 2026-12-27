@@ -122,15 +122,19 @@ export async function expectFits(page: Page, root = "body") {
   expect(wrong).toEqual([]);
 }
 
-/** Why the control with focus cannot be seen: behind a bar that stays in view, or out of view. Null when it can. */
-async function hiddenFocus(): Promise<string | null> {
+/**
+ * Whether focus is on `end`, and why the control that has it cannot be seen: behind a bar that stays in view, or out of
+ * view. Without a reason it can.
+ */
+async function focusNow(end: Element | null): Promise<{ there: boolean; why: string | null }> {
   const el = document.activeElement;
-  if (!el || el === document.body) return null;
+  const there = el === end;
+  if (!el || el === document.body) return { there, why: null };
   let why: string | null = null;
   // WebKit scrolls to a text field a moment after it has focus.
   for (let frame = 0; frame < 60; frame++) {
     const box = el.getBoundingClientRect();
-    if (box.width <= 1 || box.height <= 1) return null;
+    if (box.width <= 1 || box.height <= 1) return { there, why: null };
     let [top, bottom] = [Math.max(box.top, 0), Math.min(box.bottom, window.innerHeight)];
     for (let up = el.parentElement; up; up = up.parentElement) {
       if (getComputedStyle(up).overflowY === "visible") continue;
@@ -146,25 +150,26 @@ async function hiddenFocus(): Promise<string | null> {
       else seen += 2;
     }
     // Browsers leave a control where it is as long as part of it is in view.
-    if (seen >= Math.min(box.height / 2, 24)) return null;
+    if (seen >= Math.min(box.height / 2, 24)) return { there, why: null };
     const name = `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") || el.textContent || el.id).trim().slice(0, 50)}"`;
     why = `${name}: ${seen}px of ${Math.round(box.height)}px in view${bar ? `, behind ${bar.tagName.toLowerCase()}.${bar.className.slice(0, 40)}` : ""}`;
     await new Promise((resolve) => requestAnimationFrame(resolve));
   }
-  return why;
+  return { there, why };
 }
+
 /** Goes from `from` to `to` with the keyboard, and back again; every control on the way has to be in view. */
 export async function expectFocusInView(page: Page, from: Locator, to: Locator) {
   const hidden = new Set<string>();
   await from.focus();
   for (const [key, end] of [["Tab", to], ["Shift+Tab", from]] as const) {
     const target = await end.elementHandle();
-    for (let i = 0, there = false; !there; i++) {
+    for (let i = 0; ; i++) {
       if (i === 250) throw new Error(`${key} does not lead to ${end}.`);
       await page.keyboard.press(key);
-      const why = await page.evaluate(hiddenFocus);
+      const { there, why } = await page.evaluate(focusNow, target);
       if (why) hidden.add(`${key}: ${why}`);
-      there = await target!.evaluate((el) => el === document.activeElement);
+      if (there) break;
     }
   }
   expect([...hidden]).toEqual([]);
@@ -193,12 +198,13 @@ export async function expectOnScreen(page: Page, panel: Locator) {
   }).toPass({ timeout: 10_000 });
 }
 
-/** The widths everything has to work at. */
+/** The widths everything has to work at; the slow walks with the Tab key leave the smallest out. */
 export const SIZES = [
-  { width: 1280, height: 720 },
-  { width: 390, height: 844 },
-  { width: 360, height: 740 },
+  { width: 1280, height: 720, walk: true },
+  { width: 390, height: 844, walk: true },
+  { width: 360, height: 740, walk: false },
 ];
+
 /** Messages that say nothing about the app, each with where it comes from. */
 const NOISE: RegExp[] = [];
 

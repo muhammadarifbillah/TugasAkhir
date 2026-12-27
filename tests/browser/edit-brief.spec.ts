@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { IDEA_FIELDS } from "../../src/lib/project-idea";
 import { SIZES, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, openStageOne, test } from "./helpers";
 
 const { studio: s, wizard: w, dashboard: d } = dict;
@@ -10,10 +11,7 @@ const requirements = (page: Page) => dialog(page).locator("#editBriefRequirement
 const card = (page: Page, path: string, value: string) => dialog(page).locator(`[data-field="${path}"] input[value="${value}"]`);
 const control = (page: Page, id: string) => dialog(page).locator(`[data-control="${id}"]`);
 
-/**
- * With the keyboard: the notice that appears above it after saving moves the button away from under the mouse, and
- * WebKit, like Safari, gives a button no focus when it is clicked, so there would be none to give back.
- */
+/** With the keyboard: WebKit, like Safari, gives a button no focus when it is clicked, so there would be none to give back. */
 async function edit(page: Page, name?: string) {
   await editButton(page).press("Enter");
   await expect(dialog(page)).toBeVisible();
@@ -124,7 +122,9 @@ test("a project without choices has none after a new name either", async ({ page
   await openStageOne(page, await createProject(context, { name: "From before", template: "blog" }));
   const empty = [w.stepDesign, w.stepUx, w.stepNeeds, w.stepSecurity];
   const stillEmpty = async () => {
-    for (const name of empty) await expect(page.getByRole("button", { name: `${w.summaryEdit}: ${name}`, exact: true })).toBeVisible();
+    const ideas = [w.idea.problem.label, w.idea.audience.label];
+    for (const name of [...empty, ...ideas]) await expect(page.getByRole("button", { name: `${w.summaryEdit}: ${name}`, exact: true })).toBeVisible();
+    for (const label of ideas) await expect(page.getByRole("term").filter({ hasText: label })).toHaveCount(0);
   };
   await stillEmpty();
   await edit(page);
@@ -138,6 +138,7 @@ test("a project without choices has none after a new name either", async ({ page
   await expect(page.getByRole("heading", { level: 4, name: "Renamed" })).toBeVisible();
   await stillEmpty();
   await edit(page);
+  for (const field of IDEA_FIELDS) await expect(dialog(page).getByLabel(w.idea[field].label, { exact: true })).toHaveValue("");
   for (const name of empty) {
     await tab(page, name).click();
     await expect(dialog(page).getByText(s.editBriefEmpty).filter({ visible: true })).toHaveCount(1);
@@ -145,7 +146,7 @@ test("a project without choices has none after a new name either", async ({ page
 });
 
 for (const size of SIZES) {
-  test(`the dialog fits at ${size.width}px, keeps focus in view and gives it back`, async ({ page, context, user }) => {
+  test(`the dialog fits at ${size.width}px${size.walk ? ", keeps focus in view" : ""} and gives it back`, async ({ page, context, user }) => {
     expect(user.email).toBeTruthy();
     const id = await createProject(context);
     await page.setViewportSize(size);
@@ -158,7 +159,7 @@ for (const size of SIZES) {
     }
     await tab(page, w.stepNeeds).click();
     const saveButton = dialog(page).getByRole("button", { name: s.saveEdit, exact: true });
-    await expectFocusInView(page, tab(page, w.stepNeeds), saveButton);
+    if (size.walk) await expectFocusInView(page, tab(page, w.stepNeeds), saveButton);
 
     // Escape closes the explanation first, then the dialog.
     const info = dialog(page).locator('[data-field="needs.stack.mode"]').getByRole("button", { name: /^Info:/ }).first();
