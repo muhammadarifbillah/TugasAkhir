@@ -408,21 +408,26 @@ function isCodeFile(path: string): boolean {
   return /\.(ts|tsx|js|jsx|mjs|cjs|py|rb|php|go|java|kt|kts|cs|rs|swift|vue|svelte|html?)$/i.test(path);
 }
 
-/** A finding of the AI audit about accessibility or UX, by the category the Testing prompt asks for. It is no vulnerability. */
+/**
+ * A finding of the AI audit about accessibility or UX, by the category and severity the Testing prompt asks for. A severe
+ * one never is, whatever its category: the model's mark must not switch off the gate below.
+ */
 export function isUxFinding(finding: Record<string, unknown>): boolean {
-  return String(finding.category ?? "").trim().toLowerCase() === "ux";
+  const is = (value: unknown, ...words: string[]) => words.includes(String(value ?? "").trim().toLowerCase());
+  return is(finding.category, "ux") && is(finding.severity, "low", "medium");
 }
 
-/** High/critical security findings still open: a scanner hit, or a model finding whose file is not fixed. */
+/** High/critical findings still open: a scanner hit, or a model finding whose file is not fixed. */
 function openSevereFindings(stage: Record<string, unknown>): number {
   const fixed = asRecord(stage.fixedArtifacts) ?? {};
   const model = Array.isArray(stage.findings) ? stage.findings : [];
   const modelSevere = model.filter((f) => {
     const rec = asRecord(f);
-    if ((rec?.severity !== "high" && rec?.severity !== "critical") || isUxFinding(rec)) return false;
+    if (rec?.severity !== "high" && rec?.severity !== "critical") return false;
     // Findings without a file cannot be checked against the fix map; the fix map
-    // itself is the evidence that remediation was attempted.
-    const file = typeof rec.file === "string" && rec.file.trim() ? rec.file : null;
+    // itself is the evidence that remediation was attempted. An empty name does
+    // hold the stage: it is what the model gives for something missing, until a new audit no longer lists it.
+    const file = typeof rec.file === "string" ? rec.file : null;
     return file !== null && !(file in fixed);
   }).length;
   const counts = asRecord(asRecord(stage.scan)?.counts);

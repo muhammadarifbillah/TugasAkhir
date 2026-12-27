@@ -42,6 +42,15 @@ describe.each([["en", en], ["id", id]] as const)("the audit findings in %s", (_,
     expect(security).not.toContain(fmt(w.uxFindingsNote, { count: 0 }));
   });
 
+  it("shows a severe one like any other finding, whatever its mark", () => {
+    const severe = [{ ...both[1], severity: "high" }];
+    for (const step of ["owasp", "score"]) {
+      const text = show(step, severe);
+      expect(text).not.toContain(html(w.uxFinding));
+      expect(text).not.toContain(note);
+    }
+  });
+
   it("says on the score card which findings do not count, and not that the score comes from them", () => {
     expect(show("score", both)).toContain(note);
     expect(show("score", both.slice(0, 1))).not.toContain(fmt(w.uxFindingsNote, { count: 0 }));

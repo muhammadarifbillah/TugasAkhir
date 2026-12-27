@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { completionGaps, getStageDefinition, stageIsComplete, stageProgress, stepsTouchedByResult } from "./stages";
+import { completionGaps, getStageDefinition, isUxFinding, stageIsComplete, stageProgress, stepsTouchedByResult } from "./stages";
 
 test("design asks for one BPMN process per business process", () => {
   const prompt = getStageDefinition("design").systemPromptTemplate;
@@ -142,14 +142,27 @@ test("an audit that found nothing still satisfies the OWASP step", () => {
   assert.ok(completionGaps("testing", {}, { recommendationCount: 3 }).includes("owasp"));
 });
 
-test("only a finding about security that names a file can hold the remediation step", () => {
+test("a severe finding holds the remediation step whatever its category, until its file is fixed", () => {
   const held = (finding: object) =>
-    completionGaps("testing", { testing: { findings: [finding], fixedArtifacts: {}, scanScore: 90 } }, { recommendationCount: 3 }).includes("remediation");
-  assert.ok(held({ severity: "high", file: "src/api.ts" }));
-  assert.ok(held({ category: "vulnerability", severity: "critical", file: "src/api.ts" }));
-  // An empty name can never be among the fixed files, so it counts as none.
-  for (const file of ["", " "]) assert.ok(!held({ severity: "high", file }));
-  for (const category of ["ux", " UX "]) assert.ok(!held({ category, severity: "high", file: "src/api.ts" }));
+    completionGaps("testing", { testing: { findings: [finding], fixedArtifacts: { "src/fixed.ts": "1" }, scanScore: 90 } }, { recommendationCount: 3 }).includes("remediation");
+  for (const severity of ["high", "critical"]) {
+    for (const category of [undefined, "vulnerability", "ux", " UX "]) {
+      const finding = { category, severity };
+      assert.ok(!isUxFinding(finding));
+      assert.ok(held({ ...finding, file: "src/api.ts" }));
+      assert.ok(!held({ ...finding, file: "src/fixed.ts" }));
+      assert.ok(held({ ...finding, file: "" }));
+      assert.ok(!held(finding));
+    }
+  }
+  for (const severity of ["low", "medium"]) assert.ok(!held({ category: "ux", severity, file: "src/api.ts" }));
+});
+
+test("only a low or medium finding with the mark is about accessibility and UX", () => {
+  for (const finding of [{ category: "ux", severity: "low" }, { category: " UX ", severity: "Medium" }]) assert.ok(isUxFinding(finding));
+  for (const finding of [{ category: "ux" }, { category: "ux", severity: "High" }, { category: "ux", severity: "urgent" }, { severity: "low" }, { category: "vulnerability", severity: "low" }]) {
+    assert.ok(!isUxFinding(finding));
+  }
 });
 
 test("open high/critical findings block the remediation step", () => {
