@@ -19,7 +19,7 @@ import {
   validateArtifactPath,
 } from "@/lib/artifact-paths";
 import { readProposal } from "@/lib/analysis-proposal";
-import { CHECK_KEYS, basisValues, classifyProposal, mergeSuggestions, storableText } from "@/lib/stage-one-check";
+import { CHECK_KEYS, basisValues, classifyProposal, mergeSuggestions, storableText, type ProposalItem } from "@/lib/stage-one-check";
 import { readLanguagePlan } from "@/lib/language-plan";
 import { randomUUID } from "node:crypto";
 
@@ -278,8 +278,15 @@ export function normalizeArtifactRecord(value: unknown): unknown {
   return files;
 }
 
-/** `emptyLists` are keys whose `null` counts as an empty list. */
-export function parseStageResult(text: string, emptyLists: readonly string[] = []): StageResult | null {
+/** One finding of a reply, with `null` as absent; nothing when it cannot be read. */
+function readFinding(raw: unknown): z.infer<typeof recommendationSchema>[] {
+  const given = raw && typeof raw === "object" ? Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== null)) : raw;
+  const read = recommendationSchema.safeParse(given);
+  return read.success ? [read.data] : [];
+}
+
+/** With `check`, a reply to a check of Stage 1: `null` for a key it asks for is an empty answer. */
+export function parseStageResult(text: string, check = false): StageResult | null {
   // Refuse to parse implausibly large payloads before allocating anything else.
   if (text.length > MAX_MODEL_OUTPUT_CHARS) {
     console.warn(
@@ -294,7 +301,27 @@ export function parseStageResult(text: string, emptyLists: readonly string[] = [
     // The prompts call the reply "stage_result", so models sometimes wrap it in that key.
     const wrapped = Object.keys(obj).length === 1 ? obj.stage_result : null;
     if (wrapped && typeof wrapped === "object" && !Array.isArray(wrapped)) parsed = obj = wrapped as Record<string, unknown>;
-    for (const key of emptyLists) if (obj[key] === null) obj[key] = [];
+    if (check) {
+      for (const key of CHECK_KEYS) if (obj[key] === null) obj[key] = [];
+      if (Array.isArray(obj.idea) && obj.idea.length === 0) obj.idea = {};
+    }
+    for (const key of ["recommendations", "findings", "threatModel"]) {
+      const rows = obj[key];
+      if (!Array.isArray(rows)) continue;
+      const read = rows.flatMap(readFinding);
+      if (read.length === rows.length) {
+        obj[key] = read;
+        continue;
+      }
+      console.warn(`[ai/result] ${rows.length - read.length} of ${rows.length} item(s) of ${key} cannot be read`);
+      if (read.length > 0) {
+        obj[key] = read;
+        if (key === "recommendations") obj.droppedRecommendations = true;
+      } else if (check) {
+        // None of them readable is not the same as none; outside a check the whole reply is refused below.
+        delete obj[key];
+      }
+    }
     for (const key of ["codeArtifacts", "fixedArtifacts"]) {
       if (key in obj) obj[key] = normalizeArtifactRecord(obj[key]);
     }
@@ -314,8 +341,13 @@ export function parseStageResult(text: string, emptyLists: readonly string[] = [
 
 /** A reply to a check of Stage 1; null as well when it answers nothing a check asks, which is not the same as finding nothing. */
 export function parseCheckResult(text: string): StageResult | null {
-  const result = parseStageResult(text, CHECK_KEYS);
+  const result = parseStageResult(text, true);
   return result && CHECK_KEYS.some((key) => result[key] !== undefined) ? result : null;
+}
+
+/** Whether a reply answers all of a check: it has the keys the check needs, and no finding in it was unreadable. */
+export function answersCheck(result: StageResult, needs: readonly (typeof CHECK_KEYS)[number][]): boolean {
+  return needs.every((key) => result[key] !== undefined) && !(needs.includes("recommendations") && result.droppedRecommendations);
 }
 
 async function lookupNistIds(
@@ -399,8 +431,8 @@ export async function persistStageResult(input: {
   projectStageId: string;
   userId: string;
   result: StageResult;
-  /** The reply judged all of Stage 1 again: its suggestions replace these open ones, by id, instead of joining them. */
-  replaceProposal?: readonly string[];
+  /** The reply judged all of Stage 1 again: its suggestions replace these open ones instead of joining them. See mergeSuggestions. */
+  replaceProposal?: readonly Pick<ProposalItem, "id" | "repeats">[];
 }, db: PrismaClient = prisma): Promise<PersistedResult> {
   const { result } = input;
 
@@ -494,11 +526,11 @@ export async function persistStageResult(input: {
     }
     if (proposalMode) {
       const open = readProposal(existingAnalysis.proposal);
-      const kept = (open?.items ?? []).filter((item) => !input.replaceProposal?.includes(item.id));
-      const items = mergeSuggestions(kept, classifyProposal(project, existingAnalysis, result));
-      if (input.replaceProposal || items.length > kept.length) {
+      const fresh = classifyProposal(project, existingAnalysis, result);
+      const items = mergeSuggestions(open?.items ?? [], fresh, input.replaceProposal);
+      if (input.replaceProposal || fresh.length > 0) {
         const analysis: Record<string, unknown> = { ...existingAnalysis };
-        if (items.length > 0) analysis.proposal = { ...(kept.length > 0 ? open : { id: randomUUID(), createdAt: new Date().toISOString() }), items };
+        if (items.length > 0) analysis.proposal = { ...(open?.items.some((item) => item.id === items[0].id) ? open : { id: randomUUID(), createdAt: new Date().toISOString() }), items };
         else delete analysis.proposal;
         nextSpec = { ...nextSpec, analysis };
       }

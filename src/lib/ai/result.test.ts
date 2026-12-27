@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { analysisKnowledge, choicesSchema, mergeArtifacts, parseCheckResult, parsePlanResult, parseStageResult, stageResultSchema } from "./result";
+import { analysisKnowledge, answersCheck, choicesSchema, mergeArtifacts, parseCheckResult, parsePlanResult, parseStageResult, stageResultSchema } from "./result";
 
 test("analysisKnowledge keeps stored fields the model did not send", () => {
   // A follow-up chat answer often carries only a summary; it must not erase
@@ -108,6 +108,32 @@ test("parseStageResult unwraps a reply whose only key is stage_result", () => {
 
 test("a recommendation may name one basis without a list", () => {
   assert.deepEqual(parseStageResult('{"recommendations":[{"title":"A","basis":"stack"}]}')?.recommendations, [{ title: "A", basis: ["stack"] }]);
+});
+
+test("null in a finding counts as absent, and a malformed finding costs no other", () => {
+  const nulls = { title: "A", content: "x", basis: null, nistTask: null, severity: null, suggestedCode: null, requirementIds: null, file: null };
+  const reply = (recommendations: unknown[], rest = {}) => JSON.stringify({ recommendations, ...rest });
+  for (const read of [parseStageResult, parseCheckResult]) {
+    assert.deepEqual(read(reply([nulls]))?.recommendations, [{ title: "A", content: "x" }]);
+    assert.deepEqual(read(reply([{ title: 5 }, "text", null, { title: "B" }]))?.recommendations, [{ title: "B" }]);
+    assert.deepEqual(read(reply([]))?.recommendations, []);
+  }
+  assert.deepEqual(parseStageResult('{"findings":[{"title":"A","file":null},7],"threatModel":[{"threat":"T","impact":null}]}'), { findings: [{ title: "A" }], threatModel: [{ threat: "T" }] });
+  // Nothing readable is not "nothing found".
+  assert.equal(parseStageResult(reply([{ title: 5 }])), null);
+  assert.equal(parseStageResult('{"findings":[7]}'), null);
+  assert.equal(parseCheckResult(reply([{ title: 5 }])), null);
+  assert.deepEqual(parseCheckResult(reply([{ title: 5 }], { roles: ["Kasir"] })), { roles: ["Kasir"] });
+});
+
+test("answersCheck wants every key the check needs, with all its findings readable", () => {
+  const answers = (reply: object, ...needs: Parameters<typeof answersCheck>[1][number][]) => answersCheck(parseCheckResult(JSON.stringify(reply))!, needs);
+  assert.equal(answers({ recommendations: [] }, "recommendations"), true);
+  assert.equal(answers({ roles: [] }, "recommendations"), false);
+  assert.equal(answers({ recommendations: [{ title: "A" }, 5] }, "recommendations"), false);
+  assert.equal(answers({ roles: [], idea: [] }, "idea", "roles"), true);
+  assert.equal(answers({ roles: [], idea: null }, "idea", "roles"), true);
+  assert.equal(answers({ roles: [] }, "idea", "roles"), false);
 });
 
 test("parseCheckResult reads null as an empty list and refuses a reply that answers nothing", () => {

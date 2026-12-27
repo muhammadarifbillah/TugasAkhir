@@ -58,7 +58,10 @@ describe("checkPrompt", () => {
 
   it("gives the form that classifyProposal reads", () => {
     const text = prompt();
-    expect(text).toMatch(/"roles": .*in Indonesian.*40 characters/);
+    expect(text).toMatch(/"roles": .*40 characters/);
+    // The system prompt names the language only by its code.
+    expect(text.split("Indonesian")).toHaveLength(2);
+    expect(prompt({ outputLanguage: "en" })).toContain("in English");
     expect(text).toMatch(/"extraRequirements": .*300 characters/);
     expect(text).toContain(SECURITY_DATA_TAGS.join(", "));
   });
@@ -66,7 +69,11 @@ describe("checkPrompt", () => {
   it("lists the requirements and types of data that are there as not to be repeated", () => {
     const text = prompt({}, { securityRequirements: ["Hash passwords", "Rotate keys"], additions: { requirements: ["Rotate keys"], data: ["loyalty: kartu"] }, dataClassification: ["account: account data"] });
     const there = text.slice(text.indexOf("ALREADY THERE"), text.indexOf("RETURN ONLY"));
-    for (const line of ["- Hash passwords", "- Rotate keys", "- account: account data", "- loyalty: kartu"]) expect(there.split(line), line).toHaveLength(2);
+    for (const line of ["- Hash passwords", "- Rotate keys", "- loyalty: kartu"]) expect(there.split(line), line).toHaveLength(2);
+    // The brief says its own types of data, and says them as they are now.
+    expect(there).not.toContain("account data");
+    const old = prompt({}, { briefItems: ["ai:data"], dataClassification: ["account: account data", "none: nothing", "health: diagnoses", "loyalty: kartu"] });
+    expect(/Other types of data:\n((?:- .*\n)+)/.exec(old)![1]).toBe("- health: diagnoses\n- loyalty: kartu\n");
     // What comes from the brief's controls and checks is in the brief itself.
     const requirementItems = [{ id: "1", text: "Hash", key: "control:auth.passwordHash" }, { id: "2", text: "Harga", key: "check:clientPrice" }, { id: "3", text: "Rotate", key: "extra:rotate" }, { id: "4", text: "Lama" }];
     const items = prompt({}, { securityRequirements: requirementItems.map((it) => it.text), requirementItems });
@@ -107,16 +114,22 @@ describe("checkPrompt", () => {
 
   it("lists the choices a finding can name, the same ones the server keeps", () => {
     expect(prompt()).toContain(basisValues(project).join(", "));
-    expect(basisValues({
+    const left = basisValues({ ...project, security: { ...security, controls: [], waived: [] } });
+    expect(left).toEqual(expect.arrayContaining(security.controls.map((id) => `security.control.${id}`)));
+    expect(new Set(left).size).toBe(left.length);
+    const values = basisValues({
       ...project, features: ["cart"], targets: ["mobile"], needs: { ...own, roles: ["guest"], customRoles: ["Kasir"], integrations: ["payment"] },
       uxPrefs: { primaryGoal: "buy", flows: ["guestCheckout"] },
       security: { level: "basic", retention: "1y", ops: ["backup"], auth: ["none"], data: ["payment"], regulations: ["pci"], controls: ["forms.csrf"], waived: ["payment.webhookVerify"] },
-    })).toEqual([
+    });
+    expect(values).toContain("security.control.payment.noCardStorage");
+    const chosen = ["security.control.forms.csrf", "security.control.payment.webhookVerify"];
+    expect(values.filter((v) => !v.startsWith("security.control.") || chosen.includes(v))).toEqual([
       "stack", "description", "requirements", "targets.mobile", "feature.cart", "needs.roles.guest", "needs.customRoles", "needs.integrations.payment", "needs.scale.users", "needs.scale.release",
       "ux.primaryGoal", "ux.flows.guestCheckout", "security.level", "security.retention", "security.auth.none", "security.data.payment", "security.regulations.pci",
       "security.ops.backup", "security.control.forms.csrf", "security.control.payment.webhookVerify", "idea.problem", "idea.audience",
     ]);
-    expect(basisValues({ description: "", scopeRequirements: null, features: null, needs: null, uxPrefs: "x", security: null, idea: null })).toEqual(["stack"]);
+    expect(basisValues({ template: null, description: "", scopeRequirements: null, features: null, needs: null, uxPrefs: "x", security: null, idea: null })).toEqual(["stack"]);
   });
 
   it("counts the controls required by the saved login method", () => {
@@ -250,12 +263,13 @@ describe("classifyProposal", () => {
       for (const { id, nist, iso, ref } of SECURITY_CONTROLS) {
         const { name, desc } = (wizard.security.controls as Record<string, { name: string; desc: string }>)[id];
         const codes = ` (${nist}, ${iso}${ref ? `, ${ref}` : ""})`;
-        const extraRequirements = [id, name, `${name}.`, `${name}${codes}`, ` ${name.toUpperCase()}: ${desc}`, `${name}: ${desc.replace(/\.$/, "")}`, `${name}: ${desc}${codes}`];
+        const extraRequirements = [id, name, `${name}.`, `${name}${codes}`, ` ${name.toUpperCase()}: ${desc}`, `${name}: ${desc.replace(/\.$/, "")}`, `${name}: ${desc}${codes}`,
+          `security.control.${id}`, `- ${name}`, `* **${name}**: ${desc}`, `**${name}:** ${desc}`, `1. ${name} [${nist}]`, `${name} (${iso}).`, `${name} (security.control.${id})`];
         expect(propose({ extraRequirements }), id).toEqual([]);
       }
     }
     const { name } = en.wizard.security.controls["auth.passwordHash"];
-    expect(propose({ extraRequirements: [`${name} of partners`, `${name}: also for API clients`] })).toHaveLength(2);
+    expect(propose({ extraRequirements: [`${name} of partners`, `${name}: also for API clients`, `${name} (admin only)`, `- ${name} twice`] })).toHaveLength(4);
   });
 
   it("does not offer a role that only Stage 1 of an old project has", () => {
@@ -304,8 +318,22 @@ describe("mergeSuggestions", () => {
     const stored = open.map((item, i) => ({ ...item, id: `p_${i}`, value: item.target === "stack" ? { framework: "Gin", language: "Go" } : item.value }));
     const fresh = from({ idea: { value: "Murah" }, recommendedStack: { language: "go", framework: "gin" }, extraRequirements: ["rotate  KEYS", "Log exports"] });
     const merged = mergeSuggestions(stored, fresh);
-    expect(merged.slice(0, 3)).toEqual(stored);
+    // The one that was offered again says so.
+    expect(merged.slice(0, 3)).toEqual([stored[0], { ...stored[1], repeats: 1 }, { ...stored[2], repeats: 1 }]);
     expect(merged.slice(3).map((i) => i.value)).toEqual(["Murah", "Log exports"]);
+  });
+
+  it("replaces only what was open at the start and was not offered again since", () => {
+    const [a, b, c] = from({ extraRequirements: ["A", "B", "C"] });
+    const start = [a, b, c];
+    // Another reply offers B again; this one offers C again and D.
+    const meanwhile = mergeSuggestions(start, [b]);
+    const [d] = from({ extraRequirements: ["D"] });
+    const merged = mergeSuggestions(meanwhile, [c, d], start);
+    expect(merged.map((i) => i.value)).toEqual(["B", "C", "D"]);
+    // A second check from the same start takes neither away.
+    expect(mergeSuggestions(merged, [], start)).toEqual(merged);
+    expect(mergeSuggestions(merged, [], merged)).toEqual([]);
   });
 
   it("keeps the oldest forty", () => {

@@ -30,6 +30,8 @@ export interface ProposalItem {
   step: (typeof PROPOSAL_STEPS)[number];
   target: ProposalTarget;
   value: string | string[] | Record<string, unknown>;
+  /** How often a later reply offered it again while it was open. */
+  repeats?: number;
 }
 
 export interface AnalysisProposal {
@@ -56,7 +58,7 @@ export interface BriefProject {
 }
 
 /** The security choices of a brief and the controls they call for. */
-function securityOf(project: BriefProject) {
+function securityOf(project: Pick<BriefProject, "template" | "features" | "needs" | "security">) {
   const features = Array.isArray(project.features) ? (project.features as string[]) : [];
   const needs = safeParse(() => parseNeeds(project.needs ?? null));
   const security = safeParse(() => parseSecurity(project.security ?? null));
@@ -110,13 +112,21 @@ export const roleKey = (text: string): string =>
   ROLE_IDS.find((id) => roleNames(id).some((name) => normalRequirement(name) === normalRequirement(text))) ?? normalRequirement(text);
 
 const controlNames = (dict: unknown) => (dict as Dictionary).wizard.security.controls as Record<string, { name: string; desc: string }>;
-/** Every way FUSE itself writes a control of the wizard: by id or name, with or without its description and its codes. */
-const CONTROL_TEXTS = LANGUAGES.flatMap((dict) =>
-  SECURITY_CONTROLS.flatMap(({ id, nist, iso, ref }) => {
-    const { name, desc } = controlNames(dict)[id];
-    const codes = ` (${nist}, ${iso}${ref ? `, ${ref}` : ""})`;
-    return [id, ...[name, `${name}.`, `${name}: ${desc}`, `${name}: ${desc.replace(/\.$/, "")}`].flatMap((text) => [text, text + codes])];
-  }),
+/** Codes behind a requirement: "(PW.5.1, A.8.5)", "[A.8.5]" or a control's id. */
+const TRAILING_CODES = /(?:\s*[([](?:[a-z]{1,2}\.\d|(?:security\.control\.)?[a-z]+\.[a-z]{3})[^()[\]]*[)\]])+\.?\s*$/i;
+/** Equal for the ways to write one control: list and emphasis marks, codes at the end and a last full stop do not count. */
+const controlKey = (text: string): string =>
+  normalRequirement(text.replace(/[*`]|__/g, "").replace(/^\s*(?:[-•–]|\d+[.)])\s+/, "").replace(TRAILING_CODES, ""))
+    .replace(/^security\.control\./, "")
+    .replace(/\.$/, "");
+/** The controls of the wizard by id, by name, and by name and description. */
+const CONTROL_KEYS = new Set(
+  LANGUAGES.flatMap((dict) =>
+    SECURITY_CONTROLS.flatMap(({ id }) => {
+      const { name, desc } = controlNames(dict)[id];
+      return [id, name, `${name}: ${desc}`].map(controlKey);
+    }),
+  ),
 );
 
 const dataNames = (tag: SecurityDataTag) => [tag, ...LANGUAGES.map((d) => d.wizard.security.data.items[tag].name)].map(normalRequirement);
@@ -194,11 +204,14 @@ const ownAiRoles = (analysis: Record<string, unknown>) =>
   strings(analysis.briefItems).includes("ai:scope") ? strings(analysis.aiRoles ?? analysis.roles) : [];
 
 /** The choices a recommendation can name as its `basis`: a chosen value by its id, a text or single choice by its field. */
-export function basisValues(project: Pick<BriefProject, "description" | "scopeRequirements" | "features" | "targets" | "needs" | "uxPrefs" | "security" | "idea">): string[] {
+export function basisValues(project: Pick<BriefProject, "template" | "description" | "scopeRequirements" | "features" | "targets" | "needs" | "uxPrefs" | "security" | "idea">): string[] {
   const [needs, ux, security, idea] = [project.needs, project.uxPrefs, project.security, project.idea].map(record);
   const each = (prefix: string, values: unknown) => strings(values).map((value) => `${prefix}.${value}`);
   const filled = (prefix: string, from: Record<string, unknown>, fields: readonly string[]) =>
     fields.filter((field) => strings(from[field]).length > 0).map((field) => `${prefix}.${field}`);
+  // Also the ones left off: a finding can be about what is missing.
+  const chosen = securityOf(project);
+  const controls = new Set([...strings(security.controls), ...strings(security.waived), ...(chosen.security ? chosen.profile.controls.map((c) => c.id) : [])]);
   return [
     "stack",
     ...(project.description ? ["description"] : []),
@@ -216,14 +229,36 @@ export function basisValues(project: Pick<BriefProject, "description" | "scopeRe
     ...each("security.data", security.data),
     ...each("security.regulations", security.regulations),
     ...each("security.ops", security.ops),
-    ...each("security.control", security.controls),
-    ...each("security.control", security.waived),
+    ...each("security.control", [...controls]),
     ...filled("idea", idea, IDEA_FIELDS),
   ];
 }
 
 /** What a check can ask for, by the keys of the stage result. */
 export const CHECK_KEYS = ["idea", "roles", "recommendedStack", "extraRequirements", "dataClassification", "recommendations"] as const;
+
+/** What the brief leaves to the AI. */
+function openParts(project: BriefProject, analysis: Record<string, unknown>) {
+  const { take } = briefPlaces(project);
+  return { emptyIdea: IDEA_FIELDS.filter((field) => take(`idea.${field}`)), stackIsOpen: !keepsStack(analysis) && take("stack") };
+}
+
+/** The keys a reply to this check must have to count as a full answer; of a whole check, the findings. */
+export function checkNeeds(project: BriefProject, analysis: Record<string, unknown>, step?: AnalysisStepId): (typeof CHECK_KEYS)[number][] {
+  const { emptyIdea, stackIsOpen } = openParts(project, analysis);
+  switch (step) {
+    case "scope":
+      return emptyIdea.length > 0 ? ["idea", "roles"] : ["roles"];
+    case "stack":
+      return stackIsOpen ? ["recommendedStack"] : ["recommendations"];
+    case "security":
+      return ["extraRequirements"];
+    case "data":
+      return ["dataClassification"];
+    default:
+      return ["recommendations"];
+  }
+}
 
 const MAX_FINDINGS = 30;
 const MAX_TITLE = 120;
@@ -241,9 +276,7 @@ export function checkPrompt(
   dictEn: Dictionary = en as unknown as Dictionary,
 ): string {
   const { security, profile } = securityOf(project);
-  const { take } = briefPlaces(project);
-  const emptyIdea = IDEA_FIELDS.filter((field) => take(`idea.${field}`));
-  const stackIsOpen = !keepsStack(analysis) && take("stack");
+  const { emptyIdea, stackIsOpen } = openParts(project, analysis);
   const additions = record(analysis.additions);
   const listed = (title: string, ...lists: unknown[]) => {
     const texts = [...new Set(lists.flatMap(strings))];
@@ -251,10 +284,13 @@ export function checkPrompt(
   };
   const fromBrief = new Set(storedRequirementItems(analysis).filter((it) => /^(control|check):/.test(it.key ?? "")).map((it) => it.text));
   const leftOff = security ? profile.controls.filter((control) => !security.controls.includes(control.id)) : [];
+  // Only a list an earlier version left to the AI says more than the brief and the additions do.
+  const aiData = strings(analysis.briefItems).includes("ai:data") ? strings(analysis.dataClassification) : [];
+  const inBrief = (text: string) => /^none\b/i.test(text) || SECURITY_DATA_TAGS.some((tag) => tag === listedTag(text) && security?.data.includes(tag));
   const there = [
     ...(leftOff.length > 0 ? [`Controls the user left off: ${leftOff.map(({ id }) => controlNames(dictEn)[id].name).join(", ")}.`] : []),
     ...listed("Other requirements", strings(analysis.securityRequirements).filter((text) => !fromBrief.has(text)), additions.requirements),
-    ...listed("Types of data", analysis.dataClassification, additions.data),
+    ...listed("Other types of data", aiData.filter((text) => !inBrief(text)), additions.data),
     ...listed("Other user roles", ownAiRoles(analysis)),
     ...listed("Findings", findings.slice(0, MAX_FINDINGS).map((title) => cutText(title.replace(/\s+/g, " ").trim(), MAX_TITLE))),
   ];
@@ -271,7 +307,7 @@ export function checkPrompt(
       emptyIdea.length > 0
         ? `- "idea": an object with only the fields that are empty in the brief: ${emptyIdea.join(", ")}. At most ${MAX_IDEA} characters each. Leave out a field the brief says too little about.`
         : 'No idea field is open. Never return "idea".',
-      `- "roles": only user roles the project needs and the brief does not have, in ${language}, at most ${MAX_ROLE} characters each.`,
+      `- "roles": only user roles the project needs and the brief does not have, at most ${MAX_ROLE} characters each.`,
     ],
     stack: stackIsOpen
       ? [`- "recommendedStack": { "languages": string[], "framework", "database" }, at most ${MAX_STACK} characters each, because the brief leaves the stack to you.`]
@@ -298,6 +334,7 @@ export function checkPrompt(
       ...(step ? asked[step] : [...new Set(Object.values(asked).flat())]),
       ...(stackIsOpen ? [] : ["The stack is decided. Never return recommendedStack."]),
       "An empty list is a valid answer. Do not invent findings.",
+      `Write every text in ${language}; keys and ids stay as they are.`,
       'End with the structured "stage_result" JSON block: one object with exactly the keys asked for here at its top level, not inside another key, each [] when there is nothing for it.',
     ].join("\n"),
   );
@@ -363,10 +400,21 @@ function suggestionId({ target, value }: Pick<ProposalItem, "target" | "value">)
 
 const MAX_OPEN = 40;
 
-/** The open suggestions with those of another reply under them, each once; when there are too many the oldest stay. */
-export function mergeSuggestions(open: readonly ProposalItem[], fresh: readonly ProposalItem[]): ProposalItem[] {
+/**
+ * The open suggestions with those of another reply under them, each once; when there are too many the oldest stay.
+ * `replaced` are the ones a check started from: they go, unless this or another reply has offered them again since.
+ */
+export function mergeSuggestions(
+  open: readonly ProposalItem[],
+  fresh: readonly ProposalItem[],
+  replaced: readonly Pick<ProposalItem, "id" | "repeats">[] = [],
+): ProposalItem[] {
+  const offered = new Set(fresh.map(suggestionId));
   const known = new Set(open.map(suggestionId));
-  return [...open, ...fresh.filter((item) => !known.has(suggestionId(item)))].slice(0, MAX_OPEN);
+  const kept = open
+    .map((item) => (offered.has(suggestionId(item)) ? { ...item, repeats: (item.repeats ?? 0) + 1 } : item))
+    .filter((item) => !replaced.some((r) => r.id === item.id && r.repeats === item.repeats));
+  return [...kept, ...fresh.filter((item) => !known.has(suggestionId(item)))].slice(0, MAX_OPEN);
 }
 
 /** What a Stage 1 AI result adds to the brief, as separate suggestions. Nothing is changed until the user accepts one. */
@@ -392,8 +440,8 @@ export function classifyProposal(project: BriefProject, analysis: Record<string,
   const stack = keepsStack(analysis) ? null : modelStack(result.recommendedStack);
   if (stack) add("stack", "stack", stack);
 
-  const requirements = [...(result.extraRequirements ?? []), ...(result.securityRequirements ?? [])];
-  for (const text of newTexts("requirements", requirements, [...CONTROL_TEXTS, ...strings(analysis.securityRequirements), ...strings(additions.requirements)])) {
+  const requirements = [...(result.extraRequirements ?? []), ...(result.securityRequirements ?? [])].filter((text) => !CONTROL_KEYS.has(controlKey(storableText(text))));
+  for (const text of newTexts("requirements", requirements, [...strings(analysis.securityRequirements), ...strings(additions.requirements)])) {
     add("security", "requirements", text);
   }
   const knownData = [...strings(analysis.dataClassification), ...strings(additions.data)];

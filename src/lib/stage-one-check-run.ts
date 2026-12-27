@@ -2,7 +2,7 @@ import type { Prisma, Project } from "@/generated/prisma/client";
 import type { AnalysisStepId } from "./analysis-coverage";
 import { readProposal } from "./analysis-proposal";
 import { analysisOf, analysisWriteError, lockedProject, withAnalysis } from "./brief-patch";
-import { checkPrompt, checkedBrief } from "./stage-one-check";
+import { checkNeeds, checkPrompt, checkedBrief } from "./stage-one-check";
 
 export type CheckStart = Awaited<ReturnType<typeof startCheck>>;
 
@@ -25,8 +25,9 @@ export async function startCheck(db: Pick<Prisma.TransactionClient, "aiRecommend
     stageId,
     known,
     prompt: checkPrompt(project, analysis, step, known),
+    needs: checkNeeds(project, analysis, step),
     open: open.map(({ id, originMessageId }) => ({ id, originMessageId })),
-    suggestions: step ? undefined : (readProposal(analysis.proposal)?.items ?? []).map((item) => item.id),
+    suggestions: step ? undefined : (readProposal(analysis.proposal)?.items ?? []),
   };
 }
 

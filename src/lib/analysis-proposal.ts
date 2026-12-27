@@ -9,7 +9,7 @@ import { categoryForTemplate } from "./site-categories";
 import { PROPOSAL_STEPS, PROPOSAL_TARGETS, briefPlaces, type AnalysisProposal, type ProposalItem } from "./stage-one-check";
 import { overridesFromSaved, withOverride } from "./wizard-model";
 
-const itemShape = { id: z.string(), step: z.enum(PROPOSAL_STEPS) };
+const itemShape = { id: z.string(), step: z.enum(PROPOSAL_STEPS), repeats: z.number().optional() };
 const proposalSchema = z.object({
   id: z.string().min(1),
   createdAt: z.string(),

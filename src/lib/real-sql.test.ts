@@ -336,13 +336,14 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
     ]);
     // A reply without anything new leaves the suggestions; one with something new adds to them.
     await persist(reply);
-    expect((await stored()).analysis.proposal).toEqual(proposal);
+    expect((await stored()).analysis.proposal).toMatchObject(proposal as object);
     await persist({ extraRequirements: ["log  EXPORTS", "Rotate keys"] });
     const merged = readProposal((await stored()).analysis.proposal)!;
     expect(merged).toMatchObject({ ...(proposal as object), items: [...readProposal(proposal)!.items, { value: "Rotate keys" }] });
+    expect(merged.items.map((i) => i.repeats)).toEqual([1, 1, 1, 2, undefined]);
 
     // A check of everything replaces them, also with nothing.
-    const check = async (result: typeof reply) => persistStageResult({ projectStageId: analysisStageId, userId, result, replaceProposal: readProposal((await stored()).analysis.proposal)?.items.map((i) => i.id) ?? [] }, db);
+    const check = async (result: typeof reply) => persistStageResult({ projectStageId: analysisStageId, userId, result, replaceProposal: readProposal((await stored()).analysis.proposal)?.items ?? [] }, db);
     await check({ extraRequirements: ["Hash passwords", "Sign exports"] });
     const checked = readProposal((await stored()).analysis.proposal)!;
     // The other one is a control of the wizard.

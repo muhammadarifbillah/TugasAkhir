@@ -8,6 +8,7 @@ import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
 import { loadStageGuardByCode, StageLockedError, stageWriteError } from "@/lib/stage-guard";
 import { runStageTurn } from "@/lib/ai/engine";
+import { answersCheck } from "@/lib/ai/result";
 import { classifyProviderError, logAiError } from "@/lib/ai/errors";
 import { analysisOf } from "@/lib/brief-patch";
 import { briefIsUsed, isBriefFirst } from "@/lib/stage-one";
@@ -73,8 +74,8 @@ export async function POST(request: Request, { params }: RouteProps) {
       );
     }
 
-    // Without the findings the AI has not judged everything: nothing is replaced and the user is told.
-    const incomplete = !step && result.result.recommendations === undefined;
+    // The AI has not judged everything that was asked: nothing is replaced and the user is told.
+    const incomplete = !answersCheck(result.result, check.needs);
     if (!step && !incomplete) await prisma.$transaction((tx) => finishCheck(tx, userId, check, result.recommendations.map((r) => r.id)));
 
     await writeAudit(userId, "UPDATE_PROJECT", { projectId: id, fields: ["analysisAiRun"] }, requestIp(request));

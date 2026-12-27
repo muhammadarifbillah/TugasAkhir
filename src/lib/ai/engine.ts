@@ -9,10 +9,12 @@ import { completionGaps, stepsTouchedByResult } from "@/lib/stages";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { sanitizePrompt } from "@/lib/sanitize";
 import { isBriefFirst } from "@/lib/stage-one";
+import type { CheckStart } from "@/lib/stage-one-check-run";
 import { writeAudit } from "@/lib/audit";
 import { composeSystemPrompt } from "@/lib/ai/system-prompt";
 import { appliedRecommendationsContext } from "@/lib/recommendation-meta";
 import {
+  answersCheck,
   parseCheckResult,
   parsePlanResult,
   parseStageResult,
@@ -164,7 +166,7 @@ export async function runStageTurn(input: {
   userPrompt: string;
   signal?: AbortSignal;
   /** The prompt is a check of Stage 1, which stands on its own: no chat history, no question back. See startCheck. */
-  check?: { suggestions?: readonly string[] };
+  check?: Pick<CheckStart, "needs" | "suggestions">;
 }): Promise<StageTurnResult> {
   const projectStage = await prisma.projectStage.findUnique({
     where: { id: input.projectStageId },
@@ -353,8 +355,8 @@ export async function runStageTurn(input: {
     projectStageId: projectStage.id,
     userId: input.userId,
     result,
-    // Without its findings a check has not judged everything, so it only adds.
-    replaceProposal: result.recommendations && input.check?.suggestions,
+    // A check that has not judged everything only adds.
+    replaceProposal: input.check && answersCheck(result, input.check.needs) ? input.check.suggestions : undefined,
   }).catch(noteRefusal(chat.id, project.outputLanguage));
 
   // Second pass: guarantee a minimum of 3 actionable recommendations where the stage needs them.

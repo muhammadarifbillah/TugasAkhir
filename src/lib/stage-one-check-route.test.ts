@@ -3,6 +3,7 @@ import { POST as CHECK } from "@/app/api/projects/[id]/analysis/route";
 import { runStageTurn } from "@/lib/ai/engine";
 import { defaultNeeds } from "./project-needs";
 import { defaultSecurity } from "./security-controls";
+import { classifyProposal } from "./stage-one-check";
 
 type Row = Record<string, unknown>;
 interface Rec extends Row { id: string; isApplied: boolean; basis: string[]; linked?: boolean }
@@ -156,6 +157,27 @@ describe("a check of all of Stage 1", () => {
     expect((analysis().proposal as { items: Row[] }).items.map((i) => i.value)).toEqual(["meanwhile", "Found"]);
   });
 
+  it("keeps a suggestion that another reply offers again meanwhile", async () => {
+    const items = classifyProposal(world.project as never, {}, { extraRequirements: ["Again", "Gone"] });
+    analysis().proposal = { id: "p", createdAt: "", items };
+    let turns = 0;
+    world.generate.mockImplementation(async () => {
+      if (++turns > 1) return reply({ extraRequirements: ["again"] });
+      await runStageTurn({ userId: "u1", projectId: "p1", projectStageId: "ps1", userPrompt: "Lagi?" });
+      return reply({ recommendations: [] });
+    });
+    expect((await check()).status).toBe(200);
+    expect(turns).toBe(2);
+    expect((analysis().proposal as { items: Row[] }).items.map((i) => i.value)).toEqual(["Again"]);
+  });
+
+  it("with a finding nobody can read keeps the others and the old ones, and is incomplete", async () => {
+    world.generate.mockResolvedValue(reply({ recommendations: [{ title: "New", content: "x", basis: null }, { title: ["?"] }] }));
+    expect(await check()).toMatchObject({ status: 200, body: { incomplete: true } });
+    expect(titles()).toEqual(["open", "ticked", "linked", "catalog", "New"]);
+    expect(analysis()).not.toHaveProperty("checkedAt");
+  });
+
   it("keeps the findings of another check that ran at the same time", async () => {
     let turn = 0;
     world.generate.mockImplementation(async () => {
@@ -221,6 +243,17 @@ it("a check of one part judges nothing else: it deletes nothing and is not recor
   expect(titles()).toEqual(["open", "ticked", "linked", "catalog"]);
   expect(analysis()).not.toHaveProperty("checkedAt");
   expect(analysis()).toMatchObject({ proposal: { items: [{ value: "Rotate keys" }] } });
+  for (const [step, result, incomplete] of [
+    ["security", { recommendations: [] }, true], ["security", { extraRequirements: [] }, false], ["scope", { roles: [] }, true], ["scope", { roles: null, idea: null }, false],
+    ["data", { roles: [] }, true], ["stack", { recommendations: [] }, true], ["stack", { recommendedStack: { framework: "Gin" } }, false], ["recommendations", { roles: [] }, true],
+  ] as const) {
+    world.generate.mockResolvedValue(reply(result));
+    expect(await check({ step }), `${step} ${JSON.stringify(result)}`).toMatchObject({ status: 200, body: { incomplete } });
+  }
+  // A decided stack is asked about instead.
+  world.project.needs = { ...defaultNeeds("ecommerce", features), stack: { mode: "custom", framework: "Laravel" } };
+  world.generate.mockResolvedValue(reply({ recommendations: [] }));
+  expect(await check({ step: "stack" })).toMatchObject({ status: 200, body: { incomplete: false } });
   for (const text of ["Maaf", { error: "overloaded" }]) {
     world.generate.mockResolvedValue(reply(text));
     expect(await check({ step: "security" })).toMatchObject({ status: 502, body: { error: "AI_BAD_RESPONSE" } });
