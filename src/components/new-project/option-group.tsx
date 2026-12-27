@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { warningText } from "@/lib/wizard-detail";
 import {
   REQUIRED_CHOICES,
   adjustmentText,
@@ -153,14 +154,13 @@ export function ResetButton({ step: { dict, onChange }, path, label }: { step: W
 /** Those of the given warnings that apply now, with their fix. Always mounted, so that a new one is announced. */
 export function Warnings({ step: { dict, resolved, onChange }, codes }: { step: WizardStepProps; codes: readonly WizardWarningCode[] }) {
   const active = resolved.warnings.filter((w) => codes.includes(w.code));
-  const text: Record<string, string> = { ...dict.wizard.warnings, ...dict.wizard.security.warnings };
   return (
     <div role="status" className={active.length > 0 ? "grid gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs" : "sr-only"}>
-      {active.map(({ code, detail = "" }) => {
-        const fix = FIXES[code];
+      {active.map((warning) => {
+        const fix = FIXES[warning.code];
         return (
-          <div key={code} className="flex flex-wrap items-center justify-between gap-2">
-            <span>{fmt(text[code], { names: detail })}</span>
+          <div key={warning.code} className="flex flex-wrap items-center justify-between gap-2">
+            <span>{warningText(dict, warning)}</span>
             {fix && (
               <button
                 type="button"

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { m } from "motion/react";
-import { ArrowRight, CheckCheck, CheckCircle2, Eye, Loader2, Lock, ScanSearch, Undo2, Wand2 } from "lucide-react";
+import { ArrowRight, CheckCheck, CheckCircle2, Eye, FileText, Loader2, Lock, ScanSearch, Undo2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
@@ -36,6 +36,7 @@ export function NextActionBar({
   onViewResult,
   reviewRequired,
   onReview,
+  briefStep,
   aiDisabled,
   aiBusyStep,
 }: {
@@ -60,6 +61,8 @@ export function NextActionBar({
   /** Stage 1 draft from the brief must be reviewed before completion. */
   reviewRequired?: boolean;
   onReview?: () => void;
+  /** The brief has to be used or applied before anything else in Stage 1. */
+  briefStep?: { text: string; onOpen: () => void };
   /** Disables the per-step AI buttons (locked stage, no model, or a run in flight). */
   aiDisabled?: boolean;
   /** Step whose AI request is currently running. */
@@ -103,6 +106,23 @@ export function NextActionBar({
             </Button>
           )}
         </div>
+      </div>
+    );
+  }
+
+  if (briefStep) {
+    return (
+      <div
+        role="region"
+        aria-label={w.nextActionLabel}
+        className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t px-3.5 py-1.5 short:py-1 text-xs border-[var(--border-strong)] bg-secondary/85"
+      >
+        <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
+          <FileText className="size-4 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" /> {briefStep.text}
+        </span>
+        <Button size="sm" variant="outline" className="ms-auto h-7 border-[var(--border-strong)]" onClick={briefStep.onOpen}>
+          <Eye className="size-3.5" aria-hidden="true" /> {dict.studio.briefSheet.open}
+        </Button>
       </div>
     );
   }

@@ -29,7 +29,7 @@ import { PromptRejectedError } from "@/lib/sanitize";
 import { parseSecurity } from "@/lib/security-controls";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { stageWriteError, writeErrorUnderLock, type StageWriteError } from "@/lib/stage-guard";
-import { briefChanges, briefIsUsed, isBriefFirst, strings } from "@/lib/stage-one";
+import { briefChanges, briefIsUsed, isBriefFirst, strings, type WaitingBrief } from "@/lib/stage-one";
 import { checkedBrief } from "@/lib/stage-one-check";
 import { stageProgress } from "@/lib/stages";
 import { parseUxPrefs } from "@/lib/ux-prefs";
@@ -298,6 +298,14 @@ export async function fillFromBrief(
   });
   const updated = await tx.project.update({ where: { id }, data: { ...plan, globalSpec: globalSpec as Prisma.InputJsonValue } });
   return { kind: "ok", project: updated, updated: ["globalSpec", ...Object.keys(plan)] };
+}
+
+/** The change that waits for fillFromBrief, computed as it would apply it; null when none does. */
+export function waitingBrief(project: Project, dicts: readonly Dictionary[]): WaitingBrief | null {
+  const analysis = withOwnAiRoles(analysisOf(project), project);
+  if (!briefIsUsed(analysis) || analysis.briefPending !== true) return null;
+  const refresh = refreshedAnalysis(project, analysis, dicts, { rows: [], mentioned: [] });
+  return { approved: analysis.briefUnreadable !== true, changes: refresh && briefChanges(analysis, refresh.analysis) };
 }
 
 const refused = (body: { error: string; code?: string }, status = 400): BriefPatchOutcome => ({ kind: "refused", status, body });

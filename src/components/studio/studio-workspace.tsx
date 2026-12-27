@@ -77,7 +77,7 @@ import { getStepResultContent, downloadBpmnProcess } from "@/components/studio/s
 import { StageOneBrief } from "@/components/studio/stage-one-brief";
 import type { EditBriefProject } from "@/lib/brief-edit";
 import type { AnalysisCoverage, AnalysisStepId } from "@/lib/analysis-coverage";
-import type { BriefSection } from "@/lib/brief-view";
+import type { WaitingBrief } from "@/lib/stage-one";
 import type { AnalysisProposal } from "@/lib/stage-one-check";
 import { BpmnViewer } from "@/components/studio/bpmn-viewer";
 import { StageStepper } from "@/components/studio/stage-stepper";
@@ -243,7 +243,8 @@ export interface StudioWorkspaceProps {
     aiStack?: Record<string, unknown> | null;
   } | null;
   /** Stage 1 brief card data (all optional so other callers keep working). */
-  briefView?: BriefSection[];
+  briefUsed?: boolean;
+  briefWaiting?: WaitingBrief | null;
   analysisCoverage?: AnalysisCoverage;
   analysisProposal?: AnalysisProposal | null;
   analysisReviewed?: boolean;
@@ -593,7 +594,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const [briefCardBusy, setBriefCardBusy] = useState(false);
   const analysisStepRef = useRef(false);
   const briefFirst = isAnalysis && props.briefFirst === true;
-  const briefAiBlocked = briefFirst && (stageLocked || props.hasModel === false);
+  const briefUnused = briefFirst && props.briefUsed !== true;
+  const briefAiBlocked = briefFirst && (stageLocked || props.hasModel === false || briefUnused);
   const [confirmReopen, setConfirmReopen] = useState(false);
   const [reopening, setReopening] = useState(false);
   const [dbBusy, setDbBusy] = useState(false);
@@ -625,7 +627,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   // instead of overflowing #main and sliding under the sticky top bar.
   const codeSurfaceMinHeight = (isCodeStage || isHandover) && hasCode;
   const stageHasResults = isAnalysis
-    ? !!props.analysisStack?.recommendedStack
+    ? briefFirst || !!props.analysisStack?.recommendedStack
     : isDesign
       ? props.designDiagrams.length > 0 || props.designThreatModel.length > 0 || designScreens.length > 0
       : !!props.codeArtifacts && Object.keys(props.codeArtifacts).length > 0;
@@ -915,6 +917,12 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       analysisStepRef.current = false;
       setAnalysisStepBusy(null);
     }
+  }
+
+  function openBrief() {
+    setCenterTab("workspace");
+    setMobileTab("chat");
+    requestAnimationFrame(() => document.getElementById("use-brief")?.focus());
   }
 
   function askAiForStep(stepId: string) {
@@ -2166,6 +2174,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           onViewResult={openStepResult}
           reviewRequired={analysisReviewNeeded}
           onReview={() => setReviewOpen(true)}
+          briefStep={
+            briefUnused || (briefFirst && props.briefWaiting)
+              ? { text: briefUnused ? dict.studio.briefSheet.nextUse : dict.studio.briefSheet.nextPending, onOpen: openBrief }
+              : undefined
+          }
           aiDisabled={briefFirst && (briefAiBlocked || analysisStepBusy !== null || briefCardBusy)}
           aiBusyStep={analysisStepBusy}
           problems={
@@ -2718,7 +2731,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           >
             {isAnalysis && (
               <div className="space-y-4 p-4">
-                {props.briefFirst === true && props.briefView && props.analysisCoverage && props.wizardHelp && props.brief && (
+                {briefFirst && props.analysisCoverage && props.wizardHelp && props.brief && (
                   <StageOneBrief
                     lang={lang}
                     dict={dict}
@@ -2726,7 +2739,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     projectId={project.id}
                     readOnly={stageLocked}
                     hasModel={props.hasModel !== false}
-                    briefView={props.briefView}
+                    used={!briefUnused}
+                    waiting={props.briefWaiting ?? null}
                     coverage={props.analysisCoverage}
                     proposal={props.analysisProposal ?? null}
                     analysisReviewed={props.analysisReviewed !== false}
@@ -2771,113 +2785,119 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     {savingLanguage && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
                   </div>
                 </div>
-                <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-                  <div className="fuse-card-header flex items-center justify-between gap-2 px-4 py-2.5">
-                    <span className="flex items-center gap-1.5">
-                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.targetsTitle}</h3>
-                      <HelpTip
-                        text={dict.studio.targetsHint}
-                        label={dict.a11y.help}
-                        className="[&_button]:text-[var(--accent-ink)] [&_button:hover]:text-foreground"
-                      />
-                    </span>
-                    {savingTargets && <Loader2 className="size-3.5 animate-spin text-[var(--accent-ink)]" />}
-                  </div>
-                  <div className="p-4">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {(
-                        [
-                          { value: "web", icon: Globe, label: dict.studio.targetWeb, detail: dict.studio.targetWebDetail },
-                          { value: "mobile", icon: Smartphone, label: dict.studio.targetMobile, detail: dict.studio.targetMobileDetail },
-                        ] as const
-                      ).map(({ value, icon: Icon, label, detail }) => {
-                        const active = targets.includes(value);
-                        return (
-                          <button
-                            key={value}
-                            type="button"
-                            aria-pressed={active}
-                            disabled={savingTargets}
-                            onClick={() => toggleTarget(value)}
-                            className={`flex items-start gap-3 rounded-[10px] border p-3.5 text-left transition-all ${
-                              active
-                                ? "ring-1 ring-inset ring-[var(--accent-ring)] border-[var(--accent-mid)] bg-secondary"
-                                : "hover:bg-muted/50 border-[var(--border-subtle)] bg-[var(--surface-sub)] hover:border-[var(--border-strong)]"
-                            }`}
-                          >
-                            <span
-                              className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ${
+                {/* On a brief-based project the platforms are part of the brief. */}
+                {!briefFirst && (
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+                    <div className="fuse-card-header flex items-center justify-between gap-2 px-4 py-2.5">
+                      <span className="flex items-center gap-1.5">
+                        <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.targetsTitle}</h3>
+                        <HelpTip
+                          text={dict.studio.targetsHint}
+                          label={dict.a11y.help}
+                          className="[&_button]:text-[var(--accent-ink)] [&_button:hover]:text-foreground"
+                        />
+                      </span>
+                      {savingTargets && <Loader2 className="size-3.5 animate-spin text-[var(--accent-ink)]" />}
+                    </div>
+                    <div className="p-4">
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {(
+                          [
+                            { value: "web", icon: Globe, label: dict.studio.targetWeb, detail: dict.studio.targetWebDetail },
+                            { value: "mobile", icon: Smartphone, label: dict.studio.targetMobile, detail: dict.studio.targetMobileDetail },
+                          ] as const
+                        ).map(({ value, icon: Icon, label, detail }) => {
+                          const active = targets.includes(value);
+                          return (
+                            <button
+                              key={value}
+                              type="button"
+                              aria-pressed={active}
+                              disabled={savingTargets}
+                              onClick={() => toggleTarget(value)}
+                              className={`flex items-start gap-3 rounded-[10px] border p-3.5 text-left transition-all ${
                                 active
-                                  ? "bg-[var(--accent-soft)] text-[var(--accent-mid)] ring-1 ring-inset ring-[var(--accent-ring)]"
-                                  : "bg-muted text-muted-foreground"
+                                  ? "ring-1 ring-inset ring-[var(--accent-ring)] border-[var(--accent-mid)] bg-secondary"
+                                  : "hover:bg-muted/50 border-[var(--border-subtle)] bg-[var(--surface-sub)] hover:border-[var(--border-strong)]"
                               }`}
                             >
-                              <Icon className="size-4" aria-hidden="true" />
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="flex items-center justify-between gap-2">
-                                <span className="text-sm font-semibold text-foreground">{label}</span>
-                                {active && (
-                                  <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold border-[var(--accent-ring)] bg-[var(--accent-soft)] text-[var(--accent-ink)]">
-                                    <CheckCircle2 className="size-3" aria-hidden="true" />
-                                    {dict.studio.targetActive}
-                                  </span>
-                                )}
+                              <span
+                                className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ${
+                                  active
+                                    ? "bg-[var(--accent-soft)] text-[var(--accent-mid)] ring-1 ring-inset ring-[var(--accent-ring)]"
+                                    : "bg-muted text-muted-foreground"
+                                }`}
+                              >
+                                <Icon className="size-4" aria-hidden="true" />
                               </span>
-                              <span className="mt-0.5 block text-xs text-muted-foreground">{detail}</span>
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <p className="mt-2.5 text-xs text-muted-foreground">{dict.studio.targetsHint}</p>
-                  </div>
-                </div>
-                <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-                  <div className="fuse-card-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                    <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.stackTitle}</h3>
-                    {analysisInfo?.recommendedStack && (
-                      <Badge variant={analysisInfo.decidedByUser ? "success" : "info"}>
-                        {analysisInfo.decidedByUser
-                          ? dict.studio.userStackLabel
-                          : props.analysisCoverage?.stack === "brief" || props.analysisCoverage?.stack === "catalog"
-                            ? dict.studio.fromChoices
-                            : dict.studio.aiMade}
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="p-4">
-                    {analysisInfo?.recommendedStack ? (
-                      <div className="space-y-3">
-                        <dl className="grid gap-2 font-mono text-xs sm:grid-cols-2">
-                          {Object.entries(analysisInfo.recommendedStack).map(([k, v]) => (
-                            <div key={k} className="rounded-lg border px-3 py-2 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
-                              <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</dt>
-                              <dd className="mt-0.5 font-semibold text-foreground">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                        {analysisInfo.decidedByUser && analysisInfo.aiStack && (
-                          <div className="rounded-lg border border-[var(--border-subtle)] bg-background p-3">
-                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                              {dict.studio.aiStackLabel}
-                            </p>
-                            <dl className="grid gap-2 font-mono text-xs sm:grid-cols-2">
-                              {Object.entries(analysisInfo.aiStack).map(([k, v]) => (
-                                <div key={k} className="rounded-lg border px-3 py-2 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
-                                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</dt>
-                                  <dd className="mt-0.5 font-semibold text-foreground">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
-                                </div>
-                              ))}
-                            </dl>
-                          </div>
-                        )}
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-center justify-between gap-2">
+                                  <span className="text-sm font-semibold text-foreground">{label}</span>
+                                  {active && (
+                                    <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold border-[var(--accent-ring)] bg-[var(--accent-soft)] text-[var(--accent-ink)]">
+                                      <CheckCircle2 className="size-3" aria-hidden="true" />
+                                      {dict.studio.targetActive}
+                                    </span>
+                                  )}
+                                </span>
+                                <span className="mt-0.5 block text-xs text-muted-foreground">{detail}</span>
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
-                    ) : (
-                      <p className="text-xs text-muted-foreground">{dict.studio.askAnalyze}</p>
-                    )}
+                      <p className="mt-2.5 text-xs text-muted-foreground">{dict.studio.targetsHint}</p>
+                    </div>
                   </div>
-                </div>
+                )}
+                {/* Without a stack its sub-step in the card above offers the ways to one. */}
+                {(!briefFirst || (!briefUnused && analysisInfo?.recommendedStack)) && (
+                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+                    <div className="fuse-card-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.stackTitle}</h3>
+                      {analysisInfo?.recommendedStack && (
+                        <Badge variant={analysisInfo.decidedByUser ? "success" : "info"}>
+                          {analysisInfo.decidedByUser
+                            ? dict.studio.userStackLabel
+                            : props.analysisCoverage?.stack === "brief" || props.analysisCoverage?.stack === "catalog"
+                              ? dict.studio.fromChoices
+                              : dict.studio.aiMade}
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="p-4">
+                      {analysisInfo?.recommendedStack ? (
+                        <div className="space-y-3">
+                          <dl className="grid gap-2 font-mono text-xs sm:grid-cols-2">
+                            {Object.entries(analysisInfo.recommendedStack).map(([k, v]) => (
+                              <div key={k} className="rounded-lg border px-3 py-2 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+                                <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</dt>
+                                <dd className="mt-0.5 font-semibold text-foreground">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                          {analysisInfo.decidedByUser && analysisInfo.aiStack && (
+                            <div className="rounded-lg border border-[var(--border-subtle)] bg-background p-3">
+                              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                {dict.studio.aiStackLabel}
+                              </p>
+                              <dl className="grid gap-2 font-mono text-xs sm:grid-cols-2">
+                                {Object.entries(analysisInfo.aiStack).map(([k, v]) => (
+                                  <div key={k} className="rounded-lg border px-3 py-2 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+                                    <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</dt>
+                                    <dd className="mt-0.5 font-semibold text-foreground">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
+                                  </div>
+                                ))}
+                              </dl>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-muted-foreground">{dict.studio.askAnalyze}</p>
+                      )}
+                    </div>
+                  </div>
+                )}
                 {analysisInfo?.securityRequirements && analysisInfo.securityRequirements.length > 0 && (
                   <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
                     <div className="fuse-card-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">

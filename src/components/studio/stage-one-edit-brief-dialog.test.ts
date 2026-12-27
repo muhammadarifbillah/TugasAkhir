@@ -52,7 +52,7 @@ const bare: EditBriefProject = {
 
 const fetchMock = vi.fn();
 const bodies = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)) as Record<string, unknown>);
-const events = { saved: vi.fn(), open: vi.fn() };
+const events = { saved: vi.fn(), open: vi.fn(), refresh: vi.fn(), busy: vi.fn() };
 
 function edit(brief: EditBriefProject) {
   const dialog = mountOn(() =>
@@ -77,8 +77,7 @@ function edit(brief: EditBriefProject) {
 
 beforeEach(() => {
   focused.length = 0;
-  events.saved.mockReset();
-  events.open.mockReset();
+  for (const event of Object.values(events)) event.mockReset();
   fetchMock.mockReset();
   fetchMock.mockImplementation(async () => new Response("{}"));
   vi.stubGlobal("fetch", fetchMock);
@@ -109,6 +108,17 @@ describe("the tabs", () => {
     const dialog = edit(full);
     const scrolling = dialog.all((p) => String(p.className).includes("overflow-y-auto"));
     expect(scrolling.map((p) => p.role)).toEqual(Array(5).fill("tabpanel"));
+  });
+});
+
+describe("closing", () => {
+  it("returns focus to the button that opened the dialog", () => {
+    vi.stubGlobal("document", { ...documentStub(), activeElement: node("the opener") });
+    const dialog = edit(full);
+    const content = () => dialog.one("content", (p) => p.onCloseAutoFocus !== undefined);
+    dialog.act(content(), "onOpenAutoFocus");
+    dialog.act(content(), "onCloseAutoFocus");
+    expect(focused).toEqual(["the opener"]);
   });
 });
 
@@ -335,14 +345,162 @@ describe("another protection level", () => {
 });
 
 describe("the brief card", () => {
+  type CardProps = Parameters<typeof StageOneBrief>[0];
+  const props: CardProps = {
+    lang: "en", dict, help, projectId: "p", readOnly: false, hasModel: true, used: true, waiting: null, coverage: analysisCoverage(null, 0), proposal: null,
+    analysisReviewed: true, brief: bare, onRefresh: events.refresh, onSaved: events.saved, onBusyChange: events.busy,
+  };
+  /** The card on a page that shows `page` once a refresh has arrived. */
+  function card(page: Partial<CardProps>) {
+    const mounted = mountOn(() => createElement(StageOneBrief, { ...props, ...page }));
+    return {
+      ...mounted,
+      answer: async () => {
+        await new Promise((done) => setTimeout(done));
+        mounted.settle();
+      },
+      arrive: (next: Partial<CardProps>) => {
+        Object.assign(page, next);
+        finishTransitions();
+        mounted.settle();
+      },
+      said: () => mounted.all((p) => p.role === "status").map((p) => textOf(p.children)).join(""),
+      tab: () => mounted.one("current tab", (p) => p.role === "tab" && p["aria-selected"] === true).id,
+    };
+  }
+  const b = s.briefSheet;
+  /** The browser puts focus on <body> when the focused button leaves the page. */
+  const dropFocus = () => {
+    const doc = documentStub();
+    vi.stubGlobal("document", { ...doc, activeElement: doc.body });
+  };
+
+  it("sends one request to use the brief, then says what happened and leads to what was filled", async () => {
+    dropFocus();
+    const sheet = card({ used: false, brief: full });
+    const use = () => sheet.button(b.use);
+    sheet.act(use(), "onClick");
+    expect(use()).toMatchObject({ "aria-disabled": true, "aria-busy": true });
+    sheet.act(use(), "onClick");
+    await sheet.answer();
+    expect(fetchMock.mock.calls.map(([url, init]) => [url, init.method])).toEqual([["/api/projects/p/analysis/brief", "POST"]]);
+    expect(events.refresh).toHaveBeenCalledTimes(1);
+    // Until the filled page is there the button waits, and nothing is announced.
+    sheet.act(use(), "onClick");
+    expect([fetchMock.mock.calls.length, use()["aria-busy"], sheet.said()]).toEqual([1, true, ""]);
+    expect(focused).toEqual([]);
+    sheet.arrive({ used: true });
+    expect(sheet.said()).toBe(b.usedNotice);
+    expect(focused).toEqual(["#stage-one-content"]);
+    expect(events.busy.mock.calls.flat()).toEqual([true, false]);
+  });
+
+  it("applies a waiting change the same way", async () => {
+    const sheet = card({ waiting: { approved: true, changes: [{ step: "stack", added: ["framework: Django"], removed: [] }] } });
+    sheet.press(b.apply);
+    await sheet.answer();
+    sheet.arrive({ waiting: null });
+    expect(sheet.said()).toBe(b.appliedNotice);
+    expect(sheet.text()).not.toContain(b.changedTitle);
+    // The focused element is still there, so focus is left alone.
+    expect(focused).toEqual([]);
+  });
+
+  it.each([
+    [422, { code: "BRIEF_UNREADABLE", error: "The brief could not be read." }, b.unreadableError],
+    [409, { error: "STAGE_LOCKED", stage: "analysis" }, dict.workspace.stageReadOnly],
+    [429, { code: "RATE_LIMITED", error: "Slow" }, s.rateLimited],
+    [401, { code: "SESSION_EXPIRED", error: "Unauthorized" }, s.sessionExpired],
+    [500, { error: "Failed to use the brief." }, s.requestFailed],
+  ])("answers a %s in the user's language beside the button, which works again", async (status, body, text) => {
+    const sheet = card({ used: false, brief: full });
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(body), { status }));
+    sheet.press(b.use);
+    await sheet.answer();
+    if (status === 409) sheet.arrive({});
+    expect(textOf(sheet.one("error", (p) => p.role === "alert").children)).toBe(text);
+    expect(sheet.said()).toBe("");
+    fetchMock.mockImplementation(async () => new Response("{}"));
+    sheet.press(b.use);
+    expect(sheet.all((p) => p.role === "alert")).toEqual([]);
+    await sheet.answer();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("tells about a lost connection", async () => {
+    const sheet = card({ used: false });
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    sheet.press(b.use);
+    await sheet.answer();
+    expect(textOf(sheet.one("error", (p) => p.role === "alert").children)).toBe(s.networkError);
+  });
+
+  it("opens Edit brief on the part that is meant", () => {
+    const own = card({ hasModel: false });
+    own.press(b.ownStack);
+    expect(own.tab()).toBe("edit-brief-tab-needs");
+    // At the question itself: the roles above it fill the screen.
+    const start = vi.fn();
+    own.act(own.one("content", (p) => p.onOpenAutoFocus !== undefined), "onOpenAutoFocus", { preventDefault: start });
+    expect([start.mock.calls.length, focused.at(-1)]).toEqual([1, '[data-field="needs.stack.mode"]']);
+    expect(own.all((p) => p["data-field"] === "needs.stack.mode")).toHaveLength(1);
+    const idea = card({ used: false });
+    idea.press(`${w.summaryEdit}: ${w.idea.audience.label}`);
+    idea.act(idea.one("content", (p) => p.onOpenAutoFocus !== undefined), "onOpenAutoFocus");
+    expect(focused.at(-1)).toBe("#editBriefIdea-audience");
+    expect(idea.has("editBriefIdea-audience")).toBe(true);
+    const empty = card({ used: false });
+    empty.press(`${w.summaryEdit}: ${w.stepSecurity}`);
+    expect(empty.tab()).toBe("edit-brief-tab-security");
+    const unread = card({ brief: { ...full, uxPrefs: "broken" }, waiting: { approved: false, changes: null } });
+    unread.press(b.fix);
+    expect(unread.tab()).toBe("edit-brief-tab-ux");
+    const whole = card({});
+    whole.press(s.editBrief);
+    expect(whole.tab()).toBe("edit-brief-tab-details");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("leads to the main button when the filled part leaves the sheet of an unused brief", async () => {
+    dropFocus();
+    vi.stubGlobal("document", { ...document, getElementById: (id: string) => (id === "use-brief" ? node(id) : null) });
+    const sheet = card({ used: false });
+    sheet.press(`${w.summaryEdit}: ${w.stepSecurity}`);
+    sheet.type("editBriefName", "New");
+    sheet.act(sheet.one("Save", (p) => p["aria-describedby"] === "edit-brief-missing"), "onClick");
+    await sheet.answer();
+    focused.length = 0;
+    sheet.arrive({});
+    expect(focused).toEqual(["use-brief"]);
+  });
+
+  it("counts the stack of the old content only while the brief still gives it", () => {
+    const stack = `${w.summaryEdit}: ${w.coverage.stack}`;
+    const coverage = { ...analysisCoverage(null, 0), stack: "brief" as const };
+    const left = { ...full, needs: { ...payload.needs, stack: { mode: "ai" } } };
+    const waiting = { approved: true, changes: [] };
+    const offers = (page: Partial<CardProps>) => card({ brief: left, ...page }).all((p) => p["aria-label"] === stack).length > 0;
+    expect(offers({ coverage })).toBe(false);
+    expect(offers({ coverage, waiting })).toBe(true);
+    expect(offers({ coverage: { ...coverage, stack: "ai" }, waiting })).toBe(false);
+  });
+
+  it("asks to run the AI again only where it can", async () => {
+    for (const [page, asks] of [[{ used: false }, false], [{ analysisReviewed: true }, false], [{ analysisReviewed: false, hasModel: false }, false], [{ analysisReviewed: false }, true]] as const) {
+      const sheet = card({ ...page });
+      sheet.press(s.editBrief);
+      sheet.type("editBriefName", "New");
+      sheet.act(sheet.one("Save", (p) => p["aria-describedby"] === "edit-brief-missing"), "onClick");
+      await sheet.answer();
+      expect(sheet.text().includes(s.rerunAsk), JSON.stringify(page)).toBe(asks);
+      sheet.arrive({});
+      expect(sheet.said()).toBe(s.editBriefSaved);
+    }
+  });
+
   it("opens the dialog again only once the saved brief has arrived", async () => {
     let brief = bare;
-    const card = mountOn(() =>
-      createElement(StageOneBrief, {
-        lang: "en", dict, help, projectId: "p", readOnly: false, hasModel: true, briefView: [], coverage: analysisCoverage(null, 0), proposal: null,
-        analysisReviewed: true, brief, onRefresh: () => {}, onSaved: events.saved,
-      }),
-    );
+    const card = mountOn(() => createElement(StageOneBrief, { ...props, brief }));
     const name = () => card.all((p) => p.id === "editBriefName").map((p) => p.value);
     card.press(s.editBrief);
     expect(name()).toEqual(["Old"]);

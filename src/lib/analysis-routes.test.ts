@@ -9,14 +9,16 @@ import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
 import { seedAnalysis } from "./analysis-seed";
 import { editBrief, type EditBriefProject } from "./brief-edit";
+import { waitingBrief } from "./brief-patch";
 import { requirementsDraft } from "./brief-view";
 import { defaultDesignPrefs } from "./design-prefs";
 import type { Dictionary } from "./i18n";
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, type Project } from "@/generated/prisma/client";
 import { userPlan } from "./language-plan";
 import { defaultNeeds } from "./project-needs";
 import { getProjectStack } from "./project-stats";
 import { defaultSecurity } from "./security-controls";
+import { briefChanges } from "./stage-one";
 import type { ProposalItem } from "./stage-one-check";
 import { STAGE_DEFINITIONS } from "./stages";
 import { defaultUxPrefs } from "./ux-prefs";
@@ -551,6 +553,40 @@ describe("project routes carry the wizard choices", () => {
         expect(row.languagePlan).toEqual(userPlan({ framework: "Django" }));
         expect((await approve()).status).toBe(200);
         expect(analysis().reviewed).toBe(true);
+      });
+
+      describe("what the studio shows of a waiting brief", () => {
+        const waiting = () => waitingBrief(row as unknown as Project, [en, idDict] as unknown as Dictionary[]);
+
+        it("is exactly what applying changes, in the language of the site and not of the interface", async () => {
+          row.outputLanguage = "id";
+          await clickUseBrief();
+          expect(waiting()).toBeNull();
+          await approve();
+          expect(waiting()).toBeNull();
+          await patch({ needs: { ...own({ framework: "Django" }), roles: ["admin"] }, security: { ...choices.security, data: [], controls: choices.security.controls.slice(1) } });
+          const before = structuredClone(analysis());
+          const shown = waiting()!;
+          expect(shown.approved).toBe(true);
+          await clickUseBrief();
+          expect(shown.changes).toEqual(briefChanges(before, analysis()));
+          expect(shown.changes!.map(({ step }) => step)).toEqual(["scope", "stack", "security", "data"]);
+          expect(waiting()).toBeNull();
+        });
+
+        it("says that a brief cannot be read, and whether what it waits beside was approved", async () => {
+          await clickUseBrief();
+          row.security = { level: "none" };
+          await patch({ description: "Cakes" });
+          expect(waiting()).toEqual({ approved: false, changes: null });
+          row.security = choices.security;
+          expect(waiting()).toMatchObject({ approved: false, changes: [{ step: "scope" }] });
+          await clickUseBrief();
+          await approve();
+          row.security = { level: "none" };
+          await patch({ description: "Pies" });
+          expect(waiting()).toEqual({ approved: true, changes: null });
+        });
       });
 
       it("keeps the approval for a choice Stage 1 does not show, and restores it when the change is undone", async () => {

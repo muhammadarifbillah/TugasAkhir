@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { SecurityStep } from "@/components/new-project/security-step";
 import { UxStep } from "@/components/new-project/ux-step";
 import { tabKeyNav } from "@/components/studio/tab-key-nav";
 import { SECTION_IDS, editBrief, inSection, sameItems, withSuggestion, type EditBriefProject, type SectionId } from "@/lib/brief-edit";
+import type { BriefTab } from "@/lib/brief-findings";
 import { csrfFetch } from "@/lib/csrf-client";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
@@ -37,8 +38,7 @@ import {
 } from "@/lib/wizard-model";
 import { optionCopy } from "@/lib/wizard-options";
 
-type TabId = "details" | SectionId;
-const TAB_IDS: readonly TabId[] = ["details", ...SECTION_IDS];
+const TAB_IDS: readonly BriefTab[] = ["details", ...SECTION_IDS];
 
 /** The maximum of PATCH /api/projects/[id]; a new project may bring more. */
 const MAX_REQUIREMENTS = 4000;
@@ -67,6 +67,8 @@ export function StageOneEditBrief({
   help,
   projectId,
   brief,
+  initialTab = "details",
+  initialField,
   onSaved,
   onError,
 }: {
@@ -77,12 +79,15 @@ export function StageOneEditBrief({
   help: WizardHelp;
   projectId: string;
   brief: EditBriefProject;
+  initialTab?: BriefTab;
+  /** Selector of the question on that tab to start at; without it the tab itself has focus. */
+  initialField?: string;
   onSaved: () => void;
   onError: (message: string | null) => void;
 }) {
   const { wizard: w, studio: s, dashboard: d } = dict;
   const category = categoryForTemplate(brief.template)?.id ?? null;
-  const [tab, setTab] = useState<TabId>("details");
+  const [tab, setTab] = useState(initialTab);
   // Only the interface language: a draft in another one is left alone, or it would change language.
   const [saved] = useState(() => overridesFromSaved(brief, [dict]));
   const [overrides, setOverrides] = useState(saved);
@@ -91,6 +96,8 @@ export function StageOneEditBrief({
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<{ item: InfoItem; anchor: HTMLElement } | null>(null);
   const panelId = `${useId()}-info`;
+  // Several buttons open the dialog and none is its DialogTrigger, so Radix would drop focus on close.
+  const opener = useRef<HTMLElement | null>(null);
 
   const [accepted, setAccepted] = useState<readonly SectionId[]>([]);
   const [beforeLevel, setBeforeLevel] = useState<WizardOverrides["security"]>();
@@ -104,10 +111,10 @@ export function StageOneEditBrief({
   const context = previewContext(view);
   const content = info && infoContent(info.item, dict, help, lang, context);
 
-  const tabNames: Record<TabId, string> = { details: w.stepDetails, design: w.stepDesign, ux: w.stepUx, needs: w.stepNeeds, security: w.stepSecurity };
-  const goName = (id: TabId) => fmt(w.details.missingLink, { step: tabNames[id] });
+  const tabNames: Record<BriefTab, string> = { details: w.stepDetails, design: w.stepDesign, ux: w.stepUx, needs: w.stepNeeds, security: w.stepSecurity };
+  const goName = (id: BriefTab) => fmt(w.details.missingLink, { step: tabNames[id] });
   const missing = emptied.map((path) => {
-    const id: TabId = SECTION_IDS.find((section) => path.startsWith(`${section}.`)) ?? "details";
+    const id: BriefTab = SECTION_IDS.find((section) => path.startsWith(`${section}.`)) ?? "details";
     return { id, path, go: () => goTo(id, path === "name" ? "#editBriefName" : `[data-field="${path}"]`) };
   });
   const follows = SECTION_IDS.filter(
@@ -117,12 +124,16 @@ export function StageOneEditBrief({
       (id === "security" && (beforeLevel !== undefined || followed.on.length + followed.off.length > 0)),
   );
 
-  function goTo(id: TabId, selector = `#edit-brief-${id}`) {
+  function goTo(id: BriefTab, selector = `#edit-brief-${id}`) {
     // A hidden panel cannot take focus, so it has to be on screen first.
     flushSync(() => {
       setInfo(null);
       setTab(id);
     });
+    show(selector);
+  }
+
+  function show(selector: string) {
     const target = document.querySelector<HTMLElement>(selector);
     if (!target) return;
     // A question can be taller than the panel, and a panel may have been left scrolled down.
@@ -243,7 +254,7 @@ export function StageOneEditBrief({
       </div>
     );
 
-  const panel = (id: TabId, children: ReactNode) => (
+  const panel = (id: BriefTab, children: ReactNode) => (
     <div
       key={id}
       id={`edit-brief-${id}`}
@@ -287,10 +298,23 @@ export function StageOneEditBrief({
       <DialogContent
         className="flex max-h-[88dvh] max-w-3xl flex-col"
         closeLabel={dict.common.close}
+        onOpenAutoFocus={(e) => {
+          opener.current = document.activeElement as HTMLElement | null;
+          if (initialField) {
+            e.preventDefault();
+            show(initialField);
+          }
+        }}
         onEscapeKeyDown={(e) => {
           if (info) {
             e.preventDefault();
             closeInfo();
+          }
+        }}
+        onCloseAutoFocus={(e) => {
+          if (opener.current?.isConnected) {
+            e.preventDefault();
+            opener.current.focus();
           }
         }}
       >

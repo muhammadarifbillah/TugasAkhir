@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { PageTransition } from "@/components/page-transition";
 import { StudioWorkspace } from "@/components/studio/studio-workspace";
 import { prisma } from "@/lib/prisma";
-import { getDictionary, getWizardHelp, type Locale } from "@/lib/i18n";
+import { getDictionary, getWizardHelp, locales, type Locale } from "@/lib/i18n";
 import { pageTitle } from "@/lib/page-title";
 import { ownedProjectName } from "@/lib/project-title";
 import { STAGE_DEFINITIONS, completionGaps, progressFromGaps, stageIsComplete } from "@/lib/stages";
@@ -18,7 +18,8 @@ import { finishedGaps, reopenPendingFrom } from "@/lib/reopen";
 import { monstersOf } from "@/lib/gamification";
 import { parseGithubSync, syncForRepo } from "@/lib/github-sync";
 import { hasUsableModel } from "@/lib/ai/resolve-model";
-import { projectBriefView } from "@/lib/brief-view";
+import { waitingBrief } from "@/lib/brief-patch";
+import { briefIsUsed } from "@/lib/stage-one";
 import { analysisCoverage } from "@/lib/analysis-coverage";
 import { readLanguagePlan, securityRequirementsOf } from "@/lib/language-plan";
 import { readProposal } from "@/lib/analysis-proposal";
@@ -126,24 +127,7 @@ export default async function StudioPage(props: StudioPageProps) {
     ai: analysisRecs.length - catalogCount,
   });
   const analysisProposal = readProposal(analysis?.proposal);
-  const briefView = projectBriefView(
-    {
-      template: project.template,
-      features: project.features,
-      theme: project.theme,
-      targets: project.targets as string[],
-      needs: project.needs,
-      designPrefs: project.designPrefs,
-      uxPrefs: project.uxPrefs,
-      security: project.security,
-      idea: project.idea,
-      description: project.description,
-      scopeRequirements: project.scopeRequirements,
-      uiPreferences: project.uiPreferences,
-      outputLanguage: project.outputLanguage,
-    },
-    dict,
-  );
+  const briefWaiting = stage === "analysis" && analysis?.briefPending === true ? waitingBrief(project, await Promise.all(locales.map(getDictionary))) : null;
   const wizardHelp = await getWizardHelp(lang);
   const hasModel = await hasUsableModel(session.user.id).catch(() => false);
   const decidedByUser = languagePlan?.decidedByUser === true;
@@ -292,7 +276,8 @@ export default async function StudioPage(props: StudioPageProps) {
               }
             : null
         }
-        briefView={briefView}
+        briefUsed={briefIsUsed(analysis)}
+        briefWaiting={briefWaiting}
         analysisCoverage={coverage}
         analysisProposal={analysisProposal}
         analysisReviewed={analysis?.reviewed !== false}

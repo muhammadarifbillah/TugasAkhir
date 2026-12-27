@@ -1,0 +1,214 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import en from "@/dictionaries/en.json";
+import id from "@/dictionaries/id.json";
+import { seedAnalysis } from "@/lib/analysis-seed";
+import type { EditBriefProject } from "@/lib/brief-edit";
+import { fmt } from "@/lib/format";
+import type { Dictionary } from "@/lib/i18n";
+import { SITE_CATEGORIES } from "@/lib/site-categories";
+import { featuresFor } from "@/lib/site-features";
+import { briefChanges } from "@/lib/stage-one";
+import { templateText } from "@/lib/wizard-detail";
+import { resolveWizard, type WizardOverrides } from "@/lib/wizard-model";
+import { BriefSheet } from "./brief-sheet";
+
+const dicts: [string, Dictionary][] = [["English", en as unknown as Dictionary], ["Indonesian", id as unknown as Dictionary]];
+
+const chosen: WizardOverrides = {
+  template: "e-commerce",
+  features: ["cart", "checkout", "promoCodes"],
+  targets: ["web", "mobile"],
+  theme: { themeId: "smooth", paletteId: "smooth-peach" },
+  design: { colorMode: "dark", navigation: "bottomNav" },
+  ux: { primaryGoal: "buy", devicePriority: "mobileFirst" },
+  needs: { roles: ["customer"], customRoles: ["Cashier"], stack: { mode: "custom", framework: "Laravel", database: "MySQL" }, laterFeatures: ["promoCodes"] },
+  security: { level: "strict", auth: ["emailPassword"], controls: { "baseline.httpsHeaders": "waived" } },
+  idea: { problem: "Shopping is slow", audience: "Busy parents" },
+  name: "Toko Sari",
+  description: "Bread every morning.",
+};
+const payload = resolveWizard(chosen, dicts[0][1]).payload!;
+const full: EditBriefProject = { ...payload, features: payload.features! };
+const bare: EditBriefProject = {
+  template: "e-commerce", features: [], theme: null, targets: [], needs: null, designPrefs: null, uxPrefs: null, security: null, idea: null,
+  name: "Old", description: "", scopeRequirements: "", uiPreferences: "", outputLanguage: "en",
+};
+
+type SheetProps = Parameters<typeof BriefSheet>[0];
+const plain = (html: string) => html.replace(/<[^>]+>/g, "|").replaceAll("&#x27;", "'").replaceAll("&amp;", "&").replace(/\|+/g, "|");
+
+describe.each(dicts)("BriefSheet in %s", (_, dict) => {
+  const { studio: s, wizard: w } = dict;
+  const b = s.briefSheet;
+  const render = (props: Partial<SheetProps> = {}) =>
+    renderToStaticMarkup(
+      createElement(BriefSheet, {
+        dict, brief: full, state: "unused", changes: null, stackChosen: false, busy: false, editing: false, error: null, readOnly: false, onUse: () => {}, onEdit: () => {}, ...props,
+      }),
+    );
+  /** The labels on the buttons, by what a screen reader says. */
+  const buttons = (html: string) => [...html.matchAll(/<button([^>]*)>(.*?)<\/button>/g)].map(([, attrs, inner]) => /aria-label="([^"]*)"/.exec(attrs)?.[1] ?? plain(inner).replaceAll("|", "").trim());
+
+  it("draws the user's own site and names what it is", () => {
+    const html = render();
+    expect(html).toContain('data-devices="mobile desktop"');
+    expect(html).toContain('data-color-mode="dark"');
+    expect(html).toContain('data-navigation="bottomNav"');
+    // The miniature carries the site's own name, not that of the theme.
+    expect(html).toMatch(/data-site-name(?:(?!<\/span><\/span>).)*Toko Sari/);
+    const text = plain(html);
+    for (const shown of [
+      "Toko Sari", templateText(dict, "e-commerce"), "Bread every morning.", "Shopping is slow", "Busy parents",
+      w.targets.items.web.name, w.targets.items.mobile.name,
+      w.needs.roles.items.customer.name, "Cashier", "Laravel", "MySQL", w.security.level.items.strict.name,
+      fmt(b.securityCount, { n: payload.security.controls.length, m: 1 }),
+    ]) expect(text, shown).toContain(shown);
+  });
+
+  it("keeps the first release and the next phase apart", () => {
+    const text = plain(render());
+    const names = w.features.ecommerce;
+    const order = [b.firstRelease, names.cart.name, names.checkout.name, w.needs.later.label, names.promoCodes.name].map((t) => text.indexOf(`|${t}|`));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect([...order].sort((x, y) => x - y)).toEqual(order);
+  });
+
+  it("offers one button to use an unused brief, and says what it does", () => {
+    const html = render();
+    expect(buttons(html)).toEqual([s.editBrief, b.use]);
+    expect(plain(html)).toContain(b.useHint);
+    expect(plain(html)).toContain(b.stateUnused);
+    expect(html).not.toContain("<details open");
+  });
+
+  it("lists what is empty, each with the way to fill it", () => {
+    const html = render({ brief: bare });
+    const open = [w.targets.label, w.summaryFeatures, w.idea.problem.label, w.idea.audience.label, w.stepDesign, w.stepUx, w.stepNeeds, w.stepSecurity];
+    expect(buttons(html)).toEqual([s.editBrief, b.use, ...open.map((name) => `${w.summaryEdit}: ${name}`)]);
+    expect(plain(html)).toContain(`${w.summaryTheme}: ${w.notFilled}`);
+    expect(buttons(render())).toHaveLength(2);
+    const noRoles = { ...full, needs: { ...payload.needs, roles: [], customRoles: [] } };
+    expect(buttons(render({ brief: noRoles })).slice(2)).toEqual([`${w.summaryEdit}: ${w.needs.roles.label}`]);
+  });
+
+  it("counts a stack left to the AI as empty until Stage 1 has one", () => {
+    const brief = { ...full, needs: { ...payload.needs, stack: { mode: "ai" } } };
+    const stack = `${w.summaryEdit}: ${w.coverage.stack}`;
+    expect(buttons(render({ brief }))).toContain(stack);
+    expect(plain(render({ brief }))).toContain(w.brief.aiChoosesStack);
+    expect(buttons(render({ brief, state: "used", stackChosen: true }))).not.toContain(stack);
+  });
+
+  it("folds a used brief to one line that opens, without the main button", () => {
+    const html = render({ state: "used" });
+    expect(buttons(html)).toEqual([s.editBrief]);
+    expect(html).toMatch(/<details(?![^>]* open)[^>]*><summary/);
+    const summary = plain(/<summary.*?<\/summary>/.exec(html)![0]);
+    for (const shown of ["Toko Sari", templateText(dict, "e-commerce"), fmt(b.featureCount, { n: 3 })]) expect(summary).toContain(shown);
+    expect(plain(html)).toContain(b.stateUsed);
+  });
+
+  describe("when the brief changed", () => {
+    const changed: EditBriefProject = {
+      ...full,
+      needs: { ...payload.needs, roles: ["customer", "admin"], customRoles: [], stack: { mode: "custom", framework: "Django", database: "MySQL" } },
+      security: { ...payload.security, data: [] },
+      description: "Cakes every morning.",
+    };
+    const seeded = (project: EditBriefProject) => seedAnalysis(project, dict).result as Record<string, unknown>;
+    const changes = briefChanges(seeded(full), seeded(changed));
+
+    it("shows every difference per sub-step in words, not only in colour", () => {
+      const html = render({ brief: changed, state: "changed", changes });
+      const text = plain(html);
+      for (const shown of [b.changedTitle, b.changedHint, b.newBrief, b.statePending]) expect(text).toContain(shown);
+      const step = (name: keyof typeof s.stageSteps) => {
+        const from = html.indexOf(`data-change="${name}"`);
+        const to = html.indexOf("data-change=", from + 10);
+        return plain(html.slice(from, to < 0 ? undefined : to));
+      };
+      const scope = step("scope");
+      expect(scope).toContain(s.stageSteps.scope);
+      expect(scope).toContain(`|${b.added}|Cakes every morning.|`);
+      expect(scope).toContain(`|${b.removed}|Bread every morning.|`);
+      expect(scope).toContain(`|${b.added}|${w.needs.roles.label}: ${w.needs.roles.items.admin.name}|`);
+      expect(scope).toContain(`|${b.removed}|${w.needs.roles.label}: Cashier|`);
+      // The rest of the long summary is the same in both.
+      expect(scope).not.toContain("Shopping is slow");
+      const framework = w.needs.stack.fields.framework.label;
+      expect(step("stack")).toContain(`|${b.added}|${framework}: Django|`);
+      expect(step("stack")).toContain(`|${b.removed}|${framework}: Laravel|`);
+      expect(step("data")).toContain(`|${b.added}|${b.noPersonalData}|`);
+      expect(step("data")).toContain(`|${b.removed}|${w.security.data.items.payment.name}|`);
+    });
+
+    it("applies them with one button", () => {
+      expect(buttons(render({ brief: changed, state: "changed", changes }))).toEqual([s.editBrief, b.apply]);
+    });
+
+    it("folds a long list, and keeps all of it", () => {
+      const added = Array.from({ length: 9 }, (_, i) => `Requirement ${i + 1}`);
+      const html = render({ state: "changed", changes: [{ step: "security", added, removed: [] }] });
+      for (const text of added) expect(plain(html)).toContain(`|${text}|`);
+      expect(plain(html)).toContain(fmt(b.more, { n: 3 }));
+    });
+
+    it("keeps what an addition says beyond the type of data, and says nothing twice", () => {
+      const change = { step: "data" as const, added: ["location: GPS track every minute"], removed: ["location: location data (personal data)"] };
+      const twice = { step: "scope" as const, added: ["Toko — A. B. B."], removed: ["Toko — A."] };
+      const text = plain(render({ state: "changed", changes: [change, twice] }));
+      expect(text).toContain("|location: GPS track every minute|");
+      expect(text).toContain(`|${w.security.data.items.location.name}|`);
+      expect(text.split("|B.|")).toHaveLength(2);
+    });
+
+    it("says so when nothing in the sub-steps differs", () => {
+      expect(plain(render({ state: "changed", changes: [] }))).toContain(b.sameContent);
+    });
+
+    it("never speaks of an approval nobody gave", () => {
+      const html = plain(render({ state: "waiting", changes }));
+      expect(html).toContain(b.waitingTitle);
+      expect(html).toContain(b.waitingHint);
+      for (const wrong of [b.changedTitle, b.changedHint]) expect(html).not.toContain(wrong);
+      expect(buttons(render({ state: "waiting", changes }))).toContain(b.apply);
+    });
+
+    it("leads to the part that cannot be read instead of offering what would fail", () => {
+      const html = render({ brief: { ...full, security: { level: "none" } }, state: "waiting", changes: null });
+      expect(plain(html)).toContain(b.unreadableHint);
+      expect(plain(html)).toContain(`|${b.unreadable}|`);
+      expect(buttons(html)).toContain(b.fix);
+      expect(buttons(html)).not.toContain(b.apply);
+    });
+  });
+
+  it("has no actions on a stage that cannot change", () => {
+    for (const props of [{ state: "used" }, { state: "unused", brief: bare }, { state: "changed", changes: [] }, { state: "waiting" }] as Partial<SheetProps>[]) {
+      expect(buttons(render({ ...props, readOnly: true }))).toEqual([]);
+    }
+  });
+
+  it("shows progress and the reason of a failure beside the button", () => {
+    const busy = render({ busy: true });
+    expect(busy).toMatch(new RegExp(`<button(?=[^>]*aria-disabled="true")(?=[^>]*aria-busy="true")[^>]*>(?:(?!</button>).)*${b.use}`));
+    // Still reachable, so focus does not fall away while the request runs.
+    expect(busy).not.toContain('disabled=""');
+    expect(render({ error: "Went wrong" })).toMatch(/role="alert"[^>]*>(?:(?!<\/p>).)*Went wrong/);
+  });
+
+  it("draws every site type, a custom site and unreadable columns without failing", () => {
+    for (const { id: category, templates: [template] } of [...SITE_CATEGORIES, { id: null, templates: ["custom"] }]) {
+      const features = category ? featuresFor(category).map((f) => f.id) : [];
+      const text = plain(render({ state: "used", brief: { ...full, template, features, needs: { ...payload.needs, laterFeatures: [] } } }));
+      if (category) expect(text, template).toContain(fmt(b.featureCount, { n: features.length }));
+      else expect(text).toContain(w.summaryFeaturesNone);
+    }
+    for (const broken of ["text", 7, [], { level: "none" }]) {
+      const brief = { ...bare, template: null, theme: broken, needs: broken, designPrefs: broken, uxPrefs: broken, security: broken, idea: broken };
+      expect(plain(render({ brief }))).toContain(b.unreadable);
+    }
+  });
+});

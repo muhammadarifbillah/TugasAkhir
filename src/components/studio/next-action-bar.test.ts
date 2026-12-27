@@ -122,6 +122,32 @@ describe("NextActionBar on a completed stage", () => {
     expect(reviewed).toBe(0);
   });
 
+  it("points to the brief before anything else in Stage 1, also when nothing is empty", () => {
+    for (const gaps of [[], [{ id: "scope", label: "Ruang lingkup" }]]) {
+      const html = renderToStaticMarkup(
+        createElement(NextActionBar, {
+          dict: id as unknown as Dictionary,
+          stageCompleted: false,
+          projectCompleted: false,
+          isHandover: false,
+          gaps,
+          currentStep: gaps[0] ?? null,
+          nextStage: null,
+          completing: false,
+          onComplete: noop,
+          onAskAi: noop,
+          onViewResult: noop,
+          reviewRequired: true,
+          onReview: noop,
+          briefStep: { text: id.studio.briefSheet.nextUse, onOpen: noop },
+        }),
+      );
+      expect(html).toContain(id.studio.briefSheet.nextUse);
+      expect(html.match(/<button/g)).toHaveLength(1);
+      expect(html).toContain(id.studio.briefSheet.open);
+    }
+  });
+
   it("disables per-step AI buttons and shows progress on the busy step", () => {
     const html = renderToStaticMarkup(
       createElement(NextActionBar, {

@@ -4,7 +4,7 @@ import { cutText, fmt } from "./format";
 import type { Dictionary } from "./i18n";
 import type { LayoutId } from "./layout-styles";
 import { IDEA_FIELDS } from "./project-idea";
-import type { DetailRow, DetailSection, ResolvedWizard, WizardAdjustment } from "./wizard-model";
+import type { DetailRow, DetailSection, ResolvedWizard, WizardAdjustment, WizardWarning } from "./wizard-model";
 import { optionCopy, ownEntry, type OptionGroup } from "./wizard-options";
 
 /** `path` is the key of the value in ResolvedWizard.meta; `group` names its options. */
@@ -155,6 +155,11 @@ export function wizardDetail(resolved: ResolvedWizard, dict: Dictionary): Detail
     return [{ key: path, label, value: text || noValue, source, ...(reason ? { reason: dict.wizard.reasons[reason] } : {}) }];
   };
   return detailFields(dict).map(([id, fields]) => ({ id, title: sections[id], rows: fields.flatMap(row) }));
+}
+
+export function warningText(dict: Dictionary, { code, detail = "" }: WizardWarning): string {
+  const text: Record<string, string> = { ...dict.wizard.warnings, ...dict.wizard.security.warnings };
+  return fmt(text[code], { names: detail });
 }
 
 /** One sentence saying what was changed and why, for a list of adjustments. */

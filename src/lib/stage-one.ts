@@ -13,10 +13,32 @@ export function briefIsUsed(analysis: unknown): boolean {
   return isBriefFirst(analysis) && record(analysis).briefUsed !== false;
 }
 
+/** How Stage 1 describes each type of data in the brief, as "type: description". */
+export const DATA_LABELS: Record<string, string> = {
+  account: "account data (personal data / PII)",
+  contact: "contact details (personal data / PII)",
+  payment: "payment data (sensitive financial data)",
+  health: "health data (sensitive personal data)",
+  identity: "identity documents (sensitive personal data)",
+  files: "uploaded files (may contain personal data)",
+  location: "location data (personal data)",
+  content: "published content (public unless marked private)",
+  usage: "usage history (behavioural data)",
+};
+export const NO_PERSONAL_DATA = "none: no personal data is handled (public)";
+
 export interface BriefChange {
   step: "scope" | "stack" | "security" | "data";
   added: string[];
   removed: string[];
+}
+
+/** A changed brief that Stage 1 does not follow yet. */
+export interface WaitingBrief {
+  /** Whether the Stage 1 it waits beside was approved; one that a brief nobody could read left behind was not. */
+  approved: boolean;
+  /** What applying it would change now; null when the brief cannot be read. */
+  changes: BriefChange[] | null;
 }
 
 const SHOWN: [BriefChange["step"], (analysis: Record<string, unknown>) => string[]][] = [

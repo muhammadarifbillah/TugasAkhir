@@ -1,0 +1,35 @@
+/** What contradicts itself or is still empty in a stored brief, by the wizard's own rules and without AI. */
+import { editBrief, type EditBriefProject, type SectionId } from "./brief-edit";
+import type { Dictionary } from "./i18n";
+import { fieldLabel, warningText } from "./wizard-detail";
+import { overridesFromSaved, type WizardStep, type WizardWarningCode } from "./wizard-model";
+
+/** A tab of the Edit brief dialog. */
+export type BriefTab = "details" | SectionId;
+
+export interface BriefFinding {
+  id: WizardWarningCode | "idea.problem" | "idea.audience" | "stack";
+  kind: "conflict" | "missing";
+  /** The wizard's own sentence for a conflict, the name of the empty field for something missing. */
+  text: string;
+  /** Where it is solved. */
+  tab: BriefTab;
+}
+
+const STEP_SECTIONS: Partial<Record<WizardStep, SectionId>> = { 3: "design", 4: "ux", 5: "needs", 6: "security" };
+
+export function briefFindings(project: EditBriefProject, dict: Dictionary): BriefFinding[] {
+  const saved = overridesFromSaved(project, [dict]);
+  const conflicts = editBrief(project, saved, saved, dict).view.warnings.flatMap((warning): BriefFinding[] => {
+    const tab = STEP_SECTIONS[warning.step];
+    // Without stored choices the section holds suggestions, which the user never made.
+    return tab && saved[tab] ? [{ id: warning.code, kind: "conflict", text: warningText(dict, warning), tab }] : [];
+  });
+  const idea = (["problem", "audience"] as const)
+    .filter((field) => !saved.idea?.[field]?.trim())
+    .map((field): BriefFinding => ({ id: `idea.${field}`, kind: "missing", text: fieldLabel(dict, `idea.${field}`), tab: "details" }));
+  // An own stack that is empty is already among the conflicts.
+  const stack: BriefFinding[] =
+    saved.needs?.stack?.mode === "custom" ? [] : [{ id: "stack", kind: "missing", text: dict.wizard.coverage.stack, tab: "needs" }];
+  return [...conflicts, ...idea, ...stack];
+}

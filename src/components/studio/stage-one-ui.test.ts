@@ -5,7 +5,7 @@ import id from "@/dictionaries/id.json";
 const source = (path: string) => readFileSync(path, "utf8");
 
 describe("Stage 1 brief card and optional AI proposal UI", () => {
-  const brief = source("src/components/studio/stage-one-brief.tsx");
+  const brief = source("src/components/studio/stage-one-brief.tsx") + source("src/components/studio/brief-sheet.tsx");
   const edit = source("src/components/studio/stage-one-edit-brief.tsx") + source("src/lib/brief-edit.ts");
   const workspace = source("src/components/studio/studio-workspace.tsx");
   const page = source("src/app/[lang]/studio/[projectId]/[stage]/page.tsx");
@@ -81,7 +81,8 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
 
   it("wires the brief card, review dialog and stack choice labels into the workspace", () => {
     expect(workspace).toContain("<StageOneBrief");
-    expect(workspace).toContain("props.briefView");
+    expect(workspace).toContain("used={!briefUnused}");
+    expect(workspace).toContain("waiting={props.briefWaiting ?? null}");
     expect(workspace).toContain("props.analysisCoverage");
     expect(workspace).toContain("props.analysisProposal");
     expect(workspace).toContain("dict.studio.aiMade");
@@ -99,13 +100,24 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     expect(workspace).not.toContain("sendPrompt(\n                              \"Run the stage analysis");
   });
 
+  it("opens a brief-based project on its sheet, and leaves platforms and an open stack to the brief", () => {
+    // Without a stack the stage used to open on the chat, with the sheet out of sight.
+    expect(workspace).toContain("? briefFirst || !!props.analysisStack?.recommendedStack");
+    expect(workspace).toMatch(/\{!briefFirst && \(\s*<div[\s\S]{0,400}dict\.studio\.targetsTitle/);
+    expect(workspace).toMatch(/\{\(!briefFirst \|\| \(!briefUnused && analysisInfo\?\.recommendedStack\)\) && \(\s*<div[\s\S]{0,400}dict\.studio\.stackTitle/);
+    // The AI routes refuse an unused brief.
+    expect(workspace).toContain("props.hasModel === false || briefUnused)");
+  });
+
   it("passes brief, coverage, proposal, review state, model availability and help from the server page", () => {
     for (const marker of [
-      "projectBriefView(",
+      // Both only when a change waits: it needs every dictionary.
+      'stage === "analysis" && analysis?.briefPending === true ? waitingBrief(',
       "analysisCoverage(",
       "hasUsableModel(",
       "getWizardHelp(",
-      "briefView={briefView}",
+      "briefUsed={briefIsUsed(analysis)}",
+      "briefWaiting={briefWaiting}",
       "analysisCoverage={coverage}",
       "analysisProposal={analysisProposal}",
       "analysisReviewed={analysis?.reviewed !== false}",

@@ -10,6 +10,7 @@ import { StageOneBrief, proposalText } from "./stage-one-brief";
 
 const dictId = id as unknown as Dictionary;
 const dictEn = en as unknown as Dictionary;
+const sheet = dictId.studio.briefSheet;
 
 const brief = {
   template: "marketplace",
@@ -27,10 +28,6 @@ const brief = {
   uiPreferences: "",
   outputLanguage: "id",
 };
-
-const briefView = [
-  { id: "general", title: "Umum", rows: [{ key: "name", label: "Nama", value: "Toko Uji" }] },
-];
 
 const proposal: AnalysisProposal = {
   id: "p1",
@@ -51,7 +48,8 @@ async function render(
       projectId: "p1",
       readOnly: false,
       hasModel: true,
-      briefView,
+      used: true,
+      waiting: null,
       coverage: analysisCoverage(null, 0),
       proposal: null,
       analysisReviewed: false,
@@ -72,14 +70,56 @@ describe("StageOneBrief rendered card", () => {
     expect(html).toContain("Toko Uji");
     expect(html).toContain(dictId.studio.editBrief);
     expect(html).toContain(dictId.studio.aiGapButton);
-    expect(html).toContain(dictId.wizard.coverage.status.needsAi);
+    // Stage 1 can be finished without AI, so an empty part does not "need" it.
+    expect(html).not.toContain(dictId.wizard.coverage.status.needsAi);
+    expect(html).toContain(dictId.wizard.notFilled);
   });
 
-  it("opens for a new project whose brief is not used yet, with nothing filled in", async () => {
+  it("shows only the sheet for a new project whose brief is not used yet", async () => {
     const analysis = { source: "brief", briefUsed: false, reviewed: false, briefItems: [] };
-    const html = await render({ coverage: analysisCoverage({ analysis }, 0) });
+    const html = await render({ used: false, proposal, hasModel: false, coverage: analysisCoverage({ analysis }, 0) });
+    expect(html).toContain(sheet.use);
     expect(html).toContain(dictId.studio.editBrief);
-    expect(html.split(dictId.wizard.coverage.status.needsAi)).toHaveLength(6);
+    for (const hidden of [sheet.stageTitle, dictId.studio.stageSteps.data, dictId.studio.pendingProposal, dictId.studio.aiGapButton, dictId.studio.noModel, dictId.studio.notReviewed]) {
+      expect(html, hidden).not.toContain(hidden);
+    }
+  });
+
+  it("never asks for recommendations: they are optional", async () => {
+    const analysis = { source: "brief", briefUsed: true, briefItems: ["summary", "stack", "security", "data"], summary: "S", recommendedStack: {}, securityRequirements: ["A"], dataClassification: ["B"] };
+    const html = await render({ coverage: analysisCoverage({ analysis }, 0) });
+    expect(html).toContain(dictId.wizard.coverage.allSet);
+    expect(html).toContain(dictId.wizard.choice.optional);
+  });
+
+  it("gives a stack nobody chose a way forward, with and without an AI model", async () => {
+    const withModel = await render();
+    expect(withModel).toContain(sheet.stackOpen);
+    expect(withModel).toContain(sheet.ownStack);
+    expect(withModel).toContain(`aria-label="${sheet.askStack}: ${dictId.studio.stageSteps.stack}"`);
+    const without = await render({ hasModel: false });
+    expect(without).toContain(sheet.stackOpenNoAi);
+    expect(without).toContain(sheet.aiOptional);
+    const button = (label: string) => new RegExp(`<button[^>]*>(?:(?!</button>).)*${label}</button>`).exec(without)![0];
+    expect(button(sheet.ownStack)).not.toContain('disabled=""');
+    expect(button(sheet.askStack)).toContain('disabled=""');
+  });
+
+  it("says which content is the old one while a change waits", async () => {
+    const changes = [{ step: "stack" as const, added: ["framework: Django"], removed: [] }];
+    const approved = await render({ waiting: { approved: true, changes } });
+    for (const shown of [sheet.changedTitle, sheet.newBrief, sheet.stageTitleApproved, sheet.stageOldHint]) expect(approved).toContain(shown);
+    // What is empty in the old content may be filled in the new brief.
+    expect(approved).not.toContain(sheet.ownStack);
+    const unread = await render({ waiting: { approved: false, changes: null } });
+    for (const shown of [sheet.waitingTitle, sheet.unreadableHint, sheet.stageTitleOld]) expect(unread).toContain(shown);
+    for (const wrong of [sheet.changedTitle, sheet.stageTitleApproved]) expect(unread).not.toContain(wrong);
+  });
+
+  it("offers nothing to change on a finished stage", async () => {
+    const html = await render({ readOnly: true, hasModel: false, analysisReviewed: true });
+    expect(html).not.toContain("<button");
+    expect(html).toContain(sheet.stageTitle);
   });
 
   it("points to Settings and disables AI when no model is configured", async () => {

@@ -12,7 +12,7 @@ import { CONTROL_BY_ID, type ProjectSecurity } from "./security-controls";
 import type { ProjectIdea } from "./project-idea";
 import type { UxPrefs } from "./ux-prefs";
 import { assignRequirementIds, extraRequirementKey, normalRequirement, type RequirementItem, type RequirementRows } from "./requirement-id";
-import { briefIsUsed, record, strings } from "./stage-one";
+import { DATA_LABELS, NO_PERSONAL_DATA, briefIsUsed, record, strings } from "./stage-one";
 import { namedDataTag, roleKey } from "./stage-one-check";
 
 export interface SeedProject {
@@ -37,20 +37,6 @@ export interface SeedOutput {
   /** First line of seeded security requirements count (kept for tests). */
   requirementCount: number;
 }
-
-const DATA_LABELS: Record<string, string> = {
-  account: "account data (personal data / PII)",
-  contact: "contact details (personal data / PII)",
-  payment: "payment data (sensitive financial data)",
-  health: "health data (sensitive personal data)",
-  identity: "identity documents (sensitive personal data)",
-  files: "uploaded files (may contain personal data)",
-  location: "location data (personal data)",
-  content: "published content (public unless marked private)",
-  usage: "usage history (behavioural data)",
-};
-
-const NO_PERSONAL_DATA = "none: no personal data is handled (public)";
 
 const summaryOpening = (name: string) => `${name} — `;
 
