@@ -1054,6 +1054,7 @@
       "dialogLater": "You can still edit the brief after approving. If that changes the Stage 1 content, approve it again.",
       "errorNotUsed": "Stage 1 does not use the brief yet. Choose “Use brief” on the brief sheet first.",
       "errorChanged": "The brief changed and is not applied to Stage 1 yet. Choose “Apply changes” on the brief sheet first.",
+      "errorContent": "The Stage 1 content has just changed. Check it again, then approve it.",
       "errorStale": "The list of suggested changes was out of date and has just been reloaded. Check your choices, then try again.",
       "errorGone": "This is no longer there. The page has just been reloaded."
     },

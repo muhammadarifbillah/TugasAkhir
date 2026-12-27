@@ -29,6 +29,7 @@ export function stageOneReasons(dict: Dictionary): Record<string, string> {
     ...aiReasons(dict),
     BRIEF_NOT_USED: f.errorNotUsed,
     BRIEF_CHANGED: f.errorChanged,
+    STAGE_ONE_CHANGED: f.errorContent,
     BRIEF_UNREADABLE: dict.studio.briefSheet.unreadableError,
     NO_PROPOSAL: f.errorStale,
     PROPOSAL_STALE: f.errorStale,

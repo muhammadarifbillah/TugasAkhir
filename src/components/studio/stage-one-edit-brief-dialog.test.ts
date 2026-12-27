@@ -370,7 +370,7 @@ describe("the brief card", () => {
   type CardProps = Omit<Parameters<typeof StageOneBrief>[0], "check">;
   const props: CardProps = {
     lang: "en", dict, help, projectId: "p", readOnly: false, hasModel: true, used: true, waiting: null, coverage: analysisCoverage(null, 0), proposal: null,
-    additions: { requirements: [], data: [] }, recommendations: [], recommendationError: null, checkedAt: null, nextStage: "Design",
+    additions: { requirements: [], data: [] }, recommendations: [], recommendationError: null, checkedAt: null, fingerprint: "f1", nextStage: "Design",
     stepContent: (step) => ({ title: step, summary: `summary of ${step}`, overview: null, visual: `all of ${step}`, raw: null }),
     analysisReviewed: true, brief: bare, onRefresh: events.refresh, onSaved: events.saved, onOpenStep: events.step, onBusyChange: events.busy,
     onToggleRecommendation: events.toggle, onComplete: events.complete,
@@ -746,7 +746,7 @@ describe("the brief card", () => {
       confirm(sheet);
       confirm(sheet);
       await sheet.answer();
-      expect(fetchMock.mock.calls.map(([url, init]) => [url, init.method, init.body])).toEqual([["/api/projects/p", "PATCH", JSON.stringify({ analysisReviewed: true })]]);
+      expect(fetchMock.mock.calls.map(([url, init]) => [url, init.method, init.body])).toEqual([["/api/projects/p", "PATCH", JSON.stringify({ analysisReviewed: true, stageOne: "f1" })]]);
       expect([events.refresh.mock.calls.length, isOpen(sheet)]).toEqual([1, true]);
       sheet.arrive({ analysisReviewed: true });
       expect(isOpen(sheet)).toBe(false);
@@ -774,6 +774,28 @@ describe("the brief card", () => {
       if (status === 409) sheet.arrive({});
       sheet.press(s.cancelEdit);
       expect(isOpen(sheet)).toBe(false);
+    });
+
+    it("never approves what was not shown: another tab, and a refresh behind the open dialog", async () => {
+      const page = { ...ready, stepContent: (step: string) => ({ title: step, overview: null, visual: "Laravel", raw: null }) };
+      const sheet = card(page);
+      const alerts = () => sheet.all((p) => p.role === "alert").map((p) => textOf(p.children));
+      sheet.press(s.markReviewed);
+      fetchMock.mockImplementation(async () => new Response(JSON.stringify({ code: "STAGE_ONE_CHANGED" }), { status: 409 }));
+      confirm(sheet);
+      await sheet.answer();
+      sheet.arrive({ fingerprint: "f2", stepContent: (step) => ({ title: step, overview: null, visual: "Django", raw: null }) });
+      expect([isOpen(sheet), sheet.text().includes("Django"), alerts()]).toEqual([true, true, [f.errorContent]]);
+      // Without a request in between it is told as well.
+      sheet.press(s.cancelEdit);
+      sheet.press(s.markReviewed);
+      expect(alerts()).toEqual([]);
+      sheet.arrive({ fingerprint: "f3" });
+      expect(alerts()).toEqual([f.errorContent]);
+      fetchMock.mockImplementation(async () => new Response("{}"));
+      confirm(sheet);
+      await sheet.answer();
+      expect(JSON.parse(String(fetchMock.mock.calls.at(-1)![1].body))).toEqual({ analysisReviewed: true, stageOne: "f3" });
     });
 
     it("leads to the findings once the dialog is closed", () => {

@@ -73,6 +73,7 @@ export function StageOneBrief({
   recommendations,
   recommendationError,
   checkedAt,
+  fingerprint,
   check,
   analysisReviewed,
   brief,
@@ -104,6 +105,8 @@ export function StageOneBrief({
   recommendationError: string | null;
   /** When the AI last checked the whole brief as it is now. */
   checkedAt: string | null;
+  /** Names the Stage 1 content on this page (stageOneFingerprint); only that can be approved from it. */
+  fingerprint: string;
   check: StageOneCheck;
   analysisReviewed: boolean;
   brief: EditBriefProject;
@@ -408,6 +411,7 @@ export function StageOneBrief({
               missing={missingLabels}
               waiting={waiting !== null}
               rest={{ findings: findings.length, changes: items.length - ticked.size, ticked: ticked.size, extra: recommendations.filter((rec) => !rec.isApplied).length }}
+              fingerprint={fingerprint}
               coverage={coverage}
               stepContent={stepContent}
               refreshing={refreshing}

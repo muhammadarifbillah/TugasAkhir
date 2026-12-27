@@ -18,7 +18,7 @@ import { finishedGaps, reopenPendingFrom } from "@/lib/reopen";
 import { monstersOf } from "@/lib/gamification";
 import { parseGithubSync, syncForRepo } from "@/lib/github-sync";
 import { hasUsableModel } from "@/lib/ai/resolve-model";
-import { waitingBrief } from "@/lib/brief-patch";
+import { stageOneFingerprint, waitingBrief } from "@/lib/brief-patch";
 import { briefIsUsed, isBriefFirst, record, strings } from "@/lib/stage-one";
 import { basisNames } from "@/lib/wizard-detail";
 import { analysisCoverage } from "@/lib/analysis-coverage";
@@ -285,6 +285,7 @@ export default async function StudioPage(props: StudioPageProps) {
         analysisProposal={analysisProposal}
         analysisAdditions={{ requirements: strings(additions.requirements), data: strings(additions.data) }}
         analysisCheckedAt={typeof analysis?.checkedAt === "string" ? analysis.checkedAt : null}
+        analysisFingerprint={stageOneFingerprint(project)}
         analysisReviewed={analysis?.reviewed !== false}
         briefFirst={typeof analysis?.source === "string"}
         hasModel={hasModel}

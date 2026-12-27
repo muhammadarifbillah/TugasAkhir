@@ -7,7 +7,7 @@ import { rateLimited } from "@/lib/rate-limit";
 import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
-import { analysisWriteError, applyBriefPatch, briefFieldsSchema } from "@/lib/brief-patch";
+import { analysisWriteError, applyBriefPatch, briefFieldsSchema, stageOneFingerprint } from "@/lib/brief-patch";
 import { StageLockedError } from "@/lib/stage-guard";
 import { briefIsUsed, isBriefFirst } from "@/lib/stage-one";
 import { getDictionary, locales } from "@/lib/i18n";
@@ -16,6 +16,8 @@ const bodySchema = z.object({
   badgePublic: z.boolean().optional(),
   ...briefFieldsSchema.shape,
   analysisReviewed: z.literal(true).optional(),
+  /** With analysisReviewed: which Stage 1 content the user saw (stageOneFingerprint). */
+  stageOne: z.string().max(64).optional(),
 });
 
 interface RouteProps {
@@ -39,7 +41,7 @@ export async function PATCH(request: Request, { params }: RouteProps) {
   const { id } = await params;
   const parsed = await parseJsonBody(request, bodySchema);
   if (!parsed.ok) return parsed.response;
-  const body = parsed.data;
+  const { stageOne, ...body } = parsed.data;
   if (body.analysisReviewed !== undefined && Object.keys(body).some((k) => k !== "analysisReviewed")) {
     return NextResponse.json({ error: "analysisReviewed must be sent alone" }, { status: 400 });
   }
@@ -58,6 +60,10 @@ export async function PATCH(request: Request, { params }: RouteProps) {
         const analysis = (spec.analysis as Record<string, unknown> | null) ?? {};
         if (isBriefFirst(analysis) && !briefIsUsed(analysis)) return { kind: "brief" as const, error: "Use the brief first.", code: "BRIEF_NOT_USED" };
         if (analysis.briefPending === true) return { kind: "brief" as const, error: "Apply the changed brief first.", code: "BRIEF_CHANGED" };
+        // Another tab may have changed Stage 1 since this page was loaded.
+        if (isBriefFirst(analysis) && stageOne !== stageOneFingerprint(fresh)) {
+          return { kind: "brief" as const, error: "Stage 1 is not as it was shown.", code: "STAGE_ONE_CHANGED" };
+        }
         await tx.project.update({
           where: { id },
           data: { globalSpec: { ...spec, analysis: { ...analysis, reviewed: true } } as Prisma.InputJsonValue },

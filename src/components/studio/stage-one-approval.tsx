@@ -35,6 +35,7 @@ export function StageOneApproval({
   missing,
   waiting,
   rest,
+  fingerprint,
   coverage,
   stepContent,
   refreshing,
@@ -53,6 +54,8 @@ export function StageOneApproval({
   missing: string[];
   waiting: boolean;
   rest: StageOneRest;
+  /** Names the content that is shown; the server approves no other. */
+  fingerprint: string;
   coverage: AnalysisCoverage;
   stepContent: (step: string) => StepResultContent;
   /** The page is being read again; the dialog waits for the approval to be on it. */
@@ -68,12 +71,20 @@ export function StageOneApproval({
   const f = s.findings;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The content the open dialog has shown so far. */
+  const [seen, setSeen] = useState<string | null>(null);
   const toFindings = useRef(false);
   const busy = saving || refreshing;
   const ready = !waiting && missing.length === 0;
   const steps = s.stageSteps as Record<string, string>;
   const ignored = rest.changes + rest.extra;
   const kinds = [rest.changes > 0 && fmt(f.changeCount, { n: rest.changes }), rest.extra > 0 && fmt(f.extraCount, { n: rest.extra })].filter(Boolean).join(", ");
+
+  if ((open ? fingerprint : null) !== seen) {
+    setSeen(open ? fingerprint : null);
+    // It changed under the user's eyes, by what another tab or the user did before.
+    if (open && seen !== null) setError(f.errorContent);
+  }
 
   function show(next: boolean) {
     if (busy) return;
@@ -89,7 +100,7 @@ export function StageOneApproval({
       const res = await csrfFetch(`/api/projects/${projectId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ analysisReviewed: true }),
+        body: JSON.stringify({ analysisReviewed: true, stageOne: fingerprint }),
       });
       const data = (await res.json().catch(() => null)) as ApiError | null;
       if (!res.ok) setError(aiErrorText(data ?? {}, stageOneReasons(dict), s.requestFailed));

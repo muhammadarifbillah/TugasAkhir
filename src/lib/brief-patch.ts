@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { Prisma, type Project } from "@/generated/prisma/client";
@@ -32,7 +33,7 @@ import { parseSecurity } from "@/lib/security-controls";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { EARLIER_WORDS, type SeedWords } from "@/lib/seed-words";
 import { stageWriteError, writeErrorUnderLock, type StageWriteError } from "@/lib/stage-guard";
-import { briefIsUsed, isBriefFirst, strings, type WaitingBrief } from "@/lib/stage-one";
+import { briefIsUsed, isBriefFirst, record, strings, type WaitingBrief } from "@/lib/stage-one";
 import { checkedBrief } from "@/lib/stage-one-check";
 import { stageProgress } from "@/lib/stages";
 import { parseUxPrefs } from "@/lib/ux-prefs";
@@ -337,6 +338,14 @@ export const withAnalysis = (project: Pick<Project, "globalSpec">, analysis: Rec
   ...(project.globalSpec as Record<string, unknown> | null),
   analysis,
 });
+
+/** Names the Stage 1 content a page shows, so that nothing else can be approved from it. */
+export function stageOneFingerprint(project: Pick<Project, "globalSpec" | "languagePlan">): string {
+  const { summary, roles, recommendedStack, securityRequirements, dataClassification } = analysisOf(project);
+  const fields = (stack: unknown) => Object.entries(record(stack)).sort(([a], [b]) => (a < b ? -1 : 1));
+  const content = [summary ?? "", strings(roles), fields(readLanguagePlan(project.languagePlan)?.recommendedStack), fields(recommendedStack), strings(securityRequirements), strings(dataClassification)];
+  return createHash("sha256").update(JSON.stringify(content)).digest("hex");
+}
 
 const planColumn = (stack: Record<string, unknown> | null) =>
   stack === null ? Prisma.DbNull : (userPlan(stack) as unknown as Prisma.InputJsonValue);

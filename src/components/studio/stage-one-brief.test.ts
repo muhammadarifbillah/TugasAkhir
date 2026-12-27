@@ -59,6 +59,7 @@ async function render(
       recommendations: [],
       recommendationError: null,
       checkedAt: null,
+      fingerprint: "f1",
       check: { running: null, outcome: null, run: async () => {}, cancel: () => {}, clear: () => {} },
       analysisReviewed: false,
       brief,

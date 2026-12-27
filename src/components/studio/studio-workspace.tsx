@@ -253,6 +253,7 @@ export interface StudioWorkspaceProps {
   analysisProposal?: AnalysisProposal | null;
   analysisAdditions?: BriefAdditions;
   analysisCheckedAt?: string | null;
+  analysisFingerprint?: string;
   analysisReviewed?: boolean;
   hasModel?: boolean;
   wizardHelp?: WizardHelp;
@@ -2694,6 +2695,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     recommendations={recommendations}
                     recommendationError={errors.findings ?? null}
                     checkedAt={props.analysisCheckedAt ?? null}
+                    fingerprint={props.analysisFingerprint ?? ""}
                     check={stageOneCheck}
                     analysisReviewed={props.analysisReviewed !== false}
                     brief={props.brief}

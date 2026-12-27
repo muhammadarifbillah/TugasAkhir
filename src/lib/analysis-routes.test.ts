@@ -9,7 +9,7 @@ import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
 import { seedAnalysis, type SeedProject } from "./analysis-seed";
 import { editBrief, type EditBriefProject } from "./brief-edit";
-import { waitingBrief } from "./brief-patch";
+import { stageOneFingerprint, waitingBrief } from "./brief-patch";
 import { requirementsDraft } from "./brief-view";
 import { defaultDesignPrefs } from "./design-prefs";
 import type { Dictionary } from "./i18n";
@@ -415,7 +415,36 @@ describe("project routes carry the wizard choices", () => {
         const res = await PATCH(send("PATCH", body), { params: Promise.resolve({ id: "p1" }) });
         return { status: res.status, body: await res.json(), data: mocks.update.mock.calls[0]?.[0].data };
       }
-      const approve = () => patch({ analysisReviewed: true });
+      /** Approves Stage 1 as a page that was just loaded shows it. */
+      const approve = () => patch({ analysisReviewed: true, stageOne: stageOneFingerprint(row as unknown as Project) });
+
+      it("approves only the content the page showed", async () => {
+        const other = { status: 409, body: { code: "STAGE_ONE_CHANGED" }, data: undefined };
+        await clickUseBrief();
+        const shown = stageOneFingerprint(row as unknown as Project);
+        // An old page sends none.
+        expect(await patch({ analysisReviewed: true })).toMatchObject(other);
+        await patch({ needs: own({ framework: "Django" }) });
+        expect(await patch({ analysisReviewed: true, stageOne: shown })).toMatchObject(other);
+        expect(analysis().reviewed).toBe(false);
+        expect((await approve()).status).toBe(200);
+        // The same click again, and a page that is not up to date with something else.
+        expect((await approve()).status).toBe(200);
+      });
+
+      it("knows Stage 1 by all it consists of, and by nothing else", async () => {
+        await clickUseBrief();
+        const of = (change: Record<string, unknown> = {}, plan = row.languagePlan) =>
+          stageOneFingerprint({ ...row, languagePlan: plan, globalSpec: { analysis: { ...analysis(), ...change } } } as unknown as Project);
+        const same = of();
+        const parts = { summary: "x", roles: ["x"], recommendedStack: { framework: "Gin" }, securityRequirements: ["x"], dataClassification: ["x"] };
+        const all = Object.entries(parts).map(([part, value]) => of({ [part]: value }));
+        expect(new Set([same, ...all]).size).toBe(6);
+        // The page shows the stack of the plan first.
+        expect(of({}, userPlan({ framework: "Gin" }))).not.toBe(same);
+        expect(of({ checkedAt: "2026-01-01", reviewed: true, proposal: { items: [] } })).toBe(same);
+        expect(of({ recommendedStack: { language: "Go", framework: "Gin" } })).toBe(of({ recommendedStack: { framework: "Gin", language: "Go" } }));
+      });
 
       it("fills every sub-step from the brief, and the same again on a second click", async () => {
         expect(await clickUseBrief()).toEqual({ status: 200, body: { ok: true } });

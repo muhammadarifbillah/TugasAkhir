@@ -1054,6 +1054,7 @@
       "dialogLater": "Setelah disahkan, brief masih bisa diubah. Jika isi Tahap 1 berubah karenanya, sahkan lagi.",
       "errorNotUsed": "Brief belum dipakai di Tahap 1. Pilih “Gunakan brief” di lembar brief dulu.",
       "errorChanged": "Brief berubah dan belum diterapkan ke Tahap 1. Pilih “Terapkan perubahan” di lembar brief dulu.",
+      "errorContent": "Isi Tahap 1 baru saja berubah. Periksa lagi, lalu sahkan.",
       "errorStale": "Daftar usulan sudah berubah dan baru saja dimuat ulang. Periksa pilihan Anda, lalu coba lagi.",
       "errorGone": "Bagian ini sudah tidak ada. Halaman baru saja dimuat ulang."
     },

@@ -130,6 +130,7 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
       "analysisProposal={analysisProposal}",
       "analysisAdditions={{",
       "analysisCheckedAt={",
+      "analysisFingerprint={stageOneFingerprint(project)}",
       "basisNames: isBriefFirst(analysis) ? basisNames(dict, project.template, r.basis) : undefined",
       "analysisReviewed={analysis?.reviewed !== false}",
       "hasModel={hasModel}",
