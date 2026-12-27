@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import { SECURITY_DATA_TAGS, defaultSecurity } from "@/lib/security-controls";
-import { CHECK_KEYS } from "@/lib/stage-one-check";
+import { CHECK_KEYS, briefContext } from "@/lib/stage-one-check";
 import { composeSystemPrompt } from "./system-prompt";
 
 const base = {
@@ -77,6 +77,21 @@ describe("composeSystemPrompt", () => {
       expect([...prompt.matchAll(/^   - "(\w+)": /gm)].map((m) => m[1])).toEqual(CHECK_KEYS);
       expect(prompt).toContain(SECURITY_DATA_TAGS.join(", "));
       expect(prompt).not.toMatch(/\{\{\w+\}\}/);
+    });
+
+    it("leaves the question block out of a check, and only that", () => {
+      const globalSpec = { analysis: { source: "brief", briefUsed: true } };
+      const chat = analysis(globalSpec);
+      const check = composeSystemPrompt({ ...base, stageCode: "analysis", globalSpec, check: true });
+      expect(chat).toContain("=== CLARIFICATION ===");
+      expect(check).not.toContain("choices\":");
+      expect(chat.startsWith(check)).toBe(true);
+    });
+
+    it("holds the brief a check judges", () => {
+      const project = { ...base, name: base.projectName, description: "Roti", scopeRequirements: "Bayar di tempat", uiPreferences: "Hangat", security: defaultSecurity({ category: "ecommerce", features: ["cart"] }), idea: { problem: "Antre" } };
+      const prompt = composeSystemPrompt({ ...project, projectDescription: project.description, stageCode: "analysis", globalSpec: { analysis: { source: "brief" } }, check: true });
+      for (const part of ["Roti", "Bayar di tempat", "Hangat", briefContext(project)]) expect(prompt).toContain(part);
     });
 
     it("leaves the other stages at three, with a brief as well", () => {

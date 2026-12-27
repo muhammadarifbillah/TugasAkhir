@@ -19,7 +19,7 @@ import {
   validateArtifactPath,
 } from "@/lib/artifact-paths";
 import { readProposal } from "@/lib/analysis-proposal";
-import { basisValues, classifyProposal, mergeSuggestions, storableText } from "@/lib/stage-one-check";
+import { CHECK_KEYS, basisValues, classifyProposal, mergeSuggestions, storableText } from "@/lib/stage-one-check";
 import { readLanguagePlan } from "@/lib/language-plan";
 import { randomUUID } from "node:crypto";
 
@@ -48,7 +48,7 @@ export const recommendationSchema = z.object({
   likelihood: z.string().optional(),
   impact: z.string().optional(),
   mitigation: z.string().optional(),
-  basis: z.array(z.string()).optional(),
+  basis: z.union([z.array(z.string()), z.string().transform((value) => [value])]).optional(),
 });
 
 /** One recommended answer the user can pick or customise. */
@@ -278,7 +278,8 @@ export function normalizeArtifactRecord(value: unknown): unknown {
   return files;
 }
 
-export function parseStageResult(text: string): StageResult | null {
+/** `emptyLists` are keys whose `null` counts as an empty list. */
+export function parseStageResult(text: string, emptyLists: readonly string[] = []): StageResult | null {
   // Refuse to parse implausibly large payloads before allocating anything else.
   if (text.length > MAX_MODEL_OUTPUT_CHARS) {
     console.warn(
@@ -286,10 +287,14 @@ export function parseStageResult(text: string): StageResult | null {
     );
     return null;
   }
-  const parsed = extractJson(text);
+  let parsed = extractJson(text);
   if (!parsed) return null;
-  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-    const obj = parsed as Record<string, unknown>;
+  if (typeof parsed === "object" && !Array.isArray(parsed)) {
+    let obj = parsed as Record<string, unknown>;
+    // The prompts call the reply "stage_result", so models sometimes wrap it in that key.
+    const wrapped = Object.keys(obj).length === 1 ? obj.stage_result : null;
+    if (wrapped && typeof wrapped === "object" && !Array.isArray(wrapped)) parsed = obj = wrapped as Record<string, unknown>;
+    for (const key of emptyLists) if (obj[key] === null) obj[key] = [];
     for (const key of ["codeArtifacts", "fixedArtifacts"]) {
       if (key in obj) obj[key] = normalizeArtifactRecord(obj[key]);
     }
@@ -305,6 +310,12 @@ export function parseStageResult(text: string): StageResult | null {
     return null;
   }
   return validated.data;
+}
+
+/** A reply to a check of Stage 1; null as well when it answers nothing a check asks, which is not the same as finding nothing. */
+export function parseCheckResult(text: string): StageResult | null {
+  const result = parseStageResult(text, CHECK_KEYS);
+  return result && CHECK_KEYS.some((key) => result[key] !== undefined) ? result : null;
 }
 
 async function lookupNistIds(
@@ -388,8 +399,8 @@ export async function persistStageResult(input: {
   projectStageId: string;
   userId: string;
   result: StageResult;
-  /** The reply judged all of Stage 1 again: its suggestions replace the open ones instead of joining them. */
-  replaceProposal?: boolean;
+  /** The reply judged all of Stage 1 again: its suggestions replace these open ones, by id, instead of joining them. */
+  replaceProposal?: readonly string[];
 }, db: PrismaClient = prisma): Promise<PersistedResult> {
   const { result } = input;
 
@@ -482,11 +493,12 @@ export async function persistStageResult(input: {
       stageKnowledge.roles = result.roles;
     }
     if (proposalMode) {
-      const open = input.replaceProposal ? null : readProposal(existingAnalysis.proposal);
-      const items = mergeSuggestions(open?.items ?? [], classifyProposal(project, existingAnalysis, result));
-      if (input.replaceProposal || items.length > (open?.items.length ?? 0)) {
+      const open = readProposal(existingAnalysis.proposal);
+      const kept = (open?.items ?? []).filter((item) => !input.replaceProposal?.includes(item.id));
+      const items = mergeSuggestions(kept, classifyProposal(project, existingAnalysis, result));
+      if (input.replaceProposal || items.length > kept.length) {
         const analysis: Record<string, unknown> = { ...existingAnalysis };
-        if (items.length > 0) analysis.proposal = { ...(open ?? { id: randomUUID(), createdAt: new Date().toISOString() }), items };
+        if (items.length > 0) analysis.proposal = { ...(kept.length > 0 ? open : { id: randomUUID(), createdAt: new Date().toISOString() }), items };
         else delete analysis.proposal;
         nextSpec = { ...nextSpec, analysis };
       }

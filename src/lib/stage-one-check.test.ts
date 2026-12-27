@@ -4,8 +4,8 @@ import idDict from "@/dictionaries/id.json";
 import { stageResultSchema, type StageResult } from "./ai/result";
 import { IDEA_FIELDS } from "./project-idea";
 import { defaultNeeds } from "./project-needs";
-import { CHECK_KEYS, basisValues, checkPrompt, classifyProposal, mergeSuggestions, type BriefProject } from "./stage-one-check";
-import { SECURITY_DATA_TAGS, defaultSecurity } from "./security-controls";
+import { CHECK_KEYS, basisValues, checkPrompt, checkedBrief, classifyProposal, mergeSuggestions, type BriefProject } from "./stage-one-check";
+import { SECURITY_CONTROLS, SECURITY_DATA_TAGS, defaultSecurity } from "./security-controls";
 import type { AnalysisStepId } from "./analysis-coverage";
 
 describe("checkPrompt", () => {
@@ -26,8 +26,10 @@ describe("checkPrompt", () => {
       "Do not comment on a choice only because another option is more common. Raise it only when it conflicts with another choice or creates a security risk, and name both choices.",
       "An empty list is a valid answer. Do not invent findings.",
       'Add at most one idea titled "[innovation] …", only when it clearly fits this project.',
-      "Toko online kecil", "Bayar di tempat", "Platforms: Web, Mobile.", "User needs:", "stage_result",
+      "stage_result",
     ]) expect(text).toContain(sentence);
+    // The system prompt of the same call holds the brief.
+    for (const brief of ["Toko online kecil", "Bayar di tempat", "User needs:"]) expect(text).not.toContain(brief);
     expect(text).not.toMatch(/at least \d/i);
     // The app writes both from the brief.
     expect(text).not.toMatch(/"summary"|"securityRequirements"/);
@@ -56,7 +58,7 @@ describe("checkPrompt", () => {
 
   it("gives the form that classifyProposal reads", () => {
     const text = prompt();
-    expect(text).toMatch(/"roles": .*language \(id\).*40 characters/);
+    expect(text).toMatch(/"roles": .*in Indonesian.*40 characters/);
     expect(text).toMatch(/"extraRequirements": .*300 characters/);
     expect(text).toContain(SECURITY_DATA_TAGS.join(", "));
   });
@@ -64,9 +66,43 @@ describe("checkPrompt", () => {
   it("lists the requirements and types of data that are there as not to be repeated", () => {
     const text = prompt({}, { securityRequirements: ["Hash passwords", "Rotate keys"], additions: { requirements: ["Rotate keys"], data: ["loyalty: kartu"] }, dataClassification: ["account: account data"] });
     const there = text.slice(text.indexOf("ALREADY THERE"), text.indexOf("RETURN ONLY"));
-    expect(there).toMatch(/never/i);
     for (const line of ["- Hash passwords", "- Rotate keys", "- account: account data", "- loyalty: kartu"]) expect(there.split(line), line).toHaveLength(2);
-    expect(prompt()).not.toContain("ALREADY THERE");
+    // What comes from the brief's controls and checks is in the brief itself.
+    const requirementItems = [{ id: "1", text: "Hash", key: "control:auth.passwordHash" }, { id: "2", text: "Harga", key: "check:clientPrice" }, { id: "3", text: "Rotate", key: "extra:rotate" }, { id: "4", text: "Lama" }];
+    const items = prompt({}, { securityRequirements: requirementItems.map((it) => it.text), requirementItems });
+    for (const [line, listed] of [["- Hash\n", false], ["- Harga\n", false], ["- Rotate\n", true], ["- Lama\n", true]] as const) expect(items.includes(line), line).toBe(listed);
+  });
+
+  it("counts every control as known, whether it is active, switched off or accepted as a risk", () => {
+    const [waived, off, ...controls] = security.controls;
+    const text = prompt({ security: { ...security, controls, waived: [waived] } });
+    expect(text).toContain("Every security control and security check of the brief is known, whether it is active, switched off or accepted as a risk. Never return one as a requirement, also not in other words.");
+    const names = en.wizard.security.controls as Record<string, { name: string }>;
+    const left = /Controls the user left off: (.*)\./.exec(text)![1].split(", ");
+    expect(left).toEqual(expect.arrayContaining([names[waived].name, names[off].name]));
+    expect(left).not.toContain(names[controls[0]].name);
+  });
+
+  it("lists the findings and the AI's roles the user already has", () => {
+    const many = Array.from({ length: 40 }, (_, i) => `Finding ${i}`);
+    const text = checkPrompt(project, { briefItems: ["ai:scope"], aiRoles: ["Kurir"], roles: ["guest", "Kurir"] }, undefined, [`A \n ${"x".repeat(300)}`, ...many]);
+    expect(text).toMatch(/^- Kurir$/m);
+    expect(text).toMatch(/^- A x{118}$/m);
+    expect(text).toContain("- Finding 28\n");
+    expect(text).not.toContain("- Finding 29\n");
+  });
+
+  it("asks for findings about a stack that is decided already", () => {
+    expect(prompt({ needs: own }, {}, "stack")).toContain('- "recommendations"');
+  });
+
+  it("knows the brief by everything a check judges, but not by the project's name", () => {
+    const changes: Partial<BriefProject>[] = [
+      { description: "x" }, { scopeRequirements: "x" }, { uiPreferences: "x" }, { idea: { problem: "Lain" } }, { targets: ["web"] },
+      { needs: { ...defaultNeeds("ecommerce", features), scale: { users: "large", release: "2w" } } }, { security: { ...security, retention: "3y" } },
+    ];
+    expect(new Set([project, ...changes.map((c) => ({ ...project, ...c }))].map((p) => checkedBrief(p))).size).toBe(changes.length + 1);
+    expect(checkedBrief({ ...project, name: "Lain", outputLanguage: "en", features: ["checkout", "cart"] })).toBe(checkedBrief(project));
   });
 
   it("lists the choices a finding can name, the same ones the server keeps", () => {
@@ -74,17 +110,17 @@ describe("checkPrompt", () => {
     expect(basisValues({
       ...project, features: ["cart"], targets: ["mobile"], needs: { ...own, roles: ["guest"], customRoles: ["Kasir"], integrations: ["payment"] },
       uxPrefs: { primaryGoal: "buy", flows: ["guestCheckout"] },
-      security: { level: "basic", retention: "1y", auth: ["none"], data: ["payment"], regulations: ["pci"], controls: ["forms.csrf"], waived: ["payment.webhookVerify"] },
+      security: { level: "basic", retention: "1y", ops: ["backup"], auth: ["none"], data: ["payment"], regulations: ["pci"], controls: ["forms.csrf"], waived: ["payment.webhookVerify"] },
     })).toEqual([
-      "stack", "targets.mobile", "feature.cart", "needs.roles.guest", "needs.customRoles", "needs.integrations.payment", "needs.scale.users", "needs.scale.release",
+      "stack", "description", "requirements", "targets.mobile", "feature.cart", "needs.roles.guest", "needs.customRoles", "needs.integrations.payment", "needs.scale.users", "needs.scale.release",
       "ux.primaryGoal", "ux.flows.guestCheckout", "security.level", "security.retention", "security.auth.none", "security.data.payment", "security.regulations.pci",
-      "security.control.forms.csrf", "security.control.payment.webhookVerify", "idea.problem", "idea.audience",
+      "security.ops.backup", "security.control.forms.csrf", "security.control.payment.webhookVerify", "idea.problem", "idea.audience",
     ]);
-    expect(basisValues({ features: null, needs: null, uxPrefs: "x", security: null, idea: null })).toEqual(["stack"]);
+    expect(basisValues({ description: "", scopeRequirements: null, features: null, needs: null, uxPrefs: "x", security: null, idea: null })).toEqual(["stack"]);
   });
 
   it("counts the controls required by the saved login method", () => {
-    const text = prompt({ template: "company", features: ["contactForm"], needs: null, security: { ...defaultSecurity({ category: "company", features: ["contactForm"] }), auth: ["emailPassword"] } });
+    const text = checkedBrief({ ...project, template: "company", features: ["contactForm"], needs: null, security: { ...defaultSecurity({ category: "company", features: ["contactForm"] }), auth: ["emailPassword"] } });
     expect(text).toMatch(new RegExp(`Required but not yet selected: .*${en.wizard.security.controls["auth.passwordHash"].name}`));
   });
 
@@ -99,7 +135,7 @@ describe("checkPrompt", () => {
 
   it("redacts secrets the user typed", () => {
     const secret = "sk-abcdefghijklmnopqrstuvwx";
-    const text = prompt({ name: secret, description: secret, scopeRequirements: secret, idea: { problem: secret } }, { additions: { requirements: [secret] } });
+    const text = checkPrompt({ ...project, name: secret }, { additions: { requirements: [secret] } }, undefined, [secret]);
     expect(text).toContain("[REDACTED]");
     expect(text).not.toContain(secret);
   });
@@ -207,6 +243,27 @@ describe("classifyProposal", () => {
     expect(propose(result, {}, analysis)).toEqual([["security", "requirements", "Log exports"], ["security", "requirements", "y".repeat(300)]]);
     expect(propose({ extraRequirements: Array.from({ length: 30 }, (_, i) => `R${i}`) })).toHaveLength(20);
     expect(propose({ extraRequirements: ["y".repeat(400)] }, {}, { additions: { requirements: ["y".repeat(300)] } })).toEqual([]);
+  });
+
+  it("never offers a control of the wizard as a requirement, however it is written", () => {
+    for (const { wizard } of [en, idDict]) {
+      for (const { id, nist, iso, ref } of SECURITY_CONTROLS) {
+        const { name, desc } = (wizard.security.controls as Record<string, { name: string; desc: string }>)[id];
+        const codes = ` (${nist}, ${iso}${ref ? `, ${ref}` : ""})`;
+        const extraRequirements = [id, name, `${name}.`, `${name}${codes}`, ` ${name.toUpperCase()}: ${desc}`, `${name}: ${desc.replace(/\.$/, "")}`, `${name}: ${desc}${codes}`];
+        expect(propose({ extraRequirements }), id).toEqual([]);
+      }
+    }
+    const { name } = en.wizard.security.controls["auth.passwordHash"];
+    expect(propose({ extraRequirements: [`${name} of partners`, `${name}: also for API clients`] })).toHaveLength(2);
+  });
+
+  it("does not offer a role that only Stage 1 of an old project has", () => {
+    const old = { briefItems: ["ai:scope"], roles: ["guest", "Kurir", "Staf"] };
+    expect(propose({ roles: ["kurir", "staff", "Kasir"] }, {}, old)).toEqual([["scope", "roles", "Kasir"]]);
+    expect(propose({ roles: ["kurir", "staff"] }, {}, { ...old, aiRoles: ["Kurir"] })).toEqual([["scope", "roles", "staff"]]);
+    // Without that mark the list follows the brief, which decides alone.
+    expect(propose({ roles: ["Kurir"] }, {}, { ...old, briefItems: ["summary"] })).toEqual([["scope", "roles", "Kurir"]]);
   });
 
   it("drops only the items a user could not have typed, without logging them", () => {

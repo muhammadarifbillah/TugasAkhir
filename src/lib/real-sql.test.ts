@@ -10,6 +10,7 @@ import { acceptProposal, readProposal } from "./analysis-proposal";
 import { storedBrief } from "./brief-edit";
 import { applyBriefPatch, fillFromBrief, lockedProject, type BriefFields } from "./brief-patch";
 import { storedDraft } from "./brief-view";
+import { finishCheck, startCheck } from "./stage-one-check-run";
 import { getDictionary, locales } from "./i18n";
 import { defaultSecurity, SECURITY_CONTROLS } from "./security-controls";
 import { StageLockedError } from "./stage-guard";
@@ -341,10 +342,11 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
     expect(merged).toMatchObject({ ...(proposal as object), items: [...readProposal(proposal)!.items, { value: "Rotate keys" }] });
 
     // A check of everything replaces them, also with nothing.
-    const check = (result: typeof reply) => persistStageResult({ projectStageId: analysisStageId, userId, result, replaceProposal: true }, db);
-    await check({ extraRequirements: ["Hash passwords"] });
+    const check = async (result: typeof reply) => persistStageResult({ projectStageId: analysisStageId, userId, result, replaceProposal: readProposal((await stored()).analysis.proposal)?.items.map((i) => i.id) ?? [] }, db);
+    await check({ extraRequirements: ["Hash passwords", "Sign exports"] });
     const checked = readProposal((await stored()).analysis.proposal)!;
-    expect(checked.items.map((i) => i.value)).toEqual(["Hash passwords"]);
+    // The other one is a control of the wizard.
+    expect(checked.items.map((i) => i.value)).toEqual(["Sign exports"]);
     expect(checked.id).not.toBe(merged.id);
     await check({ summary: "Tidak ada temuan" });
     expect((await stored()).analysis).toEqual(analysis);
@@ -359,6 +361,52 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
     const rows = await db.aiRecommendation.findMany({ where: { projectStageId: analysisStageId } });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ title: "Rotate keys ", content: "Steps:\n1. Rotate", suggestedCode: "a\tb", filePath: "src/a.ts", requirementIds: ["REQ-SEC-001"] });
+  });
+
+  it("a check deletes only the open findings it started from, whatever is saved meanwhile", async () => {
+    const chat = await db.chat.create({ data: { projectStageId: analysisStageId, userId, title: "t" } });
+    /** Saves a reply with these findings, as a chat turn or a check does. */
+    const save = async (...titles: string[]) => {
+      await db.message.create({ data: { chatId: chat.id, role: "assistant", content: "-" } });
+      const recommendations = titles.map((title) => ({ title, content: `${title} now` }));
+      return (await persistStageResult({ projectStageId: analysisStageId, userId, result: { recommendations } }, db)).recommendations.map((r) => r.id);
+    };
+    const start = async () => startCheck(db, await db.project.findUniqueOrThrow({ where: { id: projectId } }), analysisStageId);
+    const finish = (check: Awaited<ReturnType<typeof start>>, keep: string[]) => db.$transaction((tx) => finishCheck(tx, userId, check, keep));
+    const titles = async () => (await db.aiRecommendation.findMany({ where: { projectStageId: analysisStageId } })).map((r) => r.title).sort();
+    const checkedAt = async () => ((await db.project.findUniqueOrThrow({ where: { id: projectId } })).globalSpec as { analysis: { checkedAt?: string } }).analysis.checkedAt;
+    const reset = async () => {
+      await db.aiRecommendation.deleteMany({ where: { projectStageId: analysisStageId } });
+      await db.project.update({ where: { id: projectId }, data: { status: "in_progress", globalSpec: { analysis: { source: "brief", briefUsed: true, reviewed: false, briefItems: [] } } } });
+      await save("old", "again", "ticked", "linked", "catalog");
+      const set = (title: string, data: Prisma.AiRecommendationUpdateManyMutationInput) => db.aiRecommendation.updateMany({ where: { projectStageId: analysisStageId, title }, data });
+      // A clock that runs ahead must not matter.
+      await set("again", { createdAt: new Date(Date.now() + 3_600_000) });
+      await set("ticked", { isApplied: true });
+      await set("catalog", { basis: ["catalog"] });
+      const linked = await db.aiRecommendation.findFirstOrThrow({ where: { projectStageId: analysisStageId, title: "linked" } });
+      const requirement = await db.securityRequirement.upsert({ where: { projectId_reqId: { projectId, reqId: "REQ-SEC-900" } }, update: {}, create: { projectId, reqId: "REQ-SEC-900", text: "r" } });
+      await db.requirementLink.create({ data: { requirementId: requirement.id, recommendationId: linked.id, stageCode: "analysis", status: "recommended" } });
+    };
+
+    // A chat turn that adds one finding and says another one again.
+    await reset();
+    const one = await start();
+    await save("chat", "again");
+    await finish(one, await save("found"));
+    expect(await titles()).toEqual(["again", "catalog", "chat", "found", "linked", "ticked"]);
+    expect(await checkedAt()).toBeTruthy();
+
+    // Two checks at once.
+    await reset();
+    const [a, b] = [await start(), await start()];
+    await finish(a, await save("from a", "both"));
+    await finish(b, await save("from b", "both"));
+    expect(await titles()).toEqual(["both", "catalog", "from a", "from b", "linked", "ticked"]);
+
+    // Without anything new meanwhile every open one goes, also when nothing was found.
+    await finish(await start(), []);
+    expect(await titles()).toEqual(["catalog", "linked", "ticked"]);
   });
 
   it("accepting a stack never replaces the one the user saves at the same moment", async () => {

@@ -46,7 +46,7 @@ export const ANALYSIS_TASKS = {
     ANALYSIS_STEPS: `The app writes the result of sub-steps 1-4 from the brief. Do not fill them in again; suggest only what the brief leaves open:
 1. scope - Values for idea fields that are empty in the brief ("idea") and user roles that are missing from it ("roles").
 2. stack - A stack ("recommendedStack") only when the brief leaves it to the AI and none is in use yet. Otherwise the stack is decided.
-3. security - Security requirements ("extraRequirements") that the brief and its promised controls do not cover.
+3. security - Security requirements ("extraRequirements") that the brief does not cover. Every control of the brief is known, also one that is switched off or accepted as a risk: never return it as a requirement.
 4. data - Types of data ("dataClassification") that the app handles and the brief does not list. Start an entry with one of these ids and a colon when it is that type: account, contact, payment, health, identity, files, location, content, usage.`,
     RECOMMENDATION_RULE: `Findings about the user's choices taken together: combinations that conflict and threats that follow from them. Do not repeat or re-recommend a single choice, and do not comment on one only because another option is more common. An empty list is a valid answer; do not invent findings. Each finding's "content" must explain the problem AND concrete steps to fix it (prefix the steps with a clear marker translated into the output language, e.g. "Steps to take:"). Use nistTask values from PO.1.1, PW.1.1, PO.1.2, PO.4.1. "basis" holds the ids of the choices it is about, when the request lists them. Add at most one idea titled "[innovation] …", only when it clearly fits this project.`,
     ANALYSIS_KEYS: `   - "idea": { "problem", "audience", "value", "successMetric", "mvp" }
@@ -55,7 +55,7 @@ export const ANALYSIS_TASKS = {
    - "extraRequirements": string[]
    - "dataClassification": string[]
    - "recommendations": array of { "category", "severity" (low|medium|high|critical), "title", "content", "nistTask", "basis": string[] }
-Leave out keys the request does not ask for and keys with nothing new. When it asks for findings, always include "recommendations", as [] when there are none.`,
+These keys belong at the top level of the JSON object. When the request lists keys, return exactly those, each as [] when there is nothing for it. Otherwise leave out keys with nothing new.`,
   },
 };
 

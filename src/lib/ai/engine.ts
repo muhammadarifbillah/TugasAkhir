@@ -9,11 +9,11 @@ import { completionGaps, stepsTouchedByResult } from "@/lib/stages";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { sanitizePrompt } from "@/lib/sanitize";
 import { isBriefFirst } from "@/lib/stage-one";
-import { CHECK_KEYS } from "@/lib/stage-one-check";
 import { writeAudit } from "@/lib/audit";
 import { composeSystemPrompt } from "@/lib/ai/system-prompt";
 import { appliedRecommendationsContext } from "@/lib/recommendation-meta";
 import {
+  parseCheckResult,
   parsePlanResult,
   parseStageResult,
   persistStageResult,
@@ -99,6 +99,7 @@ async function correctiveRetry(opts: {
   history: { role: "user" | "assistant"; content: string }[];
   userPrompt: string;
   truncated: boolean;
+  read: (text: string) => StageResult | null;
   signal?: AbortSignal;
 }): Promise<string | null> {
   const instruction =
@@ -119,7 +120,7 @@ async function correctiveRetry(opts: {
       maxRetries: 1,
       abortSignal: turnSignal(opts.signal),
     });
-    return parseStageResult(text) ? text : null;
+    return opts.read(text) ? text : null;
   } catch (err) {
     logAiError("[ai/engine] corrective retry failed:", err, "warn");
     return null;
@@ -162,8 +163,8 @@ export async function runStageTurn(input: {
   projectStageId: string;
   userPrompt: string;
   signal?: AbortSignal;
-  /** See persistStageResult. A reply without any part of a check then counts as unreadable, not as "nothing found". */
-  replaceProposal?: boolean;
+  /** The prompt is a check of Stage 1, which stands on its own: no chat history, no question back. See startCheck. */
+  check?: { suggestions?: readonly string[] };
 }): Promise<StageTurnResult> {
   const projectStage = await prisma.projectStage.findUnique({
     where: { id: input.projectStageId },
@@ -211,6 +212,7 @@ export async function runStageTurn(input: {
     security: project.security,
     idea: project.idea,
     appliedRecommendations: await analysisRecsContext(project.id),
+    check: input.check !== undefined,
   });
 
   const chat =
@@ -225,7 +227,7 @@ export async function runStageTurn(input: {
       },
     }));
 
-  const recentMessages = await prisma.message.findMany({
+  const recentMessages = input.check ? [] : await prisma.message.findMany({
     where: { chatId: chat.id },
     orderBy: { createdAt: "desc" },
     take: 12,
@@ -284,11 +286,8 @@ export async function runStageTurn(input: {
     }),
   ]);
 
-  const readResult = (raw: string) => {
-    const read = parseStageResult(raw);
-    return input.replaceProposal && read && CHECK_KEYS.every((key) => read[key] === undefined) ? null : read;
-  };
-  let result = readResult(text);
+  const read = input.check ? parseCheckResult : (raw: string) => parseStageResult(raw);
+  let result = read(text);
   if (!result) {
     console.warn(
       `[ai/engine] Stage result did not match the expected schema: ${projectStage.stage.code} — retrying once`,
@@ -299,9 +298,10 @@ export async function runStageTurn(input: {
       history,
       userPrompt,
       truncated: finishReason === "length",
+      read,
       signal: input.signal,
     });
-    const retryResult = retryText ? readResult(retryText) : null;
+    const retryResult = retryText ? read(retryText) : null;
     if (retryResult && retryText) {
       result = retryResult;
       text = retryText;
@@ -353,7 +353,8 @@ export async function runStageTurn(input: {
     projectStageId: projectStage.id,
     userId: input.userId,
     result,
-    replaceProposal: input.replaceProposal,
+    // Without its findings a check has not judged everything, so it only adds.
+    replaceProposal: result.recommendations && input.check?.suggestions,
   }).catch(noteRefusal(chat.id, project.outputLanguage));
 
   // Second pass: guarantee a minimum of 3 actionable recommendations where the stage needs them.
@@ -710,6 +711,7 @@ Rules:
       history,
       userPrompt,
       truncated: finishReason === "length",
+      read: parseStageResult,
       signal: input.signal,
     });
     const retryResult = retryText ? parseStageResult(retryText) : null;

@@ -28,12 +28,12 @@ vi.mock("@/lib/prisma", () => {
   const project = async () => structuredClone(w.project);
   const stage = async () => ({ ...w.stage, stage: { code: "analysis", orderIndex: 0 }, project: structuredClone(w.project), recommendations: [...w.recs] });
   const matches = (rec: (typeof w.recs)[number], where: Record<string, never> = {}) => {
-    const { id, isApplied, NOT, links } = where as {
-      id?: { in?: string[]; notIn?: string[] }; isApplied?: boolean; NOT?: { basis: { has: string } }; links?: { none: object };
+    const { id, isApplied, links, OR } = where as {
+      id?: { in?: string[]; notIn?: string[] }; isApplied?: boolean; links?: { none: object }; OR?: { id: string; originMessageId: string | null }[];
     };
     return (
       (id?.in?.includes(rec.id) ?? true) && !id?.notIn?.includes(rec.id) && (isApplied === undefined || rec.isApplied === isApplied) &&
-      !(NOT && rec.basis.includes(NOT.basis.has)) && !(links && rec.linked)
+      !(links && rec.linked) && (OR?.some((o) => o.id === rec.id && o.originMessageId === rec.originMessageId) ?? true)
     );
   };
   const none = async () => [];
@@ -45,9 +45,9 @@ vi.mock("@/lib/prisma", () => {
       update: async () => null,
     },
     chat: { findFirst: async () => ({ id: "c1" }) },
-    message: { findMany: none, findFirst: async () => ({ id: "m1", content: "", promptMeta: null }), create: async () => null, update: async () => null },
+    message: { findMany: async () => [{ role: "user", content: "Pesan lama" }], findFirst: async () => ({ id: "m1", content: "", promptMeta: null }), create: async () => null, update: async () => null },
     aiRecommendation: {
-      findMany: async ({ where }: { where: Record<string, never> }) => w.recs.filter((rec) => matches(rec, where)),
+      findMany: async ({ where }: { where: Record<string, never> }) => w.recs.filter((rec) => matches(rec, where)).map((rec) => ({ ...rec, links: rec.linked ? [{ id: "l" }] : [] })),
       count: async () => w.recs.length,
       create: async ({ data }: { data: object }) => {
         const rec = { id: `new${w.recs.length}`, isApplied: false, basis: [], ...data };
@@ -82,7 +82,7 @@ beforeEach(() => {
   world.generate.mockReset();
   world.limited.mockReturnValue(false);
   vi.spyOn(console, "warn").mockImplementation(() => {});
-  const rec = (title: string, change: Partial<Rec> = {}): Rec => ({ id: title, title, content: title, filePath: null, isApplied: false, basis: [], ...change });
+  const rec = (title: string, change: Partial<Rec> = {}): Rec => ({ id: title, title, content: title, filePath: null, originMessageId: "m0", isApplied: false, basis: [], ...change });
   world.stage = { id: "ps1", projectId: "p1", status: "active", startedAt: null };
   world.recs = [rec("open"), rec("ticked", { isApplied: true }), rec("linked", { linked: true }), rec("catalog", { basis: ["catalog"] })];
   world.project = {
@@ -119,7 +119,11 @@ describe("a check of all of Stage 1", () => {
     world.generate.mockResolvedValue(reply({ recommendations: [] }));
     await check();
     const [{ system, messages }] = world.generate.mock.calls[0];
-    expect(messages.at(-1).content).toContain("Kunci [REDACTED]");
+    expect(system).toContain("Kunci [REDACTED]");
+    // The brief is there once, and nothing of an earlier conversation or brief.
+    expect(messages).toHaveLength(1);
+    expect(messages[0].content).not.toContain("Kunci");
+    expect(system).not.toContain("=== CLARIFICATION ===");
     expect(messages.at(-1).content).toContain("An empty list is a valid answer. Do not invent findings.");
     expect(system + messages.at(-1).content).not.toMatch(/AT LEAST \d|at least 3|sk-abc/);
   });
@@ -136,6 +140,51 @@ describe("a check of all of Stage 1", () => {
     expect(world.generate).toHaveBeenCalledTimes(calls);
     expect(state()).toEqual(before);
     expect(world.audit).not.toHaveBeenCalledWith("u1", "UPDATE_PROJECT", expect.anything(), null);
+  });
+
+  it("keeps findings and suggestions that arrive while the AI is reading", async () => {
+    const item = (id: string) => ({ id, step: "security", target: "requirements", value: id });
+    analysis().proposal = { id: "p", createdAt: "", items: [item("before")] };
+    world.generate.mockImplementation(async () => {
+      world.recs.push({ id: "chat", title: "chat", originMessageId: "m9", isApplied: false, basis: [] });
+      world.recs.find((r) => r.id === "open")!.originMessageId = "m9";
+      analysis().proposal = { id: "p", createdAt: "", items: [item("before"), item("meanwhile")] };
+      return reply({ extraRequirements: ["Found"], recommendations: [] });
+    });
+    expect((await check()).status).toBe(200);
+    expect(titles()).toEqual(["open", "ticked", "linked", "catalog", "chat"]);
+    expect((analysis().proposal as { items: Row[] }).items.map((i) => i.value)).toEqual(["meanwhile", "Found"]);
+  });
+
+  it("keeps the findings of another check that ran at the same time", async () => {
+    let turn = 0;
+    world.generate.mockImplementation(async () => {
+      const title = `from ${++turn}`;
+      await new Promise((r) => setTimeout(r, 20 * turn));
+      return reply({ recommendations: [{ title, content: "x" }] });
+    });
+    expect((await Promise.all([check(), check()])).map((r) => r.status)).toEqual([200, 200]);
+    expect(titles()).toEqual(["ticked", "linked", "catalog", "from 1", "from 2"]);
+  });
+
+  it("without the findings offers the rest, deletes nothing and says it is incomplete", async () => {
+    analysis().proposal = { id: "p", createdAt: "", items: [{ id: "x", step: "security", target: "requirements", value: "Old" }] };
+    world.generate.mockResolvedValue(reply({ extraRequirements: ["Rotate keys"] }));
+    expect(await check()).toMatchObject({ status: 200, body: { incomplete: true } });
+    expect(titles()).toContain("open");
+    expect(analysis()).not.toHaveProperty("checkedAt");
+    expect((analysis().proposal as { items: Row[] }).items.map((i) => i.value)).toEqual(["Old", "Rotate keys"]);
+    world.generate.mockResolvedValue(reply({ stage_result: { recommendations: null } }));
+    expect(await check()).toMatchObject({ status: 200, body: { incomplete: false } });
+    expect(titles()).not.toContain("open");
+  });
+
+  it("names the findings that stay as known, and in a check of one part all of them", async () => {
+    world.generate.mockResolvedValue(reply({ recommendations: [] }));
+    await check({ step: "recommendations" });
+    await check();
+    const listed = world.generate.mock.calls.map(([{ messages }]) => ["open", "ticked", "linked", "catalog"].filter((t) => messages[0].content.includes(`\n- ${t}\n`)));
+    expect(listed).toEqual([["open", "ticked", "linked", "catalog"], ["ticked", "linked", "catalog"]]);
   });
 
   it("that is cancelled changes nothing", async () => {
@@ -172,8 +221,10 @@ it("a check of one part judges nothing else: it deletes nothing and is not recor
   expect(titles()).toEqual(["open", "ticked", "linked", "catalog"]);
   expect(analysis()).not.toHaveProperty("checkedAt");
   expect(analysis()).toMatchObject({ proposal: { items: [{ value: "Rotate keys" }] } });
-  world.generate.mockResolvedValue(reply("Maaf"));
-  expect(await check({ step: "security" })).toMatchObject({ status: 502, body: { error: "AI_BAD_RESPONSE" } });
+  for (const text of ["Maaf", { error: "overloaded" }]) {
+    world.generate.mockResolvedValue(reply(text));
+    expect(await check({ step: "security" })).toMatchObject({ status: 502, body: { error: "AI_BAD_RESPONSE" } });
+  }
 });
 
 it.each([
@@ -192,6 +243,9 @@ describe("a chat turn in Stage 1", () => {
     world.generate.mockResolvedValue(reply({ recommendations: [] }));
     await chat();
     expect(world.generate).toHaveBeenCalledTimes(1);
+    const [{ system, messages }] = world.generate.mock.calls[0];
+    expect(system).toContain("=== CLARIFICATION ===");
+    expect(messages[0].content).toBe("Pesan lama");
     expect(titles()).toContain("open");
     expect(analysis()).not.toHaveProperty("checkedAt");
   });

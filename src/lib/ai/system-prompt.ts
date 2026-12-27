@@ -33,6 +33,8 @@ export function composeSystemPrompt(opts: {
   security?: unknown;
   idea?: unknown;
   appliedRecommendations?: string;
+  /** The call is a check of Stage 1, whose reply has no place for a question. */
+  check?: boolean;
 }): string {
   const def = getStageDefinition(opts.stageCode);
   const brief = projectBrief(opts, en);
@@ -129,7 +131,7 @@ export function composeSystemPrompt(opts: {
 
   // Clarifying questions are opt-in and structured so the UI can render them as
   // choices instead of burying them in prose.
-  const full = `${audited}
+  const full = opts.check ? audited : `${audited}
 
 === CLARIFICATION ===
 Ask a question ONLY when a missing answer would materially change the deliverable.

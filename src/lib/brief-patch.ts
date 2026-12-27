@@ -30,6 +30,7 @@ import { parseSecurity } from "@/lib/security-controls";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { stageWriteError, writeErrorUnderLock, type StageWriteError } from "@/lib/stage-guard";
 import { briefChanges, briefIsUsed, isBriefFirst, strings } from "@/lib/stage-one";
+import { checkedBrief } from "@/lib/stage-one-check";
 import { stageProgress } from "@/lib/stages";
 import { parseUxPrefs } from "@/lib/ux-prefs";
 
@@ -215,6 +216,7 @@ export async function applyBriefPatch(
       const checked = briefFieldsSchema.shape.scopeRequirements.safeParse(next);
       if (!checked.success) return refused({ error: checked.error.issues[0].message, code: "INVALID_INPUT" });
       data.scopeRequirements = checked.data;
+      edited.scopeRequirements = checked.data ?? null;
     }
   }
 
@@ -252,6 +254,13 @@ export async function applyBriefPatch(
       const kept = renamed ?? (analysis === storedAnalysis ? null : analysis);
       next = unchanged ? kept : waiting(withApprovedRoles(renamed ?? analysis, project));
     }
+  }
+
+  // The AI's check was of the brief as it was. Only its own suggestions, once accepted, leave it standing.
+  const outdated = applyNow ? removed.requirements.length + removed.data.length > 0 : checkedBrief(project) !== checkedBrief(edited);
+  if (outdated && analysis.checkedAt !== undefined) {
+    next = { ...(next ?? storedAnalysis) };
+    delete next.checkedAt;
   }
 
   if (next) data.globalSpec = withAnalysis(project, next);
@@ -323,9 +332,7 @@ function renamedAnalysis(
 
 /** An approved Stage 1 beside a changed brief: only its state changes. */
 function waiting(approved: Record<string, unknown>): Record<string, unknown> {
-  const next: Record<string, unknown> = { ...approved, reviewed: false, briefPending: true };
-  delete next.checkedAt;
-  return next;
+  return { ...approved, reviewed: false, briefPending: true };
 }
 
 /** The approval back, under the current name, when the brief says again what was approved; null when it does not. */
@@ -366,9 +373,6 @@ function refreshedAnalysis(
     }
     const current = change ? withAdditions(analysis, change.additions, seeds, change.removed) : analysis;
     const refreshed = refreshSeedAnalysis(current, seed, known, otherTexts);
-    // The AI's check was of the brief as it was. An accepted suggestion of the AI does not make it outdated.
-    const accepted = change && change.removed.requirements.length + change.removed.data.length === 0;
-    if (refreshed && !accepted && briefChanges(analysis, refreshed.analysis).length > 0) delete refreshed.analysis.checkedAt;
     delete refreshed?.analysis.briefUnreadable;
     delete refreshed?.analysis.approvedRoles;
     return refreshed;

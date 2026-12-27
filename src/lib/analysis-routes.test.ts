@@ -70,16 +70,12 @@ describe("Stage 1 analysis routes", () => {
       "project.userId !== userId",
       'loadStageGuardByCode(id, "analysis", userId)',
       "step: z.enum([\"scope\", \"stack\", \"security\", \"data\", \"recommendations\"]).optional()",
-      "checkPrompt(project, analysis, step)",
+      "startCheck(prisma, project, stageId, step)",
       "runStageTurn({",
-      // Only a check of everything has judged the open suggestions again.
-      "replaceProposal: !step",
       "StageLockedError",
       "classifyProviderError(err)",
       'writeAudit(userId, "UPDATE_PROJECT"',
-      'basis: { has: "catalog" }',
-      "isApplied: false",
-      "links: { none: {} }",
+      "finishCheck(tx, userId, check, ",
     ]) {
       expect(analysis, marker).toContain(marker);
     }
@@ -419,11 +415,9 @@ describe("project routes carry the wizard choices", () => {
       const approve = () => patch({ analysisReviewed: true });
 
       it("fills every sub-step from the brief, and the same again on a second click", async () => {
-        analysis().checkedAt = "2026-01-01T00:00:00.000Z";
         expect(await clickUseBrief()).toEqual({ status: 200, body: { ok: true } });
         expect(analysis()).toMatchObject({ source: "brief", briefUsed: true, briefPending: false, reviewed: false, recommendedStack: { framework: "Laravel" } });
         expect(analysis().summary).toMatch(/^Shop — /);
-        expect(analysis()).not.toHaveProperty("checkedAt");
         for (const key of ["roles", "securityRequirements", "dataClassification"]) expect((analysis()[key] as string[]).length, key).toBeGreaterThan(0);
         expect(row.globalSpec).toHaveProperty("marker", 1);
         expect(row.languagePlan).toEqual(userPlan({ framework: "Laravel" }));
@@ -489,6 +483,52 @@ describe("project routes carry the wizard choices", () => {
         expect(analysis()).toMatchObject({ reviewed: false, briefPending: false });
         expect(analysis()).not.toHaveProperty("checkedAt");
         expect(mocks.sync).toHaveBeenCalledTimes(1);
+      });
+
+      describe("the AI's check of it", () => {
+        const { needs, security } = choices;
+        beforeEach(async () => {
+          row.needs = needs;
+          row.languagePlan = null;
+          await clickUseBrief();
+        });
+        const states = [["open", false], ["approved", true]] as const;
+        const edits: [string, Record<string, unknown>][] = [
+          ["the success metric", { idea: { ...idea, successMetric: "100 orders" } }],
+          ["the description", { description: "Cakes" }],
+          ["the requirements", { scopeRequirements: "More" }],
+          ["the display notes", { uiPreferences: "Warm" }],
+          ["the integrations", { needs: { ...needs, integrations: ["payment", "maps"] } }],
+          ["the scale", { needs: { ...needs, scale: { users: "large", release: "2w" } } }],
+          ["the login method", { security: { ...security, auth: ["social"] } }],
+          ["the regulations", { security: { ...security, regulations: [] } }],
+          ["the retention", { security: { ...security, retention: "3y" } }],
+          ["the security level", { security: { ...security, level: "basic" } }],
+          ["the design", { designPrefs: { ...choices.designPrefs, density: "compact" } }],
+        ];
+        it.each(states.flatMap(([state, approved]) => edits.map(([what, body]) => [what, state, approved, body] as const)))("is outdated by a change of %s on an %s brief", async (_, __, approved, body) => {
+          if (approved) await approve();
+          analysis().checkedAt = "2026-01-01T00:00:00.000Z";
+          expect((await patch(body)).status).toBe(200);
+          expect(analysis()).not.toHaveProperty("checkedAt");
+        });
+
+        it.each(states)("holds when nothing it judged changed, on an %s brief", async (_, approved) => {
+          if (approved) await approve();
+          analysis().checkedAt = "2026-01-01T00:00:00.000Z";
+          for (const body of [{ name: "Bakery" }, { idea }, { needs, security }, { features: ["checkout", "cart"] }, { outputLanguage: "id" }]) {
+            expect((await patch(body)).status).toBe(200);
+            expect(analysis(), JSON.stringify(body).slice(0, 40)).toHaveProperty("checkedAt");
+          }
+        });
+
+        it("holds when a change it has seen is applied", async () => {
+          await approve();
+          await patch({ description: "Cakes" });
+          analysis().checkedAt = "2026-01-01T00:00:00.000Z";
+          await clickUseBrief();
+          expect(analysis()).toMatchObject({ briefPending: false, checkedAt: "2026-01-01T00:00:00.000Z" });
+        });
       });
 
       it("waits for the user when an approved brief changes, and applies on request", async () => {

@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { analysisKnowledge, choicesSchema, mergeArtifacts, parsePlanResult, parseStageResult, stageResultSchema } from "./result";
+import { analysisKnowledge, choicesSchema, mergeArtifacts, parseCheckResult, parsePlanResult, parseStageResult, stageResultSchema } from "./result";
 
 test("analysisKnowledge keeps stored fields the model did not send", () => {
   // A follow-up chat answer often carries only a summary; it must not erase
@@ -98,6 +98,23 @@ test("parseStageResult still rejects an unsafe path in the file list", () => {
     JSON.stringify({ codeArtifacts: [{ path: "../../.env", content: "x" }] }),
   );
   assert.equal(result, null);
+});
+
+test("parseStageResult unwraps a reply whose only key is stage_result", () => {
+  assert.deepEqual(parseStageResult('{"stage_result":{"roles":["Kasir"]}}'), { roles: ["Kasir"] });
+  assert.deepEqual(parseStageResult('{"stage_result":{"roles":["A"]},"summary":"s"}')?.roles, undefined);
+  assert.deepEqual(parseStageResult('{"stage_result":"none"}'), { stage_result: "none" });
+});
+
+test("a recommendation may name one basis without a list", () => {
+  assert.deepEqual(parseStageResult('{"recommendations":[{"title":"A","basis":"stack"}]}')?.recommendations, [{ title: "A", basis: ["stack"] }]);
+});
+
+test("parseCheckResult reads null as an empty list and refuses a reply that answers nothing", () => {
+  assert.deepEqual(parseCheckResult('{"roles":null,"recommendations":null}'), { roles: [], recommendations: [] });
+  assert.deepEqual(parseCheckResult('{"stage_result":{"extraRequirements":null}}'), { extraRequirements: [] });
+  for (const text of ["Baik.", "{}", '{"error":"overloaded"}', '{"summary":"ok"}', '{"roles":"Kasir"}']) assert.equal(parseCheckResult(text), null, text);
+  assert.equal(parseStageResult('{"roles":null}'), null);
 });
 
 test("parseStageResult keeps the design processes for BPMN", () => {

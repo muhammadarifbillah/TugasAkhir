@@ -9,10 +9,9 @@ import { prisma } from "@/lib/prisma";
 import { loadStageGuardByCode, StageLockedError, stageWriteError } from "@/lib/stage-guard";
 import { runStageTurn } from "@/lib/ai/engine";
 import { classifyProviderError, logAiError } from "@/lib/ai/errors";
-import { analysisOf, analysisWriteError, lockedProject, withAnalysis } from "@/lib/brief-patch";
+import { analysisOf } from "@/lib/brief-patch";
 import { briefIsUsed, isBriefFirst } from "@/lib/stage-one";
-import { checkPrompt } from "@/lib/stage-one-check";
-import type { Prisma } from "@/generated/prisma/client";
+import { finishCheck, startCheck } from "@/lib/stage-one-check-run";
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -55,16 +54,16 @@ export async function POST(request: Request, { params }: RouteProps) {
   if (!isBriefFirst(analysis)) return NextResponse.json({ error: "This project has no brief-based Stage 1.", code: "NOT_BRIEF_BASED" }, { status: 409 });
   if (!briefIsUsed(analysis)) return NextResponse.json({ error: "Use the brief first.", code: "BRIEF_NOT_USED" }, { status: 409 });
   const { step } = parsed.data;
-  const prompt = checkPrompt(project, analysis, step);
 
   try {
+    const check = await startCheck(prisma, project, stageId, step);
     const result = await runStageTurn({
       userId,
       projectId: id,
       projectStageId: stageId,
-      userPrompt: prompt,
+      userPrompt: check.prompt,
       signal: request.signal,
-      replaceProposal: !step,
+      check,
     });
 
     if (!result.result) {
@@ -74,31 +73,12 @@ export async function POST(request: Request, { params }: RouteProps) {
       );
     }
 
-    // Only a check of everything has judged the earlier findings again; chosen, linked and catalog ones stay.
-    if (!step) {
-      const keepIds = result.recommendations.map((r) => r.id);
-      await prisma.$transaction(async (tx) => {
-        const fresh = await lockedProject(tx, id, userId);
-        if (!fresh || (await analysisWriteError(tx, id, userId))) return;
-        await tx.aiRecommendation.deleteMany({
-          where: {
-            projectStageId: stageId,
-            isApplied: false,
-            NOT: { basis: { has: "catalog" } },
-            links: { none: {} },
-            id: { notIn: keepIds },
-          },
-        });
-        // The user may have changed the brief while the AI was reading it.
-        const checked = analysisOf(fresh);
-        if (checkPrompt(fresh, checked) !== prompt) return;
-        const globalSpec = withAnalysis(fresh, { ...checked, checkedAt: new Date().toISOString() });
-        await tx.project.update({ where: { id }, data: { globalSpec: globalSpec as Prisma.InputJsonValue } });
-      });
-    }
+    // Without the findings the AI has not judged everything: nothing is replaced and the user is told.
+    const incomplete = !step && result.result.recommendations === undefined;
+    if (!step && !incomplete) await prisma.$transaction((tx) => finishCheck(tx, userId, check, result.recommendations.map((r) => r.id)));
 
     await writeAudit(userId, "UPDATE_PROJECT", { projectId: id, fields: ["analysisAiRun"] }, requestIp(request));
-    return NextResponse.json(result);
+    return NextResponse.json({ ...result, incomplete });
   } catch (err) {
     if (err instanceof StageLockedError) return NextResponse.json(err.body, { status: err.status });
     const classified = classifyProviderError(err);
