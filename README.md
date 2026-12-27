@@ -237,7 +237,7 @@ npm run test:browser                               # semua, tiga browser
 npm run test:browser -- wizard --project=chromium  # satu berkas, satu browser
 ```
 
-Server tes menolak jalan bila `TEST_DATABASE_URL` kosong, menuju database yang sama dengan `DATABASE_URL`, atau nama databasenya tidak mengandung `test`. Migrasi dan seed dijalankan sendiri. Akun dan proyek buatan tes tertinggal di database itu; hapus databasenya bila ingin mulai dari kosong. WebKit mewakili mesin Safari, bukan Safari di macOS atau iOS.
+Server tes menolak jalan bila `TEST_DATABASE_URL` kosong, nama databasenya tidak mengandung `test` atau sama dengan nama di `DATABASE_URL` (di host mana pun), atau alamatnya memuat parameter yang bisa mengarah ke tempat lain, misalnya `host`. Migrasi dan seed dijalankan sendiri. Akun dan proyek buatan tes tertinggal di database itu; hapus databasenya bila ingin mulai dari kosong. WebKit mewakili mesin Safari, bukan Safari di macOS atau iOS.
 
 Smoke test manual mencakup pergantian bahasa, parameter keamanan per tahap, security scan, traceability, export PDF/Markdown/ZIP, badge, revisi, audit log, dan halaman BYOK.
 
