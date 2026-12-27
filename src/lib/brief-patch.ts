@@ -15,7 +15,7 @@ import {
   type BriefAdditions,
   type SeedRefresh,
 } from "@/lib/analysis-seed";
-import { briefDifferences } from "@/lib/brief-differences";
+import { briefDifferences, sameStageOne } from "@/lib/brief-differences";
 import { refreshedRequirements, sameText } from "@/lib/brief-view";
 import { parseDesignPrefs } from "@/lib/design-prefs";
 import { isLocale, locales, type Dictionary } from "@/lib/i18n";
@@ -32,7 +32,7 @@ import { parseSecurity } from "@/lib/security-controls";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { EARLIER_WORDS, type SeedWords } from "@/lib/seed-words";
 import { stageWriteError, writeErrorUnderLock, type StageWriteError } from "@/lib/stage-guard";
-import { briefChanges, briefIsUsed, isBriefFirst, strings, type WaitingBrief } from "@/lib/stage-one";
+import { briefIsUsed, isBriefFirst, strings, type WaitingBrief } from "@/lib/stage-one";
 import { checkedBrief } from "@/lib/stage-one-check";
 import { stageProgress } from "@/lib/stages";
 import { parseUxPrefs } from "@/lib/ux-prefs";
@@ -256,7 +256,7 @@ export async function applyBriefPatch(
       // What the brief said before this edit, under the new name; what is stored may be older than both.
       const old = { ...project, name: edited.name };
       const before = refresh && refreshedAnalysis(old, analysis, dicts, known);
-      const unchanged = before && briefChanges(before.analysis, refresh.analysis).length === 0;
+      const unchanged = before && sameStageOne(before.analysis, refresh.analysis);
       // The AI's own roles can be told apart only beside the brief from before this edit, so they are stored now.
       const kept = renamed ?? (analysis === storedAnalysis ? null : analysis);
       if (unchanged) next = kept;
@@ -319,9 +319,12 @@ export function waitingBrief(project: Project, dicts: readonly Dictionary[]): Wa
   const refresh = refreshedAnalysis(project, analysis, dicts, none);
   const approved = analysis.briefUnreadable !== true;
   if (!refresh) return { approved, changes: null };
-  // A summary that only has the words of an earlier version is the same summary.
-  const stored = withScopeValues(analysis, project.name, [refresh, refreshedAnalysis(project, analysis, dicts, none, undefined, EARLIER_WORDS)]);
-  return { approved, changes: briefDifferences(stored, refresh.analysis) };
+  // The same brief in every language, now and in an earlier version: what is stored can be in the words of any of them.
+  const wordings = locales.flatMap((outputLanguage) =>
+    [undefined, EARLIER_WORDS].flatMap((words) => refreshedAnalysis({ ...project, outputLanguage }, analysis, dicts, none, undefined, words) ?? []),
+  );
+  const stored = withScopeValues(analysis, project.name, wordings);
+  return { approved, changes: briefDifferences(stored, refresh.analysis, project.outputLanguage, wordings.map((wording) => wording.analysis)) };
 }
 
 const refused = (body: { error: string; code?: string }, status = 400): BriefPatchOutcome => ({ kind: "refused", status, body });
@@ -362,12 +365,12 @@ function waiting(approved: Record<string, unknown>): Record<string, unknown> {
 /** The approval back, under the current name, when the brief says again what was approved; null when it does not. */
 function approvedAgain(stored: Record<string, unknown>, refreshed: Record<string, unknown>, name: string): Record<string, unknown> | null {
   // The project may have been renamed while the stage was finished and its summary could not follow.
-  const named = summaryUnder(name, stored.summary, refreshed.summary) === refreshed.summary ? { ...stored, summary: refreshed.summary } : stored;
+  const named = { ...stored, summary: summaryUnder(name, stored.summary, refreshed.summary) ?? stored.summary };
   const approved: Record<string, unknown> = { ...named, reviewed: true, briefPending: false };
   delete approved.approvedRoles;
-  if (!strings(stored.briefItems).includes("ai:scope")) return briefChanges(named, refreshed).length === 0 ? approved : null;
+  if (!strings(stored.briefItems).includes("ai:scope")) return sameStageOne(named, refreshed) ? approved : null;
   // The stored list of roles can be older than the brief it was approved with.
-  return rolesAsApproved(stored, refreshed) && briefChanges({ ...named, roles: refreshed.roles }, refreshed).length === 0 ? approved : null;
+  return rolesAsApproved(stored, refreshed) && sameStageOne({ ...named, roles: refreshed.roles }, refreshed) ? approved : null;
 }
 
 /** The languagePlan column that goes with a refreshed stack; empty when it stays as it is. */

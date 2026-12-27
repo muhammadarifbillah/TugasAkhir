@@ -20,6 +20,8 @@ export interface BriefChange {
    * "summary" is the whole text of the scope. Without a part they are texts.
    */
   part?: string;
+  /** The code of the language in which texts of this sub-step are written again without saying anything else. */
+  rewritten?: string;
   added: string[];
   removed: string[];
 }

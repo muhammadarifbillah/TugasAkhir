@@ -935,7 +935,18 @@
       "addedCount": "{n} added",
       "noPersonalData": "No personal data",
       "stackUndecided": "Not chosen yet.",
-      "stackWays": "Choose your own with “Stack” below, or ask the AI for a suggestion once the brief is used.",
+      "rewritten": {
+        "scope": "The summary is written again in {language}.",
+        "stack": "The stack is written again in {language}.",
+        "security": "The requirements are written again in {language}.",
+        "data": "The data classification is written again in {language}."
+      },
+      "stackWays": {
+        "unused": "Choose your own with “Stack” below, or ask the AI for a suggestion once the brief is used.",
+        "used": "Choose your own with “Stack” below, or ask the AI for a suggestion in the Stage 1 content.",
+        "changed": "Choose your own with “Stack” below, or ask the AI for a suggestion once the changes are applied.",
+        "waiting": "Choose your own with “Stack” below, or ask the AI for a suggestion once the changes are applied."
+      },
       "stackByAi": "Left to the AI. The stack in use is in the Stage 1 content.",
       "newBrief": "The new brief",
       "featureCount": "{n} features",

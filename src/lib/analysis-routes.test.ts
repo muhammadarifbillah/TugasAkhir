@@ -641,14 +641,74 @@ describe("project routes carry the wizard choices", () => {
           ]);
         });
 
-        it("names another site language as one change, not as every text", async () => {
+        const rewritten = (...steps: string[]) => steps.map((step) => ({ step, rewritten: "id", added: [], removed: [] }));
+
+        it("says of another site language only that the texts are written again, beside what else changed", async () => {
           await clickUseBrief();
           await approve();
           await patch({ outputLanguage: "id" });
-          expect(waiting()).toEqual({ approved: true, changes: [{ step: "scope", part: "outputLanguage", added: ["id"], removed: ["en"] }] });
+          expect(waiting()).toEqual({ approved: true, changes: rewritten("scope", "security", "data") });
+          // Also for a project from before requirements had numbers and choices were kept.
+          for (const field of ["requirementItems", "scopeValues"]) delete analysis()[field];
+          expect(waiting()).toEqual({ approved: true, changes: rewritten("scope", "security", "data") });
+          await patch({ description: "Cakes", security: { ...choices.security, controls: choices.security.controls.slice(1) } });
+          await clickUseBrief();
+          await approve();
+          await patch({ outputLanguage: "en", description: "Pies" });
+          const { changes } = waiting()!;
+          expect(changes).toEqual([{ step: "scope", part: "description", added: ["Pies"], removed: ["Cakes"] }, ...rewritten("scope", "security", "data").map((change) => ({ ...change, rewritten: "en" }))]);
         });
 
-        it("does not take the words of an earlier version for a change", async () => {
+        it("says so too where the AI wrote the summary and the brief the rest", async () => {
+          await clickUseBrief();
+          Object.assign(analysis(), { briefItems: [...(analysis().briefItems as string[]), "ai:scope"], summary: "AI" });
+          await approve();
+          await patch({ outputLanguage: "id" });
+          expect(waiting()).toEqual({ approved: true, changes: rewritten("security", "data") });
+        });
+
+        it("is empty exactly when applying writes no text, whichever parts are the AI's", async () => {
+          const edits: Record<string, unknown>[] = [
+            { outputLanguage: "id" }, { description: "Cakes" }, { features: ["checkout", "cart"] }, { targets: ["web", "mobile"] }, { needs: own({ framework: "Django" }) },
+            { security: { ...choices.security, data: ["account"] } }, { security: { ...choices.security, controls: choices.security.controls.slice(2) } }, { idea: { problem: "Queues" } },
+          ];
+          const start = structuredClone(row);
+          let seen = 0;
+          for (const ai of [[], ["ai:scope"], ["ai:security"], ["ai:data"], ["ai:scope", "ai:data"], ["ai:scope", "ai:security", "ai:data"]]) {
+            for (const [i, first] of edits.entries()) for (const second of edits.slice(i)) {
+              row = structuredClone(start);
+              await clickUseBrief();
+              analysis().briefItems = [...(analysis().briefItems as string[]), ...ai];
+              if (ai.includes("ai:scope")) analysis().summary = "AI";
+              await approve();
+              await patch({ ...first, ...second });
+              const shown = waiting();
+              if (!shown) continue;
+              const before = structuredClone(analysis());
+              await clickUseBrief();
+              const applied = briefChanges(before, analysis());
+              expect([...new Set(shown.changes!.map(({ step }) => step))].sort(), JSON.stringify([ai, first, second]).slice(0, 200)).toEqual(applied.map(({ step }) => step).sort());
+              seen++;
+            }
+          }
+          expect(seen).toBeGreaterThan(120);
+        });
+
+        it("does not wait for another order of the features, and gives an approval back in any order", async () => {
+          row.needs = { ...own({ framework: "Laravel" }), laterFeatures: [] };
+          await clickUseBrief();
+          await approve();
+          const approved = structuredClone(analysis());
+          await patch({ features: ["checkout", "cart"] });
+          expect(row.features).toEqual(["checkout", "cart"]);
+          expect(analysis()).toEqual(approved);
+          await patch({ features: ["cart"] });
+          expect(analysis().briefPending).toBe(true);
+          await patch({ features: ["checkout", "cart"] });
+          expect(analysis()).toEqual(approved);
+        });
+
+        it("takes the words of an earlier version for other words, not for other choices", async () => {
           row.outputLanguage = "id";
           await clickUseBrief();
           const { summary, dataClassification } = seedAnalysis(row as unknown as SeedProject, idDict as unknown as Dictionary, EARLIER_WORDS).result;
@@ -657,7 +717,7 @@ describe("project routes carry the wizard choices", () => {
           await approve();
           const approved = structuredClone(analysis());
           await patch({ description: "Cakes" });
-          expect(waiting()!.changes).toEqual([{ step: "scope", part: "description", added: ["Cakes"], removed: ["Bread"] }]);
+          expect(waiting()!.changes).toEqual([{ step: "scope", part: "description", added: ["Cakes"], removed: ["Bread"] }, ...rewritten("data")]);
           await patch({ description: "Bread" });
           expect(analysis()).toMatchObject(approved);
           // One that was waiting already when this version arrived.
@@ -666,7 +726,7 @@ describe("project routes carry the wizard choices", () => {
           const [change] = waiting()!.changes!;
           expect(change).toMatchObject({ step: "scope", part: "summary", removed: [summary] });
           row.description = "Bread";
-          expect(waiting()!.changes).toEqual([]);
+          expect(waiting()!.changes).toEqual(rewritten("scope", "data"));
         });
 
         it("says that a brief cannot be read, and whether what it waits beside was approved", async () => {

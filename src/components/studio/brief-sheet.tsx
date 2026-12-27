@@ -60,7 +60,7 @@ const FINDING_FIELDS: Partial<Record<BriefFinding["id"], string>> = {
 };
 
 const TARGET_ICONS = { web: Globe, mobile: Smartphone };
-/** Differences shown before the rest is folded away. */
+/** Differences shown before the rest is folded away; a replaced value is never split from its new one. */
 const SHOWN_CHANGES = 6;
 
 /** A part of the brief to fill or fix, and where; `field` is a selector on that tab. */
@@ -143,7 +143,7 @@ function Chips({ names, icon: Icon, planned }: { names: string[]; icon: LucideIc
 const muted = "text-xs leading-relaxed text-muted-foreground";
 
 /** The parts of the stack as layers, the one the visitor sees on top. */
-function StackCell({ dict, read: { needs }, chosen, readOnly }: { dict: Dictionary; read: ReadBrief; chosen: boolean; readOnly: boolean }) {
+function StackCell({ dict, read: { needs }, state, chosen, readOnly }: { dict: Dictionary; read: ReadBrief; state: BriefSheetState; chosen: boolean; readOnly: boolean }) {
   const { wizard: w, studio: s } = dict;
   const open = needs?.stack.mode === "ai" && !chosen;
   const stack = ownStack(needs);
@@ -169,7 +169,7 @@ function StackCell({ dict, read: { needs }, chosen, readOnly }: { dict: Dictiona
             ))}
           </span>
           <p className={muted}>
-            {open ? `${s.briefSheet.stackUndecided}${readOnly ? "" : ` ${s.briefSheet.stackWays}`}` : needs?.stack.mode === "ai" ? s.briefSheet.stackByAi : w.notFilled}
+            {open ? `${s.briefSheet.stackUndecided}${readOnly ? "" : ` ${s.briefSheet.stackWays[state]}`}` : needs?.stack.mode === "ai" ? s.briefSheet.stackByAi : w.notFilled}
           </p>
         </>
       )}
@@ -208,6 +208,7 @@ function SheetBody({
   dict,
   brief,
   read,
+  state,
   stackChosen,
   readOnly,
   onEdit,
@@ -216,6 +217,7 @@ function SheetBody({
   dict: Dictionary;
   brief: EditBriefProject;
   read: ReadBrief;
+  state: BriefSheetState;
   stackChosen: boolean;
   readOnly: boolean;
   onEdit: EditAt;
@@ -337,7 +339,7 @@ function SheetBody({
         <Cell title={w.needs.roles.label} icon={UserRound}>
           {roles.length > 0 ? <Chips names={roles} icon={UserRound} /> : <p className={muted}>{w.notFilled}</p>}
         </Cell>
-        <StackCell dict={dict} read={read} chosen={stackChosen} readOnly={readOnly} />
+        <StackCell dict={dict} read={read} state={state} chosen={stackChosen} readOnly={readOnly} />
         <SecurityCell dict={dict} read={read} />
       </div>
 
@@ -382,19 +384,30 @@ function changeText(dict: Dictionary, category: CategoryId | null, { step, part 
   return `${label}: ${fieldValue(dict, category, part, value)}`;
 }
 
+const WAYS = ["removed", "added"] as const;
+type Way = (typeof WAYS)[number];
+const LISTS = ["targets", "features", "needs.laterFeatures", "needs.roles", "security.waived", "security.data"];
+/** One value in the place of another, such as a new description. */
+const replaces = ({ part, added, removed }: BriefChange) => part !== undefined && !LISTS.includes(part) && added.length === 1 && removed.length === 1;
+
 function Changes({ dict, category, changes }: { dict: Dictionary; category: CategoryId | null; changes: BriefChange[] }) {
   const { studio: s } = dict;
-  // What goes away first: it is what the user could miss.
-  const WAYS = ["removed", "added"] as const;
-  const steps = [...new Set(changes.map(({ step }) => step))].map((step) => ({
-    step,
-    items: WAYS.flatMap((way) =>
-      changes.filter((change) => change.step === step).flatMap((change) => change[way].map((value) => ({ way, text: changeText(dict, category, change, value) }))),
-    ),
-  }));
+  const steps = [...new Set(changes.map(({ step }) => step))].map((step) => {
+    const own = changes.filter((change) => change.step === step);
+    const lines = (way: Way) => own.filter((change) => !replaces(change)).flatMap((change) => change[way].map((value) => [{ way, text: changeText(dict, category, change, value) }]));
+    // What was replaced stays beside what replaced it; then what goes away, which the user could miss, and last what comes.
+    const groups = [
+      ...own.filter(replaces).map((change) => WAYS.map((way) => ({ way, text: changeText(dict, category, change, change[way][0]) }))),
+      ...lines("removed"),
+      ...lines("added"),
+    ];
+    let shown = 0;
+    while (shown < groups.length && groups.slice(0, shown).flat().length < SHOWN_CHANGES) shown++;
+    return { step, open: groups.slice(0, shown).flat(), folded: groups.slice(shown).flat(), language: own.find((change) => change.rewritten)?.rewritten };
+  });
   if (steps.length === 0) return <p className="text-xs text-foreground">{s.briefSheet.sameContent}</p>;
 
-  type Items = (typeof steps)[number]["items"];
+  type Items = { way: Way; text: string }[];
   const counts = (items: Items) =>
     WAYS.map((way) => [way, items.filter((item) => item.way === way).length] as const)
       .filter(([, n]) => n > 0)
@@ -418,17 +431,26 @@ function Changes({ dict, category, changes }: { dict: Dictionary; category: Cate
   );
   return (
     <div className="@container grid gap-2">
-      {steps.map(({ step, items }) => (
+      {steps.map(({ step, open, folded, language }) => (
         <div key={step} data-change={step} className="grid gap-2 rounded-lg border border-[var(--border-subtle)] bg-card p-3">
-          <h5 className="text-xs font-semibold text-foreground">{s.stageSteps[step]}</h5>
-          {list(items.slice(0, SHOWN_CHANGES))}
-          {items.length > SHOWN_CHANGES && (
+          <h5 className="text-xs font-semibold text-foreground">
+            {s.stageSteps[step]}
+            {/* So that a list whose additions are folded away does not read as a loss only. */}
+            {folded.length > 0 && <span className="font-normal text-muted-foreground">{` · ${counts([...open, ...folded])}`}</span>}
+          </h5>
+          {open.length > 0 && list(open)}
+          {folded.length > 0 && (
             <details>
               <summary className="w-fit cursor-pointer rounded-md text-xs font-medium text-[var(--accent-ink)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                {fmt(s.briefSheet.more, { n: items.length - SHOWN_CHANGES, counts: counts(items.slice(SHOWN_CHANGES)) })}
+                {fmt(s.briefSheet.more, { n: folded.length, counts: counts(folded) })}
               </summary>
-              <div className="mt-2">{list(items.slice(SHOWN_CHANGES))}</div>
+              <div className="mt-2">{list(folded)}</div>
             </details>
+          )}
+          {language && (
+            <p className="text-xs leading-relaxed text-foreground">
+              {fmt(s.briefSheet.rewritten[step], { language: (ownEntry(dict.dashboard.languages, language) as string | undefined) ?? language })}
+            </p>
           )}
         </div>
       ))}
@@ -498,7 +520,7 @@ export function BriefSheet({
     </div>
   );
   const body = (children?: ReactNode) => (
-    <SheetBody dict={dict} brief={brief} read={read} stackChosen={stackChosen} readOnly={readOnly} onEdit={onEdit}>
+    <SheetBody dict={dict} brief={brief} read={read} state={state} stackChosen={stackChosen} readOnly={readOnly} onEdit={onEdit}>
       {children}
     </SheetBody>
   );

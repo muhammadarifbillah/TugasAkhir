@@ -32,9 +32,13 @@ describe("M9: data classification reads Indonesian and English labels", () => {
       for (const [tag, level] of Object.entries(levels)) expect(classifyData(words.dataLine(tag)), words.dataLine(tag)).toBe(level);
       expect(classifyData(words.noData)).toBe("public");
     }
-    // No level is known for these; the description stands in for it.
-    expect(classifyData(seedWords(english).dataLine("usage"))).toBe("behavioural data");
-    expect(classifyData(seedWords(indonesian).dataLine("usage"))).toBe("data perilaku");
+    // No level is known for these, and a description is none.
+    for (const words of [seedWords(english), seedWords(indonesian)]) expect(classifyData(words.dataLine("usage"))).toBe("");
+  });
+
+  it("takes brackets for a level only when they name a known one", () => {
+    for (const item of ["Foto menu (maks 5MB)", "Menu photo (JPG or PNG)"]) expect(classifyData(item)).toBe("");
+    for (const [item, level] of [["Foto menu (internal)", "internal"], ["Menu (publik)", "public"], ["Email pelanggan (PII)", "sensitive"]]) expect(classifyData(item)).toBe(level);
   });
 
   it("an unknown label is shown as written, never as Internal", () => {

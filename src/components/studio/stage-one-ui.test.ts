@@ -110,9 +110,14 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     expect(workspace).toMatch(/\{\(!briefFirst \|\| \(!briefUnused && analysisInfo\?\.recommendedStack\)\) && \(\s*<div[\s\S]{0,400}dict\.studio\.stackTitle/);
     // Without an AI model the bar leads to the same question as the card; the eye of an empty step leads to the brief.
     expect(workspace).toContain('briefFirst && props.hasModel === false && currentStep?.id === "stack"');
-    expect(workspace).toContain('setEditBriefSignal({ tab: "needs", field: STACK_FIELD })');
+    expect(workspace).toContain("onClick: openStackChoice }");
+    // On the tab the dialog belongs to, as the review dialog does.
+    expect(workspace).toMatch(/function openStackChoice\(\) \{\s*setCenterTab\("workspace"\);\s*setMobileTab\("chat"\);\s*setEditBriefSignal\(\{ tab: "needs", field: STACK_FIELD \}\);/);
     expect(workspace).toContain("briefUnused ? { analysisInfo: null, emptyText: dict.studio.briefSheet.noResult }");
     expect(workspace).toContain("onOpenStep={openStepResult}");
+    // A field that only appears with the same update is focused after React has drawn it, not a frame later.
+    expect(workspace).toMatch(/function focusAfter\([^)]*\) => void, id: string\) \{\s*flushSync\(show\);\s*document\.getElementById\(id\)\?\.focus\(\);/);
+    for (const field of ["chat-input", "use-brief"]) expect(workspace).toContain(`}, "${field}");`);
     // The AI routes refuse an unused brief.
     expect(workspace).toContain("props.hasModel === false || briefUnused)");
   });

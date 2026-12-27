@@ -935,7 +935,18 @@
       "addedCount": "{n} ditambah",
       "noPersonalData": "Tidak ada data pribadi",
       "stackUndecided": "Belum dipilih.",
-      "stackWays": "Pilih sendiri lewat “Stack” di bawah, atau minta usulan AI setelah brief dipakai.",
+      "rewritten": {
+        "scope": "Ringkasan ditulis ulang dalam {language}.",
+        "stack": "Stack ditulis ulang dalam {language}.",
+        "security": "Persyaratan ditulis ulang dalam {language}.",
+        "data": "Klasifikasi data ditulis ulang dalam {language}."
+      },
+      "stackWays": {
+        "unused": "Pilih sendiri lewat “Stack” di bawah, atau minta usulan AI setelah brief dipakai.",
+        "used": "Pilih sendiri lewat “Stack” di bawah, atau minta usulan AI di isi Tahap 1.",
+        "changed": "Pilih sendiri lewat “Stack” di bawah, atau minta usulan AI setelah perubahan diterapkan.",
+        "waiting": "Pilih sendiri lewat “Stack” di bawah, atau minta usulan AI setelah perubahan diterapkan."
+      },
       "stackByAi": "Diserahkan ke AI. Stack yang dipakai ada di isi Tahap 1.",
       "newBrief": "Brief yang baru",
       "featureCount": "{n} fitur",

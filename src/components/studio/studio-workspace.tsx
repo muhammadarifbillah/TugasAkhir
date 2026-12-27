@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { AnimatePresence, m } from "motion/react";
 import { ViewTransition, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -375,8 +375,10 @@ function makePendingStepsStore(key: string) {
   };
 }
 
-function focusComposerInput() {
-  requestAnimationFrame(() => document.getElementById("chat-input")?.focus());
+/** Focuses a field once `show` has put it on screen; a frame later React may not have drawn it yet. */
+function focusAfter(show: () => void, id: string) {
+  flushSync(show);
+  document.getElementById(id)?.focus();
 }
 
 /** Accessible pointer/keyboard resize divider for Studio side panes. */
@@ -888,11 +890,12 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   }
 
   function focusComposer() {
-    setComposerExpanded(true);
-    setCenterTab("chat");
-    setMobileTab("chat");
-    setPanelOpen(false);
-    focusComposerInput();
+    focusAfter(() => {
+      setComposerExpanded(true);
+      setCenterTab("chat");
+      setMobileTab("chat");
+      setPanelOpen(false);
+    }, "chat-input");
   }
 
   async function runBriefAnalysis(stepId: AnalysisStepId) {
@@ -921,9 +924,16 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   }
 
   function openBrief() {
+    focusAfter(() => {
+      setCenterTab("workspace");
+      setMobileTab("chat");
+    }, "use-brief");
+  }
+
+  function openStackChoice() {
     setCenterTab("workspace");
     setMobileTab("chat");
-    requestAnimationFrame(() => document.getElementById("use-brief")?.focus());
+    setEditBriefSignal({ tab: "needs", field: STACK_FIELD });
   }
 
   function askAiForStep(stepId: string) {
@@ -2193,7 +2203,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           }
           stepAction={
             briefFirst && props.hasModel === false && currentStep?.id === "stack"
-              ? { label: dict.studio.briefSheet.ownStack, onClick: () => setEditBriefSignal({ tab: "needs", field: STACK_FIELD }) }
+              ? { label: dict.studio.briefSheet.ownStack, onClick: openStackChoice }
               : undefined
           }
         />
@@ -3340,7 +3350,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                               <button
                                 type="button"
                                 className="mt-2 text-[11px] font-medium hover:underline text-[var(--accent-mid)] hover:text-[var(--accent-ink)]"
-                                onClick={focusComposerInput}
+                                onClick={() => focusAfter(() => setComposerExpanded(true), "chat-input")}
                               >
                                 {dict.studio.choiceOwn}
                               </button>
@@ -3463,8 +3473,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
               planActions={activePlan ? activePlan.actions.length : null}
               compact={composerCompact}
               onExpand={() => {
-                setComposerExpanded(true);
-                focusComposerInput();
+                focusAfter(() => setComposerExpanded(true), "chat-input");
               }}
               onCollapse={activeCenterTab !== "chat" ? () => setComposerExpanded(false) : undefined}
             />

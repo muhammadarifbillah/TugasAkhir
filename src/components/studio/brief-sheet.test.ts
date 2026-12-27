@@ -98,8 +98,10 @@ describe.each(dicts)("BriefSheet in %s", (_, dict) => {
     const stack = `${w.summaryEdit}: ${w.coverage.stack}`;
     expect(buttons(render({ brief }))).toContain(stack);
     // The same word in the cell as in the list, with the ways to choose one.
-    expect(plain(render({ brief }))).toContain(`${b.stackUndecided} ${b.stackWays}`);
-    expect(plain(render({ brief, readOnly: true }))).not.toContain(b.stackWays);
+    expect(plain(render({ brief }))).toContain(`${b.stackUndecided} ${b.stackWays.unused}`);
+    expect(plain(render({ brief, state: "used" }))).toContain(b.stackWays.used);
+    expect(plain(render({ brief, state: "changed", changes: [] }))).toContain(b.stackWays.changed);
+    expect(plain(render({ brief, readOnly: true }))).not.toContain(b.stackWays.unused);
     const chosenByAi = render({ brief, state: "used", stackChosen: true });
     expect(buttons(chosenByAi)).not.toContain(stack);
     expect(plain(chosenByAi)).toContain(b.stackByAi);
@@ -125,7 +127,7 @@ describe.each(dicts)("BriefSheet in %s", (_, dict) => {
       description: "Bread every morning. Cakes too, e.g. for birthdays.",
     };
     const stageOne = (project: EditBriefProject) => refreshSeedAnalysis({ source: "brief", briefItems: [] }, seedAnalysis(project, dict))!.analysis;
-    const changes = briefDifferences(stageOne(full), stageOne(changed));
+    const changes = briefDifferences(stageOne(full), stageOne(changed), "en");
 
     it("shows every difference per sub-step in words, not only in colour", () => {
       const html = render({ brief: changed, state: "changed", changes });
@@ -143,11 +145,11 @@ describe.each(dicts)("BriefSheet in %s", (_, dict) => {
       const lines = [
         // Whole texts, not only the sentence that is new.
         line("removed", dict.dashboard.description, "Bread every morning."),
+        line("added", dict.dashboard.description, "Bread every morning. Cakes too, e.g. for birthdays."),
         line("removed", w.targets.label, w.targets.items.web.name),
         line("removed", w.summaryFeatures, checkout.name),
         line("removed", w.needs.later.label, promoCodes.name),
         line("removed", w.needs.roles.label, "Cashier"),
-        line("added", dict.dashboard.description, "Bread every morning. Cakes too, e.g. for birthdays."),
         line("added", w.summaryFeatures, w.features.common.whatsapp.name),
         line("added", w.needs.later.label, checkout.name),
         line("added", w.brief.waived, w.security.controls["baseline.backups"].name),
@@ -186,6 +188,26 @@ describe.each(dicts)("BriefSheet in %s", (_, dict) => {
       expect(open).not.toContain("New ");
       expect(folded).toContain(fmt(b.more, { n: 4, counts: `${fmt(b.removedCount, { n: 1 })}, ${fmt(b.addedCount, { n: 3 })}` }));
       expect(folded.indexOf("Old 7")).toBeLessThan(folded.indexOf("New 1"));
+    });
+
+    it("keeps what was replaced beside its new value, and a long list from reading as a loss only", () => {
+      const text = (part: string) => ({ step: "scope" as const, part, added: [`new ${part}`], removed: [`old ${part}`] });
+      const features = { step: "scope" as const, part: "features", added: ["a1"], removed: ["r1", "r2", "r3", "r4"] };
+      const parts = ["description", "idea.problem", "idea.audience", "idea.value"];
+      for (const n of [1, 2, 3, 4]) {
+        const html = render({ state: "changed", changes: [features, ...parts.slice(0, n).map(text)] });
+        const [open, folded = ""] = html.slice(html.indexOf("data-change")).split(/<summary[^>]*>(?=[^<]*\d+ )/).map(plain);
+        for (const part of parts.slice(0, n)) for (const side of [open, folded]) expect(side.includes(`new ${part}|`), `${n} ${part}`).toBe(side.includes(`old ${part}|`));
+        expect(open).toContain(`· ${fmt(b.removedCount, { n: 4 + n })}, ${fmt(b.addedCount, { n: 1 + n })}`);
+      }
+    });
+
+    it("says in one line that texts are written again, also beside other changes", () => {
+      const again = (step: "scope" | "security" | "data") => ({ step, rewritten: "id", added: [], removed: [] });
+      const text = plain(render({ state: "changed", changes: [again("scope"), { step: "security", added: ["New"], removed: [] }, again("security"), again("data")] }));
+      for (const step of ["scope", "security", "data"] as const) expect(text).toContain(`|${fmt(b.rewritten[step], { language: dict.dashboard.languages.id })}|`);
+      expect(text).toContain(`|${b.added}|New|`);
+      expect(text).not.toContain(b.sameContent);
     });
 
     it("shows content from before the choices were kept as a whole, and what only an addition says in its own words", () => {
