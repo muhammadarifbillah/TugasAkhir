@@ -29,9 +29,9 @@ const bodySchema = z
 const refused = (status: number, error: string, code: string) => ({ kind: "refused" as const, status, body: { error, code } });
 
 /** Leaves only these suggestions open; without any the proposal is gone. */
-async function keepOpen(tx: Prisma.TransactionClient, project: Project, proposal: AnalysisProposal | null) {
+async function keepOpen(tx: Prisma.TransactionClient, project: Project, proposal: AnalysisProposal) {
   const analysis = { ...analysisOf(project) };
-  if (proposal && proposal.items.length > 0) analysis.proposal = proposal;
+  if (proposal.items.length > 0) analysis.proposal = proposal;
   else delete analysis.proposal;
   await tx.project.update({ where: { id: project.id }, data: { globalSpec: withAnalysis(project, analysis) as Prisma.InputJsonValue } });
 }
@@ -93,40 +93,5 @@ export async function POST(request: Request, { params }: RouteProps) {
   } catch (err) {
     console.error("[api/projects/[id]/analysis/proposal]", err);
     return NextResponse.json({ error: "Failed to save proposal." }, { status: 500 });
-  }
-}
-
-export async function DELETE(request: Request, { params }: RouteProps) {
-  const csrfError = await validateCsrfRequest(request, "/api/projects/[id]/analysis/proposal");
-  if (csrfError) return csrfError;
-
-  const session = await auth();
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized", code: "SESSION_EXPIRED" }, { status: 401 });
-  }
-  const userId = session.user.id;
-  if (rateLimited(`analysis-proposal:${userId}`, 30)) {
-    return NextResponse.json({ error: "Too many proposal updates. Slow down.", code: "RATE_LIMITED" }, { status: 429 });
-  }
-
-  const { id } = await params;
-  try {
-    const outcome = await prisma.$transaction(async (tx) => {
-      const project = await lockedProject(tx, id, userId);
-      if (!project) return { kind: "notFound" as const };
-      const stageError = await analysisWriteError(tx, id, userId);
-      if (stageError) return { kind: "refused" as const, ...stageError };
-      if (analysisOf(project).proposal) await keepOpen(tx, project, null);
-      return { kind: "ok" as const };
-    });
-
-    if (outcome.kind === "notFound") return NextResponse.json({ error: "Not found", code: "NOT_FOUND" }, { status: 404 });
-    if (outcome.kind === "refused") return NextResponse.json(outcome.body, { status: outcome.status });
-
-    await writeAudit(userId, "UPDATE_PROJECT", { projectId: id, fields: ["analysisProposalIgnored"] }, requestIp(request));
-    return NextResponse.json({ ok: true });
-  } catch (err) {
-    console.error("[api/projects/[id]/analysis/proposal] DELETE", err);
-    return NextResponse.json({ error: "Failed to ignore proposal." }, { status: 500 });
   }
 }

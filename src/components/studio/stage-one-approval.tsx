@@ -40,7 +40,7 @@ export function StageOneApproval({
   fingerprint,
   coverage,
   stepContent,
-  refreshing,
+  pending,
   open,
   onOpenChange,
   onRefresh,
@@ -60,8 +60,8 @@ export function StageOneApproval({
   fingerprint: string;
   coverage: AnalysisCoverage;
   stepContent: (step: string) => StepResultContent;
-  /** The page is being read again; the dialog waits for the approval to be on it. */
-  refreshing: boolean;
+  /** A decision still has to be sent, or the page is being read again: approving and completing wait for it. */
+  pending: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRefresh: () => void;
@@ -73,20 +73,22 @@ export function StageOneApproval({
   const f = s.findings;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** The content the open dialog has shown so far. */
-  const [seen, setSeen] = useState<string | null>(null);
+  /** The content the open dialog shows, and the parts that became another one since it was opened. */
+  const [seen, setSeen] = useState<{ fingerprint: string; parts: Record<string, string | undefined>; changed: string[] } | null>(null);
   const toFindings = useRef(false);
-  const busy = saving || refreshing;
+  const busy = saving || pending;
   const ready = !waiting && missing.length === 0;
   const steps = s.stageSteps as Record<string, string>;
   const ignored = rest.changes + rest.extra;
   const left = rest.ticked + ignored + rest.findings + rest.serious;
   const kinds = [rest.changes > 0 && fmt(f.changeCount, { n: rest.changes }), rest.extra > 0 && fmt(f.extraCount, { n: rest.extra })].filter(Boolean).join(", ");
 
-  if ((open ? fingerprint : null) !== seen) {
-    setSeen(open ? fingerprint : null);
+  if (!open && seen) setSeen(null);
+  if (open && seen?.fingerprint !== fingerprint) {
+    const parts = Object.fromEntries(PROPOSAL_STEPS.map((step) => [step, stepContent(step).shown]));
+    setSeen({ fingerprint, parts, changed: PROPOSAL_STEPS.filter((step) => seen && (seen.changed.includes(step) || seen.parts[step] !== parts[step])) });
     // It changed under the user's eyes, by what another tab or the user did before.
-    if (open && seen !== null) setError(f.errorContent);
+    if (seen) setError(f.errorContent);
   }
 
   function show(next: boolean) {
@@ -105,16 +107,21 @@ export function StageOneApproval({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ analysisReviewed: true, stageOne: fingerprint }),
       });
-      const data = (await res.json().catch(() => null)) as ApiError | null;
-      if (!res.ok) setError(aiErrorText(data ?? {}, stageOneReasons(dict), s.requestFailed));
-      // After a 409 the server knows another Stage 1 than this page shows.
-      if (res.ok || res.status === 409) onRefresh();
+      const data = (await res.json().catch(() => null)) as (ApiError & { gaps?: string[] }) | null;
+      if (data?.gaps?.length) setError(fmt(f.approveGaps, { items: data.gaps.map((step) => steps[step] ?? step).join(", ") }));
+      else if (!res.ok) setError(aiErrorText(data ?? {}, stageOneReasons(dict), s.requestFailed));
+      // After a 409 or 422 the server knows another Stage 1 than this page shows.
+      if (res.ok || res.status === 409 || res.status === 422) onRefresh();
     } catch {
       setError(s.networkError);
     } finally {
       setSaving(false);
     }
   }
+
+  const spinner = <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />;
+  // Not `disabled`: focus would fall away.
+  const waits = "aria-disabled:cursor-progress aria-disabled:opacity-70 max-sm:w-full";
 
   return (
     <section
@@ -132,12 +139,12 @@ export function StageOneApproval({
           </div>
         </div>
         {approved ? (
-          <Button type="button" onClick={onComplete} className="max-sm:w-full">
-            <CheckCheck aria-hidden="true" /> {s.completeStage}
+          <Button type="button" aria-disabled={busy} aria-busy={busy} onClick={() => !busy && onComplete()} className={waits}>
+            {busy ? spinner : <CheckCheck aria-hidden="true" />} {s.completeStage}
           </Button>
         ) : ready ? (
-          <Button type="button" onClick={() => show(true)} className="max-sm:w-full">
-            <BadgeCheck aria-hidden="true" /> {s.markReviewed}
+          <Button type="button" aria-disabled={busy} aria-busy={busy} onClick={() => show(true)} className={waits}>
+            {busy ? spinner : <BadgeCheck aria-hidden="true" />} {s.markReviewed}
           </Button>
         ) : (
           waiting && (
@@ -169,12 +176,13 @@ export function StageOneApproval({
               {PROPOSAL_STEPS.map((step) => {
                 const content = stepContent(step);
                 return (
-                  <details key={step} className="group/step rounded-lg border border-[var(--border-subtle)] bg-card">
+                  <details key={step} data-part={step} open={seen?.changed.includes(step) || undefined} className="group/step rounded-lg border border-[var(--border-subtle)] bg-card">
                     <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-lg px-3 py-2.5 hover:bg-secondary/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                       <span className="grid min-w-0 flex-1 gap-0.5">
                         <span className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-foreground">
                           {steps[step]}
                           <Badge variant={coverage[step] === "brief" ? "success" : "info"} className="text-[11px]">{dict.wizard.coverage.status[coverage[step]]}</Badge>
+                          {seen?.changed.includes(step) && <Badge variant="warning" className="text-[11px]">{f.dialogChanged}</Badge>}
                         </span>
                         {content.summary && <span className="line-clamp-1 text-xs text-muted-foreground wrap-anywhere">{content.summary}</span>}
                       </span>
@@ -248,7 +256,7 @@ export function StageOneApproval({
               {s.cancelEdit}
             </Button>
             <Button type="button" aria-disabled={busy} aria-busy={busy} onClick={() => void approve()} className="aria-disabled:cursor-progress aria-disabled:opacity-70">
-              {busy ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <BadgeCheck aria-hidden="true" />}
+              {busy ? spinner : <BadgeCheck aria-hidden="true" />}
               {s.markReviewed}
             </Button>
           </DialogFooter>

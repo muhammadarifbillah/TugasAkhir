@@ -83,6 +83,9 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     expect(workspace).toMatch(/if \(briefAiBusy\) return;\s*openFindings\(\);\s*void stageOneCheck\.run\(stepId\);/);
     expect(workspace).toContain("onBusyChange={setBriefCardBusy}");
     expect(workspace).toContain("stepContent={stepContent}");
+    // Nothing completes or approves the stage before the last decision is sent.
+    expect(workspace.match(/(?:completing|busy)=\{completing \|\| briefCardBusy\}/g)).toHaveLength(2);
+    expect(workspace).toContain("canComplete && !briefCardBusy && !(briefFirst && props.briefWaiting)");
     // Findings and extra suggestions have one place, whatever leads there.
     expect(workspace).toContain('if (briefFirst && !briefUnused && id === "recommendations") openFindings();');
     expect(workspace).toContain("recommendationsInFindings={briefFirst}");

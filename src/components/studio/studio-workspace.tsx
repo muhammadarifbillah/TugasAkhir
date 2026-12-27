@@ -244,6 +244,7 @@ export interface StudioWorkspaceProps {
     recommendedStack: Record<string, unknown> | null;
     securityRequirements: string[];
     summary: string;
+    roles?: string[];
     decidedByUser?: boolean;
     aiStack?: Record<string, unknown> | null;
   } | null;
@@ -1807,7 +1808,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       run: () => showPanelTab(t),
     })),
     // While a change of the brief waits, the bar leads to it first.
-    ...(canComplete && !(briefFirst && props.briefWaiting)
+    ...(canComplete && !briefCardBusy && !(briefFirst && props.briefWaiting)
       ? [
           analysisReviewNeeded
             ? { id: "approve-stage", group: w.groupActions, label: dict.studio.markReviewed, run: () => setApproveSignal({}) }
@@ -2114,7 +2115,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           currentStep={currentStep ? { id: currentStep.id, label: stepMeta(currentStep.id).label } : null}
           // A stage blocked by a stale scan would only bounce the user back here.
           nextStage={stageAlreadyCompleted || projectCompleted ? nextStage : null}
-          completing={completing}
+          completing={completing || briefCardBusy}
           onComplete={() => setConfirmComplete(true)}
           onAskAi={askAiForStep}
           onViewResult={openStepResult}
@@ -3583,7 +3584,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         confirmLabel={completeLabel}
         cancelLabel={w.cancel}
         closeLabel={dict.common.close}
-        busy={completing}
+        busy={completing || briefCardBusy}
         onConfirm={completeStage}
       />
       <ReopenStageDialog

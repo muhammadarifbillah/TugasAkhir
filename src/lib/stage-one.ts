@@ -13,6 +13,15 @@ export function briefIsUsed(analysis: unknown): boolean {
   return isBriefFirst(analysis) && record(analysis).briefUsed !== false;
 }
 
+/** What Stage 1 consists of: the approval dialog shows all of it, and the approval is for exactly this. */
+export interface StageOneContent {
+  summary: string;
+  roles: string[];
+  recommendedStack: Record<string, unknown> | null;
+  securityRequirements: string[];
+  dataClassification: string[];
+}
+
 export interface BriefChange {
   step: "scope" | "stack" | "security" | "data";
   /**

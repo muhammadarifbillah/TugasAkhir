@@ -55,6 +55,7 @@ export function NextActionBar({
   gaps: StepRef[];
   currentStep: StepRef | null;
   nextStage: { name: string; href: string } | null;
+  /** Being completed, or waiting for what still has to be sent. */
   completing: boolean;
   onComplete: () => void;
   onAskAi: (stepId: string) => void;
@@ -137,8 +138,8 @@ export function NextActionBar({
           <span className="flex items-center gap-1.5 font-medium text-foreground">
             <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" /> {dict.studio.findings.approveBar}
           </span>
-          <Button size="sm" className="ms-auto h-7" onClick={onReview}>
-            <BadgeCheck className="size-3.5" aria-hidden="true" /> {dict.studio.markReviewed}
+          <Button size="sm" className="ms-auto h-7" onClick={onReview} disabled={completing}>
+            {completing ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <BadgeCheck className="size-3.5" aria-hidden="true" />} {dict.studio.markReviewed}
           </Button>
         </div>
       );
@@ -161,7 +162,7 @@ export function NextActionBar({
             className="pointer-events-none absolute inset-0 rounded-md ring-2 ring-primary animate-[ping_1s_ease-out_1_forwards] motion-reduce:hidden"
           />
           <Button size="sm" className="h-7" onClick={onComplete} disabled={completing}>
-            {completing ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCheck className="size-3.5" />}
+            {completing ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <CheckCheck className="size-3.5" aria-hidden="true" />}
             {isHandover ? dict.studio.finishProject : dict.studio.completeStage}
           </Button>
         </m.div>

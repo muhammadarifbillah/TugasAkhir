@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PATCH } from "@/app/api/projects/[id]/route";
 import { DELETE as REMOVE } from "@/app/api/projects/[id]/analysis/additions/route";
 import { POST as USE_BRIEF } from "@/app/api/projects/[id]/analysis/brief/route";
-import { DELETE as IGNORE, POST as ACCEPT } from "@/app/api/projects/[id]/analysis/proposal/route";
+import { POST as ACCEPT } from "@/app/api/projects/[id]/analysis/proposal/route";
 import { POST } from "@/app/api/projects/route";
 import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
@@ -432,18 +432,30 @@ describe("project routes carry the wizard choices", () => {
         expect((await approve()).status).toBe(200);
       });
 
+      it("refuses to approve a Stage 1 with empty parts, and names them", async () => {
+        await clickUseBrief();
+        const { recommendedStack, ...rest } = analysis();
+        row.globalSpec = { analysis: { ...rest, dataClassification: [] } };
+        row.languagePlan = null;
+        expect(await approve()).toMatchObject({ status: 422, body: { code: "GAPS", gaps: ["stack", "data"] }, data: undefined });
+        // Recommendations are never needed.
+        row.globalSpec = { analysis: { ...analysis(), recommendedStack, dataClassification: ["none"] } };
+        expect((await approve()).status).toBe(200);
+      });
+
       it("knows Stage 1 by all it consists of, and by nothing else", async () => {
         await clickUseBrief();
         const of = (change: Record<string, unknown> = {}, plan = row.languagePlan) =>
           stageOneFingerprint({ ...row, languagePlan: plan, globalSpec: { analysis: { ...analysis(), ...change } } } as unknown as Project);
         const same = of();
         const parts = { summary: "x", roles: ["x"], recommendedStack: { framework: "Gin" }, securityRequirements: ["x"], dataClassification: ["x"] };
-        const all = Object.entries(parts).map(([part, value]) => of({ [part]: value }));
+        const all = Object.entries(parts).map(([part, value]) => of({ [part]: value }, null));
         expect(new Set([same, ...all]).size).toBe(6);
-        // The page shows the stack of the plan first.
-        expect(of({}, userPlan({ framework: "Gin" }))).not.toBe(same);
+        // The stack in force is that of the plan, and only that one is shown.
+        expect(of({}, userPlan({ framework: "Gin" }))).toBe(of({ recommendedStack: { framework: "Gin" } }, null));
+        expect(of({}, null)).toBe(same);
         expect(of({ checkedAt: "2026-01-01", reviewed: true, proposal: { items: [] } })).toBe(same);
-        expect(of({ recommendedStack: { language: "Go", framework: "Gin" } })).toBe(of({ recommendedStack: { framework: "Gin", language: "Go" } }));
+        expect(of({ recommendedStack: { language: "Go", framework: "Gin" } }, null)).toBe(of({ recommendedStack: { framework: "Gin", language: "Go" } }, null));
       });
 
       it("fills every sub-step from the brief, and the same again on a second click", async () => {
@@ -930,16 +942,20 @@ describe("project routes carry the wizard choices", () => {
           keys: { step: "security", target: "requirements", value: "Rotate keys" },
         } satisfies Record<string, Omit<ProposalItem, "id">>;
         type Item = keyof typeof items;
+        /** The brief leaves the stack open; approved with one the AI chose, as an earlier version stored it. */
+        const approveWithStack = () => {
+          if (!analysis().recommendedStack) Object.assign(analysis(), { recommendedStack: { framework: "Gin" }, briefItems: [...(analysis().briefItems as string[]), "ai:stack"] });
+          return approve();
+        };
         const suggest = (...ids: Item[]) => {
           analysis().proposal = { id: "prop", createdAt: "2026-01-01T00:00:00.000Z", items: ids.map((id) => ({ id, ...items[id] })) };
         };
-        const answer = async (method: "POST" | "DELETE", body?: unknown) => {
+        const answer = async (body: unknown) => {
           for (const write of [mocks.update, mocks.sync, mocks.audit]) write.mockClear();
-          const handler = method === "POST" ? ACCEPT : IGNORE;
-          const res = await handler(send(method, body), { params: Promise.resolve({ id: "p1" }) });
+          const res = await ACCEPT(send("POST", body), { params: Promise.resolve({ id: "p1" }) });
           return { status: res.status, body: await res.json() };
         };
-        const accept = (...ids: string[]) => answer("POST", { proposalId: "prop", accept: ids });
+        const accept = (...ids: string[]) => answer({ proposalId: "prop", accept: ids });
         const acceptAll = async (...ids: Item[]) => {
           suggest(...ids);
           expect(await accept(...ids)).toEqual({ status: 200, body: { ok: true, releasedRisks: [], accepted: ids, skipped: [] } });
@@ -1014,14 +1030,14 @@ describe("project routes carry the wizard choices", () => {
         });
 
         it("applies to an approved Stage 1 at once, which then needs approval again", async () => {
-          await approve();
+          await approveWithStack();
           await acceptAll("metric");
           expect(analysis()).toMatchObject({ reviewed: false, briefPending: false });
-          expect((await approve()).status).toBe(200);
+          expect((await approveWithStack()).status).toBe(200);
         });
 
         it("applies a change that was waiting as well, and undoing that change brings no approval back", async () => {
-          await approve();
+          await approveWithStack();
           await patch({ description: "Cakes" });
           expect(analysis().briefPending).toBe(true);
           await acceptAll("keys");
@@ -1033,7 +1049,7 @@ describe("project routes carry the wizard choices", () => {
         });
 
         it("leaves an approval and a waiting change alone when nothing was accepted", async () => {
-          await approve();
+          await approveWithStack();
           const approved = structuredClone(analysis());
           suggest("audience");
           expect((await accept()).body).toEqual({ ok: true, releasedRisks: [], accepted: [], skipped: [] });
@@ -1042,7 +1058,7 @@ describe("project routes carry the wizard choices", () => {
           expect((await accept("audience")).body).toEqual({ ok: true, releasedRisks: [], accepted: [], skipped: ["audience"] });
           expect(analysis()).toEqual(approved);
           suggest("audience");
-          expect((await answer("DELETE")).body).toEqual({ ok: true });
+          expect((await answer({ proposalId: "prop", ignore: ["audience"] })).status).toBe(200);
           expect(analysis()).toEqual(approved);
         });
 
@@ -1089,7 +1105,7 @@ describe("project routes carry the wizard choices", () => {
           const roles = (...list: string[]) => ({ needs: { ...choices.needs, roles: list } });
           /** An approved Stage 1 whose summary and one role the AI wrote; the brief has guest, customer and admin. */
           const approvedWith = async (list: string[]) => {
-            await approve();
+            await approveWithStack();
             analysis().briefItems = [...(analysis().briefItems as string[]), "ai:scope"];
             analysis().roles = list;
             return structuredClone(analysis());
@@ -1125,7 +1141,7 @@ describe("project routes carry the wizard choices", () => {
             await clickUseBrief();
             expect(analysis()).not.toHaveProperty("approvedRoles");
             expect(analysis().roles).toEqual(["guest", "customer", "admin", "Kasir", "Kurir"]);
-            await approve();
+            await approveWithStack();
             const approved = structuredClone(analysis());
             await patch(roles("guest", "customer", "admin"));
             await patch({ needs: { ...choices.needs, customRoles: ["Kasir"] } });
@@ -1146,17 +1162,14 @@ describe("project routes carry the wizard choices", () => {
           expect(open()).toEqual(["keys", "loyalty"]);
           expect((await accept("keys", "loyalty")).body).toMatchObject({ accepted: ["keys", "loyalty"] });
           expect(analysis()).not.toHaveProperty("proposal");
-          suggest("audience", "keys");
-          await answer("DELETE");
-          expect(analysis()).not.toHaveProperty("proposal");
         });
 
         it("closes only the ignored one, also beside accepted ones, and leaves brief, check and approval alone", async () => {
           const open = () => (analysis().proposal as { items: { id: string }[] } | undefined)?.items.map((i) => i.id);
-          await approve();
+          await approveWithStack();
           analysis().checkedAt = "2026-01-01T00:00:00.000Z";
           const approved = structuredClone(analysis());
-          const ignore = (...ids: string[]) => answer("POST", { proposalId: "prop", ignore: ids });
+          const ignore = (...ids: string[]) => answer({ proposalId: "prop", ignore: ids });
           suggest("audience", "keys", "role");
           expect(await ignore("keys", "gone")).toEqual({ status: 200, body: { ok: true, releasedRisks: [], accepted: [], skipped: [] } });
           expect(open()).toEqual(["audience", "role"]);
@@ -1165,7 +1178,7 @@ describe("project routes carry the wizard choices", () => {
           await ignore("audience", "role");
           expect(analysis()).toEqual(approved);
           suggest("keys", "role");
-          expect((await answer("POST", { proposalId: "prop", accept: ["role"], ignore: ["keys"] })).body).toMatchObject({ accepted: ["role"] });
+          expect((await answer({ proposalId: "prop", accept: ["role"], ignore: ["keys"] })).body).toMatchObject({ accepted: ["role"] });
           expect(analysis()).not.toHaveProperty("proposal");
           expect(analysis().securityRequirements).not.toContain("Rotate keys");
         });
@@ -1195,7 +1208,7 @@ describe("project routes carry the wizard choices", () => {
 
           it("asks for approval again and applies a change that was waiting, as accepting does", async () => {
             await acceptAll("keys");
-            await approve();
+            await approveWithStack();
             await patch({ description: "Cakes" });
             expect(analysis().briefPending).toBe(true);
             await remove("requirements", "Rotate keys");
@@ -1262,9 +1275,9 @@ describe("project routes carry the wizard choices", () => {
         it("refuses both answers on a finished stage and without a CSRF token", async () => {
           suggest("keys");
           mocks.stageError.mockReturnValue({ status: 409, body: { error: "STAGE_LOCKED", stage: "analysis" } });
-          for (const res of [await accept("keys"), await answer("DELETE")]) expect(res).toMatchObject({ status: 409, body: { error: "STAGE_LOCKED" } });
+          for (const res of [await accept("keys"), await answer({ proposalId: "prop", ignore: ["keys"] })]) expect(res).toMatchObject({ status: 409, body: { error: "STAGE_LOCKED" } });
           mocks.csrf.mockImplementation(async () => Response.json({ error: "CSRF" }, { status: 403 }));
-          for (const res of [await accept("keys"), await answer("DELETE")]) expect(res.status).toBe(403);
+          for (const res of [await accept("keys"), await answer({ proposalId: "prop", ignore: ["keys"] })]) expect(res.status).toBe(403);
           expect(mocks.update).not.toHaveBeenCalled();
         });
       });

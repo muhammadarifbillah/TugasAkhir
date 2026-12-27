@@ -18,11 +18,11 @@ import { finishedGaps, reopenPendingFrom } from "@/lib/reopen";
 import { monstersOf } from "@/lib/gamification";
 import { parseGithubSync, syncForRepo } from "@/lib/github-sync";
 import { hasUsableModel } from "@/lib/ai/resolve-model";
-import { stageOneFingerprint, waitingBrief } from "@/lib/brief-patch";
+import { stageOneContent, stageOneFingerprint, waitingBrief } from "@/lib/brief-patch";
 import { briefIsUsed, isBriefFirst, record, strings } from "@/lib/stage-one";
 import { basisNames } from "@/lib/wizard-detail";
 import { analysisCoverage } from "@/lib/analysis-coverage";
-import { readLanguagePlan, securityRequirementsOf } from "@/lib/language-plan";
+import { readLanguagePlan } from "@/lib/language-plan";
 import { readProposal } from "@/lib/analysis-proposal";
 import { storedBrief } from "@/lib/brief-edit";
 
@@ -119,7 +119,7 @@ export default async function StudioPage(props: StudioPageProps) {
   // The plan comes first for the stack: it holds the user's own choice.
   const languagePlan = readLanguagePlan(project.languagePlan);
   const analysisStackInfo = languagePlan?.recommendedStack ?? null;
-  const analysisRequirements = securityRequirementsOf(analysis, project.languagePlan);
+  const { dataClassification, roles, ...analysisContent } = stageOneContent(project);
   const analysisStage = stages.find((ps) => ps.stage.code === "analysis");
   const analysisRecs = analysisStage?.recommendations ?? [];
   const catalogCount = analysisRecs.filter((r) => r.basis.includes("catalog")).length;
@@ -265,15 +265,13 @@ export default async function StudioPage(props: StudioPageProps) {
         designUiDesign={(design?.uiDesign as string[] | undefined) ?? []}
         designScreens={design?.designScreens ?? []}
         designPlan={effectiveDesignPlan(globalSpec)}
-        analysisDataClassification={
-          (analysis?.dataClassification as string[] | undefined) ?? []
-        }
+        analysisDataClassification={dataClassification}
         analysisStack={
           analysis || analysisStackInfo
             ? {
-                recommendedStack: analysisStackInfo ?? (analysis?.recommendedStack as Record<string, unknown> | null) ?? null,
-                securityRequirements: analysisRequirements,
-                summary: (analysis?.summary as string | undefined) ?? "",
+                ...analysisContent,
+                // A project from before the brief shows what it always did.
+                roles: isBriefFirst(analysis) ? roles : undefined,
                 decidedByUser,
                 aiStack: stackDiffers ? aiStack : null,
               }

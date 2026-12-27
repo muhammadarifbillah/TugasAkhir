@@ -126,6 +126,21 @@ describe("NextActionBar on a completed stage", () => {
     expect(reviewed).toBe(0);
   });
 
+  it("holds the approval and the completion back while something still has to be sent", () => {
+    for (const reviewRequired of [true, false]) {
+      const html = (busy: boolean) =>
+        renderToStaticMarkup(
+          createElement(NextActionBar, {
+            dict: id as unknown as Dictionary, stageCompleted: false, projectCompleted: false, isHandover: false, gaps: [], currentStep: null, nextStage: null, completing: busy,
+            onComplete: noop, onAskAi: noop, onViewResult: noop, reviewRequired, onReview: noop,
+          }),
+        );
+      expect(html(true)).toContain('disabled=""');
+      expect(html(true)).toContain("motion-reduce:animate-none");
+      expect(html(false)).not.toContain('disabled=""');
+    }
+  });
+
   it("points to the brief before anything else in Stage 1, also when nothing is empty", () => {
     for (const gaps of [[], [{ id: "scope", label: "Ruang lingkup" }]]) {
       const html = renderToStaticMarkup(

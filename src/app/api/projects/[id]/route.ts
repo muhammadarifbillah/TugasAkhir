@@ -10,6 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { analysisWriteError, applyBriefPatch, briefFieldsSchema, stageOneFingerprint } from "@/lib/brief-patch";
 import { StageLockedError } from "@/lib/stage-guard";
 import { briefIsUsed, isBriefFirst } from "@/lib/stage-one";
+import { completionGaps } from "@/lib/stages";
 import { getDictionary, locales } from "@/lib/i18n";
 
 const bodySchema = z.object({
@@ -64,6 +65,8 @@ export async function PATCH(request: Request, { params }: RouteProps) {
         if (isBriefFirst(analysis) && stageOne !== stageOneFingerprint(fresh)) {
           return { kind: "brief" as const, error: "Stage 1 is not as it was shown.", code: "STAGE_ONE_CHANGED" };
         }
+        const gaps = isBriefFirst(analysis) ? completionGaps("analysis", spec) : [];
+        if (gaps.length > 0) return { kind: "gaps" as const, gaps };
         await tx.project.update({
           where: { id },
           data: { globalSpec: { ...spec, analysis: { ...analysis, reviewed: true } } as Prisma.InputJsonValue },
@@ -73,6 +76,7 @@ export async function PATCH(request: Request, { params }: RouteProps) {
       if (reviewed.kind === "notFound") return NextResponse.json({ error: "Not found" }, { status: 404 });
       if (reviewed.kind === "stage") return NextResponse.json(reviewed.refused.body, { status: reviewed.refused.status });
       if (reviewed.kind === "brief") return NextResponse.json({ error: reviewed.error, code: reviewed.code }, { status: 409 });
+      if (reviewed.kind === "gaps") return NextResponse.json({ error: "Stage 1 has empty parts.", code: "GAPS", gaps: reviewed.gaps }, { status: 422 });
       await writeAudit(userId, "UPDATE_PROJECT", { projectId: id, updated: ["analysisReviewed"] }, requestIp(request));
       return NextResponse.json({ ok: true });
     } catch (err) {

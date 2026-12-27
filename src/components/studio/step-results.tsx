@@ -44,11 +44,15 @@ import { fmt } from "@/lib/format";
 import { buildBpmnXml, type ProcessPlan } from "@/lib/bpmn";
 import type { DesignScreen as DesignScreenType } from "@/lib/design";
 import type { Dictionary } from "@/lib/i18n";
+import type { StageOneContent } from "@/lib/stage-one";
+import { optionCopy } from "@/lib/wizard-options";
 
 export interface StepResultContent {
   title: string;
   /** What it comes down to in a few words; only the Stage 1 sub-steps have it. */
   summary?: string;
+  /** Everything of Stage 1 in it as text, to tell whether it changed. */
+  shown?: string;
   overview: React.ReactNode;
   visual: React.ReactNode;
   raw: React.ReactNode;
@@ -60,11 +64,8 @@ export interface StepResultContext {
   stageCode: string;
   /** Localised sub-step label. */
   label: string;
-  analysisInfo: {
-    recommendedStack: Record<string, unknown> | null;
-    securityRequirements: string[];
-    summary: string;
-  } | null;
+  /** Without roles for a project from before the brief. */
+  analysisInfo: (Omit<StageOneContent, "roles" | "dataClassification"> & { roles?: string[] }) | null;
   dataClassification: string[];
   recommendations: RecommendationRow[];
   designScreens: DesignScreenType[];
@@ -262,10 +263,21 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
     switch (stepId) {
       case "scope": {
         if (!info?.summary) return { ...none, raw: raw(info?.summary ?? null) };
-        const body = <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{info.summary}</p>;
+        const body = (
+          <div className="space-y-3 text-sm leading-relaxed text-muted-foreground wrap-anywhere">
+            <p className="whitespace-pre-line">{info.summary}</p>
+            {info.roles && (
+              <p>
+                <span className="font-medium text-foreground">{dict.wizard.needs.roles.label}:</span>{" "}
+                {info.roles.map((role) => optionCopy(dict, "roles", role).name).join(", ") || dict.wizard.notFilled}
+              </p>
+            )}
+          </div>
+        );
         return {
           title: label,
           summary: info.summary.split("\n")[0],
+          shown: JSON.stringify([info.summary, info.roles]),
           overview: (
             <div className="space-y-2 text-sm">
               <h4 className="font-semibold text-foreground">{w.scopeTitle}</h4>
@@ -284,7 +296,7 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
             },
           ],
           visual: body,
-          raw: raw(info.summary),
+          raw: raw(info.roles ? { summary: info.summary, roles: info.roles } : info.summary),
         };
       }
       case "stack": {
@@ -293,6 +305,7 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
         return {
           title: label,
           summary: Object.values(stack).flat().join(" · "),
+          shown: JSON.stringify(Object.entries(stack).sort()),
           overview: <OverviewSummary title={w.stackTitle} text={w.stackDesc} />,
           visualCards: [
             {
@@ -316,6 +329,7 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
         return {
           title: label,
           summary: text,
+          shown: JSON.stringify(reqs),
           overview: <OverviewSummary title={dict.studio.securityRequirementsTitle} text={text} />,
           visualCards: [
             {
@@ -339,6 +353,7 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
         return {
           title: label,
           summary: text,
+          shown: JSON.stringify(items),
           overview: <OverviewSummary title={w.dataTitle} text={text} />,
           visualCards: [
             {

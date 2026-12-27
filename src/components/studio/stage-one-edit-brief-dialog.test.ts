@@ -653,6 +653,24 @@ describe("the brief card", () => {
       expect(offers(panel)).toHaveLength(5);
     });
 
+    it("warns before the page is left while something still has to be sent, and not after", async () => {
+      const listeners = new Set<(e: object) => void>();
+      vi.stubGlobal("window", {
+        addEventListener: (type: string, run: (e: object) => void) => type === "beforeunload" && listeners.add(run),
+        removeEventListener: (type: string, run: (e: object) => void) => type === "beforeunload" && listeners.delete(run),
+      });
+      const panel = card({ proposal });
+      expect(listeners.size).toBe(0);
+      panel.press(`${f.ignore}: Rotate keys`);
+      const event = { preventDefault: vi.fn(), returnValue: undefined };
+      expect(listeners.size).toBe(1);
+      for (const run of listeners) run(event);
+      expect([event.preventDefault.mock.calls.length, event.returnValue]).toEqual([1, ""]);
+      await panel.answer();
+      // It is saved; reading the page again can be cut short.
+      expect(listeners.size).toBe(0);
+    });
+
     it("brings back what could not be ignored, and says so", async () => {
       const panel = card({ proposal });
       answerWith({ code: "RATE_LIMITED" }, 429);
@@ -684,7 +702,7 @@ describe("the brief card", () => {
       const additions = "/api/projects/p/analysis/additions";
       expect(requests()).toEqual([[additions, "DELETE", { kind: "requirements", text: "Log access" }], ignoring("r1"), [additions, "DELETE", { kind: "data", text: "Card number" }]]);
       panel.arrive({ additions: { requirements: [], data: [] }, proposal: { ...proposal, items: [suggestion] } });
-      expect(panel.said()).toBe([f.removed, f.removed, f.ignored].join(" "));
+      expect(panel.said()).toBe([fmt(f.removedCount, { n: 2 }), f.ignored].join(" "));
       expect(events.busy.mock.calls.flat()).toEqual([true, false]);
     });
 
@@ -790,7 +808,8 @@ describe("the brief card", () => {
     const keys = { id: "r1", step: "security" as const, target: "requirements" as const, value: "Rotate keys" };
     const proposal = { id: "prop", createdAt: "", items: [audience, keys] };
     const isOpen = (sheet: ReturnType<typeof card>) => sheet.text().includes(f.dialogContent);
-    const confirm = (sheet: ReturnType<typeof card>) => sheet.act(sheet.one("confirm", (p) => p["aria-busy"] !== undefined && p.id === undefined && textOf(p.children) === s.markReviewed), "onClick");
+    const confirm = (sheet: ReturnType<typeof card>) => // The one behind the dialog comes first.
+      sheet.act(sheet.all((p) => p["aria-busy"] !== undefined && p.id === undefined && textOf(p.children) === s.markReviewed)[1], "onClick");
 
     it("says what is approved and what is left, and counts a tick that was not applied apart", () => {
       const sheet = card({ ...ready, proposal, recommendations: [rec, { ...rec, id: "x2", isApplied: true }, { ...rec, id: "x3", severity: "high", title: "Weak login" }, { ...rec, id: "x4", severity: "critical", title: "Open admin", isApplied: true }], brief: { ...full, idea: null } });
@@ -816,6 +835,38 @@ describe("the brief card", () => {
       sheet.press(s.markReviewed);
       expect(sheet.text()).toContain(f.restNone);
       expect(sheet.text()).not.toContain(f.showFindings);
+    });
+
+    it.each([[false, s.markReviewed], [true, s.completeStage]])("waits, with completing the stage, for what still has to be sent (approved: %s)", async (analysisReviewed, name) => {
+      const sheet = card({ ...ready, analysisReviewed, additions: { requirements: ["Rotate keys"], data: [] } });
+      const main = () => sheet.one(name, (p) => p.onClick !== undefined && textOf(p.children) === name);
+      expect([main()["aria-disabled"], main()["aria-busy"]]).toEqual([false, false]);
+      sheet.press(`${f.remove}: Rotate keys`);
+      sheet.act(sheet.one("confirm", (p) => p.onClick !== undefined && p["aria-label"] === undefined && textOf(p.children) === f.remove), "onClick");
+      const waits = () => {
+        expect([main()["aria-disabled"], main()["aria-busy"], Boolean(main().disabled)]).toEqual([true, true, false]);
+        sheet.act(main(), "onClick");
+        expect([isOpen(sheet), events.complete.mock.calls.length]).toEqual([false, 0]);
+      };
+      waits();
+      await sheet.answer();
+      // Also until the page shows what that did to the approval.
+      waits();
+      expect(events.busy.mock.calls).toEqual([[true]]);
+      sheet.arrive({ analysisReviewed: false, additions: { requirements: [], data: [] } });
+      expect(events.busy.mock.calls).toEqual([[true], [false]]);
+      sheet.press(s.markReviewed);
+      expect(isOpen(sheet)).toBe(true);
+    });
+
+    it("names what is still empty when the server finds a gap", async () => {
+      const sheet = card({ ...ready });
+      sheet.press(s.markReviewed);
+      fetchMock.mockImplementation(async () => new Response(JSON.stringify({ error: "Stage 1 has empty parts.", code: "GAPS", gaps: ["stack", "data"] }), { status: 422 }));
+      confirm(sheet);
+      await sheet.answer();
+      expect(textOf(sheet.one("error", (p) => p.role === "alert").children)).toBe(fmt(f.approveGaps, { items: `${s.stageSteps.stack}, ${s.stageSteps.data}` }));
+      expect(events.refresh).toHaveBeenCalledTimes(1);
     });
 
     it("is sent once, stays open until the page shows it, and then points to the next step", async () => {
@@ -855,14 +906,19 @@ describe("the brief card", () => {
     });
 
     it("never approves what was not shown: another tab, and a refresh behind the open dialog", async () => {
-      const page = { ...ready, stepContent: (step: string) => ({ title: step, overview: null, visual: "Laravel", raw: null }) };
+      const show = (stack: string) => (step: string) => ({ title: step, shown: step === "stack" ? stack : step, overview: null, visual: step === "stack" ? stack : step, raw: null });
+      const page = { ...ready, stepContent: show("Laravel") };
+      const unfolded = () => sheet.all((p, type) => type === "details" && p["data-part"] !== undefined && p.open === true).map((p) => p["data-part"]);
       const sheet = card(page);
       const alerts = () => sheet.all((p) => p.role === "alert").map((p) => textOf(p.children));
       sheet.press(s.markReviewed);
       fetchMock.mockImplementation(async () => new Response(JSON.stringify({ code: "STAGE_ONE_CHANGED" }), { status: 409 }));
       confirm(sheet);
       await sheet.answer();
-      sheet.arrive({ fingerprint: "f2", stepContent: (step) => ({ title: step, overview: null, visual: "Django", raw: null }) });
+      expect(unfolded()).toEqual([]);
+      sheet.arrive({ fingerprint: "f2", stepContent: show("Django") });
+      // The part that changed is marked and open, so that it is seen before the next click.
+      expect([unfolded(), sheet.text().split(f.dialogChanged).length]).toEqual([["stack"], 2]);
       expect([isOpen(sheet), sheet.text().includes("Django"), alerts()]).toEqual([true, true, [f.errorContent]]);
       // Without a request in between it is told as well.
       sheet.press(s.cancelEdit);

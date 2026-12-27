@@ -20,7 +20,7 @@ import { briefDifferences, sameStageOne } from "@/lib/brief-differences";
 import { refreshedRequirements, sameText } from "@/lib/brief-view";
 import { parseDesignPrefs } from "@/lib/design-prefs";
 import { isLocale, locales, type Dictionary } from "@/lib/i18n";
-import { ownStack, readLanguagePlan, userPlan } from "@/lib/language-plan";
+import { ownStack, readLanguagePlan, securityRequirementsOf, userPlan } from "@/lib/language-plan";
 import { prefJson } from "@/lib/pref-json";
 import { validateProjectChoices } from "@/lib/project-brief";
 import { parseIdea } from "@/lib/project-idea";
@@ -33,7 +33,7 @@ import { parseSecurity } from "@/lib/security-controls";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { EARLIER_WORDS, type SeedWords } from "@/lib/seed-words";
 import { stageWriteError, writeErrorUnderLock, type StageWriteError } from "@/lib/stage-guard";
-import { briefIsUsed, isBriefFirst, record, strings, type WaitingBrief } from "@/lib/stage-one";
+import { briefIsUsed, isBriefFirst, record, strings, type StageOneContent, type WaitingBrief } from "@/lib/stage-one";
 import { checkedBrief } from "@/lib/stage-one-check";
 import { stageProgress } from "@/lib/stages";
 import { parseUxPrefs } from "@/lib/ux-prefs";
@@ -339,12 +339,24 @@ export const withAnalysis = (project: Pick<Project, "globalSpec">, analysis: Rec
   analysis,
 });
 
-/** Names the Stage 1 content a page shows, so that nothing else can be approved from it. */
+/** Stage 1 as a page shows it; the stack in force is that of the plan. */
+export function stageOneContent({ globalSpec, languagePlan }: Pick<Project, "globalSpec" | "languagePlan">): StageOneContent {
+  const analysis = analysisOf({ globalSpec });
+  return {
+    summary: typeof analysis.summary === "string" ? analysis.summary : "",
+    roles: strings(analysis.roles),
+    recommendedStack: readLanguagePlan(languagePlan)?.recommendedStack ?? (analysis.recommendedStack ? record(analysis.recommendedStack) : null),
+    securityRequirements: securityRequirementsOf(analysis, languagePlan),
+    dataClassification: strings(analysis.dataClassification),
+  };
+}
+
+/** Names that content, so that nothing else can be approved from the page. */
 export function stageOneFingerprint(project: Pick<Project, "globalSpec" | "languagePlan">): string {
-  const { summary, roles, recommendedStack, securityRequirements, dataClassification } = analysisOf(project);
-  const fields = (stack: unknown) => Object.entries(record(stack)).sort(([a], [b]) => (a < b ? -1 : 1));
-  const content = [summary ?? "", strings(roles), fields(readLanguagePlan(project.languagePlan)?.recommendedStack), fields(recommendedStack), strings(securityRequirements), strings(dataClassification)];
-  return createHash("sha256").update(JSON.stringify(content)).digest("hex");
+  const content = stageOneContent(project);
+  // Postgres does not keep the order of the stack's fields.
+  const recommendedStack = content.recommendedStack && Object.entries(content.recommendedStack).sort(([a], [b]) => (a < b ? -1 : 1));
+  return createHash("sha256").update(JSON.stringify({ ...content, recommendedStack })).digest("hex");
 }
 
 const planColumn = (stack: Record<string, unknown> | null) =>

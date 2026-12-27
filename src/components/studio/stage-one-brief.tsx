@@ -62,7 +62,7 @@ interface Job {
   accept?: string[];
   /** Grows with every click until the request goes out. */
   ignore?: string[];
-  /** What to tell once it is done; ignored suggestions are only counted. */
+  /** What to tell once it is done; ignored suggestions and removed additions are only counted. */
   done?: (data: Record<string, unknown>) => string;
 }
 
@@ -198,6 +198,23 @@ export function StageOneBrief({
   // What is decided leaves the list, also when another tab decided it.
   const ticked = new Set(items.filter((item) => tickedDraft.has(item.id)).map((item) => item.id));
 
+  const pending = sending !== null || refreshing;
+  useEffect(() => {
+    if (!pending) return;
+    onBusyChange?.(true);
+    return () => onBusyChange?.(false);
+  }, [pending, onBusyChange]);
+  // Leaving the page would lose what still waits to be sent.
+  useEffect(() => {
+    if (!sending) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [sending]);
+
   // The button that was pressed can be gone once the page shows the result.
   useEffect(() => {
     if (wasRefreshing.current && !refreshing && lastPart.current && document.activeElement === document.body) {
@@ -229,7 +246,6 @@ export function StageOneBrief({
     else jobs.current.push(job);
     if (working.current) return;
     working.current = true;
-    onBusyChange?.(true);
     setNotice(null);
     setError(null);
     check.clear();
@@ -237,6 +253,7 @@ export function StageOneBrief({
     let changedPage = false;
     const said: string[] = [];
     let ignored = 0;
+    let removed = 0;
     for (let next = jobs.current.shift(); next; next = jobs.current.shift()) {
       ({ part } = next);
       lastPart.current = part;
@@ -250,7 +267,8 @@ export function StageOneBrief({
         const data = (await res.json().catch(() => null)) as (ApiError & Record<string, unknown>) | null;
         if (!res.ok) setError({ part, text: aiErrorText(data ?? {}, stageOneReasons(dict), s.requestFailed) });
         else if (next.done) said.push(next.done(data ?? {}));
-        else ignored += next.ignore!.length;
+        else if (next.ignore) ignored += next.ignore.length;
+        else removed++;
         // After a 409 or 404 the project is no longer what this page shows.
         changedPage ||= res.ok || res.status === 409 || res.status === 404;
       } catch {
@@ -259,7 +277,10 @@ export function StageOneBrief({
     }
     working.current = false;
     setSending(null);
-    onBusyChange?.(false);
+    if (removed > 0) {
+      setChanged("additions");
+      said.push(removed > 1 ? fmt(f.removedCount, { n: removed }) : f.removed);
+    }
     // Focus is at the next suggestion: the page stays there.
     const quiet = said.length === 0;
     if (ignored > 0) said.push(ignored > 1 ? fmt(f.ignoredCount, { n: ignored }) : f.ignored);
@@ -292,13 +313,7 @@ export function StageOneBrief({
   }
   function remove(kind: keyof BriefAdditions, text: string) {
     setGone((prev) => new Set([...prev, additionKey(kind, text)]));
-    void send({
-      part: "findings", path: "additions", method: "DELETE", body: { kind, text },
-      done: () => {
-        setChanged("additions");
-        return f.removed;
-      },
-    });
+    void send({ part: "findings", path: "additions", method: "DELETE", body: { kind, text } });
   }
 
   const state: BriefSheetState = !used ? "unused" : !waiting ? "used" : waiting.approved ? "changed" : "waiting";
@@ -454,7 +469,7 @@ export function StageOneBrief({
             outdated={wasChecked && checkedAt === null ? changed : null}
             check={check}
             hasModel={hasModel}
-            busy={sending !== null || refreshing}
+            busy={pending}
             readOnly={readOnly}
             approved={analysisReviewed}
             waiting={waiting}
@@ -483,7 +498,7 @@ export function StageOneBrief({
               fingerprint={fingerprint}
               coverage={coverage}
               stepContent={stepContent}
-              refreshing={refreshing}
+              pending={pending}
               open={approveOpen}
               onOpenChange={setApproveOpen}
               onRefresh={() => {
