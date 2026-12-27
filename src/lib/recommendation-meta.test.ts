@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { appliedRecommendationsContext, recommendationStep, splitInnovation } from "./recommendation-meta";
+import { MAX_APPLIED_RECS, appliedRecommendationsContext, isSeriousFinding, recommendationStep, splitInnovation } from "./recommendation-meta";
 
 describe("recommendation-meta", () => {
   it("maps nist tasks to stage sub-steps", () => {
@@ -16,7 +17,7 @@ describe("recommendation-meta", () => {
 
   it("keeps only checked analysis recommendations, capped and sanitized", () => {
     expect(appliedRecommendationsContext([])).toBe("");
-    const many = Array.from({ length: 12 }, (_, i) => ({
+    const many = Array.from({ length: 25 }, (_, i) => ({
       title: `T${i}`,
       content: "c".repeat(400),
       isApplied: true,
@@ -24,7 +25,8 @@ describe("recommendation-meta", () => {
     }));
     const out = appliedRecommendationsContext(many);
     expect(out).toContain("User-selected recommendations (optional, treat as preferences)");
-    expect(out.split("\n")).toHaveLength(11);
+    expect(out.split("\n")).toHaveLength(1 + MAX_APPLIED_RECS);
+    expect(MAX_APPLIED_RECS).toBe(20);
     expect(out).not.toContain("c".repeat(301));
     const filtered = appliedRecommendationsContext([
       { title: "Stage3", content: "x", isApplied: true, stageCode: "development" },
@@ -32,5 +34,20 @@ describe("recommendation-meta", () => {
     ]);
     expect(filtered).toBe("");
     expect(appliedRecommendationsContext([{ title: "Keep", content: "ok", isApplied: true, stageCode: "analysis" }])).toContain("Keep");
+  });
+
+  it("puts the most serious first, so that the limit only ever drops the least serious", () => {
+    const rec = (title: string, severity: string) => ({ title, severity, content: "", isApplied: true, stageCode: "analysis" });
+    const out = appliedRecommendationsContext([...Array.from({ length: 20 }, (_, i) => rec(`Low ${i}`, "low")), rec("Last", "critical"), rec("High", "high")]);
+    expect(out.split("\n").slice(1, 4)).toEqual(["- Last: ", "- High: ", "- Low 0: "]);
+    expect(out).not.toContain("Low 18");
+    // Nothing is left out before the order is known.
+    expect(readFileSync("src/lib/ai/engine.ts", "utf8")).toMatch(/async function analysisRecsContext[\s\S]{0,500}severity: true(?:(?!take:)[\s\S]){0,250}return appliedRecommendationsContext/);
+  });
+
+  it("calls a finding of the AI serious by its severity, but no idea and nothing from the old catalog", () => {
+    const rec = { title: "T", severity: "high", basis: ["stack"] };
+    expect([rec, { ...rec, severity: "critical" }].map(isSeriousFinding)).toEqual([true, true]);
+    expect([{ ...rec, severity: "medium" }, { ...rec, title: "[innovation] T" }, { ...rec, basis: ["catalog"] }].map(isSeriousFinding)).toEqual([false, false, false]);
   });
 });

@@ -86,6 +86,13 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     // Findings and extra suggestions have one place, whatever leads there.
     expect(workspace).toContain('if (briefFirst && !briefUnused && id === "recommendations") openFindings();');
     expect(workspace).toContain("recommendationsInFindings={briefFirst}");
+    // No offer of AI help for a part the brief has filled in.
+    expect(workspace).toContain("(pending.length > 0 || briefFirst ? pending : stepRows)");
+    // Only while there is an approval that another language would end.
+    expect(workspace).toContain("briefFirst && !briefUnused && props.analysisReviewed !== false && !stageLocked ? dict.studio.outputLanguageApproved : null");
+    expect(workspace).toContain('aria-describedby={languageNote ? "studioOutputLanguage-note" : undefined}');
+    // A tick that is not saved says why.
+    expect(workspace).toMatch(/isApplied: next[\s\S]{0,300}aiErrorText\(data \?\? \{\}, stageOneReasons\(dict\), dict\.studio\.requestFailed\)/);
     expect(workspace).not.toContain("sendPrompt(\n                              \"Run the stage analysis");
   });
 
@@ -147,7 +154,7 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     expect(id.studio.reviewDialogTitle).toBe("Sahkan Tahap 1 sebagai acuan");
     expect(id.studio.markReviewed).toBe("Sahkan sebagai acuan");
     expect(id.studio.reviewed).toBe("Disahkan");
-    expect(id.studio.findings.restIgnored).toBe("{n} saran yang tidak dicentang akan diabaikan.");
+    expect(id.studio.findings.restIgnored).toBe("{n} usulan dan saran tidak dipakai.");
     expect(id.studio.findings.check).toBe("Periksa dengan AI");
     expect(id.studio.findings.outdated).toBe("Brief berubah sejak pemeriksaan terakhir.");
     for (const label of [id.studio.stageSteps.recommendations, id.stages.analysis.steps.recommendations.label]) expect(label).toBe("Temuan & saran tambahan");

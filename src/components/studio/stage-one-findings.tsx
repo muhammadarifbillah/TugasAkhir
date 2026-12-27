@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, CircleDashed, GitPullRequestArrow, Lightbulb, ListPlus, Loader2, Pencil, ScanSearch, Sparkles, Trash2, X, type LucideIcon } from "lucide-react";
+import { flushSync } from "react-dom";
+import { AlertTriangle, CheckCircle2, CircleDashed, GitPullRequestArrow, Lightbulb, ListPlus, Loader2, Pencil, ScanSearch, ShieldAlert, Sparkles, Trash2, X, type LucideIcon } from "lucide-react";
 import { smallButton } from "@/components/new-project/option-group";
 import { FINDING_FIELDS } from "@/components/studio/brief-sheet";
 import { RecommendationCard, type RecommendationRow } from "@/components/studio/studio-views";
@@ -13,9 +14,10 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { BriefFinding, BriefTab } from "@/lib/brief-findings";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
+import { MAX_APPLIED_RECS, isSeriousFinding } from "@/lib/recommendation-meta";
 import { severityRank } from "@/lib/severity";
 import type { WaitingBrief } from "@/lib/stage-one";
-import type { AnalysisProposal, ProposalItem } from "@/lib/stage-one-check";
+import type { ProposalItem } from "@/lib/stage-one-check";
 import { cn } from "@/lib/utils";
 import { fieldLabel } from "@/lib/wizard-detail";
 import { optionCopy } from "@/lib/wizard-options";
@@ -25,8 +27,9 @@ export const FINDINGS_NOTICE_ID = "stage-one-findings-notice";
 const CHECK_ID = "stage-one-check";
 /** As in stage-one-check, which would bring the prompt and every dictionary to the browser. */
 export const PROPOSAL_STEPS: readonly ProposalItem["step"][] = ["scope", "stack", "security", "data"];
-/** Extra suggestions shown before the rest is folded away. */
+/** Shown before the rest is folded away. */
 const SHOWN_EXTRA = 5;
+const SHOWN_CHANGES = 8;
 
 type AdditionKind = "requirements" | "data";
 
@@ -34,7 +37,8 @@ export interface StageOneFindingsProps {
   lang: string;
   dict: Dictionary;
   findings: BriefFinding[];
-  proposal: AnalysisProposal | null;
+  /** The suggested changes that are still open. */
+  items: ProposalItem[];
   recommendations: RecommendationRow[];
   /** Accepted suggestions the brief has no place for. */
   additions: Record<AdditionKind, string[]>;
@@ -58,8 +62,7 @@ export interface StageOneFindingsProps {
   ticked: ReadonlySet<string>;
   onTick: (ids: ReadonlySet<string>) => void;
   onAccept: (ids: string[]) => void;
-  onIgnore: (id: string) => void;
-  onDismiss: () => void;
+  onIgnore: (ids: string[]) => void;
   onFix: (tab: BriefTab, field?: string) => void;
   onToggleExtra: (rec: RecommendationRow) => void;
   onRemove: (kind: AdditionKind, text: string) => void;
@@ -67,6 +70,7 @@ export interface StageOneFindingsProps {
 
 const muted = "text-xs leading-relaxed text-muted-foreground";
 const row = "flex flex-wrap items-start justify-between gap-x-3 gap-y-2 rounded-lg border border-[var(--border-subtle)] bg-background p-3 text-xs";
+const foldLink = "w-fit cursor-pointer rounded-md text-xs font-medium text-[var(--accent-ink)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 /** Not `disabled`: focus would fall away, and the keyboard would skip the button. */
 const waits = "aria-disabled:cursor-not-allowed aria-disabled:opacity-60";
 
@@ -101,7 +105,7 @@ function byPlace(items: readonly ProposalItem[]): ProposalItem[][] {
 function Group({ icon: Icon, title, count, children }: { icon: LucideIcon; title: string; count: number; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="grid gap-2.5 border-t border-[var(--border-subtle)] pt-4">
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-2.5 border-t border-[var(--border-subtle)] pt-4">
       <h4 id={id} className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <Icon className="size-4 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />
         {title}
@@ -128,17 +132,17 @@ function CheckRow({ lang, dict, checkedAt, outdated, check, hasModel, busy, read
           ? fmt(f.stepDone, { step: steps[outcome.step] })
           : time
             ? fmt(clean ? f.clean : f.checked, { time })
-            : outdated === "brief" ? f.outdated : outdated ? f.outdatedContent : f.unchecked;
+            : outcome?.kind === "done" ? f.changedMeanwhile : outdated === "brief" ? f.outdated : outdated ? f.outdatedContent : f.unchecked;
   const good = !running && time !== null && (!outcome || outcome.kind === "done");
-  const warn = !running && (outcome?.kind === "incomplete" || (outdated !== null && !time));
+  const warn = !running && (outcome?.kind === "incomplete" || (outcome?.kind === "done" && !outcome.step && !time) || (outdated !== null && !time));
   const Icon = running ? Loader2 : good ? CheckCircle2 : warn ? AlertTriangle : CircleDashed;
   // Who has checked before knows what it does.
-  const hinted = !readOnly && (waiting !== null || !hasModel || (!time && !outcome));
+  const hinted = !readOnly && !running && (waiting !== null || !hasModel || (!time && !outcome));
 
   return (
     <div
       className={cn(
-        "grid gap-3 rounded-lg border p-3",
+        "grid grid-cols-1 gap-3 rounded-lg border p-3",
         good && clean ? "border-success/35 bg-[var(--success-surface)]" : warn ? "border-warning/35 bg-[var(--warning-surface)]" : "border-[var(--border-subtle)] bg-[var(--surface-inset)]",
       )}
     >
@@ -151,7 +155,7 @@ function CheckRow({ lang, dict, checkedAt, outdated, check, hasModel, busy, read
           {/* The server may be in another time zone. */}
           <p role="status" suppressHydrationWarning className="text-[13px] font-medium leading-relaxed text-foreground">{state}</p>
         </div>
-        {!readOnly && !waiting && (
+        {!readOnly && (!waiting || running) && (
           <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
             <Button
               id={CHECK_ID}
@@ -168,15 +172,15 @@ function CheckRow({ lang, dict, checkedAt, outdated, check, hasModel, busy, read
               <Sparkles aria-hidden="true" />
               {time || outdated || outcome ? f.checkAgain : f.check}
             </Button>
-            {running && (
+            {check.cancel && (
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
                 onClick={() => {
-                  // This button leaves the page with the check.
-                  document.getElementById(CHECK_ID)?.focus();
-                  check.cancel();
+                  // This button leaves the page with the check, and so does the other one while a change waits.
+                  document.getElementById(waiting ? FINDINGS_ID : CHECK_ID)?.focus();
+                  check.cancel?.();
                 }}
               >
                 <X aria-hidden="true" /> {dict.workspace.cancelTurn}
@@ -229,7 +233,7 @@ function Attention({ dict, findings, readOnly, blocked, onFix }: StageOneFinding
   return (
     <Group icon={AlertTriangle} title={f.attention} count={findings.length}>
       <p className={muted}>{f.attentionHint}{!blocked && !readOnly && ` ${f.attentionOptional}`}</p>
-      <ul className="grid gap-2">
+      <ul className="grid grid-cols-1 gap-2">
         {sorted.map(({ id, kind, text: found, tab }) => {
           const text = kind === "conflict" ? found : id === "stack" ? f.missingStack : fmt(f.missing, { name: found });
           const warn = kind === "conflict" || id === "stack";
@@ -256,13 +260,31 @@ function Attention({ dict, findings, readOnly, blocked, onFix }: StageOneFinding
   );
 }
 
-function Changes({ dict, items, busy, readOnly, approved, waiting, ticked, onTick, onAccept, onIgnore, onDismiss }: StageOneFindingsProps & { items: ProposalItem[] }) {
+function Changes({ dict, items, busy, readOnly, approved, waiting, ticked, onTick, onAccept, onIgnore }: StageOneFindingsProps) {
   const id = useId();
   const f = dict.studio.findings;
   const unreadable = waiting !== null && waiting.changes === null;
   const places = byPlace(items);
   const chosen = places.flat().map((item) => item.id).filter((item) => ticked.has(item));
   const off = busy || unreadable || chosen.length === 0;
+  // Those for one place are never split by the fold.
+  let shown = 0;
+  while (shown < places.length && places.slice(0, shown).flat().length < SHOWN_CHANGES) shown++;
+  const folded = places.slice(shown);
+
+  /** Goes on with the suggestion after it, else the one before it: the button that was pressed is gone. */
+  const ignore = (item: ProposalItem) => {
+    const order = places.flat();
+    const at = order.indexOf(item);
+    flushSync(() => onIgnore([item.id]));
+    for (const near of [...order.slice(at + 1), ...order.slice(0, at).reverse()]) {
+      const box = document.getElementById(`${id}-${near.id}`);
+      box?.focus();
+      // One inside the fold cannot take focus.
+      if (box && document.activeElement === box) return;
+    }
+    document.getElementById(FINDINGS_ID)?.focus();
+  };
 
   const choose = (item: ProposalItem | null, place: ProposalItem[], on: boolean) => {
     const next = new Set(ticked);
@@ -279,21 +301,23 @@ function Changes({ dict, items, busy, readOnly, approved, waiting, ticked, onTic
         <label className={cn("flex min-w-0 flex-1 basis-52 items-start gap-2.5", !readOnly && "cursor-pointer")}>
           {!readOnly && (
             <input
+              id={`${id}-${item.id}`}
               type={single ? "checkbox" : "radio"}
               name={single ? undefined : `${id}-${item.target}`}
               value={item.id}
               checked={ticked.has(item.id)}
               onChange={() => choose(item, place, !single || !ticked.has(item.id))}
-              className="mt-0.5 size-4 shrink-0 accent-primary"
+              // Not behind the buttons at the bottom when it takes focus.
+              className="mt-0.5 size-4 shrink-0 scroll-mb-44 accent-primary"
             />
           )}
-          <span className="grid min-w-0 gap-0.5">
+          <span className="grid min-w-0 grid-cols-1 gap-0.5">
             {single && <span className="text-[11px] leading-snug text-muted-foreground">{effectText(item, dict)}</span>}
             <span className="text-[13px] font-medium leading-relaxed text-foreground wrap-anywhere">{text}</span>
           </span>
         </label>
         {!readOnly && (
-          <button type="button" aria-label={`${f.ignore}: ${proposalText(item, dict)}`} onClick={() => onIgnore(item.id)} className={cn(smallButton, "max-sm:ms-6")}>
+          <button type="button" aria-label={`${f.ignore}: ${proposalText(item, dict)}`} onClick={() => ignore(item)} className={cn(smallButton, "scroll-mb-44 max-sm:ms-6")}>
             {f.ignore}
           </button>
         )}
@@ -301,34 +325,44 @@ function Changes({ dict, items, busy, readOnly, approved, waiting, ticked, onTic
     );
   };
 
+  const cards = (list: ProposalItem[][]) =>
+    list.map((place) =>
+      place.length === 1 ? (
+        <ul key={place[0].id}>{option(place[0], place)}</ul>
+      ) : (
+        <fieldset key={place[0].target} className="grid min-w-0 grid-cols-1 gap-2 rounded-lg border border-dashed border-[var(--border-strong)] px-3 pb-3 pt-1">
+          <legend className="px-1 text-xs font-semibold text-foreground">{readOnly ? effectText(place[0], dict) : fmt(f.pickOne, { effect: effectText(place[0], dict) })}</legend>
+          <ul className="grid grid-cols-1 gap-2">{place.map((item) => option(item, place))}</ul>
+          {!readOnly && (
+            <label className="flex cursor-pointer items-center gap-2.5 px-3 text-xs text-foreground">
+              <input
+                type="radio"
+                name={`${id}-${place[0].target}`}
+                value=""
+                checked={!place.some((item) => ticked.has(item.id))}
+                onChange={() => choose(null, place, false)}
+                className="size-4 shrink-0 scroll-mb-44 accent-primary"
+              />
+              {f.pickNone}
+            </label>
+          )}
+        </fieldset>
+      ),
+    );
+
   return (
     <Group icon={GitPullRequestArrow} title={f.changes} count={items.length}>
       {readOnly ? <p className={muted}>{f.changesClosed}</p> : !unreadable && <p className={muted}>{f.changesHint}</p>}
-      {places.map((place) =>
-        place.length === 1 ? (
-          <ul key={place[0].id}>{option(place[0], place)}</ul>
-        ) : (
-          <fieldset key={place[0].target} className="grid gap-2 rounded-lg border border-dashed border-[var(--border-strong)] px-3 pb-3 pt-1">
-            <legend className="px-1 text-xs font-semibold text-foreground">{readOnly ? effectText(place[0], dict) : fmt(f.pickOne, { effect: effectText(place[0], dict) })}</legend>
-            <ul className="grid gap-2">{place.map((item) => option(item, place))}</ul>
-            {!readOnly && (
-              <label className="flex cursor-pointer items-center gap-2.5 px-3 text-xs text-foreground">
-                <input
-                  type="radio"
-                  name={`${id}-${place[0].target}`}
-                  value=""
-                  checked={!place.some((item) => ticked.has(item.id))}
-                  onChange={() => choose(null, place, false)}
-                  className="size-4 shrink-0 accent-primary"
-                />
-                {f.pickNone}
-              </label>
-            )}
-          </fieldset>
-        ),
+      {cards(places.slice(0, shown))}
+      {folded.length > 0 && (
+        <details>
+          <summary className={foldLink}>{fmt(f.more, { n: folded.flat().length })}</summary>
+          <div className="mt-2 grid grid-cols-1 gap-2.5">{cards(folded)}</div>
+        </details>
       )}
       {!readOnly && (
-        <div className="grid gap-2">
+        // In reach however long the list is.
+        <div className="sticky bottom-0 z-10 -mx-4 grid grid-cols-1 gap-2 border-t border-[var(--border-subtle)] bg-card px-4 py-3">
           {(approved || waiting) && (
             <p className="flex items-start gap-2 rounded-lg border border-warning/35 bg-[var(--warning-surface)] px-3 py-2 text-xs leading-relaxed text-foreground">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />
@@ -336,13 +370,20 @@ function Changes({ dict, items, busy, readOnly, approved, waiting, ticked, onTic
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" aria-disabled={off} aria-describedby={`${id}-first`} onClick={() => !off && onAccept(chosen)} className={cn(waits, "max-sm:flex-1")}>
+            <Button type="button" size="sm" aria-disabled={off} onClick={() => !off && onAccept(chosen)} className={cn(waits, "max-sm:flex-1")}>
               {chosen.length > 0 ? fmt(f.applyCount, { n: chosen.length }) : f.apply}
             </Button>
-            <Button type="button" size="sm" variant="ghost" aria-disabled={busy} onClick={() => !busy && onDismiss()} className={waits}>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                document.getElementById(FINDINGS_ID)?.focus();
+                onIgnore(items.map((item) => item.id));
+              }}
+            >
               {f.ignoreAll}
             </Button>
-            <span id={`${id}-first`} className={muted}>{chosen.length === 0 && !unreadable && f.applyFirst}</span>
           </div>
         </div>
       )}
@@ -350,30 +391,30 @@ function Changes({ dict, items, busy, readOnly, approved, waiting, ticked, onTic
   );
 }
 
-function Extra({ dict, recommendations, readOnly, extraError, onToggleExtra }: StageOneFindingsProps) {
+/** What the AI found, with the ticks that later stages go by: the serious findings, all in view, or the extra suggestions. */
+function Recommendations({ dict, rows, serious, readOnly, error, onToggle }: Pick<StageOneFindingsProps, "dict" | "readOnly"> & { rows: RecommendationRow[]; serious: boolean; error: string | null; onToggle: (rec: RecommendationRow) => void }) {
   const f = dict.studio.findings;
-  const sorted = [...recommendations].sort((a, b) => severityRank(a.severity) - severityRank(b.severity));
-  const cards = (rows: RecommendationRow[]) =>
-    rows.map((rec) => <RecommendationCard key={rec.id} rec={rec} dict={dict} stageCode="analysis" optionalCheck hideCategory onToggleApplied={readOnly ? undefined : onToggleExtra} />);
-  const folded = sorted.slice(SHOWN_EXTRA);
+  const sorted = [...rows].sort((a, b) => severityRank(a.severity) - severityRank(b.severity));
+  const cards = (list: RecommendationRow[]) =>
+    list.map((rec) => <RecommendationCard key={rec.id} rec={rec} dict={dict} stageCode="analysis" optionalCheck hideCategory onToggleApplied={readOnly ? undefined : onToggle} />);
+  const shown = serious ? sorted.length : SHOWN_EXTRA;
+  const folded = sorted.slice(shown);
   return (
-    <Group icon={Lightbulb} title={f.extra} count={recommendations.length}>
-      {!readOnly && <p className={muted}>{f.extraHint}</p>}
-      {extraError && <p role="alert" className="text-xs font-medium text-danger">{extraError}</p>}
-      <div className="grid gap-2">{cards(sorted.slice(0, SHOWN_EXTRA))}</div>
+    <Group icon={serious ? ShieldAlert : Lightbulb} title={serious ? f.serious : f.extra} count={rows.length}>
+      {!readOnly && <p className={muted}>{serious ? f.seriousHint : f.extraHint}</p>}
+      {error && <p role="alert" className="text-xs font-medium text-danger">{error}</p>}
+      <div className="grid grid-cols-1 gap-2">{cards(sorted.slice(0, shown))}</div>
       {folded.length > 0 && (
         <details>
-          <summary className="w-fit cursor-pointer rounded-md text-xs font-medium text-[var(--accent-ink)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            {fmt(f.more, { n: folded.length })}
-          </summary>
-          <div className="mt-2 grid gap-2">{cards(folded)}</div>
+          <summary className={foldLink}>{fmt(f.more, { n: folded.length })}</summary>
+          <div className="mt-2 grid grid-cols-1 gap-2">{cards(folded)}</div>
         </details>
       )}
     </Group>
   );
 }
 
-function Additions({ dict, additions, busy, readOnly, waiting, onRemove }: StageOneFindingsProps) {
+function Additions({ dict, additions, readOnly, waiting, onRemove }: StageOneFindingsProps) {
   const { studio: s } = dict;
   const f = s.findings;
   const [asked, setAsked] = useState<{ kind: AdditionKind; text: string } | null>(null);
@@ -382,15 +423,15 @@ function Additions({ dict, additions, busy, readOnly, waiting, onRemove }: Stage
   return (
     <Group icon={ListPlus} title={f.additions} count={list.length}>
       {!readOnly && <p className={muted}>{f.additionsHint}</p>}
-      <ul className="grid gap-2">
+      <ul className="grid grid-cols-1 gap-2">
         {list.map(({ kind, text }) => (
           <li key={`${kind} ${text}`} className={row}>
-            <span className="grid min-w-0 flex-1 basis-52 gap-0.5">
+            <span className="grid min-w-0 flex-1 basis-52 grid-cols-1 gap-0.5">
               <span className="text-[11px] text-muted-foreground">{steps[kind]}</span>
               <span className="text-[13px] leading-relaxed text-foreground wrap-anywhere">{text}</span>
             </span>
             {!readOnly && (
-              <button type="button" aria-label={`${f.remove}: ${text}`} onClick={() => !busy && setAsked({ kind, text })} className={smallButton}>
+              <button type="button" aria-label={`${f.remove}: ${text}`} onClick={() => setAsked({ kind, text })} className={smallButton}>
                 <Trash2 className="size-3" aria-hidden="true" /> {f.remove}
               </button>
             )}
@@ -401,7 +442,7 @@ function Additions({ dict, additions, busy, readOnly, waiting, onRemove }: Stage
         open={asked !== null}
         onOpenChange={(open) => !open && setAsked(null)}
         title={f.removeTitle}
-        description={asked && `${fmt(f.removeText, { text: asked.text, step: steps[asked.kind] })}${waiting ? ` ${f.removeWaiting}` : ""}`}
+        description={asked && <span className="wrap-anywhere">{`${fmt(f.removeText, { text: asked.text, step: steps[asked.kind] })}${waiting ? ` ${f.removeWaiting}` : ""}`}</span>}
         confirmLabel={f.remove}
         cancelLabel={s.cancelEdit}
         closeLabel={dict.common.close}
@@ -416,10 +457,21 @@ function Additions({ dict, additions, busy, readOnly, waiting, onRemove }: Stage
 
 /** What the built-in rules and the AI say about the brief, in the order the user has to deal with it. */
 export function StageOneFindings(props: StageOneFindingsProps) {
-  const { dict, findings, proposal, recommendations, additions, notice, error } = props;
-  const items = proposal?.items ?? [];
+  const { dict, findings, items, recommendations, additions, readOnly, notice, error, extraError, onToggleExtra } = props;
+  const f = dict.studio.findings;
+  /** Whether the last tick was at a serious finding: what went wrong with it is told there. */
+  const [atSerious, setAtSerious] = useState(false);
+  const serious = recommendations.filter(isSeriousFinding);
+  const extra = recommendations.filter((rec) => !isSeriousFinding(rec));
+  const used = recommendations.filter((rec) => rec.isApplied).length;
+  const toggle = (here: boolean) => (rec: RecommendationRow) => {
+    setAtSerious(here);
+    onToggleExtra(rec);
+  };
+  const errorAt = (here: boolean) => (atSerious === here ? extraError : null);
   return (
-    <section aria-labelledby={FINDINGS_ID} className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+    <section aria-labelledby={FINDINGS_ID} // Clipped, not hidden: that would be the box the buttons stick to.
+    className="card-elevated overflow-clip rounded-[12px] border border-[var(--border-subtle)] bg-card">
       <div className="fuse-card-header flex items-center gap-2 px-4 py-2.5">
         <ScanSearch className="size-4 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />
         <h3
@@ -430,7 +482,7 @@ export function StageOneFindings(props: StageOneFindingsProps) {
           {dict.studio.stageSteps.recommendations}
         </h3>
       </div>
-      <div className="grid gap-4 p-4">
+      <div className="grid grid-cols-1 gap-4 p-4">
         <CheckRow {...props} clean={findings.length + items.length + recommendations.length === 0} />
         {/* Always mounted, so that the result is announced. */}
         <div
@@ -448,8 +500,15 @@ export function StageOneFindings(props: StageOneFindingsProps) {
           </p>
         )}
         <Attention {...props} />
-        {items.length > 0 && <Changes {...props} items={items} />}
-        {recommendations.length > 0 && <Extra {...props} />}
+        {serious.length > 0 && <Recommendations dict={dict} readOnly={readOnly} serious rows={serious} error={errorAt(true)} onToggle={toggle(true)} />}
+        {items.length > 0 && <Changes {...props} />}
+        {extra.length > 0 && <Recommendations dict={dict} readOnly={readOnly} serious={false} rows={extra} error={errorAt(false)} onToggle={toggle(false)} />}
+        {used > MAX_APPLIED_RECS && (
+          <p role="status" className="flex items-start gap-2 rounded-lg border border-warning/35 bg-[var(--warning-surface)] px-3 py-2 text-xs leading-relaxed text-foreground">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />
+            {fmt(f.tooMany, { n: used, max: MAX_APPLIED_RECS })}
+          </p>
+        )}
         {additions.requirements.length + additions.data.length > 0 && <Additions {...props} />}
       </div>
     </section>

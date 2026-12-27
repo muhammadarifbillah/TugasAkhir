@@ -1,4 +1,5 @@
 import { sanitizePrompt } from "./sanitize";
+import { severityRank } from "./severity";
 
 const STEP_BY_TASK: Record<string, Partial<Record<string, string[]>>> = {
   analysis: {
@@ -62,18 +63,28 @@ export function splitInnovation(title: string): { innovation: boolean; title: st
   return { innovation: false, title };
 }
 
+/** A finding of the AI check that weighs too much to stand among the ideas. Rows of the former catalog are not from the AI. */
+export function isSeriousFinding(rec: { title: string; severity: string; basis?: readonly string[] }): boolean {
+  return severityRank(rec.severity) <= severityRank("high") && !splitInnovation(rec.title).innovation && !rec.basis?.includes("catalog");
+}
+
 export interface AppliedRec {
   title: string;
   content: string;
   isApplied: boolean;
+  severity?: string;
   stageCode?: string;
 }
 
-/** Checked Stage 1 recommendations only (max 10, 300 chars each), sanitized for the prompt. */
+/** How many checked Stage 1 recommendations the later stages take into account. */
+export const MAX_APPLIED_RECS = 20;
+
+/** Checked Stage 1 recommendations only, the most serious first (300 chars each), sanitized for the prompt. */
 export function appliedRecommendationsContext(recs: readonly AppliedRec[]): string {
   const chosen = recs
     .filter((r) => r.isApplied && r.stageCode === "analysis")
-    .slice(0, 10)
+    .sort((a, b) => severityRank(a.severity) - severityRank(b.severity))
+    .slice(0, MAX_APPLIED_RECS)
     .map((r) => `- ${r.title}: ${r.content.slice(0, 300)}`);
   if (chosen.length === 0) return "";
   return `User-selected recommendations (optional, treat as preferences):\n${sanitizePrompt(chosen.join("\n"))}`;

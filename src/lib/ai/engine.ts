@@ -32,9 +32,8 @@ async function analysisRecsContext(projectId: string): Promise<string> {
       isApplied: true,
       projectStage: { projectId, stage: { code: "analysis" } },
     },
-    select: { title: true, content: true, isApplied: true },
+    select: { title: true, content: true, isApplied: true, severity: true },
     orderBy: { createdAt: "asc" },
-    take: 10,
   });
   return appliedRecommendationsContext(recs.map((r) => ({ ...r, stageCode: "analysis" })));
 }

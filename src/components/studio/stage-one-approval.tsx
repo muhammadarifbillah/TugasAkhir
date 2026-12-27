@@ -22,6 +22,8 @@ export interface StageOneRest {
   changes: number;
   /** Suggested changes that are ticked but not applied. */
   ticked: number;
+  /** Serious findings of the AI that are not ticked. */
+  serious: number;
   /** Extra suggestions that are not ticked. */
   extra: number;
 }
@@ -78,6 +80,7 @@ export function StageOneApproval({
   const ready = !waiting && missing.length === 0;
   const steps = s.stageSteps as Record<string, string>;
   const ignored = rest.changes + rest.extra;
+  const left = rest.ticked + ignored + rest.findings + rest.serious;
   const kinds = [rest.changes > 0 && fmt(f.changeCount, { n: rest.changes }), rest.extra > 0 && fmt(f.extraCount, { n: rest.extra })].filter(Boolean).join(", ");
 
   if ((open ? fingerprint : null) !== seen) {
@@ -160,8 +163,8 @@ export function StageOneApproval({
             <DialogTitle className="leading-snug">{s.reviewDialogTitle}</DialogTitle>
             <DialogDescription>{fmt(f.dialogHint, { stage: nextStage })}</DialogDescription>
           </DialogHeader>
-          <div className="-mx-1 grid min-h-0 flex-1 content-start gap-5 overflow-y-auto px-1 pb-1">
-            <section className="grid gap-2">
+          <div className="-mx-1 grid min-h-0 flex-1 grid-cols-1 content-start gap-5 overflow-y-auto px-1 pb-1">
+            <section className="grid grid-cols-1 gap-2">
               <h3 className="text-xs font-semibold text-foreground">{f.dialogContent}</h3>
               {PROPOSAL_STEPS.map((step) => {
                 const content = stepContent(step);
@@ -192,6 +195,12 @@ export function StageOneApproval({
                     {fmt(f.restTicked, { n: rest.ticked })}
                   </li>
                 )}
+                {rest.serious > 0 && (
+                  <li className="flex items-start gap-2">
+                    <Info className="mt-0.5 size-3.5 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />
+                    <span className="font-medium">{fmt(f.restSerious, { n: rest.serious })}</span>
+                  </li>
+                )}
                 {ignored > 0 && (
                   <li className="flex items-start gap-2">
                     <Info className="mt-0.5 size-3.5 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />
@@ -206,14 +215,14 @@ export function StageOneApproval({
                     <span className="font-medium">{fmt(f.restFindings, { n: rest.findings })}</span>
                   </li>
                 )}
-                {rest.ticked + ignored + rest.findings === 0 && (
+                {left === 0 && (
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden="true" />
                     {f.restNone}
                   </li>
                 )}
               </ul>
-              {rest.ticked + ignored + rest.findings > 0 && (
+              {left > 0 && (
                 <button
                   type="button"
                   onClick={() => {
@@ -226,7 +235,7 @@ export function StageOneApproval({
                 </button>
               )}
             </section>
-            <p className="text-xs leading-relaxed text-muted-foreground">{f.dialogLater}</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">{f.approvedLater}</p>
           </div>
           {error && (
             <p role="alert" className="flex shrink-0 items-start gap-1.5 text-xs font-medium text-danger">

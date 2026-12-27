@@ -5,6 +5,14 @@ import type { Dictionary } from "@/lib/i18n";
 import { EARLIER_WORDS, seedWords } from "@/lib/seed-words";
 import { classifyData, levelLabel } from "./studio-views";
 
+describe("a web address", () => {
+  it("is not taken for a label", () => {
+    expect(classifyData("Nomor kartu https://contoh.id/a")).toBe("");
+    expect(classifyData("Lihat https://contoh.id/a: rahasia")).toBe("confidential");
+    expect(classifyData("Profil: internal https://contoh.id/a")).toBe("internal");
+  });
+});
+
 describe("M9: data classification reads Indonesian and English labels", () => {
   it.each([
     ["Menu dan harga: publik", "public"],

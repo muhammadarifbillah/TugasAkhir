@@ -101,7 +101,7 @@ export function NumberedList({
           >
             {i + 1}
           </span>
-          <p className="text-sm text-muted-foreground">{item}</p>
+          <p className="min-w-0 text-sm text-muted-foreground wrap-anywhere">{item}</p>
         </li>
       ))}
     </ol>
@@ -176,7 +176,7 @@ export function RecommendationCard({
   }
 
   return (
-    <div className="card-elevated rounded-[12px] border p-3 border-[var(--border-strong)] bg-card">
+    <div className="card-elevated min-w-0 rounded-[12px] border p-3 border-[var(--border-strong)] bg-card">
       <div className="mb-1 flex flex-wrap items-center gap-1.5">
         <SeverityBadge level={rec.severity} dict={dict} />
         {!hideCategory && <Badge variant="muted">{rec.category}</Badge>}
@@ -319,14 +319,14 @@ export function RecommendationCard({
                 aria-label={displayTitle}
                 onChange={() => onToggleApplied?.(rec)}
               />
-              <span>{displayTitle}</span>
+              <span className="min-w-0 wrap-anywhere">{displayTitle}</span>
             </label>
           ) : (
-            <p className="text-sm font-medium">{displayTitle}</p>
+            <p className="text-sm font-medium wrap-anywhere">{displayTitle}</p>
           )}
-          <p className="mt-1 whitespace-pre-line text-xs text-muted-foreground">{rec.content}</p>
+          <p className="mt-1 whitespace-pre-line text-xs text-muted-foreground wrap-anywhere">{rec.content}</p>
           {optionalCheck && rec.basisNames && rec.basisNames.length > 0 && (
-            <p className="mt-1.5 text-[11px] text-foreground">{fmt(dict.studio.findings.related, { names: rec.basisNames.join(", ") })}</p>
+            <p className="mt-1.5 text-[11px] text-foreground wrap-anywhere">{fmt(dict.studio.findings.related, { names: rec.basisNames.join(", ") })}</p>
           )}
           {rec.filePath && <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">{rec.filePath}</p>}
           {onAutoFix && rec.suggestedCode && rec.filePath && (
@@ -458,8 +458,8 @@ export function ThreatModelView({
 export function classifyData(item: string): string {
   // The brief's own statement that there is no personal data names the very label it rules out.
   if (/^(?:none:|tidak ada data pribadi\b).*\(publi[ck]\)$/i.test(item)) return "public";
-  // With "description: label", only the label decides ("Data non-pribadi: rahasia" is Rahasia).
-  const colon = item.lastIndexOf(":");
+  // With "description: label", only the label decides ("Data non-pribadi: rahasia" is Rahasia). A web address is no label.
+  const colon = item.search(/:(?!\/\/)(?:[^:]|:(?=\/\/))*$/);
   const written = colon >= 0 ? item.slice(colon + 1).trim() : "";
   const lower = (colon >= 0 ? written : item).toLowerCase();
   // Negations first: only "not public" maps safely (Internal); any other negated label is shown as written.
@@ -489,7 +489,7 @@ export function DataClassificationTable({ items, dict }: { items: string[]; dict
           {items.map((d, i) => (
             <tr key={i} className="border-b last:border-0 odd:bg-muted/20">
               <td className="py-1.5 pe-3 tabular-nums text-muted-foreground">{i + 1}</td>
-              <td className="py-1.5 pe-3 font-medium">{d}</td>
+              <td className="py-1.5 pe-3 font-medium wrap-anywhere">{d}</td>
               <td className="py-1.5">
                 <LevelChip level={classifyData(d)} dict={dict} />
               </td>

@@ -202,14 +202,14 @@ function StackGrid({ stack }: { stack: Record<string, unknown> }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {Object.entries(stack).map(([k, v]) => (
-        <div key={k} className="rounded-lg border bg-card p-3">
+        <div key={k} className="min-w-0 rounded-lg border bg-card p-3">
           <div className="mb-2 flex items-center gap-2">
             <span className="flex size-6 items-center justify-center rounded bg-primary/15 text-[11px] font-bold text-primary">
               {k[0]?.toUpperCase()}
             </span>
             <span className="text-xs font-medium capitalize">{k.replace(/([A-Z])/g, " $1")}</span>
           </div>
-          <p className="font-mono text-sm text-foreground">{Array.isArray(v) ? v.join(", ") : String(v)}</p>
+          <p className="font-mono text-sm text-foreground wrap-anywhere">{Array.isArray(v) ? v.join(", ") : String(v)}</p>
         </div>
       ))}
     </div>

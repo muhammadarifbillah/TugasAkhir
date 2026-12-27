@@ -611,11 +611,81 @@ describe("the brief card", () => {
       await panel.answer();
       panel.arrive({ proposal: { ...proposal, items: [suggestion] } });
       expect(panel.said()).toBe(f.ignored);
+      panel.arrive({ proposal });
       panel.press(f.ignoreAll);
       await panel.answer();
       panel.arrive({ proposal: null });
-      expect(panel.said()).toBe(f.ignoredAll);
-      expect(requests()).toEqual([["/api/projects/p/analysis/proposal", "POST", { proposalId: "prop", ignore: ["r1"] }], ["/api/projects/p/analysis/proposal", "DELETE", undefined]]);
+      expect(panel.said()).toBe(fmt(f.ignoredCount, { n: 2 }));
+      expect(requests()).toEqual([ignoring("r1"), ignoring("a1", "r1")]);
+    });
+
+    const ignoring = (...ids: string[]) => ["/api/projects/p/analysis/proposal", "POST", { proposalId: "prop", ignore: ids }];
+    const offers = (panel: ReturnType<typeof card>) => panel.all((p, type) => type === "input" && typeof p.value === "string").map((p) => p.value);
+    const more = ["Log access", "Hash tokens", "Limit uploads"].map((value, i) => ({ ...keys, id: `m${i}`, value }));
+    const long = { ...proposal, items: [suggestion, keys, ...more] };
+
+    it("loses no click: what is ignored while a request runs goes out together after it, also while the page is read again", async () => {
+      const scrolled: string[] = [];
+      vi.stubGlobal("document", { ...documentStub(), getElementById: (id: string) => ({ focus: () => {}, scrollIntoView: () => void scrolled.push(id) }) });
+      const panel = card({ proposal: long });
+      panel.press(`${f.ignore}: Rotate keys`);
+      // Gone at once, so nobody presses twice.
+      expect(offers(panel)).toEqual(["a1", "m0", "m1", "m2"]);
+      panel.press(`${f.ignore}: Log access`);
+      panel.press(`${f.ignore}: Hash tokens`);
+      await panel.answer();
+      await panel.answer();
+      expect(requests()).toEqual([ignoring("r1"), ignoring("m0", "m1")]);
+      // The refresh is still under way.
+      expect(offers(panel)).toEqual(["a1", "m2"]);
+      panel.press(`${f.ignore}: Limit uploads`);
+      await panel.answer();
+      expect(requests().at(-1)).toEqual(ignoring("m2"));
+      expect(offers(panel)).toEqual(["a1"]);
+      panel.arrive({ proposal: { ...long, items: [suggestion] } });
+      expect(offers(panel)).toEqual(["a1"]);
+      expect(panel.said()).toBe(f.ignored);
+      // The page stays at the suggestion that has focus.
+      expect(scrolled).toEqual([]);
+      expect(events.refresh).toHaveBeenCalledTimes(2);
+      // The AI may offer it again later.
+      panel.arrive({ proposal: long });
+      expect(offers(panel)).toHaveLength(5);
+    });
+
+    it("brings back what could not be ignored, and says so", async () => {
+      const panel = card({ proposal });
+      answerWith({ code: "RATE_LIMITED" }, 429);
+      panel.press(`${f.ignore}: Rotate keys`);
+      expect(offers(panel)).toEqual(["a1"]);
+      await panel.answer();
+      expect(offers(panel)).toEqual(["a1", "r1"]);
+      expect(panel.all((p) => p.role === "alert").map((p) => textOf(p.children))).toEqual([s.rateLimited]);
+    });
+
+    it("removes two additions one after the other, also beside an ignored suggestion", async () => {
+      const panel = card({ proposal, additions: { requirements: ["Log access"], data: ["Card number"] } });
+      const answers: (() => void)[] = [];
+      fetchMock.mockImplementation(() => new Promise((done) => answers.push(() => done(new Response("{}")))));
+      const remove = async (text: string) => {
+        panel.press(`${f.remove}: ${text}`);
+        panel.act(panel.one("confirm", (p) => p.onClick !== undefined && p["aria-label"] === undefined && textOf(p.children) === f.remove), "onClick");
+        // The question closes.
+        await panel.answer();
+      };
+      await remove("Log access");
+      panel.press(`${f.ignore}: Rotate keys`);
+      await remove("Card number");
+      expect([panel.text().includes("Log access"), panel.text().includes("Card number"), answers.length]).toEqual([false, false, 1]);
+      for (let i = 0; i < 3; i++) {
+        answers[i]();
+        await panel.answer();
+      }
+      const additions = "/api/projects/p/analysis/additions";
+      expect(requests()).toEqual([[additions, "DELETE", { kind: "requirements", text: "Log access" }], ignoring("r1"), [additions, "DELETE", { kind: "data", text: "Card number" }]]);
+      panel.arrive({ additions: { requirements: [], data: [] }, proposal: { ...proposal, items: [suggestion] } });
+      expect(panel.said()).toBe([f.removed, f.removed, f.ignored].join(" "));
+      expect(events.busy.mock.calls.flat()).toEqual([true, false]);
     });
 
     it("removes an addition", async () => {
@@ -676,9 +746,14 @@ describe("the brief card", () => {
       answerWith({ incomplete: true });
       await panel.answer();
       expect(events.refresh).toHaveBeenCalledTimes(1);
+      // The result is not on the page yet, and there is nothing left to stop.
+      expect([panel.text().includes(f.checking), panel.all((p) => p.onClick !== undefined && textOf(p.children) === dict.workspace.cancelTurn).length]).toEqual([true, 0]);
+      panel.arrive({});
+      expect(panel.text()).not.toContain(f.checking);
       panel.press(`${s.briefSheet.askStack}: ${s.stageSteps.stack}`);
       expect(focused.at(-1)).toBe("#stage-one-findings");
       await panel.answer();
+      panel.arrive({});
       expect(panel.text()).toContain(f.incomplete);
       expect(requests()).toEqual([["/api/projects/p/analysis", "POST", {}], ["/api/projects/p/analysis", "POST", { step: "stack" }]]);
     });
@@ -694,12 +769,14 @@ describe("the brief card", () => {
         answerWith(body, status);
         panel.act(panel.byId("stage-one-check"), "onClick");
         await panel.answer();
+        if (status === 409) panel.arrive({});
         expect(panel.all((p) => p.role === "alert").map((p) => textOf(p.children))[0]).toContain(text);
       }
       fetchMock.mockImplementation((_, init: RequestInit) => new Promise((_done, fail) => init.signal!.addEventListener("abort", () => fail(new DOMException("aborted", "AbortError")))));
       panel.act(panel.byId("stage-one-check"), "onClick");
       panel.press(dict.workspace.cancelTurn);
       await panel.answer();
+      panel.arrive({});
       expect(panel.text()).toContain(f.cancelled);
       expect(panel.all((p) => p.role === "alert")).toEqual([]);
     });
@@ -708,7 +785,7 @@ describe("the brief card", () => {
   describe("and the approval", () => {
     const filled = { scope: "brief", stack: "brief", security: "brief", data: "ai", recommendations: "needsAi", missing: ["recommendations"] } as const;
     const ready = { analysisReviewed: false, brief: full, coverage: { ...filled, missing: [...filled.missing] } };
-    const rec = { id: "x1", category: "c", severity: "high", title: "Voice search", content: "", suggestedCode: null, filePath: null, isApplied: false, nistControl: null };
+    const rec = { id: "x1", category: "c", severity: "low", title: "Voice search", content: "", suggestedCode: null, filePath: null, isApplied: false, nistControl: null };
     const audience = { id: "a1", step: "scope" as const, target: "idea.audience" as const, value: "Neighbours" };
     const keys = { id: "r1", step: "security" as const, target: "requirements" as const, value: "Rotate keys" };
     const proposal = { id: "prop", createdAt: "", items: [audience, keys] };
@@ -716,7 +793,7 @@ describe("the brief card", () => {
     const confirm = (sheet: ReturnType<typeof card>) => sheet.act(sheet.one("confirm", (p) => p["aria-busy"] !== undefined && p.id === undefined && textOf(p.children) === s.markReviewed), "onClick");
 
     it("says what is approved and what is left, and counts a tick that was not applied apart", () => {
-      const sheet = card({ ...ready, proposal, recommendations: [rec, { ...rec, id: "x2", isApplied: true }], brief: { ...full, idea: null } });
+      const sheet = card({ ...ready, proposal, recommendations: [rec, { ...rec, id: "x2", isApplied: true }, { ...rec, id: "x3", severity: "high", title: "Weak login" }, { ...rec, id: "x4", severity: "critical", title: "Open admin", isApplied: true }], brief: { ...full, idea: null } });
       sheet.act(sheet.one("a1", (p, type) => type === "input" && p.value === "a1"), "onChange");
       sheet.press(s.markReviewed);
       for (const step of ["scope", "stack", "security", "data"]) for (const part of [`summary of ${step}`, `all of ${step}`]) expect(sheet.text()).toContain(part);
@@ -728,7 +805,8 @@ describe("the brief card", () => {
         fmt(f.restKept, { kinds: `${fmt(f.changeCount, { n: 1 })}, ${fmt(f.extraCount, { n: 1 })}` }),
         // The stack is left to the AI, but Stage 1 has one: only the two idea fields are left.
         fmt(f.restFindings, { n: 2 }),
-        f.dialogLater,
+        fmt(f.restSerious, { n: 1 }),
+        f.approvedLater,
       ]) expect(sheet.text()).toContain(part);
       expect(sheet.text()).not.toContain(f.restNone);
     });

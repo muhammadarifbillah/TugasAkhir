@@ -34,6 +34,7 @@ import { briefFindings, type BriefTab } from "@/lib/brief-findings";
 import { fmt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { controlName } from "@/lib/wizard-detail";
+import { isSeriousFinding } from "@/lib/recommendation-meta";
 
 const STEP_ORDER: AnalysisStepId[] = ["scope", "stack", "security", "data", "recommendations"];
 /** Where the brief fills a sub-step; recommendations have no place there. */
@@ -50,12 +51,35 @@ export interface EditPlace {
 /** The part of the page a request was made from: it tells how that went, and has focus when the button is gone. */
 type Part = "sheet" | "findings";
 
+/** One request about Stage 1. */
+interface Job {
+  part: Part;
+  path: string;
+  method: "POST" | "DELETE";
+  body?: object;
+  /** Of the suggested changes that `accept` and `ignore` are about. */
+  proposalId?: string;
+  accept?: string[];
+  /** Grows with every click until the request goes out. */
+  ignore?: string[];
+  /** What to tell once it is done; ignored suggestions are only counted. */
+  done?: (data: Record<string, unknown>) => string;
+}
+
+const additionKey = (kind: keyof BriefAdditions, text: string) => `${kind} ${text}`;
+
 function StatusIcon({ status }: { status: CoverageStatus }) {
   if (status === "brief") return <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />;
   if (status === "ai") return <Sparkles className="size-3.5 text-[var(--accent-mid)]" aria-hidden="true" />;
   if (status === "catalog") return <Database className="size-3.5 text-info" aria-hidden="true" />;
   if (status === "partial") return <CircleDot className="size-3.5 text-warning" aria-hidden="true" />;
   return <AlertTriangle className="size-3.5 text-warning" aria-hidden="true" />;
+}
+
+/** "2 AI findings, 3 extra suggestions"; "" when there are none. */
+function recommendationCounts(dict: Dictionary, serious: number, extra: number): string {
+  const f = dict.studio.findings;
+  return [serious > 0 && fmt(f.seriousCount, { n: serious }), extra > 0 && fmt(f.extraCount, { n: extra })].filter(Boolean).join(", ");
 }
 
 export function StageOneBrief({
@@ -136,8 +160,12 @@ export function StageOneBrief({
   /** Until the saved brief has arrived the dialog would start from the old one, and saving that would undo the last edit. */
   const [refreshing, startRefresh] = useTransition();
   const [sending, setSending] = useState<Part | null>(null);
-  const [notice, setNotice] = useState<{ part: Part; text: string; saved?: boolean } | null>(null);
+  const [notice, setNotice] = useState<{ part: Part; text: string; saved?: boolean; quiet?: boolean } | null>(null);
   const [error, setError] = useState<{ part: Part; text: string } | null>(null);
+  const jobs = useRef<Job[]>([]);
+  const working = useRef(false);
+  /** What was ignored or removed, until the page itself no longer has it. */
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const wasRefreshing = useRef(false);
   /** Null after a request of the approval dialog, which gives focus back itself. */
   const lastPart = useRef<Part | null>(null);
@@ -151,6 +179,7 @@ export function StageOneBrief({
   const [changed, setChanged] = useState<"brief" | "additions">("brief");
 
   if (checkedAt !== null && !wasChecked) setWasChecked(true);
+  if (gone.size > 0 && !sending && !refreshing) setGone(new Set());
   if (approveOpen && analysisReviewed) setApproveOpen(false);
   if (approveSignal !== seenApproveSignal) {
     setSeenApproveSignal(approveSignal);
@@ -161,7 +190,11 @@ export function StageOneBrief({
     if (openEditSignal) openEdit(openEditSignal.tab, openEditSignal.field);
   }
 
-  const items = proposal?.items ?? [];
+  const items = (proposal?.items ?? []).filter((item) => !gone.has(item.id));
+  const shownAdditions: BriefAdditions = {
+    requirements: additions.requirements.filter((text) => !gone.has(additionKey("requirements", text))),
+    data: additions.data.filter((text) => !gone.has(additionKey("data", text))),
+  };
   // What is decided leaves the list, also when another tab decided it.
   const ticked = new Set(items.filter((item) => tickedDraft.has(item.id)).map((item) => item.id));
 
@@ -178,7 +211,7 @@ export function StageOneBrief({
   const announcedText = announced && (announced.saved && waiting?.approved ? `${announced.text} ${f.savedWaiting}` : announced.text);
   // The button that led to it can be far down the page.
   useEffect(() => {
-    if (announced) document.getElementById(announced.part === "findings" ? FINDINGS_NOTICE_ID : NOTICE_ID)?.scrollIntoView({ block: "nearest" });
+    if (announced && !announced.quiet) document.getElementById(announced.part === "findings" ? FINDINGS_NOTICE_ID : NOTICE_ID)?.scrollIntoView({ block: "nearest" });
   }, [announced]);
 
   function openEdit(tab?: BriefTab, field?: string, part: Part = "sheet") {
@@ -188,46 +221,85 @@ export function StageOneBrief({
     setEditOpen(true);
   }
 
-  /** Sends one request about Stage 1 at a time and tells how it went where it was made. */
-  async function send(part: Part, path: string, method: "POST" | "DELETE", body: object | undefined, done: (data: Record<string, unknown>) => string) {
-    if (sending || refreshing || readOnly) return;
-    lastPart.current = part;
-    setSending(part);
+  /** Sends the requests about Stage 1 one after the other, and tells how they went where they were made. */
+  async function send(job: Job) {
+    if (readOnly) return;
+    const last = jobs.current.at(-1);
+    if (job.ignore && last?.ignore && last.proposalId === job.proposalId) last.ignore.push(...job.ignore);
+    else jobs.current.push(job);
+    if (working.current) return;
+    working.current = true;
     onBusyChange?.(true);
     setNotice(null);
     setError(null);
     check.clear();
-    try {
-      const res = await csrfFetch(`/api/projects/${projectId}/analysis/${path}`, {
-        method,
-        ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
-      });
-      const data = (await res.json().catch(() => null)) as (ApiError & Record<string, unknown>) | null;
-      if (!res.ok) {
-        setError({ part, text: aiErrorText(data ?? {}, stageOneReasons(dict), s.requestFailed) });
-        // The project is no longer what this page shows.
-        if (res.status === 409 || res.status === 404) startRefresh(onRefresh);
-        return;
+    let { part } = job;
+    let changedPage = false;
+    const said: string[] = [];
+    let ignored = 0;
+    for (let next = jobs.current.shift(); next; next = jobs.current.shift()) {
+      ({ part } = next);
+      lastPart.current = part;
+      setSending(part);
+      const body = next.proposalId ? { proposalId: next.proposalId, accept: next.accept, ignore: next.ignore } : next.body;
+      try {
+        const res = await csrfFetch(`/api/projects/${projectId}/analysis/${next.path}`, {
+          method: next.method,
+          ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+        });
+        const data = (await res.json().catch(() => null)) as (ApiError & Record<string, unknown>) | null;
+        if (!res.ok) setError({ part, text: aiErrorText(data ?? {}, stageOneReasons(dict), s.requestFailed) });
+        else if (next.done) said.push(next.done(data ?? {}));
+        else ignored += next.ignore!.length;
+        // After a 409 or 404 the project is no longer what this page shows.
+        changedPage ||= res.ok || res.status === 409 || res.status === 404;
+      } catch {
+        setError({ part, text: s.networkError });
       }
-      setNotice({ part, text: done(data ?? {}) });
-      startRefresh(onRefresh);
-    } catch {
-      setError({ part, text: s.networkError });
-    } finally {
-      setSending(null);
-      onBusyChange?.(false);
     }
+    working.current = false;
+    setSending(null);
+    onBusyChange?.(false);
+    // Focus is at the next suggestion: the page stays there.
+    const quiet = said.length === 0;
+    if (ignored > 0) said.push(ignored > 1 ? fmt(f.ignoredCount, { n: ignored }) : f.ignored);
+    if (said.length > 0) setNotice({ part, text: said.join(" "), quiet });
+    if (changedPage) startRefresh(onRefresh);
+  }
+
+  /** For what builds on the page as it is: not while something else is still to appear on it. */
+  function sendNow(job: Job) {
+    if (!working.current && !refreshing) void send(job);
   }
 
   const accept = (ids: string[]) =>
-    send("findings", "proposal", "POST", { proposalId: proposal?.id, accept: ids }, (data) => {
-      const [accepted, skipped, released] = ["accepted", "skipped", "releasedRisks"].map((key) => (data[key] as string[] | undefined) ?? []);
-      return [
-        accepted.length > 0 && fmt(f.applied, { n: accepted.length }),
-        skipped.length > 0 && fmt(f.skipped, { n: skipped.length }),
-        released.length > 0 && fmt(f.released, { names: released.map((control) => controlName(dict, control)).join(", ") }),
-      ].filter(Boolean).join(" ");
+    sendNow({
+      part: "findings", path: "proposal", method: "POST", proposalId: proposal?.id, accept: ids,
+      done: (data) => {
+        const [accepted, skipped, released] = ["accepted", "skipped", "releasedRisks"].map((key) => (data[key] as string[] | undefined) ?? []);
+        return [
+          accepted.length > 0 && fmt(f.applied, { n: accepted.length }),
+          skipped.length > 0 && fmt(f.skipped, { n: skipped.length }),
+          released.length > 0 && fmt(f.released, { names: released.map((control) => controlName(dict, control)).join(", ") }),
+        ].filter(Boolean).join(" ");
+      },
     });
+
+  /** These two never wait for the page: what they are about leaves it at once, and comes back if that fails. */
+  function ignore(ids: string[]) {
+    setGone((prev) => new Set([...prev, ...ids]));
+    void send({ part: "findings", path: "proposal", method: "POST", proposalId: proposal?.id, ignore: ids });
+  }
+  function remove(kind: keyof BriefAdditions, text: string) {
+    setGone((prev) => new Set([...prev, additionKey(kind, text)]));
+    void send({
+      part: "findings", path: "additions", method: "DELETE", body: { kind, text },
+      done: () => {
+        setChanged("additions");
+        return f.removed;
+      },
+    });
+  }
 
   const state: BriefSheetState = !used ? "unused" : !waiting ? "used" : waiting.approved ? "changed" : "waiting";
   // Applying a waiting brief takes its old stack away; only one accepted from the AI stays.
@@ -235,6 +307,9 @@ export function StageOneBrief({
   const findings = used ? briefFindings(brief, dict).filter(({ id }) => id !== "stack" || !stackChosen) : [];
   // Recommendations are extra on a brief: none is a valid result.
   const missingLabels = coverage.missing.filter((id) => id !== "recommendations").map((id) => stepLabels[id]);
+  const serious = recommendations.filter(isSeriousFinding);
+  const open = (rec: RecommendationRow) => !rec.isApplied;
+  const found = recommendationCounts(dict, serious.length, recommendations.length - serious.length);
   const { running } = check;
   const aiDisabled = readOnly || running !== null || sending !== null || !hasModel;
   const aiBlockedReason = readOnly ? dict.workspace.stageReadOnly : !hasModel ? s.noModel : undefined;
@@ -268,7 +343,7 @@ export function StageOneBrief({
         editing={editOpen && refreshing}
         error={error?.part === "sheet" ? error.text : null}
         readOnly={readOnly}
-        onUse={() => void send("sheet", "brief", "POST", undefined, () => (used ? b.appliedNotice : b.usedNotice))}
+        onUse={() => sendNow({ part: "sheet", path: "brief", method: "POST", done: () => (used ? b.appliedNotice : b.usedNotice) })}
         onEdit={openEdit}
       />
 
@@ -313,7 +388,7 @@ export function StageOneBrief({
                       <span className="font-medium text-foreground">{stepLabels[step]}</span>
                       <span className="text-muted-foreground">
                         {extra
-                          ? recommendations.length > 0 ? fmt(f.extraCount, { n: recommendations.length }) : dict.wizard.choice.optional
+                          ? found || dict.wizard.choice.optional
                           : status === "needsAi" ? dict.wizard.notFilled : statusText[status]}
                       </span>
                       {(extra || status !== "needsAi") && (
@@ -372,9 +447,9 @@ export function StageOneBrief({
             lang={lang}
             dict={dict}
             findings={findings}
-            proposal={proposal}
+            items={items}
             recommendations={recommendations}
-            additions={additions}
+            additions={shownAdditions}
             checkedAt={checkedAt}
             outdated={wasChecked && checkedAt === null ? changed : null}
             check={check}
@@ -389,17 +464,11 @@ export function StageOneBrief({
             extraError={recommendationError}
             ticked={ticked}
             onTick={setTickedDraft}
-            onAccept={(ids) => void accept(ids)}
-            onIgnore={(id) => void send("findings", "proposal", "POST", { proposalId: proposal?.id, ignore: [id] }, () => f.ignored)}
-            onDismiss={() => void send("findings", "proposal", "DELETE", undefined, () => f.ignoredAll)}
+            onAccept={accept}
+            onIgnore={ignore}
             onFix={(tab, field) => openEdit(tab, field, "findings")}
             onToggleExtra={onToggleRecommendation}
-            onRemove={(kind, text) =>
-              void send("findings", "additions", "DELETE", { kind, text }, () => {
-                setChanged("additions");
-                return f.removed;
-              })
-            }
+            onRemove={remove}
           />
 
           {!readOnly && (
@@ -410,7 +479,7 @@ export function StageOneBrief({
               approved={analysisReviewed}
               missing={missingLabels}
               waiting={waiting !== null}
-              rest={{ findings: findings.length, changes: items.length - ticked.size, ticked: ticked.size, extra: recommendations.filter((rec) => !rec.isApplied).length }}
+              rest={{ findings: findings.length, serious: serious.filter(open).length, changes: items.length - ticked.size, ticked: ticked.size, extra: recommendations.filter(open).length - serious.filter(open).length }}
               fingerprint={fingerprint}
               coverage={coverage}
               stepContent={stepContent}

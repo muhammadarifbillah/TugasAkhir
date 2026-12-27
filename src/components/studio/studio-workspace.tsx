@@ -847,8 +847,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const isFocusCanvas = !leftOpen && !rightDesktopOpen;
   const quickStartSteps = useMemo(() => {
     const pending = stepRows.filter((s) => !s.met && !s.locked);
-    return (pending.length > 0 ? pending : stepRows).slice(0, 3);
-  }, [stepRows]);
+    // What the brief has filled in needs no AI.
+    return (pending.length > 0 || briefFirst ? pending : stepRows).slice(0, 3);
+  }, [stepRows, briefFirst]);
 
   const stageLinks = buildStudioStageLinks(stages, stage.code, lang, project.id);
 
@@ -1722,6 +1723,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
   const panelTabs = panelTabsFor(stage.code, briefFirst);
   const canComplete = completionGaps.length === 0 && !stageAlreadyCompleted;
+  /** Approved texts are in the language of the moment. */
+  const languageNote = briefFirst && !briefUnused && props.analysisReviewed !== false && !stageLocked ? dict.studio.outputLanguageApproved : null;
   const analysisReviewNeeded = isAnalysis && props.analysisReviewed === false && !stageLocked;
   const completeLabel = isHandover ? dict.studio.finishProject : dict.studio.completeStage;
   const commands: PaletteCommand[] = [
@@ -2673,7 +2676,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
               "min-h-0 min-w-0 flex-1",
               isCodeStage && hasCode
                 ? "flex flex-col max-md:h-[70dvh] max-md:flex-none"
-                : "overflow-y-auto",
+                // On a phone the page scrolls; as a scroll box of its own this would keep the findings' buttons from sticking.
+                : isAnalysis ? "md:overflow-y-auto" : "overflow-y-auto",
               activeCenterTab !== "workspace" && "hidden",
             )}
           >
@@ -2712,11 +2716,14 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   />
                 )}
                 <div className="card-elevated flex flex-wrap items-center justify-between gap-3 rounded-[12px] border bg-card px-4 py-3 border-[var(--border-subtle)]">
-                  <div className="flex items-center gap-2.5 text-xs font-semibold">
-                    <span className="flex size-8 items-center justify-center rounded-lg bg-secondary text-foreground border border-[var(--border-subtle)]">
+                  <div className="flex min-w-0 flex-1 basis-56 items-center gap-2.5 text-xs font-semibold">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground border border-[var(--border-subtle)]">
                       <Languages className="size-4" aria-hidden="true" />
                     </span>
-                    {dict.studio.outputLanguage}
+                    <span className="grid gap-0.5">
+                      {dict.studio.outputLanguage}
+                      {languageNote && <span id="studioOutputLanguage-note" className="font-normal leading-relaxed text-muted-foreground">{languageNote}</span>}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Select
@@ -2728,6 +2735,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                       <SelectTrigger
                         id="studioOutputLanguage"
                         aria-label={dict.studio.outputLanguage}
+                        aria-describedby={languageNote ? "studioOutputLanguage-note" : undefined}
                         className="h-8 w-full max-w-[160px] text-xs border-[var(--border-strong)] bg-background"
                       >
                         <SelectValue />
@@ -2828,9 +2836,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                         <div className="space-y-3">
                           <dl className="grid gap-2 font-mono text-xs sm:grid-cols-2">
                             {Object.entries(analysisInfo.recommendedStack).map(([k, v]) => (
-                              <div key={k} className="rounded-lg border px-3 py-2 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+                              <div key={k} className="min-w-0 rounded-lg border px-3 py-2 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
                                 <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</dt>
-                                <dd className="mt-0.5 font-semibold text-foreground">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
+                                <dd className="mt-0.5 font-semibold text-foreground wrap-anywhere">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
                               </div>
                             ))}
                           </dl>
@@ -2841,9 +2849,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                               </p>
                               <dl className="grid gap-2 font-mono text-xs sm:grid-cols-2">
                                 {Object.entries(analysisInfo.aiStack).map(([k, v]) => (
-                                  <div key={k} className="rounded-lg border px-3 py-2 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
+                                  <div key={k} className="min-w-0 rounded-lg border px-3 py-2 border-[var(--border-subtle)] bg-[var(--surface-inset)]">
                                     <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{k}</dt>
-                                    <dd className="mt-0.5 font-semibold text-foreground">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
+                                    <dd className="mt-0.5 font-semibold text-foreground wrap-anywhere">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
                                   </div>
                                 ))}
                               </dl>
