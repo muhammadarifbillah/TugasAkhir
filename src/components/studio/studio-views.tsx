@@ -12,6 +12,7 @@ import { fmt } from "@/lib/format";
 import { levelBadgeClass, severityRank, severityVariant } from "@/lib/severity";
 import { scoreBadgeVariant, scoreBand, scoreBgClass } from "@/lib/project-stats";
 import { recommendationStep, splitInnovation } from "@/lib/recommendation-meta";
+import { isUxFinding } from "@/lib/stages";
 import type { Dictionary } from "@/lib/i18n";
 
 export interface RecommendationRow {
@@ -512,6 +513,12 @@ export function severityBreakdown(findings: Record<string, unknown>[]) {
   };
 }
 
+/** How many findings are about accessibility and UX; "" when none is. */
+export function uxFindingsNote(findings: Record<string, unknown>[], dict: Dictionary): string {
+  const count = findings.filter(isUxFinding).length;
+  return count > 0 ? fmt(dict.workspace.uxFindingsNote, { count }) : "";
+}
+
 export function ScoreSummary({
   score,
   findings,
@@ -535,7 +542,7 @@ export function ScoreSummary({
       </div>
       <Progress value={score} indicatorClassName={scoreBgClass(score)} />
       <p className="text-xs text-muted-foreground tabular-nums">
-        {b.total > 0 ? fmt(w.scoreBasis, b) : w.noFindingsYet}
+        {b.total > 0 ? fmt(w.scoreBasis, b) : w.noFindingsYet} {uxFindingsNote(findings, dict)}
       </p>
     </div>
   );
@@ -556,8 +563,9 @@ export function FindingsView({ findings, dict }: { findings: Record<string, unkn
       </div>
       {sorted.map((f, i) => (
         <div key={i} className="rounded-xl border border-border/25 bg-card p-3">
-          <div className="mb-1 flex items-center gap-2">
+          <div className="mb-1 flex flex-wrap items-center gap-2">
             <SeverityBadge level={String(f.severity ?? "")} dict={dict} />
+            {isUxFinding(f) && <Badge variant="outline">{dict.workspace.uxFinding}</Badge>}
             <span className="text-sm font-medium">{String(f.title ?? "")}</span>
           </div>
           <p className="text-xs text-muted-foreground">{String(f.description ?? "")}</p>

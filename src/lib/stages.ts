@@ -408,16 +408,21 @@ function isCodeFile(path: string): boolean {
   return /\.(ts|tsx|js|jsx|mjs|cjs|py|rb|php|go|java|kt|kts|cs|rs|swift|vue|svelte|html?)$/i.test(path);
 }
 
-/** High/critical findings still open: a scanner hit, or a model finding whose file is not fixed. */
+/** A finding of the AI audit about accessibility or UX, by the category the Testing prompt asks for. It is no vulnerability. */
+export function isUxFinding(finding: Record<string, unknown>): boolean {
+  return String(finding.category ?? "").trim().toLowerCase() === "ux";
+}
+
+/** High/critical security findings still open: a scanner hit, or a model finding whose file is not fixed. */
 function openSevereFindings(stage: Record<string, unknown>): number {
   const fixed = asRecord(stage.fixedArtifacts) ?? {};
   const model = Array.isArray(stage.findings) ? stage.findings : [];
   const modelSevere = model.filter((f) => {
     const rec = asRecord(f);
-    if (rec?.severity !== "high" && rec?.severity !== "critical") return false;
+    if ((rec?.severity !== "high" && rec?.severity !== "critical") || isUxFinding(rec)) return false;
     // Findings without a file cannot be checked against the fix map; the fix map
     // itself is the evidence that remediation was attempted.
-    const file = typeof rec.file === "string" ? rec.file : null;
+    const file = typeof rec.file === "string" && rec.file.trim() ? rec.file : null;
     return file !== null && !(file in fixed);
   }).length;
   const counts = asRecord(asRecord(stage.scan)?.counts);

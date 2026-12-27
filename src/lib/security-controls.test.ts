@@ -251,6 +251,6 @@ describe("defaultSecurity / parseSecurity / warnings / brief", () => {
     expect(text).toContain("Security protection level");
     const waived = securityBrief({ ...base, controls: [], waived: ["baseline.httpsHeaders"] }, profile, dict);
     expect(waived).toContain("Accepted risk");
-    expect(waived).toContain("flag these in testing");
+    expect(waived).toContain("mention these in the testing summary, do not silently add them");
   });
 });

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import { SECURITY_DATA_TAGS, defaultSecurity } from "@/lib/security-controls";
+import { defaultNeeds } from "@/lib/project-needs";
 import { SITE_FEATURES } from "@/lib/site-features";
 import { CHECK_KEYS, briefContext } from "@/lib/stage-one-check";
 import { defaultUxPrefs } from "@/lib/ux-prefs";
@@ -78,6 +79,23 @@ describe("composeSystemPrompt", () => {
       // Code cannot show whether these are met.
       for (const part of ["Primary visitor goal", "Device priority", "Tone of voice", "Visitor connection"]) expect(text).not.toContain(part);
       expect(prompt("testing", { uxPrefs: { ...uxPrefs, flows: [], help: [] } })).not.toMatch(/Key flows|Help and guidance/);
+    });
+
+    it("the testing prompt reports a target that is in no file, unless the code is cut, and marks each as no security finding", () => {
+      const text = prompt("testing");
+      for (const part of ['with "file" left empty', "unless the code above is marked as cut and a file left out there could hold it", '"category": "ux"', 'leave them out of "securityScore"']) {
+        expect(times(text, part), part).toBe(1);
+      }
+      expect(text).not.toContain("Report only what a file shows");
+    });
+
+    it("the testing prompt names what is planned for later, once and only when something is", () => {
+      const LATER = "Planned for later and not expected in the code yet: ";
+      const needs = { ...defaultNeeds("clinic", features), laterFeatures: ["queueStatus", "common.darkMode"] };
+      const { queueStatus } = en.wizard.features.clinic;
+      expect(times(prompt("testing", { needs, uxPrefs }), `${LATER}${queueStatus.name}, ${en.wizard.features.common.darkMode.name}.`)).toBe(1);
+      for (const none of [undefined, null, { ...needs, laterFeatures: [] }]) expect(prompt("testing", { needs: none, uxPrefs })).not.toContain(LATER);
+      expect(prompt("development", { needs })).not.toContain(LATER);
     });
 
     it("the testing prompt has no such section without UX choices", () => {

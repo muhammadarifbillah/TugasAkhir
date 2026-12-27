@@ -38,18 +38,23 @@ async function analysisRecsContext(projectId: string): Promise<string> {
   return appliedRecommendationsContext(recs.map((r) => ({ ...r, stageCode: "analysis" })));
 }
 
-function summarizeCodeArtifacts(artifacts: Record<string, string> | null): string | null {
+/** The code for a stage prompt: whole files up to a limit, then only the paths of those left out. */
+export function summarizeCodeArtifacts(artifacts: Record<string, string> | null): string | null {
   if (!artifacts) return null;
   const entries = Object.entries(artifacts);
   if (entries.length === 0) return null;
   // Cap context to avoid blowing the token budget.
   const maxChars = 60000;
+  const maxPaths = 100;
   let total = 0;
   const parts: string[] = [];
-  for (const [path, content] of entries) {
+  for (const [i, [path, content]] of entries.entries()) {
     const block = `--- ${path} ---\n${content}`;
     if (total + block.length > maxChars) {
-      parts.push(`--- ${path} ---\n[content truncated for context]`);
+      const left = entries.slice(i).map(([name]) => `- ${name}`);
+      const named = left.slice(0, maxPaths);
+      if (left.length > maxPaths) named.push(`- and ${left.length - maxPaths} more`);
+      parts.push(`=== CODE CUT HERE ===\n${left.length} more file(s) exist whose content is not shown:\n${named.join("\n")}\nWhat one of them could hold is not missing.`);
       break;
     }
     parts.push(block);

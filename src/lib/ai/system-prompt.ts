@@ -11,7 +11,9 @@ import { parseUxPrefs, uxBrief } from "@/lib/ux-prefs";
 import { parseSecurity, securityProfile, securityBrief } from "@/lib/security-controls";
 import { parseIdea, ideaBrief } from "@/lib/project-idea";
 import { safeParse } from "@/lib/safe-parse";
+import { categoryForTemplate } from "@/lib/site-categories";
 import { withStackInForce } from "@/lib/stack-in-force";
+import { optionCopy } from "@/lib/wizard-options";
 import en from "@/dictionaries/en.json";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -121,18 +123,23 @@ export function composeSystemPrompt(opts: {
   const promised = security
     ? securityBrief(security, profile, en, { template: opts.template, features })
     : "";
+  const category = categoryForTemplate(opts.template)?.id ?? null;
+  const later = (needs?.laterFeatures ?? []).map((id) => optionCopy(en, "laterFeatures", id, category).name);
   const audited = [
     prompt,
     opts.stageCode === "testing" ? platformLine(opts.targets, en) : "",
+    opts.stageCode === "testing" && later.length > 0
+      ? `Planned for later and not expected in the code yet: ${later.join(", ")}. Do not report as missing what only they need.`
+      : "",
     checks
       ? `=== FEATURE SECURITY CHECKS ===\nAudit the code against every check below and report a finding for each one the code does not meet.\n${checks}`
       : "",
     opts.stageCode === "testing" && promised
       ? `=== PROMISED SECURITY CONTROLS ===\nAudit the code against every active control below and report each one not met. An accepted risk is not a finding, even when a check above covers it: name it in the summary.\n${promised}`
       : "",
-    // An open high or critical finding keeps the stage from being completed, which is meant for vulnerabilities.
+    // The category is how isUxFinding tells these from security findings.
     opts.stageCode === "testing" && uxPrefs
-      ? `=== ACCESSIBILITY AND UX TARGETS ===\nAudit the code against these targets and report each one not met. Report only what a file shows, and name that file; what takes a running site or real visitors to judge is not a finding. These findings are no vulnerabilities: give them severity low or medium and leave them out of "securityScore".\n${uxBrief(uxPrefs, en, true)}`
+      ? `=== ACCESSIBILITY AND UX TARGETS ===\nAudit the code against these targets and report each one not met. Name the file that shows it. A target that is missing from the whole code is a finding with "file" left empty, unless the code above is marked as cut and a file left out there could hold it. What takes a running site or real visitors to judge is not a finding. These findings are no vulnerabilities: put them only in "findings", each with "category": "ux" and severity low or medium, and leave them out of "securityScore".\n${uxBrief(uxPrefs, en, true)}`
       : "",
   ]
     .filter(Boolean)

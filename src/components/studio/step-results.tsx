@@ -37,6 +37,7 @@ import {
   RecommendationList,
   ScoreSummary,
   ThreatModelView,
+  uxFindingsNote,
   type RecommendationRow,
 } from "@/components/studio/studio-views";
 import { erdCardinalitySummary, generateErdFromSchema } from "@/lib/erd";
@@ -656,7 +657,7 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
     if (stepId === "owasp") {
       const findings = ctx.testingFindings;
       if (findings.length === 0) return { ...none, raw: raw([]) };
-      const text = `${fmt(w.findingsCount, { count: findings.length })} ${w.modelFindingsNote}`;
+      const text = [fmt(w.findingsCount, { count: findings.length }), uxFindingsNote(findings, dict), w.modelFindingsNote].filter(Boolean).join(" ");
       return {
         title: label,
         overview: <OverviewSummary title={w.owaspTitle} text={text} />,

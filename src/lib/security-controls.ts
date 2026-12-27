@@ -457,7 +457,7 @@ export function securityBrief(
   }
   if (security.waived.length > 0) {
     lines.push(
-      `Accepted risk — the user chose not to implement (flag these in testing, do not silently add them): ${security.waived.map(title).join(", ")}.`,
+      `Accepted risk — the user chose not to implement (mention these in the testing summary, do not silently add them): ${security.waived.map(title).join(", ")}.`,
     );
   }
   const active = new Set(security.controls);

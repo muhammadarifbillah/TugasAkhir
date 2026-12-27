@@ -142,6 +142,16 @@ test("an audit that found nothing still satisfies the OWASP step", () => {
   assert.ok(completionGaps("testing", {}, { recommendationCount: 3 }).includes("owasp"));
 });
 
+test("only a finding about security that names a file can hold the remediation step", () => {
+  const held = (finding: object) =>
+    completionGaps("testing", { testing: { findings: [finding], fixedArtifacts: {}, scanScore: 90 } }, { recommendationCount: 3 }).includes("remediation");
+  assert.ok(held({ severity: "high", file: "src/api.ts" }));
+  assert.ok(held({ category: "vulnerability", severity: "critical", file: "src/api.ts" }));
+  // An empty name can never be among the fixed files, so it counts as none.
+  for (const file of ["", " "]) assert.ok(!held({ severity: "high", file }));
+  for (const category of ["ux", " UX "]) assert.ok(!held({ category, severity: "high", file: "src/api.ts" }));
+});
+
 test("open high/critical findings block the remediation step", () => {
   const modelFinding = {
     testing: {
