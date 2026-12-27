@@ -218,7 +218,8 @@ export async function applyBriefPatch(
     }
   }
 
-  const analysis = withOwnAiRoles(analysisOf(project), project);
+  const storedAnalysis = analysisOf(project);
+  const analysis = withOwnAiRoles(storedAnalysis, project);
   const renamed = body.name !== undefined && body.name !== project.name ? renamedAnalysis(analysis, project.name, edited, dicts) : null;
   let next: Record<string, unknown> | null = null;
   if (!briefChanged) {
@@ -247,7 +248,9 @@ export async function applyBriefPatch(
       // What the brief said before this edit, under the new name; what is stored may be older than both.
       const before = refresh && refreshedAnalysis({ ...project, name: edited.name }, analysis, dicts, known);
       const unchanged = before && briefChanges(before.analysis, refresh.analysis).length === 0;
-      next = unchanged ? renamed : waiting(withApprovedRoles(renamed ?? analysis, project));
+      // The AI's own roles can be told apart only beside the brief from before this edit, so they are stored now.
+      const kept = renamed ?? (analysis === storedAnalysis ? null : analysis);
+      next = unchanged ? kept : waiting(withApprovedRoles(renamed ?? analysis, project));
     }
   }
 

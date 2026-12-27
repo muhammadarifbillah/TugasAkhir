@@ -165,11 +165,15 @@ export const roleKey = (text: string): string =>
   ROLE_IDS.find((id) => roleNames(id).some((name) => normalRequirement(name) === normalRequirement(text))) ?? normalRequirement(text);
 
 const dataNames = (tag: SecurityDataTag) => [tag, ...LANGUAGES.map((d) => d.wizard.security.data.items[tag].name)].map(normalRequirement);
-/** The known type of data a text starts with, by id or name. */
-const dataTag = (text: string) => {
+/** The known type of data whose id or name a text starts with, when what follows it matches `rest`. */
+const tagBefore = (text: string, rest: RegExp) => {
   const given = normalRequirement(text);
-  return SECURITY_DATA_TAGS.find((tag) => dataNames(tag).some((name) => given.startsWith(name) && !/^[\p{L}\p{N}_]/u.test(given.slice(name.length))));
+  return SECURITY_DATA_TAGS.find((tag) => dataNames(tag).some((name) => given.startsWith(name) && rest.test(given.slice(name.length))));
 };
+/** The known type of data a suggestion starts with. */
+const dataTag = (text: string) => tagBefore(text, /^(?![\p{L}\p{N}_])/u);
+/** The known type of data a listed text stands for: its name alone, or followed by a description of it. */
+const listedTag = (text: string) => tagBefore(text, /^ ?(?:[:(]|$)/);
 /** The known type of data a text is the id or name of, and nothing more: a description can say more than the type does. */
 export const namedDataTag = (text: string) => SECURITY_DATA_TAGS.find((tag) => dataNames(tag).includes(normalRequirement(text)));
 
@@ -228,6 +232,7 @@ export function briefPlaces(project: Pick<BriefProject, "template" | "idea" | "n
 
 /** Control characters, of which Postgres refuses NUL, and halves of surrogate pairs, which it refuses as well. */
 const UNSTORABLE = /\p{Cs}|[^\P{Cc}\s]/gu;
+export const storableText = (text: string): string => text.replace(UNSTORABLE, "");
 const VISIBLE = /[^\p{Cc}\p{Cf}\p{Z}\p{DI}\u2800]/u;
 
 /**
@@ -237,7 +242,7 @@ const VISIBLE = /[^\p{Cc}\p{Cf}\p{Z}\p{DI}\u2800]/u;
 function modelText(target: ProposalTarget, raw: string, max: number): string | null {
   try {
     // Checked again once cut: that can leave words that mean something else.
-    const text = safeFreeText(cutText(safeFreeText(raw.replace(UNSTORABLE, "")).replace(/\s+/g, " "), max));
+    const text = safeFreeText(cutText(safeFreeText(storableText(raw)).replace(/\s+/g, " "), max));
     return VISIBLE.test(text) ? text : "";
   } catch {
     console.warn(`[stage-one-check] dropped a suggestion for ${target}: rejected by the prompt check`);
@@ -320,13 +325,16 @@ export function classifyProposal(project: BriefProject, analysis: Record<string,
     add("security", "requirements", text);
   }
   const knownData = [...strings(analysis.dataClassification), ...strings(additions.data)];
-  const listed = new Set(knownData.map(dataTag));
+  const listed = new Set(knownData.map(listedTag));
   for (const text of newTexts("data", result.dataClassification ?? [], knownData)) {
     const tag = dataTag(text);
     if (/^none\b/i.test(text)) continue;
     if (tag && security !== null) add("data", "dataTags", tag);
     // Without security choices only the list itself tells whether a type is there already.
-    else if (!tag || !listed.has(tag)) add("data", "data", text);
+    else if (!tag || !listed.has(tag)) {
+      add("data", "data", text);
+      listed.add(listedTag(text));
+    }
   }
   return items;
 }

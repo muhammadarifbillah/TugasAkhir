@@ -339,6 +339,17 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
     expect((await stored()).analysis).toEqual(analysis);
   });
 
+  it("persistStageResult: characters Postgres refuses in a recommendation cost no reply, and the same one is not stored twice", async () => {
+    await db.aiRecommendation.deleteMany({ where: { projectStageId: analysisStageId } });
+    const reply = parseStageResult(JSON.stringify({
+      recommendations: [{ title: "Rotate\u0000 keys \uD83D", content: "Steps:\n1. Rotate\u0000", suggestedCode: "a\u0000\tb", file: "src/\u0000a.ts", nistTask: "PO.1.1\u0000", requirementIds: ["REQ-SEC-\u0000001"] }],
+    }))!;
+    for (let i = 0; i < 2; i++) await persistStageResult({ projectStageId: analysisStageId, userId, result: reply }, db);
+    const rows = await db.aiRecommendation.findMany({ where: { projectStageId: analysisStageId } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ title: "Rotate keys ", content: "Steps:\n1. Rotate", suggestedCode: "a\tb", filePath: "src/a.ts", requirementIds: ["REQ-SEC-001"] });
+  });
+
   it("accepting a stack never replaces the one the user saves at the same moment", async () => {
     const dicts = await Promise.all(locales.map(getDictionary));
     const needs = { roles: ["guest"], customRoles: [], integrations: [], laterFeatures: [], scale: { users: "small", release: "later" }, stack: { mode: "ai" } };

@@ -19,7 +19,7 @@ import {
   validateArtifactPath,
 } from "@/lib/artifact-paths";
 import { readProposal } from "@/lib/analysis-proposal";
-import { classifyProposal, mergeSuggestions } from "@/lib/stage-one-check";
+import { classifyProposal, mergeSuggestions, storableText } from "@/lib/stage-one-check";
 import { readLanguagePlan } from "@/lib/language-plan";
 import { randomUUID } from "node:crypto";
 
@@ -377,6 +377,13 @@ export function analysisKnowledge(
   return out;
 }
 
+/** One character Postgres refuses would cost the user the whole reply. */
+function storableRecommendation(rec: z.infer<typeof recommendationSchema>): z.infer<typeof recommendationSchema> {
+  return Object.fromEntries(
+    Object.entries(rec).map(([field, value]) => [field, Array.isArray(value) ? value.map(storableText) : value && storableText(value)]),
+  );
+}
+
 export async function persistStageResult(input: {
   projectStageId: string;
   userId: string;
@@ -402,7 +409,7 @@ export async function persistStageResult(input: {
       : Math.max(0, Math.min(100, Math.round(result.securityScore)));
 
   const newArtifacts: Record<string, string> = { ...(result.codeArtifacts ?? {}) };
-  const recs = result.recommendations ?? [];
+  const recs = (result.recommendations ?? []).map(storableRecommendation);
   const nistMap = await lookupNistIds(recs.map((r) => r.nistTask ?? "").filter(Boolean), db);
 
   return db.$transaction(async (tx) => {

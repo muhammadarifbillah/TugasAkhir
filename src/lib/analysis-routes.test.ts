@@ -860,6 +860,14 @@ describe("project routes carry the wizard choices", () => {
             expect(analysis()).toEqual({ ...approved, aiRoles: ["Kurir"] });
           });
 
+          it("keeps the AI's role, and the approval, when the user adds that role to the brief and removes it again", async () => {
+            const approved = await approvedWith(["guest", "customer", "admin", "Kurir"]);
+            for (const customRoles of [["Kurir"], []]) {
+              await patch({ needs: { ...choices.needs, customRoles } });
+              expect(analysis()).toEqual({ ...approved, aiRoles: ["Kurir"] });
+            }
+          });
+
           it.each(lists.map((list) => [list]))("does not give it back over other roles: %j", async (list) => {
             await approvedWith(list);
             for (const other of [roles("guest"), roles("guest", "customer", "admin", "staff"), { needs: { ...choices.needs, customRoles: ["Kasir"] } }]) {
