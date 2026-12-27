@@ -1122,6 +1122,25 @@ describe("project routes carry the wizard choices", () => {
           expect(analysis()).not.toHaveProperty("proposal");
         });
 
+        it("closes only the ignored one, also beside accepted ones, and leaves brief, check and approval alone", async () => {
+          const open = () => (analysis().proposal as { items: { id: string }[] } | undefined)?.items.map((i) => i.id);
+          await approve();
+          analysis().checkedAt = "2026-01-01T00:00:00.000Z";
+          const approved = structuredClone(analysis());
+          const ignore = (...ids: string[]) => answer("POST", { proposalId: "prop", ignore: ids });
+          suggest("audience", "keys", "role");
+          expect(await ignore("keys", "gone")).toEqual({ status: 200, body: { ok: true, releasedRisks: [], accepted: [], skipped: [] } });
+          expect(open()).toEqual(["audience", "role"]);
+          expect(analysis()).toMatchObject(approved);
+          expect(mocks.audit).toHaveBeenCalledWith("u1", "UPDATE_PROJECT", { projectId: "p1", fields: ["analysisProposalIgnored"], accepted: 0 }, null);
+          await ignore("audience", "role");
+          expect(analysis()).toEqual(approved);
+          suggest("keys", "role");
+          expect((await answer("POST", { proposalId: "prop", accept: ["role"], ignore: ["keys"] })).body).toMatchObject({ accepted: ["role"] });
+          expect(analysis()).not.toHaveProperty("proposal");
+          expect(analysis().securityRequirements).not.toContain("Rotate keys");
+        });
+
         describe("and an addition can be removed again", () => {
           const remove = async (kind: unknown, text: unknown) => {
             for (const write of [mocks.update, mocks.sync, mocks.audit]) write.mockClear();

@@ -42,6 +42,8 @@ export interface StudioRightPanelProps {
   secureParams: string[];
   scoreInfo: ScoreInfo;
   recommendations: RecommendationRow[];
+  /** A brief-based Stage 1 lists them in its findings panel, so they have no tab here. */
+  recommendationsInFindings?: boolean;
   findingsCount?: number;
   hasCode: boolean;
   isCodeStage: boolean;
@@ -74,7 +76,7 @@ export interface StudioRightPanelProps {
 export function StudioRightPanel(props: StudioRightPanelProps) {
   const { dict, tab, onTabChange } = props;
   const w = dict.workspace;
-  const tabs = panelTabsFor(props.stage.code);
+  const tabs = panelTabsFor(props.stage.code, props.recommendationsInFindings);
   const unappliedRecs = props.recommendations.filter((r) => !r.isApplied).length;
 
   return (
@@ -196,7 +198,7 @@ function ScoreSection(props: StudioRightPanelProps) {
     score != null && stage.code !== "testing" && stage.code !== "development";
   const appliedCount = recommendations.filter((r) => r.isApplied).length;
   const unappliedRecs = recommendations.length - appliedCount;
-  const quickTabs = panelTabsFor(stage.code).filter((t) => t !== "score");
+  const quickTabs = panelTabsFor(stage.code, props.recommendationsInFindings).filter((t) => t !== "score");
   const trust =
     score == null
       ? null

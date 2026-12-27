@@ -230,7 +230,7 @@ for (const locale of ["id", "en"] as const) {
       /kolom kanan|right column|panel info|info panel/i,
     ])
       assert.doesNotMatch(newProject, stale);
-    assert.ok(newProject.includes(`“${dict.studio.aiGapButton}”`));
+    assert.ok(newProject.includes(`“${dict.studio.findings.check}”`));
     assert.ok(newProject.includes(`“${dict.studio.editBrief}”`));
   });
 

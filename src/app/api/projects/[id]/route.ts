@@ -28,12 +28,12 @@ export async function PATCH(request: Request, { params }: RouteProps) {
 
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized", code: "SESSION_EXPIRED" }, { status: 401 });
   }
   const userId = session.user.id;
 
   if (rateLimited(`project:${userId}`, 60)) {
-    return NextResponse.json({ error: "Too many requests. Slow down." }, { status: 429 });
+    return NextResponse.json({ error: "Too many requests. Slow down.", code: "RATE_LIMITED" }, { status: 429 });
   }
 
   const { id } = await params;

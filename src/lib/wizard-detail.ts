@@ -4,7 +4,7 @@ import { cutText, fmt } from "./format";
 import type { Dictionary } from "./i18n";
 import type { LayoutId } from "./layout-styles";
 import { IDEA_FIELDS } from "./project-idea";
-import type { CategoryId } from "./site-categories";
+import { categoryForTemplate, type CategoryId } from "./site-categories";
 import type { DetailRow, DetailSection, ResolvedWizard, WizardAdjustment, WizardWarning } from "./wizard-model";
 import { optionCopy, ownEntry, type OptionGroup } from "./wizard-options";
 
@@ -96,6 +96,29 @@ export function templateText(dict: Dictionary, template: string | null, part: ""
   const key = `template${template.replaceAll("-", "")}${part}`.toLowerCase();
   const text = Object.entries(dict.dashboard).find(([k]) => k.toLowerCase() === key)?.[1];
   return typeof text === "string" ? text : "";
+}
+
+/** How a recommendation's `basis` starts for one value of a list, and the path of that list. */
+const BASIS_LISTS: [prefix: string, path: string][] = [
+  ["feature.", "features"],
+  ["security.control.", "security.controls"],
+  ...["targets", "needs.roles", "needs.integrations", "ux.flows", "security.auth", "security.data", "security.regulations", "security.ops"].map((path): [string, string] => [`${path}.`, path]),
+];
+
+/** The choices a recommendation is about (see basisValues) as the wizard names them; one that has no name any more is left out. */
+export function basisNames(dict: Dictionary, template: string | null, basis: readonly string[]): string[] {
+  const { wizard: w } = dict;
+  const category = categoryForTemplate(template)?.id ?? null;
+  const names = basis.flatMap((value) => {
+    const label = value === "stack" ? w.coverage.stack : value === "needs.customRoles" ? w.needs.roles.customLabel : fieldAt(dict, value)?.[1];
+    if (label) return [label];
+    const list = BASIS_LISTS.find(([prefix]) => value.startsWith(prefix));
+    if (!list) return [];
+    const id = value.slice(list[0].length);
+    const name = fieldValue(dict, category, list[1], id);
+    return name === id ? [] : [name];
+  });
+  return [...new Set(names)];
 }
 
 export function controlName(dict: Dictionary, id: string): string {

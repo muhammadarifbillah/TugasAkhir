@@ -1,0 +1,239 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { AlertTriangle, ArrowRight, BadgeCheck, CheckCheck, CheckCircle2, ChevronDown, Eye, Info, Loader2 } from "lucide-react";
+import { smallButton } from "@/components/new-project/option-group";
+import { PROPOSAL_STEPS } from "@/components/studio/stage-one-findings";
+import type { StepResultContent } from "@/components/studio/step-results";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import type { AnalysisCoverage } from "@/lib/analysis-coverage";
+import { csrfFetch } from "@/lib/csrf-client";
+import { fmt } from "@/lib/format";
+import type { Dictionary } from "@/lib/i18n";
+import { type ApiError, aiErrorText, stageOneReasons } from "@/lib/stage-locked";
+import { cn } from "@/lib/utils";
+
+/** What is left undecided while Stage 1 is approved. */
+export interface StageOneRest {
+  findings: number;
+  /** Suggested changes that are not ticked. */
+  changes: number;
+  /** Suggested changes that are ticked but not applied. */
+  ticked: number;
+  /** Extra suggestions that are not ticked. */
+  extra: number;
+}
+
+/** The last word on Stage 1: what is needed before it can be approved, the approval itself, and what comes after. */
+export function StageOneApproval({
+  dict,
+  projectId,
+  nextStage,
+  approved,
+  missing,
+  waiting,
+  rest,
+  coverage,
+  stepContent,
+  refreshing,
+  open,
+  onOpenChange,
+  onRefresh,
+  onShowFindings,
+  onOpenBrief,
+  onComplete,
+}: {
+  dict: Dictionary;
+  projectId: string;
+  nextStage: string;
+  approved: boolean;
+  /** Names of the sub-steps that are still empty. */
+  missing: string[];
+  waiting: boolean;
+  rest: StageOneRest;
+  coverage: AnalysisCoverage;
+  stepContent: (step: string) => StepResultContent;
+  /** The page is being read again; the dialog waits for the approval to be on it. */
+  refreshing: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRefresh: () => void;
+  onShowFindings: () => void;
+  onOpenBrief: () => void;
+  onComplete: () => void;
+}) {
+  const { studio: s } = dict;
+  const f = s.findings;
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const toFindings = useRef(false);
+  const busy = saving || refreshing;
+  const ready = !waiting && missing.length === 0;
+  const steps = s.stageSteps as Record<string, string>;
+  const ignored = rest.changes + rest.extra;
+  const kinds = [rest.changes > 0 && fmt(f.changeCount, { n: rest.changes }), rest.extra > 0 && fmt(f.extraCount, { n: rest.extra })].filter(Boolean).join(", ");
+
+  function show(next: boolean) {
+    if (busy) return;
+    setError(null);
+    onOpenChange(next);
+  }
+
+  async function approve() {
+    if (busy) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await csrfFetch(`/api/projects/${projectId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ analysisReviewed: true }),
+      });
+      const data = (await res.json().catch(() => null)) as ApiError | null;
+      if (!res.ok) setError(aiErrorText(data ?? {}, stageOneReasons(dict), s.requestFailed));
+      // After a 409 the server knows another Stage 1 than this page shows.
+      if (res.ok || res.status === 409) onRefresh();
+    } catch {
+      setError(s.networkError);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section
+      aria-label={s.reviewDialogTitle}
+      className={cn("rounded-[12px] border p-4", approved ? "border-success/35 bg-[var(--success-surface)]" : "border-[var(--accent-ring)] bg-[var(--accent-soft)]")}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="flex min-w-0 flex-1 basis-64 items-start gap-2.5">
+          {approved ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" /> : <BadgeCheck className="mt-0.5 size-4 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />}
+          <div className="grid gap-1">
+            <p role="status" className="text-[13px] font-semibold leading-relaxed text-foreground">
+              {approved ? `${f.approved} ${fmt(f.approvedNext, { stage: nextStage })}` : waiting ? f.approveWaits : missing.length > 0 ? fmt(f.approveGaps, { items: missing.join(", ") }) : f.approveReady}
+            </p>
+            {approved && <p className="text-xs leading-relaxed text-foreground">{f.approvedLater}</p>}
+          </div>
+        </div>
+        {approved ? (
+          <Button type="button" onClick={onComplete} className="max-sm:w-full">
+            <CheckCheck aria-hidden="true" /> {s.completeStage}
+          </Button>
+        ) : ready ? (
+          <Button type="button" onClick={() => show(true)} className="max-sm:w-full">
+            <BadgeCheck aria-hidden="true" /> {s.markReviewed}
+          </Button>
+        ) : (
+          waiting && (
+            <Button type="button" variant="outline" onClick={onOpenBrief} className="max-sm:w-full">
+              <Eye aria-hidden="true" /> {s.briefSheet.open}
+            </Button>
+          )
+        )}
+      </div>
+
+      <Dialog open={open} onOpenChange={show}>
+        <DialogContent
+          className="flex max-h-[90dvh] max-w-2xl flex-col"
+          closeLabel={dict.common.close}
+          onCloseAutoFocus={(e) => {
+            if (!toFindings.current) return;
+            toFindings.current = false;
+            e.preventDefault();
+            onShowFindings();
+          }}
+        >
+          <DialogHeader className="shrink-0">
+            <DialogTitle className="leading-snug">{s.reviewDialogTitle}</DialogTitle>
+            <DialogDescription>{fmt(f.dialogHint, { stage: nextStage })}</DialogDescription>
+          </DialogHeader>
+          <div className="-mx-1 grid min-h-0 flex-1 content-start gap-5 overflow-y-auto px-1 pb-1">
+            <section className="grid gap-2">
+              <h3 className="text-xs font-semibold text-foreground">{f.dialogContent}</h3>
+              {PROPOSAL_STEPS.map((step) => {
+                const content = stepContent(step);
+                return (
+                  <details key={step} className="group/step rounded-lg border border-[var(--border-subtle)] bg-card">
+                    <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-lg px-3 py-2.5 hover:bg-secondary/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                      <span className="grid min-w-0 flex-1 gap-0.5">
+                        <span className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-foreground">
+                          {steps[step]}
+                          <Badge variant={coverage[step] === "brief" ? "success" : "info"} className="text-[11px]">{dict.wizard.coverage.status[coverage[step]]}</Badge>
+                        </span>
+                        {content.summary && <span className="line-clamp-1 text-xs text-muted-foreground wrap-anywhere">{content.summary}</span>}
+                      </span>
+                      <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open/step:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                    </summary>
+                    <div className="border-t border-[var(--border-subtle)] p-3 wrap-anywhere">{content.visual}</div>
+                  </details>
+                );
+              })}
+            </section>
+
+            <section className="grid gap-2">
+              <h3 className="text-xs font-semibold text-foreground">{f.dialogRest}</h3>
+              <ul className="grid gap-2 text-xs leading-relaxed text-foreground">
+                {rest.ticked > 0 && (
+                  <li className="flex items-start gap-2 rounded-lg border border-warning/35 bg-[var(--warning-surface)] px-3 py-2 font-medium">
+                    <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />
+                    {fmt(f.restTicked, { n: rest.ticked })}
+                  </li>
+                )}
+                {ignored > 0 && (
+                  <li className="flex items-start gap-2">
+                    <Info className="mt-0.5 size-3.5 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />
+                    <span>
+                      <span className="font-medium">{fmt(f.restIgnored, { n: ignored })}</span> {fmt(f.restKept, { kinds })}
+                    </span>
+                  </li>
+                )}
+                {rest.findings > 0 && (
+                  <li className="flex items-start gap-2">
+                    <Info className="mt-0.5 size-3.5 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />
+                    <span className="font-medium">{fmt(f.restFindings, { n: rest.findings })}</span>
+                  </li>
+                )}
+                {rest.ticked + ignored + rest.findings === 0 && (
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden="true" />
+                    {f.restNone}
+                  </li>
+                )}
+              </ul>
+              {rest.ticked + ignored + rest.findings > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    toFindings.current = !busy;
+                    show(false);
+                  }}
+                  className={cn(smallButton, "w-fit")}
+                >
+                  {f.showFindings} <ArrowRight className="size-3" aria-hidden="true" />
+                </button>
+              )}
+            </section>
+            <p className="text-xs leading-relaxed text-muted-foreground">{f.dialogLater}</p>
+          </div>
+          {error && (
+            <p role="alert" className="flex shrink-0 items-start gap-1.5 text-xs font-medium text-danger">
+              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              {error}
+            </p>
+          )}
+          <DialogFooter className="shrink-0 flex-row gap-2 max-sm:[&>button]:flex-1">
+            <Button type="button" variant="outline" aria-disabled={busy} onClick={() => show(false)} className="aria-disabled:opacity-60 max-sm:grow-0">
+              {s.cancelEdit}
+            </Button>
+            <Button type="button" aria-disabled={busy} aria-busy={busy} onClick={() => void approve()} className="aria-disabled:cursor-progress aria-disabled:opacity-70">
+              {busy ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <BadgeCheck aria-hidden="true" />}
+              {s.markReviewed}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}

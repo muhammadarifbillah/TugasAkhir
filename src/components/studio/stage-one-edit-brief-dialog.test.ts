@@ -12,6 +12,7 @@ import { STACK_FIELD } from "./brief-sheet";
 import { StageOneBrief } from "./stage-one-brief";
 import type { EditBriefProject } from "@/lib/brief-edit";
 import { StageOneEditBrief } from "./stage-one-edit-brief";
+import { useStageOneCheck } from "./use-stage-one-check";
 
 vi.mock("react", async (original) => (await import("@/components/new-project/test-host")).hostHooks(await original<typeof import("react")>()));
 vi.mock("react-dom", () => ({ createPortal: (child: ReactNode) => child, flushSync: (run: () => void) => run() }));
@@ -31,6 +32,7 @@ vi.mock("@/components/ui/dialog", () => {
 const dict = en as unknown as Dictionary;
 const help = helpEn as WizardHelp;
 const { studio: s, wizard: w } = dict;
+const f = s.findings;
 const HTTPS = "baseline.httpsHeaders";
 
 const chosen: WizardOverrides = {
@@ -53,11 +55,11 @@ const bare: EditBriefProject = {
 
 const fetchMock = vi.fn();
 const bodies = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)) as Record<string, unknown>);
-const events = { saved: vi.fn(), open: vi.fn(), refresh: vi.fn(), busy: vi.fn(), step: vi.fn() };
+const events = { saved: vi.fn(), open: vi.fn(), refresh: vi.fn(), busy: vi.fn(), step: vi.fn(), toggle: vi.fn(), complete: vi.fn() };
 
 function edit(brief: EditBriefProject) {
   const dialog = mountOn(() =>
-    createElement(StageOneEditBrief, { open: true, onOpenChange: events.open, lang: "en", dict, help, projectId: "p", brief, onSaved: events.saved, onError: () => {} }),
+    createElement(StageOneEditBrief, { open: true, onOpenChange: events.open, lang: "en", dict, help, projectId: "p", brief, onSaved: events.saved }),
   );
   const tab = (id: string) => dialog.byId(`edit-brief-tab-${id}`);
   const save = () => dialog.one("Save", (p) => p.onClick !== undefined && p["aria-describedby"] === "edit-brief-missing");
@@ -365,14 +367,21 @@ describe("another protection level", () => {
 });
 
 describe("the brief card", () => {
-  type CardProps = Parameters<typeof StageOneBrief>[0];
+  type CardProps = Omit<Parameters<typeof StageOneBrief>[0], "check">;
   const props: CardProps = {
     lang: "en", dict, help, projectId: "p", readOnly: false, hasModel: true, used: true, waiting: null, coverage: analysisCoverage(null, 0), proposal: null,
+    additions: { requirements: [], data: [] }, recommendations: [], recommendationError: null, checkedAt: null, nextStage: "Design",
+    stepContent: (step) => ({ title: step, summary: `summary of ${step}`, overview: null, visual: `all of ${step}`, raw: null }),
     analysisReviewed: true, brief: bare, onRefresh: events.refresh, onSaved: events.saved, onOpenStep: events.step, onBusyChange: events.busy,
+    onToggleRecommendation: events.toggle, onComplete: events.complete,
   };
+  /** The card with the check its page gives it. */
+  function Card(page: CardProps) {
+    return createElement(StageOneBrief, { ...page, check: useStageOneCheck({ projectId: "p", dict, onRefresh: events.refresh }) });
+  }
   /** The card on a page that shows `page` once a refresh has arrived. */
   function card(page: Partial<CardProps>) {
-    const mounted = mountOn(() => createElement(StageOneBrief, { ...props, ...page }));
+    const mounted = mountOn(() => createElement(Card, { ...props, ...page }));
     return {
       ...mounted,
       answer: async () => {
@@ -384,7 +393,8 @@ describe("the brief card", () => {
         finishTransitions();
         mounted.settle();
       },
-      said: () => mounted.all((p) => p.role === "status").map((p) => textOf(p.children)).join(""),
+      /** What happened, above the sheet or in the findings panel. */
+      said: () => mounted.all((p) => p.id === "stage-one-notice" || p.id === "stage-one-findings-notice").map((p) => textOf(p.children)).join(""),
       tab: () => mounted.one("current tab", (p) => p.role === "tab" && p["aria-selected"] === true).id,
     };
   }
@@ -519,7 +529,7 @@ describe("the brief card", () => {
 
   it("opens Edit brief at the place the page asks for, once per request", () => {
     let openEditSignal: CardProps["openEditSignal"];
-    const mounted = mountOn(() => createElement(StageOneBrief, { ...props, openEditSignal }));
+    const mounted = mountOn(() => createElement(Card, { ...props, openEditSignal }));
     const tab = () => mounted.all((p) => p.role === "tab" && p["aria-selected"] === true).map((p) => p.id);
     expect(tab()).toEqual([]);
     openEditSignal = { tab: "needs", field: STACK_FIELD };
@@ -549,22 +559,265 @@ describe("the brief card", () => {
     expect(order).toEqual(["stage-one-notice", "sheet"]);
   });
 
-  it("asks to run the AI again only where it can", async () => {
-    for (const [page, asks] of [[{ used: false }, false], [{ analysisReviewed: true }, false], [{ analysisReviewed: false, hasModel: false }, false], [{ analysisReviewed: false }, true]] as const) {
+  it("never asks to run the AI after an edit: the panel says that its check is outdated, and when Stage 1 has not followed", async () => {
+    const save = async (page: Partial<CardProps>, next: Partial<CardProps>) => {
       const sheet = card({ ...page });
       sheet.press(s.editBrief);
       sheet.type("editBriefName", "New");
       sheet.act(sheet.one("Save", (p) => p["aria-describedby"] === "edit-brief-missing"), "onClick");
       await sheet.answer();
-      expect(sheet.text().includes(s.rerunAsk), JSON.stringify(page)).toBe(asks);
-      sheet.arrive({});
-      expect(sheet.said()).toBe(s.editBriefSaved);
-    }
+      sheet.arrive(next);
+      expect(sheet.all((p, type) => type === "section" && p.closeLabel !== undefined)).toEqual([]);
+      return sheet;
+    };
+    const checked = await save({ analysisReviewed: false, checkedAt: "2026-12-27T07:00:00.000Z" }, { checkedAt: null });
+    expect(checked.said()).toBe(s.editBriefSaved);
+    expect(checked.text()).toContain(f.outdated);
+    expect((await save({ analysisReviewed: false }, {})).text()).not.toContain(f.outdated);
+    const approved = await save({}, { analysisReviewed: false, waiting: { approved: true, changes: [] } });
+    expect(approved.said()).toBe(`${s.editBriefSaved} ${f.savedWaiting}`);
+  });
+
+  describe("and the findings", () => {
+    const suggestion = { id: "a1", step: "scope" as const, target: "idea.audience" as const, value: "Neighbours" };
+    const keys = { id: "r1", step: "security" as const, target: "requirements" as const, value: "Rotate keys" };
+    const proposal = { id: "prop", createdAt: "2026-12-27T07:00:00.000Z", items: [suggestion, keys] };
+    const requests = () => fetchMock.mock.calls.map(([url, init]) => [url, init.method, init.body && JSON.parse(String(init.body))]);
+    const tick = (panel: ReturnType<typeof card>, id: string) => panel.act(panel.one(id, (p, type) => type === "input" && p.value === id), "onChange");
+    const answerWith = (body: object, status = 200) => fetchMock.mockImplementation(async () => new Response(JSON.stringify(body), { status }));
+
+    it("accepts what is ticked, says what became of each, and leads back to the panel", async () => {
+      dropFocus();
+      const panel = card({ analysisReviewed: false, proposal });
+      tick(panel, "a1");
+      tick(panel, "r1");
+      answerWith({ ok: true, accepted: ["r1"], skipped: ["a1"], releasedRisks: ["access.rbac"] });
+      // A second click on what is still on screen sends nothing.
+      for (let i = 0; i < 2; i++) panel.press(fmt(f.applyCount, { n: 2 }));
+      await panel.answer();
+      expect(requests()).toEqual([["/api/projects/p/analysis/proposal", "POST", { proposalId: "prop", accept: ["a1", "r1"] }]]);
+      expect(panel.said()).toBe("");
+      panel.arrive({ proposal: null, additions: { requirements: ["Rotate keys"], data: [] } });
+      const said = [fmt(f.applied, { n: 1 }), fmt(f.skipped, { n: 1 }), fmt(f.released, { names: w.security.controls["access.rbac"].name })].join(" ");
+      expect(panel.said()).toBe(said);
+      expect(textOf(panel.byId("stage-one-findings-notice").children)).toBe(said);
+      expect(focused.at(-1)).toBe("#stage-one-findings");
+      expect(events.busy.mock.calls.flat()).toEqual([true, false]);
+    });
+
+    it("ignores one, or all", async () => {
+      const panel = card({ proposal });
+      panel.press(`${f.ignore}: Rotate keys`);
+      await panel.answer();
+      panel.arrive({ proposal: { ...proposal, items: [suggestion] } });
+      expect(panel.said()).toBe(f.ignored);
+      panel.press(f.ignoreAll);
+      await panel.answer();
+      panel.arrive({ proposal: null });
+      expect(panel.said()).toBe(f.ignoredAll);
+      expect(requests()).toEqual([["/api/projects/p/analysis/proposal", "POST", { proposalId: "prop", ignore: ["r1"] }], ["/api/projects/p/analysis/proposal", "DELETE", undefined]]);
+    });
+
+    it("removes an addition", async () => {
+      const panel = card({ additions: { requirements: ["Rotate keys"], data: [] }, checkedAt: "2026-12-27T07:00:00.000Z" });
+      panel.press(`${f.remove}: Rotate keys`);
+      panel.act(panel.one("confirm", (p) => p.onClick !== undefined && p["aria-label"] === undefined && textOf(p.children) === f.remove), "onClick");
+      await panel.answer();
+      panel.arrive({ additions: { requirements: [], data: [] }, checkedAt: null });
+      // The brief itself is as it was.
+      expect([panel.text().includes(f.outdatedContent), panel.text().includes(f.outdated)]).toEqual([true, false]);
+      expect(requests()).toEqual([["/api/projects/p/analysis/additions", "DELETE", { kind: "requirements", text: "Rotate keys" }]]);
+      expect(panel.said()).toBe(f.removed);
+    });
+
+    it.each([
+      [409, { code: "PROPOSAL_STALE" }, f.errorStale, true],
+      [404, { code: "NO_PROPOSAL" }, f.errorStale, true],
+      [409, { code: "BRIEF_NOT_USED" }, f.errorNotUsed, true],
+      [422, { code: "BRIEF_UNREADABLE" }, s.briefSheet.unreadableError, false],
+      [409, { error: "STAGE_LOCKED", stage: "analysis" }, dict.workspace.stageReadOnly, true],
+      [429, { code: "RATE_LIMITED" }, s.rateLimited, false],
+      [500, { error: "Failed to save proposal." }, s.requestFailed, false],
+    ])("tells about a %s %j in the panel, in the user's language", async (status, body, text, refreshes) => {
+      const panel = card({ proposal });
+      tick(panel, "a1");
+      answerWith(body, status);
+      panel.press(fmt(f.applyCount, { n: 1 }));
+      await panel.answer();
+      if (refreshes) panel.arrive({});
+      expect(events.refresh).toHaveBeenCalledTimes(refreshes ? 1 : 0);
+      expect(panel.all((p) => p.role === "alert").map((p) => textOf(p.children))).toEqual([text]);
+      // The tick is still there to try again.
+      expect(panel.button(fmt(f.applyCount, { n: 1 }))["aria-disabled"]).toBe(false);
+    });
+
+    it("opens Edit brief at the finding, and tells there that it was saved", async () => {
+      dropFocus();
+      const panel = card({ analysisReviewed: false, coverage: { ...analysisCoverage(null, 0), stack: "ai" } });
+      // A stack Stage 1 has is no finding, although the brief leaves it to the AI.
+      expect(panel.text()).not.toContain(f.missingStack);
+      panel.press(`${f.fix}: ${fmt(f.missing, { name: w.idea.audience.label })}`);
+      panel.act(panel.one("content", (p) => p.onOpenAutoFocus !== undefined), "onOpenAutoFocus");
+      expect(focused.at(-1)).toBe("#editBriefIdea-audience");
+      panel.type("editBriefIdea-audience", "Neighbours");
+      panel.act(panel.one("Save", (p) => p["aria-describedby"] === "edit-brief-missing"), "onClick");
+      await panel.answer();
+      panel.arrive({ brief: { ...bare, idea: { audience: "Neighbours" } } });
+      expect(textOf(panel.byId("stage-one-findings-notice").children)).toBe(s.editBriefSaved);
+      expect(focused.at(-1)).toBe("#stage-one-findings");
+    });
+
+    it("runs one check at a time, of the whole brief or of the part that is empty", async () => {
+      const panel = card({ analysisReviewed: false });
+      panel.press(f.check);
+      expect(panel.text()).toContain(f.checking);
+      panel.act(panel.byId("stage-one-check"), "onClick");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      answerWith({ incomplete: true });
+      await panel.answer();
+      expect(events.refresh).toHaveBeenCalledTimes(1);
+      panel.press(`${s.briefSheet.askStack}: ${s.stageSteps.stack}`);
+      expect(focused.at(-1)).toBe("#stage-one-findings");
+      await panel.answer();
+      expect(panel.text()).toContain(f.incomplete);
+      expect(requests()).toEqual([["/api/projects/p/analysis", "POST", {}], ["/api/projects/p/analysis", "POST", { step: "stack" }]]);
+    });
+
+    it("says why a check failed, or that it was cancelled", async () => {
+      const panel = card({ analysisReviewed: false });
+      for (const [status, body, text] of [
+        [504, { error: "AI_TIMEOUT", message: "The AI provider took too long" }, dict.settings.reasons.AI_TIMEOUT],
+        [502, { error: "AI_BAD_RESPONSE" }, dict.settings.reasons.AI_BAD_RESPONSE],
+        [409, { error: "Use the brief first.", code: "BRIEF_NOT_USED" }, f.errorNotUsed],
+        [500, { error: "AI request failed." }, f.failed],
+      ] as const) {
+        answerWith(body, status);
+        panel.act(panel.byId("stage-one-check"), "onClick");
+        await panel.answer();
+        expect(panel.all((p) => p.role === "alert").map((p) => textOf(p.children))[0]).toContain(text);
+      }
+      fetchMock.mockImplementation((_, init: RequestInit) => new Promise((_done, fail) => init.signal!.addEventListener("abort", () => fail(new DOMException("aborted", "AbortError")))));
+      panel.act(panel.byId("stage-one-check"), "onClick");
+      panel.press(dict.workspace.cancelTurn);
+      await panel.answer();
+      expect(panel.text()).toContain(f.cancelled);
+      expect(panel.all((p) => p.role === "alert")).toEqual([]);
+    });
+  });
+
+  describe("and the approval", () => {
+    const filled = { scope: "brief", stack: "brief", security: "brief", data: "ai", recommendations: "needsAi", missing: ["recommendations"] } as const;
+    const ready = { analysisReviewed: false, brief: full, coverage: { ...filled, missing: [...filled.missing] } };
+    const rec = { id: "x1", category: "c", severity: "high", title: "Voice search", content: "", suggestedCode: null, filePath: null, isApplied: false, nistControl: null };
+    const audience = { id: "a1", step: "scope" as const, target: "idea.audience" as const, value: "Neighbours" };
+    const keys = { id: "r1", step: "security" as const, target: "requirements" as const, value: "Rotate keys" };
+    const proposal = { id: "prop", createdAt: "", items: [audience, keys] };
+    const isOpen = (sheet: ReturnType<typeof card>) => sheet.text().includes(f.dialogContent);
+    const confirm = (sheet: ReturnType<typeof card>) => sheet.act(sheet.one("confirm", (p) => p["aria-busy"] !== undefined && p.id === undefined && textOf(p.children) === s.markReviewed), "onClick");
+
+    it("says what is approved and what is left, and counts a tick that was not applied apart", () => {
+      const sheet = card({ ...ready, proposal, recommendations: [rec, { ...rec, id: "x2", isApplied: true }], brief: { ...full, idea: null } });
+      sheet.act(sheet.one("a1", (p, type) => type === "input" && p.value === "a1"), "onChange");
+      sheet.press(s.markReviewed);
+      for (const step of ["scope", "stack", "security", "data"]) for (const part of [`summary of ${step}`, `all of ${step}`]) expect(sheet.text()).toContain(part);
+      for (const part of [
+        s.reviewDialogTitle,
+        fmt(f.dialogHint, { stage: "Design" }),
+        fmt(f.restTicked, { n: 1 }),
+        fmt(f.restIgnored, { n: 2 }),
+        fmt(f.restKept, { kinds: `${fmt(f.changeCount, { n: 1 })}, ${fmt(f.extraCount, { n: 1 })}` }),
+        // The stack is left to the AI, but Stage 1 has one: only the two idea fields are left.
+        fmt(f.restFindings, { n: 2 }),
+        f.dialogLater,
+      ]) expect(sheet.text()).toContain(part);
+      expect(sheet.text()).not.toContain(f.restNone);
+    });
+
+    it("reads as finished when nothing is left", () => {
+      const sheet = card({ ...ready, brief: { ...full, idea: { problem: "p", audience: "a" } } });
+      sheet.press(s.markReviewed);
+      expect(sheet.text()).toContain(f.restNone);
+      expect(sheet.text()).not.toContain(f.showFindings);
+    });
+
+    it("is sent once, stays open until the page shows it, and then points to the next step", async () => {
+      const sheet = card({ ...ready });
+      sheet.press(s.markReviewed);
+      confirm(sheet);
+      confirm(sheet);
+      await sheet.answer();
+      expect(fetchMock.mock.calls.map(([url, init]) => [url, init.method, init.body])).toEqual([["/api/projects/p", "PATCH", JSON.stringify({ analysisReviewed: true })]]);
+      expect([events.refresh.mock.calls.length, isOpen(sheet)]).toEqual([1, true]);
+      sheet.arrive({ analysisReviewed: true });
+      expect(isOpen(sheet)).toBe(false);
+      for (const part of [s.reviewed, f.approved, fmt(f.approvedNext, { stage: "Design" }), f.approvedLater]) expect(sheet.text()).toContain(part);
+      sheet.press(s.completeStage);
+      expect(events.complete).toHaveBeenCalledTimes(1);
+      // The dialog gives focus back itself.
+      expect(focused).toEqual([]);
+    });
+
+    it.each([
+      [409, { error: "Use the brief first.", code: "BRIEF_NOT_USED" }, f.errorNotUsed],
+      [409, { error: "Apply the changed brief first.", code: "BRIEF_CHANGED" }, f.errorChanged],
+      [401, { error: "Unauthorized", code: "SESSION_EXPIRED" }, s.sessionExpired],
+      [429, { error: "Too many requests. Slow down.", code: "RATE_LIMITED" }, s.rateLimited],
+      [500, { error: "Failed to update project" }, s.requestFailed],
+    ])("explains a %s %j in the dialog", async (status, body, text) => {
+      const sheet = card({ ...ready });
+      sheet.press(s.markReviewed);
+      fetchMock.mockImplementation(async () => new Response(JSON.stringify(body), { status }));
+      confirm(sheet);
+      await sheet.answer();
+      expect(textOf(sheet.one("error", (p) => p.role === "alert").children)).toBe(text);
+      expect(events.refresh).toHaveBeenCalledTimes(status === 409 ? 1 : 0);
+      if (status === 409) sheet.arrive({});
+      sheet.press(s.cancelEdit);
+      expect(isOpen(sheet)).toBe(false);
+    });
+
+    it("leads to the findings once the dialog is closed", () => {
+      const sheet = card({ ...ready, proposal });
+      sheet.press(s.markReviewed);
+      const content = sheet.one("content", (p) => p.onCloseAutoFocus !== undefined);
+      sheet.press(f.showFindings);
+      expect(isOpen(sheet)).toBe(false);
+      const event = { preventDefault: vi.fn() };
+      (content.onCloseAutoFocus as (e: object) => void)(event);
+      expect([event.preventDefault.mock.calls.length, events.step.mock.calls]).toEqual([1, [["recommendations"]]]);
+      (content.onCloseAutoFocus as (e: object) => void)(event);
+      expect(events.step).toHaveBeenCalledTimes(1);
+    });
+
+    it("is not offered before it can be given, and says what is needed first", () => {
+      const offered = (page: Partial<CardProps>) => card({ ...ready, ...page }).all((p) => p.onClick !== undefined && textOf(p.children) === s.markReviewed).length;
+      expect(offered({})).toBe(1);
+      const empty = { coverage: { ...ready.coverage, stack: "needsAi" as const, missing: ["stack" as const, "recommendations" as const] } };
+      expect(offered(empty)).toBe(0);
+      expect(card({ ...ready, ...empty }).text()).toContain(fmt(f.approveGaps, { items: s.stageSteps.stack }));
+      const waiting = card({ ...ready, waiting: { approved: true, changes: [] } });
+      expect(waiting.text()).toContain(f.approveWaits);
+      waiting.press(s.briefSheet.open);
+      expect(focused.at(-1)).toBe("#use-brief");
+      expect(offered({ waiting: { approved: true, changes: [] } })).toBe(0);
+      expect(offered({ readOnly: true, analysisReviewed: true })).toBe(0);
+    });
+
+    it("opens when the bar asks for it, once per request", () => {
+      let approveSignal: object | undefined = undefined;
+      const mounted = mountOn(() => createElement(Card, { ...props, ...ready, approveSignal }));
+      expect(mounted.text()).not.toContain(f.dialogContent);
+      approveSignal = {};
+      mounted.settle();
+      expect(mounted.text()).toContain(f.dialogContent);
+      mounted.press(s.cancelEdit);
+      expect(mounted.text()).not.toContain(f.dialogContent);
+    });
   });
 
   it("opens the dialog again only once the saved brief has arrived", async () => {
     let brief = bare;
-    const card = mountOn(() => createElement(StageOneBrief, { ...props, brief }));
+    const card = mountOn(() => createElement(Card, { ...props, brief }));
     const name = () => card.all((p) => p.id === "editBriefName").map((p) => p.value);
     card.press(s.editBrief);
     expect(name()).toEqual(["Old"]);

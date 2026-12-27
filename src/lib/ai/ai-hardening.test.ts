@@ -66,6 +66,7 @@ describe("AI calls cannot hang forever", () => {
       "src/app/api/projects/[id]/fix/route.ts",
       "src/app/api/projects/[id]/design/plan/route.ts",
       "src/app/api/projects/[id]/design/generate/route.ts",
+      "src/app/api/projects/[id]/route.ts",
     ];
     for (const route of routes) {
       const src = read(route);

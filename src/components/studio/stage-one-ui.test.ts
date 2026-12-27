@@ -9,6 +9,8 @@ const source = (path: string) => readFileSync(path, "utf8");
 
 describe("Stage 1 brief card and optional AI proposal UI", () => {
   const brief = source("src/components/studio/stage-one-brief.tsx") + source("src/components/studio/brief-sheet.tsx");
+  const check = source("src/components/studio/use-stage-one-check.ts");
+  const panel = source("src/components/studio/stage-one-findings.tsx");
   const edit = source("src/components/studio/stage-one-edit-brief.tsx") + source("src/lib/brief-edit.ts");
   const workspace = source("src/components/studio/studio-workspace.tsx");
   const page = source("src/app/[lang]/studio/[projectId]/[stage]/page.tsx");
@@ -24,35 +26,16 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     expect(brief).not.toContain("aiMade");
   });
 
-  it("offers the AI gap button, per-step buttons and no-model settings link", () => {
-    expect(brief).toContain("s.aiGapButton");
-    expect(brief).toContain("csrfFetch(`/api/projects/${projectId}/analysis`");
-    expect(brief).toContain("JSON.stringify(step ? { step } : {})");
+  it("offers the AI check, per-step buttons and no-model settings link", () => {
+    expect(check).toContain("csrfFetch(`/api/projects/${projectId}/analysis`");
+    expect(check).toContain("JSON.stringify(step ? { step } : {})");
+    expect(check).toContain("signal: controller.signal");
     expect(brief).toContain("dict.workspace.askAiForStep");
-    expect(brief).toContain("s.noModel");
-    expect(brief).toContain("s.addApiKey");
-    expect(brief).toContain("href={`/${lang}/settings`}");
-    expect(brief).toContain('aria-live="polite"');
-    expect(brief).toContain('aria-busy={running !== null}');
-    expect(brief).toContain("motion-reduce:animate-none");
-    expect(brief).toContain("dict.errors.tryAgain");
-    expect(brief).toContain("openProposalSignal");
-    expect(brief).toContain("setProposalOpen(true)");
-  });
-
-  it("shows the pending proposal banner and a checkbox proposal dialog with nothing ticked", () => {
-    expect(brief).toContain("s.pendingProposal");
-    expect(brief).toContain("s.openProposal");
-    expect(brief).toContain("s.proposalTitle");
-    expect(brief).toContain("s.proposalHint");
-    expect(brief).toContain("s.proposalFromBrief");
-    expect(brief).toContain("new Set<string>()");
-    // What was accepted before stays in the draft of the same proposal, but is no longer open.
-    expect(brief).toContain("proposal.items.filter((i) => selectedDraft.ids.has(i.id))");
-    expect(brief).toContain("s.proposalSave");
-    expect(brief).toContain("s.proposalIgnore");
-    expect(brief).toContain("/analysis/proposal");
-    expect(brief).toContain("JSON.stringify({ proposalId: proposal.id, accept: [...selected] })");
+    expect(panel).toContain("s.noModel");
+    expect(panel).toContain("href={`/${lang}/settings`}");
+    expect(panel).toContain("motion-reduce:animate-none");
+    // The prompt and every dictionary come with it.
+    for (const client of [brief, panel, source("src/components/studio/stage-one-approval.tsx")]) expect(client).not.toMatch(/import (?!type )[^;]*from "@\/lib\/(?:stage-one-check|analysis-seed)"/);
   });
 
   it("edits the brief through a tabbed dialog reusing wizard steps", () => {
@@ -92,14 +75,17 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     expect(workspace).toContain("dict.studio.fromChoices");
     expect(workspace).toContain("dict.studio.userStackLabel");
     expect(workspace).toContain("dict.studio.aiStackLabel");
-    expect(workspace).toContain("dict.studio.reviewDialogTitle");
-    expect(workspace).toContain("dict.studio.markReviewed");
-    expect(workspace).toContain("JSON.stringify({ analysisReviewed: true })");
     expect(workspace).toContain("reviewRequired={analysisReviewNeeded}");
-    expect(workspace).toContain("externalBusy={analysisStepBusy !== null}");
+    // The bar, the palette and a refused completion all lead to the one approval dialog.
+    expect(workspace.match(/setApproveSignal\(\{\}\)/g)).toHaveLength(3);
+    expect(workspace).toMatch(/data\.code === "REVIEW_REQUIRED"\) \{\s*setApproveSignal\(\{\}\)/);
+    expect(workspace).toContain("check={stageOneCheck}");
+    expect(workspace).toMatch(/if \(briefAiBusy\) return;\s*openFindings\(\);\s*void stageOneCheck\.run\(stepId\);/);
     expect(workspace).toContain("onBusyChange={setBriefCardBusy}");
-    expect(workspace).toContain('data.code === "REVIEW_REQUIRED"');
-    expect(workspace).toContain("getStepResultContent(s.id");
+    expect(workspace).toContain("stepContent={stepContent}");
+    // Findings and extra suggestions have one place, whatever leads there.
+    expect(workspace).toContain('if (briefFirst && !briefUnused && id === "recommendations") openFindings();');
+    expect(workspace).toContain("recommendationsInFindings={briefFirst}");
     expect(workspace).not.toContain("sendPrompt(\n                              \"Run the stage analysis");
   });
 
@@ -142,6 +128,9 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
       "briefWaiting={briefWaiting}",
       "analysisCoverage={coverage}",
       "analysisProposal={analysisProposal}",
+      "analysisAdditions={{",
+      "analysisCheckedAt={",
+      "basisNames: isBriefFirst(analysis) ? basisNames(dict, project.template, r.basis) : undefined",
       "analysisReviewed={analysis?.reviewed !== false}",
       "hasModel={hasModel}",
       "wizardHelp={wizardHelp}",
@@ -154,11 +143,16 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
   });
 
   it("uses localized Indonesian labels for review, proposal and catalog states", () => {
-    expect(id.studio.reviewStage1).toBe("Tinjau hasil Tahap 1");
-    expect(id.studio.markReviewed).toBe("Sudah saya tinjau");
-    expect(id.studio.proposalSave).toBe("Simpan pilihan");
-    expect(id.studio.proposalIgnore).toBe("Abaikan semua");
-    expect(id.studio.aiGapButton).toBe("Lengkapi kekurangan dengan AI");
+    expect(id.studio.reviewDialogTitle).toBe("Sahkan Tahap 1 sebagai acuan");
+    expect(id.studio.markReviewed).toBe("Sahkan sebagai acuan");
+    expect(id.studio.reviewed).toBe("Disahkan");
+    expect(id.studio.findings.restIgnored).toBe("{n} saran yang tidak dicentang akan diabaikan.");
+    expect(id.studio.findings.check).toBe("Periksa dengan AI");
+    expect(id.studio.findings.outdated).toBe("Brief berubah sejak pemeriksaan terakhir.");
+    for (const label of [id.studio.stageSteps.recommendations, id.stages.analysis.steps.recommendations.label]) expect(label).toBe("Temuan & saran tambahan");
+    // The other stages, and a Stage 1 without a brief, keep theirs.
+    for (const label of [id.studio.stageOneRecommendations.label, id.stages.design.steps.recommendations.label]) expect(label).toContain("Rekomendasi");
+    expect(workspace).toContain('if (isAnalysis && !briefFirst && id === "recommendations") return dict.studio.stageOneRecommendations;');
     expect(id.studio.selectedRecsHint).toBe("Centang opsional, dipakai sebagai konteks AI");
     expect(id.studio.catalogBasis).toBe("Dari katalog");
   });

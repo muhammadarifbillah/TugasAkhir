@@ -77,6 +77,9 @@ import { getStepResultContent, downloadBpmnProcess } from "@/components/studio/s
 import { STACK_FIELD } from "@/components/studio/brief-sheet";
 import { StageOneBrief, type EditPlace } from "@/components/studio/stage-one-brief";
 import type { EditBriefProject } from "@/lib/brief-edit";
+import { FINDINGS_ID } from "@/components/studio/stage-one-findings";
+import { useStageOneCheck } from "@/components/studio/use-stage-one-check";
+import type { BriefAdditions } from "@/lib/analysis-seed";
 import type { AnalysisCoverage, AnalysisStepId } from "@/lib/analysis-coverage";
 import type { WaitingBrief } from "@/lib/stage-one";
 import type { AnalysisProposal } from "@/lib/stage-one-check";
@@ -248,6 +251,8 @@ export interface StudioWorkspaceProps {
   briefWaiting?: WaitingBrief | null;
   analysisCoverage?: AnalysisCoverage;
   analysisProposal?: AnalysisProposal | null;
+  analysisAdditions?: BriefAdditions;
+  analysisCheckedAt?: string | null;
   analysisReviewed?: boolean;
   hasModel?: boolean;
   wizardHelp?: WizardHelp;
@@ -589,16 +594,14 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const [confirmRestore, setConfirmRestore] = useState<SnapshotRow | null>(null);
   const [confirmDeleteDb, setConfirmDeleteDb] = useState(false);
   const [confirmComplete, setConfirmComplete] = useState(false);
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const [reviewBusy, setReviewBusy] = useState(false);
+  const [approveSignal, setApproveSignal] = useState<object>();
   const [editBriefSignal, setEditBriefSignal] = useState<EditPlace>();
-  const [openProposalSignal, setOpenProposalSignal] = useState(0);
-  const [analysisStepBusy, setAnalysisStepBusy] = useState<AnalysisStepId | null>(null);
   const [briefCardBusy, setBriefCardBusy] = useState(false);
-  const analysisStepRef = useRef(false);
+  const stageOneCheck = useStageOneCheck({ projectId: project.id, dict, onRefresh: () => router.refresh() });
   const briefFirst = isAnalysis && props.briefFirst === true;
   const briefUnused = briefFirst && props.briefUsed !== true;
   const briefAiBlocked = briefFirst && (stageLocked || props.hasModel === false || briefUnused);
+  const briefAiBusy = stageOneCheck.running !== null || briefCardBusy;
   const [confirmReopen, setConfirmReopen] = useState(false);
   const [reopening, setReopening] = useState(false);
   const [dbBusy, setDbBusy] = useState(false);
@@ -667,7 +670,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
   // A tab that no longer exists for this stage (e.g. traceability in handover)
   // must not leave the panel blank; fall back without a setState effect.
-  const activePanelTab: PanelTab = panelTabsFor(props.stage.code).includes(panelTab)
+  const activePanelTab: PanelTab = panelTabsFor(props.stage.code, briefFirst).includes(panelTab)
     ? panelTab
     : "score";
 
@@ -806,6 +809,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
   const stageDict = dict.stages[stage.code as keyof Dictionary["stages"]];
   const stepMeta = (id: string) => {
+    // Only a brief-based Stage 1 has findings; without a brief it still asks for three recommendations.
+    if (isAnalysis && !briefFirst && id === "recommendations") return dict.studio.stageOneRecommendations;
     const steps =
       stageDict && typeof stageDict === "object" && "steps" in stageDict
         ? (stageDict as { steps: Record<string, { label: string; detail: string }> }).steps
@@ -859,12 +864,21 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   }
 
   function openStepResult(id: string) {
-    setActiveStepResult(id);
+    // Findings and extra suggestions are decided in their own panel; a dialog could only repeat them.
+    if (briefFirst && !briefUnused && id === "recommendations") openFindings();
+    else setActiveStepResult(id);
     if (pendingSteps.has(id)) {
       const next = new Set(pendingSteps);
       next.delete(id);
       pendingStore.set([...next]);
     }
+  }
+
+  function openFindings() {
+    focusAfter(() => {
+      setCenterTab("workspace");
+      setMobileTab("chat");
+    }, FINDINGS_ID);
   }
 
   /** Tell the user the AI finished and where to look; flag those sub-steps. */
@@ -898,31 +912,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     }, "chat-input");
   }
 
-  async function runBriefAnalysis(stepId: AnalysisStepId) {
-    if (analysisStepRef.current || briefAiBlocked || briefCardBusy) return;
-    analysisStepRef.current = true;
-    setAnalysisStepBusy(stepId);
-    try {
-      const res = await stageFetch(`/api/projects/${project.id}/analysis`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ step: stepId }),
-      });
-      const data = (await res.json().catch(() => null)) as ApiError | null;
-      if (!res.ok) {
-        addToast("error", aiErrorText(data ?? {}, aiReasons(dict), dict.studio.aiGapFailed));
-        return;
-      }
-      setOpenProposalSignal((n) => n + 1);
-      router.refresh();
-    } catch {
-      addToast("error", dict.studio.networkError);
-    } finally {
-      analysisStepRef.current = false;
-      setAnalysisStepBusy(null);
-    }
-  }
-
   function openBrief() {
     focusAfter(() => {
       setCenterTab("workspace");
@@ -939,7 +928,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   function askAiForStep(stepId: string) {
     // Wizard briefs fill Stage 1 through the proposal endpoint instead of the free chat.
     if (briefFirst && !briefAiBlocked && isAnalysisStepId(stepId)) {
-      void runBriefAnalysis(stepId);
+      if (briefAiBusy) return;
+      openFindings();
+      void stageOneCheck.run(stepId);
       return;
     }
     const meta = stepMeta(stepId);
@@ -1167,7 +1158,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       const data = (await res.json()) as { error?: string; message?: string; gaps?: string[]; code?: string };
       if (!res.ok) {
         if (data.code === "REVIEW_REQUIRED") {
-          setReviewOpen(true);
+          setApproveSignal({});
           return;
         }
         // A 409 STAGE_BLOCKED message was localized by stageFetch (stale scan: "scan again").
@@ -1186,30 +1177,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       setAreaError("stage", dict.studio.networkError);
     } finally {
       setCompleting(false);
-    }
-  }
-
-  async function markStageOneReviewed() {
-    if (reviewBusy) return;
-    setReviewBusy(true);
-    try {
-      const res = await csrfFetch(`/api/projects/${project.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ analysisReviewed: true }),
-      });
-      const data = (await res.json().catch(() => null)) as (ApiError & { ok?: boolean }) | null;
-      if (!res.ok || !data?.ok) {
-        addToast("error", aiErrorText(data ?? {}, aiReasons(dict), dict.studio.requestFailed));
-        return;
-      }
-      setReviewOpen(false);
-      addToast("success", dict.studio.reviewedToast);
-      router.refresh();
-    } catch {
-      addToast("error", dict.studio.networkError);
-    } finally {
-      setReviewBusy(false);
     }
   }
 
@@ -1752,7 +1719,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const panelTabs = panelTabsFor(stage.code);
+  const panelTabs = panelTabsFor(stage.code, briefFirst);
   const canComplete = completionGaps.length === 0 && !stageAlreadyCompleted;
   const analysisReviewNeeded = isAnalysis && props.analysisReviewed === false && !stageLocked;
   const completeLabel = isHandover ? dict.studio.finishProject : dict.studio.completeStage;
@@ -1835,8 +1802,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       label: fmt(w.cmdPanel, { tab: panelTabLabel(t, dict) }),
       run: () => showPanelTab(t),
     })),
-    ...(canComplete
-      ? [{ id: "complete", group: w.groupActions, label: completeLabel, run: () => setConfirmComplete(true) }]
+    // While a change of the brief waits, the bar leads to it first.
+    ...(canComplete && !(briefFirst && props.briefWaiting)
+      ? [
+          analysisReviewNeeded
+            ? { id: "approve-stage", group: w.groupActions, label: dict.studio.markReviewed, run: () => setApproveSignal({}) }
+            : { id: "complete", group: w.groupActions, label: completeLabel, run: () => setConfirmComplete(true) },
+        ]
       : []),
     ...(activePlan
       ? [{ id: "approve", group: w.groupActions, label: w.approveBuild, hint: w.approveShortcut, run: approvePlan }]
@@ -1859,78 +1831,35 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     scoreLabel: dict.studio.score,
   };
 
-  const stepResult = activeStepResult
-    ? getStepResultContent(activeStepResult, {
-        dict,
-        stageCode: stage.code,
-        label: stepMeta(activeStepResult).label || activeStepResult,
-        analysisInfo,
-        dataClassification: props.analysisDataClassification,
-        recommendations,
-        designScreens,
-        uiDesign,
-        architecture,
-        threatModel,
-        diagrams,
-        processes,
-        databaseSchema: props.designDatabaseSchema,
-        erdDiagram: props.designErdDiagram,
-        authFlowDiagram: props.designAuthFlowDiagram,
-        codeArtifacts,
-        testingFindings: props.testingFindings,
-        testingFixedArtifacts: props.testingFixedArtifacts,
-        score: scoreInfo.score,
-        handoverManualBook: props.handoverManualBook,
-        handoverComplianceReport: props.handoverComplianceReport,
-        handoverReleaseChecklist: props.handoverReleaseChecklist,
-        onOpenFile: (p) => openFile(p),
-        // Its own stack is known already, but Stage 1 has nothing until the brief is used.
-        ...(briefUnused ? { analysisInfo: null, emptyText: dict.studio.briefSheet.noResult } : {}),
-      })
-    : null;
-
-  const reviewContents =
-    reviewOpen && isAnalysis
-      ? stage.steps.map((s) => {
-          const status = props.analysisCoverage?.[s.id as AnalysisStepId];
-          const origin =
-            status === "catalog"
-              ? dict.studio.catalogBasis
-              : status === "ai" || status === "needsAi"
-                ? dict.studio.aiMade
-                : dict.studio.fromChoices;
-          return {
-            id: s.id,
-            label: stepMeta(s.id).label || s.id,
-            origin,
-            content: getStepResultContent(s.id, {
-              dict,
-              stageCode: stage.code,
-              label: stepMeta(s.id).label || s.id,
-              analysisInfo,
-              dataClassification: props.analysisDataClassification,
-              recommendations,
-              designScreens,
-              uiDesign,
-              architecture,
-              threatModel,
-              diagrams,
-              processes,
-              databaseSchema: props.designDatabaseSchema,
-              erdDiagram: props.designErdDiagram,
-              authFlowDiagram: props.designAuthFlowDiagram,
-              codeArtifacts,
-              testingFindings: props.testingFindings,
-              testingFixedArtifacts: props.testingFixedArtifacts,
-              score: scoreInfo.score,
-              handoverManualBook: props.handoverManualBook,
-              handoverComplianceReport: props.handoverComplianceReport,
-              handoverReleaseChecklist: props.handoverReleaseChecklist,
-              onOpenFile: (p) => openFile(p),
-            }),
-          };
-        })
-      : [];
+  const stepContent = (id: string) =>
+    getStepResultContent(id, {
+      dict,
+      stageCode: stage.code,
+      label: stepMeta(id).label || id,
+      analysisInfo,
+      dataClassification: props.analysisDataClassification,
+      recommendations,
+      designScreens,
+      uiDesign,
+      architecture,
+      threatModel,
+      diagrams,
+      processes,
+      databaseSchema: props.designDatabaseSchema,
+      erdDiagram: props.designErdDiagram,
+      authFlowDiagram: props.designAuthFlowDiagram,
+      codeArtifacts,
+      testingFindings: props.testingFindings,
+      testingFixedArtifacts: props.testingFixedArtifacts,
+      score: scoreInfo.score,
+      handoverManualBook: props.handoverManualBook,
+      handoverComplianceReport: props.handoverComplianceReport,
+      handoverReleaseChecklist: props.handoverReleaseChecklist,
+      onOpenFile: (p) => openFile(p),
+      // Its own stack is known already, but Stage 1 has nothing until the brief is used.
+      ...(briefUnused ? { analysisInfo: null, emptyText: dict.studio.briefSheet.noResult } : {}),
+    });
+  const stepResult = activeStepResult ? stepContent(activeStepResult) : null;
 
   const mobileTabs: readonly MobileTab[] = ["navigate", "chat", "security"];
   const mobilePanelId: Record<MobileTab, string> = {
@@ -2186,14 +2115,14 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           onAskAi={askAiForStep}
           onViewResult={openStepResult}
           reviewRequired={analysisReviewNeeded}
-          onReview={() => setReviewOpen(true)}
+          onReview={() => setApproveSignal({})}
           briefStep={
             briefUnused || (briefFirst && props.briefWaiting)
               ? { text: briefUnused ? dict.studio.briefSheet.nextUse : dict.studio.briefSheet.nextPending, onOpen: openBrief }
               : undefined
           }
-          aiDisabled={briefFirst && (briefAiBlocked || analysisStepBusy !== null || briefCardBusy)}
-          aiBusyStep={analysisStepBusy}
+          aiDisabled={briefFirst && (briefAiBlocked || briefAiBusy)}
+          aiBusyStep={stageOneCheck.running}
           problems={
             Boolean(errors.stage) ||
             testingProblems ||
@@ -2761,15 +2690,23 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     waiting={props.briefWaiting ?? null}
                     coverage={props.analysisCoverage}
                     proposal={props.analysisProposal ?? null}
+                    additions={props.analysisAdditions ?? { requirements: [], data: [] }}
+                    recommendations={recommendations}
+                    recommendationError={errors.findings ?? null}
+                    checkedAt={props.analysisCheckedAt ?? null}
+                    check={stageOneCheck}
                     analysisReviewed={props.analysisReviewed !== false}
                     brief={props.brief}
+                    nextStage={nextStage?.name ?? ""}
+                    stepContent={stepContent}
                     openEditSignal={editBriefSignal}
-                    openProposalSignal={openProposalSignal}
-                    externalBusy={analysisStepBusy !== null}
+                    approveSignal={approveSignal}
                     onBusyChange={setBriefCardBusy}
                     onRefresh={() => router.refresh()}
                     onSaved={() => router.refresh()}
                     onOpenStep={openStepResult}
+                    onToggleRecommendation={toggleApplied}
+                    onComplete={() => setConfirmComplete(true)}
                   />
                 )}
                 <div className="card-elevated flex flex-wrap items-center justify-between gap-3 rounded-[12px] border bg-card px-4 py-3 border-[var(--border-subtle)]">
@@ -3194,11 +3131,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                               key={s.id}
                               type="button"
                               onClick={() => askAiForStep(s.id)}
-                              disabled={briefFirst && (briefAiBlocked || analysisStepBusy !== null || briefCardBusy)}
-                              aria-busy={analysisStepBusy === s.id}
+                              disabled={briefFirst && (briefAiBlocked || briefAiBusy)}
+                              aria-busy={stageOneCheck.running === s.id}
                               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-[var(--accent-mid)] hover:bg-secondary hover:text-[var(--accent-ink)] disabled:pointer-events-none disabled:opacity-50"
                             >
-                              {analysisStepBusy === s.id ? (
+                              {stageOneCheck.running === s.id ? (
                                 <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                               ) : (
                                 <Wand2 className="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -3526,6 +3463,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             secureParams={stageSecureParams}
             scoreInfo={scoreInfo}
             recommendations={recommendations}
+            recommendationsInFindings={briefFirst}
             findingsCount={findingsCount}
             hasCode={hasCode}
             isCodeStage={isCodeStage}
@@ -3621,46 +3559,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                 labels={{ overview: w.tabOverview, visual: w.tabVisual, raw: w.tabRaw }}
               />
             )}
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
-        <DialogContent className="max-h-[92dvh] max-w-3xl overflow-y-auto" closeLabel={dict.common.close}>
-          <DialogHeader>
-            <DialogTitle>{dict.studio.reviewDialogTitle}</DialogTitle>
-            <DialogDescription>{dict.studio.editBriefHint}</DialogDescription>
-          </DialogHeader>
-          <div className="mt-2 space-y-3">
-            {reviewContents.map(({ id, label, origin, content }) => (
-              <section key={id} className="rounded-lg border border-[var(--border-subtle)] bg-card p-3">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-xs font-semibold uppercase tracking-[0.12em]">{label}</h4>
-                  <Badge variant={origin === dict.studio.fromChoices ? "success" : "info"}>{origin}</Badge>
-                </div>
-                <div className="space-y-2">
-                  {content.overview}
-                  {content.visual}
-                </div>
-              </section>
-            ))}
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setReviewOpen(false);
-                  setCenterTab("workspace");
-                  setEditBriefSignal({});
-                }}
-                disabled={reviewBusy}
-              >
-                {dict.studio.editBrief}
-              </Button>
-              <Button onClick={() => void markStageOneReviewed()} disabled={reviewBusy}>
-                {reviewBusy && <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-                {dict.studio.markReviewed}
-              </Button>
-            </div>
           </div>
         </DialogContent>
       </Dialog>

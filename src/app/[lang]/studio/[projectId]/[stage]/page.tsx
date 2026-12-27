@@ -19,7 +19,8 @@ import { monstersOf } from "@/lib/gamification";
 import { parseGithubSync, syncForRepo } from "@/lib/github-sync";
 import { hasUsableModel } from "@/lib/ai/resolve-model";
 import { waitingBrief } from "@/lib/brief-patch";
-import { briefIsUsed } from "@/lib/stage-one";
+import { briefIsUsed, isBriefFirst, record, strings } from "@/lib/stage-one";
+import { basisNames } from "@/lib/wizard-detail";
 import { analysisCoverage } from "@/lib/analysis-coverage";
 import { readLanguagePlan, securityRequirementsOf } from "@/lib/language-plan";
 import { readProposal } from "@/lib/analysis-proposal";
@@ -127,6 +128,7 @@ export default async function StudioPage(props: StudioPageProps) {
     ai: analysisRecs.length - catalogCount,
   });
   const analysisProposal = readProposal(analysis?.proposal);
+  const additions = record(analysis?.additions);
   const briefWaiting = stage === "analysis" && analysis?.briefPending === true ? waitingBrief(project, await Promise.all(locales.map(getDictionary))) : null;
   const wizardHelp = await getWizardHelp(lang);
   const hasModel = await hasUsableModel(session.user.id).catch(() => false);
@@ -244,6 +246,7 @@ export default async function StudioPage(props: StudioPageProps) {
           filePath: r.filePath,
           isApplied: r.isApplied,
           basis: r.basis,
+          basisNames: isBriefFirst(analysis) ? basisNames(dict, project.template, r.basis) : undefined,
           nistControl: r.nistControl
             ? {
                 taskCode: r.nistControl.taskCode,
@@ -280,6 +283,8 @@ export default async function StudioPage(props: StudioPageProps) {
         briefWaiting={briefWaiting}
         analysisCoverage={coverage}
         analysisProposal={analysisProposal}
+        analysisAdditions={{ requirements: strings(additions.requirements), data: strings(additions.data) }}
+        analysisCheckedAt={typeof analysis?.checkedAt === "string" ? analysis.checkedAt : null}
         analysisReviewed={analysis?.reviewed !== false}
         briefFirst={typeof analysis?.source === "string"}
         hasModel={hasModel}

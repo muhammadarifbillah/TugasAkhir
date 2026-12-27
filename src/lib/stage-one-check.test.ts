@@ -9,6 +9,7 @@ import { EARLIER_WORDS, seedWords } from "./seed-words";
 import { SECURITY_CONTROLS, SECURITY_DATA_TAGS, defaultSecurity } from "./security-controls";
 import type { Dictionary } from "./i18n";
 import type { AnalysisStepId } from "./analysis-coverage";
+import { basisNames } from "./wizard-detail";
 
 describe("checkPrompt", () => {
   const features = ["cart", "checkout"];
@@ -131,6 +132,18 @@ describe("checkPrompt", () => {
       "ux.primaryGoal", "ux.flows.guestCheckout", "security.level", "security.retention", "security.auth.none", "security.data.payment", "security.regulations.pci",
       "security.ops.backup", "security.control.forms.csrf", "security.control.payment.webhookVerify", "idea.problem", "idea.audience",
     ]);
+    // Each has a name the user knows, in both languages; anything else is left out.
+    for (const dict of [en, idDict] as unknown as Dictionary[]) {
+      for (const value of values) {
+        const names = basisNames(dict, "e-commerce", [value]);
+        expect(names, value).toHaveLength(1);
+        expect(value, value).not.toContain(names[0]);
+        expect(names[0], value).not.toMatch(/^(?:[a-z]+\.)+\w+$/);
+      }
+      expect(basisNames(dict, "e-commerce", ["catalog", "feature.gone", "security.control.gone", "needs.roles.constructor", "other"])).toEqual([]);
+      expect(basisNames(dict, null, ["feature.common.pwa", "feature.cart", "stack", "stack"])).toEqual([dict.wizard.features.common.pwa.name, dict.wizard.coverage.stack]);
+    }
+    expect(basisNames(idDict as unknown as Dictionary, "e-commerce", ["needs.roles.guest", "ux.primaryGoal"])).toEqual([idDict.wizard.needs.roles.items.guest.name, idDict.wizard.ux.primaryGoal.label]);
     expect(basisValues({ template: null, description: "", scopeRequirements: null, features: null, needs: null, uxPrefs: "x", security: null, idea: null })).toEqual(["stack"]);
   });
 

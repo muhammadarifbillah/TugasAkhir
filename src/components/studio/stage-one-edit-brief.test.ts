@@ -80,7 +80,7 @@ const project = (over: Partial<EditBriefProject> = {}): EditBriefProject => ({
 });
 const open = (brief: EditBriefProject) =>
   renderToStaticMarkup(
-    createElement(StageOneEditBrief, { open: true, onOpenChange: () => {}, lang: "en", dict, help: helpEn as WizardHelp, projectId: "p", brief, onSaved: () => {}, onError: () => {} }),
+    createElement(StageOneEditBrief, { open: true, onOpenChange: () => {}, lang: "en", dict, help: helpEn as WizardHelp, projectId: "p", brief, onSaved: () => {} }),
   );
 /** What the tabs show and a save sends after an edit. */
 const edit = (brief: EditBriefProject, change: (prev: WizardOverrides) => WizardOverrides = (o) => o, accepted: Parameters<typeof editBrief>[4] = []) => {

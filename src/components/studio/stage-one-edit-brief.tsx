@@ -26,6 +26,7 @@ import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { IDEA_FIELDS, parseIdea } from "@/lib/project-idea";
 import { safeParse } from "@/lib/safe-parse";
 import { categoryForTemplate } from "@/lib/site-categories";
+import { type ApiError, aiErrorText, stageOneReasons } from "@/lib/stage-locked";
 import { controlName, fieldLabel } from "@/lib/wizard-detail";
 import { infoContent, infoKey, type InfoItem } from "@/lib/wizard-info";
 import {
@@ -70,7 +71,6 @@ export function StageOneEditBrief({
   initialTab = "details",
   initialField,
   onSaved,
-  onError,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -83,7 +83,6 @@ export function StageOneEditBrief({
   /** Selector of the question on that tab to start at; without it the tab itself has focus. */
   initialField?: string;
   onSaved: () => void;
-  onError: (message: string | null) => void;
 }) {
   const { wizard: w, studio: s, dashboard: d } = dict;
   const category = categoryForTemplate(brief.template)?.id ?? null;
@@ -177,16 +176,15 @@ export function StageOneEditBrief({
     if (unchanged) return onOpenChange(false);
     setSaving(true);
     setError(null);
-    onError(null);
     try {
       const res = await csrfFetch(`/api/projects/${projectId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const data = (await res.json().catch(() => null)) as { code?: string; error?: string } | null;
+      const data = (await res.json().catch(() => null)) as ApiError | null;
       if (!res.ok) {
-        setError(data?.code === "PROMPT_REJECTED" ? s.promptRejected : data?.error ?? s.requestFailed);
+        setError(aiErrorText(data ?? {}, stageOneReasons(dict), s.requestFailed));
         return;
       }
       onOpenChange(false);

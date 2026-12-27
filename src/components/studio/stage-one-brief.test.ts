@@ -5,12 +5,15 @@ import id from "@/dictionaries/id.json";
 import en from "@/dictionaries/en.json";
 import { getWizardHelp, type Dictionary } from "@/lib/i18n";
 import { analysisCoverage } from "@/lib/analysis-coverage";
+import { fmt } from "@/lib/format";
 import type { AnalysisProposal, ProposalItem } from "@/lib/stage-one-check";
-import { StageOneBrief, proposalText } from "./stage-one-brief";
+import { StageOneBrief } from "./stage-one-brief";
+import { proposalText } from "./stage-one-findings";
 
 const dictId = id as unknown as Dictionary;
 const dictEn = en as unknown as Dictionary;
 const sheet = dictId.studio.briefSheet;
+const findings = dictId.studio.findings;
 
 const brief = {
   template: "marketplace",
@@ -52,11 +55,20 @@ async function render(
       waiting: null,
       coverage: analysisCoverage(null, 0),
       proposal: null,
+      additions: { requirements: [], data: [] },
+      recommendations: [],
+      recommendationError: null,
+      checkedAt: null,
+      check: { running: null, outcome: null, run: async () => {}, cancel: () => {}, clear: () => {} },
       analysisReviewed: false,
       brief,
+      nextStage: "Desain",
+      stepContent: (step) => ({ title: step, overview: null, visual: null, raw: null }),
       onRefresh: () => {},
       onSaved: () => {},
       onOpenStep: () => {},
+      onToggleRecommendation: () => {},
+      onComplete: () => {},
       ...overrides,
     }),
   );
@@ -70,7 +82,7 @@ describe("StageOneBrief rendered card", () => {
     expect(html).toContain("<dl");
     expect(html).toContain("Toko Uji");
     expect(html).toContain(dictId.studio.editBrief);
-    expect(html).toContain(dictId.studio.aiGapButton);
+    expect(html).toContain(findings.check);
     // Stage 1 can be finished without AI, so an empty part does not "need" it.
     expect(html).not.toContain(dictId.wizard.coverage.status.needsAi);
     expect(html).toContain(dictId.wizard.notFilled);
@@ -81,7 +93,7 @@ describe("StageOneBrief rendered card", () => {
     const html = await render({ used: false, proposal, hasModel: false, coverage: analysisCoverage({ analysis }, 0) });
     expect(html).toContain(sheet.use);
     expect(html).toContain(dictId.studio.editBrief);
-    for (const hidden of [sheet.stageTitle, dictId.studio.stageSteps.data, dictId.studio.pendingProposal, dictId.studio.aiGapButton, dictId.studio.noModel, dictId.studio.notReviewed]) {
+    for (const hidden of [sheet.stageTitle, dictId.studio.stageSteps.data, dictId.studio.stageSteps.recommendations.replace("&", "&amp;"), findings.changes, findings.check, findings.noAttention, dictId.studio.markReviewed, dictId.studio.noModel, dictId.studio.notReviewed]) {
       expect(html, hidden).not.toContain(hidden);
     }
   });
@@ -122,8 +134,10 @@ describe("StageOneBrief rendered card", () => {
   });
 
   it("offers nothing to change on a finished stage", async () => {
-    const html = await render({ readOnly: true, hasModel: false, analysisReviewed: true });
-    expect(html).not.toContain("<button");
+    const html = await render({ readOnly: true, hasModel: false, analysisReviewed: true, proposal });
+    // Only the way to the panel with the findings is left.
+    expect(html.match(/<button/g)).toHaveLength(1);
+    expect(html).toContain(fmt(dictId.workspace.viewStepResult, { step: dictId.studio.stageSteps.recommendations }).replace("&", "&amp;"));
     expect(html).toContain(sheet.stageTitle);
   });
 
@@ -132,15 +146,16 @@ describe("StageOneBrief rendered card", () => {
     expect(html).toContain(dictId.studio.noModel);
     expect(html).toContain(dictId.studio.addApiKey);
     expect(html).toContain("/id/settings");
-    expect(html).toContain(dictId.studio.aiGapButton);
+    expect(html).toContain(findings.check);
     expect(html).toContain('disabled=""');
   });
 
-  it("shows a pending proposal banner and reviewed state", async () => {
+  it("shows open suggestions beside an approval, and what taking one does to it", async () => {
     const html = await render({ proposal, analysisReviewed: true });
-    expect(html).toContain(dictId.studio.pendingProposal);
-    expect(html).toContain(dictId.studio.openProposal);
-    expect(html).toContain(dictId.studio.reviewed);
+    expect(html).toContain("Belanja lebih cepat");
+    expect(html).toContain(findings.changesApproved);
+    expect(html).toContain(`>${dictId.studio.reviewed}<`);
+    expect(dictId.studio.reviewed).toBe("Disahkan");
   });
 
   it.each<[ProposalItem["target"], ProposalItem["value"], string]>([
@@ -157,6 +172,6 @@ describe("StageOneBrief rendered card", () => {
   it("renders English labels when given the English dictionary", async () => {
     const html = await render({}, dictEn);
     expect(html).toContain(dictEn.studio.briefCardTitle);
-    expect(html).toContain(dictEn.studio.aiGapButton);
+    expect(html).toContain(dictEn.studio.findings.check);
   });
 });

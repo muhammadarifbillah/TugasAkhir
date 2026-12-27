@@ -22,6 +22,21 @@ export function aiReasons(dict: Dictionary): Record<string, string> {
   };
 }
 
+/** The same for every request about a brief-based Stage 1. */
+export function stageOneReasons(dict: Dictionary): Record<string, string> {
+  const f = dict.studio.findings;
+  return {
+    ...aiReasons(dict),
+    BRIEF_NOT_USED: f.errorNotUsed,
+    BRIEF_CHANGED: f.errorChanged,
+    BRIEF_UNREADABLE: dict.studio.briefSheet.unreadableError,
+    NO_PROPOSAL: f.errorStale,
+    PROPOSAL_STALE: f.errorStale,
+    NOT_FOUND: f.errorGone,
+    STAGE_LOCKED: dict.workspace.stageReadOnly,
+  };
+}
+
 type StageNames = Record<string, { name?: string }>;
 
 export const isStageLocked = (data: ApiError | null | undefined) => data?.error === "STAGE_LOCKED";

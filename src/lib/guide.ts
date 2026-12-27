@@ -158,7 +158,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "Anda langsung masuk ke studio tahap Analisis & Kebutuhan. Drafnya disusun dari pilihan Anda, tanpa AI. Bagian yang masih kosong bisa diisi lewat “Lengkapi kekurangan dengan AI”, yang usulannya Anda terima atau tolak, dan pilihan Anda bisa diubah lewat “Ubah brief” (jenis situs dan tema tetap). Bila GitHub gagal tersambung, proyek tetap dibuat dan repo bisa disambungkan nanti di tahap Serah Terima.",
+          text: "Anda langsung masuk ke studio tahap Analisis & Kebutuhan. Drafnya disusun dari pilihan Anda, tanpa AI. Jika mau, AI memeriksanya lewat “Periksa dengan AI”, yang usulannya Anda terima atau abaikan, dan pilihan Anda bisa diubah lewat “Ubah brief” (jenis situs dan tema tetap). Bila GitHub gagal tersambung, proyek tetap dibuat dan repo bisa disambungkan nanti di tahap Serah Terima.",
         },
       ],
     },
@@ -603,7 +603,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "You land straight in the Analysis & Requirements studio. Its draft is built from your choices, without AI. Parts that are still empty can be filled with “Fill the gaps with AI”, whose suggestions you accept or refuse, and your choices can be changed with “Edit brief” (site type and theme stay fixed). If GitHub fails to connect, the project is still created and the repo can be connected later in the Handover stage.",
+          text: "You land straight in the Analysis & Requirements studio. Its draft is built from your choices, without AI. If you want, the AI checks it with “Check with AI”, whose suggestions you accept or ignore, and your choices can be changed with “Edit brief” (site type and theme stay fixed). If GitHub fails to connect, the project is still created and the repo can be connected later in the Handover stage.",
         },
       ],
     },

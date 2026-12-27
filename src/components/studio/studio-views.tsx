@@ -25,6 +25,8 @@ export interface RecommendationRow {
   isApplied: boolean;
   nistControl: { taskCode: string; iso27001Mapping: string[] } | null;
   basis?: string[];
+  /** The choices in `basis` as the user knows them; without the ones that have no name any more. */
+  basisNames?: string[];
 }
 
 type WorkspaceDict = Dictionary["workspace"];
@@ -123,6 +125,7 @@ export function RecommendationCard({
   defaultEditing = false,
   stageCode,
   optionalCheck = false,
+  hideCategory = false,
 }: {
   rec: RecommendationRow;
   dict: Dictionary;
@@ -137,13 +140,16 @@ export function RecommendationCard({
   stageCode?: string;
   /** Stage 1: a checkbox marks optional preferences for later AI context, not a code patch. */
   optionalCheck?: boolean;
+  /** The category is the AI's own word, in English; where the choices are named it says nothing more. */
+  hideCategory?: boolean;
 }) {
   const [editing, setEditing] = useState(defaultEditing);
   const { innovation, title: displayTitle } = splitInnovation(rec.title);
   const stepLabels = optionalCheck && stageCode
-    ? recommendationStep(rec.nistControl?.taskCode, stageCode).map(
-        (s) => (dict.studio.stageSteps as Record<string, string>)[s] ?? s,
-      )
+    ? recommendationStep(rec.nistControl?.taskCode, stageCode)
+        // That is the list the card is in.
+        .filter((s) => s !== "recommendations")
+        .map((s) => (dict.studio.stageSteps as Record<string, string>)[s] ?? s)
     : [];
   const fromCatalog = Boolean(rec.basis?.includes("catalog"));
   // The form needs a live onEdit; the draft state below is kept so it is back if the stage is reopened.
@@ -173,7 +179,7 @@ export function RecommendationCard({
     <div className="card-elevated rounded-[12px] border p-3 border-[var(--border-strong)] bg-card">
       <div className="mb-1 flex flex-wrap items-center gap-1.5">
         <SeverityBadge level={rec.severity} dict={dict} />
-        <Badge variant="muted">{rec.category}</Badge>
+        {!hideCategory && <Badge variant="muted">{rec.category}</Badge>}
         {rec.nistControl && (
           <Badge variant="outline" className="font-mono text-[11px]">
             {rec.nistControl.taskCode}
@@ -319,6 +325,9 @@ export function RecommendationCard({
             <p className="text-sm font-medium">{displayTitle}</p>
           )}
           <p className="mt-1 whitespace-pre-line text-xs text-muted-foreground">{rec.content}</p>
+          {optionalCheck && rec.basisNames && rec.basisNames.length > 0 && (
+            <p className="mt-1.5 text-[11px] text-foreground">{fmt(dict.studio.findings.related, { names: rec.basisNames.join(", ") })}</p>
+          )}
           {rec.filePath && <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">{rec.filePath}</p>}
           {onAutoFix && rec.suggestedCode && rec.filePath && (
             <Button size="sm" variant="outline" className="mt-2" onClick={() => onAutoFix(rec)}>

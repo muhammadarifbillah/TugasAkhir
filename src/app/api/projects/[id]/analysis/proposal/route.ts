@@ -22,6 +22,7 @@ const bodySchema = z
   .object({
     proposalId: z.string().min(1),
     accept: z.array(z.string()).max(200).default([]),
+    ignore: z.array(z.string()).max(200).default([]),
   })
   .strict();
 
@@ -35,7 +36,7 @@ async function keepOpen(tx: Prisma.TransactionClient, project: Project, proposal
   await tx.project.update({ where: { id: project.id }, data: { globalSpec: withAnalysis(project, analysis) as Prisma.InputJsonValue } });
 }
 
-/** Changes the brief by the accepted suggestions and applies it to Stage 1; the ones not sent stay open. */
+/** Changes the brief by the accepted suggestions and applies it to Stage 1; the ignored ones only close, and the ones not sent stay open. */
 export async function POST(request: Request, { params }: RouteProps) {
   const csrfError = await validateCsrfRequest(request, "/api/projects/[id]/analysis/proposal");
   if (csrfError) return csrfError;
@@ -66,14 +67,15 @@ export async function POST(request: Request, { params }: RouteProps) {
       const proposal = readProposal(analysis.proposal);
       if (!proposal || proposal.id !== parsed.data.proposalId) return refused(409, "Proposal is out of date.", "PROPOSAL_STALE");
 
-      const { fields, additions, ...result } = acceptProposal(storedBrief(project), proposal, parsed.data.accept, dicts[0]);
+      const { accept, ignore } = parsed.data;
+      const { fields, additions, ...result } = acceptProposal(storedBrief(project), proposal, accept, dicts[0]);
       let current = project;
       if (result.accepted.length > 0) {
         const patched = await applyBriefPatch(tx, { projectId: id, userId, fields, dicts, applyNow: true, additions });
         if (patched.kind !== "ok") return patched;
         current = patched.project;
       }
-      const items = proposal.items.filter((item) => !parsed.data.accept.includes(item.id));
+      const items = proposal.items.filter(({ id: item }) => !accept.includes(item) && !ignore.includes(item));
       if (items.length < proposal.items.length) await keepOpen(tx, current, { ...proposal, items });
       return { kind: "ok" as const, result };
     });
@@ -84,7 +86,7 @@ export async function POST(request: Request, { params }: RouteProps) {
     await writeAudit(
       userId,
       "UPDATE_PROJECT",
-      { projectId: id, fields: ["analysisProposal"], accepted: outcome.result.accepted.length },
+      { projectId: id, fields: [parsed.data.accept.length > 0 ? "analysisProposal" : "analysisProposalIgnored"], accepted: outcome.result.accepted.length },
       requestIp(request),
     );
     return NextResponse.json({ ok: true, ...outcome.result });

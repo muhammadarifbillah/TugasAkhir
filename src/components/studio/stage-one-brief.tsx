@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   AlertTriangle,
-  Check,
   CheckCircle2,
   CircleDot,
   Database,
@@ -12,27 +10,30 @@ import {
   ListChecks,
   Loader2,
   Pencil,
-  RefreshCw,
   Sparkles,
   Wand2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { csrfFetch } from "@/lib/csrf-client";
+import type { BriefAdditions } from "@/lib/analysis-seed";
 import type { AnalysisCoverage, AnalysisStepId, CoverageStatus } from "@/lib/analysis-coverage";
 import type { WaitingBrief } from "@/lib/stage-one";
-import type { AnalysisProposal, ProposalItem } from "@/lib/stage-one-check";
+import type { AnalysisProposal } from "@/lib/stage-one-check";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
-import { type ApiError, aiErrorText, aiReasons } from "@/lib/stage-locked";
+import { type ApiError, aiErrorText, stageOneReasons } from "@/lib/stage-locked";
 import { BriefSheet, STACK_FIELD, type BriefSheetState } from "@/components/studio/brief-sheet";
+import { StageOneApproval } from "@/components/studio/stage-one-approval";
 import { StageOneEditBrief } from "@/components/studio/stage-one-edit-brief";
+import { FINDINGS_ID, FINDINGS_NOTICE_ID, StageOneFindings } from "@/components/studio/stage-one-findings";
+import type { StepResultContent } from "@/components/studio/step-results";
+import type { RecommendationRow } from "@/components/studio/studio-views";
+import type { StageOneCheck } from "@/components/studio/use-stage-one-check";
 import type { EditBriefProject } from "@/lib/brief-edit";
-import type { BriefTab } from "@/lib/brief-findings";
+import { briefFindings, type BriefTab } from "@/lib/brief-findings";
 import { fmt } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { fieldLabel } from "@/lib/wizard-detail";
-import { optionCopy } from "@/lib/wizard-options";
+import { controlName } from "@/lib/wizard-detail";
 
 const STEP_ORDER: AnalysisStepId[] = ["scope", "stack", "security", "data", "recommendations"];
 /** Where the brief fills a sub-step; recommendations have no place there. */
@@ -45,7 +46,9 @@ export interface EditPlace {
   tab?: BriefTab;
   field?: string;
 }
-const PROPOSAL_STEPS: ProposalItem["step"][] = ["scope", "stack", "security", "data"];
+
+/** The part of the page a request was made from: it tells how that went, and has focus when the button is gone. */
+type Part = "sheet" | "findings";
 
 function StatusIcon({ status }: { status: CoverageStatus }) {
   if (status === "brief") return <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />;
@@ -53,16 +56,6 @@ function StatusIcon({ status }: { status: CoverageStatus }) {
   if (status === "catalog") return <Database className="size-3.5 text-info" aria-hidden="true" />;
   if (status === "partial") return <CircleDot className="size-3.5 text-warning" aria-hidden="true" />;
   return <AlertTriangle className="size-3.5 text-warning" aria-hidden="true" />;
-}
-
-export function proposalText({ target, value }: ProposalItem, dict: Dictionary): string {
-  if (typeof value === "object" && !Array.isArray(value)) {
-    return Object.entries(value).map(([field, v]) => `${fieldLabel(dict, `needs.stack.${field}`)}: ${v}`).join(" · ");
-  }
-  const name = (text: string) =>
-    target === "roles" ? optionCopy(dict, "roles", text).name : target === "dataTags" ? optionCopy(dict, "data", text).name : text;
-  const text = [value].flat().map(name).join(", ");
-  return target.startsWith("idea.") ? `${fieldLabel(dict, target)}: ${text}` : text;
 }
 
 export function StageOneBrief({
@@ -76,14 +69,22 @@ export function StageOneBrief({
   waiting,
   coverage,
   proposal,
+  additions,
+  recommendations,
+  recommendationError,
+  checkedAt,
+  check,
   analysisReviewed,
   brief,
+  nextStage,
+  stepContent,
   onRefresh,
   onSaved,
   onOpenStep,
+  onToggleRecommendation,
+  onComplete,
   openEditSignal,
-  openProposalSignal,
-  externalBusy = false,
+  approveSignal,
   onBusyChange,
 }: {
   lang: string;
@@ -97,180 +98,145 @@ export function StageOneBrief({
   waiting: WaitingBrief | null;
   coverage: AnalysisCoverage;
   proposal: AnalysisProposal | null;
+  additions: BriefAdditions;
+  recommendations: RecommendationRow[];
+  /** Why a tick at an extra suggestion was not saved. */
+  recommendationError: string | null;
+  /** When the AI last checked the whole brief as it is now. */
+  checkedAt: string | null;
+  check: StageOneCheck;
   analysisReviewed: boolean;
   brief: EditBriefProject;
+  /** Name of the stage after this one. */
+  nextStage: string;
+  stepContent: (step: string) => StepResultContent;
   onRefresh: () => void;
   onSaved: () => void;
   /** Shows the result of a sub-step. */
   onOpenStep: (step: AnalysisStepId) => void;
+  onToggleRecommendation: (rec: RecommendationRow) => void;
+  onComplete: () => void;
   /** Each new object opens Edit brief, at that place. */
   openEditSignal?: EditPlace;
-  openProposalSignal?: number;
-  externalBusy?: boolean;
+  /** Each new object opens the approval. */
+  approveSignal?: object;
   onBusyChange?: (busy: boolean) => void;
 }) {
   const s = dict.studio;
   const b = s.briefSheet;
+  const f = s.findings;
   const cov = dict.wizard.coverage as Record<string, unknown>;
   const statusText = (dict.wizard.coverage.status as Record<CoverageStatus, string>);
   const stepLabels = s.stageSteps as Record<string, string>;
-  const [running, setRunning] = useState<"all" | AnalysisStepId | null>(null);
-  const [aiError, setAiError] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
-  const [editAt, setEditAt] = useState<EditPlace>({});
+  const [editAt, setEditAt] = useState<EditPlace & { part: Part }>({ part: "sheet" });
   /** Until the saved brief has arrived the dialog would start from the old one, and saving that would undo the last edit. */
   const [refreshing, startRefresh] = useTransition();
-  const [filling, setFilling] = useState(false);
-  const [fillError, setFillError] = useState<string | null>(null);
+  const [sending, setSending] = useState<Part | null>(null);
+  const [notice, setNotice] = useState<{ part: Part; text: string; saved?: boolean } | null>(null);
+  const [error, setError] = useState<{ part: Part; text: string } | null>(null);
   const wasRefreshing = useRef(false);
-  const [proposalOpen, setProposalOpen] = useState(false);
-  const [selectedDraft, setSelectedDraft] = useState<{ id: string; ids: Set<string> } | null>(null);
-  const [savingProposal, setSavingProposal] = useState(false);
-  const [proposalError, setProposalError] = useState<string | null>(null);
-  const [confirmRerun, setConfirmRerun] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  /** Null after a request of the approval dialog, which gives focus back itself. */
+  const lastPart = useRef<Part | null>(null);
+  const [approveOpen, setApproveOpen] = useState(false);
+  const [tickedDraft, setTickedDraft] = useState<ReadonlySet<string>>(new Set());
   const [seenEditSignal, setSeenEditSignal] = useState(openEditSignal);
-  const [seenProposalSignal, setSeenProposalSignal] = useState(openProposalSignal ?? 0);
+  const [seenApproveSignal, setSeenApproveSignal] = useState(approveSignal);
+  /** A check stands only until the brief changes; that there was one is known as long as the page is open. */
+  const [wasChecked, setWasChecked] = useState(checkedAt !== null);
+  /** What the last change was made to, for saying why the check no longer stands. */
+  const [changed, setChanged] = useState<"brief" | "additions">("brief");
 
-  if ((openProposalSignal ?? 0) !== seenProposalSignal) {
-    setSeenProposalSignal(openProposalSignal ?? 0);
-    if (openProposalSignal) setProposalOpen(true);
+  if (checkedAt !== null && !wasChecked) setWasChecked(true);
+  if (approveOpen && analysisReviewed) setApproveOpen(false);
+  if (approveSignal !== seenApproveSignal) {
+    setSeenApproveSignal(approveSignal);
+    if (approveSignal) setApproveOpen(true);
   }
-
-  // Accepted suggestions leave the proposal, whose id stays.
-  const selected =
-    selectedDraft && proposal && selectedDraft.id === proposal.id
-      ? new Set(proposal.items.filter((i) => selectedDraft.ids.has(i.id)).map((i) => i.id))
-      : new Set<string>();
-
   if (openEditSignal !== seenEditSignal) {
     setSeenEditSignal(openEditSignal);
     if (openEditSignal) openEdit(openEditSignal.tab, openEditSignal.field);
   }
 
+  const items = proposal?.items ?? [];
+  // What is decided leaves the list, also when another tab decided it.
+  const ticked = new Set(items.filter((item) => tickedDraft.has(item.id)).map((item) => item.id));
+
   // The button that was pressed can be gone once the page shows the result.
   useEffect(() => {
-    if (wasRefreshing.current && !refreshing && document.activeElement === document.body) {
-      (document.getElementById(CONTENT_ID) ?? document.getElementById("use-brief"))?.focus();
+    if (wasRefreshing.current && !refreshing && lastPart.current && document.activeElement === document.body) {
+      const start = lastPart.current === "findings" ? FINDINGS_ID : CONTENT_ID;
+      (document.getElementById(start) ?? document.getElementById("use-brief"))?.focus();
     }
     wasRefreshing.current = refreshing;
   }, [refreshing]);
   // What the notice tells about is on screen only once the page has the result.
   const announced = refreshing ? null : notice;
-  // The button that led to it can be far down the sheet.
+  const announcedText = announced && (announced.saved && waiting?.approved ? `${announced.text} ${f.savedWaiting}` : announced.text);
+  // The button that led to it can be far down the page.
   useEffect(() => {
-    if (announced) document.getElementById(NOTICE_ID)?.scrollIntoView({ block: "nearest" });
+    if (announced) document.getElementById(announced.part === "findings" ? FINDINGS_NOTICE_ID : NOTICE_ID)?.scrollIntoView({ block: "nearest" });
   }, [announced]);
 
-  function openEdit(tab?: BriefTab, field?: string) {
+  function openEdit(tab?: BriefTab, field?: string, part: Part = "sheet") {
     setNotice(null);
-    setFillError(null);
-    setEditAt({ tab, field });
+    setError(null);
+    setEditAt({ tab, field, part });
     setEditOpen(true);
   }
 
-  /** Fills Stage 1 from the brief, or applies the change that waits. */
-  async function fillFromBrief() {
-    if (filling || refreshing || readOnly) return;
-    setFilling(true);
+  /** Sends one request about Stage 1 at a time and tells how it went where it was made. */
+  async function send(part: Part, path: string, method: "POST" | "DELETE", body: object | undefined, done: (data: Record<string, unknown>) => string) {
+    if (sending || refreshing || readOnly) return;
+    lastPart.current = part;
+    setSending(part);
     onBusyChange?.(true);
     setNotice(null);
-    setFillError(null);
+    setError(null);
+    check.clear();
     try {
-      const res = await csrfFetch(`/api/projects/${projectId}/analysis/brief`, { method: "POST" });
+      const res = await csrfFetch(`/api/projects/${projectId}/analysis/${path}`, {
+        method,
+        ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+      });
+      const data = (await res.json().catch(() => null)) as (ApiError & Record<string, unknown>) | null;
       if (!res.ok) {
-        const data = (await res.json().catch(() => null)) as ApiError | null;
-        const reasons = { ...aiReasons(dict), BRIEF_UNREADABLE: b.unreadableError, STAGE_LOCKED: dict.workspace.stageReadOnly };
-        setFillError(aiErrorText(data ?? {}, reasons, s.requestFailed));
+        setError({ part, text: aiErrorText(data ?? {}, stageOneReasons(dict), s.requestFailed) });
         // The project is no longer what this page shows.
-        if (res.status === 409) startRefresh(onRefresh);
+        if (res.status === 409 || res.status === 404) startRefresh(onRefresh);
         return;
       }
-      setNotice(used ? b.appliedNotice : b.usedNotice);
+      setNotice({ part, text: done(data ?? {}) });
       startRefresh(onRefresh);
     } catch {
-      setFillError(s.networkError);
+      setError({ part, text: s.networkError });
     } finally {
-      setFilling(false);
+      setSending(null);
       onBusyChange?.(false);
     }
   }
 
-  async function runAi(step?: AnalysisStepId) {
-    if (running || filling || externalBusy || readOnly || !hasModel) return;
-    setRunning(step ?? "all");
-    onBusyChange?.(true);
-    setAiError(null);
-    try {
-      const res = await csrfFetch(`/api/projects/${projectId}/analysis`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(step ? { step } : {}),
-      });
-      const data = (await res.json().catch(() => null)) as { error?: string; message?: string; code?: string } | null;
-      if (!res.ok) {
-        setAiError(aiErrorText(data ?? {}, aiReasons(dict), s.aiGapFailed));
-        return;
-      }
-      onRefresh();
-      setProposalOpen(true);
-    } catch {
-      setAiError(dict.studio.networkError);
-    } finally {
-      setRunning(null);
-      onBusyChange?.(false);
-    }
-  }
+  const accept = (ids: string[]) =>
+    send("findings", "proposal", "POST", { proposalId: proposal?.id, accept: ids }, (data) => {
+      const [accepted, skipped, released] = ["accepted", "skipped", "releasedRisks"].map((key) => (data[key] as string[] | undefined) ?? []);
+      return [
+        accepted.length > 0 && fmt(f.applied, { n: accepted.length }),
+        skipped.length > 0 && fmt(f.skipped, { n: skipped.length }),
+        released.length > 0 && fmt(f.released, { names: released.map((control) => controlName(dict, control)).join(", ") }),
+      ].filter(Boolean).join(" ");
+    });
 
-  async function saveProposal(ignore: boolean) {
-    if (!proposal || savingProposal) return;
-    setSavingProposal(true);
-    setProposalError(null);
-    try {
-      const res = ignore
-        ? await csrfFetch(`/api/projects/${projectId}/analysis/proposal`, {
-            method: "DELETE",
-            headers: { "Content-Type": "application/json" },
-          })
-        : await csrfFetch(`/api/projects/${projectId}/analysis/proposal`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ proposalId: proposal.id, accept: [...selected] }),
-          });
-      const data = (await res.json().catch(() => null)) as { code?: string; error?: string; message?: string } | null;
-      if (!res.ok) {
-        setProposalError(
-          data?.code === "PROPOSAL_STALE"
-            ? s.aiGapFailed
-            : data?.message ?? data?.error ?? s.requestFailed,
-        );
-        if (data?.code === "PROPOSAL_STALE") onRefresh();
-        return;
-      }
-      setProposalOpen(false);
-      onRefresh();
-    } catch {
-      setProposalError(dict.studio.networkError);
-    } finally {
-      setSavingProposal(false);
-    }
-  }
-
-  function toggleProposal(id: string) {
-    if (!proposal) return;
-    const next = new Set(selected);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setSelectedDraft({ id: proposal.id, ids: next });
-  }
-
+  const state: BriefSheetState = !used ? "unused" : !waiting ? "used" : waiting.approved ? "changed" : "waiting";
+  // Applying a waiting brief takes its old stack away; only one accepted from the AI stays.
+  const stackChosen = coverage.stack === "ai" || (!waiting && coverage.stack === "brief");
+  const findings = used ? briefFindings(brief, dict).filter(({ id }) => id !== "stack" || !stackChosen) : [];
   // Recommendations are extra on a brief: none is a valid result.
   const missingLabels = coverage.missing.filter((id) => id !== "recommendations").map((id) => stepLabels[id]);
-  const aiDisabled = readOnly || running !== null || filling || externalBusy || !hasModel;
+  const { running } = check;
+  const aiDisabled = readOnly || running !== null || sending !== null || !hasModel;
   const aiBlockedReason = readOnly ? dict.workspace.stageReadOnly : !hasModel ? s.noModel : undefined;
   // While a change waits the gaps are old ones, which the new brief may have filled: applying it comes first.
   const askable = !readOnly && !waiting;
-  const state: BriefSheetState = !used ? "unused" : !waiting ? "used" : waiting.approved ? "changed" : "waiting";
   const fromBrief = (["scope", "stack", "security", "data"] as const).every((step) => coverage[step] === "brief");
 
   return (
@@ -279,10 +245,14 @@ export function StageOneBrief({
       <div
         id={NOTICE_ID}
         role="status"
-        className={announced ? "flex items-start gap-2 rounded-lg border border-success/35 bg-[var(--success-surface)] px-3 py-2 text-xs leading-relaxed text-success max-md:scroll-mt-72" : "sr-only"}
+        className={announced?.part === "sheet" ? "flex items-start gap-2 rounded-lg border border-success/35 bg-[var(--success-surface)] px-3 py-2 text-xs leading-relaxed text-success max-md:scroll-mt-72" : "sr-only"}
       >
-        {announced && <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />}
-        {announced}
+        {announced?.part === "sheet" && (
+          <>
+            <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            {announcedText}
+          </>
+        )}
       </div>
 
       <BriefSheet
@@ -290,161 +260,171 @@ export function StageOneBrief({
         brief={brief}
         state={state}
         changes={waiting?.changes ?? null}
-        // Applying a waiting brief takes its old stack away; only one accepted from the AI stays.
-        stackChosen={coverage.stack === "ai" || (!waiting && coverage.stack === "brief")}
-        busy={filling || (refreshing && !editOpen)}
+        stackChosen={stackChosen}
+        busy={sending === "sheet" || (refreshing && !editOpen)}
         editing={editOpen && refreshing}
-        error={fillError}
+        error={error?.part === "sheet" ? error.text : null}
         readOnly={readOnly}
-        onUse={() => void fillFromBrief()}
+        onUse={() => void send("sheet", "brief", "POST", undefined, () => (used ? b.appliedNotice : b.usedNotice))}
         onEdit={openEdit}
       />
 
       {used && (
-        <section
-          aria-labelledby={CONTENT_ID}
-          aria-busy={running !== null}
-          className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card"
-        >
-          <div className="fuse-card-header flex flex-wrap items-center gap-2 px-4 py-2.5">
-            <ListChecks className="size-4 text-[var(--accent-mid)]" aria-hidden="true" />
-            <h3
-              id={CONTENT_ID}
-              tabIndex={-1}
-              className="-mx-1 rounded-sm px-1 text-xs font-semibold uppercase tracking-[0.12em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {!waiting ? b.stageTitle : waiting.approved ? b.stageTitleApproved : b.stageTitleOld}
-            </h3>
-            {!waiting && <Badge variant={analysisReviewed ? "success" : "warning"}>{analysisReviewed ? s.reviewed : s.notReviewed}</Badge>}
-          </div>
+        <>
+          <section aria-labelledby={CONTENT_ID} className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
+            <div className="fuse-card-header flex flex-wrap items-center gap-2 px-4 py-2.5">
+              <ListChecks className="size-4 text-[var(--accent-mid)]" aria-hidden="true" />
+              <h3
+                id={CONTENT_ID}
+                tabIndex={-1}
+                className="-mx-1 rounded-sm px-1 text-xs font-semibold uppercase tracking-[0.12em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {!waiting ? b.stageTitle : waiting.approved ? b.stageTitleApproved : b.stageTitleOld}
+              </h3>
+              {!waiting && <Badge variant={analysisReviewed ? "success" : "warning"}>{analysisReviewed ? s.reviewed : s.notReviewed}</Badge>}
+            </div>
 
-          <div className="space-y-3 p-4">
-            {proposal && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--accent-ring)] bg-[var(--accent-soft)] px-3 py-2 text-xs">
-                <span className="font-medium text-[var(--accent-ink)]">{s.pendingProposal}</span>
-                <Button size="sm" className="h-7" onClick={() => setProposalOpen(true)}>
-                  {s.openProposal}
-                </Button>
-              </div>
-            )}
-
-            {waiting ? (
-              <p className="text-xs leading-relaxed text-foreground">{b.stageOldHint}</p>
-            ) : missingLabels.length > 0 ? (
-              <p className="text-xs text-foreground">{(cov.missing as string).replace("{items}", missingLabels.join(", "))}</p>
-            ) : (
-              <p className="text-xs text-success">{fromBrief ? (cov.allSet as string) : b.allFilled}</p>
-            )}
-            <ul className="grid gap-1.5">
-              {STEP_ORDER.map((step) => {
-                const status = coverage[step];
-                const isMissing = coverage.missing.includes(step);
-                const optional = step === "recommendations" && isMissing;
-                const isStack = step === "stack";
-                const tab = STEP_TABS[step];
-                const askAi = isStack ? b.askStack : dict.workspace.askAiForStep;
-                const fillable = isMissing && askable;
-                return (
-                  <li
-                    key={step}
-                    aria-busy={running === step || running === "all"}
-                    className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-background px-2.5 py-1.5 text-xs"
-                  >
-                    {optional ? <CircleDot className="size-3.5 text-muted-foreground" aria-hidden="true" /> : <StatusIcon status={status} />}
-                    <span className="font-medium text-foreground">{stepLabels[step]}</span>
-                    <span className="text-muted-foreground">
-                      {optional ? dict.wizard.choice.optional : status === "needsAi" ? dict.wizard.notFilled : statusText[status]}
-                    </span>
-                    {status !== "needsAi" && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="ms-auto h-7 px-2 text-[11px]"
-                        onClick={() => onOpenStep(step)}
-                        aria-label={fmt(dict.workspace.viewStepResult, { step: stepLabels[step] })}
-                      >
-                        <Eye className="size-3" aria-hidden="true" /> {b.view}
-                      </Button>
-                    )}
-                    {fillable && isStack && <p className="basis-full leading-relaxed text-foreground">{hasModel ? b.stackOpen : b.stackOpenNoAi}</p>}
-                    {fillable && (
-                      <span className={isStack ? "flex flex-wrap gap-1.5 pb-1" : cn("flex flex-wrap gap-1.5", status === "needsAi" && "ms-auto")}>
-                        {tab && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="h-7 px-2 text-[11px]"
-                            onClick={() => openEdit(tab, isStack ? STACK_FIELD : undefined)}
-                            aria-label={isStack ? undefined : `${s.editBrief}: ${stepLabels[step]}`}
-                          >
-                            <Pencil className="size-3" aria-hidden="true" /> {isStack ? b.ownStack : s.editBrief}
-                          </Button>
-                        )}
+            <div className="space-y-3 p-4">
+              {waiting ? (
+                <p className="text-xs leading-relaxed text-foreground">{b.stageOldHint}</p>
+              ) : missingLabels.length > 0 ? (
+                <p className="text-xs text-foreground">{(cov.missing as string).replace("{items}", missingLabels.join(", "))}</p>
+              ) : (
+                <p className="text-xs text-success">{fromBrief ? (cov.allSet as string) : b.allFilled}</p>
+              )}
+              <ul className="grid gap-1.5">
+                {STEP_ORDER.map((step) => {
+                  const status = coverage[step];
+                  const extra = step === "recommendations";
+                  const isStack = step === "stack";
+                  const tab = STEP_TABS[step];
+                  const askAi = isStack ? b.askStack : dict.workspace.askAiForStep;
+                  const fillable = !extra && coverage.missing.includes(step) && askable;
+                  return (
+                    <li
+                      key={step}
+                      aria-busy={running === step || running === "all"}
+                      className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-background px-2.5 py-1.5 text-xs"
+                    >
+                      {extra ? <CircleDot className="size-3.5 text-muted-foreground" aria-hidden="true" /> : <StatusIcon status={status} />}
+                      <span className="font-medium text-foreground">{stepLabels[step]}</span>
+                      <span className="text-muted-foreground">
+                        {extra
+                          ? recommendations.length > 0 ? fmt(f.extraCount, { n: recommendations.length }) : dict.wizard.choice.optional
+                          : status === "needsAi" ? dict.wizard.notFilled : statusText[status]}
+                      </span>
+                      {(extra || status !== "needsAi") && (
                         <Button
                           type="button"
                           size="sm"
                           variant="ghost"
-                          className="h-7 px-2 text-[11px]"
-                          onClick={() => void runAi(step)}
-                          disabled={aiDisabled}
-                          title={aiBlockedReason}
-                          aria-label={`${askAi}: ${stepLabels[step]}`}
+                          className="ms-auto h-7 px-2 text-[11px]"
+                          onClick={() => onOpenStep(step)}
+                          aria-label={fmt(dict.workspace.viewStepResult, { step: stepLabels[step] })}
                         >
-                          <Wand2 className="size-3" aria-hidden="true" /> {askAi}
+                          <Eye className="size-3" aria-hidden="true" /> {b.view}
                         </Button>
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-
-            {!hasModel && askable && (
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2 text-xs text-foreground">
-                <p>
-                  <span className="font-medium">{s.noModel}</span> {b.aiOptional}
-                </p>
-                <Link href={`/${lang}/settings`} className="mt-1 inline-block font-semibold text-[var(--accent-ink)] underline underline-offset-2">
-                  {s.addApiKey}
-                </Link>
-              </div>
-            )}
-
-            {askable && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => void runAi()}
-                disabled={aiDisabled}
-                title={aiBlockedReason}
-                aria-describedby={running ? "stage-one-ai-status" : undefined}
-              >
-                {running === "all" ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Wand2 className="size-3.5" aria-hidden="true" />}
-                {running ? s.aiGapWorking : s.aiGapButton}
-              </Button>
-            )}
-
-            <div aria-live="polite" className="min-h-0 text-xs text-muted-foreground">
-              {running && (
-                <p id="stage-one-ai-status" className="flex items-center gap-1.5">
-                  <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                  {s.aiGapWorking}
-                </p>
-              )}
+                      )}
+                      {fillable && isStack && <p className="basis-full leading-relaxed text-foreground">{hasModel ? b.stackOpen : b.stackOpenNoAi}</p>}
+                      {fillable && (
+                        <span className={isStack ? "flex flex-wrap gap-1.5 pb-1" : cn("flex flex-wrap gap-1.5", status === "needsAi" && "ms-auto")}>
+                          {tab && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="h-7 px-2 text-[11px]"
+                              onClick={() => openEdit(tab, isStack ? STACK_FIELD : undefined)}
+                              aria-label={isStack ? undefined : `${s.editBrief}: ${stepLabels[step]}`}
+                            >
+                              <Pencil className="size-3" aria-hidden="true" /> {isStack ? b.ownStack : s.editBrief}
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-[11px]"
+                            onClick={() => {
+                              // The panel below tells how it goes.
+                              document.getElementById(FINDINGS_ID)?.focus();
+                              void check.run(step);
+                            }}
+                            disabled={aiDisabled}
+                            title={aiBlockedReason}
+                            aria-label={`${askAi}: ${stepLabels[step]}`}
+                          >
+                            {running === step ? <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Wand2 className="size-3" aria-hidden="true" />} {askAi}
+                          </Button>
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
-            {aiError && (
-              <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-danger/35 bg-[var(--danger-surface)] px-3 py-2 text-xs text-danger">
-                <AlertTriangle className="size-3.5" aria-hidden="true" />
-                <span>{aiError}</span>
-                <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" onClick={() => void runAi()} disabled={aiDisabled}>
-                  <RefreshCw className="size-3" aria-hidden="true" /> {dict.errors.tryAgain}
-                </Button>
-              </div>
-            )}
-          </div>
-        </section>
+          </section>
+
+          <StageOneFindings
+            lang={lang}
+            dict={dict}
+            findings={findings}
+            proposal={proposal}
+            recommendations={recommendations}
+            additions={additions}
+            checkedAt={checkedAt}
+            outdated={wasChecked && checkedAt === null ? changed : null}
+            check={check}
+            hasModel={hasModel}
+            busy={sending !== null || refreshing}
+            readOnly={readOnly}
+            approved={analysisReviewed}
+            waiting={waiting}
+            blocked={missingLabels.length > 0}
+            notice={announced?.part === "findings" ? announcedText : null}
+            error={error?.part === "findings" ? error.text : null}
+            extraError={recommendationError}
+            ticked={ticked}
+            onTick={setTickedDraft}
+            onAccept={(ids) => void accept(ids)}
+            onIgnore={(id) => void send("findings", "proposal", "POST", { proposalId: proposal?.id, ignore: [id] }, () => f.ignored)}
+            onDismiss={() => void send("findings", "proposal", "DELETE", undefined, () => f.ignoredAll)}
+            onFix={(tab, field) => openEdit(tab, field, "findings")}
+            onToggleExtra={onToggleRecommendation}
+            onRemove={(kind, text) =>
+              void send("findings", "additions", "DELETE", { kind, text }, () => {
+                setChanged("additions");
+                return f.removed;
+              })
+            }
+          />
+
+          {!readOnly && (
+            <StageOneApproval
+              dict={dict}
+              projectId={projectId}
+              nextStage={nextStage}
+              approved={analysisReviewed}
+              missing={missingLabels}
+              waiting={waiting !== null}
+              rest={{ findings: findings.length, changes: items.length - ticked.size, ticked: ticked.size, extra: recommendations.filter((rec) => !rec.isApplied).length }}
+              coverage={coverage}
+              stepContent={stepContent}
+              refreshing={refreshing}
+              open={approveOpen}
+              onOpenChange={setApproveOpen}
+              onRefresh={() => {
+                lastPart.current = null;
+                // It tells about something from before the approval, such as that it is still needed.
+                setNotice(null);
+                startRefresh(onRefresh);
+              }}
+              onShowFindings={() => onOpenStep("recommendations")}
+              onOpenBrief={() => document.getElementById("use-brief")?.focus()}
+              onComplete={onComplete}
+            />
+          )}
+        </>
       )}
 
       {editOpen && !refreshing && (
@@ -459,97 +439,14 @@ export function StageOneBrief({
           initialTab={editAt.tab}
           initialField={editAt.field}
           onSaved={() => {
-            setNotice(s.editBriefSaved);
-            // Before the brief is used there is nothing to run again, and after an approval the change has to be applied first.
-            setConfirmRerun(hasModel && state === "used" && !analysisReviewed);
+            lastPart.current = editAt.part;
+            setChanged("brief");
+            setNotice({ part: editAt.part, text: s.editBriefSaved, saved: true });
+            check.clear();
             startRefresh(onSaved);
           }}
-          onError={setAiError}
         />
       )}
-
-      <Dialog open={confirmRerun} onOpenChange={setConfirmRerun}>
-        <DialogContent className="max-w-md" closeLabel={dict.common.close}>
-          <DialogHeader>
-            <DialogTitle>{s.rerunAsk}</DialogTitle>
-            <DialogDescription>{s.editBriefSaved}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmRerun(false)}>
-              {s.rerunNo}
-            </Button>
-            <Button
-              onClick={() => {
-                setConfirmRerun(false);
-                void runAi();
-              }}
-              disabled={!hasModel || running !== null}
-              title={!hasModel ? s.noModel : undefined}
-            >
-              {s.rerunYes}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={proposalOpen} onOpenChange={setProposalOpen}>
-        <DialogContent className="max-h-[88dvh] max-w-2xl overflow-y-auto" closeLabel={dict.common.close}>
-          <DialogHeader>
-            <DialogTitle>{s.proposalTitle}</DialogTitle>
-            <DialogDescription>{s.proposalHint}</DialogDescription>
-          </DialogHeader>
-          {!proposal || proposal.items.length === 0 ? (
-            <p className="py-4 text-sm text-muted-foreground">{s.proposalEmpty}</p>
-          ) : (
-            <div className="mt-2 space-y-4">
-              {PROPOSAL_STEPS.map((step) => {
-                const items = proposal.items.filter((i) => i.step === step);
-                if (items.length === 0) return null;
-                const briefStatus = coverage[step];
-                const hasBrief = briefStatus === "brief" || briefStatus === "partial";
-                return (
-                  <fieldset key={step} className="rounded-lg border border-[var(--border-subtle)] p-3">
-                    <legend className="px-1 text-xs font-semibold text-foreground">{stepLabels[step]}</legend>
-                    {hasBrief && (
-                      <div className="mb-2 flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-1.5 text-xs text-muted-foreground">
-                        <Check className="size-3.5 text-success" aria-hidden="true" />
-                        <span>{s.proposalFromBrief}</span>
-                      </div>
-                    )}
-                    <ul className="space-y-2">
-                      {items.map((item) => (
-                        <li key={item.id} className="rounded-md border border-[var(--border-subtle)] bg-background p-2.5 text-xs">
-                          <label className="flex cursor-pointer items-start gap-2">
-                            <input
-                              type="checkbox"
-                              className="mt-0.5 size-4 accent-primary"
-                              checked={selected.has(item.id)}
-                              onChange={() => toggleProposal(item.id)}
-                            />
-                            <span className="min-w-0 flex-1 break-words text-foreground">{proposalText(item, dict)}</span>
-                          </label>
-                        </li>
-                      ))}
-                    </ul>
-                  </fieldset>
-                );
-              })}
-              {proposalError && (
-                <p role="alert" className="text-xs text-danger">{proposalError}</p>
-              )}
-              <DialogFooter>
-                <Button variant="outline" onClick={() => void saveProposal(true)} disabled={savingProposal}>
-                  {s.proposalIgnore}
-                </Button>
-                <Button onClick={() => void saveProposal(false)} disabled={savingProposal || selected.size === 0}>
-                  {savingProposal && <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-                  {s.proposalSave}
-                </Button>
-              </DialogFooter>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

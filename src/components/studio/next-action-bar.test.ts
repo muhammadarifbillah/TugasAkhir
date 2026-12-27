@@ -96,7 +96,7 @@ describe("NextActionBar on a completed stage", () => {
     expect(html.match(/^<div class="([^"]*)"/)?.[1].split(" ")).toContain("overflow-x-clip");
   });
 
-  it("offers Review Stage 1 instead of Complete while the draft is unreviewed", () => {
+  it("offers the approval instead of Complete while Stage 1 is not approved", () => {
     let reviewed = 0;
     const html = renderToStaticMarkup(
       createElement(NextActionBar, {
@@ -117,7 +117,11 @@ describe("NextActionBar on a completed stage", () => {
         },
       }),
     );
-    expect(html).toContain(id.studio.reviewStage1);
+    expect(id.studio.markReviewed).toBe("Sahkan sebagai acuan");
+    expect(html).toContain(id.studio.markReviewed);
+    expect(html).toContain(id.studio.findings.approveBar);
+    // Completing is refused until then, so it is not announced as the next thing.
+    expect(html).not.toContain(id.workspace.nextActionReady);
     expect(html).not.toContain(id.studio.completeStage);
     expect(reviewed).toBe(0);
   });

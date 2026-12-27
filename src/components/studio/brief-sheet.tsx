@@ -53,7 +53,7 @@ export type BriefSheetState = "unused" | "used" | "changed" | "waiting";
 
 /** Where the Edit brief dialog asks for these. */
 export const STACK_FIELD = '[data-field="needs.stack.mode"]';
-const FINDING_FIELDS: Partial<Record<BriefFinding["id"], string>> = {
+export const FINDING_FIELDS: Partial<Record<BriefFinding["id"], string>> = {
   "idea.problem": "#editBriefIdea-problem",
   "idea.audience": "#editBriefIdea-audience",
   stack: STACK_FIELD,

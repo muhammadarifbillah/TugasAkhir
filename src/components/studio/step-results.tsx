@@ -47,6 +47,8 @@ import type { Dictionary } from "@/lib/i18n";
 
 export interface StepResultContent {
   title: string;
+  /** What it comes down to in a few words; only the Stage 1 sub-steps have it. */
+  summary?: string;
   overview: React.ReactNode;
   visual: React.ReactNode;
   raw: React.ReactNode;
@@ -263,6 +265,7 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
         const body = <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{info.summary}</p>;
         return {
           title: label,
+          summary: info.summary.split("\n")[0],
           overview: (
             <div className="space-y-2 text-sm">
               <h4 className="font-semibold text-foreground">{w.scopeTitle}</h4>
@@ -289,6 +292,7 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
         if (!stack) return { ...none, raw: raw(null) };
         return {
           title: label,
+          summary: Object.values(stack).flat().join(" · "),
           overview: <OverviewSummary title={w.stackTitle} text={w.stackDesc} />,
           visualCards: [
             {
@@ -311,6 +315,7 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
         const text = fmt(w.securityReqCount, { count: reqs.length });
         return {
           title: label,
+          summary: text,
           overview: <OverviewSummary title={dict.studio.securityRequirementsTitle} text={text} />,
           visualCards: [
             {
@@ -333,6 +338,7 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
         const text = fmt(w.dataCount, { count: items.length });
         return {
           title: label,
+          summary: text,
           overview: <OverviewSummary title={w.dataTitle} text={text} />,
           visualCards: [
             {
