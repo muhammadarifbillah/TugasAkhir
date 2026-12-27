@@ -298,8 +298,8 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
     const { analysis } = filled.globalSpec as { analysis: { briefUsed: boolean; requirementItems: { id: string; text: string }[] } };
     expect(analysis.briefUsed).toBe(true);
     expect(filled.requirements.map((r) => [r.reqId, r.text])).toEqual(analysis.requirementItems.map((it) => [it.id, it.text]));
-    // Without a stack the summary is there, and recommendations are no gap.
-    expect(filled.projectStages[0].completionPercentage).toBe(40);
+    // Only the stack is missing: it locks nothing the brief has filled, and recommendations are no gap.
+    expect(filled.projectStages[0].completionPercentage).toBe(80);
     // Also as Postgres returns it, with other key order.
     expect(await click()).toMatchObject({ kind: "ok", updated: [] });
     expect(await state()).toEqual(filled);

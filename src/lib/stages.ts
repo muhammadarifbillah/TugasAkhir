@@ -565,15 +565,16 @@ export function completionGaps(
   }
 
   // Sequential lock: a step cannot be met if any earlier step is unmet.
-  // With a used brief, no recommendations is a valid outcome of Stage 1, so that step is never a gap.
-  const recsOptional = stageCode === "analysis" && briefIsUsed(stage);
+  // A used brief fills every part of Stage 1 at once, so there an earlier part locks no later one;
+  // and no recommendations is a valid outcome, so that step is never a gap.
+  const fromBrief = stageCode === "analysis" && briefIsUsed(stage);
   let blocked = false;
   const result: string[] = [];
   for (const step of steps) {
-    if (recsOptional && step.id === "recommendations") continue;
+    if (fromBrief && step.id === "recommendations") continue;
     if (blocked || !met[step.id]) {
       if (!result.includes(step.id)) result.push(step.id);
-      blocked = true;
+      blocked = !fromBrief;
     }
   }
   return result;

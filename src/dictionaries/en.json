@@ -1608,6 +1608,7 @@
     "confirmFinishDesc": "The project will be marked as finished. After that, a stage can only be reopened when a new scan finds new problems.",
     "stageCompletedToast": "{stage} completed",
     "completeFailedGaps": "Not all requirements are met yet: {gaps}",
+    "completeNotFound": "This project or stage was not found. Reload the page.",
     "cancel": "Cancel",
     "delete": "Delete",
     "confirmDeleteDbTitle": "Delete the database?",

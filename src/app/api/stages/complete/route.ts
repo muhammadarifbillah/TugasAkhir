@@ -25,11 +25,11 @@ export async function POST(request: Request) {
 
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Unauthorized", code: "SESSION_EXPIRED" }, { status: 401 });
   }
 
   if (rateLimited(`stage:${session.user.id}`, 30)) {
-    return NextResponse.json({ error: "Too many stage updates. Slow down." }, { status: 429 });
+    return NextResponse.json({ error: "Too many stage updates. Slow down.", code: "RATE_LIMITED" }, { status: 429 });
   }
 
   const body = await parseJsonBody(request, bodySchema);
@@ -102,13 +102,13 @@ export async function POST(request: Request) {
       };
     });
 
-    if (outcome.kind === "notFound") return NextResponse.json({ error: "Not found" }, { status: 404 });
-    if (outcome.kind === "already") return NextResponse.json({ error: "Stage is already completed." }, { status: 409 });
+    if (outcome.kind === "notFound") return NextResponse.json({ error: "Not found", code: "NOT_FOUND" }, { status: 404 });
+    if (outcome.kind === "already") return NextResponse.json({ error: "Stage is already completed.", code: "ALREADY_COMPLETED" }, { status: 409 });
     if (outcome.kind === "blocked") {
       return NextResponse.json(outcome.guardError.body, { status: outcome.guardError.status });
     }
     if (outcome.kind === "gaps") {
-      return NextResponse.json({ error: "Stage requirements are not met.", gaps: outcome.gaps }, { status: 422 });
+      return NextResponse.json({ error: "Stage requirements are not met.", code: "GAPS", gaps: outcome.gaps }, { status: 422 });
     }
     if (outcome.kind === "review") {
       return NextResponse.json({ error: "Review the Stage 1 results first.", code: "REVIEW_REQUIRED" }, { status: 409 });

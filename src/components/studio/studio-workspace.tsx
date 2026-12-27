@@ -67,6 +67,7 @@ import { NextActionBar } from "@/components/studio/next-action-bar";
 import { ReopenStageDialog } from "@/components/studio/reopen-stage-dialog";
 import { reopenErrorText } from "@/components/studio/reopen-error";
 import { finishedAction } from "@/components/studio/finished-state";
+import { completeErrorText } from "@/components/studio/complete-error";
 import { finalizeErrorText } from "@/components/studio/finalize-error";
 import type { FinishedGaps, StageRow } from "@/lib/reopen";
 import { PlanCard, BuildResultCard, type PlanCardLabels } from "@/components/studio/plan-card";
@@ -105,7 +106,7 @@ import {
 import { menuKeyNav, tabKeyNav } from "@/components/studio/tab-key-nav";
 import { FixPatchDialog, type FixTarget } from "@/components/studio/fix-patch-dialog";
 import { csrfFetch } from "@/lib/csrf-client";
-import { type ApiError, aiErrorText, aiReasons, isOwnStageLock, stageBlockedText, stageErrorText } from "@/lib/stage-locked";
+import { type ApiError, aiErrorText, aiReasons, isOwnStageLock, stageBlockedText, stageErrorText, stageOneReasons } from "@/lib/stage-locked";
 import {
   normalizePlan,
   normalizeScreens,
@@ -1156,19 +1157,15 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectStageId: stage.projectStageId }),
       });
-      const data = (await res.json()) as { error?: string; message?: string; gaps?: string[]; code?: string };
+      const data = (await res.json().catch(() => null)) as (ApiError & { gaps?: string[] }) | null;
       if (!res.ok) {
-        if (data.code === "REVIEW_REQUIRED") {
+        if (data?.code === "REVIEW_REQUIRED") {
           setApproveSignal({});
           return;
         }
-        // A 409 STAGE_BLOCKED message was localized by stageFetch (stale scan: "scan again").
-        setAreaError(
-          "stage",
-          data.gaps?.length
-            ? fmt(w.completeFailedGaps, { gaps: data.gaps.map((g) => stepMeta(g).label).join(", ") })
-            : data.message ?? data.error ?? dict.studio.requestFailed,
-        );
+        setAreaError("stage", completeErrorText(data, dict, (g) => stepMeta(g).label));
+        // The stage is not as this page shows it.
+        if (res.status === 409 || res.status === 422) router.refresh();
         return;
       }
       addToast("success", fmt(w.stageCompletedToast, { stage: stageName(stage.code) }));
@@ -1258,7 +1255,10 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         body: JSON.stringify({ isApplied: next }),
       });
       if (!res.ok) {
-        setAreaError("findings", dict.studio.requestFailed);
+        const data = (await res.json().catch(() => null)) as ApiError | null;
+        setAreaError("findings", aiErrorText(data ?? {}, stageOneReasons(dict), dict.studio.requestFailed));
+        // A new check may have replaced it.
+        if (res.status === 404) router.refresh();
         return;
       }
       setRecommendations((rs) => rs.map((r) => (r.id === rec.id ? { ...r, isApplied: next } : r)));
@@ -1637,8 +1637,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         body: JSON.stringify({ outputLanguage: next }),
       });
       if (!res.ok) {
-        const data = (await res.json()) as { error?: string };
-        setAreaError("stage", data.error ?? dict.studio.requestFailed);
+        const data = (await res.json().catch(() => null)) as ApiError | null;
+        setAreaError("stage", aiErrorText(data ?? {}, aiReasons(dict), dict.studio.requestFailed));
         setOutputLanguage(props.project.outputLanguage);
         return;
       }

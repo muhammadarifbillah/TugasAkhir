@@ -89,7 +89,8 @@ describe("round 1: completing a stage uses the same guard (CRITICAL 1)", () => {
   it("the studio shows the server's localized message for a refused complete, and a stale scan says to scan again", () => {
     const ws = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
     const complete = ws.slice(ws.indexOf("async function completeStage"), ws.indexOf("async function reopenStage"));
-    expect(complete).toContain("data.message ?? data.error ?? dict.studio.requestFailed");
+    expect(complete).toContain("completeErrorText(data, dict,");
+    expect(complete).not.toMatch(/data\??\.(?:message|error)\b/);
     expect(ws).toContain("staleScan: w.scanStaleBlocked");
     expect(stageErrorText({ error: "STAGE_BLOCKED", stage: "testing", reason: "STALE_SCAN" }, "handover", false, {
       readOnly: "r", projectLocked: "p", otherReadOnly: "o", blocked: "b {stage}", staleScan: "pindai lagi", stageNames: {},

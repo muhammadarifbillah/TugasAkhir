@@ -220,7 +220,18 @@ describe("compliance report", () => {
     const md = buildComplianceReport(ujiProject());
     expect(md).toContain("### Security Testing & Audit — completed 2026-12-22");
     expect(md).toMatch(/- OWASP Top 10 Review: RV\.1\.1, RV\.1\.2/);
-    expect(md).toMatch(/- Findings and extra suggestions \(recommendations only\): PO\.4\.1/);
+    expect(md).toMatch(/- Security Recommendations \(recommendations only\): PO\.4\.1/);
+    // A Stage 1 made from a brief calls that step by another name, in the evidence and where it is missing.
+    const fromBrief = (project: ReturnType<typeof ujiProject>) => {
+      const spec = project.globalSpec as { analysis: object };
+      return { ...project, globalSpec: { ...spec, analysis: { ...spec.analysis, source: "brief" } } } as typeof project;
+    };
+    const brief = fromBrief(ujiProject());
+    expect(buildComplianceReport(brief)).toMatch(/- Findings and extra suggestions \(recommendations only\): PO\.4\.1/);
+    expect(buildComplianceReport(brief)).not.toContain("- Security Recommendations (");
+    const open = ujiProject({ statuses: { analysis: "in_progress" } });
+    const failing = (project: typeof open) => complianceFacts(project).tasks.find((t) => t.task === "PO.4.1")!.failing;
+    expect([failing(open), failing(fromBrief(open))]).toEqual([["Analysis & Requirements / Security Recommendations"], ["Analysis & Requirements / Findings and extra suggestions"]]);
     expect(md).toMatch(/\| PW\.1\.1 \| Risk modeling \(threat modeling\) \| A\.8\.26, A\.8\.27 \| Check passed \|/);
     expect(md).toMatch(/\| PO\.4\.1 \| Define security check criteria \| A\.8\.8, A\.8\.29 \| Recommendations only \|/);
     expect(md).toContain("| NIST SSDF Task | Title (FUSE short form) |");

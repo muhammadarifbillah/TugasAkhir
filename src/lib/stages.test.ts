@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { completionGaps, getStageDefinition, stageIsComplete, stepsTouchedByResult } from "./stages";
+import { completionGaps, getStageDefinition, stageIsComplete, stageProgress, stepsTouchedByResult } from "./stages";
 
 test("design asks for one BPMN process per business process", () => {
   const prompt = getStageDefinition("design").systemPromptTemplate;
@@ -41,8 +41,10 @@ test("a used brief never waits for recommendations", () => {
   };
   for (const recommendationCount of [0, 2, 3]) {
     assert.deepEqual(completionGaps("analysis", { analysis }, { recommendationCount }), []);
-    assert.deepEqual(completionGaps("analysis", { analysis: { ...analysis, recommendedStack: undefined } }, { recommendationCount }), ["stack", "security", "data"]);
+    assert.deepEqual(completionGaps("analysis", { analysis: { ...analysis, recommendedStack: undefined } }, { recommendationCount }), ["stack"]);
   }
+  // The brief fills every other part at once, so only what is really empty is left to do.
+  assert.equal(stageProgress("analysis", { analysis: { ...analysis, recommendedStack: undefined } }), 80);
   // Not used yet, and from before the brief: the rule of three stays.
   assert.ok(completionGaps("analysis", { analysis: { source: "brief", briefUsed: false } }, { recommendationCount: 3 }).includes("scope"));
   assert.deepEqual(completionGaps("analysis", { analysis: { ...analysis, source: undefined } }, { recommendationCount: 2 }), ["recommendations"]);

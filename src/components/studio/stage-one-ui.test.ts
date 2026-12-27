@@ -78,7 +78,7 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     expect(workspace).toContain("reviewRequired={analysisReviewNeeded}");
     // The bar, the palette and a refused completion all lead to the one approval dialog.
     expect(workspace.match(/setApproveSignal\(\{\}\)/g)).toHaveLength(3);
-    expect(workspace).toMatch(/data\.code === "REVIEW_REQUIRED"\) \{\s*setApproveSignal\(\{\}\)/);
+    expect(workspace).toMatch(/data\?\.code === "REVIEW_REQUIRED"\) \{\s*setApproveSignal\(\{\}\)/);
     expect(workspace).toContain("check={stageOneCheck}");
     expect(workspace).toMatch(/if \(briefAiBusy\) return;\s*openFindings\(\);\s*void stageOneCheck\.run\(stepId\);/);
     expect(workspace).toContain("onBusyChange={setBriefCardBusy}");

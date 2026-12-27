@@ -4,6 +4,7 @@ import en from "@/dictionaries/en.json";
 import { filterExportFiles, filterSafeArtifacts, sanitizeEnvExample } from "@/lib/artifact-paths";
 import { getProjectScore, getProjectStack, scanEvidence, scanIsStale } from "@/lib/project-stats";
 import { normalizeRecommendationTitle, recommendationKey } from "@/lib/ai/recommendation-plan";
+import { isBriefFirst } from "@/lib/stage-one";
 import { STAGE_DEFINITIONS, completionGaps } from "@/lib/stages";
 
 type ProjectWithData = Prisma.ProjectGetPayload<{
@@ -390,9 +391,13 @@ export const STAGE_CHECK_TASKS = [
 
 const STEP_DICT = en.stages as unknown as Record<string, { steps: Record<string, { label: string }> }>;
 
-/** English sub-step label from the dictionary, without the "(≥3)" hint the PDF font cannot print. */
-function stepLabel(stageCode: string, stepId: string): string {
-  return (STEP_DICT[stageCode]?.steps[stepId]?.label ?? stepId).replace(/\s*\(≥\d+\)$/, "");
+/**
+ * English sub-step label from the dictionary, without the "(≥3)" hint the PDF font cannot print.
+ * `fromBrief`: Stage 1 was made from a wizard brief; without one its last step is still about recommendations.
+ */
+function stepLabel(stageCode: string, stepId: string, fromBrief: boolean): string {
+  const step = stageCode === "analysis" && stepId === RECOMMENDATIONS_STEP && !fromBrief ? en.studio.stageOneRecommendations : STEP_DICT[stageCode]?.steps[stepId];
+  return (step?.label ?? stepId).replace(/\s*\(≥\d+\)$/, "");
 }
 
 /** NIST SP 800-218 v1.1 defines 42 tasks (PO.1.1 to RV.3.4); prisma/seed.ts stores the same 42. */
@@ -459,6 +464,7 @@ export interface ComplianceFacts {
  */
 export function complianceFacts(project: ComplianceProject): ComplianceFacts {
   const spec = asRecord(project.globalSpec);
+  const fromBrief = isBriefFirst(spec.analysis);
   const stages = [...project.projectStages].sort((a, b) => a.stage.orderIndex - b.stage.orderIndex);
   const stageName = (code: string, fallback: string) => STAGE_DEFINITIONS.find((d) => d.code === code)?.name ?? fallback;
 
@@ -479,7 +485,7 @@ export function complianceFacts(project: ComplianceProject): ComplianceFacts {
       completed: true,
       completedAt: ps.completedAt ? ps.completedAt.toISOString().slice(0, 10) : null,
       steps: steps.map((step) => ({
-        label: stepLabel(def.code, step.id),
+        label: stepLabel(def.code, step.id, fromBrief),
         tasks: step.nistTasks,
         recommendationsOnly: step.id === RECOMMENDATIONS_STEP,
       })),
@@ -489,7 +495,7 @@ export function complianceFacts(project: ComplianceProject): ComplianceFacts {
   const links = STAGE_DEFINITIONS.flatMap((def) =>
     def.steps.map((step) => ({
       tasks: step.nistTasks,
-      name: `${def.name} / ${stepLabel(def.code, step.id)}`,
+      name: `${def.name} / ${stepLabel(def.code, step.id, fromBrief)}`,
       check: step.id !== RECOMMENDATIONS_STEP,
       passed: passed.has(`${def.code}/${step.id}`),
     })),

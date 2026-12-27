@@ -1608,6 +1608,7 @@
     "confirmFinishDesc": "Proyek akan ditandai selesai. Setelah itu tahap hanya bisa dibuka lagi kalau pindai ulang menemukan masalah baru.",
     "stageCompletedToast": "{stage} selesai",
     "completeFailedGaps": "Belum semua syarat terpenuhi: {gaps}",
+    "completeNotFound": "Proyek atau tahap ini tidak ditemukan. Muat ulang halaman ini.",
     "cancel": "Batal",
     "delete": "Hapus",
     "confirmDeleteDbTitle": "Hapus database?",
