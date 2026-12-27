@@ -152,6 +152,8 @@ test("a severe finding holds the remediation step whatever its category, until i
       assert.ok(held({ ...finding, file: "src/api.ts" }));
       assert.ok(!held({ ...finding, file: "src/fixed.ts" }));
       assert.ok(held({ ...finding, file: "" }));
+      // Every object has a "constructor".
+      assert.ok(held({ ...finding, file: "constructor" }));
       assert.ok(!held(finding));
     }
   }

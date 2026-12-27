@@ -37,7 +37,7 @@ it.each([["High", "high"], [" critical ", "critical"], ["CRITICAL", "critical"]]
   expect(await audit({ severity, title: "T", file: "a.ts" })).toEqual({ stored: { severity: plain, title: "T", file: "a.ts" }, held: true });
 });
 
-it.each([{}, { file: null }, { file: "" }])("a new severe finding without a file holds the stage: %j", async (file) => {
+it.each([{}, { file: null }, { file: "" }, { file: 12 }, { file: ["a.ts"] }, { file: { path: "a.ts" } }])("a new severe finding without a file holds the stage: %j", async (file) => {
   for (const severity of ["high", "critical", "High"]) {
     expect(await audit({ severity, title: "T", ...file })).toEqual({ stored: { severity: severity.toLowerCase(), title: "T", file: "" }, held: true });
   }

@@ -261,7 +261,7 @@ Write prose/comments in {{OUTPUT_LANGUAGE}} but keep code identifiers in English
 Reference framework: NIST SP 800-218 SSDF — tasks PW.7.1, PW.7.2, PW.8.1, PW.8.2, RV.1.1, RV.1.2, RV.2.1, RV.2.2.
 These map to ISO 27001:2022 Annex A.8.8 (Technical vulnerability management), A.8.29 (Security testing), A.8.31.
 
-Code to audit (full artifacts):
+Code to audit (whole files; where it is cut, a mark names the files left out):
 {{LATEST_CODE}}
 Output language: {{OUTPUT_LANGUAGE}}
 
@@ -423,7 +423,7 @@ export function findingHoldsStage(finding: unknown, fixedArtifacts: unknown): bo
   if (rec?.severity !== "high" && rec?.severity !== "critical") return false;
   // Without a file it is from before audits were stored with one (see storedFinding) and holds nothing. An empty name
   // is about something missing, and holds the stage until a new audit no longer lists it.
-  return typeof rec.file === "string" && !(rec.file in (asRecord(fixedArtifacts) ?? {}));
+  return typeof rec.file === "string" && !Object.hasOwn(asRecord(fixedArtifacts) ?? {}, rec.file);
 }
 
 /** High/critical findings still open: a scanner hit, or a model finding whose file is not fixed. */

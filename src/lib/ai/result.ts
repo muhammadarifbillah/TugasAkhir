@@ -278,9 +278,10 @@ export function normalizeArtifactRecord(value: unknown): unknown {
   return files;
 }
 
-/** One finding of a reply, with `null` as absent; nothing when it cannot be read. */
+/** One finding of a reply, with `null` and a file that is no text as absent; nothing when it cannot be read. */
 function readFinding(raw: unknown): z.infer<typeof recommendationSchema>[] {
-  const given = raw && typeof raw === "object" ? Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== null)) : raw;
+  const absent = (key: string, value: unknown) => value === null || (key === "file" && typeof value !== "string");
+  const given = raw && typeof raw === "object" ? Object.fromEntries(Object.entries(raw).filter(([key, value]) => !absent(key, value))) : raw;
   const read = recommendationSchema.safeParse(given);
   return read.success ? [read.data] : [];
 }

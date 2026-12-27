@@ -89,6 +89,10 @@ describe("composeSystemPrompt", () => {
       expect(text).not.toContain("Report only what a file shows");
     });
 
+    it("the testing prompt does not promise all of the code, which may be cut", () => {
+      expect(prompt("testing")).not.toContain("full artifacts");
+    });
+
     it("the testing prompt names what is planned for later, once and only when something is", () => {
       const LATER = "Planned for later and not expected in the code yet: ";
       const needs = { ...defaultNeeds("clinic", features), laterFeatures: ["queueStatus", "common.darkMode"] };
