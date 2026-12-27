@@ -929,8 +929,9 @@ html[data-contrast="high"]:has(.landing) {
   }
   /* On phones the studio's bar stays on top of what scrolls under it: what takes focus going back stops below it. */
   @media (width < 48rem) {
-    :is(#studio-steps, #studio-center, #studio-security-panel) :is(a, button, input, select, textarea, summary, [tabindex="0"]) {
-      scroll-margin-top: 16rem;
+    /* Not for the bar's own controls, which are always in view: the page would jump to bring them below the bar. */
+    #main:has([data-studio-bar]):not(:has([data-studio-bar] :focus)) {
+      scroll-padding-top: 18rem;
     }
   }
   /* While it carries the notice about a reset, it sticks on every screen. */

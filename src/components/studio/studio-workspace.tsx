@@ -1994,6 +1994,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       {/* Top bar + stepper + next action */}
       <div
         ref={topBarRef}
+        data-studio-bar
         className="sticky top-0 z-30 border-b backdrop-blur-md border-[var(--border-subtle)] bg-[var(--header-bg)] shadow-[var(--fuse-topbar-shadow)]"
         style={{ viewTransitionName: "studio-topbar" }}
       >

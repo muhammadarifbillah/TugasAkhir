@@ -477,7 +477,7 @@ export function StageOneFindings(props: StageOneFindingsProps) {
         <h3
           id={FINDINGS_ID}
           tabIndex={-1}
-          className="-mx-1 rounded-sm px-1 text-xs font-semibold uppercase tracking-[0.12em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:scroll-mt-72"
+          className="-mx-1 rounded-sm px-1 text-xs font-semibold uppercase tracking-[0.12em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {dict.studio.stageSteps.recommendations}
         </h3>
@@ -488,7 +488,7 @@ export function StageOneFindings(props: StageOneFindingsProps) {
         <div
           id={FINDINGS_NOTICE_ID}
           role="status"
-          className={notice ? "flex items-start gap-2 rounded-lg border border-success/35 bg-[var(--success-surface)] px-3 py-2 text-xs leading-relaxed text-success max-md:scroll-mt-72" : "sr-only"}
+          className={notice ? "flex items-start gap-2 rounded-lg border border-success/35 bg-[var(--success-surface)] px-3 py-2 text-xs leading-relaxed text-success" : "sr-only"}
         >
           {notice && <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />}
           {notice}

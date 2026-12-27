@@ -19,7 +19,9 @@ describe("short laptop screens: the code canvas floor stays inside the workspace
 describe("on phones, where the studio's bar stays on top of the page that scrolls", () => {
   it("stops what takes focus below the bar instead of behind it", () => {
     const css = readFileSync("src/app/globals.css", "utf8");
-    expect(css).toMatch(/@media \(width < 48rem\) \{\s*:is\(#studio-steps, #studio-center, #studio-security-panel\) :is\([^)]*\) \{\s*scroll-margin-top: 16rem;/);
-    for (const pane of ["studio-steps", "studio-center", "studio-security-panel"]) expect(ws).toContain(`id="${pane}"`);
+    // On what scrolls the page: a margin on the controls would also count in the lists that scroll by themselves.
+    expect(css).toMatch(/@media \(width < 48rem\) \{[^{}]*#main:has\(\[data-studio-bar\]\):not\(:has\(\[data-studio-bar\] :focus\)\) \{\s*scroll-padding-top: 18rem;/);
+    expect(css).not.toContain("scroll-margin-top");
+    expect(ws).toMatch(/data-studio-bar\s+className="sticky top-0/);
   });
 });

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { fmt } from "../../src/lib/format";
-import { BLOG_OPEN_STACK, NAME, SIZES, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, open, openStageOne, test } from "./helpers";
+import { BLOG, BLOG_OPEN_STACK, NAME, SIZES, api, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, open, openStageOne, payloadFor, test } from "./helpers";
 import type { Reply } from "./stub-model";
 
 const { studio: s, wizard: w, workspace: ws } = dict;
@@ -19,6 +19,16 @@ const ANSWER: Reply = {
     { category: "vulnerability", severity: "high", title: "Admins share one login", content: "Give every admin an account of their own.", nistTask: "PW.1.1", basis: ["needs.roles.admin"] },
     { category: "architecture", severity: "low", title: "[innovation] Offline reading", content: "Keep the last notes on the device.", basis: ["feature.posts"] },
   ],
+};
+/** A full answer in the design stage. */
+const DESIGN: Reply = {
+  uiDesign: ["A page with all notes."],
+  architecture: ["Browser, server and database."],
+  threatModel: [{ threat: "Someone guesses a password", likelihood: "medium", impact: "high", mitigation: "Limit login attempts." }],
+  mermaid: ["flowchart TD\n  A[Browser] --> B[Server]"],
+  databaseSchema: ["notes(id uuid primary key, title text)"],
+  erdDiagram: "erDiagram\n  NOTES {\n    uuid id\n  }",
+  recommendations: ["Limit login attempts", "Log every login", "Encrypt the backups"].map((title) => ({ category: "architecture", severity: "low", title, content: title, nistTask: "PW.1.1" })),
 };
 const NOTHING: Reply = { idea: {}, roles: [], recommendedStack: null, extraRequirements: [], dataClassification: [], recommendations: [] };
 
@@ -181,7 +191,7 @@ test("two tabs: what the other one changed is shown before it can be approved", 
   await expect(approvalDialog(page).getByRole("alert")).toContainText(f.errorContent);
   await expect(approvalDialog(page).locator("[data-part=stack]")).toContainText(f.dialogChanged);
   await expect(approvalDialog(page).locator("[data-part=stack]")).toContainText("Remix");
-  problems.splice(0, problems.length, ...problems.filter((problem) => !/409/.test(problem)));
+  problems.splice(0, problems.length, ...problems.filter((problem) => !new RegExp(`409.*/api/projects/${id}\\)$`).test(problem)));
   await approvalDialog(page).getByRole("button", { name: s.markReviewed }).click();
   await expect(approval(page)).toContainText(f.approved);
 });
@@ -223,7 +233,7 @@ test("decisions made quickly are all kept, also when the page is reloaded meanwh
 });
 
 for (const size of SIZES) {
-  test(`Stage 1 fits at ${size.width}px and keeps focus in view`, async ({ page, context, model }) => {
+  test(`Stage 1 fits at ${size.width}px${size.walk ? " and keeps focus in view" : ""}`, async ({ page, context, model }) => {
     model.answer(ANSWER);
     const id = await createProject(context, BLOG_OPEN_STACK);
     await page.setViewportSize(size);
@@ -232,7 +242,15 @@ for (const size of SIZES) {
     await fillFromBrief(page);
     await check(page);
     await expectFits(page);
-    await expectFocusInView(page, editButton(page), findings(page).getByRole("button", { name: f.ignoreAll }));
+    if (size.walk) await expectFocusInView(page, editButton(page), findings(page).getByRole("button", { name: f.ignoreAll }));
+
+    // Focus on the studio's bar, which stays in view, does not move the page under it.
+    const main = page.locator("#main");
+    await main.evaluate((el) => el.scrollTo(0, 600));
+    const scrolled = await main.evaluate((el) => el.scrollTop);
+    await page.locator("[data-studio-bar]").getByRole("link", { name: s.back, exact: true }).focus();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await main.evaluate((el) => el.scrollTop)).toBe(scrolled);
 
     await findings(page).getByRole("checkbox", { name: /Laravel/ }).check();
     await findings(page).getByRole("button", { name: fmt(f.applyCount, { n: 1 }) }).click();
@@ -270,6 +288,29 @@ test("the longer Indonesian texts of Stage 1 fit on the smallest phone", async (
   await page.getByRole("region", { name: t.reviewDialogTitle }).getByRole("button", { name: t.markReviewed }).click();
   await expectOnScreen(page, page.getByRole("dialog", { name: t.reviewDialogTitle }));
   await expectFits(page, "[role=dialog]");
+});
+
+test("on a phone focus stays in view in a list that scrolls by itself", async ({ page, context, model }) => {
+  model.answer(DESIGN);
+  const { project } = await api<{ project: { id: string; projectStages: { id: string; stageId: number }[] } }>(context, "POST", "/api/projects", payloadFor(BLOG));
+  const [, design, development] = project.projectStages.sort((a, b) => a.stageId - b.stageId).map((stage) => stage.id);
+  await openStageOne(page, project.id);
+  await fillFromBrief(page);
+  await approve(page);
+  await complete(page, project.id);
+  await api(context, "POST", "/api/chat", { projectId: project.id, projectStageId: design, prompt: "Design the site." });
+  await api(context, "POST", "/api/stages/complete", { projectStageId: design });
+  for (let n = 1; n <= 12; n++) {
+    await api(context, "PATCH", `/api/projects/${project.id}/artifacts`, { projectStageId: development, files: { "src/index.ts": `export const version = ${n};` } });
+  }
+
+  await page.setViewportSize(SIZES[1]);
+  const versions = page.locator("summary").filter({ hasText: s.snapshots });
+  await open(page, `/en/studio/${project.id}/development`, versions);
+  await versions.click();
+  const restore = page.getByRole("button", { name: s.restore, exact: true });
+  await expect(restore).toHaveCount(12);
+  await expectFocusInView(page, versions, restore.last());
 });
 
 test("the findings and the approval as a screen reader hears them", async ({ page, context, model }) => {
