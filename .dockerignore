@@ -31,6 +31,9 @@ reports
 .windsurf
 .github
 .next-admin
+.next-browser-test
+test-results
+playwright-report
 tsconfig.tsbuildinfo
 Proxmox.png
 

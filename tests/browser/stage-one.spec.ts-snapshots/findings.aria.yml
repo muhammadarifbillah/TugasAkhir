@@ -1,0 +1,48 @@
+- region "Findings and extra suggestions":
+  - heading "Findings and extra suggestions" [level=3]
+  - status: /^Checked .+\.$/
+  - button "Check again"
+  - status
+  - region "Needs attention 1":
+    - heading "Needs attention 1" [level=4]
+    - paragraph: From the built-in checks, without AI.
+    - list:
+      - listitem:
+        - text: No stack chosen yet. Stage 1 can be approved once it has one.
+        - 'button "Fix in the brief: No stack chosen yet. Stage 1 can be approved once it has one."'
+  - region "AI findings 1":
+    - heading "AI findings 1" [level=4]
+    - paragraph: Problems the AI considers serious. Tick the ones to deal with; the AI takes them into account in the next stages. You can still approve Stage 1 without ticking them.
+    - text: High PW.1.1 Stack
+    - checkbox "Admins share one login"
+    - text: Admins share one login
+    - paragraph: Give every admin an account of their own.
+    - paragraph: "About: Admin"
+  - region "Suggested changes 3":
+    - heading "Suggested changes 3" [level=4]
+    - paragraph: Tick the ones you agree with, then apply them. The others stay here.
+    - list:
+      - listitem:
+        - checkbox "Adds a user role to the brief Proofreader"
+        - text: Adds a user role to the brief Proofreader
+        - 'button "Ignore: Proofreader"'
+    - list:
+      - listitem:
+        - 'checkbox "Fills in the stack in the brief Database: MySQL · Language: PHP · Framework: Laravel"'
+        - text: "Fills in the stack in the brief Database: MySQL · Language: PHP · Framework: Laravel"
+        - 'button "Ignore: Database: MySQL · Language: PHP · Framework: Laravel"'
+    - list:
+      - listitem:
+        - checkbox /Adds a security requirement Keep a log of deleted notes for \d+ days\./
+        - text: /Adds a security requirement Keep a log of deleted notes for \d+ days\./
+        - 'button /Ignore: Keep a log of deleted notes for \d+ days\./'
+    - button "Apply changes" [disabled]
+    - button "Ignore all"
+  - region "Extra suggestions 1":
+    - heading "Extra suggestions 1" [level=4]
+    - paragraph: Tick the ones you want; the AI takes them into account in the next stages. The brief and your approval stay the same.
+    - text: Low Technology innovation
+    - checkbox "Offline reading"
+    - text: Offline reading
+    - paragraph: Keep the last notes on the device.
+    - paragraph: "About: Posts"

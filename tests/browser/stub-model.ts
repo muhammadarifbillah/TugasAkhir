@@ -1,0 +1,70 @@
+import { createServer, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+
+/** What the model answers: a stage result, or a text that is none. */
+export type Reply = Record<string, unknown> | string;
+
+export interface StubModel {
+  /** Base URL for a custom endpoint. */
+  url: string;
+  /** Every request gets this answer from now on. */
+  answer: (reply: Reply) => void;
+  /** Holds the answers back until the returned function is called. */
+  hold: () => () => void;
+  /** The last message of every request, in order. */
+  prompts: string[];
+  close: () => Promise<void>;
+}
+
+/** A model on this computer that speaks the OpenAI chat format and says what the test tells it to. */
+export async function startStubModel(): Promise<StubModel> {
+  let reply: Reply = {};
+  let held: Promise<void> | null = null;
+  const prompts: string[] = [];
+
+  const send = (res: ServerResponse, body: unknown) => {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(body));
+  };
+  const server = createServer(async (req, res) => {
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    if (!req.url?.endsWith("/chat/completions")) return send(res, { object: "list", data: [{ id: "stub", object: "model" }] });
+    const { messages } = JSON.parse(raw) as { messages: { content: unknown }[] };
+    prompts.push(JSON.stringify(messages.at(-1)?.content));
+    const content = typeof reply === "string" ? reply : `\`\`\`json\n${JSON.stringify(reply)}\n\`\`\``;
+    await held;
+    send(res, {
+      id: "stub-1",
+      object: "chat.completion",
+      created: 1,
+      model: "stub",
+      choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`,
+    answer: (next) => {
+      reply = next;
+    },
+    hold: () => {
+      let release = () => {};
+      held = new Promise((resolve) => {
+        release = () => {
+          held = null;
+          resolve();
+        };
+      });
+      return release;
+    },
+    prompts,
+    close: () =>
+      new Promise((resolve) => {
+        server.close(() => resolve());
+        server.closeAllConnections();
+      }),
+  };
+}

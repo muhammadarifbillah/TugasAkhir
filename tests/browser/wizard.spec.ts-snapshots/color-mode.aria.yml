@@ -1,0 +1,13 @@
+- group "Color mode Required":
+  - text: ""
+  - paragraph: Light, dark, or both.
+  - status
+  - radio "Light" [checked]
+  - text: Light Recommended One bright look. Follows the background of the chosen palette, dark or light
+  - 'button "Info: Light"'
+  - radio "Dark"
+  - text: Dark One dark look.
+  - 'button "Info: Dark"'
+  - radio "Both (with toggle)"
+  - text: Both (with toggle) Light and dark modes with a switch.
+  - 'button "Info: Both (with toggle)"'

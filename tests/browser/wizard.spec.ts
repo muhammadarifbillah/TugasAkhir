@@ -1,0 +1,252 @@
+import type { Locator, Page, Request } from "@playwright/test";
+import { fmt } from "../../src/lib/format";
+import { SIZES, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, isFocused, open, tabTo, test } from "./helpers";
+
+const { wizard: w, dashboard: d } = dict;
+const NAME = "Garden journal";
+
+const field = (page: Page, path: string) => page.locator(`[data-field="${path}"]`);
+/** A card of one group, by the value it stands for. */
+const card = (page: Page, path: string, value: string) => field(page, path).locator(`input[value="${value}"]`);
+const next = (page: Page) => page.locator("[data-wizard-next]");
+/** `aria-disabled`, which Playwright waits for and a visitor does not. */
+const pressAnyway = (button: Locator) => button.click({ force: true });
+const missing = (page: Page) => page.locator("#wizard-missing");
+const heading = (page: Page, text: string) => page.getByRole("heading", { level: 2, name: text });
+const openWizard = (page: Page) => open(page, "/en/projects/new", next(page));
+
+/** The choices every step needs, in the order they are asked. */
+const STEPS: { title: string; choices: [path: string, value: string][] }[] = [
+  { title: w.designTitle, choices: [["design.colorMode", "light"], ["design.navigation", "topbar"]] },
+  { title: w.uxTitle, choices: [["ux.primaryGoal", "read"], ["ux.devicePriority", "desktopFirst"]] },
+  { title: w.needsTitle, choices: [["needs.roles", "guest"], ["needs.roles", "admin"], ["needs.stack.mode", "ai"]] },
+  { title: w.securityTitle, choices: [["security.level", "standard"], ["security.auth", "emailPassword"]] },
+];
+
+/** Records the requests that create a project. */
+function creations(page: Page): Request[] {
+  const sent: Request[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/api/projects") sent.push(request);
+  });
+  return sent;
+}
+
+async function chooseBlog(page: Page) {
+  await page.locator("[data-type-card=blog]").click();
+  await page.getByRole("button", { name: /^Choose features/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: w.agree }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await card(page, "targets", "web").check();
+}
+
+test("seven steps with the mouse: Next waits, the preview is what is sent, and two clicks make one project", async ({ page, user }) => {
+  expect(user.email).toBeTruthy();
+  const sent = creations(page);
+  await openWizard(page);
+
+  // Next says what is missing and leads there.
+  await expect(next(page)).toHaveAttribute("aria-disabled", "true");
+  await expect(missing(page)).toContainText(w.targets.label);
+  await pressAnyway(next(page));
+  await expect(field(page, "template")).toBeFocused();
+  await chooseBlog(page);
+  await expect(missing(page)).toBeEmpty();
+  await next(page).click();
+
+  await expect(heading(page, w.themeTitle)).toBeFocused();
+  await expect(missing(page)).toContainText(w.stepTheme);
+  await page.locator("[data-theme-id]").first().click();
+  await next(page).click();
+
+  for (const { title, choices } of STEPS) {
+    await expect(heading(page, title)).toBeFocused();
+    await pressAnyway(next(page));
+    await expect(heading(page, title), "Next stays while a choice is missing").toBeVisible();
+    await expect(field(page, choices[0][0])).toBeFocused();
+    if (title === w.uxTitle) {
+      // A web site is never designed for phones first.
+      await expect(field(page, "ux.devicePriority").locator("input")).toHaveCount(2);
+      await expect(card(page, "ux.devicePriority", "mobileFirst")).toHaveCount(0);
+    }
+    for (const [path, value] of choices) await card(page, path, value).check();
+    await expect(missing(page)).toBeEmpty();
+    await next(page).click();
+  }
+
+  const create = page.getByRole("button", { name: w.createProject });
+  await expect(missing(page)).toContainText(d.name);
+  await pressAnyway(create);
+  expect(sent).toHaveLength(0);
+  await page.getByLabel(d.name, { exact: true }).fill(NAME);
+  await page.getByText(w.details.payloadTitle, { exact: true }).click();
+  const preview = JSON.parse((await page.locator("[data-payload-preview]").textContent())!) as Record<string, unknown>;
+  expect(preview).toMatchObject({ name: NAME, template: "blog", targets: ["web"] });
+
+  await create.dblclick();
+  await page.waitForURL(/\/en\/studio\/[^/]+\/analysis$/);
+  await expect(editButton(page)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 4, name: NAME })).toBeVisible();
+  expect(sent).toHaveLength(1);
+  expect(sent[0].postDataJSON()).toEqual(preview);
+
+  // Back in the wizard there is nothing left that could create it again.
+  await page.goBack();
+  await hydrated(page, heading(page, w.typeTitle));
+  await expect(page.getByText(w.draft.resumeButton)).toHaveCount(0);
+  await expect(next(page)).toHaveAttribute("aria-disabled", "true");
+});
+
+test("seven steps with the keyboard alone", async ({ page, user }) => {
+  expect(user.email).toBeTruthy();
+  await openWizard(page);
+  const press = async (target: Locator, key: string) => {
+    await tabTo(page, target);
+    await page.keyboard.press(key);
+  };
+  /** Radio buttons share one tab stop: the arrows go through them. */
+  const pick = async (path: string, value: string) => {
+    const target = card(page, path, value);
+    if ((await target.getAttribute("type")) === "checkbox") return press(target, "Space");
+    const all = field(page, path).locator(`input[name="${await target.getAttribute("name")}"]`);
+    for (let i = 0; i < 250 && !(await all.evaluateAll((els) => els.includes(document.activeElement as HTMLInputElement))); i++) await page.keyboard.press("Tab");
+    await page.keyboard.press("Space");
+    for (let i = 0; i < (await all.count()) && !(await target.isChecked()); i++) await page.keyboard.press("ArrowDown");
+    await expect(target).toBeChecked();
+  };
+
+  await press(page.locator("[data-type-card=blog]"), "Enter");
+  await expect(page.locator("[data-info-popover] [role=region]")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-type-card=blog]")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-info-popover] [role=region]")).toBeFocused();
+  await press(page.getByRole("button", { name: /^Choose features/ }), "Enter");
+  await press(page.getByRole("dialog").getByRole("button", { name: w.agree }), "Enter");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("[data-type-card=blog]")).toBeFocused();
+  await pick("targets", "web");
+  await press(next(page), "Enter");
+
+  await expect(heading(page, w.themeTitle)).toBeFocused();
+  await press(page.locator("[data-theme-id]").first(), "Enter");
+  await press(next(page), "Enter");
+  for (const { title, choices } of STEPS) {
+    await expect(heading(page, title)).toBeFocused();
+    for (const [path, value] of choices) await pick(path, value);
+    await press(next(page), "Enter");
+  }
+  await expect(heading(page, w.stepDetails)).toBeFocused();
+  await tabTo(page, page.getByLabel(d.name, { exact: true }));
+  await page.keyboard.type(NAME);
+  await press(page.getByRole("button", { name: w.createProject }), "Enter");
+  await page.waitForURL(/\/en\/studio\/[^/]+\/analysis$/);
+  await expect(page.getByRole("heading", { level: 4, name: NAME })).toBeVisible();
+});
+
+test("a draft goes on after a reload and after the back button", async ({ page, user }) => {
+  expect(user.email).toBeTruthy();
+  // The browser asks before it drops what is not sent yet.
+  page.on("dialog", (dialog) => void dialog.accept());
+  const saved = (text: string) =>
+    expect.poll(() => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("fuse.projectDraft.")).map(([, value]) => value).join())).toContain(text);
+  const resume = page.getByRole("button", { name: w.draft.resumeButton });
+
+  await open(page, "/en/dashboard", page.locator("h1"));
+  await openWizard(page);
+  await chooseBlog(page);
+  await next(page).click();
+  await page.locator("[data-theme-id]").first().click();
+  await next(page).click();
+  await card(page, "design.colorMode", "dark").check();
+  await saved('"colorMode":"dark"');
+
+  await page.reload();
+  await hydrated(page, resume);
+  await resume.click();
+  await expect(heading(page, w.designTitle)).toBeFocused();
+  await expect(card(page, "design.colorMode", "dark")).toBeChecked();
+  await expect(card(page, "design.navigation", "topbar")).not.toBeChecked();
+  await expect(missing(page)).toContainText(w.design.navigation.label);
+  await card(page, "design.navigation", "sidebar").check();
+  await saved('"navigation":"sidebar"');
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en\/dashboard$/);
+  await hydrated(page, page.locator("h1"));
+  await page.goForward();
+  await hydrated(page, resume);
+  await resume.click();
+  await expect(card(page, "design.navigation", "sidebar")).toBeChecked();
+  await page.getByRole("button", { name: fmt(w.backToStep, { n: 1, name: w.stepType }) }).click();
+  await expect(card(page, "targets", "web")).toBeChecked();
+});
+
+for (const size of SIZES) {
+  test(`every step fits at ${size.width}px, and focus is never behind the bar`, async ({ page, context, user }) => {
+    expect(user.email).toBeTruthy();
+    await createProject(context);
+    await page.setViewportSize(size);
+    await openWizard(page);
+    await expectFits(page);
+    // The last project's choices open every step at once.
+    await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+    await expect(heading(page, w.stepDetails)).toBeFocused();
+    await page.getByLabel(d.name, { exact: true }).fill(NAME);
+    await page.getByRole("button", { name: w.details.openAll }).click();
+    await page.getByText(w.details.payloadTitle, { exact: true }).click();
+    await expectFits(page);
+    await expectFocusInView(page, page.getByLabel(d.name, { exact: true }), page.getByRole("button", { name: w.createProject }));
+
+    const names = [w.stepType, w.stepTheme, w.stepDesign, w.stepUx, w.stepNeeds, w.stepSecurity];
+    for (const [i, name] of names.entries()) {
+      await page.getByRole("button", { name: fmt(w.backToStep, { n: i + 1, name }) }).click();
+      await expect(page.locator("form h2")).toBeFocused();
+      if (name === w.stepSecurity) for (const group of await page.locator("[data-control-group] > summary").all()) await group.click();
+      await expectFits(page);
+      // The bar is the same everywhere: the walk is over the step with the largest cards and the longest one.
+      if (name !== w.stepType && name !== w.stepSecurity) continue;
+      const first = page.locator("form h2 ~ * :is(button, input:not([type=radio]), a)").first();
+      await expectFocusInView(page, first, next(page));
+    }
+  });
+}
+
+test("the longer Indonesian texts fit on the smallest phone", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  const { wizard, dashboard } = indonesian;
+  await createProject(context);
+  await page.setViewportSize(SIZES[2]);
+  await open(page, "/id/projects/new", next(page));
+  await expectFits(page);
+  await page.getByRole("button", { name: fmt(wizard.lastProject, { type: dashboard.templateBlog }) }).click();
+  await page.getByRole("button", { name: wizard.details.openAll }).click();
+  await expectFits(page);
+  for (const [i, name] of [wizard.stepTheme, wizard.stepDesign, wizard.stepUx, wizard.stepNeeds, wizard.stepSecurity].entries()) {
+    await page.getByRole("button", { name: fmt(wizard.backToStep, { n: i + 2, name }) }).click();
+    await expect(page.locator("form h2")).toBeFocused();
+    await expectFits(page);
+  }
+});
+
+test("explanations stay on the screen and give focus back", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await createProject(context);
+  await openWizard(page);
+  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await page.getByRole("button", { name: fmt(w.backToStep, { n: 3, name: w.stepDesign }) }).click();
+  await expect(field(page, "design.colorMode")).toMatchAriaSnapshot({ name: "color-mode.aria.yml" });
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    for (const path of ["design.colorMode", "design.motionLevel"]) {
+      const info = field(page, path).getByRole("button", { name: /^Info:/ }).last();
+      await info.click();
+      const panel = page.locator("[data-info-popover]");
+      await expectOnScreen(page, panel);
+      await expect(panel.getByRole("region")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(panel).toHaveCount(0);
+      expect(await isFocused(info)).toBe(true);
+    }
+  }
+});

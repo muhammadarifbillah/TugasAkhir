@@ -1,0 +1,17 @@
+- dialog "Approve Stage 1 as the baseline":
+  - heading "Approve Stage 1 as the baseline" [level=2]
+  - paragraph: The next stages, starting with Design & Architecture, are built on the content below.
+  - heading "What you approve" [level=3]
+  - group: "Scope From brief Team notes — Blog. A personal or small-team blog: posts with categories and reader comments, without a newsroom workflow. Problem: Notes get lost in chats.. Audience: A small team.. Platforms: Web. MVP features: Posts, Categories & tags, Reader comments. Primary visitor goal: Read content. Color mode: Light. Navigation: Top bar."
+  - group: Stack From brief MySQL · PHP · Laravel
+  - group: /Security From brief \d+ security requirements identified\./
+  - group: Data classification From brief 3 data categories identified.
+  - heading "What is still open" [level=3]
+  - list:
+    - listitem: 1 serious AI finding(s) not ticked, so the next stages will not take them into account.
+    - listitem: 3 suggested changes and extra suggestions are not used. 2 suggested change(s), 1 extra suggestion(s). They all stay in the findings panel.
+  - button "Show findings"
+  - paragraph: If the Stage 1 content changes, approve it again.
+  - button "Cancel"
+  - button "Approve as the baseline"
+  - button "Close"

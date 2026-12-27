@@ -36,10 +36,13 @@
     "**/*.mts",
     ".next/dev/types/**/*.ts",
     ".next-admin/types/**/*.ts",
-    ".next-admin/dev/types/**/*.ts"
+    ".next-admin/dev/types/**/*.ts",
+    ".next-browser-test/types/**/*.ts",
+    ".next-browser-test/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
-    ".next/dev/types"
+    ".next/dev/types",
+    ".next-browser-test"
   ]
 }

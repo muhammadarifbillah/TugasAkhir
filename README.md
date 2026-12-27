@@ -214,6 +214,31 @@ Uji end-to-end pemindai nyata (Semgrep + Trivy + audit) terhadap proyek contoh r
 npm run test:e2e
 ```
 
+### Tes browser
+
+Tes di `tests/browser/` membuka aplikasi sungguhan di Chromium, Firefox, dan WebKit: wizard proyek baru, Edit Brief, dan Tahap 1. Tes memakai database PostgreSQL sendiri, server dev sendiri (port 3100, folder `.next-browser-test`), dan model AI tiruan di komputer ini; `npm run dev` di port 3000 boleh tetap berjalan. `AUTH_SECRET` dan `ENCRYPTION_MASTER_KEY` diambil dari `.env`.
+
+Sekali saja, buat databasenya dan pasang browsernya:
+
+```bash
+docker exec secure-sdlc-db createdb -U postgres fuse_browser_test
+npx playwright install chromium firefox webkit
+```
+
+Lalu isi `TEST_DATABASE_URL` di terminal (jangan di `.env`) dan jalankan. Sesuaikan user dan password dengan `DATABASE_URL`:
+
+```bash
+# macOS/Linux
+export TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/fuse_browser_test?schema=public"
+# Windows PowerShell
+$env:TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/fuse_browser_test?schema=public"
+
+npm run test:browser                               # semua, tiga browser
+npm run test:browser -- wizard --project=chromium  # satu berkas, satu browser
+```
+
+Server tes menolak jalan bila `TEST_DATABASE_URL` kosong, menuju database yang sama dengan `DATABASE_URL`, atau nama databasenya tidak mengandung `test`. Migrasi dan seed dijalankan sendiri. Akun dan proyek buatan tes tertinggal di database itu; hapus databasenya bila ingin mulai dari kosong. WebKit mewakili mesin Safari, bukan Safari di macOS atau iOS.
+
 Smoke test manual mencakup pergantian bahasa, parameter keamanan per tahap, security scan, traceability, export PDF/Markdown/ZIP, badge, revisi, audit log, dan halaman BYOK.
 
 ## Catatan Produksi

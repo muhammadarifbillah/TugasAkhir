@@ -1,0 +1,176 @@
+import type { Page } from "@playwright/test";
+import { SIZES, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, openStageOne, test } from "./helpers";
+
+const { studio: s, wizard: w, dashboard: d } = dict;
+
+const dialog = (page: Page) => page.getByRole("dialog", { name: s.editBriefTitle });
+const tab = (page: Page, name: string) => dialog(page).getByRole("tab", { name, exact: true });
+const nameField = (page: Page) => dialog(page).getByLabel(d.name, { exact: true });
+const requirements = (page: Page) => dialog(page).locator("#editBriefRequirements");
+const card = (page: Page, path: string, value: string) => dialog(page).locator(`[data-field="${path}"] input[value="${value}"]`);
+const control = (page: Page, id: string) => dialog(page).locator(`[data-control="${id}"]`);
+
+/**
+ * With the keyboard: the notice that appears above it after saving moves the button away from under the mouse, and
+ * WebKit, like Safari, gives a button no focus when it is clicked, so there would be none to give back.
+ */
+async function edit(page: Page, name?: string) {
+  await editButton(page).press("Enter");
+  await expect(dialog(page)).toBeVisible();
+  if (name) await tab(page, name).click();
+}
+
+/** Saves, and gives back what was sent. */
+async function save(page: Page): Promise<Record<string, unknown>> {
+  const sent = page.waitForRequest((request) => request.method() === "PATCH");
+  await dialog(page).getByRole("button", { name: s.saveEdit, exact: true }).click();
+  const body = (await sent).postDataJSON() as Record<string, unknown>;
+  await expect(dialog(page)).toHaveCount(0);
+  return body;
+}
+
+test("a new name alone is sent alone, and is there at once and after a reload", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await openStageOne(page, await createProject(context));
+  await edit(page);
+  await nameField(page).fill("Shared notes");
+  expect(await save(page)).toEqual({ name: "Shared notes" });
+
+  // Right after saving: what opens is the saved brief, not the one from before.
+  await edit(page);
+  await expect(nameField(page)).toHaveValue("Shared notes");
+  await page.keyboard.press("Escape");
+  await expect(editButton(page)).toBeFocused();
+  await expect(page.getByRole("status").filter({ hasText: s.editBriefSaved })).toHaveCount(0);
+
+  await page.reload();
+  await hydrated(page, editButton(page));
+  await expect(page.getByRole("heading", { level: 4, name: "Shared notes" })).toBeVisible();
+  await edit(page);
+  await expect(nameField(page)).toHaveValue("Shared notes");
+});
+
+test("platform and stack are saved one after the other without undoing each other", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await openStageOne(page, await createProject(context));
+  await edit(page);
+  await card(page, "targets", "mobile").check();
+  const platforms = await save(page);
+  expect(platforms.targets).toEqual(["web", "mobile"]);
+  expect(platforms).not.toHaveProperty("needs");
+
+  await edit(page, w.stepNeeds);
+  await dialog(page).locator("#needs-stack-preset-laravel-mysql").check();
+  await expect(dialog(page).getByLabel(w.needs.stack.fields.framework.label)).toHaveValue("Laravel");
+  await dialog(page).getByLabel(w.needs.stack.fields.database.label).fill("MariaDB");
+  const stack = await save(page);
+  expect(stack).not.toHaveProperty("targets");
+  expect(stack.needs).toMatchObject({ stack: { mode: "custom", language: "PHP", framework: "Laravel", database: "MariaDB" } });
+
+  for (const reload of [false, true]) {
+    if (reload) {
+      await page.reload();
+      await hydrated(page, editButton(page));
+    }
+    await edit(page);
+    await expect(card(page, "targets", "mobile")).toBeChecked();
+    await tab(page, w.stepNeeds).click();
+    await expect(dialog(page).getByLabel(w.needs.stack.fields.framework.label)).toHaveValue("Laravel");
+    await expect(dialog(page).getByLabel(w.needs.stack.fields.database.label)).toHaveValue("MariaDB");
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("another protection level with an accepted risk, and requirements in the user's own words", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await openStageOne(page, await createProject(context));
+  await edit(page, w.stepSecurity);
+  await card(page, "security.level", "strict").check();
+  await dialog(page).locator("[data-control-group=auth] > summary").click();
+  const box = control(page, "auth.passwordHash").getByRole("checkbox");
+  await box.click();
+  await expect(box, "it stays on until the risk is accepted").toBeChecked();
+  await control(page, "auth.passwordHash").getByRole("button", { name: w.security.waive.label }).click();
+  await expect(box).not.toBeChecked();
+  await expect(box).toBeFocused();
+  const sent = await save(page);
+  expect(Object.keys(sent)).toEqual(["security"]);
+  expect(sent.security).toMatchObject({ level: "strict", waived: ["auth.passwordHash"] });
+
+  const own = "Notes can be exported as Markdown.\nNobody outside the team can read them.";
+  await edit(page);
+  await requirements(page).fill(own);
+  expect(await save(page)).toEqual({ scopeRequirements: own });
+
+  for (const reload of [false, true]) {
+    if (reload) {
+      await page.reload();
+      await hydrated(page, editButton(page));
+    }
+    await edit(page);
+    await expect(requirements(page)).toHaveValue(own);
+    await tab(page, w.stepSecurity).click();
+    await expect(card(page, "security.level", "strict")).toBeChecked();
+    if (reload) await dialog(page).locator("[data-control-group=auth] > summary").click();
+    else if (!(await control(page, "auth.passwordHash").isVisible())) await dialog(page).locator("[data-control-group=auth] > summary").click();
+    await expect(control(page, "auth.passwordHash")).toContainText(w.choice.status.waived);
+    await expect(control(page, "auth.passwordHash").getByRole("checkbox")).not.toBeChecked();
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("a project without choices has none after a new name either", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await openStageOne(page, await createProject(context, { name: "From before", template: "blog" }));
+  const empty = [w.stepDesign, w.stepUx, w.stepNeeds, w.stepSecurity];
+  const stillEmpty = async () => {
+    for (const name of empty) await expect(page.getByRole("button", { name: `${w.summaryEdit}: ${name}`, exact: true })).toBeVisible();
+  };
+  await stillEmpty();
+  await edit(page);
+  await nameField(page).fill("Renamed");
+  expect(await save(page)).toEqual({ name: "Renamed" });
+  // The page is up to date before it is left.
+  await expect(page.getByText(s.editBriefSaved)).toBeVisible();
+
+  await page.reload();
+  await hydrated(page, editButton(page));
+  await expect(page.getByRole("heading", { level: 4, name: "Renamed" })).toBeVisible();
+  await stillEmpty();
+  await edit(page);
+  for (const name of empty) {
+    await tab(page, name).click();
+    await expect(dialog(page).getByText(s.editBriefEmpty).filter({ visible: true })).toHaveCount(1);
+  }
+});
+
+for (const size of SIZES) {
+  test(`the dialog fits at ${size.width}px, keeps focus in view and gives it back`, async ({ page, context, user }) => {
+    expect(user.email).toBeTruthy();
+    const id = await createProject(context);
+    await page.setViewportSize(size);
+    await openStageOne(page, id);
+    await edit(page);
+    await expectOnScreen(page, dialog(page));
+    for (const name of [w.stepDetails, w.stepDesign, w.stepUx, w.stepNeeds, w.stepSecurity]) {
+      await tab(page, name).click();
+      await expectFits(page, "[role=dialog]");
+    }
+    await tab(page, w.stepNeeds).click();
+    const saveButton = dialog(page).getByRole("button", { name: s.saveEdit, exact: true });
+    await expectFocusInView(page, tab(page, w.stepNeeds), saveButton);
+
+    // Escape closes the explanation first, then the dialog.
+    const info = dialog(page).locator('[data-field="needs.stack.mode"]').getByRole("button", { name: /^Info:/ }).first();
+    await info.scrollIntoViewIfNeeded();
+    await info.press("Enter");
+    await expectOnScreen(page, page.locator("[data-info-popover]"));
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-info-popover]")).toHaveCount(0);
+    await expect(info).toBeFocused();
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(editButton(page)).toBeFocused();
+  });
+}

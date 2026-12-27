@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:browser": "playwright test",
     "test:e2e": "tsx scripts/e2e-scan.ts",
     "verify": "npm run typecheck && npm run lint && npm run check:dictionaries && npm run test",
     "check:dictionaries": "tsx scripts/generate-dictionaries.ts",
@@ -66,6 +67,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/negotiator": "^0.6.5",
     "@types/node": "^22.20.8",

@@ -65,7 +65,7 @@ describe("Dockerfile runtime stage", () => {
       .filter((l) => l && !l.startsWith("#") && !l.startsWith("!"));
     const glob = (rule: string) => new RegExp(`^${rule.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*")}(/|$)`);
     const ignored = (path: string) => rules.some((r) => glob(r).test(path));
-    for (const dir of ["LaporanTA", "docs", ".superpowers", ".playwright-mcp", ".next", ".next-admin", "referensi", "coverage"]) {
+    for (const dir of ["LaporanTA", "docs", ".superpowers", ".playwright-mcp", ".next", ".next-admin", ".next-browser-test", "test-results", "playwright-report", "referensi", "coverage"]) {
       expect(ignored(`${dir}/x`), dir).toBe(true);
     }
     const needed = [
