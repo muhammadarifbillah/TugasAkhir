@@ -27,3 +27,9 @@ describe("a stage that cannot be completed", () => {
     expect(readFileSync("src/components/studio/studio-workspace.tsx", "utf8")).toContain('setAreaError("stage", completeErrorText(data, dict, (g) => stepMeta(g).label));');
   });
 });
+
+it("a completed stage is read again after going on, so that the back button does not show it as open", () => {
+  const ws = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
+  const complete = ws.slice(ws.indexOf("async function completeStage()"), ws.indexOf("async function reopenStage()"));
+  expect(complete).toMatch(/router\.push\([^;]*;\s*(?:\/\/[^\n]*\s*)?router\.refresh\(\);/);
+});

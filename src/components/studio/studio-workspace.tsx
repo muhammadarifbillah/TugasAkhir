@@ -1172,7 +1172,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       }
       addToast("success", fmt(w.stageCompletedToast, { stage: stageName(stage.code) }));
       if (props.nextStageCode && !isHandover) router.push(`/${lang}/studio/${project.id}/${props.nextStageCode}`, { transitionTypes: ["nav-forward"] });
-      else router.refresh();
+      // Also after going on: the back button would show this stage as still open.
+      router.refresh();
     } catch {
       setAreaError("stage", dict.studio.networkError);
     } finally {
