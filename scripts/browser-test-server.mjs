@@ -6,7 +6,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { config } from "dotenv";
-import { databaseProblem } from "./test-database.mjs";
+import { databaseProblem, testEnvironment } from "./test-database.mjs";
 
 function start() {
   config({ quiet: true });
@@ -20,8 +20,7 @@ function start() {
   const origin = `http://localhost:${port}`;
   // Set here, so that neither Next nor Prisma takes them from .env.
   const env = {
-    ...process.env,
-    DATABASE_URL: process.env.TEST_DATABASE_URL,
+    ...testEnvironment(process.env),
     NEXT_DIST_DIR: ".next-browser-test",
     AUTH_URL: origin,
     NEXTAUTH_URL: origin,

@@ -47,7 +47,8 @@ async function fillFromBrief(page: Page) {
 
 async function check(page: Page) {
   await checkButton(page).click();
-  await expect(findings(page).getByText(/^Checked .*\d/)).toBeVisible();
+  // The first check of a run waits until Next has compiled its route.
+  await expect(findings(page).getByText(/^Checked .*\d/)).toBeVisible({ timeout: 60_000 });
 }
 
 async function saveEdit(page: Page) {

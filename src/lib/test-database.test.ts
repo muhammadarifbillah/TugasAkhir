@@ -1,5 +1,10 @@
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { databaseProblem } from "../../scripts/test-database.mjs";
+import { databaseProblem, testEnvironment } from "../../scripts/test-database.mjs";
 
 const APP = "postgresql://me:s3cret@localhost:5432/secure_sdlc?schema=public";
 const TEST = "postgresql://me:s3cret@localhost:5432/fuse_browser_test?schema=public";
@@ -67,8 +72,54 @@ describe("a throwaway database for tests", () => {
     },
   );
 
+  it.each([
+    "postgresql://me:$PASSWORD@localhost:5432/fuse_test",
+    "postgresql://me:s3cret@$HOST/fuse_test",
+    "postgresql://me:s3cret@localhost:$PORT/fuse_test",
+    "postgresql://me:s3cret@localhost:5432/${NAME}_test",
+    "postgresql://me:s3cret@localhost:5432/fuse_test?schema=$SCHEMA",
+    "postgresql://me:s3cret@localhost:5432/fuse_test?schema=\\$SCHEMA",
+  ])("holds nothing that Next would still fill in: %s", (url) => {
+    refused(url, APP);
+    refused(TEST, url);
+  });
+
+  it("has a name that PostgreSQL does not cut off", () => {
+    const longest = "test_".padEnd(63, "x");
+    expect(databaseProblem(at("localhost:5432", longest), APP)).toBeNull();
+    refused(at("localhost:5432", `${longest}y`), at("localhost:5432", longest));
+    refused(at("localhost:5432", longest), at("localhost:5432", `${longest}y`));
+  });
+
   it("is not compared with an address that cannot be read", () => {
     refused(TEST, "not an address");
     refused(TEST, at("localhost:5432", "secure_sdlc/fuse_browser_test"));
+  });
+});
+
+describe("the environment of what the browser tests start", () => {
+  /** The database that a program reads which loads .env as prisma.config.ts does. */
+  function databaseIn(env: Record<string, string | undefined>) {
+    const dir = mkdtempSync(join(tmpdir(), "fuse-env-"));
+    try {
+      writeFileSync(join(dir, ".env"), `DATABASE_URL="${APP}"\n`);
+      const load = createRequire(import.meta.url).resolve("dotenv/config");
+      const script = `require(${JSON.stringify(load)}); process.stdout.write(process.env.DATABASE_URL)`;
+      return spawnSync(process.execPath, ["-e", script], { cwd: dir, env: env as NodeJS.ProcessEnv, encoding: "utf8" }).stdout;
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  }
+
+  it("keeps the test database when dotenv is told to override", () => {
+    const parent = { ...process.env, TEST_DATABASE_URL: TEST, DOTENV_CONFIG_QUIET: "true", DOTENV_CONFIG_OVERRIDE: "true" };
+    expect(databaseIn({ ...parent, DATABASE_URL: TEST })).toBe(APP);
+    expect(databaseIn(testEnvironment(parent))).toBe(TEST);
+  });
+
+  it("knows the setting in any case, as Windows does, and keeps the rest", () => {
+    expect(testEnvironment({ PATH: "p", TEST_DATABASE_URL: TEST, DATABASE_URL: APP, dotenv_config_override: "true", DOTENV_CONFIG_OVERRIDE: "1" })).toEqual({
+      PATH: "p", TEST_DATABASE_URL: TEST, DATABASE_URL: TEST,
+    });
   });
 });
