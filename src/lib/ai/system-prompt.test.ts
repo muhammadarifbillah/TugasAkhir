@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import { SECURITY_DATA_TAGS, defaultSecurity } from "@/lib/security-controls";
+import { SITE_FEATURES } from "@/lib/site-features";
 import { CHECK_KEYS, briefContext } from "@/lib/stage-one-check";
+import { defaultUxPrefs } from "@/lib/ux-prefs";
 import { composeSystemPrompt } from "./system-prompt";
 
 const base = {
@@ -54,6 +56,61 @@ describe("composeSystemPrompt", () => {
 
   it("a custom project without a type gets no checks section", () => {
     expect(composeSystemPrompt({ ...base, template: "custom", features: null, stageCode: "testing" })).not.toContain("Security checks to cover");
+  });
+
+  describe("with a full brief", () => {
+    const features = SITE_FEATURES.clinic.map((f) => f.id);
+    const all = defaultSecurity({ category: "clinic", features });
+    const [waived, ...controls] = all.controls;
+    const security = { ...all, controls, waived: [waived] };
+    const uxPrefs = { ...defaultUxPrefs("clinic", features, "id"), accessibility: { level: "AAA", extras: ["highContrast"] } };
+    const clinic = { ...base, template: "clinic", features, targets: ["web"] };
+    const prompt = (stageCode: string, choices: object = { security, uxPrefs }) => composeSystemPrompt({ ...clinic, stageCode, ...choices });
+    const times = (text: string, part: string) => text.split(part).length - 1;
+    const TARGETS = "=== ACCESSIBILITY AND UX TARGETS ===";
+    const IMPLEMENT = "Implement every promised security control in the generated code";
+
+    it("the testing prompt audits the accessibility and UX targets that code can show, once", () => {
+      const text = prompt("testing");
+      for (const part of [TARGETS, "Audit the code against these targets and report each one not met.", "WCAG AAA", "extras: High contrast", "Content languages: id.", "Key flows: ", "Help and guidance: ", "UX baseline"]) {
+        expect(times(text, part), part).toBe(1);
+      }
+      // Code cannot show whether these are met.
+      for (const part of ["Primary visitor goal", "Device priority", "Tone of voice", "Visitor connection"]) expect(text).not.toContain(part);
+      expect(prompt("testing", { uxPrefs: { ...uxPrefs, flows: [], help: [] } })).not.toMatch(/Key flows|Help and guidance/);
+    });
+
+    it("the testing prompt has no such section without UX choices", () => {
+      for (const none of [undefined, null, "broken"]) {
+        const text = prompt("testing", { security, uxPrefs: none });
+        expect(text).not.toContain(TARGETS);
+        expect(text).not.toContain("UX baseline");
+      }
+    });
+
+    it("the development prompt says to build the promised controls, only with security choices", () => {
+      expect(times(prompt("development"), IMPLEMENT)).toBe(1);
+      expect(prompt("development", { uxPrefs })).not.toContain(IMPLEMENT);
+      for (const stageCode of ["analysis", "design", "testing", "handover"]) expect(prompt(stageCode), stageCode).not.toContain(IMPLEMENT);
+    });
+
+    it("an accepted risk is neither built nor reported as a finding", () => {
+      const name = (en.wizard.security.controls as Record<string, { name: string }>)[waived].name;
+      expect(prompt("development")).toContain(`${IMPLEMENT}, and none that is listed as an accepted risk.`);
+      expect(prompt("testing")).toContain("An accepted risk is not a finding, even when a check above covers it: name it in the summary.");
+      for (const stageCode of ["development", "testing"]) {
+        const lines = prompt(stageCode).split("\n").filter((line) => line.includes(name));
+        expect(lines, stageCode).toEqual([expect.stringMatching(/^Accepted risk — the user chose not to implement/)]);
+      }
+    });
+
+    it.each(["analysis", "design", "development", "testing"])("the %s prompt says nothing of it twice", (stageCode) => {
+      const lines = prompt(stageCode).split("\n").filter((line) => line.length > 30);
+      expect(lines.filter((line, i) => lines.indexOf(line) !== i)).toEqual([]);
+      for (const part of ["Platforms: Web.", "Security checks to cover", "Promised security controls (implement", "Accepted risk — ", "WCAG AAA", "UX baseline"]) {
+        expect(times(prompt(stageCode), part), part).toBe(1);
+      }
+    });
   });
 
   describe("in Stage 1", () => {
@@ -108,6 +165,6 @@ describe("composeSystemPrompt", () => {
     expect(engine).not.toMatch(/function composeSystemPrompt/);
     const calls = engine.split("composeSystemPrompt({").slice(1);
     expect(calls).toHaveLength(3);
-    for (const call of calls) for (const part of ["targets: project.targets,", "languagePlan: project.languagePlan,"]) expect(call.slice(0, call.indexOf("});"))).toContain(part);
+    for (const call of calls) for (const part of ["targets: project.targets,", "languagePlan: project.languagePlan,", "uxPrefs: project.uxPrefs,", "security: project.security,"]) expect(call.slice(0, call.indexOf("});"))).toContain(part);
   });
 });

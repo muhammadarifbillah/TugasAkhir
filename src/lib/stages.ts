@@ -212,7 +212,7 @@ Current code artifacts (may be empty):
 Output language: {{OUTPUT_LANGUAGE}}
 
 Complete the following sub-steps IN ORDER (each one must be fulfilled before moving on):
-1. frontend — Implement the website UI for EVERY page: responsive page layouts, UI components, styling (HTML/CSS or JSX/TSX per the chosen stack) matching the approved Design Studio screens (when provided) and {{UI_PREFERENCES}}.
+1. frontend — Implement the website UI for EVERY page: responsive page layouts, UI components, styling (HTML/CSS or JSX/TSX per the chosen stack) matching the approved Design Studio screens (when provided) and the desired website appearance above.
 2. scaffold — Set up the project scaffold: package.json / requirements.txt, .env.example, README, .gitignore, .github/workflows/security.yml matching the chosen stack. ALSO always emit ".securesdlc/run.json" (a small machine-readable manifest the runner uses to start the app), with this shape:
    {
      "stack": "node" | "python" | "php" | "go" | "static",

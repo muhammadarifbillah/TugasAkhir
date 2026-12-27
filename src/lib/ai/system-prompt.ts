@@ -83,14 +83,14 @@ export function composeSystemPrompt(opts: {
     visualStage && security
       ? "Use the promised security controls (authentication, access, payment, privacy) in the architecture, auth flows, and STRIDE threat model."
       : "",
+    opts.stageCode === "development" && security
+      ? "Implement every promised security control in the generated code, and none that is listed as an accepted risk."
+      : "",
   ].filter(Boolean).join("\n\n");
+  // Only the Analysis template has a place for it.
   const scopeRequirements = [
     opts.scopeRequirements ?? "Not specified",
     opts.stageCode === "analysis" ? briefBlocks.join("\n\n") : "",
-    opts.stageCode === "testing" ? [uxBrief(uxPrefs, en), securityBrief(security, profile, en, { template: opts.template, features })].filter(Boolean).join("\n\n") : "",
-    opts.stageCode === "development" && security
-      ? "Implement every promised security control in the generated code."
-      : "",
   ].filter(Boolean).join("\n\n");
 
   const task = isBriefFirst(record(opts.globalSpec).analysis) ? ANALYSIS_TASKS.review : ANALYSIS_TASKS.fill;
@@ -116,7 +116,7 @@ export function composeSystemPrompt(opts: {
       opts.template ? sanitizePrompt(opts.template) : "custom",
     );
 
-  // The Testing template has no brief placeholder, so the platforms and the picker's promised checks are appended for the audit.
+  // The Testing template has no brief placeholder, so what the audit needs of the brief is appended.
   const checks = opts.stageCode === "testing" ? securityChecksBrief(opts, en) : "";
   const promised = security
     ? securityBrief(security, profile, en, { template: opts.template, features })
@@ -128,7 +128,11 @@ export function composeSystemPrompt(opts: {
       ? `=== FEATURE SECURITY CHECKS ===\nAudit the code against every check below and report a finding for each one the code does not meet.\n${checks}`
       : "",
     opts.stageCode === "testing" && promised
-      ? `=== PROMISED SECURITY CONTROLS ===\nAudit the code against every active control below and report each one not met; flag waived controls as accepted risks.\n${promised}`
+      ? `=== PROMISED SECURITY CONTROLS ===\nAudit the code against every active control below and report each one not met. An accepted risk is not a finding, even when a check above covers it: name it in the summary.\n${promised}`
+      : "",
+    // An open high or critical finding keeps the stage from being completed, which is meant for vulnerabilities.
+    opts.stageCode === "testing" && uxPrefs
+      ? `=== ACCESSIBILITY AND UX TARGETS ===\nAudit the code against these targets and report each one not met. Report only what a file shows, and name that file; what takes a running site or real visitors to judge is not a finding. These findings are no vulnerabilities: give them severity low or medium and leave them out of "securityScore".\n${uxBrief(uxPrefs, en, true)}`
       : "",
   ]
     .filter(Boolean)

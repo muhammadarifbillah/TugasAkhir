@@ -74,17 +74,15 @@ const ROUTES: Record<string, { file: string; run: Handler; bodies: object[]; sta
   processes: { file: "app/api/projects/[id]/processes/route.ts", run: PROCESSES, bodies: [{}] },
   fix: { file: "app/api/projects/[id]/fix/route.ts", run: FIX, bodies: ["finding", "requirement", "recommendation"].map((kind) => ({ projectStageId: "ps1", kind, targetId: "t1" })) },
 };
-/** Every call of the model in the source, by file. */
-const CALLS: Record<string, number> = {
-  // A turn, a plan, a build, their second try and the recommendations that were missing: all with the prompt of composeSystemPrompt.
-  "lib/ai/engine.ts": 5,
-  "app/api/projects/[id]/design/generate/route.ts": 1,
-  "app/api/projects/[id]/design/plan/route.ts": 1,
-  "app/api/projects/[id]/fix/route.ts": 1,
-  "app/api/projects/[id]/processes/route.ts": 1,
-  // Tests a key and knows no project.
-  "app/api/keys/test/route.ts": 1,
-};
+/** Tests a key and knows no project. */
+const KEY_TEST = "app/api/keys/test/route.ts";
+/** Whether a file takes anything but types from "ai", under whatever name. */
+function callsModel(source: string): boolean {
+  if (/\b(?:import|require)\(\s*["']ai["']/.test(source)) return true;
+  return [...source.matchAll(/\b(?:import|export)\s+([^;"']*?)\s*\bfrom\s*["']ai["']/g)].some(
+    ([, names]) => !/^type\s/.test(names) && names.replace(/[{}]/g, "").split(",").some((name) => name.trim() && !/^type\s/.test(name.trim())),
+  );
+}
 
 beforeEach(() => {
   world.generate.mockReset();
@@ -97,16 +95,22 @@ beforeEach(() => {
 
 describe("what the model is told about the stack", () => {
   it("is tested here for every place that calls it", () => {
-    const calls: Record<string, number> = {};
-    for (const entry of readdirSync("src", { recursive: true, encoding: "utf8" })) {
-      const file = entry.replaceAll("\\", "/");
-      if (!/\.tsx?$/.test(file) || file.includes(".test.") || file.startsWith("generated/")) continue;
-      const n = readFileSync(`src/${file}`, "utf8").match(/\b(?:generate|stream)(?:Text|Object)\(/g)?.length;
-      if (n) calls[file] = n;
-    }
-    expect(calls).toEqual(CALLS);
-    expect(new Set(Object.values(ROUTES).map(({ file }) => file))).toEqual(new Set(Object.keys(CALLS).filter((file) => !file.includes("keys/test"))));
+    const files = readdirSync("src", { recursive: true, encoding: "utf8" })
+      .map((entry) => entry.replaceAll("\\", "/"))
+      .filter((file) => /\.tsx?$/.test(file) && !file.includes(".test.") && !file.startsWith("generated/") && callsModel(readFileSync(`src/${file}`, "utf8")));
+    expect(new Set(files)).toEqual(new Set([KEY_TEST, ...Object.values(ROUTES).map(({ file }) => file)]));
   });
+
+  it.each([
+    ['import { generateText as ask } from "ai";', true],
+    ['import {\n  type LanguageModel,\n  streamText,\n} from "ai";', true],
+    ["import * as ai from 'ai'", true],
+    ['export { generateText } from "ai";', true],
+    ['const { generateText } = await import("ai");', true],
+    ['import type { LanguageModel } from "ai";', false],
+    ['import { type LanguageModel, type Tool } from "ai";', false],
+    ['import { generateText } from "@/lib/ai/engine";', false],
+  ])("sees whether a file can call it: %s", (source, calls) => expect(callsModel(source)).toBe(calls));
 
   const stored = { "another one in Stage 1": project(gin, { language: "PHP", framework: "Laravel" }), "no plan": project(null, gin.recommendedStack) };
   const cases = Object.entries(ROUTES).flatMap(([name, route]) => (route.stages ?? ["design"]).flatMap((stage) => Object.keys(stored).map((kind) => [name, stage, kind as keyof typeof stored] as const)));

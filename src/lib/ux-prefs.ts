@@ -146,14 +146,19 @@ const BASELINE = [
   "UX baseline (always include): loading, empty and error states; visible keyboard focus; labelled form fields; respect prefers-reduced-motion; browser back button works.",
 ];
 
-/** English prompt lines for the UX step; null still returns the always-on baseline. */
-export function uxBrief(prefs: UxPrefs | null | undefined, dictEn: Dictionary): string {
+/**
+ * English prompt lines for the UX step; null still returns the always-on baseline. With `audit`, only the choices that
+ * can be checked in the code: what comes first, how it sounds and who visits cannot.
+ */
+export function uxBrief(prefs: UxPrefs | null | undefined, dictEn: Dictionary, audit = false): string {
   const lines: string[] = [];
   if (prefs) {
     const u = (dictEn.wizard as unknown as { ux: Record<string, { items?: Record<string, { name?: string }> }> }).ux;
     const label = (group: string, value: string) => u?.[group]?.items?.[value]?.name ?? value;
-    lines.push(`Primary visitor goal: ${label("primaryGoal", prefs.primaryGoal)} (main call to action visible above the fold on the home page).`);
-    lines.push(`Device priority: ${label("devicePriority", prefs.devicePriority)}.`);
+    if (!audit) {
+      lines.push(`Primary visitor goal: ${label("primaryGoal", prefs.primaryGoal)} (main call to action visible above the fold on the home page).`);
+      lines.push(`Device priority: ${label("devicePriority", prefs.devicePriority)}.`);
+    }
     const extras = prefs.accessibility.extras.length
       ? `; extras: ${prefs.accessibility.extras.map((e) => label("accessibilityExtras", e)).join(", ")}`
       : "";
@@ -162,10 +167,10 @@ export function uxBrief(prefs: UxPrefs | null | undefined, dictEn: Dictionary): 
     lines.push(
       `Content languages: ${langs}${prefs.contentLanguages.length > 1 ? " (include a language switcher on the site)" : ""}.`,
     );
-    lines.push(`Tone of voice for microcopy: ${label("tone", prefs.tone)}.`);
-    lines.push(`Key flows: ${prefs.flows.map((f) => label("flows", f)).join(", ") || "standard"}.`);
-    lines.push(`Help and guidance: ${prefs.help.map((h) => label("help", h)).join(", ") || "none"}.`);
-    lines.push(`Visitor connection: ${label("connection", prefs.connection)}.`);
+    if (!audit) lines.push(`Tone of voice for microcopy: ${label("tone", prefs.tone)}.`);
+    if (!audit || prefs.flows.length > 0) lines.push(`Key flows: ${prefs.flows.map((f) => label("flows", f)).join(", ") || "standard"}.`);
+    if (!audit || prefs.help.length > 0) lines.push(`Help and guidance: ${prefs.help.map((h) => label("help", h)).join(", ") || "none"}.`);
+    if (!audit) lines.push(`Visitor connection: ${label("connection", prefs.connection)}.`);
   }
   lines.push(...BASELINE);
   return lines.join("\n");
