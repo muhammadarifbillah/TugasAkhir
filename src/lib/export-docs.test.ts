@@ -1,5 +1,7 @@
 import React from "react";
 import { describe, expect, it } from "vitest";
+import * as docs from "./docs";
+import * as pdf from "./pdf";
 import { artifactsFingerprint } from "./project-stats";
 import {
   buildComplianceReport,
@@ -222,15 +224,31 @@ describe("compliance report", () => {
       } as unknown as ReturnType<typeof ujiProject>;
     };
     const plan = { recommendedStack: { framework: "Gin" }, securityRequirements: [], decidedByUser: false };
-    const documents = (project: ReturnType<typeof ujiProject>) => [buildDevelopmentBook(project), pdfText(buildDevelopmentBookPdf(project)), buildManualBook(project), buildReadme(project)];
+    type Project = ReturnType<typeof ujiProject>;
+    /** Each builder that is given a project, and whether its document names the stack. */
+    const builders: Record<string, [text: (project: Project) => string, names: boolean]> = {
+      buildDevelopmentBook: [buildDevelopmentBook, true],
+      buildDevelopmentBookPdf: [(project) => pdfText(buildDevelopmentBookPdf(project)), true],
+      buildManualBook: [buildManualBook, true],
+      buildManualBookPdf: [(project) => pdfText(buildManualBookPdf(project)), true],
+      buildReadme: [buildReadme, true],
+      buildExportFiles: [(project) => JSON.stringify(buildExportFiles(project).files), true],
+      buildComplianceReport: [buildComplianceReport, false],
+      buildComplianceReportPdf: [(project) => pdfText(buildComplianceReportPdf(project)), false],
+      buildDocsIndex: [docs.buildDocsIndex, false],
+    };
+    // These get requirements or paths only. A new builder has to be added above, or here.
+    const withoutProject = ["buildTraceabilityRows", "buildTraceabilityMatrix", "buildSecurityWorkflowYaml"];
+    expect([...Object.keys(builders), ...withoutProject].sort()).toEqual([...Object.keys(docs), ...Object.keys(pdf)].filter((name) => name.startsWith("build")).sort());
     for (const project of [stored(plan, { source: "brief", recommendedStack: { framework: "Laravel" } }), stored(null, { source: "brief", recommendedStack: { framework: "Gin" } })]) {
-      for (const text of documents(project)) {
-        expect(text).toContain("Gin");
-        expect(text).not.toContain("Laravel");
+      for (const [name, [build, names]] of Object.entries(builders)) {
+        const text = build(project);
+        if (names) expect(text, name).toContain("Gin");
+        expect(text, name).not.toContain("Laravel");
       }
     }
     // Without a brief they read the plan and the text as they are.
-    const [book] = documents(stored(plan, { recommendedStack: { framework: "Laravel" } }));
+    const book = buildDevelopmentBook(stored(plan, { recommendedStack: { framework: "Laravel" } }));
     expect(book).toContain("**Recommended stack:** Gin");
     expect(book).toContain("Laravel");
   });

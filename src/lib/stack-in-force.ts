@@ -25,7 +25,7 @@ const DICTS = [en, idDict] as unknown as Dictionary[];
 /** The limit of a brief's own field. */
 const MAX_FIELD = 60;
 
-/** A stack in the fields of the brief; one the AI chose can have a list of languages. */
+/** A stack in the fields of the brief; one the AI chose can have a list of languages. Without any when it fits none of them. */
 function briefStack(stack: Record<string, unknown>): ProjectNeeds["stack"] {
   const fields = { language: [...strings(stack.language), ...strings(stack.languages)], framework: strings(stack.framework), database: strings(stack.database), hosting: strings(stack.hosting) };
   return { mode: "custom", ...Object.fromEntries(Object.entries(fields).flatMap(([field, names]) => (names.length > 0 ? [[field, cutText(names.join(", "), MAX_FIELD)]] : []))) };
@@ -45,7 +45,9 @@ export function withStackInForce<T extends StackedProject>(project: T): T {
   const wanted = briefStack(stack);
   const own = ownStack(needs);
   if (own && JSON.stringify(ownStack({ stack: wanted })) === JSON.stringify(own)) return followed;
-  followed.needs = { ...needs, stack: wanted };
+  // A text the brief could not hold must not cost the other needs: the stack is then named by Stage 1 alone.
+  const readable = safeParse(() => parseNeeds({ ...needs, stack: wanted })) !== null;
+  followed.needs = { ...needs, stack: readable ? wanted : { mode: "custom" } };
   // A brief that left the stack open says nothing about one in its requirements.
   if (own) followed.scopeRequirements = refreshedRequirements(project.scopeRequirements ?? "", project, followed, DICTS) || project.scopeRequirements;
   return followed;

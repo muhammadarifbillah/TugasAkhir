@@ -5,7 +5,7 @@ import { ANALYSIS_TASKS, getStageDefinition } from "@/lib/stages";
 import { sanitizePrompt } from "@/lib/sanitize";
 import { reopenNote } from "@/lib/reopen";
 import { platformLine, projectBrief, securityChecksBrief } from "@/lib/project-brief";
-import { parseNeeds, needsBrief } from "@/lib/project-needs";
+import { isCustomStackEmpty, parseNeeds, needsBrief } from "@/lib/project-needs";
 import { parseDesignPrefs, designBrief } from "@/lib/design-prefs";
 import { parseUxPrefs, uxBrief } from "@/lib/ux-prefs";
 import { parseSecurity, securityProfile, securityBrief } from "@/lib/security-controls";
@@ -61,7 +61,8 @@ export function composeSystemPrompt(opts: {
   });
   const briefBlocks = [
     brief,
-    needsBrief(needs, en),
+    // One that does not fit the brief's fields is in the project context only.
+    needsBrief(needs, en, followed === opts || !needs || needs.stack.mode === "ai" || !isCustomStackEmpty(needs.stack)),
     designBrief(designPrefs, en, theme),
     uxBrief(uxPrefs, en),
     securityBrief(security, profile, en, { template: opts.template, features }),
@@ -84,7 +85,7 @@ export function composeSystemPrompt(opts: {
       : "",
   ].filter(Boolean).join("\n\n");
   const scopeRequirements = [
-    followed.scopeRequirements ?? "Not specified",
+    opts.scopeRequirements ?? "Not specified",
     opts.stageCode === "analysis" ? briefBlocks.join("\n\n") : "",
     opts.stageCode === "testing" ? [uxBrief(uxPrefs, en), securityBrief(security, profile, en, { template: opts.template, features })].filter(Boolean).join("\n\n") : "",
     opts.stageCode === "development" && security

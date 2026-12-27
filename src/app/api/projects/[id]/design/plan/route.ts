@@ -14,6 +14,7 @@ import { recordAiUsage } from "@/lib/ai/usage";
 import { extractJson } from "@/lib/ai/result";
 import { reopenNote } from "@/lib/reopen";
 import { projectBrief } from "@/lib/project-brief";
+import { withStackInForce } from "@/lib/stack-in-force";
 import { designBrief, parseDesignPrefs } from "@/lib/design-prefs";
 import { parseUxPrefs, uxBrief } from "@/lib/ux-prefs";
 import en from "@/dictionaries/en.json";
@@ -109,9 +110,10 @@ export async function POST(request: Request, { params }: RouteProps) {
     .filter(Boolean)
     .join("\n");
 
+  const { scopeRequirements } = withStackInForce(project);
   const prompt = [
     `Project: ${project.name}. ${project.description ?? ""}`.trim(),
-    project.scopeRequirements ? `Scope/requirements: ${project.scopeRequirements}` : "",
+    scopeRequirements ? `Scope/requirements: ${scopeRequirements}` : "",
     project.uiPreferences ? `Visual preferences: ${project.uiPreferences}` : "",
     projectBrief(project, en),
     designBrief(parseDesignPrefs(project.designPrefs), en, project.theme as { themeId?: string; paletteId?: string } | null),

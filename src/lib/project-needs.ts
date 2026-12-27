@@ -218,8 +218,8 @@ export function needsWarnings(
   return out;
 }
 
-/** English prompt lines for Needs; "" when absent. */
-export function needsBrief(needs: ProjectNeeds | null | undefined, dictEn: Dictionary): string {
+/** English prompt lines for Needs; "" when absent. Without `withStack` nothing is said about the stack. */
+export function needsBrief(needs: ProjectNeeds | null | undefined, dictEn: Dictionary, withStack = true): string {
   if (!needs) return "";
   const w = dictEn.wizard as unknown as {
     needs: Record<string, { items?: Record<string, { name?: string }> }>;
@@ -231,7 +231,9 @@ export function needsBrief(needs: ProjectNeeds | null | undefined, dictEn: Dicti
   if (needs.integrations.length > 0) {
     lines.push(`- Integrations: ${needs.integrations.map((i) => item("integrations", i)).join(", ")}.`);
   }
-  if (needs.stack.mode === "custom") {
+  if (!withStack) {
+    // Named elsewhere.
+  } else if (needs.stack.mode === "custom") {
     const parts = [needs.stack.language, needs.stack.framework, needs.stack.database, needs.stack.hosting].filter(Boolean);
     lines.push(
       `- User stack preference (honor unless insecure; explain): ${parts.join(", ") || "no specific technology given"}.`,
