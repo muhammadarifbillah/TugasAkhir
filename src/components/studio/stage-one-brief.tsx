@@ -26,7 +26,6 @@ import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { aiErrorText, aiReasons } from "@/lib/stage-locked";
 import { StageOneEditBrief } from "@/components/studio/stage-one-edit-brief";
 import type { EditBriefProject } from "@/lib/brief-edit";
-import { cn } from "@/lib/utils";
 import { fieldLabel } from "@/lib/wizard-detail";
 import { optionCopy } from "@/lib/wizard-options";
 
@@ -94,8 +93,6 @@ export function StageOneBrief({
   const stepLabels = s.stageSteps as Record<string, string>;
   const [running, setRunning] = useState<"all" | AnalysisStepId | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [catalogBusy, setCatalogBusy] = useState<"recommendations" | "stack" | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   /** Until the saved brief has arrived the dialog would start from the old one, and saving that would undo the last edit. */
   const [refreshing, startRefresh] = useTransition();
@@ -150,29 +147,6 @@ export function StageOneBrief({
     } finally {
       setRunning(null);
       onBusyChange?.(false);
-    }
-  }
-
-  async function runCatalog(kind: "recommendations" | "stack") {
-    if (catalogBusy || readOnly) return;
-    setCatalogBusy(kind);
-    setCatalogError(null);
-    try {
-      const res = await csrfFetch(`/api/projects/${projectId}/analysis/catalog`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind }),
-      });
-      const data = (await res.json().catch(() => null)) as { code?: string } | null;
-      if (!res.ok) {
-        setCatalogError(data?.code === "RATE_LIMITED" ? dict.studio.rateLimited : s.requestFailed);
-        return;
-      }
-      onRefresh();
-    } catch {
-      setCatalogError(dict.studio.networkError);
-    } finally {
-      setCatalogBusy(null);
     }
   }
 
@@ -349,28 +323,6 @@ export function StageOneBrief({
             {running === "all" ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Wand2 className="size-3.5" aria-hidden="true" />}
             {running ? s.aiGapWorking : s.aiGapButton}
           </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className={cn("border-[var(--border-strong)]", !hasModel && "border-[var(--accent-mid)] bg-[var(--accent-soft)] text-[var(--accent-ink)]")}
-            onClick={() => void runCatalog("recommendations")}
-            disabled={readOnly || catalogBusy !== null}
-            title={readOnly ? dict.workspace.stageReadOnly : undefined}
-          >
-            {catalogBusy === "recommendations" ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Database className="size-3.5" aria-hidden="true" />}
-            {s.catalogReco}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className={cn("border-[var(--border-strong)]", !hasModel && "border-[var(--accent-mid)] bg-[var(--accent-soft)] text-[var(--accent-ink)]")}
-            onClick={() => void runCatalog("stack")}
-            disabled={readOnly || catalogBusy !== null}
-            title={readOnly ? dict.workspace.stageReadOnly : undefined}
-          >
-            {catalogBusy === "stack" ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Database className="size-3.5" aria-hidden="true" />}
-            {s.catalogStack}
-          </Button>
         </div>
 
         <div aria-live="polite" className="min-h-0 text-xs text-muted-foreground">
@@ -389,11 +341,6 @@ export function StageOneBrief({
               <RefreshCw className="size-3" aria-hidden="true" /> {dict.errors.tryAgain}
             </Button>
           </div>
-        )}
-        {catalogError && (
-          <p role="alert" className="rounded-lg border border-danger/35 bg-[var(--danger-surface)] px-3 py-2 text-xs text-danger">
-            {catalogError}
-          </p>
         )}
       </div>
 

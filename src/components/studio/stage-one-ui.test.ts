@@ -21,14 +21,11 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     expect(brief).not.toContain("aiMade");
   });
 
-  it("offers the AI gap button, per-step buttons, catalog fallback and no-model settings link", () => {
+  it("offers the AI gap button, per-step buttons and no-model settings link", () => {
     expect(brief).toContain("s.aiGapButton");
     expect(brief).toContain("csrfFetch(`/api/projects/${projectId}/analysis`");
     expect(brief).toContain("JSON.stringify(step ? { step } : {})");
     expect(brief).toContain("dict.workspace.askAiForStep");
-    expect(brief).toContain("s.catalogReco");
-    expect(brief).toContain("s.catalogStack");
-    expect(brief).toContain("/analysis/catalog");
     expect(brief).toContain("s.noModel");
     expect(brief).toContain("s.addApiKey");
     expect(brief).toContain("href={`/${lang}/settings`}");

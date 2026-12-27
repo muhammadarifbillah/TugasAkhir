@@ -366,8 +366,9 @@ function refreshedAnalysis(
     }
     const current = change ? withAdditions(analysis, change.additions, seeds, change.removed) : analysis;
     const refreshed = refreshSeedAnalysis(current, seed, known, otherTexts);
-    // The AI's check was of the brief as it was.
-    if (refreshed && briefChanges(analysis, refreshed.analysis).length > 0) delete refreshed.analysis.checkedAt;
+    // The AI's check was of the brief as it was. An accepted suggestion of the AI does not make it outdated.
+    const accepted = change && change.removed.requirements.length + change.removed.data.length === 0;
+    if (refreshed && !accepted && briefChanges(analysis, refreshed.analysis).length > 0) delete refreshed.analysis.checkedAt;
     delete refreshed?.analysis.briefUnreadable;
     delete refreshed?.analysis.approvedRoles;
     return refreshed;

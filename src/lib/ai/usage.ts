@@ -2,13 +2,13 @@ import { prisma } from "@/lib/prisma";
 
 /**
  * Records token usage for AI calls that are not chat turns. Chat usage lives in
- * Message.promptMeta; this table fills the gap for Design Studio and the stack
- * recommendation. A logging failure must never fail the user's actual request.
+ * Message.promptMeta; this table fills the gap for Design Studio, fixes and
+ * processes. A logging failure must never fail the user's actual request.
  */
 export async function recordAiUsage(input: {
   userId: string;
   projectId?: string | null;
-  source: "design" | "design-plan" | "stack" | "fix" | "processes";
+  source: "design" | "design-plan" | "fix" | "processes";
   providerCode?: string | null;
   modelName?: string | null;
   promptTokens?: number | null;

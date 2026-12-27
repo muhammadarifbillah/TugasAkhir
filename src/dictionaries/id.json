@@ -957,8 +957,6 @@
     "openProposal": "Buka usulan",
     "proposalEmpty": "AI tidak mengembalikan usulan baru.",
     "proposalSaved": "Usulan tersimpan",
-    "catalogReco": "Buat rekomendasi dari katalog keamanan",
-    "catalogStack": "Pakai stack umum untuk jenis situs ini",
     "userStackLabel": "Pilihan Anda",
     "aiStackLabel": "Saran AI",
     "selectedRecsHint": "Centang opsional, dipakai sebagai konteks AI",

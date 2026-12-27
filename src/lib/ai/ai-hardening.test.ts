@@ -14,13 +14,11 @@ describe("AI calls cannot hang forever", () => {
     expect(AI_TURN_TIMEOUT_MS).toBe(300_000);
   });
 
-  for (const path of ["src/lib/ai/engine.ts", "src/lib/ai/recommend-stack.ts"]) {
-    it(`${path}: every generateText call has the shared timeout`, () => {
-      const found = calls(read(path));
-      expect(found.length).toBeGreaterThan(0);
-      for (const call of found) expect(call).toMatch(/abortSignal: (AbortSignal\.timeout\(AI_TURN_TIMEOUT_MS\)|turnSignal\((input|opts)\.signal\))/);
-    });
-  }
+  it("every generateText call of the engine has the shared timeout", () => {
+    const found = calls(read("src/lib/ai/engine.ts"));
+    expect(found.length).toBeGreaterThan(0);
+    for (const call of found) expect(call).toMatch(/abortSignal: (AbortSignal\.timeout\(AI_TURN_TIMEOUT_MS\)|turnSignal\((input|opts)\.signal\))/);
+  });
 
   it("a cancellable turn keeps the shared timeout", () => {
     expect(read("src/lib/ai/engine.ts")).toContain(
@@ -111,8 +109,7 @@ describe("AI errors are logged without provider-controlled content", () => {
     "src/app/api/projects/[id]/fix/route.ts",
     "src/app/api/projects/[id]/processes/route.ts",
     "src/lib/ai/engine.ts",
-    "src/lib/ai/recommend-stack.ts",
-    "src/lib/ai/auto-analysis.ts",
+    "src/app/api/projects/[id]/analysis/route.ts",
   ];
   for (const path of files) {
     it(`${path} logs AI errors through logAiError only`, () => {

@@ -146,7 +146,7 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
    * Runs the real persistStageResult while another transaction holds the project row lock and,
    * once persist waits for it, applies `meanwhile` and commits.
    */
-  async function persistWhileHeld(meanwhile: ((tx: Prisma.TransactionClient) => Promise<unknown>) | null) {
+  async function persistWhileHeld(meanwhile: ((tx: Prisma.TransactionClient) => Promise<unknown>) | null, recommendedStack?: object) {
     await db.projectStage.update({ where: { id: analysisStageId }, data: { status: "active", completedAt: null } });
     await db.project.update({ where: { id: projectId }, data: { status: "in_progress", globalSpec: { marker: "before" } } });
     const snapshotsBefore = await db.websiteSnapshot.count();
@@ -162,7 +162,7 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
     }, { timeout: 15_000 });
     await locked;
     const persist = persistStageResult(
-      { projectStageId: analysisStageId, userId, result: { summary: "late reply", codeArtifacts: { "src/app.js": "x" } } },
+      { projectStageId: analysisStageId, userId, result: { summary: "late reply", codeArtifacts: { "src/app.js": "x" }, recommendedStack } },
       db,
     ).then(
       () => null,
@@ -182,6 +182,17 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
     expect(out.error).toBeNull();
     expect(out.spec).toMatchObject({ marker: "before", analysis: { summary: "late reply" }, codeArtifacts: { "src/app.js": "x" } });
     expect(out.snapshots).toBe(1);
+  });
+
+  it("persistStageResult never replaces a stack the user chose while the AI was answering", async () => {
+    const ai = { languages: ["Go"] };
+    const plan = async () => (await db.project.findUniqueOrThrow({ where: { id: projectId } })).languagePlan;
+    const mine = { recommendedStack: { framework: "Laravel" }, securityRequirements: [], decidedByUser: true };
+    expect((await persistWhileHeld((tx) => tx.project.update({ where: { id: projectId }, data: { languagePlan: mine } }), ai)).error).toBeNull();
+    expect(await plan()).toEqual(mine);
+    await persistWhileHeld((tx) => tx.project.update({ where: { id: projectId }, data: { languagePlan: Prisma.DbNull } }), ai);
+    expect(await plan()).toEqual({ recommendedStack: ai, securityRequirements: [], decidedByUser: false });
+    await db.project.update({ where: { id: projectId }, data: { languagePlan: Prisma.DbNull } });
   });
 
   it("persistStageResult waiting behind a stage completion is refused with STAGE_LOCKED and writes nothing", async () => {

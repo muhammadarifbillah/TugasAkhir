@@ -957,8 +957,6 @@
     "openProposal": "Open suggestions",
     "proposalEmpty": "The AI returned no new suggestions.",
     "proposalSaved": "Suggestions saved",
-    "catalogReco": "Create recommendations from the security catalog",
-    "catalogStack": "Use the common stack for this site type",
     "userStackLabel": "Your choice",
     "aiStackLabel": "AI suggestion",
     "selectedRecsHint": "Checked recommendations are optional and used as AI context",

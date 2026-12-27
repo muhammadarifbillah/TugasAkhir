@@ -2,67 +2,110 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
 import { stageResultSchema, type StageResult } from "./ai/result";
+import { IDEA_FIELDS } from "./project-idea";
 import { defaultNeeds } from "./project-needs";
-import { classifyProposal, gapPrompt, mergeSuggestions, type BriefProject } from "./stage-one-check";
+import { CHECK_KEYS, basisValues, checkPrompt, classifyProposal, mergeSuggestions, type BriefProject } from "./stage-one-check";
 import { SECURITY_DATA_TAGS, defaultSecurity } from "./security-controls";
-import type { AnalysisCoverage } from "./analysis-coverage";
+import type { AnalysisStepId } from "./analysis-coverage";
 
-const coverage: AnalysisCoverage = {
-  scope: "needsAi",
-  stack: "needsAi",
-  security: "needsAi",
-  data: "needsAi",
-  recommendations: "needsAi",
-  missing: ["scope", "stack", "security", "data", "recommendations"],
-};
+describe("checkPrompt", () => {
+  const features = ["cart", "checkout"];
+  const security = { ...defaultSecurity({ category: "ecommerce", features }), data: ["account", "payment"] };
+  const project: BriefProject = {
+    name: "Toko", description: "Toko online kecil", scopeRequirements: "Bayar di tempat", uiPreferences: null, template: "e-commerce", features, theme: null,
+    targets: ["web", "mobile"], outputLanguage: "id", needs: defaultNeeds("ecommerce", features), security, idea: { problem: "Sulit berbelanja", audience: "Warga" },
+  };
+  const own = { ...defaultNeeds("ecommerce", features), stack: { mode: "custom", framework: "Laravel" } };
+  const prompt = (change: Partial<BriefProject> = {}, analysis: Record<string, unknown> = {}, step?: AnalysisStepId) => checkPrompt({ ...project, ...change }, analysis, step);
+  const DECIDED = "The stack is decided. Never return recommendedStack.";
 
-describe("gapPrompt", () => {
-  it("includes the brief, locked decisions, missing steps and stage_result instruction", () => {
-    const text = gapPrompt(
-      {
-        name: "Toko",
-        description: "Toko online kecil",
-        scopeRequirements: null,
-        uiPreferences: null,
-        template: "e-commerce",
-        features: ["cart", "checkout"],
-        theme: null,
-        targets: ["web", "mobile"],
-        needs: { roles: ["guest", "customer"], customRoles: [], integrations: ["payment"], stack: { mode: "ai" }, laterFeatures: [], scale: { users: "small", release: "1to3m" } },
-        designPrefs: null,
-        uxPrefs: null,
-        security: null,
-        idea: null,
-      },
-      coverage,
-    );
-    const decided = text.slice(text.indexOf("ALREADY DECIDED BY THE USER"), text.indexOf("COMPLETE ONLY THESE"));
-    expect(decided).toContain("Platforms: Web, Mobile.");
-    expect(text).toContain("COMPLETE ONLY THESE: scope, stack, security, data, recommendations");
-    expect(text).toContain("extraRequirements");
-    expect(text).toContain("[innovation]");
-    expect(text).toContain("stage_result");
-    expect(text).toContain("User needs:");
+  it("asks to judge the brief as a whole, without a minimum of findings", () => {
+    const text = prompt();
+    for (const sentence of [
+      "You are reviewing decisions the user already made. Judge them together; do not repeat or re-recommend any single choice.",
+      "Do not comment on a choice only because another option is more common. Raise it only when it conflicts with another choice or creates a security risk, and name both choices.",
+      "An empty list is a valid answer. Do not invent findings.",
+      'Add at most one idea titled "[innovation] …", only when it clearly fits this project.',
+      "Toko online kecil", "Bayar di tempat", "Platforms: Web, Mobile.", "User needs:", "stage_result",
+    ]) expect(text).toContain(sentence);
+    expect(text).not.toMatch(/at least \d/i);
+    // The app writes both from the brief.
+    expect(text).not.toMatch(/"summary"|"securityRequirements"/);
   });
 
-  it("counts the controls required by the saved login method, in the brief and the priorities", () => {
-    const security = { ...defaultSecurity({ category: "company", features: ["contactForm"] }), auth: ["emailPassword"] };
-    const text = gapPrompt(
-      { name: "X", description: null, scopeRequirements: null, uiPreferences: null, template: "company", features: ["contactForm"], theme: null, security },
-      coverage,
-    );
+  it("asks for a stack only when the brief leaves it to the AI and none is stored", () => {
+    for (const needs of [project.needs, null, { ...own, stack: { mode: "custom" } }]) {
+      expect(prompt({ needs })).toContain('"recommendedStack"');
+      expect(prompt({ needs })).not.toContain(DECIDED);
+    }
+    const stored = { recommendedStack: { languages: ["Go"], framework: "Gin" }, briefItems: ["ai:stack"] };
+    for (const text of [prompt({ needs: own }), prompt({}, stored), prompt({ needs: { roles: ["pirate"] } })]) {
+      expect(text).toContain(DECIDED);
+      expect(text).not.toContain('"recommendedStack"');
+    }
+    expect(prompt({}, stored)).toContain("Go, Gin");
+    // The brief's own stack goes when the user leaves it to the AI, so it is open again.
+    expect(prompt({}, { ...stored, briefItems: ["stack"] })).toContain('"recommendedStack"');
+  });
+
+  it("names the idea fields that are empty, and asks for none when every one is filled in", () => {
+    expect(prompt()).toMatch(/"idea": .*: value, successMetric, mvp\..*500 characters/);
+    const idea = Object.fromEntries(IDEA_FIELDS.map((field) => [field, "x"]));
+    for (const text of [prompt({ idea }), prompt({ idea: { budget: 5 } })]) expect(text).toContain('Never return "idea".');
+  });
+
+  it("gives the form that classifyProposal reads", () => {
+    const text = prompt();
+    expect(text).toMatch(/"roles": .*language \(id\).*40 characters/);
+    expect(text).toMatch(/"extraRequirements": .*300 characters/);
+    expect(text).toContain(SECURITY_DATA_TAGS.join(", "));
+  });
+
+  it("lists the requirements and types of data that are there as not to be repeated", () => {
+    const text = prompt({}, { securityRequirements: ["Hash passwords", "Rotate keys"], additions: { requirements: ["Rotate keys"], data: ["loyalty: kartu"] }, dataClassification: ["account: account data"] });
+    const there = text.slice(text.indexOf("ALREADY THERE"), text.indexOf("RETURN ONLY"));
+    expect(there).toMatch(/never/i);
+    for (const line of ["- Hash passwords", "- Rotate keys", "- account: account data", "- loyalty: kartu"]) expect(there.split(line), line).toHaveLength(2);
+    expect(prompt()).not.toContain("ALREADY THERE");
+  });
+
+  it("lists the choices a finding can name, the same ones the server keeps", () => {
+    expect(prompt()).toContain(basisValues(project).join(", "));
+    expect(basisValues({
+      ...project, features: ["cart"], targets: ["mobile"], needs: { ...own, roles: ["guest"], customRoles: ["Kasir"], integrations: ["payment"] },
+      uxPrefs: { primaryGoal: "buy", flows: ["guestCheckout"] },
+      security: { level: "basic", retention: "1y", auth: ["none"], data: ["payment"], regulations: ["pci"], controls: ["forms.csrf"], waived: ["payment.webhookVerify"] },
+    })).toEqual([
+      "stack", "targets.mobile", "feature.cart", "needs.roles.guest", "needs.customRoles", "needs.integrations.payment", "needs.scale.users", "needs.scale.release",
+      "ux.primaryGoal", "ux.flows.guestCheckout", "security.level", "security.retention", "security.auth.none", "security.data.payment", "security.regulations.pci",
+      "security.control.forms.csrf", "security.control.payment.webhookVerify", "idea.problem", "idea.audience",
+    ]);
+    expect(basisValues({ features: null, needs: null, uxPrefs: "x", security: null, idea: null })).toEqual(["stack"]);
+  });
+
+  it("counts the controls required by the saved login method", () => {
+    const text = prompt({ template: "company", features: ["contactForm"], needs: null, security: { ...defaultSecurity({ category: "company", features: ["contactForm"] }), auth: ["emailPassword"] } });
     expect(text).toMatch(new RegExp(`Required but not yet selected: .*${en.wizard.security.controls["auth.passwordHash"].name}`));
-    expect(text).toContain("auth.passwordHash (required)");
   });
 
-  it("narrows to a single step", () => {
-    const text = gapPrompt(
-      { name: "X", description: null, scopeRequirements: null, uiPreferences: null, template: null, features: [], theme: null },
-      coverage,
-      "stack",
-    );
-    expect(text).toContain("COMPLETE ONLY THESE: stack");
-    expect(text).not.toContain("extraRequirements\" (not the full list");
+  it.each<[AnalysisStepId, string[]]>([
+    ["scope", ["idea", "roles"]], ["stack", ["recommendedStack"]], ["security", ["extraRequirements"]], ["data", ["dataClassification"]], ["recommendations", ["recommendations"]],
+  ])("asks for nothing else in a check of only %s", (step, keys) => {
+    const asked = (text: string) => [...text.matchAll(/^- "(\w+)"/gm)].map((m) => m[1]);
+    expect(asked(prompt({}, {}, step))).toEqual(keys);
+    expect(asked(prompt())).toEqual(["idea", "roles", "recommendedStack", "extraRequirements", "dataClassification", "recommendations"]);
+    expect(asked(prompt())).toEqual(CHECK_KEYS);
+  });
+
+  it("redacts secrets the user typed", () => {
+    const secret = "sk-abcdefghijklmnopqrstuvwx";
+    const text = prompt({ name: secret, description: secret, scopeRequirements: secret, idea: { problem: secret } }, { additions: { requirements: [secret] } });
+    expect(text).toContain("[REDACTED]");
+    expect(text).not.toContain(secret);
+  });
+
+  it("does not throw on a brief it cannot read", () => {
+    expect(prompt({ needs: { roles: ["pirate"] }, security: { level: "none" }, idea: 5, uxPrefs: [], designPrefs: "x" })).toContain("stage_result");
   });
 });
 

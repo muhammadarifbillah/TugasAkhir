@@ -1,34 +1,18 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { stackPlanToWrite } from "./ai/recommend-stack";
 import { lockedAfterWait, StageLockedError } from "./stage-guard";
 
 const read = (p: string) => readFileSync(p, "utf8");
 const LOCK = /FOR UPDATE/;
 
-describe("round 3 (1): the background stack recommendation never overwrites a stack chosen meanwhile", () => {
-  const result = { recommendedStack: { languages: ["Node.js"] }, securityRequirements: ["Hash passwords"] };
-
-  it("writes only while no plan exists yet", () => {
-    expect(stackPlanToWrite(null, result)).toEqual({
-      recommendedStack: result.recommendedStack,
-      securityRequirements: result.securityRequirements,
-      decidedByUser: false,
-    });
-    expect(stackPlanToWrite({ recommendedStack: { languages: ["Go"] }, decidedByUser: true }, result)).toBeNull();
-    // A plan written meanwhile by the analysis turn is newer, so it stays too.
-    expect(stackPlanToWrite({ recommendedStack: { languages: ["PHP"] }, decidedByUser: false }, result)).toBeNull();
-    expect(stackPlanToWrite(null, { securityRequirements: [] })).toBeNull();
-  });
-
-  it("decides and writes after the AI call, under the project row lock, on a fresh read, only languagePlan", () => {
-    const src = read("src/lib/ai/recommend-stack.ts");
-    const ai = src.indexOf("await generateText(");
-    const tx = src.indexOf("prisma.$transaction(async (tx) =>");
-    expect(tx).toBeGreaterThan(ai);
-    expect(src.slice(tx)).toMatch(LOCK);
-    expect(src).toContain("stackPlanToWrite(fresh?.languagePlan ?? null, result)");
-    expect(src).toMatch(/tx\.project\.update\(\{\s*where: \{ id: projectId \},\s*data: \{ languagePlan: plan as unknown as Prisma\.InputJsonValue \},/);
+describe("round 3 (1): a stack the AI recommends never overwrites one the user chose meanwhile", () => {
+  it("decides on the plan as it is under the project row lock", () => {
+    const src = read("src/lib/ai/result.ts");
+    const fn = src.slice(src.indexOf("export async function persistStageResult"));
+    const freshRead = fn.indexOf("tx.project.findUniqueOrThrow");
+    expect(freshRead).toBeGreaterThan(fn.search(LOCK));
+    expect(fn.indexOf("const existingPlan = readLanguagePlan(project.languagePlan)")).toBeGreaterThan(freshRead);
+    expect(fn).toMatch(/result\.recommendedStack && !proposalMode && existingPlan\?\.decidedByUser !== true\s*\? \{\s*languagePlan:/);
   });
 });
 

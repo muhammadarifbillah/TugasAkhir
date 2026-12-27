@@ -2,14 +2,14 @@ import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
 import type { StageResult } from "@/lib/ai/result";
-import type { AnalysisCoverage, AnalysisStepId } from "./analysis-coverage";
+import type { AnalysisStepId } from "./analysis-coverage";
 import { designBrief, parseDesignPrefs } from "./design-prefs";
 import { cutText } from "./format";
 import { ownStack } from "./language-plan";
 import { IDEA_FIELDS, ideaBrief, parseIdea } from "./project-idea";
 import { MAX_CUSTOM_ROLES, ROLE_IDS, needsBrief, parseNeeds, relevantRoles } from "./project-needs";
 import { normalRequirement } from "./requirement-id";
-import { safeFreeText } from "./sanitize";
+import { safeFreeText, sanitizePrompt } from "./sanitize";
 import { SECURITY_DATA_TAGS, parseSecurity, securityBrief, securityProfile, type SecurityDataTag } from "./security-controls";
 import { categoryForTemplate } from "./site-categories";
 import { record, strings } from "./stage-one";
@@ -82,71 +82,6 @@ export function briefContext(
   ]
     .filter(Boolean)
     .join("\n\n");
-}
-
-/** Prompt for the user-triggered "fill the gaps with AI" call. Never overwrites the brief. */
-export function gapPrompt(
-  project: BriefProject,
-  coverage: AnalysisCoverage,
-  step?: AnalysisStepId,
-  dictEn: Dictionary = en as unknown as Dictionary,
-): string {
-  const features = Array.isArray(project.features) ? (project.features as string[]) : [];
-  const needs = safeParse(() => parseNeeds(project.needs ?? null));
-  const security = safeParse(() => parseSecurity(project.security ?? null));
-  const profile = securityProfile({
-    template: project.template,
-    features,
-    ...(needs ? { roles: needs.roles, integrations: needs.integrations } : {}),
-    ...(security ? { security: { level: security.level, auth: security.auth, data: security.data, regulations: security.regulations } } : {}),
-  });
-  const brief = briefContext(project, dictEn);
-  const targetSteps: AnalysisStepId[] = step ? [step] : coverage.missing.length > 0 ? coverage.missing : [];
-  const decisions = [
-    project.description ? `Description: ${project.description}` : "",
-    project.scopeRequirements ? `Scope requirements: ${project.scopeRequirements}` : "",
-    brief,
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  const priorities = profile.controls
-    .filter(
-      (c) =>
-        security &&
-        (c.status === "required" || c.status === "recommended") &&
-        !security.controls.includes(c.id),
-    )
-    .map((c) => `${c.id} (${c.status}${security?.waived.includes(c.id) ? ", risk accepted" : ""})`);
-
-  const lines = [
-    `Complete the missing Stage 1 (Analysis & Requirements) parts for "${project.name}".`,
-    "",
-    "ALREADY DECIDED BY THE USER — do not change, do not repeat:",
-    decisions,
-    "",
-    `COMPLETE ONLY THESE: ${targetSteps.length > 0 ? targetSteps.join(", ") : "recommendations"}.`,
-    "Return each new part separately so the user can accept or ignore it.",
-  ];
-  if (targetSteps.includes("security") || targetSteps.length === 0) {
-    lines.push(
-      "For security needs, return only ADDITIONAL requirements in \"extraRequirements\" (not the full list again).",
-    );
-    if (priorities.length > 0) {
-      lines.push(
-        `Priorities: inactive or risk-accepted controls that should be discussed (explain the risk, map nistTask to the control): ${priorities.join(", ")}. Also cover feature-specific threats not covered by any active control. Do not repeat active controls.`,
-      );
-    }
-  }
-  if (targetSteps.includes("recommendations") || targetSteps.length === 0) {
-    lines.push(
-      "Provide AT LEAST 3 specific recommendations for this user's idea, including AT LEAST 1 innovation idea whose title starts with \"[innovation] \". Do not repeat active security controls; focus on inactive/waived controls above and feature-specific threats.",
-    );
-  }
-  lines.push(
-    "End with the structured \"stage_result\" JSON block (summary, recommendedStack, securityRequirements, extraRequirements, dataClassification, roles, recommendations).",
-  );
-  return lines.join("\n");
 }
 
 const MAX_IDEA = 500;
@@ -228,6 +163,105 @@ export function briefPlaces(project: Pick<BriefProject, "template" | "idea" | "n
     }
   };
   return { idea, needs, security, offered, take };
+}
+
+/** Whether Stage 1 holds a stack that did not come from the brief: it stays, so there is nothing to choose. */
+const keepsStack = (analysis: Record<string, unknown>) =>
+  Object.keys(record(analysis.recommendedStack)).length > 0 && !strings(analysis.briefItems).includes("stack");
+
+/** The choices a recommendation can name as its `basis`: a chosen value by its id, a text or single choice by its field. */
+export function basisValues(project: Pick<BriefProject, "features" | "targets" | "needs" | "uxPrefs" | "security" | "idea">): string[] {
+  const [needs, ux, security, idea] = [project.needs, project.uxPrefs, project.security, project.idea].map(record);
+  const each = (prefix: string, values: unknown) => strings(values).map((value) => `${prefix}.${value}`);
+  const filled = (prefix: string, from: Record<string, unknown>, fields: readonly string[]) =>
+    fields.filter((field) => strings(from[field]).length > 0).map((field) => `${prefix}.${field}`);
+  return [
+    "stack",
+    ...each("targets", project.targets),
+    ...each("feature", project.features),
+    ...each("needs.roles", needs.roles),
+    ...filled("needs", needs, ["customRoles"]),
+    ...each("needs.integrations", needs.integrations),
+    ...filled("needs.scale", record(needs.scale), ["users", "release"]),
+    ...filled("ux", ux, ["primaryGoal"]),
+    ...each("ux.flows", ux.flows),
+    ...filled("security", security, ["level", "retention"]),
+    ...each("security.auth", security.auth),
+    ...each("security.data", security.data),
+    ...each("security.regulations", security.regulations),
+    ...each("security.control", security.controls),
+    ...each("security.control", security.waived),
+    ...filled("idea", idea, IDEA_FIELDS),
+  ];
+}
+
+/** What a check can ask for, by the keys of the stage result; a reply without any of them is no answer to it. */
+export const CHECK_KEYS = ["idea", "roles", "recommendedStack", "extraRequirements", "dataClassification", "recommendations"] as const;
+
+/**
+ * Prompt for the check the user asks for, of the whole brief or of one part. The AI judges the choices together and
+ * suggests only what the brief leaves open, in the form classifyProposal reads.
+ */
+export function checkPrompt(
+  project: BriefProject,
+  analysis: Record<string, unknown>,
+  step?: AnalysisStepId,
+  dictEn: Dictionary = en as unknown as Dictionary,
+): string {
+  const { take } = briefPlaces(project);
+  const emptyIdea = IDEA_FIELDS.filter((field) => take(`idea.${field}`));
+  const stackIsOpen = !keepsStack(analysis) && take("stack");
+  const additions = record(analysis.additions);
+  const listed = (title: string, ...lists: unknown[]) => {
+    const texts = [...new Set(lists.flatMap(strings))];
+    return texts.length > 0 ? [`${title}:`, ...texts.map((text) => `- ${text}`)] : [];
+  };
+  const there = [
+    ...listed("Requirements", analysis.securityRequirements, additions.requirements),
+    ...listed("Types of data", analysis.dataClassification, additions.data),
+  ];
+
+  const asked: Record<AnalysisStepId, string[]> = {
+    scope: [
+      emptyIdea.length > 0
+        ? `- "idea": an object with only the fields that are empty in the brief: ${emptyIdea.join(", ")}. At most ${MAX_IDEA} characters each. Leave out a field the brief says too little about.`
+        : 'No idea field is open. Never return "idea".',
+      `- "roles": only user roles the project needs and the brief does not have, in the project's language (${project.outputLanguage || "en"}), at most ${MAX_ROLE} characters each.`,
+    ],
+    stack: stackIsOpen
+      ? [`- "recommendedStack": { "languages": string[], "framework", "database" }, at most ${MAX_STACK} characters each, because the brief leaves the stack to you.`]
+      : [],
+    security: [`- "extraRequirements": only additional security requirements, one per entry, at most ${MAX_TEXT} characters each, none that is already there.`],
+    data: [
+      `- "dataClassification": only types of data the project handles and the brief does not list, at most ${MAX_TEXT} characters each. Start an entry with one of these ids and a colon when it is that type: ${SECURITY_DATA_TAGS.join(", ")}.`,
+    ],
+    recommendations: [
+      '- "recommendations": findings about combinations of choices, conflicts between them and the threats that follow. Always include this key, as [] when there is nothing to report.',
+      "Do not comment on a choice only because another option is more common. Raise it only when it conflicts with another choice or creates a security risk, and name both choices.",
+      `In "basis" name the choices a finding is about, copied exactly from this list: ${basisValues(project).join(", ")}.`,
+      'Add at most one idea titled "[innovation] …", only when it clearly fits this project.',
+    ],
+  };
+
+  return sanitizePrompt(
+    [
+      `Check the Stage 1 (Analysis & Requirements) brief of "${project.name}"${step ? `, only this part: ${step}` : ""}.`,
+      "You are reviewing decisions the user already made. Judge them together; do not repeat or re-recommend any single choice.",
+      "",
+      "ALREADY DECIDED BY THE USER — do not change, do not repeat:",
+      ...(project.description ? [`Description: ${project.description}`] : []),
+      ...(project.scopeRequirements ? [`Scope requirements: ${project.scopeRequirements}`] : []),
+      briefContext(project, dictEn),
+      ...(keepsStack(analysis) ? [`Stack in use: ${Object.values(record(analysis.recommendedStack)).flatMap(strings).join(", ")}.`] : []),
+      ...(there.length > 0 ? ["", "ALREADY THERE — never return one of these again, also not in other words:", ...there] : []),
+      "",
+      "RETURN ONLY:",
+      ...(step ? asked[step] : Object.values(asked).flat()),
+      ...(stackIsOpen ? [] : ["The stack is decided. Never return recommendedStack."]),
+      "An empty list is a valid answer. Do not invent findings.",
+      'End with the structured "stage_result" JSON block, with only the keys asked for here.',
+    ].join("\n"),
+  );
 }
 
 /** Control characters, of which Postgres refuses NUL, and halves of surrogate pairs, which it refuses as well. */
@@ -315,9 +349,7 @@ export function classifyProposal(project: BriefProject, analysis: Record<string,
     if (text) add("scope", "roles", offered.includes(roleKey(text)) ? roleKey(text) : text);
   }
 
-  // One that did not come from the brief stays, so there is nothing to choose.
-  const stackStays = Object.keys(record(analysis.recommendedStack)).length > 0 && !strings(analysis.briefItems).includes("stack");
-  const stack = stackStays ? null : modelStack(result.recommendedStack);
+  const stack = keepsStack(analysis) ? null : modelStack(result.recommendedStack);
   if (stack) add("stack", "stack", stack);
 
   const requirements = [...(result.extraRequirements ?? []), ...(result.securityRequirements ?? [])];

@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
-import { defaultSecurity } from "@/lib/security-controls";
+import { SECURITY_DATA_TAGS, defaultSecurity } from "@/lib/security-controls";
+import { CHECK_KEYS } from "@/lib/stage-one-check";
 import { composeSystemPrompt } from "./system-prompt";
 
 const base = {
@@ -52,6 +53,37 @@ describe("composeSystemPrompt", () => {
 
   it("a custom project without a type gets no checks section", () => {
     expect(composeSystemPrompt({ ...base, template: "custom", features: null, stageCode: "testing" })).not.toContain("Security checks to cover");
+  });
+
+  describe("in Stage 1", () => {
+    const analysis = (globalSpec: { analysis: object } | null) => composeSystemPrompt({ ...base, stageCode: "analysis", globalSpec });
+
+    it("keeps asking for a full result and three recommendations without a brief", () => {
+      for (const prompt of [analysis(null), analysis({ analysis: { summary: "Old" } })]) {
+        expect(prompt).toContain("Provide AT LEAST 3 actionable recommendations that refer to the user's actual choices.");
+        expect(prompt).toContain('Include AT LEAST 1 innovation idea whose title starts with "[innovation] ".');
+        for (const key of ["summary", "securityRequirements"]) expect(prompt).toContain(`   - "${key}": `);
+        expect(prompt).toContain('"recommendations": array of at least 3 items');
+        expect(prompt).not.toContain('"idea"');
+        expect(prompt).not.toMatch(/\{\{\w+\}\}/);
+      }
+    });
+
+    it("asks a brief-based project only for what the brief leaves open, also in chat", () => {
+      const prompt = analysis({ analysis: { source: "brief", briefUsed: true } });
+      expect(prompt).toContain("An empty list is a valid answer; do not invent findings.");
+      expect(prompt).toContain('Add at most one idea titled "[innovation] …", only when it clearly fits this project.');
+      expect(prompt).not.toMatch(/at least \d/i);
+      expect([...prompt.matchAll(/^   - "(\w+)": /gm)].map((m) => m[1])).toEqual(CHECK_KEYS);
+      expect(prompt).toContain(SECURITY_DATA_TAGS.join(", "));
+      expect(prompt).not.toMatch(/\{\{\w+\}\}/);
+    });
+
+    it("leaves the other stages at three, with a brief as well", () => {
+      for (const stageCode of ["design", "development", "testing", "handover"]) {
+        expect(composeSystemPrompt({ ...base, stageCode, globalSpec: { analysis: { source: "brief" } } })).toContain("Provide AT LEAST 3");
+      }
+    });
   });
 
   it("the engine builds its system prompt here", () => {

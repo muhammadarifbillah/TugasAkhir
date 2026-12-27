@@ -8,6 +8,8 @@ import { StageLockedError } from "@/lib/stage-guard";
 import { completionGaps, stepsTouchedByResult } from "@/lib/stages";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { sanitizePrompt } from "@/lib/sanitize";
+import { isBriefFirst } from "@/lib/stage-one";
+import { CHECK_KEYS } from "@/lib/stage-one-check";
 import { writeAudit } from "@/lib/audit";
 import { composeSystemPrompt } from "@/lib/ai/system-prompt";
 import { appliedRecommendationsContext } from "@/lib/recommendation-meta";
@@ -76,6 +78,10 @@ export interface PlanTurnResult {
   truncated: boolean;
   usage: { promptTokens: number; completionTokens: number } | null;
 }
+
+/** Whether a stage must end with three recommendations: not when a brief fills Stage 1, where finding nothing is an answer. */
+const needsRecommendations = (stageCode: string, globalSpec: Record<string, unknown>) =>
+  !(stageCode === "analysis" && isBriefFirst(globalSpec.analysis));
 
 /** A turn stops on the shared timeout or when the client cancels or disconnects (the route's request.signal). */
 function turnSignal(signal?: AbortSignal): AbortSignal {
@@ -156,7 +162,7 @@ export async function runStageTurn(input: {
   projectStageId: string;
   userPrompt: string;
   signal?: AbortSignal;
-  /** See persistStageResult. */
+  /** See persistStageResult. A reply without any part of a check then counts as unreadable, not as "nothing found". */
   replaceProposal?: boolean;
 }): Promise<StageTurnResult> {
   const projectStage = await prisma.projectStage.findUnique({
@@ -278,7 +284,11 @@ export async function runStageTurn(input: {
     }),
   ]);
 
-  let result = parseStageResult(text);
+  const readResult = (raw: string) => {
+    const read = parseStageResult(raw);
+    return input.replaceProposal && read && CHECK_KEYS.every((key) => read[key] === undefined) ? null : read;
+  };
+  let result = readResult(text);
   if (!result) {
     console.warn(
       `[ai/engine] Stage result did not match the expected schema: ${projectStage.stage.code} — retrying once`,
@@ -291,7 +301,7 @@ export async function runStageTurn(input: {
       truncated: finishReason === "length",
       signal: input.signal,
     });
-    const retryResult = retryText ? parseStageResult(retryText) : null;
+    const retryResult = retryText ? readResult(retryText) : null;
     if (retryResult && retryText) {
       result = retryResult;
       text = retryText;
@@ -346,8 +356,8 @@ export async function runStageTurn(input: {
     replaceProposal: input.replaceProposal,
   }).catch(noteRefusal(chat.id, project.outputLanguage));
 
-  // Second pass: guarantee a minimum of 3 actionable recommendations per stage.
-  const extra = persisted.recommendations.length >= 3
+  // Second pass: guarantee a minimum of 3 actionable recommendations where the stage needs them.
+  const extra = persisted.recommendations.length >= 3 || !needsRecommendations(projectStage.stage.code, globalSpec)
     ? []
     : await topUpRecommendations({
     resolved,
@@ -756,7 +766,7 @@ Rules:
     result,
   }).catch(noteRefusal(chat.id, project.outputLanguage));
 
-  const extra = persisted.recommendations.length >= 3
+  const extra = persisted.recommendations.length >= 3 || !needsRecommendations(projectStage.stage.code, globalSpec)
     ? []
     : await topUpRecommendations({
     resolved,

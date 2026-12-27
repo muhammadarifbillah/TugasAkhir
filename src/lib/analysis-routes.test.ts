@@ -59,7 +59,6 @@ vi.mock("@/lib/prisma", () => {
 const source = (path: string) => readFileSync(path, "utf8");
 const analysis = source("src/app/api/projects/[id]/analysis/route.ts");
 const proposal = source("src/app/api/projects/[id]/analysis/proposal/route.ts");
-const catalog = source("src/app/api/projects/[id]/analysis/catalog/route.ts");
 const projectPatch = source("src/app/api/projects/[id]/route.ts") + source("src/lib/brief-patch.ts");
 
 describe("Stage 1 analysis routes", () => {
@@ -71,11 +70,10 @@ describe("Stage 1 analysis routes", () => {
       "project.userId !== userId",
       'loadStageGuardByCode(id, "analysis", userId)',
       "step: z.enum([\"scope\", \"stack\", \"security\", \"data\", \"recommendations\"]).optional()",
-      "gapPrompt(project, coverage, parsed.data.step)",
+      "checkPrompt(project, analysis, step)",
       "runStageTurn({",
       // Only a check of everything has judged the open suggestions again.
-      "replaceProposal: !parsed.data.step",
-      "if (!parsed.data.step && result.recommendations.length > 0)",
+      "replaceProposal: !step",
       "StageLockedError",
       "classifyProviderError(err)",
       'writeAudit(userId, "UPDATE_PROJECT"',
@@ -95,24 +93,6 @@ describe("Stage 1 analysis routes", () => {
       "accept: z.array(z.string()).max(200).default([])",
     ]) {
       expect(proposal, marker).toContain(marker);
-    }
-  });
-
-  it("writes catalog fallback directly, dedupes titles and only fills an empty stack", () => {
-    for (const marker of [
-      'validateCsrfRequest(request, "/api/projects/[id]/analysis/catalog")',
-      "rateLimited(`analysis-catalog:${userId}`, 20)",
-      'kind: z.enum(["recommendations", "stack"])',
-      "const hasStack = Boolean(analysis.recommendedStack) || readLanguagePlan(fresh.languagePlan) !== null",
-      "catalogRecommendations(fresh, dict)",
-      "const titles = new Set(existing.map((r) => r.title.trim().toLowerCase()))",
-      "if (titles.has(key)) continue",
-      'if (!briefItems.includes("ai:stack")) briefItems.push("ai:stack")',
-      "basis: rec.basis",
-      "writeAudit(",
-      "FOR UPDATE",
-    ]) {
-      expect(catalog, marker).toContain(marker);
     }
   });
 
@@ -728,7 +708,8 @@ describe("project routes carry the wizard choices", () => {
           expect(controls).toEqual(expect.arrayContaining([...choices.security.controls, "files.privateStorage", "files.typeSizeLimit"]));
           expect(analysis().dataClassification).toContain("files: uploaded files (may contain personal data)");
           expect((analysis().requirementItems as { key: string }[]).map((it) => it.key)).toContain("control:files.privateStorage");
-          expect(analysis()).not.toHaveProperty("checkedAt");
+          // The AI proposed it, so its check still holds.
+          expect(analysis()).toHaveProperty("checkedAt");
           expect(analysis()).not.toHaveProperty("additions.data.0");
         });
 

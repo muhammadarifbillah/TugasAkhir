@@ -19,7 +19,7 @@ import {
   validateArtifactPath,
 } from "@/lib/artifact-paths";
 import { readProposal } from "@/lib/analysis-proposal";
-import { classifyProposal, mergeSuggestions, storableText } from "@/lib/stage-one-check";
+import { basisValues, classifyProposal, mergeSuggestions, storableText } from "@/lib/stage-one-check";
 import { readLanguagePlan } from "@/lib/language-plan";
 import { randomUUID } from "node:crypto";
 
@@ -579,28 +579,8 @@ export async function persistStageResult(input: {
     let recommendationsSaved = 0;
     const touchedIds: string[] = [];
     if (recs.length > 0) {
-      const allowedBasis = new Set<string>(["catalog", "stack"]);
-      const featureIds = Array.isArray(project.features) ? (project.features as unknown[]) : [];
-      for (const f of featureIds) if (typeof f === "string") allowedBasis.add(`feature.${f}`);
-      const needs = (project.needs as Record<string, unknown> | null) ?? null;
-      if (needs) {
-        if (Array.isArray(needs.roles)) for (const r of needs.roles) allowedBasis.add(`needs.roles.${r}`);
-        if (Array.isArray(needs.integrations)) {
-          for (const i of needs.integrations) allowedBasis.add(`needs.integrations.${i}`);
-        }
-      }
-      const sec = (project.security as Record<string, unknown> | null) ?? null;
-      if (sec) {
-        for (const key of ["data", "auth", "regulations", "controls"] as const) {
-          const list = sec[key];
-          if (Array.isArray(list)) {
-            for (const v of list) {
-              const prefix = key === "controls" ? "security.control" : `security.${key}`;
-              allowedBasis.add(`${prefix}.${v}`);
-            }
-          }
-        }
-      }
+      // "catalog" marks recommendations from before the AI check; they are still stored and shown.
+      const allowedBasis = new Set<string>(["catalog", ...basisValues(project)]);
       const filterBasis = (basis: string[] | undefined): string[] =>
         [...new Set((basis ?? []).filter((b) => typeof b === "string" && allowedBasis.has(b)))].slice(0, 20);
       // One row per title in the stage: a stage that runs again (or a reparse, or the top-up)

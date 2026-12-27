@@ -267,7 +267,7 @@ describe("prompt call sites", () => {
   it.each([
     "src/app/api/projects/[id]/design/plan/route.ts",
     "src/app/api/projects/[id]/design/generate/route.ts",
-    "src/lib/ai/auto-analysis.ts",
+    "src/lib/stage-one-check.ts",
     "src/lib/ai/system-prompt.ts",
   ])("%s calls projectBrief(", (file) => {
     expect(readFileSync(file, "utf8")).toContain("projectBrief(");

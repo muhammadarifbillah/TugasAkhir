@@ -1,6 +1,7 @@
 import { approvedDesignReference } from "@/lib/ai/design-reference";
 import { projectContext } from "@/lib/ai/context";
-import { getStageDefinition } from "@/lib/stages";
+import { isBriefFirst, record } from "@/lib/stage-one";
+import { ANALYSIS_TASKS, getStageDefinition } from "@/lib/stages";
 import { sanitizePrompt } from "@/lib/sanitize";
 import { reopenNote } from "@/lib/reopen";
 import { platformLine, projectBrief, securityChecksBrief } from "@/lib/project-brief";
@@ -85,7 +86,11 @@ export function composeSystemPrompt(opts: {
       : "",
   ].filter(Boolean).join("\n\n");
 
+  const task = isBriefFirst(record(opts.globalSpec).analysis) ? ANALYSIS_TASKS.review : ANALYSIS_TASKS.fill;
   const prompt = def.systemPromptTemplate
+    .replaceAll("{{ANALYSIS_STEPS}}", task.ANALYSIS_STEPS)
+    .replaceAll("{{RECOMMENDATION_RULE}}", task.RECOMMENDATION_RULE)
+    .replaceAll("{{ANALYSIS_KEYS}}", task.ANALYSIS_KEYS)
     .replaceAll("{{PROJECT_NAME}}", sanitizePrompt(opts.projectName))
     .replaceAll("{{PROJECT_DESCRIPTION}}", sanitizePrompt(opts.projectDescription ?? "Not specified"))
     .replaceAll("{{OUTPUT_LANGUAGE}}", sanitizePrompt(opts.outputLanguage || "en"))

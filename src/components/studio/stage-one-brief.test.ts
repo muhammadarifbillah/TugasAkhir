@@ -72,8 +72,6 @@ describe("StageOneBrief rendered card", () => {
     expect(html).toContain("Toko Uji");
     expect(html).toContain(dictId.studio.editBrief);
     expect(html).toContain(dictId.studio.aiGapButton);
-    expect(html).toContain(dictId.studio.catalogReco);
-    expect(html).toContain(dictId.studio.catalogStack);
     expect(html).toContain(dictId.wizard.coverage.status.needsAi);
   });
 

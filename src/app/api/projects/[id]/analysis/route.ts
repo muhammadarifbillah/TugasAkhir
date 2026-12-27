@@ -9,8 +9,10 @@ import { prisma } from "@/lib/prisma";
 import { loadStageGuardByCode, StageLockedError, stageWriteError } from "@/lib/stage-guard";
 import { runStageTurn } from "@/lib/ai/engine";
 import { classifyProviderError, logAiError } from "@/lib/ai/errors";
-import { analysisCoverage } from "@/lib/analysis-coverage";
-import { gapPrompt } from "@/lib/stage-one-check";
+import { analysisOf, analysisWriteError, lockedProject, withAnalysis } from "@/lib/brief-patch";
+import { briefIsUsed, isBriefFirst } from "@/lib/stage-one";
+import { checkPrompt } from "@/lib/stage-one-check";
+import type { Prisma } from "@/generated/prisma/client";
 
 interface RouteProps {
   params: Promise<{ id: string }>;
@@ -22,6 +24,7 @@ const bodySchema = z
   })
   .strict();
 
+/** Lets the AI check the brief behind Stage 1, or one part of it. Its suggestions and findings wait for the user. */
 export async function POST(request: Request, { params }: RouteProps) {
   const csrfError = await validateCsrfRequest(request, "/api/projects/[id]/analysis");
   if (csrfError) return csrfError;
@@ -48,16 +51,11 @@ export async function POST(request: Request, { params }: RouteProps) {
   if (guardError) return NextResponse.json(guardError.body, { status: guardError.status });
   const stageId = guard!.projectStageId;
 
-  const recs = await prisma.aiRecommendation.findMany({
-    where: { projectStageId: stageId },
-    select: { basis: true },
-  });
-  const catalog = recs.filter((r) => r.basis.includes("catalog")).length;
-  const coverage = analysisCoverage(project.globalSpec, recs.length, {
-    catalog,
-    ai: recs.length - catalog,
-  });
-  const prompt = gapPrompt(project, coverage, parsed.data.step);
+  const analysis = analysisOf(project);
+  if (!isBriefFirst(analysis)) return NextResponse.json({ error: "This project has no brief-based Stage 1.", code: "NOT_BRIEF_BASED" }, { status: 409 });
+  if (!briefIsUsed(analysis)) return NextResponse.json({ error: "Use the brief first.", code: "BRIEF_NOT_USED" }, { status: 409 });
+  const { step } = parsed.data;
+  const prompt = checkPrompt(project, analysis, step);
 
   try {
     const result = await runStageTurn({
@@ -66,29 +64,37 @@ export async function POST(request: Request, { params }: RouteProps) {
       projectStageId: stageId,
       userPrompt: prompt,
       signal: request.signal,
-      replaceProposal: !parsed.data.step,
+      replaceProposal: !step,
     });
 
-    // Drop stale Stage 1 recommendations from earlier full AI runs (L6), keeping chosen or linked ones.
-    // A step-scoped run or a reply without recommendations must not wipe other results.
-    if (!parsed.data.step && result.recommendations.length > 0) {
+    if (!result.result) {
+      return NextResponse.json(
+        { error: "AI_BAD_RESPONSE", message: "The AI answered, but not in the expected format. Try again or choose another model." },
+        { status: 502 },
+      );
+    }
+
+    // Only a check of everything has judged the earlier findings again; chosen, linked and catalog ones stay.
+    if (!step) {
       const keepIds = result.recommendations.map((r) => r.id);
-      try {
-        await prisma.$transaction(async (tx) => {
-          await tx.$queryRaw`SELECT "id" FROM "projects" WHERE "id" = ${id} FOR UPDATE`;
-          await tx.aiRecommendation.deleteMany({
-            where: {
-              projectStageId: stageId,
-              isApplied: false,
-              NOT: { basis: { has: "catalog" } },
-              links: { none: {} },
-              id: { notIn: keepIds },
-            },
-          });
+      await prisma.$transaction(async (tx) => {
+        const fresh = await lockedProject(tx, id, userId);
+        if (!fresh || (await analysisWriteError(tx, id, userId))) return;
+        await tx.aiRecommendation.deleteMany({
+          where: {
+            projectStageId: stageId,
+            isApplied: false,
+            NOT: { basis: { has: "catalog" } },
+            links: { none: {} },
+            id: { notIn: keepIds },
+          },
         });
-      } catch (err) {
-        console.warn("[api/projects/[id]/analysis] stale recommendation cleanup failed", err);
-      }
+        // The user may have changed the brief while the AI was reading it.
+        const checked = analysisOf(fresh);
+        if (checkPrompt(fresh, checked) !== prompt) return;
+        const globalSpec = withAnalysis(fresh, { ...checked, checkedAt: new Date().toISOString() });
+        await tx.project.update({ where: { id }, data: { globalSpec: globalSpec as Prisma.InputJsonValue } });
+      });
     }
 
     await writeAudit(userId, "UPDATE_PROJECT", { projectId: id, fields: ["analysisAiRun"] }, requestIp(request));
