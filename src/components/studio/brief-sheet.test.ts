@@ -3,13 +3,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
-import { seedAnalysis } from "@/lib/analysis-seed";
+import { refreshSeedAnalysis, seedAnalysis } from "@/lib/analysis-seed";
+import { briefDifferences } from "@/lib/brief-differences";
 import type { EditBriefProject } from "@/lib/brief-edit";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
 import { SITE_CATEGORIES } from "@/lib/site-categories";
 import { featuresFor } from "@/lib/site-features";
-import { briefChanges } from "@/lib/stage-one";
 import { templateText } from "@/lib/wizard-detail";
 import { resolveWizard, type WizardOverrides } from "@/lib/wizard-model";
 import { BriefSheet } from "./brief-sheet";
@@ -97,8 +97,13 @@ describe.each(dicts)("BriefSheet in %s", (_, dict) => {
     const brief = { ...full, needs: { ...payload.needs, stack: { mode: "ai" } } };
     const stack = `${w.summaryEdit}: ${w.coverage.stack}`;
     expect(buttons(render({ brief }))).toContain(stack);
-    expect(plain(render({ brief }))).toContain(w.brief.aiChoosesStack);
-    expect(buttons(render({ brief, state: "used", stackChosen: true }))).not.toContain(stack);
+    // The same word in the cell as in the list, with the ways to choose one.
+    expect(plain(render({ brief }))).toContain(`${b.stackUndecided} ${b.stackWays}`);
+    expect(plain(render({ brief, readOnly: true }))).not.toContain(b.stackWays);
+    const chosenByAi = render({ brief, state: "used", stackChosen: true });
+    expect(buttons(chosenByAi)).not.toContain(stack);
+    expect(plain(chosenByAi)).toContain(b.stackByAi);
+    expect(plain(chosenByAi)).not.toContain(b.stackUndecided);
   });
 
   it("folds a used brief to one line that opens, without the main button", () => {
@@ -113,12 +118,14 @@ describe.each(dicts)("BriefSheet in %s", (_, dict) => {
   describe("when the brief changed", () => {
     const changed: EditBriefProject = {
       ...full,
-      needs: { ...payload.needs, roles: ["customer", "admin"], customRoles: [], stack: { mode: "custom", framework: "Django", database: "MySQL" } },
-      security: { ...payload.security, data: [] },
-      description: "Cakes every morning.",
+      features: ["cart", "checkout", "common.whatsapp"],
+      targets: ["mobile"],
+      needs: { ...payload.needs, roles: ["customer", "admin"], customRoles: [], laterFeatures: ["checkout"], stack: { mode: "custom", framework: "Django", database: "MySQL" } },
+      security: { ...payload.security, data: [], controls: payload.security.controls.filter((c) => c !== "baseline.backups"), waived: ["baseline.httpsHeaders", "baseline.backups"] },
+      description: "Bread every morning. Cakes too, e.g. for birthdays.",
     };
-    const seeded = (project: EditBriefProject) => seedAnalysis(project, dict).result as Record<string, unknown>;
-    const changes = briefChanges(seeded(full), seeded(changed));
+    const stageOne = (project: EditBriefProject) => refreshSeedAnalysis({ source: "brief", briefItems: [] }, seedAnalysis(project, dict))!.analysis;
+    const changes = briefDifferences(stageOne(full), stageOne(changed));
 
     it("shows every difference per sub-step in words, not only in colour", () => {
       const html = render({ brief: changed, state: "changed", changes });
@@ -131,17 +138,32 @@ describe.each(dicts)("BriefSheet in %s", (_, dict) => {
       };
       const scope = step("scope");
       expect(scope).toContain(s.stageSteps.scope);
-      expect(scope).toContain(`|${b.added}|Cakes every morning.|`);
-      expect(scope).toContain(`|${b.removed}|Bread every morning.|`);
-      expect(scope).toContain(`|${b.added}|${w.needs.roles.label}: ${w.needs.roles.items.admin.name}|`);
-      expect(scope).toContain(`|${b.removed}|${w.needs.roles.label}: Cashier|`);
-      // The rest of the long summary is the same in both.
-      expect(scope).not.toContain("Shopping is slow");
+      const { cart, checkout, promoCodes } = w.features.ecommerce;
+      const line = (way: "added" | "removed", label: string, value: string) => `|${b[way]}|${label}: ${value}|`;
+      const lines = [
+        // Whole texts, not only the sentence that is new.
+        line("removed", dict.dashboard.description, "Bread every morning."),
+        line("removed", w.targets.label, w.targets.items.web.name),
+        line("removed", w.summaryFeatures, checkout.name),
+        line("removed", w.needs.later.label, promoCodes.name),
+        line("removed", w.needs.roles.label, "Cashier"),
+        line("added", dict.dashboard.description, "Bread every morning. Cakes too, e.g. for birthdays."),
+        line("added", w.summaryFeatures, w.features.common.whatsapp.name),
+        line("added", w.needs.later.label, checkout.name),
+        line("added", w.brief.waived, w.security.controls["baseline.backups"].name),
+        line("added", w.needs.roles.label, w.needs.roles.items.admin.name),
+      ];
+      const at = lines.map((text) => scope.indexOf(text));
+      expect(at.every((i) => i >= 0), JSON.stringify(at)).toBe(true);
+      expect([...at].sort((x, y) => x - y)).toEqual(at);
+      expect(scope.split(`|${b.added}|`).length + scope.split(`|${b.removed}|`).length - 2).toBe(lines.length);
+      // What both have is no difference.
+      for (const same of ["Shopping is slow", cart.name, w.targets.items.mobile.name, w.security.controls["baseline.httpsHeaders"].name]) expect(scope, same).not.toContain(same);
       const framework = w.needs.stack.fields.framework.label;
       expect(step("stack")).toContain(`|${b.added}|${framework}: Django|`);
       expect(step("stack")).toContain(`|${b.removed}|${framework}: Laravel|`);
-      expect(step("data")).toContain(`|${b.added}|${w.seed.noData}|`);
-      expect(step("data")).toContain(`|${b.removed}|${w.security.data.items.payment.name} (`);
+      expect(step("data")).toContain(`|${b.added}|${b.noPersonalData}|`);
+      expect(step("data")).toContain(`|${b.removed}|${w.security.data.items.payment.name}|`);
     });
 
     it("applies them with one button", () => {
@@ -152,13 +174,28 @@ describe.each(dicts)("BriefSheet in %s", (_, dict) => {
       const added = Array.from({ length: 9 }, (_, i) => `Requirement ${i + 1}`);
       const html = render({ state: "changed", changes: [{ step: "security", added, removed: [] }] });
       for (const text of added) expect(plain(html)).toContain(`|${text}|`);
-      expect(plain(html)).toContain(fmt(b.more, { n: 3 }));
+      expect(plain(html)).toContain(fmt(b.more, { n: 3, counts: fmt(b.addedCount, { n: 3 }) }));
     });
 
-    it("says nothing twice", () => {
-      const twice = { step: "scope" as const, added: ["Toko — A. B. B."], removed: ["Toko — A."] };
-      const text = plain(render({ state: "changed", changes: [twice] }));
-      expect(text.split("|B.|")).toHaveLength(2);
+    it("lists what goes away first, and says what the fold holds", () => {
+      const names = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${i + 1}`);
+      const change = { step: "security" as const, added: names("New ", 3), removed: names("Old ", 7) };
+      const html = render({ state: "changed", changes: [change] });
+      const [open, folded] = html.split(/<summary[^>]*>(?=[^<]*\d)/).map(plain);
+      for (const text of names("Old ", 6)) expect(open).toContain(`|${b.removed}|${text}|`);
+      expect(open).not.toContain("New ");
+      expect(folded).toContain(fmt(b.more, { n: 4, counts: `${fmt(b.removedCount, { n: 1 })}, ${fmt(b.addedCount, { n: 3 })}` }));
+      expect(folded.indexOf("Old 7")).toBeLessThan(folded.indexOf("New 1"));
+    });
+
+    it("shows content from before the choices were kept as a whole, and what only an addition says in its own words", () => {
+      const summary = { step: "scope" as const, part: "summary", added: ["Toko. Satu. Dua."], removed: ["Toko. Satu."] };
+      const data = { step: "data" as const, part: "security.data", added: ["location: GPS track every minute"], removed: ["location"] };
+      const text = plain(render({ state: "changed", changes: [summary, data] }));
+      expect(text).toContain(`|${b.removed}|${dict.workspace.scopeTitle}: Toko. Satu.|`);
+      expect(text).toContain(`|${b.added}|${dict.workspace.scopeTitle}: Toko. Satu. Dua.|`);
+      expect(text).toContain("|location: GPS track every minute|");
+      expect(text).toContain(`|${w.security.data.items.location.name}|`);
     });
 
     it("says so when nothing in the sub-steps differs", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -94,10 +94,9 @@ export function StageOneEditBrief({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [triedUnchanged, setTriedUnchanged] = useState(false);
   const [info, setInfo] = useState<{ item: InfoItem; anchor: HTMLElement } | null>(null);
   const panelId = `${useId()}-info`;
-  // Several buttons open the dialog and none is its DialogTrigger, so Radix would drop focus on close.
-  const opener = useRef<HTMLElement | null>(null);
 
   const [accepted, setAccepted] = useState<readonly SectionId[]>([]);
   const [beforeLevel, setBeforeLevel] = useState<WizardOverrides["security"]>();
@@ -106,6 +105,7 @@ export function StageOneEditBrief({
     () => editBrief(brief, saved, overrides, dict, accepted),
     [brief, saved, overrides, dict, accepted],
   );
+  const unchanged = Object.values(body).every((value) => value === undefined);
   const ideaRead = useMemo(() => (brief.idea ?? null) === null || safeParse(() => [parseIdea(brief.idea)]) !== null, [brief.idea]);
   const noPlatform = !saved.targets && !overrides.targets?.length;
   const context = previewContext(view);
@@ -169,7 +169,12 @@ export function StageOneEditBrief({
   async function save() {
     if (saving) return;
     if (missing.length > 0) return missing[0].go();
-    if (Object.values(body).every((value) => value === undefined)) return onOpenChange(false);
+    if (unchanged && unreadable.length > 0) {
+      // Closing would look as if the unreadable part had been dealt with.
+      setTriedUnchanged(true);
+      return goTo(unreadable[0]);
+    }
+    if (unchanged) return onOpenChange(false);
     setSaving(true);
     setError(null);
     onError(null);
@@ -238,7 +243,7 @@ export function StageOneEditBrief({
             ? sent.includes(id) ? s.editBriefReplaces : s.editBriefUnreadable
             : sent.includes(id) ? s.editBriefFirst : s.editBriefEmpty}
         </p>
-        {!sent.includes(id) && !unreadable.includes(id) && (
+        {!sent.includes(id) && (
           <button
             type="button"
             aria-label={`${s.editBriefEmptyUse}: ${tabNames[id]}`}
@@ -299,7 +304,6 @@ export function StageOneEditBrief({
         className="flex max-h-[88dvh] max-w-3xl flex-col"
         closeLabel={dict.common.close}
         onOpenAutoFocus={(e) => {
-          opener.current = document.activeElement as HTMLElement | null;
           if (initialField) {
             e.preventDefault();
             show(initialField);
@@ -309,12 +313,6 @@ export function StageOneEditBrief({
           if (info) {
             e.preventDefault();
             closeInfo();
-          }
-        }}
-        onCloseAutoFocus={(e) => {
-          if (opener.current?.isConnected) {
-            e.preventDefault();
-            opener.current.focus();
           }
         }}
       >
@@ -443,6 +441,11 @@ export function StageOneEditBrief({
             className="text-warning"
             links={missing.map(({ id, path, go }) => ({ key: path, label: fieldLabel(dict, path), name: `${goName(id)}: ${fieldLabel(dict, path)}`, go }))}
           />
+          {triedUnchanged && unchanged && (
+            <p role="alert" className="text-xs font-medium text-warning">
+              {fmt(s.editBriefStillUnreadable, { names: unreadable.map((id) => tabNames[id]).join(", ") })}
+            </p>
+          )}
           {error && <p role="alert" className="text-xs text-danger wrap-anywhere">{error}</p>}
           {/* Side by side on a phone too: the choices need the height. */}
           <DialogFooter className="flex-row gap-2 max-sm:[&>button]:flex-1">

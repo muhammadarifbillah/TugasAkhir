@@ -74,7 +74,8 @@ import { RunWorkspace } from "@/components/studio/run-workspace";
 import type { ScanFinding } from "@/components/studio/security-scan-panel";
 import { StepResultDialog } from "@/components/studio/step-result-dialog";
 import { getStepResultContent, downloadBpmnProcess } from "@/components/studio/step-results";
-import { StageOneBrief } from "@/components/studio/stage-one-brief";
+import { STACK_FIELD } from "@/components/studio/brief-sheet";
+import { StageOneBrief, type EditPlace } from "@/components/studio/stage-one-brief";
 import type { EditBriefProject } from "@/lib/brief-edit";
 import type { AnalysisCoverage, AnalysisStepId } from "@/lib/analysis-coverage";
 import type { WaitingBrief } from "@/lib/stage-one";
@@ -588,7 +589,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const [confirmComplete, setConfirmComplete] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewBusy, setReviewBusy] = useState(false);
-  const [editBriefSignal, setEditBriefSignal] = useState(0);
+  const [editBriefSignal, setEditBriefSignal] = useState<EditPlace>();
   const [openProposalSignal, setOpenProposalSignal] = useState(0);
   const [analysisStepBusy, setAnalysisStepBusy] = useState<AnalysisStepId | null>(null);
   const [briefCardBusy, setBriefCardBusy] = useState(false);
@@ -1873,6 +1874,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         handoverComplianceReport: props.handoverComplianceReport,
         handoverReleaseChecklist: props.handoverReleaseChecklist,
         onOpenFile: (p) => openFile(p),
+        // Its own stack is known already, but Stage 1 has nothing until the brief is used.
+        ...(briefUnused ? { analysisInfo: null, emptyText: dict.studio.briefSheet.noResult } : {}),
       })
     : null;
 
@@ -2187,6 +2190,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             rescanFirst ||
             finished.kind !== "none" ||
             (Boolean(syncRepo) && project.githubSync.last?.ok === false)
+          }
+          stepAction={
+            briefFirst && props.hasModel === false && currentStep?.id === "stack"
+              ? { label: dict.studio.briefSheet.ownStack, onClick: () => setEditBriefSignal({ tab: "needs", field: STACK_FIELD }) }
+              : undefined
           }
         />
 
@@ -2751,6 +2759,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     onBusyChange={setBriefCardBusy}
                     onRefresh={() => router.refresh()}
                     onSaved={() => router.refresh()}
+                    onOpenStep={openStepResult}
                   />
                 )}
                 <div className="card-elevated flex flex-wrap items-center justify-between gap-3 rounded-[12px] border bg-card px-4 py-3 border-[var(--border-subtle)]">
@@ -3632,7 +3641,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                 onClick={() => {
                   setReviewOpen(false);
                   setCenterTab("workspace");
-                  setEditBriefSignal((n) => n + 1);
+                  setEditBriefSignal({});
                 }}
                 disabled={reviewBusy}
               >

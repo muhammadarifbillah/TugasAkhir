@@ -11,9 +11,11 @@ import {
   withAdditions,
   withApprovedRoles,
   withOwnAiRoles,
+  withScopeValues,
   type BriefAdditions,
   type SeedRefresh,
 } from "@/lib/analysis-seed";
+import { briefDifferences } from "@/lib/brief-differences";
 import { refreshedRequirements, sameText } from "@/lib/brief-view";
 import { parseDesignPrefs } from "@/lib/design-prefs";
 import { isLocale, locales, type Dictionary } from "@/lib/i18n";
@@ -252,11 +254,16 @@ export async function applyBriefPatch(
       next = again ?? waiting(renamed ?? analysis);
     } else {
       // What the brief said before this edit, under the new name; what is stored may be older than both.
-      const before = refresh && refreshedAnalysis({ ...project, name: edited.name }, analysis, dicts, known);
+      const old = { ...project, name: edited.name };
+      const before = refresh && refreshedAnalysis(old, analysis, dicts, known);
       const unchanged = before && briefChanges(before.analysis, refresh.analysis).length === 0;
       // The AI's own roles can be told apart only beside the brief from before this edit, so they are stored now.
       const kept = renamed ?? (analysis === storedAnalysis ? null : analysis);
-      next = unchanged ? kept : waiting(withApprovedRoles(renamed ?? analysis, project));
+      if (unchanged) next = kept;
+      else {
+        const seeded = [before, refreshedAnalysis(old, analysis, dicts, known, undefined, EARLIER_WORDS)];
+        next = waiting(withScopeValues(withApprovedRoles(renamed ?? analysis, project), edited.name, seeded));
+      }
     }
   }
 
@@ -308,8 +315,13 @@ export async function fillFromBrief(
 export function waitingBrief(project: Project, dicts: readonly Dictionary[]): WaitingBrief | null {
   const analysis = withOwnAiRoles(analysisOf(project), project);
   if (!briefIsUsed(analysis) || analysis.briefPending !== true) return null;
-  const refresh = refreshedAnalysis(project, analysis, dicts, { rows: [], mentioned: [] });
-  return { approved: analysis.briefUnreadable !== true, changes: refresh && briefChanges(analysis, refresh.analysis) };
+  const none = { rows: [], mentioned: [] };
+  const refresh = refreshedAnalysis(project, analysis, dicts, none);
+  const approved = analysis.briefUnreadable !== true;
+  if (!refresh) return { approved, changes: null };
+  // A summary that only has the words of an earlier version is the same summary.
+  const stored = withScopeValues(analysis, project.name, [refresh, refreshedAnalysis(project, analysis, dicts, none, undefined, EARLIER_WORDS)]);
+  return { approved, changes: briefDifferences(stored, refresh.analysis) };
 }
 
 const refused = (body: { error: string; code?: string }, status = 400): BriefPatchOutcome => ({ kind: "refused", status, body });

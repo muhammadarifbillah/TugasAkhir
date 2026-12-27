@@ -18,6 +18,11 @@ test("drops codeArtifacts and designScreens but keeps other fields", () => {
   assert.deepEqual(out.threatModel, ["spoofing"]);
 });
 
+test("says the scope of Stage 1 once", () => {
+  const out = projectContext({ analysis: { summary: "Shop", scopeValues: { description: ["Shop"] } } });
+  assert.deepEqual(out, { analysis: { summary: "Shop" } });
+});
+
 test("does not mutate the input spec", () => {
   const spec = { codeArtifacts: { a: "b" }, design: { designScreens: [] } };
   projectContext(spec);

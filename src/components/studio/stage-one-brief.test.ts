@@ -56,6 +56,7 @@ async function render(
       brief,
       onRefresh: () => {},
       onSaved: () => {},
+      onOpenStep: () => {},
       ...overrides,
     }),
   );
@@ -90,6 +91,10 @@ describe("StageOneBrief rendered card", () => {
     const html = await render({ coverage: analysisCoverage({ analysis }, 0) });
     expect(html).toContain(dictId.wizard.coverage.allSet);
     expect(html).toContain(dictId.wizard.choice.optional);
+    // With a part from the AI it is not all from the brief.
+    const mixed = await render({ coverage: analysisCoverage({ analysis: { ...analysis, briefItems: [...analysis.briefItems, "ai:stack"] } }, 0) });
+    expect(mixed).toContain(sheet.allFilled);
+    expect(mixed).not.toContain(dictId.wizard.coverage.allSet);
   });
 
   it("gives a stack nobody chose a way forward, with and without an AI model", async () => {
@@ -106,7 +111,7 @@ describe("StageOneBrief rendered card", () => {
   });
 
   it("says which content is the old one while a change waits", async () => {
-    const changes = [{ step: "stack" as const, added: ["framework: Django"], removed: [] }];
+    const changes = [{ step: "stack" as const, part: "needs.stack.framework", added: ["Django"], removed: [] }];
     const approved = await render({ waiting: { approved: true, changes } });
     for (const shown of [sheet.changedTitle, sheet.newBrief, sheet.stageTitleApproved, sheet.stageOldHint]) expect(approved).toContain(shown);
     // What is empty in the old content may be filled in the new brief.

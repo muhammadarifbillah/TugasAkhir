@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { m } from "motion/react";
-import { ArrowRight, CheckCheck, CheckCircle2, Eye, FileText, Loader2, Lock, ScanSearch, Undo2, Wand2 } from "lucide-react";
+import { ArrowRight, CheckCheck, CheckCircle2, Eye, FileText, Loader2, Lock, Pencil, ScanSearch, Undo2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
@@ -37,6 +37,7 @@ export function NextActionBar({
   reviewRequired,
   onReview,
   briefStep,
+  stepAction,
   aiDisabled,
   aiBusyStep,
 }: {
@@ -63,6 +64,8 @@ export function NextActionBar({
   onReview?: () => void;
   /** The brief has to be used or applied before anything else in Stage 1. */
   briefStep?: { text: string; onOpen: () => void };
+  /** What to do for the current step where the AI cannot do it. */
+  stepAction?: { label: string; onClick: () => void };
   /** Disables the per-step AI buttons (locked stage, no model, or a run in flight). */
   aiDisabled?: boolean;
   /** Step whose AI request is currently running. */
@@ -171,7 +174,11 @@ export function NextActionBar({
 
   return (
     <div
-      className="flex flex-nowrap items-center gap-x-2 gap-y-1 border-t px-3.5 py-1.5 short:py-1 text-xs border-[var(--border-subtle)] bg-[image:var(--surface-bar-gradient)]"
+      className={cn(
+        "flex flex-nowrap items-center gap-x-2 gap-y-1 border-t px-3.5 py-1.5 short:py-1 text-xs border-[var(--border-subtle)] bg-[image:var(--surface-bar-gradient)]",
+        // Its label is longer than "Ask AI".
+        stepAction && "max-sm:flex-wrap",
+      )}
       aria-label={w.nextActionLabel}
       role="region"
     >
@@ -228,20 +235,26 @@ export function NextActionBar({
             <Eye className="size-3.5" aria-hidden="true" />
             <span className="sr-only sm:not-sr-only">{shortViewLabel}</span>
           </Button>
-          <Button
-            size="sm"
-            className="h-7 px-3 text-[11px] font-semibold"
-            onClick={() => onAskAi(currentStep.id)}
-            disabled={aiDisabled || aiBusyStep === currentStep.id}
-            aria-busy={aiBusyStep === currentStep.id}
-          >
-            {aiBusyStep === currentStep.id ? (
-              <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-            ) : (
-              <Wand2 className="size-3.5" aria-hidden="true" />
-            )}{" "}
-            {w.askAiForStep}
-          </Button>
+          {stepAction ? (
+            <Button size="sm" className="h-7 px-3 text-[11px] font-semibold" onClick={stepAction.onClick}>
+              <Pencil className="size-3.5" aria-hidden="true" /> {stepAction.label}
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              className="h-7 px-3 text-[11px] font-semibold"
+              onClick={() => onAskAi(currentStep.id)}
+              disabled={aiDisabled || aiBusyStep === currentStep.id}
+              aria-busy={aiBusyStep === currentStep.id}
+            >
+              {aiBusyStep === currentStep.id ? (
+                <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                <Wand2 className="size-3.5" aria-hidden="true" />
+              )}{" "}
+              {w.askAiForStep}
+            </Button>
+          )}
         </div>
       )}
     </div>

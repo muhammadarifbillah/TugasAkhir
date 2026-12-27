@@ -36,12 +36,12 @@ import { normalizeTargets } from "@/lib/platform";
 import { parseNeeds } from "@/lib/project-needs";
 import { safeParse } from "@/lib/safe-parse";
 import { parseSecurity } from "@/lib/security-controls";
-import { categoryForTemplate } from "@/lib/site-categories";
+import { categoryForTemplate, type CategoryId } from "@/lib/site-categories";
 import { findTheme } from "@/lib/site-themes";
 import { record, type BriefChange } from "@/lib/stage-one";
 import { cn } from "@/lib/utils";
 import { parseUxPrefs } from "@/lib/ux-prefs";
-import { templateText } from "@/lib/wizard-detail";
+import { fieldLabel, fieldValue, templateText } from "@/lib/wizard-detail";
 import { overridesFromSaved } from "@/lib/wizard-model";
 import { optionCopy, ownEntry } from "@/lib/wizard-options";
 
@@ -143,8 +143,9 @@ function Chips({ names, icon: Icon, planned }: { names: string[]; icon: LucideIc
 const muted = "text-xs leading-relaxed text-muted-foreground";
 
 /** The parts of the stack as layers, the one the visitor sees on top. */
-function StackCell({ dict, read: { needs } }: { dict: Dictionary; read: ReadBrief }) {
-  const { wizard: w } = dict;
+function StackCell({ dict, read: { needs }, chosen, readOnly }: { dict: Dictionary; read: ReadBrief; chosen: boolean; readOnly: boolean }) {
+  const { wizard: w, studio: s } = dict;
+  const open = needs?.stack.mode === "ai" && !chosen;
   const stack = ownStack(needs);
   const layers = stack
     ? ["framework", "language", "database", "hosting"].flatMap((field) => (stack[field] ? [{ field, value: String(stack[field]) }] : []))
@@ -167,7 +168,9 @@ function StackCell({ dict, read: { needs } }: { dict: Dictionary; read: ReadBrie
               <span key={i} className="h-3 rounded border border-dashed border-[var(--border-strong)]" />
             ))}
           </span>
-          <p className={muted}>{needs?.stack.mode === "ai" ? w.brief.aiChoosesStack : w.notFilled}</p>
+          <p className={muted}>
+            {open ? `${s.briefSheet.stackUndecided}${readOnly ? "" : ` ${s.briefSheet.stackWays}`}` : needs?.stack.mode === "ai" ? s.briefSheet.stackByAi : w.notFilled}
+          </p>
         </>
       )}
     </Cell>
@@ -334,7 +337,7 @@ function SheetBody({
         <Cell title={w.needs.roles.label} icon={UserRound}>
           {roles.length > 0 ? <Chips names={roles} icon={UserRound} /> : <p className={muted}>{w.notFilled}</p>}
         </Cell>
-        <StackCell dict={dict} read={read} />
+        <StackCell dict={dict} read={read} chosen={stackChosen} readOnly={readOnly} />
         <SecurityCell dict={dict} read={read} />
       </div>
 
@@ -370,42 +373,44 @@ function stackField(dict: Dictionary, field: string): string {
   return (ownEntry(dict.wizard.needs.stack.fields, field) as { label: string } | undefined)?.label ?? field;
 }
 
-/** The texts of one side of a change as the user knows them; the summary in sentences, so that only what differs is left. */
-function changeTexts({ step }: BriefChange, values: string[], dict: Dictionary): string[] {
-  const { wizard: w } = dict;
-  return values.flatMap((value) => {
-    const [head] = value.split(": ", 1);
-    const rest = value.slice(head.length + 2);
-    if (step === "stack") return [`${stackField(dict, head)}: ${rest}`];
-    if (step === "security" || step === "data") return [value];
-    // Every summary made from a brief ends in a full stop, a role never does.
-    return value.endsWith(".") ? value.split(/(?<=[.!?])\s+/) : [`${w.needs.roles.label}: ${optionCopy(dict, "roles", value).name}`];
-  });
+/** One value of a change as the user knows it, after the name of what it belongs to. */
+function changeText(dict: Dictionary, category: CategoryId | null, { step, part }: BriefChange, value: string): string {
+  if (!part) return value;
+  if (part === "security.data") return value === "none" ? dict.studio.briefSheet.noPersonalData : fieldValue(dict, category, part, value);
+  const label =
+    part === "summary" ? dict.workspace.scopeTitle : step === "stack" ? stackField(dict, part.slice("needs.stack.".length)) : fieldLabel(dict, part);
+  return `${label}: ${fieldValue(dict, category, part, value)}`;
 }
 
-function Changes({ dict, changes }: { dict: Dictionary; changes: BriefChange[] }) {
+function Changes({ dict, category, changes }: { dict: Dictionary; category: CategoryId | null; changes: BriefChange[] }) {
   const { studio: s } = dict;
-  const steps = changes.flatMap((change) => {
-    const [added, removed] = [change.added, change.removed].map((values) => [...new Set(changeTexts(change, values, dict))]);
-    const items = [
-      ...added.filter((text) => !removed.includes(text)).map((text) => ({ way: "added" as const, text })),
-      ...removed.filter((text) => !added.includes(text)).map((text) => ({ way: "removed" as const, text })),
-    ];
-    return items.length > 0 ? [{ step: change.step, items }] : [];
-  });
+  // What goes away first: it is what the user could miss.
+  const WAYS = ["removed", "added"] as const;
+  const steps = [...new Set(changes.map(({ step }) => step))].map((step) => ({
+    step,
+    items: WAYS.flatMap((way) =>
+      changes.filter((change) => change.step === step).flatMap((change) => change[way].map((value) => ({ way, text: changeText(dict, category, change, value) }))),
+    ),
+  }));
   if (steps.length === 0) return <p className="text-xs text-foreground">{s.briefSheet.sameContent}</p>;
 
-  const list = (items: (typeof steps)[number]["items"]) => (
+  type Items = (typeof steps)[number]["items"];
+  const counts = (items: Items) =>
+    WAYS.map((way) => [way, items.filter((item) => item.way === way).length] as const)
+      .filter(([, n]) => n > 0)
+      .map(([way, n]) => fmt(way === "removed" ? s.briefSheet.removedCount : s.briefSheet.addedCount, { n }))
+      .join(", ");
+  const list = (items: Items) => (
     <ul className="grid gap-1.5">
-      {items.map(({ way, text }) => {
+      {items.map(({ way, text }, i) => {
         const Icon = way === "added" ? Plus : Minus;
         return (
-          <li key={way + text} className="grid gap-x-2 gap-y-1 text-xs @md:grid-cols-[6.5rem_minmax(0,1fr)]">
+          <li key={i} className="grid gap-x-2 gap-y-1 text-xs @md:grid-cols-[6.5rem_minmax(0,1fr)]">
             <Badge variant={way === "added" ? "success" : "danger"} className="self-start justify-self-start text-[11px]">
               <Icon className="size-3" aria-hidden="true" />
               {s.briefSheet[way]}
             </Badge>
-            <span className="min-w-0 leading-relaxed text-foreground wrap-anywhere">{text}</span>
+            <span className="min-w-0 whitespace-pre-line leading-relaxed text-foreground wrap-anywhere">{text}</span>
           </li>
         );
       })}
@@ -420,7 +425,7 @@ function Changes({ dict, changes }: { dict: Dictionary; changes: BriefChange[] }
           {items.length > SHOWN_CHANGES && (
             <details>
               <summary className="w-fit cursor-pointer rounded-md text-xs font-medium text-[var(--accent-ink)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                {fmt(s.briefSheet.more, { n: items.length - SHOWN_CHANGES })}
+                {fmt(s.briefSheet.more, { n: items.length - SHOWN_CHANGES, counts: counts(items.slice(SHOWN_CHANGES)) })}
               </summary>
               <div className="mt-2">{list(items.slice(SHOWN_CHANGES))}</div>
             </details>
@@ -523,7 +528,7 @@ export function BriefSheet({
             </h4>
             <p className="text-xs leading-relaxed text-foreground">{blocked ? b.unreadableHint : state === "changed" ? b.changedHint : b.waitingHint}</p>
           </div>
-          {changes && <Changes dict={dict} changes={changes} />}
+          {changes && <Changes dict={dict} category={read.category} changes={changes} />}
           {action}
         </div>
       )}

@@ -4,6 +4,7 @@ import { cutText, fmt } from "./format";
 import type { Dictionary } from "./i18n";
 import type { LayoutId } from "./layout-styles";
 import { IDEA_FIELDS } from "./project-idea";
+import type { CategoryId } from "./site-categories";
 import type { DetailRow, DetailSection, ResolvedWizard, WizardAdjustment, WizardWarning } from "./wizard-model";
 import { optionCopy, ownEntry, type OptionGroup } from "./wizard-options";
 
@@ -101,7 +102,13 @@ export function controlName(dict: Dictionary, id: string): string {
   return (ownEntry(dict.wizard.security.controls, id) as { name: string } | undefined)?.name ?? id;
 }
 
-function valueName(dict: Dictionary, resolved: ResolvedWizard, [path, , group]: Field, id: string): string {
+/** A value of the field with this path, named as the wizard names it; the user's own words stay as they are. */
+export function fieldValue(dict: Dictionary, category: CategoryId | null, path: string, id: string): string {
+  const field = fieldAt(dict, path);
+  return field ? valueName(dict, { category }, field, id) : id;
+}
+
+function valueName(dict: Dictionary, resolved: Pick<ResolvedWizard, "category">, [path, , group]: Field, id: string): string {
   if (group) return optionCopy(dict, group, id, resolved.category).name;
   switch (path) {
     case "template":

@@ -83,6 +83,8 @@ export interface StepResultContext {
   handoverComplianceReport: string;
   handoverReleaseChecklist: string[];
   onOpenFile?: (path: string) => void;
+  /** What to do first when there is nothing yet; the general "run this stage" otherwise. */
+  emptyText?: string;
 }
 
 /** Trigger a browser download of one process as a `.bpmn` file. */
@@ -219,20 +221,21 @@ function StackGrid({ stack }: { stack: Record<string, unknown> }) {
 export function getStepResultContent(stepId: string, ctx: StepResultContext): StepResultContent {
   const { dict, stageCode, label, recommendations } = ctx;
   const w = dict.workspace;
-  const empty = <EmptyResult text={w.noResult} />;
+  const empty = <EmptyResult text={ctx.emptyText ?? w.noResult} />;
   const jsonLabels = { items: w.jsonItems, keys: w.jsonKeys, copy: w.copy, copied: w.copied };
   const raw = (data: unknown) => <JsonTree data={data} labels={jsonLabels} />;
   const none: StepResultContent = { title: label, overview: empty, visual: empty, raw: raw(null) };
 
   const recommendationsResult = (cardId: string, cardTitle: string): StepResultContent => {
     const has = recommendations.length > 0;
+    const noneYet = <EmptyResult text={ctx.emptyText ?? dict.studio.noRecommendations} />;
     const list = <RecommendationList recommendations={recommendations} dict={dict} stageCode={stageCode} optionalCheck={stageCode === "analysis"} />;
     return {
       title: label,
       overview: has ? (
         <OverviewSummary title={dict.studio.recommendations} text={fmt(w.recsCount, { count: recommendations.length })} />
       ) : (
-        <EmptyResult text={dict.studio.noRecommendations} />
+        noneYet
       ),
       visualCards: has
         ? [
@@ -247,7 +250,7 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
             },
           ]
         : undefined,
-      visual: has ? list : <EmptyResult text={dict.studio.noRecommendations} />,
+      visual: has ? list : noneYet,
       raw: raw(recommendations.map((r) => ({ title: r.title, severity: r.severity, category: r.category, applied: r.isApplied }))),
     };
   };

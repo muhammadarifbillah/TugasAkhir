@@ -37,6 +37,8 @@ export interface SeedOutput {
   requirementKeys: string[];
   /** First line of seeded security requirements count (kept for tests). */
   requirementCount: number;
+  /** The choices and texts behind the summary, by their path in ResolvedWizard.meta. */
+  scopeValues?: Record<string, string[]>;
 }
 
 const summaryOpening = (name: string) => `${name} — `;
@@ -164,7 +166,23 @@ export function seedAnalysis(project: SeedProject, dict: Dictionary, words: Seed
     briefItems.push("data");
   }
 
-  return { result, briefItems, requirementKeys, requirementCount: result.securityRequirements?.length ?? 0 };
+  const known = (id: string) => category !== null && byId.has(id);
+  // Not the name: Stage 1 follows it without asking.
+  const scopeValues = {
+    outputLanguage: strings(project.outputLanguage),
+    description: strings(project.description?.trim()),
+    "idea.problem": strings(idea?.problem),
+    "idea.audience": strings(idea?.audience),
+    "idea.value": strings(idea?.value),
+    targets: normalizeTargets(project.targets),
+    features: features.filter((f) => known(f) && !later.has(f)),
+    "needs.laterFeatures": features.filter((f) => known(f) && later.has(f)),
+    "ux.primaryGoal": strings(ux?.primaryGoal),
+    "design.colorMode": strings(design?.colorMode),
+    "design.navigation": strings(design?.navigation),
+    "security.waived": strings(security?.waived),
+  };
+  return { result, briefItems, requirementKeys, requirementCount: result.securityRequirements?.length ?? 0, scopeValues };
 }
 
 /** The texts of `extra` that are neither in `base` nor said twice. */
@@ -247,6 +265,16 @@ export function withApprovedRoles(analysis: Record<string, unknown>, project: Pi
   return strings(analysis.briefItems).includes("ai:scope") ? { ...analysis, approvedRoles: withAiRoles(briefRoles(project), analysis) } : analysis;
 }
 
+/**
+ * Stage 1 with the choices behind its summary, for one from before they were kept beside it: those of the brief in `seeded`
+ * that gives this very summary, under whichever name. Without one it stays as it is.
+ */
+export function withScopeValues(analysis: Record<string, unknown>, name: string, seeded: readonly (SeedRefresh | null)[]): Record<string, unknown> {
+  if (analysis.scopeValues) return analysis;
+  const source = seeded.find((r) => r && summaryUnder(name, analysis.summary, r.analysis.summary) === r.analysis.summary)?.analysis.scopeValues;
+  return source ? { ...analysis, scopeValues: source } : analysis;
+}
+
 /** Whether the brief gives the roles again that it gave at the approval, however they are written. */
 export function rolesAsApproved(stored: Record<string, unknown>, refreshed: Record<string, unknown>): boolean {
   const keys = (roles: unknown) => [...new Set(strings(roles).map(roleKey))].sort().join("\n");
@@ -293,6 +321,8 @@ export function refreshSeedAnalysis(
     }
   };
   apply("summary", "scope", "summary", seeded.summary);
+  delete next.scopeValues;
+  if (seed.scopeValues && !briefItems.has("ai:scope")) next.scopeValues = seed.scopeValues;
   apply("roles", "scope", "roles", seeded.roles);
   if (briefItems.has("ai:scope")) {
     // Beside a summary the AI wrote stay the roles it added; the brief's own come and go with the brief.

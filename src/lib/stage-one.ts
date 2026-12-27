@@ -15,6 +15,11 @@ export function briefIsUsed(analysis: unknown): boolean {
 
 export interface BriefChange {
   step: "scope" | "stack" | "security" | "data";
+  /**
+   * The field it is about, by its path in ResolvedWizard.meta; `added` and `removed` then hold ids where it has options.
+   * "summary" is the whole text of the scope. Without a part they are texts.
+   */
+  part?: string;
   added: string[];
   removed: string[];
 }

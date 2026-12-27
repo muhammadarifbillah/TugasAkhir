@@ -8,6 +8,7 @@ import { analysisCoverage } from "@/lib/analysis-coverage";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { resolveWizard, type WizardOverrides } from "@/lib/wizard-model";
+import { STACK_FIELD } from "./brief-sheet";
 import { StageOneBrief } from "./stage-one-brief";
 import type { EditBriefProject } from "@/lib/brief-edit";
 import { StageOneEditBrief } from "./stage-one-edit-brief";
@@ -52,7 +53,7 @@ const bare: EditBriefProject = {
 
 const fetchMock = vi.fn();
 const bodies = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)) as Record<string, unknown>);
-const events = { saved: vi.fn(), open: vi.fn(), refresh: vi.fn(), busy: vi.fn() };
+const events = { saved: vi.fn(), open: vi.fn(), refresh: vi.fn(), busy: vi.fn(), step: vi.fn() };
 
 function edit(brief: EditBriefProject) {
   const dialog = mountOn(() =>
@@ -111,14 +112,33 @@ describe("the tabs", () => {
   });
 });
 
-describe("closing", () => {
-  it("returns focus to the button that opened the dialog", () => {
-    vi.stubGlobal("document", { ...documentStub(), activeElement: node("the opener") });
-    const dialog = edit(full);
-    const content = () => dialog.one("content", (p) => p.onCloseAutoFocus !== undefined);
-    dialog.act(content(), "onOpenAutoFocus");
-    dialog.act(content(), "onCloseAutoFocus");
-    expect(focused).toEqual(["the opener"]);
+describe("a section that cannot be read", () => {
+  const broken: EditBriefProject = { ...full, security: { level: "none" } };
+  const names = w.stepSecurity;
+
+  it("can be replaced by the suggestions as they are", async () => {
+    const dialog = edit(broken);
+    expect(dialog.panel("security")).toBeDefined();
+    dialog.press(`${s.editBriefEmptyUse}: ${names}`);
+    expect(dialog.text()).toContain(s.editBriefReplaces);
+    await dialog.click();
+    expect(bodies()).toHaveLength(1);
+    expect(Object.keys(bodies()[0])).toEqual(["security"]);
+    expect(bodies()[0].security).toMatchObject({ level: expect.any(String), controls: expect.any(Array) });
+    expect(events.saved).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not passed over in silence when nothing was changed", async () => {
+    const dialog = edit(broken);
+    const said = fmt(s.editBriefStillUnreadable, { names });
+    const alerts = () => dialog.all((p) => p.role === "alert").map((p) => textOf(p.children));
+    await dialog.click();
+    expect([bodies(), events.open.mock.calls, alerts()]).toEqual([[], [], [said]]);
+    expect([dialog.current(), focused.at(-1)]).toEqual(["edit-brief-tab-security", "#edit-brief-security"]);
+    dialog.press(`${s.editBriefEmptyUse}: ${names}`);
+    expect(alerts()).toEqual([]);
+    await dialog.click();
+    expect(bodies()).toHaveLength(1);
   });
 });
 
@@ -348,7 +368,7 @@ describe("the brief card", () => {
   type CardProps = Parameters<typeof StageOneBrief>[0];
   const props: CardProps = {
     lang: "en", dict, help, projectId: "p", readOnly: false, hasModel: true, used: true, waiting: null, coverage: analysisCoverage(null, 0), proposal: null,
-    analysisReviewed: true, brief: bare, onRefresh: events.refresh, onSaved: events.saved, onBusyChange: events.busy,
+    analysisReviewed: true, brief: bare, onRefresh: events.refresh, onSaved: events.saved, onOpenStep: events.step, onBusyChange: events.busy,
   };
   /** The card on a page that shows `page` once a refresh has arrived. */
   function card(page: Partial<CardProps>) {
@@ -483,6 +503,50 @@ describe("the brief card", () => {
     expect(offers({ coverage })).toBe(false);
     expect(offers({ coverage, waiting })).toBe(true);
     expect(offers({ coverage: { ...coverage, stack: "ai" }, waiting })).toBe(false);
+  });
+
+  it("opens the result of every filled sub-step, also while a change waits or the stage is finished", () => {
+    const coverage = { ...analysisCoverage(null, 0), scope: "partial" as const, security: "brief" as const, data: "ai" as const };
+    const view = (step: keyof typeof s.stageSteps) => fmt(dict.workspace.viewStepResult, { step: s.stageSteps[step] });
+    for (const page of [{}, { readOnly: true }, { waiting: { approved: true, changes: [] } }]) {
+      events.step.mockReset();
+      const sheet = card({ coverage, ...page });
+      for (const step of ["scope", "security", "data"] as const) sheet.press(view(step));
+      expect(events.step.mock.calls).toEqual([["scope"], ["security"], ["data"]]);
+      expect(sheet.all((p) => p["aria-label"] === view("stack"))).toEqual([]);
+    }
+  });
+
+  it("opens Edit brief at the place the page asks for, once per request", () => {
+    let openEditSignal: CardProps["openEditSignal"];
+    const mounted = mountOn(() => createElement(StageOneBrief, { ...props, openEditSignal }));
+    const tab = () => mounted.all((p) => p.role === "tab" && p["aria-selected"] === true).map((p) => p.id);
+    expect(tab()).toEqual([]);
+    openEditSignal = { tab: "needs", field: STACK_FIELD };
+    mounted.settle();
+    expect(tab()).toEqual(["edit-brief-tab-needs"]);
+    mounted.act(mounted.one("content", (p) => p.onOpenAutoFocus !== undefined), "onOpenAutoFocus");
+    expect(focused.at(-1)).toBe(STACK_FIELD);
+    mounted.press(s.cancelEdit);
+    expect(tab()).toEqual([]);
+    openEditSignal = {};
+    mounted.settle();
+    expect(tab()).toEqual(["edit-brief-tab-details"]);
+  });
+
+  it("puts the result above the sheet and on screen", async () => {
+    const shown = vi.fn();
+    vi.stubGlobal("document", { ...documentStub(), getElementById: (id: string) => ({ scrollIntoView: () => shown(id), focus: () => {} }) });
+    const sheet = card({ used: false });
+    sheet.press(s.editBrief);
+    sheet.type("editBriefName", "New");
+    sheet.act(sheet.one("Save", (p) => p["aria-describedby"] === "edit-brief-missing"), "onClick");
+    await sheet.answer();
+    expect(shown).not.toHaveBeenCalled();
+    sheet.arrive({});
+    expect(shown.mock.calls).toEqual([["stage-one-notice"]]);
+    const order = sheet.all((p) => p.id === "stage-one-notice" || p["aria-label"] === s.briefCardTitle).map((p) => p.id ?? "sheet");
+    expect(order).toEqual(["stage-one-notice", "sheet"]);
   });
 
   it("asks to run the AI again only where it can", async () => {

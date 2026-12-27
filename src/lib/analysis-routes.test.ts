@@ -613,9 +613,60 @@ describe("project routes carry the wizard choices", () => {
           const shown = waiting()!;
           expect(shown.approved).toBe(true);
           await clickUseBrief();
-          expect(shown.changes).toEqual(briefChanges(before, analysis()));
-          expect(shown.changes!.map(({ step }) => step)).toEqual(["scope", "stack", "security", "data"]);
+          expect(shown.changes).toEqual([
+            { step: "scope", part: "needs.roles", added: [], removed: ["guest", "customer"] },
+            { step: "stack", part: "needs.stack.framework", added: ["Django"], removed: ["Laravel"] },
+            { step: "security", added: [], removed: [(before.securityRequirements as string[])[0]] },
+            { step: "data", part: "security.data", added: ["none"], removed: choices.security.data },
+          ]);
+          // The same steps as the texts themselves, before and after.
+          expect(shown.changes!.map(({ step }) => step)).toEqual(briefChanges(before, analysis()).map(({ step }) => step));
           expect(waiting()).toBeNull();
+        });
+
+        it("is every choice behind the scope by itself, however often the brief was edited meanwhile", async () => {
+          await clickUseBrief();
+          await approve();
+          await patch({ description: "Cakes. And pies, e.g. apple.", features: ["cart", "checkout", "common.whatsapp"] });
+          await patch({ targets: ["web", "mobile"], idea: { ...idea, problem: "Queues" }, uxPrefs: { ...choices.uxPrefs, primaryGoal: "read" } });
+          await patch({ needs: { ...own({ framework: "Laravel" }), laterFeatures: [] }, security: { ...choices.security, controls: choices.security.controls.filter((c) => c !== "baseline.backups"), waived: ["baseline.backups"] } });
+          expect(waiting()!.changes!.filter(({ step }) => step === "scope")).toEqual([
+            { step: "scope", part: "description", added: ["Cakes. And pies, e.g. apple."], removed: ["Bread"] },
+            { step: "scope", part: "idea.problem", added: ["Queues"], removed: ["Hard to shop"] },
+            { step: "scope", part: "targets", added: ["mobile"], removed: [] },
+            { step: "scope", part: "features", added: ["checkout", "common.whatsapp"], removed: [] },
+            { step: "scope", part: "needs.laterFeatures", added: [], removed: ["checkout"] },
+            { step: "scope", part: "ux.primaryGoal", added: ["read"], removed: ["buy"] },
+            { step: "scope", part: "security.waived", added: ["baseline.backups"], removed: [] },
+          ]);
+        });
+
+        it("names another site language as one change, not as every text", async () => {
+          await clickUseBrief();
+          await approve();
+          await patch({ outputLanguage: "id" });
+          expect(waiting()).toEqual({ approved: true, changes: [{ step: "scope", part: "outputLanguage", added: ["id"], removed: ["en"] }] });
+        });
+
+        it("does not take the words of an earlier version for a change", async () => {
+          row.outputLanguage = "id";
+          await clickUseBrief();
+          const { summary, dataClassification } = seedAnalysis(row as unknown as SeedProject, idDict as unknown as Dictionary, EARLIER_WORDS).result;
+          Object.assign(analysis(), { summary, dataClassification });
+          delete analysis().scopeValues;
+          await approve();
+          const approved = structuredClone(analysis());
+          await patch({ description: "Cakes" });
+          expect(waiting()!.changes).toEqual([{ step: "scope", part: "description", added: ["Cakes"], removed: ["Bread"] }]);
+          await patch({ description: "Bread" });
+          expect(analysis()).toMatchObject(approved);
+          // One that was waiting already when this version arrived.
+          await patch({ description: "Cakes" });
+          delete analysis().scopeValues;
+          const [change] = waiting()!.changes!;
+          expect(change).toMatchObject({ step: "scope", part: "summary", removed: [summary] });
+          row.description = "Bread";
+          expect(waiting()!.changes).toEqual([]);
         });
 
         it("says that a brief cannot be read, and whether what it waits beside was approved", async () => {
@@ -706,6 +757,11 @@ describe("project routes carry the wizard choices", () => {
       it("refuses to approve a Stage 1 that could not follow the brief, until it follows again", async () => {
         await clickUseBrief();
         const filled = structuredClone(analysis());
+        const filledWith = (description: string) => ({
+          ...filled,
+          summary: (filled.summary as string).replace("Bread", description),
+          scopeValues: { ...(filled.scopeValues as object), description: [description] },
+        });
         /** Saves another description while the stored security cannot be read. */
         const editUnreadable = async (description: string) => {
           const { summary } = analysis();
@@ -718,7 +774,7 @@ describe("project routes carry the wizard choices", () => {
 
         await editUnreadable("Cakes");
         await patch({ security: choices.security });
-        expect(analysis()).toEqual({ ...filled, summary: (filled.summary as string).replace("Bread", "Cakes") });
+        expect(analysis()).toEqual(filledWith("Cakes"));
         // Back to the very same brief: nobody approved it, so it is not approved now.
         await editUnreadable("Pies");
         await patch({ security: choices.security, description: "Bread" });
@@ -727,7 +783,7 @@ describe("project routes carry the wizard choices", () => {
         await editUnreadable("Tarts");
         row.security = choices.security;
         await clickUseBrief();
-        expect(analysis()).toEqual({ ...filled, summary: (filled.summary as string).replace("Bread", "Tarts") });
+        expect(analysis()).toEqual(filledWith("Tarts"));
         expect((await approve()).status).toBe(200);
       });
 

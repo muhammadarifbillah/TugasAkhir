@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   CircleDot,
   Database,
+  Eye,
   ListChecks,
   Loader2,
   Pencil,
@@ -28,6 +29,8 @@ import { BriefSheet, STACK_FIELD, type BriefSheetState } from "@/components/stud
 import { StageOneEditBrief } from "@/components/studio/stage-one-edit-brief";
 import type { EditBriefProject } from "@/lib/brief-edit";
 import type { BriefTab } from "@/lib/brief-findings";
+import { fmt } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { fieldLabel } from "@/lib/wizard-detail";
 import { optionCopy } from "@/lib/wizard-options";
 
@@ -35,6 +38,13 @@ const STEP_ORDER: AnalysisStepId[] = ["scope", "stack", "security", "data", "rec
 /** Where the brief fills a sub-step; recommendations have no place there. */
 const STEP_TABS: Partial<Record<AnalysisStepId, BriefTab>> = { scope: "details", stack: "needs", security: "security", data: "security" };
 const CONTENT_ID = "stage-one-content";
+const NOTICE_ID = "stage-one-notice";
+
+/** Where in Edit brief to start; `field` is a selector on that tab. */
+export interface EditPlace {
+  tab?: BriefTab;
+  field?: string;
+}
 const PROPOSAL_STEPS: ProposalItem["step"][] = ["scope", "stack", "security", "data"];
 
 function StatusIcon({ status }: { status: CoverageStatus }) {
@@ -70,6 +80,7 @@ export function StageOneBrief({
   brief,
   onRefresh,
   onSaved,
+  onOpenStep,
   openEditSignal,
   openProposalSignal,
   externalBusy = false,
@@ -90,7 +101,10 @@ export function StageOneBrief({
   brief: EditBriefProject;
   onRefresh: () => void;
   onSaved: () => void;
-  openEditSignal?: number;
+  /** Shows the result of a sub-step. */
+  onOpenStep: (step: AnalysisStepId) => void;
+  /** Each new object opens Edit brief, at that place. */
+  openEditSignal?: EditPlace;
   openProposalSignal?: number;
   externalBusy?: boolean;
   onBusyChange?: (busy: boolean) => void;
@@ -103,7 +117,7 @@ export function StageOneBrief({
   const [running, setRunning] = useState<"all" | AnalysisStepId | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
-  const [editAt, setEditAt] = useState<{ tab?: BriefTab; field?: string }>({});
+  const [editAt, setEditAt] = useState<EditPlace>({});
   /** Until the saved brief has arrived the dialog would start from the old one, and saving that would undo the last edit. */
   const [refreshing, startRefresh] = useTransition();
   const [filling, setFilling] = useState(false);
@@ -115,7 +129,7 @@ export function StageOneBrief({
   const [proposalError, setProposalError] = useState<string | null>(null);
   const [confirmRerun, setConfirmRerun] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [seenEditSignal, setSeenEditSignal] = useState(openEditSignal ?? 0);
+  const [seenEditSignal, setSeenEditSignal] = useState(openEditSignal);
   const [seenProposalSignal, setSeenProposalSignal] = useState(openProposalSignal ?? 0);
 
   if ((openProposalSignal ?? 0) !== seenProposalSignal) {
@@ -129,9 +143,9 @@ export function StageOneBrief({
       ? new Set(proposal.items.filter((i) => selectedDraft.ids.has(i.id)).map((i) => i.id))
       : new Set<string>();
 
-  if ((openEditSignal ?? 0) !== seenEditSignal) {
-    setSeenEditSignal(openEditSignal ?? 0);
-    if (openEditSignal) openEdit();
+  if (openEditSignal !== seenEditSignal) {
+    setSeenEditSignal(openEditSignal);
+    if (openEditSignal) openEdit(openEditSignal.tab, openEditSignal.field);
   }
 
   // The button that was pressed can be gone once the page shows the result.
@@ -141,6 +155,12 @@ export function StageOneBrief({
     }
     wasRefreshing.current = refreshing;
   }, [refreshing]);
+  // What the notice tells about is on screen only once the page has the result.
+  const announced = refreshing ? null : notice;
+  // The button that led to it can be far down the sheet.
+  useEffect(() => {
+    if (announced) document.getElementById(NOTICE_ID)?.scrollIntoView({ block: "nearest" });
+  }, [announced]);
 
   function openEdit(tab?: BriefTab, field?: string) {
     setNotice(null);
@@ -251,11 +271,20 @@ export function StageOneBrief({
   // While a change waits the gaps are old ones, which the new brief may have filled: applying it comes first.
   const askable = !readOnly && !waiting;
   const state: BriefSheetState = !used ? "unused" : !waiting ? "used" : waiting.approved ? "changed" : "waiting";
-  // What the notice tells about is on screen only once the page has the result.
-  const announced = refreshing ? null : notice;
+  const fromBrief = (["scope", "stack", "security", "data"] as const).every((step) => coverage[step] === "brief");
 
   return (
     <>
+      {/* Always mounted, so that the result is announced. */}
+      <div
+        id={NOTICE_ID}
+        role="status"
+        className={announced ? "flex items-start gap-2 rounded-lg border border-success/35 bg-[var(--success-surface)] px-3 py-2 text-xs leading-relaxed text-success max-md:scroll-mt-72" : "sr-only"}
+      >
+        {announced && <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />}
+        {announced}
+      </div>
+
       <BriefSheet
         dict={dict}
         brief={brief}
@@ -270,15 +299,6 @@ export function StageOneBrief({
         onUse={() => void fillFromBrief()}
         onEdit={openEdit}
       />
-
-      {/* Always mounted, so that the result is announced. */}
-      <div
-        role="status"
-        className={announced ? "flex items-start gap-2 rounded-lg border border-success/35 bg-[var(--success-surface)] px-3 py-2 text-xs leading-relaxed text-success" : "sr-only"}
-      >
-        {announced && <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />}
-        {announced}
-      </div>
 
       {used && (
         <section
@@ -313,7 +333,7 @@ export function StageOneBrief({
             ) : missingLabels.length > 0 ? (
               <p className="text-xs text-foreground">{(cov.missing as string).replace("{items}", missingLabels.join(", "))}</p>
             ) : (
-              <p className="text-xs text-success">{cov.allSet as string}</p>
+              <p className="text-xs text-success">{fromBrief ? (cov.allSet as string) : b.allFilled}</p>
             )}
             <ul className="grid gap-1.5">
               {STEP_ORDER.map((step) => {
@@ -335,9 +355,21 @@ export function StageOneBrief({
                     <span className="text-muted-foreground">
                       {optional ? dict.wizard.choice.optional : status === "needsAi" ? dict.wizard.notFilled : statusText[status]}
                     </span>
+                    {status !== "needsAi" && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="ms-auto h-7 px-2 text-[11px]"
+                        onClick={() => onOpenStep(step)}
+                        aria-label={fmt(dict.workspace.viewStepResult, { step: stepLabels[step] })}
+                      >
+                        <Eye className="size-3" aria-hidden="true" /> {b.view}
+                      </Button>
+                    )}
                     {fillable && isStack && <p className="basis-full leading-relaxed text-foreground">{hasModel ? b.stackOpen : b.stackOpenNoAi}</p>}
                     {fillable && (
-                      <span className={isStack ? "flex flex-wrap gap-1.5 pb-1" : "ms-auto flex flex-wrap gap-1.5"}>
+                      <span className={isStack ? "flex flex-wrap gap-1.5 pb-1" : cn("flex flex-wrap gap-1.5", status === "needsAi" && "ms-auto")}>
                         {tab && (
                           <Button
                             type="button"

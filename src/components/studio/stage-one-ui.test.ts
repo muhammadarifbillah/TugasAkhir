@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import id from "@/dictionaries/id.json";
+import type { Dictionary } from "@/lib/i18n";
+import { getStepResultContent, type StepResultContext } from "./step-results";
 
 const source = (path: string) => readFileSync(path, "utf8");
 
@@ -105,8 +108,22 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     expect(workspace).toContain("? briefFirst || !!props.analysisStack?.recommendedStack");
     expect(workspace).toMatch(/\{!briefFirst && \(\s*<div[\s\S]{0,400}dict\.studio\.targetsTitle/);
     expect(workspace).toMatch(/\{\(!briefFirst \|\| \(!briefUnused && analysisInfo\?\.recommendedStack\)\) && \(\s*<div[\s\S]{0,400}dict\.studio\.stackTitle/);
+    // Without an AI model the bar leads to the same question as the card; the eye of an empty step leads to the brief.
+    expect(workspace).toContain('briefFirst && props.hasModel === false && currentStep?.id === "stack"');
+    expect(workspace).toContain('setEditBriefSignal({ tab: "needs", field: STACK_FIELD })');
+    expect(workspace).toContain("briefUnused ? { analysisInfo: null, emptyText: dict.studio.briefSheet.noResult }");
+    expect(workspace).toContain("onOpenStep={openStepResult}");
     // The AI routes refuse an unused brief.
     expect(workspace).toContain("props.hasModel === false || briefUnused)");
+  });
+
+  it("says what to do first in the result of every empty sub-step", () => {
+    const context = (emptyText?: string) => ({ dict: id as unknown as Dictionary, stageCode: "analysis", label: "x", analysisInfo: null, dataClassification: [], recommendations: [], emptyText }) as unknown as StepResultContext;
+    for (const step of ["scope", "stack", "security", "data", "recommendations"]) {
+      const { overview, visual } = getStepResultContent(step, context(id.studio.briefSheet.noResult));
+      for (const part of [overview, visual]) expect(renderToStaticMarkup(part), step).toContain("Gunakan brief");
+    }
+    expect(renderToStaticMarkup(getStepResultContent("scope", context()).overview)).toContain(id.workspace.noResult);
   });
 
   it("passes brief, coverage, proposal, review state, model availability and help from the server page", () => {

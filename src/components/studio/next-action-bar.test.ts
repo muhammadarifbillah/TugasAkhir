@@ -148,6 +148,19 @@ describe("NextActionBar on a completed stage", () => {
     }
   });
 
+  it("offers the way without AI instead of a disabled button", () => {
+    const step = { id: "stack", label: "Stack" };
+    const html = renderToStaticMarkup(
+      createElement(NextActionBar, {
+        dict: id as unknown as Dictionary, stageCompleted: false, projectCompleted: false, isHandover: false, gaps: [step], currentStep: step, nextStage: null, completing: false,
+        onComplete: noop, onAskAi: noop, onViewResult: noop, aiDisabled: true, stepAction: { label: id.studio.briefSheet.ownStack, onClick: noop },
+      }),
+    );
+    expect(html).toContain(id.studio.briefSheet.ownStack);
+    expect(html).not.toContain(id.workspace.askAiForStep);
+    expect(html).not.toContain('disabled=""');
+  });
+
   it("disables per-step AI buttons and shows progress on the busy step", () => {
     const html = renderToStaticMarkup(
       createElement(NextActionBar, {
