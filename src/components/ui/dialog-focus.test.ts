@@ -24,6 +24,7 @@ interface Element {
   leave: () => void;
   addEventListener: (type: string, run: () => void) => void;
   removeAttribute: () => void;
+  hasAttribute: () => boolean;
   /** Off the page, and focus with it when it was inside. */
   remove: () => void;
 }
@@ -46,6 +47,7 @@ function element(name: string, parentElement: Element | null = null, { focusable
     leave: () => leaving.splice(0).forEach((run) => run()),
     addEventListener: (_, run) => void leaving.push(run),
     removeAttribute: () => void (self.tabIndex = undefined),
+    hasAttribute: () => self.tabIndex !== undefined,
     remove() {
       removed = true;
       if (!(page.active as Element).isConnected) page.active = page.body;
@@ -192,6 +194,70 @@ describe("focus after a dialog closes", () => {
     shown.close();
     await tick();
     expect([focus(), bar.tabIndex]).toEqual(["main", undefined]);
+  });
+
+  it("leaves the tabindex a hidden container has of its own", async () => {
+    const shown = show(confirm);
+    opener.hidden = bar.hidden = true;
+    bar.tabIndex = 0;
+    shown.close();
+    await tick();
+    expect([focus(), bar.tabIndex]).toEqual(["main", 0]);
+  });
+
+  it.each(["at once", "after the palette has given focus back"])("goes back to what had focus before the palette whose command opened the dialog: %s", async (when) => {
+    let step = "none";
+    screen = null;
+    const next = () => {
+      step = "confirm";
+      mounted.settle();
+    };
+    const mounted = mountOn(() =>
+      createElement("div", null,
+        createElement("div", { key: "palette" }, palette(step === "palette", () => (step = "none"), () => (when === "at once" ? next() : void setTimeout(next, 5)))),
+        createElement("div", { key: "confirm" }, confirm(step === "confirm", () => (step = "none"))),
+      ),
+    );
+    screen = mounted;
+    step = "palette";
+    mounted.settle();
+    mounted.act(mounted.one("search", (p) => p.role === "combobox"), "onKeyDown", { key: "Enter" });
+    await new Promise((done) => setTimeout(done, 20));
+    expect([step, focus()]).toEqual(["confirm", "inside the dialog"]);
+    step = "none";
+    mounted.settle();
+    await tick();
+    expect(focus()).toBe("opener");
+  });
+
+  it("goes back past a dialog that is still fading out, whose focused field is gone already", async () => {
+    let open = [true, false];
+    screen = null;
+    const one = (i: number) => createElement(Dialog, { open: open[i], key: i }, createElement(DialogContent, { closeLabel: "x" }, "t"));
+    let shown = [false, false];
+    const mounted = mountOn(() => createElement("div", null, ...[0, 1].map((i) => shown[i] && createElement("div", { key: i }, one(i)))));
+    screen = mounted;
+    shown = [true, false];
+    mounted.settle();
+    page.active = page.body;
+    open = [true, true];
+    shown = [true, true];
+    mounted.settle();
+    open = shown = [false, false];
+    mounted.settle();
+    await tick();
+    expect(focus()).toBe("opener");
+  });
+
+  it("does not go back to where an earlier dialog came from", async () => {
+    const first = show(confirm);
+    first.close();
+    await tick();
+    page.active = page.body;
+    const second = show(confirm);
+    second.close();
+    await tick();
+    expect(focus()).toBe("h1");
   });
 
   it("goes to the main heading when nothing around the opener is left, or nothing had focus", async () => {

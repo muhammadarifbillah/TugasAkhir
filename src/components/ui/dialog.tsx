@@ -27,6 +27,8 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 /** Per open dialog, where focus can go once it closes: its opener, what is around that, and what is behind a dialog it was in. */
 const placesBehind = new Map<string, HTMLElement[]>();
+/** The same of a dialog that just left the page, until it has given focus back. */
+let leaving: HTMLElement[] = [];
 
 function placesAroundFocus(): HTMLElement[] {
   const places: HTMLElement[] = [];
@@ -36,7 +38,8 @@ function placesAroundFocus(): HTMLElement[] {
     const behind = placesBehind.get(el.dataset?.dialog ?? "");
     if (behind) return [...places, ...behind];
   }
-  return places;
+  // A closing dialog, such as the palette whose command opens this one, has dropped focus and not given it back yet.
+  return places.length > 0 ? places : ([...placesBehind.values()].at(-1) ?? leaving);
 }
 
 /** Focuses the first of these places that is still there and visible, else the main heading: never nothing, which is <body>. */
@@ -46,7 +49,8 @@ function focusBack(places: readonly HTMLElement[]) {
     if (!place.isConnected) continue;
     place.focus({ preventScroll: place !== places[0] });
     if (document.activeElement === place) return;
-    if (place === places[0]) continue;
+    // With a tabindex of its own it would have taken focus, unless it is hidden.
+    if (place === places[0] || place.hasAttribute("tabindex")) continue;
     // A container takes focus only while it is asked to.
     place.tabIndex = -1;
     place.focus({ preventScroll: true });
@@ -68,11 +72,15 @@ function OpenDialogContent({ className, children, hideClose, closeLabel = "Close
   const [places] = React.useState(placesAroundFocus);
   React.useEffect(() => {
     placesBehind.set(id, places);
-    return () => void placesBehind.delete(id);
+    return () => {
+      placesBehind.delete(id);
+      leaving = places;
+    };
   }, [id, places]);
 
   // Most dialogs open without a DialogTrigger, and Radix then drops focus on close.
   const goBack: typeof onCloseAutoFocus = (e) => {
+    leaving = [];
     onCloseAutoFocus?.(e);
     if (e.defaultPrevented) return;
     e.preventDefault();
