@@ -13,6 +13,9 @@
  */
 @custom-variant short (@media (max-height: 700px));
 
+/* The New project page while its wizard is past the first step. The page is drawn on the server; only the wizard in it knows the step. */
+@custom-variant later-step ([data-wizard-page]:has([data-wizard-step]:not([data-wizard-step="1"])) &);
+
 /*
  * Starlight Cobalt Dark Root + Porcelain Citadel Light Workspace & Landing:
  * Calibrated midnight navy dark mode paired with Blue Heritage porcelain-and-cobalt light surfaces.

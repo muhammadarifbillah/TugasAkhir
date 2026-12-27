@@ -418,12 +418,20 @@ describe("infoContent", () => {
         expect([c.title, c.lead]).toEqual([design.colorMode.items.dark.name, design.colorMode.items.dark.desc]);
         expect(c.sections).toEqual([
           { title: choice.popupWhy, text: reasons.theme },
-          { title: choice.popupImpact, text: choice.impact.colorMode },
+          { title: choice.popupImpact, text: choice.optionImpact.colorMode.dark },
         ]);
         expect(c.preview).toEqual({ group: "colorMode", value: "dark", context });
         // Not the suggested one: no reason to recommend it.
         expect(titles(infoContent({ kind: "option", group: "colorMode", value: "light" }, dict, help, lang, context))).toEqual([choice.popupImpact]);
       }
+    });
+
+    it("a group without texts per option tells what the group changes, for an inherited key too", () => {
+      const impact = (group: "imagery" | "auth", value: string) =>
+        infoContent({ kind: "option", group, value }, en as unknown as Dictionary, helpEn, "en").sections.at(-1)!.text;
+      expect(impact("imagery", "photo")).toBe(en.wizard.choice.impact.imagery);
+      expect(impact("auth", "otp")).toBe(en.wizard.choice.optionImpact.auth.otp);
+      expect(impact("auth", "constructor")).toBe(en.wizard.choice.impact.auth);
     });
 
     it("option without a context: the copy only, no preview", () => {

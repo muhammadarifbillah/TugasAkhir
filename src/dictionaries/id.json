@@ -4713,6 +4713,55 @@
         "retention": "Memberi tahu AI berapa lama situs menyimpan data. Penghapusan otomatis adalah kontrol tersendiri.",
         "controls": "Kontrol aktif menjadi kebutuhan di Tahap Analisis, dibuat di Tahap Pengembangan, dan diperiksa di Tahap Pengujian. Kontrol yang risikonya diterima tidak dibuat dan disebut di ringkasan Tahap Pengujian.",
         "outputLanguage": "Menentukan bahasa yang dipakai AI untuk teks halaman, isi contoh, dan dokumentasi. Saran bahasa konten mengikutinya."
+      },
+      "optionImpact": {
+        "targets": {
+          "web": "AI merancang situs untuk browser, dan mockup bisa dibuat untuk desktop dan tablet. Di langkah Pengalaman Pengguna, Desktop dulu juga bisa dipilih.",
+          "mobile": "AI merancang untuk ponsel, dan mockup bisa dibuat dalam ukuran ponsel. Bilah bawah dan Mobile dulu bisa dipilih di langkah berikutnya."
+        },
+        "colorMode": {
+          "light": "AI membuat mockup dan halaman dengan warna terang. Jika palet Anda gelap, AI membuat versi terangnya dan menjaga teks tetap terbaca.",
+          "dark": "AI membuat mockup dan halaman dengan warna gelap. Jika palet Anda terang, AI membuat versi gelapnya dan menjaga teks tetap terbaca.",
+          "system": "Situs mendapat tombol terang/gelap dan mengikuti pengaturan perangkat pengunjung. Palet Anda dipakai untuk salah satu mode; AI membuat versi untuk mode satunya dan menjaga teks tetap terbaca."
+        },
+        "navigation": {
+          "topbar": "AI menaruh menu di bilah atas halaman, di mockup dan di situs jadi.",
+          "sidebar": "AI menaruh menu di kolom samping konten, di mockup dan di situs jadi. Ruang untuk konten menjadi lebih sempit.",
+          "bottomNav": "AI menaruh menu di bilah bawah layar ponsel. Jika Mobile dihapus dari platform, pilihan ini berganti menjadi Tombol menu.",
+          "hamburger": "AI menaruh menu di balik sebuah tombol, di mockup dan di situs jadi. Pengunjung membukanya untuk melihat tautan."
+        },
+        "primaryGoal": {
+          "buy": "Beranda mendapat tombol utama untuk membeli, yang langsung terlihat tanpa menggulir.",
+          "signup": "Beranda mendapat tombol utama untuk membuat akun, yang langsung terlihat tanpa menggulir.",
+          "book": "Beranda mendapat tombol utama untuk memesan, yang langsung terlihat tanpa menggulir.",
+          "contact": "Beranda mendapat tombol utama untuk menghubungi Anda, yang langsung terlihat tanpa menggulir.",
+          "read": "Beranda mendapat tombol utama menuju artikel atau dokumentasi Anda, yang langsung terlihat tanpa menggulir.",
+          "donate": "Beranda mendapat tombol utama untuk berdonasi, yang langsung terlihat tanpa menggulir.",
+          "apply": "Beranda mendapat tombol utama untuk mengirim lamaran atau pendaftaran, yang langsung terlihat tanpa menggulir.",
+          "learn": "Beranda mendapat tombol utama menuju kelas atau kursus Anda, yang langsung terlihat tanpa menggulir.",
+          "join": "Beranda mendapat tombol utama untuk bergabung dengan komunitas, yang langsung terlihat tanpa menggulir."
+        },
+        "devicePriority": {
+          "mobileFirst": "AI merancang setiap halaman untuk ponsel lebih dulu, lalu menyesuaikannya ke layar yang lebih besar.",
+          "desktopFirst": "AI merancang setiap halaman untuk layar besar lebih dulu, lalu menyesuaikannya ke layar yang lebih kecil.",
+          "equal": "AI memberi bobot yang sama pada ponsel dan layar besar saat merancang halaman."
+        },
+        "stackMode": {
+          "ai": "Stack dibiarkan terbuka dulu. Di Tahap Analisis, Anda bisa meminta usulan AI atau tetap menentukannya sendiri.",
+          "custom": "Bahasa, framework, dan database yang Anda isi masuk ke brief, dan AI membangun situs dengannya. AI hanya boleh memilih yang lain karena alasan keamanan, dan harus menjelaskannya."
+        },
+        "securityLevel": {
+          "basic": "Kontrol pokok yang berlaku untuk situs Anda menjadi wajib dan aktif. Kontrol lainnya opsional dan nonaktif sampai Anda mengaktifkannya.",
+          "standard": "Kontrol pokok wajib, sama seperti Dasar. Kontrol yang disarankan juga langsung aktif, dan boleh Anda matikan.",
+          "strict": "Semua kontrol yang berlaku untuk situs Anda menjadi wajib. Kontrol hanya bisa dimatikan dengan menerima risikonya, dan Tahap Pengujian menyebutnya di ringkasan."
+        },
+        "auth": {
+          "none": "AI membuat situs tanpa login, dan cara login lain dikosongkan. Peringatan muncul jika situs mengelola data pembayaran, kesehatan, atau identitas.",
+          "emailPassword": "AI membuat pendaftaran dan login dengan email dan kata sandi. Kontrol seperti hash kata sandi, batas percobaan login, dan reset kata sandi yang aman ikut muncul.",
+          "social": "AI membuat login lewat akun yang sudah dimiliki pengguna di layanan lain. Kontrol untuk sesi yang aman dan perlindungan dari permintaan login palsu ikut muncul.",
+          "otp": "AI membuat login dengan kode yang dikirim ke pengguna. Kontrol untuk sesi yang aman dan batas percobaan login ikut muncul.",
+          "mfa": "AI menambahkan pemeriksaan kedua setelah login. Kontrol yang mewajibkan pemeriksaan ini untuk admin dan staf ikut muncul."
+        }
       }
     },
     "reasons": {

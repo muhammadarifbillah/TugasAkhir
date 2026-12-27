@@ -113,12 +113,22 @@ export function InfoButton({ info, item, name, className }: { info: InfoControl;
         }
       }}
       className={cn(
-        "inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface-inset)] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none aria-expanded:border-[var(--accent-mid)] aria-expanded:text-foreground",
+        "inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface-inset)] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none aria-expanded:border-[var(--accent-mid)] aria-expanded:text-foreground",
         className,
       )}
     >
       <Info className="size-4" aria-hidden="true" />
     </button>
+  );
+}
+
+/** The name on a card whose InfoButton lies over the end of this row. The float keeps its place: a word too long to fit beside it goes below. */
+export function CardName({ children }: { children: string }) {
+  return (
+    <span className="flow-root min-h-8 pt-1.5 text-[13px] font-semibold leading-snug text-foreground">
+      <span className="float-right -mt-1.5 size-8" />
+      {children}
+    </span>
   );
 }
 

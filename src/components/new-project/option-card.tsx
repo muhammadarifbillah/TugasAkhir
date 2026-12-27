@@ -110,7 +110,7 @@ export function ChoiceCard({
             aria-describedby={describedBy || undefined}
             onChange={(e) => onChange(e.target.checked)}
             // As tall as the info button across from it.
-            className={cn("mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-none", compact && "@max-sm:my-1.5")}
+            className={cn("mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-none", compact && "@max-sm:my-2")}
           />
           <span className={cn("grid min-w-0 gap-0.5", compact && "@max-sm:w-full @max-sm:break-words")}>
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">

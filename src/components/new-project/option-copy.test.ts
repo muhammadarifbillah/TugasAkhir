@@ -110,6 +110,21 @@ describe("choice, reason and detail copy", () => {
     for (const [lang, dict] of LANGS) expect(keys.filter((key) => !filled(read(dict, key))), lang).toEqual([]);
   });
 
+  it("says for each option of the groups with texts of their own what it changes, and no two options say the same", () => {
+    const groups = ["targets", "colorMode", "navigation", "primaryGoal", "devicePriority", "stackMode", "securityLevel", "auth"] as const;
+    const offered = reachableOptions().map(([, o]) => o);
+    for (const [lang, dict] of LANGS) {
+      expect(Object.keys(dict.wizard.choice.optionImpact).sort(), lang).toEqual([...groups].sort());
+      for (const group of groups) {
+        const texts = dict.wizard.choice.optionImpact[group] as Record<string, string>;
+        const values = new Set(offered.filter((o) => o.group === group).map((o) => o.value));
+        expect(new Set(Object.keys(texts)), `${lang} ${group}`).toEqual(values);
+        expect(Object.values(texts).every(filled), `${lang} ${group}`).toBe(true);
+        expect(new Set(Object.values(texts)).size, `${lang} ${group}`).toBe(values.size);
+      }
+    }
+  });
+
   it("holds only objects and strings, no arrays", () => {
     const arrays = (node: unknown, at: string): string[] =>
       Array.isArray(node) ? [at] : node && typeof node === "object" ? Object.entries(node).flatMap(([k, v]) => arrays(v, `${at}.${k}`)) : [];

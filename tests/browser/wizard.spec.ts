@@ -1,5 +1,6 @@
 import type { Locator, Page, Request } from "@playwright/test";
 import { fmt } from "../../src/lib/format";
+import { SITE_THEMES } from "../../src/lib/site-themes";
 import { SIZES, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, isFocused, open, tabTo, test } from "./helpers";
 
 const { wizard: w, dashboard: d } = dict;
@@ -230,6 +231,142 @@ test("the longer Indonesian texts fit on the smallest phone", async ({ page, con
     await page.getByRole("button", { name: fmt(wizard.backToStep, { n: i + 2, name }) }).click();
     await expect(page.locator("form h2")).toBeFocused();
     await expectFits(page);
+  }
+});
+
+test("from the second step on, the banner is one line and the step's heading is high on the page", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await createProject(context);
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await openWizard(page);
+  const note = page.locator("#main").getByRole("paragraph").filter({ hasText: dict.app.frameworkNote }).filter({ visible: true });
+  const stages = page.getByRole("list").filter({ hasText: dict.stages.handover.name }).filter({ visible: true });
+  const banner = page.locator("[data-wizard-banner]");
+  const step = (n: number, name: string) => page.getByRole("button", { name: fmt(w.backToStep, { n, name }) });
+  const main = page.locator("#main");
+  const whole = await banner.boundingBox();
+  await expect(note).toHaveCount(1);
+  await expect(stages).toHaveCount(1);
+
+  // From the end of the long first step: what has focus is in view on the next one.
+  await chooseBlog(page);
+  expect(await banner.boundingBox(), "a choice moves nothing above it").toMatchObject({ height: whole!.height });
+  await next(page).click();
+  await expect(heading(page, w.themeTitle)).toBeFocused();
+  await expect(heading(page, w.themeTitle)).toBeInViewport({ ratio: 1 });
+  await step(1, w.stepType).click();
+  await expect(heading(page, w.typeTitle)).toBeInViewport({ ratio: 1 });
+  expect(await banner.boundingBox()).toMatchObject({ height: whole!.height });
+
+  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  for (const [n, name] of [[7, w.stepDetails], [2, w.stepTheme], [3, w.stepDesign], [4, w.stepUx], [5, w.stepNeeds], [6, w.stepSecurity]] as const) {
+    if (n < 7) await step(n, name).click();
+    await expect(page.locator("form h2")).toBeInViewport({ ratio: 1 });
+    await main.evaluate((el) => el.scrollTo(0, 0));
+    const box = (await page.locator("form h2").boundingBox())!;
+    expect(box.y + box.height, name).toBeLessThan(260);
+    expect((await banner.boundingBox())!.height, name).toBeLessThan(48);
+    await expect(page.getByRole("heading", { level: 1, name: d.newProject })).toBeVisible();
+    await expect(note).toHaveCount(1);
+    await expect(stages).toHaveCount(0);
+  }
+});
+
+test("a resumed draft never shows a later step under the whole banner", async ({ page, user }) => {
+  expect(user.email).toBeTruthy();
+  page.on("dialog", (dialog) => void dialog.accept());
+  await openWizard(page);
+  await chooseBlog(page);
+  await next(page).click();
+  await page.locator("[data-theme-id]").first().click();
+  await saved(page, '"step":2');
+  await page.reload();
+  const resume = page.getByRole("button", { name: w.draft.resumeButton });
+  await hydrated(page, resume);
+  const frames = await resume.evaluate(async (button) => {
+    const seen: [step: string, height: number][] = [];
+    (button as HTMLButtonElement).click();
+    for (let i = 0; i < 20; i++) {
+      await new Promise(requestAnimationFrame);
+      const step = document.querySelector("[data-wizard-step]")!.getAttribute("data-wizard-step")!;
+      seen.push([step, document.querySelector("[data-wizard-banner]")!.getBoundingClientRect().height]);
+    }
+    return seen;
+  });
+  expect(frames.at(-1)![0]).toBe("2");
+  expect(frames.filter(([step, height]) => step !== "1" && height >= 48)).toEqual([]);
+});
+
+for (const [lang, { wizard, dashboard }] of [["en", dict], ["id", indonesian]] as const) {
+  test(`an info button covers nothing on its card, in ${lang}`, async ({ page, context, user }) => {
+    expect(user.email).toBeTruthy();
+    await createProject(context);
+    for (const { width, height } of [SIZES[0], SIZES[2]]) {
+      await page.setViewportSize({ width, height });
+      await open(page, `/${lang}/projects/new`, next(page));
+      await page.getByRole("button", { name: fmt(wizard.lastProject, { type: dashboard.templateBlog }) }).click();
+      await page.getByRole("button", { name: fmt(wizard.backToStep, { n: 2, name: wizard.stepTheme }) }).click();
+      await page.getByRole("button", { name: wizard.themeGroups.all, exact: true }).click();
+      await expect(page.locator("[data-theme-id]")).toHaveCount(SITE_THEMES.length);
+      const wrong = await page.locator(":is([data-theme-id], [data-palette-id], [data-layout-id])").evaluateAll((cards) =>
+        cards.flatMap((card) => {
+          const info = card.parentElement!.querySelector("button[aria-expanded]")!;
+          const box = info.getBoundingClientRect();
+          const name = info.getAttribute("aria-label");
+          const found = box.width < 32 || box.height < 32 ? [`${name}: ${box.width} by ${box.height}`] : [];
+          if (card.contains(info)) found.push(`${name}: a button in a button`);
+          // The words themselves: the box of their element is wider than they are.
+          const words = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+          const parts: [string, DOMRect][] = [...card.querySelectorAll("[data-theme-swatch], [data-preview], .rounded-full")].map((el) => [el.textContent || "drawing", el.getBoundingClientRect()]);
+          while (words.nextNode()) {
+            const range = document.createRange();
+            range.selectNodeContents(words.currentNode);
+            for (const rect of range.getClientRects()) parts.push([words.currentNode.textContent!, rect]);
+          }
+          const edge = card.getBoundingClientRect();
+          for (const [what, rect] of parts) {
+            if (rect.right > box.left && rect.left < box.right && rect.bottom > box.top && rect.top < box.bottom) found.push(`${name} covers "${what}"`);
+            if (rect.right > edge.right || rect.left < edge.left) found.push(`"${what}" leaves the card of ${name}`);
+          }
+          return found;
+        }),
+      );
+      expect(wrong, `${width}px`).toEqual([]);
+    }
+  });
+}
+
+test("the large preview ends where its pages end", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await createProject(context);
+  // A panel fades from one theme to the next, and is not there yet when it is measured.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openWizard(page);
+  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await page.getByRole("button", { name: fmt(w.backToStep, { n: 2, name: w.stepTheme }) }).click();
+  await page.getByRole("button", { name: w.themeGroups.all, exact: true }).click();
+  for (const theme of ["minimal", "glass", "riso"]) {
+    await page.locator(`[data-theme-id="${theme}"]`).click();
+    for (const layout of ["auto", "visual", "editorial", "focused"]) {
+      await page.locator(`[data-layout-id="${layout}"]`).click();
+      const frames = await page.locator("figure [data-device-frame]").evaluateAll((els) =>
+        els.map((frame) => {
+          const { bottom, height } = frame.getBoundingClientRect();
+          const drawn = [...frame.querySelectorAll("[data-pattern] *")].filter((el) => {
+            const { backgroundColor, borderBottomWidth } = getComputedStyle(el);
+            return el.tagName === "svg" || backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(borderBottomWidth) > 0;
+          });
+          const end = Math.max(...drawn.map((el) => el.getBoundingClientRect().bottom));
+          return { height, empty: (bottom - end) / height };
+        }),
+      );
+      expect(frames).toHaveLength(2);
+      expect(Math.abs(frames[0].height - frames[1].height), `${theme} ${layout}`).toBeLessThan(1);
+      for (const { empty } of frames) {
+        expect(empty, `${theme} ${layout}`).toBeLessThan(0.25);
+        expect(empty, `${theme} ${layout}: cut off`).toBeGreaterThanOrEqual(0);
+      }
+    }
   }
 });
 

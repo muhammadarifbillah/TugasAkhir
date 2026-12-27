@@ -605,7 +605,7 @@ export function NewProjectDialog({
   );
 
   return (
-    <div className="fuse-framed-shell">
+    <div data-wizard-step={step} className="fuse-framed-shell">
       <div className="fuse-framed-inner p-6 sm:p-8">
         {draftAvailable && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-sub)]/60 px-3 py-2 text-sm" role="status">

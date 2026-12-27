@@ -6,7 +6,7 @@ import { hasFlexiblePages } from "@/lib/page-roles";
 import type { CategoryId } from "@/lib/site-categories";
 import { cn } from "@/lib/utils";
 import type { InfoPreviewContext } from "@/lib/wizard-info";
-import { InfoButton, type InfoControl } from "./info-panel";
+import { CardName, InfoButton, type InfoControl } from "./info-panel";
 import { OptionPreview } from "./option-preview";
 
 /** Optional layout style under the theme; auto stays selected unless the user picks another. */
@@ -57,15 +57,12 @@ export function LayoutPicker({
                 )}
               >
                 <span className="block px-1">
-                  {/* As tall as the info button beside it. */}
-                  <span className="flex min-h-7 flex-wrap items-center gap-x-1.5 gap-y-0.5 pr-8">
-                    <span className="text-[13px] font-semibold leading-snug text-foreground">{dict.wizard.layouts[l].name}</span>
-                    {l === recommended && (
-                      <span className="rounded-full border border-[var(--accent-ring)] px-1.5 text-[10.5px] font-medium text-foreground">
-                        {dict.wizard.layoutRecommended}
-                      </span>
-                    )}
-                  </span>
+                  <CardName>{dict.wizard.layouts[l].name}</CardName>
+                  {l === recommended && (
+                    <span className="inline-block rounded-full border border-[var(--accent-ring)] px-1.5 text-[10.5px] font-medium text-foreground">
+                      {dict.wizard.layoutRecommended}
+                    </span>
+                  )}
                   <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted-foreground">{dict.wizard.layouts[l].desc}</span>
                 </span>
                 <span className="mt-auto block">

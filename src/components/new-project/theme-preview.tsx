@@ -315,7 +315,7 @@ function ChosenPages({
         const device = devices[i] ?? devices[0];
         const page = i ? second : first;
         return (
-          <DeviceFrame key={i} device={device} theme={theme} palette={page} mode={modes[i]} className="min-h-48">
+          <DeviceFrame key={i} device={device} theme={theme} palette={page} mode={modes[i]}>
             <SitePage
               theme={theme}
               palette={page}

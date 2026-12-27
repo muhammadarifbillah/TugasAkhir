@@ -110,7 +110,7 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
     const more = traits?.density === "compact" ? step : traits?.density === "comfortable" ? -step : 0;
     return Array.from({ length: Math.max(step, n + more) }, (_, i) => i);
   };
-  const repeat = (n: number, step: number, item: () => ReactNode) => indexes(n, step).map((i) => <span key={i} data-row={traits && ""}>{item()}</span>);
+  const repeat = (n: number, step: number, item: () => ReactNode) => indexes(n, step).map((i) => <span key={i} data-row={traits && ""} className="grid min-w-0 grid-cols-1">{item()}</span>);
   const lines = (n: number) => Array.from({ length: n }, (_, i) => <span key={i}>{bar(i % 3 === 2 ? "70%" : "100%")}</span>);
 
   const body = (() => {
@@ -174,7 +174,7 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
         return (
           <span className="grid flex-1 grid-cols-[2fr_1fr] gap-1.5">
             <span className="flex flex-col gap-1">{bar("90%", paint.ink, 5)}{lines(5)}</span>
-            <span className="flex flex-col gap-1">
+            <span className="grid gap-1">
               {repeat(3, 1, () => panel("flex flex-col gap-0.5 p-0.5", <>{media("h-3 w-full")}{bar("80%")}</>))}
             </span>
           </span>
@@ -195,7 +195,7 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
         return <span className="mx-auto flex w-3/4 flex-col gap-1">{bar("85%", paint.ink, 5)}{lines(7)}</span>;
       case "fixed.form":
         return panel(
-          "mx-auto flex w-2/3 flex-col gap-1.5 p-1.5",
+          "m-auto flex w-2/3 flex-col gap-1.5 p-1.5",
           <>
             {bar("60%", paint.ink, 5)}
             {[0, 1, 2].map((i) => (
@@ -237,7 +237,7 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
       case "auto.home":
         return (
           <>
-            {panel("flex items-center gap-1.5 p-1.5", <><span className="flex flex-1 flex-col gap-1">{bar("80%", paint.ink, 5)}{bar("90%")}</span>{media("h-7 w-2/5")}</>)}
+            {panel("flex flex-1 items-center gap-1.5 p-1.5", <><span className="flex flex-1 flex-col gap-1">{bar("80%", paint.ink, 5)}{bar("90%")}</span>{media("h-7 w-2/5")}</>)}
             <span className="grid grid-cols-3 gap-1">
               {repeat(3, 3, () => panel("flex flex-col gap-0.5 p-1", <>{title("80%")}{bar("55%")}</>))}
             </span>
@@ -245,7 +245,7 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
         );
       case "auto.list":
         return (
-          <span className="grid grid-cols-2 gap-1">
+          <span className={`grid flex-1 gap-1 ${traits?.density === "comfortable" ? "grid-cols-1" : "grid-cols-2"}`}>
             {repeat(4, 2, () => panel("flex flex-col gap-0.5 p-1", <>{title("80%")}{bar("100%")}{bar("55%")}</>))}
           </span>
         );
@@ -253,7 +253,7 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
         return (
           <>
             {bar("70%", paint.ink, 5)}
-            {media("h-8 w-full")}
+            {media("min-h-8 w-full flex-1")}
             {lines(3)}
           </>
         );

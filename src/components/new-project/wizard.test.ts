@@ -230,7 +230,7 @@ describe("FeaturePickerDialog", () => {
       expect(b).toContain('type="button"');
       expect(b).toContain('aria-expanded="false"');
       expect(b).toMatch(/aria-controls="feature-info-ecommerce"/);
-      expect(b).toMatch(/size-7/);
+      expect(b).toMatch(/size-8/);
     }
     for (const f of all) {
       const inputId = inputs(html).find((b) => b.includes(`value="${f.id}"`))!.match(/id="([^"]+)"/)![1];
@@ -653,7 +653,7 @@ describe("InfoPanel and info buttons", () => {
 
   const buttonsIn = (html: string) => [...html.matchAll(/<button[^>]*>/g)].map((m) => m[0]);
   const infoButtons = (html: string) => buttonsIn(html).filter((b) => b.includes('aria-label="Info: '));
-  const sized = (b: string) => /size-7|min-h-6/.test(b);
+  const sized = (b: string) => /size-8/.test(b);
 
   it("themes, palettes and layout styles each get an info button named after the item, beside the select button", () => {
     const themes = renderToStaticMarkup(

@@ -6,7 +6,7 @@ import type { Dictionary } from "@/lib/i18n";
 import type { CategoryId } from "@/lib/site-categories";
 import { SITE_THEMES, THEME_GROUPS, recommendedThemes, type ThemeGroup, type ThemeId } from "@/lib/site-themes";
 import { cn } from "@/lib/utils";
-import { InfoButton, type InfoControl } from "./info-panel";
+import { CardName, InfoButton, type InfoControl } from "./info-panel";
 import { ThemeSwatch } from "./theme-preview";
 
 export type ThemeValue = { themeId: ThemeId; paletteId: string };
@@ -20,7 +20,7 @@ const cardClass = (active: boolean) =>
       : "border-[var(--border-subtle)] bg-[var(--surface-inset)] hover:border-[var(--border-strong)] hover:bg-secondary/65",
   );
 
-const badge = "rounded-full border border-[var(--accent-ring)] px-1.5 text-[10.5px] font-medium text-foreground";
+const badge = "inline-block rounded-full border border-[var(--accent-ring)] px-1.5 text-[10.5px] font-medium text-foreground";
 
 export function ThemePicker({
   dict,
@@ -82,16 +82,15 @@ export function ThemePicker({
                 >
                   <ThemeSwatch theme={t} palette={t.palettes[slot]} />
                   <span className="block px-0.5">
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[13px] font-semibold leading-snug text-foreground">{name}</span>
-                      {recommended.includes(t.id) && <span className={badge}>{dict.wizard.themeGroups.recommended}</span>}
-                      {!matches.includes(t) && <span className={badge}>{dict.wizard.themeYourChoice}</span>}
-                    </span>
+                    <CardName>{name}</CardName>
+                    {recommended.includes(t.id) && <span className={badge}>{dict.wizard.themeGroups.recommended}</span>}
+                    {!matches.includes(t) && <span className={badge}>{dict.wizard.themeYourChoice}</span>}
                     <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">{dict.wizard.themes[t.id].short}</span>
                     {recommended.includes(t.id) && <span className="mt-0.5 block text-[11px] leading-snug text-[var(--accent-ink)]">{dict.wizard.reasons.siteType}</span>}
                   </span>
                 </button>
-                <InfoButton info={info} item={{ kind: "theme", themeId: t.id }} name={name} className="absolute right-3 top-3" />
+                {/* On the name's row: below the swatch, by its height and the padding above and under it. */}
+                <InfoButton info={info} item={{ kind: "theme", themeId: t.id }} name={name} className="absolute right-2.5 top-16" />
               </div>
             );
           })}

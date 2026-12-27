@@ -4713,6 +4713,55 @@
         "retention": "Tells the AI how long the site should keep data. Deleting it automatically is a separate control.",
         "controls": "Active controls become requirements in Analysis, are built in Development and are checked in Testing. An accepted risk is not built, and Testing mentions it in its summary.",
         "outputLanguage": "Sets the language the AI uses for page text, sample content and documentation. The content language suggestion follows it."
+      },
+      "optionImpact": {
+        "targets": {
+          "web": "The AI plans the site for the browser, and its mockups can be made for desktop and tablet. In the User experience step you can then also choose Desktop first.",
+          "mobile": "The AI plans for phones, and mockups can be made at phone size. The bottom bar and Mobile first then become available in the next steps."
+        },
+        "colorMode": {
+          "light": "The AI makes the mockups and pages in light colors. If your palette is dark, it derives a light version and keeps the text readable.",
+          "dark": "The AI makes the mockups and pages in dark colors. If your palette is light, it derives a dark version and keeps the text readable.",
+          "system": "The site gets a switch between light and dark and follows the setting of the visitor's device. Your palette covers one of the two; the AI derives the other and keeps the text readable."
+        },
+        "navigation": {
+          "topbar": "The AI puts the menu in a bar at the top of the page, in the mockups and in the finished site.",
+          "sidebar": "The AI puts the menu in a column beside the content, in the mockups and in the finished site. The content then has less width.",
+          "bottomNav": "The AI puts the menu in a bar at the bottom of the phone screen. If you take Mobile out of the platforms, this choice changes to Menu button.",
+          "hamburger": "The AI puts the menu behind a button, in the mockups and in the finished site. Visitors open it to see the links."
+        },
+        "primaryGoal": {
+          "buy": "The home page gets a main button for buying that visitors see without scrolling.",
+          "signup": "The home page gets a main button for creating an account that visitors see without scrolling.",
+          "book": "The home page gets a main button for booking or reserving that visitors see without scrolling.",
+          "contact": "The home page gets a main button for getting in touch that visitors see without scrolling.",
+          "read": "The home page gets a main button that leads to your articles or documentation. Visitors see it without scrolling.",
+          "donate": "The home page gets a main button for donating that visitors see without scrolling.",
+          "apply": "The home page gets a main button for sending an application that visitors see without scrolling.",
+          "learn": "The home page gets a main button that leads to your lessons or courses. Visitors see it without scrolling.",
+          "join": "The home page gets a main button for joining the community that visitors see without scrolling."
+        },
+        "devicePriority": {
+          "mobileFirst": "The AI designs each page for phones first, then adapts it to larger screens.",
+          "desktopFirst": "The AI designs each page for large screens first, then adapts it to smaller ones.",
+          "equal": "The AI gives phones and large screens equal weight when it designs a page."
+        },
+        "stackMode": {
+          "ai": "The stack stays open for now. In the Analysis stage you can ask the AI for a suggestion or still name your own.",
+          "custom": "The language, framework and database you fill in go into the brief, and the AI builds with them. It may only choose otherwise for a security reason, and has to explain it."
+        },
+        "securityLevel": {
+          "basic": "The essential controls that apply to your site are required and on. The other controls stay optional and off until you turn them on.",
+          "standard": "The essential controls are required, as in Basic. Recommended controls are switched on as well, and you can turn those off freely.",
+          "strict": "Every control that applies to your site becomes required. You can only turn one off by accepting the risk, and Testing then mentions it in its summary."
+        },
+        "auth": {
+          "none": "The AI builds the site without a login, and the other login methods are cleared. A warning appears if the site handles payment, health or identity data.",
+          "emailPassword": "The AI builds sign-up and login with email and password. It brings in controls such as password hashing, a limit on login attempts and safe password reset.",
+          "social": "The AI builds login through an account people already have elsewhere. It brings in controls for secure sessions and against forged login requests.",
+          "otp": "The AI builds login with a code sent to the user. It brings in controls for secure sessions and a limit on login attempts.",
+          "mfa": "The AI adds a second check after login. It brings in the control that requires this check for admins and staff."
+        }
       }
     },
     "reasons": {

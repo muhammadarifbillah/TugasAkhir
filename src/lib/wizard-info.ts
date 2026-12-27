@@ -298,7 +298,9 @@ export function infoContent(item: InfoItem, dict: Dictionary, help: WizardHelp, 
       if (example) sections.push({ title: u.example, text: example });
       if (context && optionsFor(group, context).some((o) => o.value === value && o.recommended))
         sections.push({ title: choice.popupWhy, text: reasons[suggestionReason(group, context)] });
-      return { title: name, lead: desc, sections: [...sections, impact(group)], ...drawn(group, value) };
+      const own = ownEntry(ownEntry(choice.optionImpact, group), value) as string | undefined;
+      sections.push(own ? { title: choice.popupImpact, text: own } : impact(group));
+      return { title: name, lead: desc, sections, ...drawn(group, value) };
     }
     case "control": {
       const { controlId } = item;
