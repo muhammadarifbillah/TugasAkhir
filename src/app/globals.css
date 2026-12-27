@@ -927,6 +927,12 @@ html[data-contrast="high"]:has(.landing) {
       scroll-padding-bottom: 14rem;
     }
   }
+  /* On phones the studio's bar stays on top of what scrolls under it: what takes focus going back stops below it. */
+  @media (width < 48rem) {
+    :is(#studio-steps, #studio-center, #studio-security-panel) :is(a, button, input, select, textarea, summary, [tabindex="0"]) {
+      scroll-margin-top: 16rem;
+    }
+  }
   /* While it carries the notice about a reset, it sticks on every screen. */
   #main:has([data-wizard-footer="pinned"]) {
     scroll-padding-bottom: 14rem;

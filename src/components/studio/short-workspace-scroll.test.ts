@@ -15,3 +15,11 @@ describe("short laptop screens: the code canvas floor stays inside the workspace
     expect(ws).toMatch(/"grid min-h-0 flex-1 grid-cols-1",\s*codeSurfaceMinHeight && "md:\[@media\(max-height:820px\)\]:overflow-y-auto"/);
   });
 });
+
+describe("on phones, where the studio's bar stays on top of the page that scrolls", () => {
+  it("stops what takes focus below the bar instead of behind it", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    expect(css).toMatch(/@media \(width < 48rem\) \{\s*:is\(#studio-steps, #studio-center, #studio-security-panel\) :is\([^)]*\) \{\s*scroll-margin-top: 16rem;/);
+    for (const pane of ["studio-steps", "studio-center", "studio-security-panel"]) expect(ws).toContain(`id="${pane}"`);
+  });
+});
