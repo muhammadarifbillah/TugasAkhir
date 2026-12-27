@@ -13,20 +13,6 @@ export function briefIsUsed(analysis: unknown): boolean {
   return isBriefFirst(analysis) && record(analysis).briefUsed !== false;
 }
 
-/** How Stage 1 describes each type of data in the brief, as "type: description". */
-export const DATA_LABELS: Record<string, string> = {
-  account: "account data (personal data / PII)",
-  contact: "contact details (personal data / PII)",
-  payment: "payment data (sensitive financial data)",
-  health: "health data (sensitive personal data)",
-  identity: "identity documents (sensitive personal data)",
-  files: "uploaded files (may contain personal data)",
-  location: "location data (personal data)",
-  content: "published content (public unless marked private)",
-  usage: "usage history (behavioural data)",
-};
-export const NO_PERSONAL_DATA = "none: no personal data is handled (public)";
-
 export interface BriefChange {
   step: "scope" | "stack" | "security" | "data";
   added: string[];

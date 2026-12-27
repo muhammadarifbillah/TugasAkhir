@@ -28,6 +28,7 @@ import { safeParse } from "@/lib/safe-parse";
 import { PromptRejectedError } from "@/lib/sanitize";
 import { parseSecurity } from "@/lib/security-controls";
 import { categoryForTemplate } from "@/lib/site-categories";
+import { EARLIER_WORDS, type SeedWords } from "@/lib/seed-words";
 import { stageWriteError, writeErrorUnderLock, type StageWriteError } from "@/lib/stage-guard";
 import { briefChanges, briefIsUsed, isBriefFirst, strings, type WaitingBrief } from "@/lib/stage-one";
 import { checkedBrief } from "@/lib/stage-one-check";
@@ -245,7 +246,10 @@ export async function applyBriefPatch(
         next = { ...waiting(renamed ?? analysis), briefUnreadable: true };
       }
     } else if (analysis.briefPending === true) {
-      next = (refresh && approvedAgain(analysis, refresh.analysis, edited.name)) ?? waiting(renamed ?? analysis);
+      // What was approved can still have the words of an earlier version.
+      const earlier = refresh && refreshedAnalysis(edited, analysis, dicts, known, undefined, EARLIER_WORDS);
+      const again = [refresh, earlier].map((r) => r && approvedAgain(analysis, r.analysis, edited.name)).find(Boolean);
+      next = again ?? waiting(renamed ?? analysis);
     } else {
       // What the brief said before this edit, under the new name; what is stored may be older than both.
       const before = refresh && refreshedAnalysis({ ...project, name: edited.name }, analysis, dicts, known);
@@ -369,11 +373,12 @@ function refreshedAnalysis(
   dicts: readonly Dictionary[],
   known: RequirementRows,
   change?: { additions: BriefAdditions; removed: BriefAdditions },
+  words?: SeedWords,
 ): SeedRefresh | null {
   try {
     // An unknown language falls back to the first one, as getDictionary does.
     const dict = dicts[locales.findIndex((l) => l === project.outputLanguage)] ?? dicts[0];
-    const seed = seedAnalysis(project, dict);
+    const seed = seedAnalysis(project, dict, words);
     const seeds = dicts.map((d) => seedAnalysis(project, d));
     const otherTexts = new Map<string, string[]>();
     for (const { requirementKeys, result } of seeds) {

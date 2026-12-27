@@ -38,7 +38,7 @@ import { safeParse } from "@/lib/safe-parse";
 import { parseSecurity } from "@/lib/security-controls";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { findTheme } from "@/lib/site-themes";
-import { DATA_LABELS, NO_PERSONAL_DATA, record, type BriefChange } from "@/lib/stage-one";
+import { record, type BriefChange } from "@/lib/stage-one";
 import { cn } from "@/lib/utils";
 import { parseUxPrefs } from "@/lib/ux-prefs";
 import { templateText } from "@/lib/wizard-detail";
@@ -377,12 +377,7 @@ function changeTexts({ step }: BriefChange, values: string[], dict: Dictionary):
     const [head] = value.split(": ", 1);
     const rest = value.slice(head.length + 2);
     if (step === "stack") return [`${stackField(dict, head)}: ${rest}`];
-    if (step === "data") {
-      if (value === NO_PERSONAL_DATA) return [dict.studio.briefSheet.noPersonalData];
-      // An addition can say more about a type than its name does.
-      return [DATA_LABELS[head] === rest ? optionCopy(dict, "data", head).name : value];
-    }
-    if (step === "security") return [value];
+    if (step === "security" || step === "data") return [value];
     // Every summary made from a brief ends in a full stop, a role never does.
     return value.endsWith(".") ? value.split(/(?<=[.!?])\s+/) : [`${w.needs.roles.label}: ${optionCopy(dict, "roles", value).name}`];
   });

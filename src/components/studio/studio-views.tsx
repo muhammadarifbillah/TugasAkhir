@@ -444,14 +444,14 @@ export function ThreatModelView({
 
 /**
  * Classification of a free-text data category from Indonesian or English labels, most restrictive first.
- * An unknown label is returned as written (the text after the last colon), or "" when there is none.
+ * An unknown label is returned as written (the text after the last colon, or in brackets at the end), or "" when there is none.
  */
 export function classifyData(item: string): string {
   // The brief's own statement that there is no personal data names the very label it rules out.
-  if (/^none:.*\(public\)$/.test(item)) return "public";
+  if (/^(?:none:|tidak ada data pribadi\b).*\(publi[ck]\)$/i.test(item)) return "public";
   // With "description: label", only the label decides ("Data non-pribadi: rahasia" is Rahasia).
   const colon = item.lastIndexOf(":");
-  const written = colon >= 0 ? item.slice(colon + 1).trim() : "";
+  const written = colon >= 0 ? item.slice(colon + 1).trim() : (/\(([^()]*)\)$/.exec(item)?.[1] ?? "");
   const lower = (colon >= 0 ? written : item).toLowerCase();
   // Negations first: only "not public" maps safely (Internal); any other negated label is shown as written.
   const negated = /\b(?:tidak|bukan|non|not)[\s-]+(publik|public|sensitif|sensitive|rahasia|confidential|pribadi|personal|internal|terbatas|restricted|pii|phi)\b/.exec(lower);

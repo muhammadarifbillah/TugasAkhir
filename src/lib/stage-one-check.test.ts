@@ -5,7 +5,9 @@ import { stageResultSchema, type StageResult } from "./ai/result";
 import { IDEA_FIELDS } from "./project-idea";
 import { defaultNeeds } from "./project-needs";
 import { CHECK_KEYS, basisValues, checkPrompt, checkedBrief, classifyProposal, mergeSuggestions, type BriefProject } from "./stage-one-check";
+import { EARLIER_WORDS, seedWords } from "./seed-words";
 import { SECURITY_CONTROLS, SECURITY_DATA_TAGS, defaultSecurity } from "./security-controls";
+import type { Dictionary } from "./i18n";
 import type { AnalysisStepId } from "./analysis-coverage";
 
 describe("checkPrompt", () => {
@@ -227,6 +229,19 @@ describe("classifyProposal", () => {
     }
     expect(propose({ dataClassification: ["Data akuntansi", "Lokasinya rahasia"] }).map(([, target]) => target)).toEqual(["data", "data"]);
     expect(propose({ dataClassification: ["Data pembayaran: kartu", "payment"] })).toEqual([["data", "dataTags", "payment"]]);
+  });
+
+  it("knows the brief's own lines about data in every wording", () => {
+    for (const words of [EARLIER_WORDS, ...[en, idDict].map((d) => seedWords(d as unknown as Dictionary))]) {
+      for (const tag of SECURITY_DATA_TAGS) {
+        const line = words.dataLine(tag);
+        expect(propose({ dataClassification: [tag] }, { security: null }, { dataClassification: [line] }), line).toEqual([]);
+        expect(propose({ dataClassification: [line] }, { security: { ...security, data: [] } }), line).toEqual([["data", "dataTags", tag]]);
+      }
+      expect(propose({ dataClassification: [words.noData] })).toEqual([]);
+      const old = checkPrompt(project, { briefItems: ["ai:data"], dataClassification: [words.noData, "loyalty: kartu"] });
+      expect(/Other types of data:\n((?:- .*\n)+)/.exec(old)![1]).toBe("- loyalty: kartu\n");
+    }
   });
 
   it("offers a type as an addition unless it is listed already, by name or before a description", () => {

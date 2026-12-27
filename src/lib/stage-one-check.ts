@@ -12,6 +12,7 @@ import { normalRequirement, storedRequirementItems } from "./requirement-id";
 import { safeFreeText, sanitizePrompt } from "./sanitize";
 import { SECURITY_CONTROLS, SECURITY_DATA_TAGS, parseSecurity, securityBrief, securityProfile, type SecurityDataTag } from "./security-controls";
 import { categoryForTemplate } from "./site-categories";
+import { EARLIER_WORDS, seedWords } from "./seed-words";
 import { record, strings } from "./stage-one";
 import { uxBrief, parseUxPrefs } from "./ux-prefs";
 import { projectBrief } from "./project-brief";
@@ -138,9 +139,16 @@ const tagBefore = (text: string, rest: RegExp) => {
 /** The known type of data a suggestion starts with. */
 const dataTag = (text: string) => tagBefore(text, /^(?![\p{L}\p{N}_])/u);
 /** The known type of data a listed text stands for: its name alone, or followed by a description of it. */
-const listedTag = (text: string) => tagBefore(text, /^ ?(?:[:(]|$)/);
-/** The known type of data a text is the id or name of, and nothing more: a description can say more than the type does. */
-export const namedDataTag = (text: string) => SECURITY_DATA_TAGS.find((tag) => dataNames(tag).includes(normalRequirement(text)));
+export const listedTag = (text: string) => tagBefore(text, /^ ?(?:[:(]|$)/);
+
+const SEED_WORDS = [EARLIER_WORDS, ...LANGUAGES.map((dict) => seedWords(dict as unknown as Dictionary))];
+/** Texts that stand for a known type of data, or for none, and say nothing more: ids, names and the brief's own lines in every wording. */
+const DATA_LINES = new Map<string, SecurityDataTag | "none">([
+  ...SECURITY_DATA_TAGS.flatMap((tag) => [...dataNames(tag), ...SEED_WORDS.map((words) => words.dataLine(tag))].map((text) => [normalRequirement(text), tag] as const)),
+  ...SEED_WORDS.map((words) => [normalRequirement(words.noData), "none"] as const),
+]);
+export const dataLineTag = (text: string) => DATA_LINES.get(normalRequirement(text));
+const saysNoData = (text: string) => /^none\b/i.test(text) || dataLineTag(text) === "none";
 
 /** A stored column; undefined when it holds something that cannot be read. */
 function readColumn<T>(raw: unknown, parse: (raw: unknown) => T | null): T | null | undefined {
@@ -286,7 +294,7 @@ export function checkPrompt(
   const leftOff = security ? profile.controls.filter((control) => !security.controls.includes(control.id)) : [];
   // Only a list an earlier version left to the AI says more than the brief and the additions do.
   const aiData = strings(analysis.briefItems).includes("ai:data") ? strings(analysis.dataClassification) : [];
-  const inBrief = (text: string) => /^none\b/i.test(text) || SECURITY_DATA_TAGS.some((tag) => tag === listedTag(text) && security?.data.includes(tag));
+  const inBrief = (text: string) => saysNoData(text) || SECURITY_DATA_TAGS.some((tag) => tag === listedTag(text) && security?.data.includes(tag));
   const there = [
     ...(leftOff.length > 0 ? [`Controls the user left off: ${leftOff.map(({ id }) => controlNames(dictEn)[id].name).join(", ")}.`] : []),
     ...listed("Other requirements", strings(analysis.securityRequirements).filter((text) => !fromBrief.has(text)), additions.requirements),
@@ -448,7 +456,7 @@ export function classifyProposal(project: BriefProject, analysis: Record<string,
   const listed = new Set(knownData.map(listedTag));
   for (const text of newTexts("data", result.dataClassification ?? [], knownData)) {
     const tag = dataTag(text);
-    if (/^none\b/i.test(text)) continue;
+    if (saysNoData(text)) continue;
     if (tag && security !== null) add("data", "dataTags", tag);
     // Without security choices only the list itself tells whether a type is there already.
     else if (!tag || !listed.has(tag)) {

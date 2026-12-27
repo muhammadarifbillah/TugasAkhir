@@ -140,8 +140,8 @@ describe.each(dicts)("BriefSheet in %s", (_, dict) => {
       const framework = w.needs.stack.fields.framework.label;
       expect(step("stack")).toContain(`|${b.added}|${framework}: Django|`);
       expect(step("stack")).toContain(`|${b.removed}|${framework}: Laravel|`);
-      expect(step("data")).toContain(`|${b.added}|${b.noPersonalData}|`);
-      expect(step("data")).toContain(`|${b.removed}|${w.security.data.items.payment.name}|`);
+      expect(step("data")).toContain(`|${b.added}|${w.seed.noData}|`);
+      expect(step("data")).toContain(`|${b.removed}|${w.security.data.items.payment.name} (`);
     });
 
     it("applies them with one button", () => {
@@ -155,12 +155,9 @@ describe.each(dicts)("BriefSheet in %s", (_, dict) => {
       expect(plain(html)).toContain(fmt(b.more, { n: 3 }));
     });
 
-    it("keeps what an addition says beyond the type of data, and says nothing twice", () => {
-      const change = { step: "data" as const, added: ["location: GPS track every minute"], removed: ["location: location data (personal data)"] };
+    it("says nothing twice", () => {
       const twice = { step: "scope" as const, added: ["Toko — A. B. B."], removed: ["Toko — A."] };
-      const text = plain(render({ state: "changed", changes: [change, twice] }));
-      expect(text).toContain("|location: GPS track every minute|");
-      expect(text).toContain(`|${w.security.data.items.location.name}|`);
+      const text = plain(render({ state: "changed", changes: [twice] }));
       expect(text.split("|B.|")).toHaveLength(2);
     });
 

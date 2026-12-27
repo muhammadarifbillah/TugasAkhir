@@ -12,8 +12,9 @@ import { CONTROL_BY_ID, type ProjectSecurity } from "./security-controls";
 import type { ProjectIdea } from "./project-idea";
 import type { UxPrefs } from "./ux-prefs";
 import { assignRequirementIds, extraRequirementKey, normalRequirement, type RequirementItem, type RequirementRows } from "./requirement-id";
-import { DATA_LABELS, NO_PERSONAL_DATA, briefIsUsed, record, strings } from "./stage-one";
-import { namedDataTag, roleKey } from "./stage-one-check";
+import { seedWords, type SeedWords } from "./seed-words";
+import { briefIsUsed, record, strings } from "./stage-one";
+import { dataLineTag, listedTag, roleKey } from "./stage-one-check";
 
 export interface SeedProject {
   name: string;
@@ -59,7 +60,7 @@ export function summaryUnder(name: string, stored: unknown, current: unknown): s
 }
 
 /** Builds the deterministic Stage 1 draft from the wizard brief, without any AI call. */
-export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput {
+export function seedAnalysis(project: SeedProject, dict: Dictionary, words: SeedWords = seedWords(dict)): SeedOutput {
   const category = categoryForTemplate(project.template);
   const features = Array.isArray(project.features) ? project.features.filter((f): f is string => typeof f === "string") : [];
   const needs = (project.needs as ProjectNeeds | null | undefined) ?? null;
@@ -89,16 +90,16 @@ export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput
   const design = safeParse(() => parseDesignPrefs(project.designPrefs));
   const parts: string[] = [`${summaryOpening(project.name)}${categoryName}.`];
   if (project.description?.trim()) parts.push(project.description.trim());
-  if (idea?.problem) parts.push(`Problem: ${idea.problem}.`);
-  if (idea?.audience) parts.push(`Audience: ${idea.audience}.`);
-  if (idea?.value) parts.push(`Value: ${idea.value}.`);
-  if (platforms.length > 0) parts.push(`Platforms: ${platforms.join(", ")}.`);
-  if (mvpNames.length > 0) parts.push(`MVP features: ${mvpNames.join(", ")}.`);
-  if (laterNames.length > 0) parts.push(`Later phase: ${laterNames.join(", ")}.`);
-  if (ux?.primaryGoal) parts.push(`Primary visitor goal: ${ux.primaryGoal}.`);
+  if (idea?.problem) parts.push(`${words.problem}: ${idea.problem}.`);
+  if (idea?.audience) parts.push(`${words.audience}: ${idea.audience}.`);
+  if (idea?.value) parts.push(`${words.value}: ${idea.value}.`);
+  if (platforms.length > 0) parts.push(`${words.platforms}: ${platforms.join(", ")}.`);
+  if (mvpNames.length > 0) parts.push(`${words.features}: ${mvpNames.join(", ")}.`);
+  if (laterNames.length > 0) parts.push(`${words.later}: ${laterNames.join(", ")}.`);
+  if (ux?.primaryGoal) parts.push(`${words.goal}: ${words.goalName(ux.primaryGoal)}.`);
   if (design) {
     const { colorMode, navigation } = dict.wizard.design;
-    parts.push(`Color mode: ${colorMode.items[design.colorMode].name}. Navigation: ${navigation.items[design.navigation].name}.`);
+    parts.push(`${words.colorMode}: ${colorMode.items[design.colorMode].name}. ${words.navigation}: ${navigation.items[design.navigation].name}.`);
   }
   result.summary = parts.join(" ");
   briefItems.push("summary");
@@ -150,7 +151,7 @@ export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput
     }
     if (security.waived.length > 0) {
       const waivedNames = security.waived.map((id) => w.security.controls[id]?.name ?? id).join(", ");
-      result.summary += ` Accepted risk (user chose not to implement): ${waivedNames}.`;
+      result.summary += ` ${words.waived}: ${waivedNames}.`;
     }
     if (reqs.length > 0) {
       result.securityRequirements = reqs;
@@ -159,7 +160,7 @@ export function seedAnalysis(project: SeedProject, dict: Dictionary): SeedOutput
   }
 
   if (security) {
-    result.dataClassification = security.data.length > 0 ? security.data.map((tag) => `${tag}: ${DATA_LABELS[tag] ?? tag}`) : [NO_PERSONAL_DATA];
+    result.dataClassification = security.data.length > 0 ? security.data.map(words.dataLine) : [words.noData];
     briefItems.push("data");
   }
 
@@ -173,6 +174,15 @@ function withoutRepeats(extra: unknown, base: readonly string[] = []): string[] 
     if (typeof text !== "string" || !text.trim() || seen.has(normalRequirement(text))) return false;
     seen.add(normalRequirement(text));
     return true;
+  });
+}
+
+/** The texts about data that none of the brief's own `lines` says, in whichever wording. */
+function withoutSaidData(extra: unknown, lines: readonly string[] = []): string[] {
+  const said = ["none", ...lines.map(listedTag)];
+  return withoutRepeats(extra, lines).filter((text) => {
+    const tag = dataLineTag(text);
+    return !tag || !said.includes(tag);
   });
 }
 
@@ -196,9 +206,8 @@ export function withAdditions(
 ): Record<string, unknown> {
   const briefItems = strings(analysis.briefItems);
   const stored = record(analysis.additions);
-  const left = (marker: string, list: unknown, said: string[]) => (briefItems.includes(marker) ? withoutRepeats(list, said) : []);
-  const requirements = left("ai:security", analysis.securityRequirements, seeds.flatMap((s) => s.result.securityRequirements ?? []));
-  const data = left("ai:data", analysis.dataClassification, [NO_PERSONAL_DATA, ...seeds.flatMap((s) => s.result.dataClassification ?? [])]);
+  const requirements = briefItems.includes("ai:security") ? withoutRepeats(analysis.securityRequirements, seeds.flatMap((s) => s.result.securityRequirements ?? [])) : [];
+  const data = briefItems.includes("ai:data") ? withoutSaidData(analysis.dataClassification, seeds.flatMap((s) => s.result.dataClassification ?? [])) : [];
   return {
     ...analysis,
     briefItems: briefItems.filter((item) => item !== "ai:security" && item !== "ai:data"),
@@ -292,14 +301,13 @@ export function refreshSeedAnalysis(
 
   // An addition leaves once the brief says the same itself, in whichever language it was written.
   const stored = record(analysis.additions);
-  const tags = new Set((seeded.dataClassification ?? []).map((line) => namedDataTag(line.split(":")[0])));
   const additions = {
     requirements: withoutRepeats(stored.requirements, [...(seeded.securityRequirements ?? []), ...[...(otherTexts?.values() ?? [])].flat()]),
-    data: withoutRepeats(stored.data, seeded.dataClassification).filter((text) => !namedDataTag(text) || !tags.has(namedDataTag(text))),
+    data: withoutSaidData(stored.data, seeded.dataClassification),
   };
   if (analysis.additions) next.additions = additions;
   const extraData = additions.data;
-  const briefData = extraData.length > 0 ? seeded.dataClassification?.filter((d) => d !== NO_PERSONAL_DATA) : seeded.dataClassification;
+  const briefData = extraData.length > 0 ? seeded.dataClassification?.filter((d) => dataLineTag(d) !== "none") : seeded.dataClassification;
   apply("data", "data", "dataClassification", extraData.length > 0 ? [...(briefData ?? []), ...extraData] : briefData);
 
   let stack = seeded.recommendedStack as Record<string, unknown> | null | undefined;

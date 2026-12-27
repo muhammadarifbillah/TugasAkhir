@@ -7,7 +7,7 @@ import { DELETE as IGNORE, POST as ACCEPT } from "@/app/api/projects/[id]/analys
 import { POST } from "@/app/api/projects/route";
 import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
-import { seedAnalysis } from "./analysis-seed";
+import { seedAnalysis, type SeedProject } from "./analysis-seed";
 import { editBrief, type EditBriefProject } from "./brief-edit";
 import { waitingBrief } from "./brief-patch";
 import { requirementsDraft } from "./brief-view";
@@ -18,6 +18,7 @@ import { userPlan } from "./language-plan";
 import { defaultNeeds } from "./project-needs";
 import { getProjectStack } from "./project-stats";
 import { defaultSecurity } from "./security-controls";
+import { EARLIER_WORDS } from "./seed-words";
 import { briefChanges } from "./stage-one";
 import type { ProposalItem } from "./stage-one-check";
 import { STAGE_DEFINITIONS } from "./stages";
@@ -481,7 +482,7 @@ describe("project routes carry the wizard choices", () => {
         await clickUseBrief();
         analysis().checkedAt = "2026-01-01T00:00:00.000Z";
         await patch({ security: { ...choices.security, data: [...choices.security.data, "files"] } });
-        expect(analysis().dataClassification).toContain("files: uploaded files (may contain personal data)");
+        expect(analysis().dataClassification).toContain("Uploaded files (may contain personal data)");
         expect(analysis()).toMatchObject({ reviewed: false, briefPending: false });
         expect(analysis()).not.toHaveProperty("checkedAt");
         expect(mocks.sync).toHaveBeenCalledTimes(1);
@@ -553,6 +554,49 @@ describe("project routes carry the wizard choices", () => {
         expect(row.languagePlan).toEqual(userPlan({ framework: "Django" }));
         expect((await approve()).status).toBe(200);
         expect(analysis().reviewed).toBe(true);
+      });
+
+      describe("with an approval from before the texts followed the project's language", () => {
+        /** An approved Indonesian project whose texts still have the English words. */
+        const approvedBefore = async () => {
+          row.outputLanguage = "id";
+          await clickUseBrief();
+          const { summary, dataClassification } = seedAnalysis(row as unknown as SeedProject, idDict as unknown as Dictionary, EARLIER_WORDS).result;
+          expect([summary, dataClassification!.join()]).toEqual([expect.stringContaining("Platforms: Web."), expect.stringContaining("contact: contact details")]);
+          Object.assign(analysis(), { summary, dataClassification });
+          await approve();
+          return structuredClone(analysis());
+        };
+
+        it("keeps it, and its texts, through edits that change nothing in Stage 1", async () => {
+          const approved = await approvedBefore();
+          await patch({ uiPreferences: "Warm", designPrefs: { ...choices.designPrefs, density: "compact" } });
+          await clickUseBrief();
+          expect(analysis()).toEqual(approved);
+          await patch({ name: "Bakery" });
+          expect(analysis()).toEqual({ ...approved, summary: (approved.summary as string).replace("Shop — ", "Bakery — ") });
+        });
+
+        it("gives it back when an edit is undone, and writes the new words only when a change is applied", async () => {
+          const approved = await approvedBefore();
+          await patch({ description: "Cakes" });
+          expect(analysis()).toMatchObject({ reviewed: false, briefPending: true, summary: approved.summary, dataClassification: approved.dataClassification });
+          await patch({ targets: ["web", "mobile"] });
+          await patch({ description: "Bread", targets: ["web"] });
+          expect(analysis()).toMatchObject(approved);
+
+          await patch({ description: "Cakes" });
+          await clickUseBrief();
+          expect(analysis()).toMatchObject({ reviewed: false, briefPending: false, summary: expect.stringContaining("Cakes Masalah: Hard to shop. Target pengguna: Locals. Platform: Web.") });
+          expect((analysis().dataClassification as string[])[0]).toBe("Data kontak (data pribadi / PII)");
+        });
+
+        it("refreshes them on an edit while nobody has approved them", async () => {
+          await approvedBefore();
+          analysis().reviewed = false;
+          await patch({ uiPreferences: "Warm" });
+          expect(analysis().summary).toContain("Platform: Web.");
+        });
       });
 
       describe("what the studio shows of a waiting brief", () => {
@@ -782,7 +826,7 @@ describe("project routes carry the wizard choices", () => {
           const { data, controls } = row.security as typeof choices.security;
           expect(data).toEqual([...choices.security.data, "files"]);
           expect(controls).toEqual(expect.arrayContaining([...choices.security.controls, "files.privateStorage", "files.typeSizeLimit"]));
-          expect(analysis().dataClassification).toContain("files: uploaded files (may contain personal data)");
+          expect(analysis().dataClassification).toContain("Uploaded files (may contain personal data)");
           expect((analysis().requirementItems as { key: string }[]).map((it) => it.key)).toContain("control:files.privateStorage");
           // The AI proposed it, so its check still holds.
           expect(analysis()).toHaveProperty("checkedAt");
@@ -1030,7 +1074,7 @@ describe("project routes carry the wizard choices", () => {
           expect(analysis().roles).toEqual(expect.arrayContaining(["Kurir", "Kasir", "customer"]));
           expect(analysis().securityRequirements).toEqual(expect.arrayContaining(["Dari AI", "Rotate keys"]));
           expect((analysis().securityRequirements as string[]).length).toBeGreaterThan(5);
-          expect(analysis().dataClassification).toEqual(expect.arrayContaining(["loyalty: lama", "files: uploaded files (may contain personal data)"]));
+          expect(analysis().dataClassification).toEqual(expect.arrayContaining(["loyalty: lama", "Uploaded files (may contain personal data)"]));
         });
 
         it.each([

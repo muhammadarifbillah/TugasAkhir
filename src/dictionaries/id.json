@@ -931,7 +931,6 @@
       "added": "Ditambah",
       "removed": "Dihapus",
       "more": "Tampilkan {n} lagi",
-      "noPersonalData": "Tidak ada data pribadi",
       "newBrief": "Brief yang baru",
       "featureCount": "{n} fitur",
       "firstRelease": "Fitur rilis pertama",
@@ -4466,6 +4465,30 @@
     },
     "catalog": {
       "contentSource": "Konten"
+    },
+    "seed": {
+      "problem": "Masalah",
+      "audience": "Target pengguna",
+      "value": "Keunggulan",
+      "platforms": "Platform",
+      "features": "Fitur rilis pertama",
+      "later": "Fase berikutnya",
+      "goal": "Tujuan utama pengunjung",
+      "colorMode": "Mode warna",
+      "navigation": "Navigasi",
+      "waived": "Risiko diterima (tidak diterapkan atas pilihan pengguna)",
+      "noData": "Tidak ada data pribadi yang dikelola (publik)",
+      "data": {
+        "account": "data pribadi / PII",
+        "contact": "data pribadi / PII",
+        "payment": "data keuangan sensitif",
+        "health": "data pribadi sensitif",
+        "identity": "data pribadi sensitif",
+        "files": "bisa memuat data pribadi",
+        "location": "data pribadi",
+        "content": "publik kecuali ditandai privat",
+        "usage": "data perilaku"
+      }
     },
     "requirementDraft": {
       "mvp": "Fitur inti untuk rilis pertama"

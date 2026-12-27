@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
+import { EARLIER_WORDS, seedWords } from "@/lib/seed-words";
 import { classifyData, levelLabel } from "./studio-views";
 
 describe("M9: data classification reads Indonesian and English labels", () => {
@@ -21,6 +22,19 @@ describe("M9: data classification reads Indonesian and English labels", () => {
     ["Health records (PHI)", "restricted"],
   ])("%s -> %s", (item, level) => {
     expect(classifyData(item)).toBe(level);
+  });
+
+  it("reads the brief's own lines the same in every wording", () => {
+    const levels = { account: "sensitive", contact: "sensitive", payment: "sensitive", health: "restricted", identity: "sensitive", files: "sensitive", location: "sensitive", content: "public" };
+    const english = en as unknown as Dictionary;
+    const indonesian = id as unknown as Dictionary;
+    for (const words of [EARLIER_WORDS, seedWords(english), seedWords(indonesian)]) {
+      for (const [tag, level] of Object.entries(levels)) expect(classifyData(words.dataLine(tag)), words.dataLine(tag)).toBe(level);
+      expect(classifyData(words.noData)).toBe("public");
+    }
+    // No level is known for these; the description stands in for it.
+    expect(classifyData(seedWords(english).dataLine("usage"))).toBe("behavioural data");
+    expect(classifyData(seedWords(indonesian).dataLine("usage"))).toBe("data perilaku");
   });
 
   it("an unknown label is shown as written, never as Internal", () => {

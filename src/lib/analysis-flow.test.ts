@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
 import { analysisCoverage } from "./analysis-coverage";
@@ -10,7 +11,9 @@ import { ROLE_IDS, defaultNeeds, parseNeeds, type ProjectNeeds } from "./project
 import { SECURITY_CONTROLS, SECURITY_DATA_TAGS, defaultSecurity, parseSecurity, securityProfile, type ProjectSecurity } from "./security-controls";
 import { categoryForTemplate } from "./site-categories";
 import { featuresFor } from "./site-features";
+import { EARLIER_WORDS, seedWords } from "./seed-words";
 import type { AnalysisProposal, ProposalItem } from "./stage-one-check";
+import { defaultUxPrefs } from "./ux-prefs";
 import { overridesFromSaved, withOverride } from "./wizard-model";
 
 const dict = id as unknown as Dictionary;
@@ -70,8 +73,41 @@ describe("Stage 1 seed from the brief", () => {
 
   it("states that no personal data is handled when the user chose none", () => {
     const seed = seedAnalysis({ name: "A", description: "", template: "marketplace", features, security: { ...security, data: [] } }, dict);
-    expect(seed.result.dataClassification).toEqual(["none: no personal data is handled (public)"]);
+    expect(seed.result.dataClassification).toEqual([id.wizard.seed.noData]);
     expect(seedAnalysis({ name: "A", description: "", template: "marketplace", features }, dict).result.dataClassification).toBeUndefined();
+  });
+
+  describe("is written in the project's language", () => {
+    const project = {
+      name: "Toko", description: "Roti.", template: "e-commerce", features: ["cart", "promoCodes"], targets: ["web"],
+      needs: { ...defaultNeeds("ecommerce", ["cart"]), laterFeatures: ["promoCodes"] },
+      idea: { problem: "Antre", audience: "Keluarga", value: "Hangat" },
+      uxPrefs: defaultUxPrefs("ecommerce", ["cart"], "id"),
+      designPrefs: { ...defaultDesignPrefs("ecommerce", null, ["web"]), colorMode: "dark", navigation: "sidebar" },
+      security: { ...security, data: [...SECURITY_DATA_TAGS], waived: ["baseline.backups"] },
+    };
+    const names = id.wizard.features.ecommerce;
+
+    it("Indonesian, with names instead of ids", () => {
+      const { summary, dataClassification } = seedAnalysis(project, dict).result;
+      expect(summary).toBe(
+        `Toko — ${id.categories.items.ecommerce.name}. Roti. Masalah: Antre. Target pengguna: Keluarga. Keunggulan: Hangat. Platform: Web. ` +
+          `Fitur rilis pertama: ${names.cart.name}. Fase berikutnya: ${names.promoCodes.name}. Tujuan utama pengunjung: Membeli. Mode warna: Gelap. Navigasi: Sidebar. ` +
+          `Risiko diterima (tidak diterapkan atas pilihan pengguna): ${id.wizard.security.controls["baseline.backups"].name}.`,
+      );
+      expect(dataClassification).toHaveLength(SECURITY_DATA_TAGS.length);
+      expect(dataClassification!.slice(0, 3)).toEqual(["Data akun (data pribadi / PII)", "Data kontak (data pribadi / PII)", "Data pembayaran (data keuangan sensitif)"]);
+      expect(dataClassification!.join()).not.toMatch(/\b(data \(|account|personal|sensitive|public)\b/);
+    });
+
+    it("English, as before except for the ids", () => {
+      const english = en as unknown as Dictionary;
+      const [now, before] = [seedAnalysis(project, english), seedAnalysis(project, english, EARLIER_WORDS)].map(({ result }) => result);
+      expect(before.summary).toContain("Primary visitor goal: buy. ");
+      expect(now.summary).toBe(before.summary!.replace("goal: buy.", "goal: Buy something."));
+      expect(before.dataClassification![0]).toBe("account: account data (personal data / PII)");
+      expect(now.dataClassification!.map((line) => line.toLowerCase())).toEqual(before.dataClassification!.map((line) => line.toLowerCase().replace(/^\w+: /, "").replace("location data", "location")));
+    });
   });
 
   describe("summary of the wizard choices", () => {
@@ -89,19 +125,19 @@ describe("Stage 1 seed from the brief", () => {
 
     it("names MVP and later features, even next to an id the catalogue no longer has", () => {
       for (const list of [shop.features, ["gone", ...shop.features]]) {
-        expect(summary({ features: list })).toContain(`MVP features: ${names.cart.name}, ${names.checkout.name}. `);
-        expect(summary({ features: list })).toContain(`Later phase: ${names.productAdmin.name}.`);
+        expect(summary({ features: list })).toContain(`Fitur rilis pertama: ${names.cart.name}, ${names.checkout.name}. `);
+        expect(summary({ features: list })).toContain(`Fase berikutnya: ${names.productAdmin.name}.`);
       }
     });
 
     it("states the platforms, and the visual style when it was chosen", () => {
-      expect(summary({})).toContain("Platforms: Web, Mobile.");
-      expect(summary({ targets: ["web"] })).toContain("Platforms: Web.");
-      expect(summary({ targets: [] })).not.toContain("Platforms");
-      expect(summary({})).not.toContain("Color mode");
+      expect(summary({})).toContain("Platform: Web, Mobile.");
+      expect(summary({ targets: ["web"] })).toContain("Platform: Web.");
+      expect(summary({ targets: [] })).not.toContain("Platform");
+      expect(summary({})).not.toContain("Mode warna");
       const designPrefs = { ...defaultDesignPrefs("ecommerce", null, ["web"]), colorMode: "dark", navigation: "sidebar" };
-      expect(summary({ designPrefs })).toContain("Color mode: Gelap. Navigation: Sidebar.");
-      expect(summary({ designPrefs: "nope" })).not.toContain("Color mode");
+      expect(summary({ designPrefs })).toContain("Mode warna: Gelap. Navigasi: Sidebar.");
+      expect(summary({ designPrefs: "nope" })).not.toContain("Mode warna");
     });
 
     it("seeds a static site without needs or security", () => {
@@ -109,7 +145,7 @@ describe("Stage 1 seed from the brief", () => {
         { name: "Profil", description: null, template: "company", features: ["services"], idea: shop.idea, targets: ["web"], needs: null, security: null },
         dict,
       );
-      expect(seed.result.summary).toContain("Platforms: Web.");
+      expect(seed.result.summary).toContain("Platform: Web.");
       expect(seed.briefItems).toEqual(["summary"]);
     });
   });
@@ -490,6 +526,34 @@ describe("refreshSeedAnalysis", () => {
     expect(analysis.additions).toEqual({ requirements: ["REQ baru untuk staf"], data: more });
     expect(analysis.dataClassification).toEqual(["account: account data", ...more]);
     expect(analysis.securityRequirements).toEqual(["REQ baru", "REQ baru untuk staf"]);
+  });
+
+  describe("knows the brief's own lines about data in every wording", () => {
+    const wordings = [EARLIER_WORDS, seedWords(en as unknown as Dictionary), seedWords(dict)];
+    const project = { name: "Toko", description: "", template: "marketplace", features: [], security: { ...security, data: ["account", "location"] } };
+    const seeds = [seedAnalysis(project, dict), seedAnalysis(project, en as unknown as Dictionary)];
+
+    it("so an addition the brief says by now leaves, and one about another type stays", () => {
+      for (const words of wordings) {
+        const data = [words.dataLine("location"), words.dataLine("health"), `${words.dataLine("location")}, 30 days`];
+        const { analysis } = refreshSeedAnalysis({ source: "brief", briefItems: [], additions: { requirements: [], data } }, seeds[0])!;
+        expect(analysis.additions).toEqual({ requirements: [], data: data.slice(1) });
+        expect(analysis.dataClassification).toEqual([...seeds[0].result.dataClassification!, ...data.slice(1)]);
+      }
+    });
+
+    it("so a list left to the AI hands back only what the brief does not say", () => {
+      for (const words of wordings) {
+        const old = { briefItems: ["ai:data"], dataClassification: [words.noData, words.dataLine("account"), words.dataLine("health"), "loyalty: kartu"] };
+        expect(withAdditions(old, { requirements: [], data: [] }, seeds).additions).toEqual({ requirements: [], data: [words.dataLine("health"), "loyalty: kartu"] });
+      }
+    });
+
+    it("so an added type replaces the statement that there is none", () => {
+      const none = seedAnalysis({ ...project, security: { ...security, data: [] } }, dict);
+      expect(none.result.dataClassification).toEqual([id.wizard.seed.noData]);
+      expect(refreshSeedAnalysis({ source: "brief", briefItems: [], additions: { requirements: [], data: ["loyalty"] } }, none)!.analysis.dataClassification).toEqual(["loyalty"]);
+    });
   });
 
   it("puts the AI's own roles after the brief's, each role once", () => {

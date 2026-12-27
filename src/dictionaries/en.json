@@ -931,7 +931,6 @@
       "added": "Added",
       "removed": "Removed",
       "more": "Show {n} more",
-      "noPersonalData": "No personal data",
       "newBrief": "The new brief",
       "featureCount": "{n} features",
       "firstRelease": "Features in the first release",
@@ -4466,6 +4465,30 @@
     },
     "catalog": {
       "contentSource": "Content"
+    },
+    "seed": {
+      "problem": "Problem",
+      "audience": "Audience",
+      "value": "Value",
+      "platforms": "Platforms",
+      "features": "MVP features",
+      "later": "Later phase",
+      "goal": "Primary visitor goal",
+      "colorMode": "Color mode",
+      "navigation": "Navigation",
+      "waived": "Accepted risk (user chose not to implement)",
+      "noData": "none: no personal data is handled (public)",
+      "data": {
+        "account": "personal data / PII",
+        "contact": "personal data / PII",
+        "payment": "sensitive financial data",
+        "health": "sensitive personal data",
+        "identity": "sensitive personal data",
+        "files": "may contain personal data",
+        "location": "personal data",
+        "content": "public unless marked private",
+        "usage": "behavioural data"
+      }
     },
     "requirementDraft": {
       "mvp": "Core features for the first release"
