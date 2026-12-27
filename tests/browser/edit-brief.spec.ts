@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { IDEA_FIELDS } from "../../src/lib/project-idea";
-import { SIZES, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, openStageOne, test } from "./helpers";
+import { SIZES, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, open, openStageOne, test } from "./helpers";
 
 const { studio: s, wizard: w, dashboard: d } = dict;
 
@@ -147,6 +147,43 @@ for (const { width, height } of SIZES) {
     await page.mouse.click(x, y);
     await expect(nameField(page)).toHaveValue("Second");
   });
+}
+
+for (const { width, height } of SIZES.slice(1)) {
+  for (const [lang, t] of [["en", dict], ["id", indonesian]] as const) {
+    test(`the mouse finds it there after an approved brief is saved too, at ${width}px in ${lang}`, async ({ page, context, user }) => {
+      expect(user.email).toBeTruthy();
+      const id = await createProject(context);
+      const button = page.getByRole("button", { name: t.studio.editBrief, exact: true });
+      const popup = page.locator("[role=dialog]");
+      await page.setViewportSize({ width, height });
+      await open(page, `/${lang}/studio/${id}/analysis`, button);
+      await page.locator("#use-brief").click();
+      const approval = page.getByRole("region", { name: t.studio.reviewDialogTitle });
+      await approval.getByRole("button", { name: t.studio.markReviewed }).click();
+      await popup.getByRole("button", { name: t.studio.markReviewed }).click();
+      await expect(approval).toContainText(t.studio.findings.approved);
+
+      await page.locator("#main").evaluate((el) => el.scrollTo(0, 0));
+      const box = (await button.boundingBox())!;
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      const description = page.locator("#editBriefDescription");
+      await page.mouse.click(x, y);
+      await description.fill("Notes for the whole team.");
+      await popup.getByRole("button", { name: t.studio.saveEdit, exact: true }).click();
+      await expect(popup).toHaveCount(0);
+      await page.mouse.click(x, y);
+      await expect(description).toHaveValue("Notes for the whole team.");
+      await page.keyboard.press("Escape");
+      await expect(popup).toHaveCount(0);
+
+      // The page now says that the change waits, and the button is still under the pointer.
+      await expect(page.getByRole("heading", { name: t.studio.briefSheet.changedTitle })).toBeVisible();
+      expect(await button.boundingBox()).toEqual(box);
+      await page.mouse.click(x, y);
+      await expect(description).toBeVisible();
+    });
+  }
 }
 
 test("a project without choices has none after a new name either", async ({ page, context, user }) => {

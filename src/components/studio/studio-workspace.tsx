@@ -2125,7 +2125,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           onReview={() => setApproveSignal({})}
           briefStep={
             briefUnused || (briefFirst && props.briefWaiting)
-              ? { text: briefUnused ? dict.studio.briefSheet.nextUse : dict.studio.briefSheet.nextPending, onOpen: openBrief }
+              ? { text: briefUnused ? dict.studio.briefSheet.nextUse : dict.studio.briefSheet.nextPending, onOpen: openBrief, approved: props.briefWaiting?.approved }
               : undefined
           }
           aiDisabled={briefFirst && (briefAiBlocked || briefAiBusy)}

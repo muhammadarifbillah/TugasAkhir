@@ -64,7 +64,12 @@ export function NextActionBar({
   reviewRequired?: boolean;
   onReview?: () => void;
   /** The brief has to be used or applied before anything else in Stage 1. */
-  briefStep?: { text: string; onOpen: () => void };
+  briefStep?: {
+    text: string;
+    onOpen: () => void;
+    /** It came in the place of the line that offers to complete the stage. */
+    approved?: boolean;
+  };
   /** What to do for the current step where the AI cannot do it. */
   stepAction?: { label: string; onClick: () => void };
   /** Disables the per-step AI buttons (locked stage, no model, or a run in flight). */
@@ -115,18 +120,30 @@ export function NextActionBar({
   }
 
   if (briefStep) {
+    const line = "col-start-1 row-start-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-1.5 short:py-1";
     return (
-      <div
-        role="region"
-        aria-label={w.nextActionLabel}
-        className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t px-3.5 py-1.5 short:py-1 text-xs border-[var(--border-strong)] bg-secondary/85"
-      >
-        <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
-          <FileText className="size-4 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" /> {briefStep.text}
-        </span>
-        <Button size="sm" variant="outline" className="ms-auto h-7 border-[var(--border-strong)]" onClick={briefStep.onOpen}>
-          <Eye className="size-3.5" aria-hidden="true" /> {dict.studio.briefSheet.open}
-        </Button>
+      <div role="region" aria-label={w.nextActionLabel} className="grid grid-cols-1 items-center border-t text-xs border-[var(--border-strong)] bg-secondary/85">
+        {briefStep.approved && (
+          // The line it replaces, unseen: with a bar of another height the page would move under the pointer.
+          <div aria-hidden="true" className={cn(line, "invisible")}>
+            <span className="flex items-center gap-1.5 font-medium">
+              <CheckCircle2 className="size-4" /> {w.nextActionReady}
+            </span>
+            <Button asChild size="sm" className="ms-auto h-7">
+              <span>
+                <CheckCheck className="size-3.5" /> {dict.studio.completeStage}
+              </span>
+            </Button>
+          </div>
+        )}
+        <div className={line}>
+          <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
+            <FileText className="size-4 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" /> {briefStep.text}
+          </span>
+          <Button size="sm" variant="outline" className="ms-auto h-7 border-[var(--border-strong)]" onClick={briefStep.onOpen}>
+            <Eye className="size-3.5" aria-hidden="true" /> {dict.studio.briefSheet.open}
+          </Button>
+        </div>
       </div>
     );
   }

@@ -167,6 +167,33 @@ describe("NextActionBar on a completed stage", () => {
     }
   });
 
+  it("keeps the height of the line it replaces when the brief of an approved Stage 1 changes, and only then", () => {
+    const bar = (approved?: boolean) =>
+      renderToStaticMarkup(
+        createElement(NextActionBar, {
+          dict: id as unknown as Dictionary,
+          stageCompleted: false,
+          projectCompleted: false,
+          isHandover: false,
+          gaps: [],
+          currentStep: null,
+          nextStage: null,
+          completing: false,
+          onComplete: noop,
+          onAskAi: noop,
+          onViewResult: noop,
+          briefStep: { text: id.studio.briefSheet.nextPending, onOpen: noop, approved },
+        }),
+      );
+    expect(bar()).not.toContain(id.workspace.nextActionReady);
+    const [, copy] = bar(true).match(/<div aria-hidden="true" class="[^"]*\binvisible\b[^"]*">(.*?)<\/div>/) ?? [];
+    expect(copy).toContain(id.workspace.nextActionReady);
+    expect(copy).toContain(id.studio.completeStage);
+    // It cannot take focus or be pressed.
+    expect(bar(true).match(/<button/g)).toHaveLength(1);
+    expect(copy).not.toContain("<button");
+  });
+
   it("offers the way without AI instead of a disabled button", () => {
     const step = { id: "stack", label: "Stack" };
     const html = renderToStaticMarkup(
