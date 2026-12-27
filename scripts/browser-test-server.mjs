@@ -78,22 +78,12 @@ function start() {
   } catch {
     // A fresh checkout has none.
   }
-  let up = false;
-  let tries = 0;
-  const run = () => {
-    const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", port], { stdio: "inherit", env });
-    child.on("exit", (code) => {
-      // Where Windows hands out every port from 1024 up, an outgoing connection can have this one for a moment.
-      if (up || ++tries === 20) process.exit(code ?? 0);
-      console.error("[browser-test-server] Next did not start, trying again.");
-      setTimeout(run, 3000);
-    });
-  };
-  run();
+  const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", port], { stdio: "inherit", env });
+  child.on("exit", (code) => process.exit(code ?? 0));
 
   // Next points this file at its own build dir while it starts; the main dev server and the typecheck use the other one.
   const restore = setInterval(async () => {
-    up = await fetch(`${origin}/api/health`).then((res) => res.ok, () => false);
+    const up = await fetch(`${origin}/api/health`).then((res) => res.ok, () => false);
     if (!up) return;
     clearInterval(restore);
     if (types !== null && readFileSync(typesFile, "utf8") !== types) writeFileSync(typesFile, types);
