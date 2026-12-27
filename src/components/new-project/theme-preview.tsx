@@ -289,6 +289,9 @@ function ChosenPages({
   const modes = d.colorMode === "system" ? (["light", "dark"] as const) : ([d.colorMode, d.colorMode] as const);
   const [first, second] = modes.map((mode) => previewPalette(palette, mode));
   const wideFirst = devices.length === 2 && devicePriority === "desktopFirst";
+  // Two browser windows are drawn at the full width, one above the other.
+  const stacked = !devices.includes("mobile");
+  const split = stacked ? "180deg" : "90deg";
   const cut = wideFirst ? "62%" : "50%";
   return (
     <div
@@ -303,12 +306,12 @@ function ChosenPages({
       data-devices={devices.join(" ")}
       className={cn(
         "grid gap-2 overflow-hidden rounded-xl border border-[var(--border-subtle)] p-2",
-        wideFirst ? "grid-cols-[5fr_3fr]" : "grid-cols-2",
+        stacked ? "auto-rows-fr" : wideFirst ? "grid-cols-[5fr_3fr]" : "grid-cols-2",
       )}
       style={
         d.colorMode !== "system"
           ? themeLook(theme, first).root
-          : { backgroundImage: `linear-gradient(90deg, ${first.bg} ${cut}, ${second.bg} ${cut})`, backgroundOrigin: "border-box" }
+          : { backgroundImage: `linear-gradient(${split}, ${first.bg} ${cut}, ${second.bg} ${cut})`, backgroundOrigin: "border-box" }
       }
     >
       {roles.map((role, i) => {

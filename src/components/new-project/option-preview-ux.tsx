@@ -290,7 +290,7 @@ export const UX_DRAWINGS: Drawings<
         {slow ? <WifiLow className="size-9" /> : <Wifi className="size-9 text-[var(--pv-accent)]" />}
         <span className={cn(BOX, "flex h-full w-24 flex-col gap-1 p-1.5")}>
           {!slow && (
-            <span className="block min-h-0 flex-1 overflow-hidden rounded-sm">
+            <span className="relative block min-h-0 flex-1 overflow-hidden rounded-sm">
               <Picture imagery="photo" paint={palette} />
             </span>
           )}

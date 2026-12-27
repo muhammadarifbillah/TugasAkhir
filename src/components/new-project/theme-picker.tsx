@@ -20,7 +20,7 @@ const cardClass = (active: boolean) =>
       : "border-[var(--border-subtle)] bg-[var(--surface-inset)] hover:border-[var(--border-strong)] hover:bg-secondary/65",
   );
 
-const badge = "inline-block rounded-full border border-[var(--accent-ring)] px-1.5 text-[10.5px] font-medium text-foreground";
+const badge = "rounded-full border border-[var(--accent-ring)] px-1.5 text-[10.5px] font-medium text-foreground";
 
 export function ThemePicker({
   dict,
@@ -83,8 +83,10 @@ export function ThemePicker({
                   <ThemeSwatch theme={t} palette={t.palettes[slot]} />
                   <span className="block px-0.5">
                     <CardName>{name}</CardName>
-                    {recommended.includes(t.id) && <span className={badge}>{dict.wizard.themeGroups.recommended}</span>}
-                    {!matches.includes(t) && <span className={badge}>{dict.wizard.themeYourChoice}</span>}
+                    <span className="flex flex-wrap gap-1">
+                      {recommended.includes(t.id) && <span className={badge}>{dict.wizard.themeGroups.recommended}</span>}
+                      {!matches.includes(t) && <span className={badge}>{dict.wizard.themeYourChoice}</span>}
+                    </span>
                     <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">{dict.wizard.themes[t.id].short}</span>
                     {recommended.includes(t.id) && <span className="mt-0.5 block text-[11px] leading-snug text-[var(--accent-ink)]">{dict.wizard.reasons.siteType}</span>}
                   </span>

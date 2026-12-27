@@ -125,6 +125,15 @@ describe("choice, reason and detail copy", () => {
     }
   });
 
+  it("names other options in those texts as their cards do", () => {
+    const names = (dict: Dictionary) => new Set(reachableOptions().map(([, { group, value, category }]) => optionCopy(dict, group, value, category).name));
+    for (const [lang, dict] of LANGS) {
+      const quoted = leaves(dict.wizard.choice.optionImpact).flatMap(([, text]) => [...String(text).matchAll(/\u201c([^\u201d]+)\u201d/g)].map((m) => m[1]));
+      expect(quoted.length, lang).toBe(5);
+      expect(quoted.filter((name) => !names(dict).has(name)), lang).toEqual([]);
+    }
+  });
+
   it("holds only objects and strings, no arrays", () => {
     const arrays = (node: unknown, at: string): string[] =>
       Array.isArray(node) ? [at] : node && typeof node === "object" ? Object.entries(node).flatMap(([k, v]) => arrays(v, `${at}.${k}`)) : [];

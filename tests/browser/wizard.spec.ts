@@ -1,7 +1,7 @@
 import type { Locator, Page, Request } from "@playwright/test";
 import { fmt } from "../../src/lib/format";
 import { SITE_THEMES } from "../../src/lib/site-themes";
-import { SIZES, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, isFocused, open, tabTo, test } from "./helpers";
+import { BLOG, SIZES, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, isFocused, open, tabTo, test } from "./helpers";
 
 const { wizard: w, dashboard: d } = dict;
 const NAME = "Garden journal";
@@ -234,7 +234,7 @@ test("the longer Indonesian texts fit on the smallest phone", async ({ page, con
   }
 });
 
-test("from the second step on, the banner is one line and the step's heading is high on the page", async ({ page, context, user }) => {
+test("from the second step on, the title is one line and the step's heading is high on the page", async ({ page, context, user }) => {
   expect(user.email).toBeTruthy();
   await createProject(context);
   await page.setViewportSize({ width: 1280, height: 850 });
@@ -265,36 +265,58 @@ test("from the second step on, the banner is one line and the step's heading is 
     await main.evaluate((el) => el.scrollTo(0, 0));
     const box = (await page.locator("form h2").boundingBox())!;
     expect(box.y + box.height, name).toBeLessThan(260);
-    expect((await banner.boundingBox())!.height, name).toBeLessThan(48);
-    await expect(page.getByRole("heading", { level: 1, name: d.newProject })).toBeVisible();
+    await expect(banner).toBeHidden();
+    // On the line of the link back.
+    const title = (await page.getByRole("heading", { level: 1, name: d.newProject }).boundingBox())!;
+    const back = (await main.getByRole("link", { name: dict.studio.back, exact: true }).boundingBox())!;
+    expect(title.x, name).toBeGreaterThan(back.x + back.width);
+    expect(Math.abs(title.y + title.height / 2 - back.y - back.height / 2), name).toBeLessThan(1);
+    expect(title.height, name).toBeLessThanOrEqual(back.height);
     await expect(note).toHaveCount(1);
     await expect(stages).toHaveCount(0);
   }
 });
 
-test("a resumed draft never shows a later step under the whole banner", async ({ page, user }) => {
+test("a resumed draft never shows a later step under the whole banner", async ({ page, context, user }) => {
   expect(user.email).toBeTruthy();
   page.on("dialog", (dialog) => void dialog.accept());
+  await createProject(context);
   await openWizard(page);
-  await chooseBlog(page);
-  await next(page).click();
-  await page.locator("[data-theme-id]").first().click();
-  await saved(page, '"step":2');
-  await page.reload();
+  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
   const resume = page.getByRole("button", { name: w.draft.resumeButton });
-  await hydrated(page, resume);
-  const frames = await resume.evaluate(async (button) => {
-    const seen: [step: string, height: number][] = [];
-    (button as HTMLButtonElement).click();
-    for (let i = 0; i < 20; i++) {
-      await new Promise(requestAnimationFrame);
-      const step = document.querySelector("[data-wizard-step]")!.getAttribute("data-wizard-step")!;
-      seen.push([step, document.querySelector("[data-wizard-banner]")!.getBoundingClientRect().height]);
-    }
-    return seen;
-  });
-  expect(frames.at(-1)![0]).toBe("2");
-  expect(frames.filter(([step, height]) => step !== "1" && height >= 48)).toEqual([]);
+  for (const [n, name] of [[2, w.stepTheme], [5, w.stepNeeds]] as const) {
+    await page.getByRole("button", { name: fmt(w.backToStep, { n, name }) }).click();
+    await saved(page, `"step":${n}`);
+    await page.reload();
+    await hydrated(page, resume);
+    const frames = await resume.evaluate(async (button) => {
+      const seen: [step: string, height: number][] = [];
+      (button as HTMLButtonElement).click();
+      for (let i = 0; i < 20; i++) {
+        await new Promise(requestAnimationFrame);
+        const step = document.querySelector("[data-wizard-step]")!.getAttribute("data-wizard-step")!;
+        seen.push([step, document.querySelector("[data-wizard-banner]")!.getBoundingClientRect().height]);
+      }
+      return seen;
+    });
+    expect(frames.at(-1)![0]).toBe(String(n));
+    expect(frames.filter(([step, height]) => step !== "1" && height > 0)).toEqual([]);
+  }
+});
+
+test("the two badges of a theme stay apart", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await createProject(context, { ...BLOG, theme: { themeId: "minimal", paletteId: "" } });
+  await openWizard(page);
+  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await page.getByRole("button", { name: fmt(w.backToStep, { n: 2, name: w.stepTheme }) }).click();
+  await page.getByRole("button", { name: w.themeGroups.professional, exact: true }).click();
+  const chosen = page.locator('[data-theme-id="minimal"]');
+  for (const width of [1280, 1000, 900, 360]) {
+    await page.setViewportSize({ width, height: 850 });
+    const [a, b] = [(await chosen.getByText(w.themeGroups.recommended, { exact: true }).boundingBox())!, (await chosen.getByText(w.themeYourChoice, { exact: true }).boundingBox())!];
+    expect(Math.max(b.x - a.x - a.width, b.y - a.y - a.height), `${width}px`).toBeGreaterThanOrEqual(3);
+  }
 });
 
 for (const [lang, { wizard, dashboard }] of [["en", dict], ["id", indonesian]] as const) {
@@ -336,39 +358,70 @@ for (const [lang, { wizard, dashboard }] of [["en", dict], ["id", indonesian]] a
   });
 }
 
-test("the large preview ends where its pages end", async ({ page, context, user }) => {
-  expect(user.email).toBeTruthy();
-  await createProject(context);
-  // A panel fades from one theme to the next, and is not there yet when it is measured.
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await openWizard(page);
-  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
-  await page.getByRole("button", { name: fmt(w.backToStep, { n: 2, name: w.stepTheme }) }).click();
-  await page.getByRole("button", { name: w.themeGroups.all, exact: true }).click();
-  for (const theme of ["minimal", "glass", "riso"]) {
-    await page.locator(`[data-theme-id="${theme}"]`).click();
-    for (const layout of ["auto", "visual", "editorial", "focused"]) {
-      await page.locator(`[data-layout-id="${layout}"]`).click();
-      const frames = await page.locator("figure [data-device-frame]").evaluateAll((els) =>
-        els.map((frame) => {
-          const { bottom, height } = frame.getBoundingClientRect();
-          const drawn = [...frame.querySelectorAll("[data-pattern] *")].filter((el) => {
-            const { backgroundColor, borderBottomWidth } = getComputedStyle(el);
-            return el.tagName === "svg" || backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(borderBottomWidth) > 0;
-          });
-          const end = Math.max(...drawn.map((el) => el.getBoundingClientRect().bottom));
-          return { height, empty: (bottom - end) / height };
-        }),
-      );
-      expect(frames).toHaveLength(2);
-      expect(Math.abs(frames[0].height - frames[1].height), `${theme} ${layout}`).toBeLessThan(1);
-      for (const { empty } of frames) {
-        expect(empty, `${theme} ${layout}`).toBeLessThan(0.25);
-        expect(empty, `${theme} ${layout}: cut off`).toBeGreaterThanOrEqual(0);
+/** The tallest band of a page without a bar, a picture or an icon, as a part of its frame: an empty card is no content. */
+const blankBand = (frame: Element) => {
+  const { height, right, bottom } = frame.getBoundingClientRect();
+  const page = frame.querySelector("[data-pattern]")!;
+  const edge = page.getBoundingClientRect();
+  const drawn = [...page.querySelectorAll("*")].filter((el) => {
+    if (el.tagName === "svg" || el.matches("[data-picture]")) return true;
+    if (el.childElementCount > 0 || el.closest("svg")) return false;
+    // A bar, a bar of the chart, or a field of the form.
+    const { backgroundColor, borderBottomWidth, opacity } = getComputedStyle(el);
+    const high = el.getBoundingClientRect().height;
+    return (backgroundColor !== "rgba(0, 0, 0, 0)" && (high <= 12 || Number(opacity) < 1)) || (parseFloat(borderBottomWidth) > 0 && high <= 22);
+  });
+  const boxes = drawn.map((el) => el.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0).sort((a, b) => a.top - b.top);
+  let [end, band] = [edge.top, 0];
+  for (const box of boxes) {
+    band = Math.max(band, box.top - end);
+    end = Math.max(end, box.bottom);
+  }
+  return { height, band: Math.max(band, edge.bottom - end) / height, cut: boxes.some((box) => box.right > right + 1 || box.bottom > bottom + 1) };
+};
+
+for (const [name, template, label, targets] of [
+  ["a home and a list page", "blog", d.templateBlog, ["web"]],
+  ["a home and a detail page", "rest-api", d.templateRestApi, ["web"]],
+  ["a dashboard and a form", "saas", d.templateSaas, ["web"]],
+  ["a window and a phone", "blog", d.templateBlog, ["web", "mobile"]],
+] as const) {
+  test(`the large preview has no big blank area and fits beside the options: ${name}`, async ({ page, context, user }) => {
+    expect(user.email).toBeTruthy();
+    await createProject(context, { ...BLOG, template, targets: [...targets] });
+    // A panel fades from one look to the next, and is not there yet when it is measured.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 1280, height: 768 });
+    await openWizard(page);
+    await page.getByRole("button", { name: fmt(w.lastProject, { type: label }) }).click();
+    const step = (n: number, title: string) => page.getByRole("button", { name: fmt(w.backToStep, { n, name: title }) }).click();
+    const wrong: string[] = [];
+    for (const layout of template === "saas" ? [null] : ["auto", "visual", "editorial", "focused"]) {
+      if (layout) {
+        await step(2, w.stepTheme);
+        await page.locator(`[data-layout-id="${layout}"]`).click();
+      }
+      await step(3, w.stepDesign);
+      for (const navigation of ["topbar", "sidebar"]) {
+        await card(page, "design.navigation", navigation).check();
+        for (const density of ["comfortable", "standard", "compact"]) {
+          await card(page, "design.density", density).check();
+          for (const imagery of ["photo", "illustration", "iconic", "minimal"]) {
+            await card(page, "design.imagery", imagery).check();
+            const at = `${layout} ${navigation} ${density} ${imagery}`;
+            const frames = await page.locator("figure [data-device-frame]").evaluateAll((els, source) => els.map(new Function(`return ${source}`)() as (el: Element) => ReturnType<typeof blankBand>), blankBand.toString());
+            expect(frames).toHaveLength(2);
+            expect(Math.abs(frames[0].height - frames[1].height), at).toBeLessThan(1);
+            for (const { band, cut } of frames) if (band > 0.25 || cut) wrong.push(`${at}: ${Math.round(band * 100)}% blank${cut ? ", cut off" : ""}`);
+            const column = await page.locator("figure").evaluate((el) => [el.getBoundingClientRect().height, parseFloat(getComputedStyle(el.parentElement!).maxHeight)]);
+            if (column[0] > column[1]) wrong.push(`${at}: ${column[0]}px high in ${column[1]}px`);
+          }
+        }
       }
     }
-  }
-});
+    expect(wrong).toEqual([]);
+  });
+}
 
 test("explanations stay on the screen and give focus back", async ({ page, context, user }) => {
   expect(user.email).toBeTruthy();

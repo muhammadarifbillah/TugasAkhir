@@ -67,23 +67,24 @@ export default async function NewProjectPage({ params }: NewProjectProps) {
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           <span>{dict.studio.back}</span>
         </Link>
-        {/* From step 2 on only its title, beside the link back, so that the step starts high on the page. */}
-        <header data-wizard-banner className="fuse-sovereign-shell min-w-0 later-step:flex-1">
-          <div className="fuse-sovereign-inner p-4 sm:p-6 later-step:px-4 later-step:py-1.5">
+        {/* From step 2 on the title stands for the banner, beside the link back, so that the step starts high on the page. One of the two is shown. */}
+        <h1 className="hidden min-w-0 truncate text-base font-semibold leading-normal text-foreground later-step:block">{dict.dashboard.newProject}</h1>
+        <header data-wizard-banner className="fuse-sovereign-shell later-step:hidden">
+          <div className="fuse-sovereign-inner p-4 sm:p-6">
             <Corak variant="serpih" base={false} className="pointer-events-none absolute inset-0 opacity-20" />
             <div className="relative flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
               <div className="min-w-0">
-                <FuseLockup label={dict.app.name} variant="lockup" surface="dark" className="h-5 w-auto text-[#F4F7FC] later-step:hidden" />
-                <h1 className="font-sans mt-2 text-xl font-semibold tracking-[-0.025em] text-[#F4F7FC] sm:mt-3 sm:text-2xl later-step:mt-0 later-step:text-sm">{dict.dashboard.newProject}</h1>
-                <p className="mt-1 text-[13px] leading-snug text-[#9FB3D4] sm:text-sm sm:leading-relaxed later-step:hidden">{dict.dashboard.subtitle}</p>
+                <FuseLockup label={dict.app.name} variant="lockup" surface="dark" className="h-5 w-auto text-[#F4F7FC]" />
+                <h1 className="font-sans mt-2 text-xl font-semibold tracking-[-0.025em] text-[#F4F7FC] sm:mt-3 sm:text-2xl">{dict.dashboard.newProject}</h1>
+                <p className="mt-1 text-[13px] leading-snug text-[#9FB3D4] sm:text-sm sm:leading-relaxed">{dict.dashboard.subtitle}</p>
               </div>
-              <span className="hidden rounded-md border border-[#6AA8FF]/30 bg-[#1E40AF]/45 px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider text-[#93C0FF] sm:inline later-step:hidden">
+              <span className="hidden rounded-md border border-[#6AA8FF]/30 bg-[#1E40AF]/45 px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider text-[#93C0FF] sm:inline">
                 ISO/IEC 27001
               </span>
             </div>
 
             {/* Phones: only logo, title and subtitle, so the wizard starts on the first screen. */}
-            <ol className="relative mt-4 hidden flex-wrap gap-2 sm:flex later-step:hidden">
+            <ol className="relative mt-4 hidden flex-wrap gap-2 sm:flex">
               {GATE_ORDER.map((code, index) => (
                 <li
                   key={code}
@@ -110,7 +111,7 @@ export default async function NewProjectPage({ params }: NewProjectProps) {
               ))}
             </ol>
 
-            <p className="relative mt-3 hidden text-[11.5px] leading-relaxed text-[#9FB3D4] sm:block later-step:hidden">{dict.app.frameworkNote}</p>
+            <p className="relative mt-3 hidden text-[11.5px] leading-relaxed text-[#9FB3D4] sm:block">{dict.app.frameworkNote}</p>
           </div>
         </header>
       </div>

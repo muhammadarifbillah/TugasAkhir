@@ -91,7 +91,7 @@ export const DESIGN_DRAWINGS: Drawings<
         {minimal ? (
           <span className="flex w-2/5 items-center justify-center text-5xl font-semibold leading-none">Aa</span>
         ) : (
-          <span className="block w-3/5 overflow-hidden rounded-md">
+          <span className="relative block w-3/5 overflow-hidden rounded-md">
             <Picture imagery={look.design.imagery} paint={look.palette} />
           </span>
         )}

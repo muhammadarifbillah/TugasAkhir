@@ -4716,8 +4716,8 @@
       },
       "optionImpact": {
         "targets": {
-          "web": "The AI plans the site for the browser, and its mockups can be made for desktop and tablet. In the User experience step you can then also choose Desktop first.",
-          "mobile": "The AI plans for phones, and mockups can be made at phone size. The bottom bar and Mobile first then become available in the next steps."
+          "web": "The AI plans the site for the browser, and its mockups can be made for desktop and tablet. The “Desktop first” option is then also there in the User experience step.",
+          "mobile": "The AI plans for phones, and mockups can be made at phone size. The “Bottom bar (mobile)” option opens in the Design step, and “Mobile first” in the User experience step."
         },
         "colorMode": {
           "light": "The AI makes the mockups and pages in light colors. If your palette is dark, it derives a light version and keeps the text readable.",
@@ -4727,7 +4727,7 @@
         "navigation": {
           "topbar": "The AI puts the menu in a bar at the top of the page, in the mockups and in the finished site.",
           "sidebar": "The AI puts the menu in a column beside the content, in the mockups and in the finished site. The content then has less width.",
-          "bottomNav": "The AI puts the menu in a bar at the bottom of the phone screen. If you take Mobile out of the platforms, this choice changes to Menu button.",
+          "bottomNav": "The AI puts the menu in a bar at the bottom of the phone screen. If you take Mobile out of the platforms, this choice changes to “Menu button”.",
           "hamburger": "The AI puts the menu behind a button, in the mockups and in the finished site. Visitors open it to see the links."
         },
         "primaryGoal": {
@@ -4748,19 +4748,19 @@
         },
         "stackMode": {
           "ai": "The stack stays open for now. In the Analysis stage you can ask the AI for a suggestion or still name your own.",
-          "custom": "The language, framework and database you fill in go into the brief, and the AI builds with them. It may only choose otherwise for a security reason, and has to explain it."
+          "custom": "The language, framework and database you fill in go into the brief, and the AI uses them to build the site. It may only choose otherwise for a security reason, and has to explain it."
         },
         "securityLevel": {
           "basic": "The essential controls that apply to your site are required and on. The other controls stay optional and off until you turn them on.",
-          "standard": "The essential controls are required, as in Basic. Recommended controls are switched on as well, and you can turn those off freely.",
+          "standard": "The essential controls are required, as in “Basic”. Recommended controls are switched on as well, and you can turn those off freely.",
           "strict": "Every control that applies to your site becomes required. You can only turn one off by accepting the risk, and Testing then mentions it in its summary."
         },
         "auth": {
-          "none": "The AI builds the site without a login, and the other login methods are cleared. A warning appears if the site handles payment, health or identity data.",
+          "none": "The AI is asked to build the site without a login, and the other login methods are cleared. Login controls that the site type or a role such as Admin brings in stay active. A warning appears if the site handles payment, health or identity data.",
           "emailPassword": "The AI builds sign-up and login with email and password. It brings in controls such as password hashing, a limit on login attempts and safe password reset.",
           "social": "The AI builds login through an account people already have elsewhere. It brings in controls for secure sessions and against forged login requests.",
           "otp": "The AI builds login with a code sent to the user. It brings in controls for secure sessions and a limit on login attempts.",
-          "mfa": "The AI adds a second check after login. It brings in the control that requires this check for admins and staff."
+          "mfa": "The AI adds a second check after login. It brings in the control that requires this check for admins and staff. Choose it together with another login method, such as email and password."
         }
       }
     },
