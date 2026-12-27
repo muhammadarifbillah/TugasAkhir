@@ -5,6 +5,8 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { setTimeout } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { config } from "dotenv";
 
@@ -35,7 +37,14 @@ export function databaseProblem(testUrl, appUrl) {
   }
 }
 
-function start() {
+const isFree = (port) =>
+  new Promise((resolve) => {
+    const probe = createServer();
+    probe.once("error", () => resolve(false));
+    probe.listen(Number(port), () => probe.close(() => resolve(true)));
+  });
+
+async function start() {
   config({ quiet: true });
   const problem = databaseProblem(process.env.TEST_DATABASE_URL, process.env.DATABASE_URL);
   if (problem) {
@@ -45,6 +54,14 @@ function start() {
 
   const port = "3100";
   const origin = `http://localhost:${port}`;
+  // On Windows the port stays taken for a while after the server of an earlier run was stopped.
+  for (let seconds = 0; !(await isFree(port)); seconds++) {
+    if (seconds === 90) {
+      console.error(`[browser-test-server] Port ${port} is in use by something else.`);
+      process.exit(1);
+    }
+    await setTimeout(1000);
+  }
   // Set here, so that neither Next nor Prisma takes them from .env.
   const env = {
     ...process.env,
@@ -89,4 +106,4 @@ function start() {
   }, 1000);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) start();
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await start();
