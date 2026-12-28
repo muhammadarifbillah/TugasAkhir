@@ -151,7 +151,7 @@ export function GithubSyncStatus({
         </div>
       ) : last && !compact ? (
         <p className="text-[11px] text-muted-foreground">
-          {(last.commitUrl ? d.syncSaved : d.syncUnchanged).replace("{stage}", stage).replace("{branch}", sync.branch ?? "")}
+          {(last.commitUrl ? d.syncSaved : d.syncUnchanged).replace("{stage}", stage).replace("{branch}", () => sync.branch ?? "")}
           {last.commitUrl && (
             <>
               {" "}

@@ -85,6 +85,8 @@ describe("GithubSyncStatus", () => {
     const same = render({ auto: true, branch: "fuse/v1.0", last: { stage: "design", at, ok: true } });
     expect(same).not.toContain("<a ");
     expect(same).toContain("fuse/v1.0");
+    // A repo's own default branch may hold signs that mean something to replace.
+    expect(render({ auto: true, branch: "rilis$'", last: { stage: "design", at, ok: true } })).toContain(esc(en.deliverables.syncUnchanged.replace("{stage}", "Stage design").replace("{branch}", () => "rilis$'")));
     expect(render({ auto: true, branch: "fuse/v1.0", last: { stage: "design", at, ok: true } }, true)).not.toContain("fuse/v1.0");
   });
 
