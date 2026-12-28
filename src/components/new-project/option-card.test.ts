@@ -1,3 +1,4 @@
+import { Bell, BellRing, Building2, CalendarCheck, CalendarDays, MessageCircle, Newspaper, Search } from "lucide-react";
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -206,6 +207,10 @@ describe("OptionPreview", () => {
       expect(seen.get(icon), `${id}: ${icon}`).toBeUndefined();
       seen.set(icon, id);
     }
+    // Different icons that cannot be told apart on a phone.
+    const used = new Set(featuresFor(category).map((f) => FEATURE_ICONS[f.id]));
+    for (const [a, b] of [[Building2, Newspaper], [Search, MessageCircle], [Bell, BellRing], [CalendarDays, CalendarCheck]])
+      expect(used.has(a) && used.has(b), `${a.displayName} and ${b.displayName}`).toBe(false);
   });
 
   it("draws a feature it does not know, from an older project, as a piece of a puzzle", () => {
