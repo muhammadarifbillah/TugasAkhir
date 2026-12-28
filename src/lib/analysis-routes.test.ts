@@ -20,7 +20,7 @@ import { getProjectStack } from "./project-stats";
 import { defaultSecurity } from "./security-controls";
 import { EARLIER_WORDS } from "./seed-words";
 import { briefChanges } from "./stage-one";
-import type { ProposalItem } from "./stage-one-check";
+import { classifyProposal, type ProposalItem } from "./stage-one-check";
 import { STAGE_DEFINITIONS, completionGaps } from "./stages";
 import { defaultUxPrefs } from "./ux-prefs";
 import { overridesFromSaved, withOverride, type WizardOverrides } from "./wizard-model";
@@ -88,8 +88,8 @@ describe("Stage 1 analysis routes", () => {
     for (const marker of [
       'validateCsrfRequest(request, "/api/projects/[id]/analysis/proposal")',
       "rateLimited(`analysis-proposal:${userId}`, 30)",
-      "proposalId: z.string().min(1)",
-      "accept: z.array(z.string()).max(200).default([])",
+      "proposalId: z.string().min(1).max(200)",
+      "accept: suggestionIds,",
     ]) {
       expect(proposal, marker).toContain(marker);
     }
@@ -529,6 +529,20 @@ describe("project routes carry the wizard choices", () => {
         expect(Object.keys(data).sort()).toEqual(["description", "uxPrefs"]);
         expect((await patch({ name: "New" })).data).toEqual({ name: "New" });
         expect(mocks.sync).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["an edit", { description: "Cakes" }],
+        ["the public badge", { badgePublic: true }],
+        ["an approval", { analysisReviewed: true }],
+      ])("answers in JSON and logs it when saving %s fails", async (_, body) => {
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+        mocks.lock.mockRejectedValue(new Error("connection lost"));
+        const res = await PATCH(send("PATCH", body), { params: Promise.resolve({ id: "p1" }) });
+        expect([res.status, await res.json()]).toEqual([500, { error: "Failed to update project" }]);
+        expect(logged).toHaveBeenCalledTimes(1);
+        expect(mocks.audit).not.toHaveBeenCalled();
+        logged.mockRestore();
       });
 
       it("keeps the stack label of an unused brief equal to the user's stack", async () => {
@@ -1286,7 +1300,16 @@ describe("project routes carry the wizard choices", () => {
           it("refuses a requirement of the brief itself and a body it does not know", async () => {
             const [own] = analysis().securityRequirements as string[];
             expect((await remove("requirements", own)).status).toBe(404);
-            for (const [kind, text] of [["roles", "Kasir"], ["data", ""], ["data", 5]]) expect((await remove(kind, text)).status).toBe(400);
+            for (const [kind, text] of [["roles", "Kasir"], ["data", ""], ["data", 5], ["data", "x".repeat(20_001)]]) expect((await remove(kind, text)).status).toBe(400);
+          });
+
+          it("takes out a long text an earlier version left there", async () => {
+            const long = "Dari AI ".repeat(1_000).trim();
+            row.globalSpec = { analysis: { source: "brief", reviewed: false, briefItems: ["ai:security"], securityRequirements: [long] } };
+            await acceptAll("keys");
+            expect(analysis().additions).toMatchObject({ requirements: [long, "Rotate keys"] });
+            expect((await remove("requirements", long)).status).toBe(200);
+            expect(analysis().additions).toMatchObject({ requirements: ["Rotate keys"] });
           });
         });
 
@@ -1316,6 +1339,19 @@ describe("project routes carry the wizard choices", () => {
           expect(await accept("keys", "metric")).toMatchObject({ status, body: { code } });
           expect(row).toEqual(before);
           for (const write of [mocks.update, mocks.sync, mocks.audit]) expect(write).not.toHaveBeenCalled();
+        });
+
+        it("takes the longest id the app gives a suggestion, and none beyond any", async () => {
+          // Lower case can be twice as long.
+          const project = row as unknown as Parameters<typeof classifyProposal>[0];
+          const [item] = classifyProposal(project, analysis(), { idea: { successMetric: "İ".repeat(500) } });
+          analysis().proposal = { id: "prop", createdAt: "", items: [item] };
+          expect(item.id.length).toBeGreaterThan(1_000);
+          expect((await accept(item.id)).body).toMatchObject({ accepted: [item.id] });
+          suggest("keys");
+          for (const body of [{ proposalId: "x".repeat(201) }, { proposalId: "prop", accept: ["x".repeat(2_001)] }, { proposalId: "prop", ignore: ["x".repeat(2_001)] }]) {
+            expect(await answer(body)).toMatchObject({ status: 400, body: { code: "INVALID_INPUT" } });
+          }
         });
 
         it("refuses both answers on a finished stage and without a CSRF token", async () => {

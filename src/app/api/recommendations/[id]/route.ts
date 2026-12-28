@@ -46,7 +46,9 @@ export async function PATCH(request: Request, ctx: RouteContext) {
   if (parsed.data.content !== undefined) data.content = parsed.data.content;
   if (parsed.data.suggestedCode !== undefined) data.suggestedCode = parsed.data.suggestedCode;
 
-  await prisma.aiRecommendation.update({ where: { id }, data });
+  // A new check can have taken it away since it was read.
+  const { count } = await prisma.aiRecommendation.updateMany({ where: { id }, data });
+  if (count === 0) return NextResponse.json({ error: "Not found", code: "NOT_FOUND" }, { status: 404 });
 
   await writeAudit(session.user.id, "UPDATE_PROJECT", {
     projectId: rec.projectStage.projectId,

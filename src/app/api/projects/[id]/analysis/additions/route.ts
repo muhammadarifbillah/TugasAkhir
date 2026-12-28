@@ -16,7 +16,8 @@ interface RouteProps {
   params: Promise<{ id: string }>;
 }
 
-const bodySchema = z.object({ kind: z.enum(["requirements", "data"]), text: z.string().min(1) }).strict();
+/** Suggestions hold at most 300 characters, but texts an earlier version took from the AI as they came can be here too. */
+const bodySchema = z.object({ kind: z.enum(["requirements", "data"]), text: z.string().min(1).max(20_000) }).strict();
 
 /** Removes an accepted suggestion the brief has no field for, and applies the brief to Stage 1 as accepting one does. */
 export async function DELETE(request: Request, { params }: RouteProps) {

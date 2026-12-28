@@ -18,11 +18,13 @@ interface RouteProps {
   params: Promise<{ id: string }>;
 }
 
+/** An id holds the text of its suggestion, at most 500 characters, in lower case, which can be twice as long. */
+const suggestionIds = z.array(z.string().max(2_000)).max(200).default([]);
 const bodySchema = z
   .object({
-    proposalId: z.string().min(1),
-    accept: z.array(z.string()).max(200).default([]),
-    ignore: z.array(z.string()).max(200).default([]),
+    proposalId: z.string().min(1).max(200),
+    accept: suggestionIds,
+    ignore: suggestionIds,
   })
   .strict();
 
