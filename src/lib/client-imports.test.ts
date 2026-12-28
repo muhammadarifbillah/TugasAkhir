@@ -125,6 +125,15 @@ test("an import whose file cannot be read from the source fails the walk, unless
   modules.delete("example.tsx");
 });
 
+test("a computed import behind another module is named with the whole way to it", () => {
+  // The file has to exist; only its text is another one here.
+  modules.set("example.tsx", read("example.tsx", '"use client"; import "@/lib/utils";'));
+  modules.set("src/lib/utils.ts", read("src/lib/utils.ts", "export const load = (name: string) => import(name);"));
+  expect(() => chainsToServer("example.tsx")).toThrow("example.tsx → src/lib/utils.ts: import(name)");
+  modules.delete("example.tsx");
+  modules.delete("src/lib/utils.ts");
+});
+
 test("the walk reads JavaScript modules too", () => {
   expect(moduleAt("eslint.config.mjs").imports).toContain("eslint/config");
 });
