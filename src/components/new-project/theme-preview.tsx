@@ -83,6 +83,8 @@ export function themePaint(theme: SiteTheme, p: PaletteDef, traits?: DesignPrefs
     accent: p.accent,
     media: { background: p.accent, opacity: 0.35, borderRadius: small },
     pill: theme.tokens.radius !== "0",
+    // A see-through line is made for the edge of a panel; around an empty field there is nothing else to see.
+    field: theme.tokens.border.includes("rgba(") ? `1px solid ${p.muted}` : undefined,
     traits,
   };
 }
@@ -254,7 +256,7 @@ export function SitePage({
         </span>
       )}
       {/* Clipped so that a page longer than the phone ends at the bar instead of running under it. */}
-      <span className={cn("flex min-h-0 min-w-0 flex-1 flex-col", navigation === "bottomNav" && "overflow-hidden")}>
+      <span className={cn("flex min-h-0 min-w-0 flex-1 flex-col", brand && "@container", navigation === "bottomNav" && "overflow-hidden")}>
         <PagePattern role={role} layout={layout} paint={paint} />
       </span>
       {navigation === "bottomNav" && (

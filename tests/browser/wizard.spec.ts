@@ -371,6 +371,58 @@ test.describe("with a finger", () => {
     expect(sent).toHaveLength(0);
     await expect(page).toHaveURL(/\/en\/projects\/new$/);
   });
+
+  for (const width of [360, 390]) {
+    test(`a second tap on Continue draft opens no other step, at ${width}px`, async ({ page, context, user }) => {
+      expect(user.email).toBeTruthy();
+      const { wizard, dashboard } = indonesian;
+      page.on("dialog", (dialog) => void dialog.accept());
+      await createProject(context);
+      await page.setViewportSize({ width, height: 844 });
+      await open(page, "/id/projects/new", next(page));
+      // Every step has been visited, so all of them can be opened from the list.
+      await page.getByRole("button", { name: fmt(wizard.lastProject, { type: dashboard.templateBlog }) }).click();
+      await page.getByRole("button", { name: fmt(wizard.backToStep, { n: 1, name: wizard.stepType }) }).click();
+      await saved(page, '"step":1');
+      await page.reload();
+      const resume = page.getByRole("button", { name: wizard.draft.resumeButton });
+      await hydrated(page, resume);
+      const box = (await resume.boundingBox())!;
+      // The step list comes to lie where the button was; a tap lands anywhere on it.
+      for (const part of [0.2, 0.5, 0.8]) {
+        await page.touchscreen.tap(box.x + box.width * part, box.y + box.height / 2);
+        await page.waitForTimeout(250);
+        await page.touchscreen.tap(box.x + box.width * part, box.y + box.height / 2);
+        await page.waitForTimeout(600);
+        await expect(resume).toHaveCount(0);
+        await expect(page.locator("[data-wizard-step]"), `${part}`).toHaveAttribute("data-wizard-step", "1");
+        await page.reload();
+        await hydrated(page, resume);
+      }
+    });
+  }
+});
+
+test("a double click on Start new does not press what takes its place", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  page.on("dialog", (dialog) => void dialog.accept());
+  await createProject(context);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page, "/id/projects/new", next(page));
+  await page.locator("[data-type-card=blog]").click();
+  await page.locator("[data-info-popover]").getByRole("button").last().click();
+  await page.getByRole("dialog").getByRole("button", { name: indonesian.wizard.agree }).click();
+  await saved(page, "blog");
+  await page.reload();
+  const start = page.getByRole("button", { name: indonesian.wizard.draft.startNew });
+  await hydrated(page, start);
+  const box = (await start.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.dblclick(x, y);
+  await expect(start).toHaveCount(0);
+  await expect(page.locator("[data-wizard-step]")).toHaveAttribute("data-wizard-step", "1");
+  await expect(page.locator("form h2")).toBeFocused();
+  await expect(page.locator("[data-type-card][aria-pressed=true]")).toHaveCount(0);
 });
 
 test("the two badges of a theme stay apart", async ({ page, context, user }) => {
@@ -432,13 +484,30 @@ const blankBand = (frame: Element) => {
   const { height, right, bottom } = frame.getBoundingClientRect();
   const page = frame.querySelector("[data-pattern]")!;
   const edge = page.getBoundingClientRect();
+  const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  /** How light the colours are when they lie on each other. */
+  const light = (colours: string[]) => {
+    for (const colour of colours) {
+      canvas.fillStyle = colour;
+      canvas.fillRect(0, 0, 1, 1);
+    }
+    const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((c) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  /** Whether the line around a field stands out from what is behind it. */
+  const seen = (el: Element) => {
+    const behind: string[] = [];
+    for (let up: Element | null = el; up && frame.contains(up); up = up.parentElement) behind.unshift(getComputedStyle(up).backgroundColor);
+    const [a, b] = [light(behind), light([...behind, getComputedStyle(el).borderBottomColor])];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 1.5;
+  };
   const drawn = [...page.querySelectorAll("*")].filter((el) => {
     if (el.tagName === "svg" || el.matches("[data-picture]")) return true;
     if (el.childElementCount > 0 || el.closest("svg")) return false;
     // A bar, a bar of the chart, or a field of the form.
     const { backgroundColor, borderBottomWidth, opacity } = getComputedStyle(el);
     const high = el.getBoundingClientRect().height;
-    return (backgroundColor !== "rgba(0, 0, 0, 0)" && (high <= 12 || Number(opacity) < 1)) || (parseFloat(borderBottomWidth) > 0 && high <= 22);
+    return (backgroundColor !== "rgba(0, 0, 0, 0)" && (high <= 12 || Number(opacity) < 1)) || (parseFloat(borderBottomWidth) > 0 && high <= 22 && seen(el));
   });
   const boxes = drawn.map((el) => el.getBoundingClientRect()).filter((box) => box.width > 0 && box.height > 0).sort((a, b) => a.top - b.top);
   let [end, band] = [edge.top, 0];
@@ -446,7 +515,8 @@ const blankBand = (frame: Element) => {
     band = Math.max(band, box.top - end);
     end = Math.max(end, box.bottom);
   }
-  return { height, band: Math.max(band, edge.bottom - end) / height, cut: boxes.some((box) => box.right > right + 1 || box.bottom > bottom + 1) };
+  const shapes = [...page.querySelectorAll("[data-picture]")].map((el) => el.getBoundingClientRect()).map((box) => box.width / box.height);
+  return { height, strip: shapes.find((shape) => shape < 0.49 || shape > 4.05), band: Math.max(band, edge.bottom - end) / height, cut: boxes.some((box) => box.right > right + 1 || box.bottom > bottom + 1) };
 };
 
 for (const [name, template, label, targets] of [
@@ -465,23 +535,29 @@ for (const [name, template, label, targets] of [
     await page.getByRole("button", { name: fmt(w.lastProject, { type: label }) }).click();
     const step = (n: number, title: string) => page.getByRole("button", { name: fmt(w.backToStep, { n, name: title }) }).click();
     const wrong: string[] = [];
-    for (const layout of template === "saas" ? [null] : ["auto", "visual", "editorial", "focused"]) {
-      if (layout) {
-        await step(2, w.stepTheme);
-        await page.locator(`[data-layout-id="${layout}"]`).click();
-      }
+    // The dashboard and the form look the same in every layout; the form is empty but for the lines a theme gives it.
+    for (const look of template === "saas" ? ["minimal", "glass", "smooth"] : ["auto", "visual", "editorial", "focused"]) {
+      await step(2, w.stepTheme);
+      if (template === "saas") {
+        await page.getByRole("button", { name: w.themeGroups.all, exact: true }).click();
+        await page.locator(`[data-theme-id="${look}"]`).click();
+      } else await page.locator(`[data-layout-id="${look}"]`).click();
       await step(3, w.stepDesign);
+      await card(page, "design.colorMode", "light").check();
       for (const navigation of ["topbar", "sidebar"]) {
         await card(page, "design.navigation", navigation).check();
         for (const density of ["comfortable", "standard", "compact"]) {
           await card(page, "design.density", density).check();
           for (const imagery of ["photo", "illustration", "iconic", "minimal"]) {
             await card(page, "design.imagery", imagery).check();
-            const at = `${layout} ${navigation} ${density} ${imagery}`;
+            const at = `${look} ${navigation} ${density} ${imagery}`;
             const frames = await page.locator("figure [data-device-frame]").evaluateAll((els, source) => els.map(new Function(`return ${source}`)() as (el: Element) => ReturnType<typeof blankBand>), blankBand.toString());
             expect(frames).toHaveLength(2);
             expect(Math.abs(frames[0].height - frames[1].height), at).toBeLessThan(1);
-            for (const { band, cut } of frames) if (band > 0.25 || cut) wrong.push(`${at}: ${Math.round(band * 100)}% blank${cut ? ", cut off" : ""}`);
+            for (const { band, cut, strip } of frames) {
+              if (band > 0.25 || cut) wrong.push(`${at}: ${Math.round(band * 100)}% blank${cut ? ", cut off" : ""}`);
+              if (strip) wrong.push(`${at}: a picture ${strip.toFixed(2)} times as wide as high`);
+            }
             const column = await page.locator("figure").evaluate((el) => [el.getBoundingClientRect().height, parseFloat(getComputedStyle(el.parentElement!).maxHeight)]);
             if (column[0] > column[1]) wrong.push(`${at}: ${column[0]}px high in ${column[1]}px`);
           }

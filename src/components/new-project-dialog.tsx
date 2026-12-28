@@ -161,10 +161,9 @@ export function NewProjectDialog({
   const typeSearchId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-  /** The step was changed by the last click. */
-  const stepClick = useRef(false);
-  /** When the step now on the page appeared. */
-  const stepShown = useRef(0);
+  /** The last click put something else on the page. */
+  const swapped = useRef(false);
+  const swappedAt = useRef(0);
   const submitting = useRef(false);
   const submitted = useRef(false);
   /** Item whose explanation popover is open. */
@@ -176,27 +175,33 @@ export function NewProjectDialog({
 
   // Keyboard and screen-reader users land on the new step's heading, not on <body>.
   useEffect(() => {
-    stepShown.current = performance.now();
     if (moved.current) headingRef.current?.focus();
   }, [step]);
 
-  // The rest of a double click falls on whatever the new step has there: it must not choose, create, or lead away. On the
-  // window, because that can be anywhere on the page. A new click starts with the count 1, one with the keyboard has 0;
-  // some browsers do not count taps, so there it is a second one at the same place, less than half a second after the step appeared.
+  // Everything that puts other content in the place of what was pressed: another step, a draft that goes on or is thrown
+  // away, the choices of the last project, and an answer to the notice about a reset or to the question about the texts.
   useEffect(() => {
-    let touch = false;
+    swapped.current = true;
+    swappedAt.current = performance.now();
+  }, [step, draftDismissed, beforeReset, replaceAsk]);
+
+  // The rest of a double click falls on whatever is there by then: it must not choose, create, or lead away. On the
+  // window, because that can be anywhere on the page. A new click starts with the count 1, one with the keyboard has 0;
+  // some browsers do not count taps, so there it is a second one at the same place, less than half a second after the change.
+  useEffect(() => {
+    let tap = false;
     let last = { x: 0, y: 0 };
     const onPointer = (e: PointerEvent) => {
-      touch = e.pointerType === "touch";
+      tap = e.pointerType === "touch" || e.pointerType === "pen";
     };
     const onMouse = (e: MouseEvent) => {
-      const tappedAgain = touch && e.timeStamp - stepShown.current < 500 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24;
-      if (stepClick.current && (e.detail > 1 || tappedAgain)) {
+      const tappedAgain = tap && e.timeStamp - swappedAt.current < 500 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24;
+      if (swapped.current && (e.detail > 1 || tappedAgain)) {
         e.preventDefault();
         e.stopPropagation();
         return;
       }
-      stepClick.current = false;
+      swapped.current = false;
       if (e.type === "click") last = { x: e.clientX, y: e.clientY };
     };
     window.addEventListener("pointerdown", onPointer, true);
@@ -257,7 +262,6 @@ export function NewProjectDialog({
 
   function go(next: WizardStep, seen: readonly number[] = visited) {
     moved.current = true;
-    stepClick.current = true;
     setError(null);
     setReplaceAsk(null);
     setBeforeReset(null);
