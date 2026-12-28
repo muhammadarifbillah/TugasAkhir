@@ -1,11 +1,10 @@
 import { readFileSync } from "node:fs";
 import { test } from "vitest";
 import assert from "node:assert/strict";
+import { autoSaveAfterVisibility, connectAutoPreset } from "./github-auto-save";
 import {
   DISCONNECT_PATCH,
-  autoSaveAfterVisibility,
   autoSaveDecision,
-  connectAutoPreset,
   mergeGithubSync,
   parseGithubSync,
   stageCommitMessage,

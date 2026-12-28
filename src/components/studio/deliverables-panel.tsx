@@ -27,8 +27,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { csrfFetch } from "@/lib/csrf-client";
+import { autoSaveAfterVisibility, connectAutoPreset } from "@/lib/github-auto-save";
 import { connectFailureText, pushFailureText } from "@/lib/github-push-error";
-import { autoSaveAfterVisibility, connectAutoPreset, type GithubSync } from "@/lib/github-sync";
+import type { GithubSync } from "@/lib/github-sync";
 import type { Dictionary } from "@/lib/i18n";
 import { GithubSyncStatus } from "./github-sync-status";
 

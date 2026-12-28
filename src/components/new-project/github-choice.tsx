@@ -10,8 +10,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { csrfFetch } from "@/lib/csrf-client";
+import { autoSaveAfterVisibility } from "@/lib/github-auto-save";
 import { connectFailureText } from "@/lib/github-push-error";
-import { autoSaveAfterVisibility } from "@/lib/github-sync";
 import type { Dictionary } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { InfoButton, type InfoControl } from "./info-panel";
