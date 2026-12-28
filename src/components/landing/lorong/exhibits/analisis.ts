@@ -39,7 +39,7 @@ import {
 const TINT = TEMPER[0];
 const GOLD = "#d9b45e";
 
-const STEP_LABELS = ["01 Scope", "02 Stack", "03 Keamanan", "04 Data", "05 Rekomendasi (≥3)"] as const;
+const STEP_LABELS = ["01 Scope", "02 Stack", "03 Keamanan", "04 Data", "05 Temuan & saran"] as const;
 
 /** Stage 01 Left (Action): Brief & Role Console + 5 Sequential Sub-Step Gate Tower. */
 export const analisisLeft: BuildExhibit = (T, title, options) => {
@@ -482,7 +482,7 @@ export const analisisLeft: BuildExhibit = (T, title, options) => {
         ctx.fillStyle = "#93C0FF";
         ctx.font = `800 ${h * 0.24}px ${MONO}`;
         ctx.textAlign = "center";
-        ctx.fillText("RISK MATRIX · >=3 REC", w * 0.5, h * 0.44, w * 0.86);
+        ctx.fillText("RISK MATRIX · FINDINGS", w * 0.5, h * 0.44, w * 0.86);
         ctx.fillStyle = "#5fbf8f";
         ctx.font = `700 ${h * 0.21}px ${MONO}`;
         ctx.fillText("PO.4.1 · A.6.3 READY", w * 0.5, h * 0.78, w * 0.86);

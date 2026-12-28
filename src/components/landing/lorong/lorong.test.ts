@@ -95,6 +95,16 @@ describe("Lorong Bukti: matches the product", () => {
     for (const lang of LANGS) expect(COPY[lang].scene.deliverables).toHaveLength(DELIVERABLE_FILES.length);
   });
 
+  it("promises no number of recommendations in Stage 1, and keeps the columns of its gate list", () => {
+    for (const file of ["content.ts", "proof.ts", "exhibits/analisis.ts"]) {
+      expect(source(`src/components/landing/lorong/${file}`), file).not.toMatch(/(?:minim(?:al|um)|at least) 3|(?:>=|≥) ?3|3\+/i);
+    }
+    for (const lang of ["id", "en"] as const) {
+      const ends = proofOf(lang, "s1-substep-tower")!.lines.map(({ text }) => text.lastIndexOf(". "));
+      expect(new Set(ends).size, lang).toBe(1);
+    }
+  });
+
   it("keeps both languages the same shape", () => {
     const { id, en } = COPY;
     expect(en.beats.map((b) => b.id)).toEqual(id.beats.map((b) => b.id));

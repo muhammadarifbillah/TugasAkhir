@@ -119,7 +119,7 @@ const ID_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     summary: "Di Studio FUSE, Anda menyelesaikan lima sub-langkah secara berurutan bersama AI: gerbang tidak bisa loncat sebelum tiap syarat terpenuhi.",
     bullets: [
       "Selesaikan Scope, Rekomendasi Stack, Keamanan & Privasi, dan Klasifikasi Data.",
-      "Minta AI menyusun minimal 3 rekomendasi keamanan dengan langkah aksi konkret.",
+      "Bila perlu, minta AI memeriksa brief dan memberi saran tambahan.",
       "Panel sub-langkah mencatat bukti JSON terstruktur agar tahap Analisis dapat disegel.",
     ],
     nist: "PO.4.1",
@@ -148,10 +148,10 @@ const ID_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     role: "action",
     icon: "threat",
     title: "Konsol Matriks Risiko & Rekomendasi Awal",
-    summary: "Anda memvalidasi prioritas risiko (High, Medium, Low) dan mewajibkan AI menghasilkan minimal 3 rekomendasi keamanan dengan langkah aksi sebelum Tahap 2 dibuka.",
+    summary: "Anda meninjau temuan menurut prioritas risikonya (High, Medium, Low), lalu mengesahkan isi Tahap 1 sebelum Tahap 2 dibuka.",
     bullets: [
       "Setiap risiko dikategorikan berdasarkan dampak terhadap autentikasi dan data sensitif.",
-      "Syarat minimum 3 rekomendasi memastikan strategi mitigasi konkret dicatat sejak awal.",
+      "Jumlah saran tidak ditentukan; tanpa temuan pun hasilnya sah.",
       "Semua item rekomendasi ditautkan langsung ke task NIST PO.4.1 dan kontrol ISO A.6.3.",
     ],
     nist: "PO.4.1",
@@ -739,7 +739,7 @@ const EN_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     summary: "Inside FUSE Studio you complete five guided sub-steps in strict sequence with the AI: each gate stays locked until the required deliverable is met.",
     bullets: [
       "Complete Scope, Recommended Stack, Security & Privacy, and Data Classification.",
-      "Have the AI produce at least 3 concrete security recommendations with action steps.",
+      "Optionally have the AI check the brief and add suggestions.",
       "Structured JSON checks confirm stage completeness before Stage 2 unlocks.",
     ],
     nist: "PO.4.1",
@@ -768,10 +768,10 @@ const EN_HOTSPOT_DETAILS: readonly HotspotDetail[] = [
     role: "action",
     icon: "threat",
     title: "Risk Matrix & Early Guidance Console",
-    summary: "You prioritize severity levels (High, Medium, Low) and require at least 3 concrete AI security recommendations with actionable steps before Stage 2 unlocks.",
+    summary: "You review findings by severity (High, Medium, Low), then approve the Stage 1 content before Stage 2 unlocks.",
     bullets: [
       "Tags every application risk area by impact across authentication and sensitive records.",
-      "Enforces at least 3 actionable mitigation items prior to closing Stage 1.",
+      "Sets no minimum number of suggestions; no findings is a valid result.",
       "Links Stage 1 risk recommendations cleanly to NIST PO.4.1 and ISO A.6.3.",
     ],
     nist: "PO.4.1",
