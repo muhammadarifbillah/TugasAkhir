@@ -162,7 +162,7 @@ export function InfoPanel({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState(false);
-  /** By its X, which lies over the page; any other way of closing leaves nothing under the pointer that was not there. */
+  /** By its X, which lies over the page. So does `action`, which sees to that itself; any other way of closing leaves nothing under the pointer that was not there. */
   const closed = useRef(false);
   useEffect(
     () => () => {

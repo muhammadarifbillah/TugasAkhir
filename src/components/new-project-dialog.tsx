@@ -498,7 +498,11 @@ export function NewProjectDialog({
     setInfo(null);
     setInfoAnchor(null);
     if (categoryForTemplate(code)) setPendingCode(code);
-    else chooseTemplate("custom", null);
+    else {
+      chooseTemplate("custom", null);
+      // No feature list opens here, so the cards under the explanation are bare at once.
+      contentSwapped();
+    }
   };
   const typeAction = info?.kind === "type" && (
     <Button type="button" className="justify-self-start" onClick={() => chooseType(info.code)}>

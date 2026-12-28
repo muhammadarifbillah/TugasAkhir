@@ -1,4 +1,5 @@
 import type { Locator, Page, Request } from "@playwright/test";
+import help from "../../src/dictionaries/wizard-help.en.json";
 import { fmt } from "../../src/lib/format";
 import { SITE_THEMES } from "../../src/lib/site-themes";
 import { BLOG, SIZES, closeExplanationsTwice, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, isFocused, open, pressTwice, tabTo, test, withoutFading } from "./helpers";
@@ -360,6 +361,24 @@ const pressFeatureListTwice = async (page: Page, touch: boolean) => {
   }
 };
 
+/** "Use Custom" closes the explanation over the cards, and nothing else opens or asks. */
+const pressCustomTwice = async (page: Page, touch: boolean) => {
+  await openWizard(page);
+  const custom = page.locator("[data-type-card=custom]");
+  // Low on a phone's screen the explanation opens above the card, with its button over another type.
+  await custom.evaluate((el) => el.scrollIntoView({ block: "end", behavior: "instant" }));
+  await custom.click();
+  await expect(page.locator("[data-info-popover]")).toHaveAttribute("data-side", "above");
+  await pressTwice(page, page.getByRole("button", { name: help.ui.customNext }), touch);
+  await expect(page.locator("[data-info-popover], [role=dialog]")).toHaveCount(0);
+  await expect(custom).toHaveAttribute("aria-pressed", "true");
+  await expect(field(page, "targets").locator("input:checked")).toHaveCount(0);
+  // The next press is one of its own.
+  const web = page.locator('label[for="targets-web"]');
+  await (touch ? web.tap() : web.click());
+  await expect(card(page, "targets", "web")).toBeChecked();
+};
+
 /** Another type resets steps 3 to 6, and asks about a text of the user's own. */
 const pressNoticesTwice = async (page: Page, touch: boolean) => {
   await openWizard(page);
@@ -455,6 +474,12 @@ test("a double click in or on the feature list does nothing to what is behind it
   await pressFeatureListTwice(page, false);
 });
 
+test("a double click on Use Custom does nothing to what is behind it, and the next click counts", async ({ page, user }) => {
+  expect(user.email).toBeTruthy();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await pressCustomTwice(page, false);
+});
+
 test("a double click on the answer about the texts, or on Undo, does nothing more", async ({ page, context, user }) => {
   expect(user.email).toBeTruthy();
   await createProject(context);
@@ -529,6 +554,11 @@ test.describe("with a finger", () => {
   test("a double tap in or on the feature list does nothing to what is behind it", async ({ page, user }) => {
     expect(user.email).toBeTruthy();
     await pressFeatureListTwice(page, true);
+  });
+
+  test("a double tap on Use Custom does nothing to what is behind it, and the next tap counts", async ({ page, user }) => {
+    expect(user.email).toBeTruthy();
+    await pressCustomTwice(page, true);
   });
 
   test("a double tap on the answer about the texts, or on Undo, does nothing more", async ({ page, context, user }) => {
