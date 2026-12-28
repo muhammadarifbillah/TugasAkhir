@@ -235,6 +235,17 @@ test("the longer Indonesian texts fit on the smallest phone", async ({ page, con
   }
 });
 
+test("the button for the last project's choices fits on the smallest phone with the longest type name", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await createProject(context, { ...BLOG, template: "docs" });
+  await page.setViewportSize(SIZES[2]);
+  for (const [lang, { wizard, dashboard }] of [["en", dict], ["id", indonesian]] as const) {
+    await open(page, `/${lang}/projects/new`, next(page));
+    await expect(page.getByRole("button", { name: fmt(wizard.lastProject, { type: dashboard.templateDocs }) })).toBeVisible();
+    await expectFits(page);
+  }
+});
+
 test("from the second step on, the title is one line and the step's heading is high on the page", async ({ page, context, user }) => {
   expect(user.email).toBeTruthy();
   await createProject(context);

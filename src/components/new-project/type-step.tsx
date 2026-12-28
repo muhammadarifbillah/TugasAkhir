@@ -114,7 +114,7 @@ export function TypeStep({
     <>
       {lastChoices && !question && (
         <div className="flex justify-end">
-          <Button type="button" variant="outline" onClick={applyLastChoices}>
+          <Button type="button" variant="outline" onClick={applyLastChoices} className="h-auto min-h-10 whitespace-normal">
             {fmt(dict.wizard.lastProject, {
               type:
                 dict.dashboard[
