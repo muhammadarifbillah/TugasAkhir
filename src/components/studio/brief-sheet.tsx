@@ -463,6 +463,7 @@ export function BriefSheet({
   dict,
   brief,
   state,
+  canFill = false,
   notice,
   changes,
   stackChosen,
@@ -476,6 +477,8 @@ export function BriefSheet({
   dict: Dictionary;
   brief: EditBriefProject;
   state: BriefSheetState;
+  /** With "used": parts of Stage 1 are empty that this brief can fill. */
+  canFill?: boolean;
   /** How the last request went, under the header: above it, it would push the Edit button away from the pointer. */
   notice?: ReactNode;
   /** What applying would change in Stage 1; null when the brief cannot be read. Only for "changed" and "waiting". */
@@ -506,14 +509,14 @@ export function BriefSheet({
         // Not `disabled`: focus would fall away while the request runs.
         aria-disabled={busy}
         aria-busy={busy}
-        aria-describedby={state === "unused" ? `${id}-hint` : undefined}
+        aria-describedby={pending ? undefined : `${id}-hint`}
         onClick={blocked ? () => onEdit(read.unreadable[0]?.tab) : onUse}
         className="aria-disabled:cursor-progress aria-disabled:opacity-70 max-sm:w-full"
       >
         {busy ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : blocked ? <Pencil aria-hidden="true" /> : <Check aria-hidden="true" />}
         {blocked ? b.fix : pending ? b.apply : b.use}
       </Button>
-      {state === "unused" && <p id={`${id}-hint`} className={muted}>{b.useHint}</p>}
+      {!pending && <p id={`${id}-hint`} className={muted}>{b.useHint}</p>}
       {error && (
         <p role="alert" className="flex items-start gap-1.5 text-xs font-medium text-danger">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -544,6 +547,7 @@ export function BriefSheet({
         )}
       </div>
       {notice}
+      {state === "used" && canFill && action && <div className="border-b border-[var(--border-subtle)] p-4">{action}</div>}
 
       {pending && (
         <div className="grid gap-3 border-b border-[var(--border-subtle)] bg-[var(--warning-surface)] p-4">

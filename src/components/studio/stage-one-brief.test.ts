@@ -99,6 +99,16 @@ describe("StageOneBrief rendered card", () => {
     }
   });
 
+  it("fills the empty parts of a used brief with the same button, only where that helps", async () => {
+    const analysis = { source: "brief", reviewed: false, briefItems: ["stack", "security"], recommendedStack: {}, securityRequirements: ["A"] };
+    const page = { coverage: analysisCoverage({ analysis }, 0) };
+    const html = await render({ ...page, canFill: true });
+    expect(html).toMatch(new RegExp(`<button[^>]* id="use-brief"(?:(?!</button>).)*${sheet.use}`));
+    expect(html).toContain(sheet.useHint);
+    expect(html.match(/id="use-brief"/g)).toHaveLength(1);
+    for (const none of [page, { ...page, canFill: true, readOnly: true }]) expect(await render(none)).not.toContain('id="use-brief"');
+  });
+
   it("never asks for recommendations: they are optional", async () => {
     const analysis = { source: "brief", briefUsed: true, briefItems: ["summary", "stack", "security", "data"], summary: "S", recommendedStack: {}, securityRequirements: ["A"], dataClassification: ["B"] };
     const html = await render({ coverage: analysisCoverage({ analysis }, 0) });

@@ -9,7 +9,7 @@ import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
 import { seedAnalysis, type SeedProject } from "./analysis-seed";
 import { editBrief, type EditBriefProject } from "./brief-edit";
-import { stageOneFingerprint, waitingBrief } from "./brief-patch";
+import { briefFillsGaps, stageOneFingerprint, waitingBrief } from "./brief-patch";
 import { requirementsDraft } from "./brief-view";
 import { defaultDesignPrefs } from "./design-prefs";
 import type { Dictionary } from "./i18n";
@@ -21,7 +21,7 @@ import { defaultSecurity } from "./security-controls";
 import { EARLIER_WORDS } from "./seed-words";
 import { briefChanges } from "./stage-one";
 import type { ProposalItem } from "./stage-one-check";
-import { STAGE_DEFINITIONS } from "./stages";
+import { STAGE_DEFINITIONS, completionGaps } from "./stages";
 import { defaultUxPrefs } from "./ux-prefs";
 import { overridesFromSaved, withOverride, type WizardOverrides } from "./wizard-model";
 
@@ -933,6 +933,30 @@ describe("project routes carry the wizard choices", () => {
         await approve();
         await clickUseBrief();
         expect(mocks.audit.mock.calls.map((call) => call[2])).toEqual([{ projectId: "p1", fields: ["analysisBrief"] }, { projectId: "p1", updated: ["analysisReviewed"] }]);
+      });
+
+      it("offers to fill the parts an earlier version left empty, only while the brief can fill them", async () => {
+        const dicts = [en, idDict] as unknown as Dictionary[];
+        const offered = () => briefFillsGaps(row as unknown as Project, dicts);
+        const gaps = () => completionGaps("analysis", row.globalSpec as Record<string, unknown>);
+        expect(offered()).toBe(false);
+        // No personal data and a short description: that version stored neither a scope nor a classification.
+        const older = { source: "brief", reviewed: false, briefItems: ["stack", "security"], recommendedStack: { framework: "Laravel" }, securityRequirements: ["Hash"], requirementItems: [{ id: "REQ-SEC-001", text: "Hash" }] };
+        row.security = { ...choices.security, data: [] };
+        row.globalSpec = { analysis: older };
+        expect([gaps(), offered()]).toEqual([["scope", "data"], true]);
+        row.globalSpec = { analysis: { ...older, reviewed: true } };
+        expect(offered()).toBe(false);
+        row.globalSpec = { analysis: older };
+        expect((await clickUseBrief()).status).toBe(200);
+        expect([gaps(), offered()]).toEqual([[], false]);
+        // A stack that is left to the AI is not the brief's to fill.
+        row.needs = choices.needs;
+        row.languagePlan = null;
+        delete analysis().recommendedStack;
+        expect([gaps(), offered()]).toEqual([["stack"], false]);
+        row.globalSpec = { analysis: { summary: "Old" } };
+        expect(offered()).toBe(false);
       });
 
       it("refuses to approve a brief that is not used yet", async () => {

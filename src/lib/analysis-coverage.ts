@@ -93,11 +93,11 @@ export function analysisCoverage(
   };
 }
 
-/** Old projects without `reviewed` count as reviewed; only an explicit false blocks completion. */
+/** Old projects without `reviewed` count as reviewed; only an explicit false of a brief-based Stage 1, the one that can be approved, blocks completion. */
 export function analysisReviewRequired(globalSpec: unknown): boolean {
   const spec = (globalSpec as Record<string, unknown> | null) ?? {};
   const analysis = (spec.analysis as Record<string, unknown> | null) ?? {};
-  return analysis.reviewed === false;
+  return isBriefFirst(analysis) && analysis.reviewed === false;
 }
 
 const STEP_LABEL_KEYS: Record<AnalysisStepId, string> = {

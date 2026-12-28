@@ -463,6 +463,19 @@ describe("the brief card", () => {
     sheet.press(b.use);
     await sheet.answer();
     expect(textOf(sheet.one("error", (p) => p.role === "alert").children)).toBe(s.networkError);
+    // The server may have used the brief all the same, so the page asks.
+    expect(events.refresh).toHaveBeenCalledTimes(1);
+    sheet.arrive({ used: true });
+    expect(sheet.all((p) => p.id === "use-brief" || p.role === "alert")).toEqual([]);
+  });
+
+  it("says after filling the empty parts what a first use says", async () => {
+    const sheet = card({ brief: full, canFill: true, analysisReviewed: false });
+    sheet.press(b.use);
+    await sheet.answer();
+    sheet.arrive({ canFill: false });
+    expect(fetchMock.mock.calls.map(([url, init]) => [url, init.method])).toEqual([["/api/projects/p/analysis/brief", "POST"]]);
+    expect(sheet.said()).toBe(b.usedNotice);
   });
 
   it("opens Edit brief on the part that is meant", () => {

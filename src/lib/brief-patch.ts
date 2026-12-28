@@ -36,7 +36,7 @@ import { withStackInForce } from "@/lib/stack-in-force";
 import { stageWriteError, writeErrorUnderLock, type StageWriteError } from "@/lib/stage-guard";
 import { briefIsUsed, isBriefFirst, strings, type StageOneContent, type WaitingBrief } from "@/lib/stage-one";
 import { checkedBrief } from "@/lib/stage-one-check";
-import { stageProgress } from "@/lib/stages";
+import { completionGaps, stageProgress } from "@/lib/stages";
 import { parseUxPrefs } from "@/lib/ux-prefs";
 
 export const briefFieldsSchema = z.object({
@@ -311,6 +311,16 @@ export async function fillFromBrief(
   });
   const updated = await tx.project.update({ where: { id }, data: { ...plan, globalSpec: globalSpec as Prisma.InputJsonValue } });
   return { kind: "ok", project: updated, updated: ["globalSpec", ...Object.keys(plan)] };
+}
+
+/** Whether fillFromBrief would fill a part of Stage 1 that is empty now, as an earlier version could leave it. */
+export function briefFillsGaps(project: Project, dicts: readonly Dictionary[]): boolean {
+  const analysis = withOwnAiRoles(analysisOf(project), project);
+  if (!briefIsUsed(analysis) || analysis.reviewed === true || analysis.briefPending === true) return false;
+  const gaps = (stageOne: Record<string, unknown>) => completionGaps("analysis", withAnalysis(project, stageOne)).length;
+  if (gaps(analysis) === 0) return false;
+  const refresh = refreshedAnalysis(project, analysis, dicts, { rows: [], mentioned: [] });
+  return refresh !== null && gaps(refresh.analysis) < gaps(analysis);
 }
 
 /** The change that waits for fillFromBrief, computed as it would apply it; null when none does. */

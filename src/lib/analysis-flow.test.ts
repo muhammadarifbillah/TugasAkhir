@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
-import { analysisCoverage } from "./analysis-coverage";
+import { analysisCoverage, analysisReviewRequired } from "./analysis-coverage";
 import { acceptProposal, readProposal } from "./analysis-proposal";
 import { refreshSeedAnalysis, seedAnalysis, summaryUnder, withAdditions, withOwnAiRoles } from "./analysis-seed";
 import { editBrief, type EditBriefProject } from "./brief-edit";
@@ -40,6 +40,14 @@ function seedOf(securityRequirements: string[]) {
     requirementCount: securityRequirements.length,
   };
 }
+
+describe("the approval of Stage 1", () => {
+  it("is asked for only where a brief fills it: nothing else offers one", () => {
+    expect(analysisReviewRequired({ analysis: { source: "brief", reviewed: false } })).toBe(true);
+    for (const analysis of [{ source: "brief", reviewed: true }, { source: "brief" }, { summary: "Old", reviewed: false }, null]) expect(analysisReviewRequired({ analysis })).toBe(false);
+    expect(analysisReviewRequired(null)).toBe(false);
+  });
+});
 
 describe("Stage 1 seed from the brief", () => {
   it("builds summary, roles, security requirements and data from the brief without recommendations", () => {

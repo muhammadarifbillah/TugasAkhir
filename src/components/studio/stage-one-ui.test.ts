@@ -69,6 +69,9 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     expect(workspace).toContain("<StageOneBrief");
     expect(workspace).toContain("used={!briefUnused}");
     expect(workspace).toContain("waiting={props.briefWaiting ?? null}");
+    expect(workspace).toContain("canFill={props.briefCanFill}");
+    // The AI cannot fill what only the brief can, so the bar leads to the sheet.
+    expect(workspace).toContain("briefUnused || props.briefCanFill ? dict.studio.briefSheet.nextUse : dict.studio.briefSheet.nextPending");
     expect(workspace).toContain("props.analysisCoverage");
     expect(workspace).toContain("props.analysisProposal");
     expect(workspace).toContain("dict.studio.aiMade");
@@ -142,7 +145,8 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
       "analysisCheckedAt={",
       "analysisFingerprint={stageOneFingerprint(project)}",
       "basisNames: isBriefFirst(analysis) ? basisNames(dict, project.template, r.basis) : undefined",
-      "analysisReviewed={analysis?.reviewed !== false}",
+      "analysisReviewed={!analysisReviewRequired(globalSpec)}",
+      "briefCanFill={briefCanFill}",
       "hasModel={hasModel}",
       "wizardHelp={wizardHelp}",
       "decidedByUser",

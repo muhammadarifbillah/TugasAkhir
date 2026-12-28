@@ -18,10 +18,10 @@ import { finishedGaps, reopenPendingFrom } from "@/lib/reopen";
 import { monstersOf } from "@/lib/gamification";
 import { parseGithubSync, syncForRepo } from "@/lib/github-sync";
 import { hasUsableModel } from "@/lib/ai/resolve-model";
-import { stageOneContent, stageOneFingerprint, waitingBrief } from "@/lib/brief-patch";
+import { briefFillsGaps, stageOneContent, stageOneFingerprint, waitingBrief } from "@/lib/brief-patch";
 import { briefIsUsed, isBriefFirst, record, strings } from "@/lib/stage-one";
 import { basisNames } from "@/lib/wizard-detail";
-import { analysisCoverage } from "@/lib/analysis-coverage";
+import { analysisCoverage, analysisReviewRequired } from "@/lib/analysis-coverage";
 import { readLanguagePlan } from "@/lib/language-plan";
 import { readProposal } from "@/lib/analysis-proposal";
 import { storedBrief } from "@/lib/brief-edit";
@@ -130,6 +130,7 @@ export default async function StudioPage(props: StudioPageProps) {
   const analysisProposal = readProposal(analysis?.proposal);
   const additions = record(analysis?.additions);
   const briefWaiting = stage === "analysis" && analysis?.briefPending === true ? waitingBrief(project, await Promise.all(locales.map(getDictionary))) : null;
+  const briefCanFill = stage === "analysis" && gapsByCode.get("analysis")?.length ? briefFillsGaps(project, await Promise.all(locales.map(getDictionary))) : false;
   const wizardHelp = await getWizardHelp(lang);
   const hasModel = await hasUsableModel(session.user.id).catch(() => false);
   const decidedByUser = languagePlan?.decidedByUser === true;
@@ -281,12 +282,13 @@ export default async function StudioPage(props: StudioPageProps) {
         }
         briefUsed={briefIsUsed(analysis)}
         briefWaiting={briefWaiting}
+        briefCanFill={briefCanFill}
         analysisCoverage={coverage}
         analysisProposal={analysisProposal}
         analysisAdditions={{ requirements: strings(additions.requirements), data: strings(additions.data) }}
         analysisCheckedAt={typeof analysis?.checkedAt === "string" ? analysis.checkedAt : null}
         analysisFingerprint={stageOneFingerprint(project)}
-        analysisReviewed={analysis?.reviewed !== false}
+        analysisReviewed={!analysisReviewRequired(globalSpec)}
         briefFirst={typeof analysis?.source === "string"}
         hasModel={hasModel}
         wizardHelp={wizardHelp}

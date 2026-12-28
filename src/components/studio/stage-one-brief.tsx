@@ -91,6 +91,7 @@ export function StageOneBrief({
   hasModel,
   used,
   waiting,
+  canFill = false,
   coverage,
   proposal,
   additions,
@@ -121,6 +122,8 @@ export function StageOneBrief({
   /** Whether the brief fills Stage 1; before that there is nothing but the sheet. */
   used: boolean;
   waiting: WaitingBrief | null;
+  /** The used brief can fill parts that are still empty. */
+  canFill?: boolean;
   coverage: AnalysisCoverage;
   proposal: AnalysisProposal | null;
   additions: BriefAdditions;
@@ -273,6 +276,8 @@ export function StageOneBrief({
         changedPage ||= res.ok || res.status === 409 || res.status === 404;
       } catch {
         setError({ part, text: s.networkError });
+        // The server may have done it before the connection ended.
+        changedPage = true;
       }
     }
     working.current = false;
@@ -338,6 +343,7 @@ export function StageOneBrief({
         dict={dict}
         brief={brief}
         state={state}
+        canFill={canFill}
         notice={
           // Always mounted, so that the result is announced.
           <div
@@ -359,7 +365,7 @@ export function StageOneBrief({
         editing={editOpen && refreshing}
         error={error?.part === "sheet" ? error.text : null}
         readOnly={readOnly}
-        onUse={() => sendNow({ part: "sheet", path: "brief", method: "POST", done: () => (used ? b.appliedNotice : b.usedNotice) })}
+        onUse={() => sendNow({ part: "sheet", path: "brief", method: "POST", done: () => (waiting ? b.appliedNotice : b.usedNotice) })}
         onEdit={openEdit}
       />
 

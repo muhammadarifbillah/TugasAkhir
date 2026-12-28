@@ -251,6 +251,8 @@ export interface StudioWorkspaceProps {
   /** Stage 1 brief card data (all optional so other callers keep working). */
   briefUsed?: boolean;
   briefWaiting?: WaitingBrief | null;
+  /** The used brief can fill parts of Stage 1 that are still empty. */
+  briefCanFill?: boolean;
   analysisCoverage?: AnalysisCoverage;
   analysisProposal?: AnalysisProposal | null;
   analysisAdditions?: BriefAdditions;
@@ -2124,8 +2126,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           reviewRequired={analysisReviewNeeded}
           onReview={() => setApproveSignal({})}
           briefStep={
-            briefUnused || (briefFirst && props.briefWaiting)
-              ? { text: briefUnused ? dict.studio.briefSheet.nextUse : dict.studio.briefSheet.nextPending, onOpen: openBrief, approved: props.briefWaiting?.approved }
+            briefUnused || (briefFirst && (props.briefWaiting || props.briefCanFill))
+              ? { text: briefUnused || props.briefCanFill ? dict.studio.briefSheet.nextUse : dict.studio.briefSheet.nextPending, onOpen: openBrief, approved: props.briefWaiting?.approved }
               : undefined
           }
           aiDisabled={briefFirst && (briefAiBlocked || briefAiBusy)}
@@ -2696,6 +2698,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     hasModel={props.hasModel !== false}
                     used={!briefUnused}
                     waiting={props.briefWaiting ?? null}
+                    canFill={props.briefCanFill}
                     coverage={props.analysisCoverage}
                     proposal={props.analysisProposal ?? null}
                     additions={props.analysisAdditions ?? { requirements: [], data: [] }}
