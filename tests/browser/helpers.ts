@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { test as base, expect, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import en from "../../src/dictionaries/en.json";
 import idDict from "../../src/dictionaries/id.json";
+import help from "../../src/dictionaries/wizard-help.en.json";
 import type { Dictionary } from "../../src/lib/i18n";
 import { resolveWizard, type CreateProjectPayload, type WizardOverrides } from "../../src/lib/wizard-model";
 import { startStubModel, type StubModel } from "./stub-model";
@@ -184,6 +185,60 @@ export async function tabTo(page: Page, target: Locator) {
     await page.keyboard.press("Tab");
   }
   throw new Error(`Tab does not lead to ${target}.`);
+}
+
+/** Presses twice at one place, as a hand does it: the second press goes to whatever is there by then. */
+export async function pressTwice(page: Page, target: Locator, touch = false) {
+  await target.scrollIntoViewIfNeeded();
+  const box = (await target.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  if (!touch) return page.mouse.dblclick(x, y);
+  if (page.context().browser()!.browserType().name() === "chromium") {
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
+  } else {
+    // These do not count taps, so the second one has to be in time. Sent from here it comes too late on a slow computer.
+    await page.evaluate(([clientX, clientY]) => {
+      const second = () => {
+        const at = { bubbles: true, cancelable: true, composed: true, clientX, clientY };
+        const target = document.elementFromPoint(clientX, clientY)!;
+        target.dispatchEvent(new PointerEvent("pointerdown", { ...at, pointerType: "touch" }));
+        for (const type of ["mousedown", "mouseup", "click"]) target.dispatchEvent(new MouseEvent(type, { ...at, detail: 1 }));
+      };
+      window.addEventListener("click", () => setTimeout(second, 100), { once: true });
+    }, [x, y]);
+    await page.touchscreen.tap(x, y);
+  }
+  // Half a second later it is a tap of its own.
+  await page.waitForTimeout(600);
+}
+
+/** What is closed is gone by the second press then, however slow the computer is. */
+export const withoutFading = (page: Page) =>
+  page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync("[data-state] { animation: none !important }");
+    document.adoptedStyleSheets.push(sheet);
+  });
+
+/** Closes the explanation of every option in view with a double click on its X: no answer changes, and focus goes back. */
+export async function closeExplanationsTwice(page: Page, scope: Locator, touch = false) {
+  const infos = scope.getByRole("button", { name: /^Info:/ });
+  const answers = () => scope.locator("input").evaluateAll((els) => els.filter((el) => (el as HTMLInputElement).checked).map((el) => el.id));
+  const before = await answers();
+  const total = await infos.count();
+  expect(total).toBeGreaterThan(5);
+  for (let i = 0; i < total; i++) {
+    const info = infos.nth(i);
+    const name = `${await info.getAttribute("aria-label")}`;
+    await info.press("Enter");
+    const panel = page.locator("[data-info-popover]");
+    await expect(panel.getByRole("region")).toBeFocused();
+    await pressTwice(page, panel.getByRole("button", { name: help.ui.close, exact: true }), touch);
+    await expect(panel, name).toHaveCount(0);
+    expect(await answers(), name).toEqual(before);
+    await expect(info, name).toBeFocused();
+  }
 }
 
 /** The panel lies within the screen, once it has grown or moved into place. */

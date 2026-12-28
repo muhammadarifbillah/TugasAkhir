@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +18,7 @@ import { SITE_FEATURES, featuresFor, type FeatureDef } from "@/lib/site-features
 import { cn } from "@/lib/utils";
 import { infoContent, type InfoItem, type InfoPreviewContext } from "@/lib/wizard-info";
 import { InfoButton, InfoPopover, type InfoControl } from "./info-panel";
+import { contentSwapped } from "./multi-click-guard";
 import { OptionPreview } from "./option-preview";
 
 type FeatureCopy = Record<string, { name: string; desc: string }>;
@@ -53,6 +54,9 @@ export function FeaturePickerDialog({
   // Kept here, not in the form, so the dialog's own Esc handler can close the explanation first.
   const [info, setInfo] = useState<{ featureId: string; anchor: HTMLElement } | null>(null);
   const infoId = info?.featureId ?? null;
+
+  // It opens and closes over what was pressed.
+  useEffect(contentSwapped, [open]);
 
   function closeInfo() {
     const anchor = info?.anchor;

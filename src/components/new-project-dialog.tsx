@@ -17,6 +17,7 @@ import {
 } from "@/components/new-project/github-choice";
 import { InfoPopover, type InfoControl } from "@/components/new-project/info-panel";
 import { LayoutPicker } from "@/components/new-project/layout-picker";
+import { contentSwapped, useMultiClickGuard } from "@/components/new-project/multi-click-guard";
 import { NeedsStep } from "@/components/new-project/needs-step";
 import { FieldGroup, OptionFieldset, StepAdjustments, type WizardStepProps } from "@/components/new-project/option-group";
 import { ChoiceBadgeTag } from "@/components/new-project/option-card";
@@ -161,9 +162,6 @@ export function NewProjectDialog({
   const typeSearchId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-  /** The last click put something else on the page. */
-  const swapped = useRef(false);
-  const swappedAt = useRef(0);
   const submitting = useRef(false);
   const submitted = useRef(false);
   /** Item whose explanation popover is open. */
@@ -179,41 +177,9 @@ export function NewProjectDialog({
   }, [step]);
 
   // Everything that puts other content in the place of what was pressed: another step, a draft that goes on or is thrown
-  // away, the choices of the last project, an answer to the notice about a reset or to the question about the texts, and
-  // the feature list, which opens and closes over the cards.
-  useEffect(() => {
-    swapped.current = true;
-    swappedAt.current = performance.now();
-  }, [step, draftDismissed, beforeReset, replaceAsk, pendingCode]);
-
-  // The rest of a double click falls on whatever is there by then: it must not choose, create, or lead away. On the
-  // window, because that can be anywhere on the page. A new click starts with the count 1, one with the keyboard has 0;
-  // some browsers do not count taps, so there it is a second one at the same place, less than half a second after the change.
-  useEffect(() => {
-    let tap = false;
-    let last = { x: 0, y: 0 };
-    const onPointer = (e: PointerEvent) => {
-      tap = e.pointerType === "touch" || e.pointerType === "pen";
-    };
-    const onMouse = (e: MouseEvent) => {
-      const tappedAgain = tap && e.timeStamp - swappedAt.current < 500 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24;
-      if (swapped.current && (e.detail > 1 || tappedAgain)) {
-        e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
-      swapped.current = false;
-      if (e.type === "click") last = { x: e.clientX, y: e.clientY };
-    };
-    window.addEventListener("pointerdown", onPointer, true);
-    window.addEventListener("mousedown", onMouse, true);
-    window.addEventListener("click", onMouse, true);
-    return () => {
-      window.removeEventListener("pointerdown", onPointer, true);
-      window.removeEventListener("mousedown", onMouse, true);
-      window.removeEventListener("click", onMouse, true);
-    };
-  }, []);
+  // away, the choices of the last project, and an answer to the notice about a reset or to the question about the texts.
+  useEffect(contentSwapped, [step, draftDismissed, beforeReset, replaceAsk]);
+  useMultiClickGuard();
 
   // On a wide screen the footer can be out of view when Enter submits.
   useEffect(() => {

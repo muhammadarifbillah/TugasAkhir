@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { IDEA_FIELDS } from "../../src/lib/project-idea";
-import { SIZES, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, open, openStageOne, test } from "./helpers";
+import { SIZES, closeExplanationsTwice, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, open, openStageOne, pressTwice, test, withoutFading } from "./helpers";
 
 const { studio: s, wizard: w, dashboard: d } = dict;
 
@@ -115,6 +115,27 @@ test("another protection level with an accepted risk, and requirements in the us
     await expect(control(page, "auth.passwordHash").getByRole("checkbox")).not.toBeChecked();
     await page.keyboard.press("Escape");
   }
+});
+
+test("a double click that closes an explanation, or opens or closes the feature list, changes nothing and keeps the dialog open", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await openStageOne(page, await createProject(context));
+  await edit(page);
+  await nameField(page).fill("Not saved yet");
+  await tab(page, w.stepSecurity).click();
+  await closeExplanationsTwice(page, dialog(page));
+  // The next click and the keyboard count as ever.
+  await dialog(page).locator('label[for="security-level-strict"]').click();
+  await expect(card(page, "security.level", "strict")).toBeChecked();
+  await tab(page, w.stepDetails).press("Enter");
+  await expect(nameField(page)).toHaveValue("Not saved yet");
+
+  await withoutFading(page);
+  await pressTwice(page, dialog(page).getByRole("button", { name: `${w.summaryEdit}: ${w.summaryFeatures}` }));
+  const list = page.getByRole("dialog").filter({ has: page.locator("[data-feature-scroll]") });
+  await pressTwice(page, list.getByRole("button", { name: w.agree }));
+  await expect(list).toHaveCount(0);
+  expect(Object.keys(await save(page)).sort()).toEqual(["name", "security"]);
 });
 
 for (const { width, height } of SIZES) {

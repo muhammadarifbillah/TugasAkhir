@@ -12,6 +12,7 @@ import { DesignStep } from "@/components/new-project/design-step";
 import { AutoText } from "@/components/new-project/detail-step";
 import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
 import { InfoPopover } from "@/components/new-project/info-panel";
+import { useMultiClickGuard } from "@/components/new-project/multi-click-guard";
 import { NeedsStep } from "@/components/new-project/needs-step";
 import { OptionFieldset, smallButton, type WizardStepProps } from "@/components/new-project/option-group";
 import { OptionPreview } from "@/components/new-project/option-preview";
@@ -96,6 +97,7 @@ export function StageOneEditBrief({
   const [triedUnchanged, setTriedUnchanged] = useState(false);
   const [info, setInfo] = useState<{ item: InfoItem; anchor: HTMLElement } | null>(null);
   const panelId = `${useId()}-info`;
+  useMultiClickGuard();
 
   const [accepted, setAccepted] = useState<readonly SectionId[]>([]);
   const [beforeLevel, setBeforeLevel] = useState<WizardOverrides["security"]>();

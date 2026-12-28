@@ -1,7 +1,7 @@
 import type { Locator, Page, Request } from "@playwright/test";
 import { fmt } from "../../src/lib/format";
 import { SITE_THEMES } from "../../src/lib/site-themes";
-import { BLOG, SIZES, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, isFocused, open, tabTo, test } from "./helpers";
+import { BLOG, SIZES, closeExplanationsTwice, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, isFocused, open, pressTwice, tabTo, test, withoutFading } from "./helpers";
 
 const { wizard: w, dashboard: d } = dict;
 const NAME = "Garden journal";
@@ -36,18 +36,6 @@ function creations(page: Page): Request[] {
 /** Waits until the draft in the browser has this in it. */
 const saved = (page: Page, text: string) =>
   expect.poll(() => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("fuse.projectDraft.")).map(([, value]) => value).join())).toContain(text);
-
-/** Presses twice at one place, as a hand does it: the second press goes to whatever is there by then. */
-async function pressTwice(page: Page, target: Locator, touch = false) {
-  await target.scrollIntoViewIfNeeded();
-  const box = (await target.boundingBox())!;
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-  if (!touch) return page.mouse.dblclick(x, y);
-  await page.touchscreen.tap(x, y);
-  await page.touchscreen.tap(x, y);
-  // Half a second later it is a tap of its own.
-  await page.waitForTimeout(600);
-}
 
 async function chooseBlog(page: Page) {
   await page.locator("[data-type-card=blog]").click();
@@ -358,12 +346,7 @@ test("a double click that changes the step does nothing more, and the next click
 /** The feature list opens and closes over the cards of step 1. */
 const pressFeatureListTwice = async (page: Page, touch: boolean) => {
   await openWizard(page);
-  // Without fading out it is gone by the second press, however slow the computer is.
-  await page.evaluate(() => {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync("[data-state] { animation: none !important }");
-    document.adoptedStyleSheets.push(sheet);
-  });
+  await withoutFading(page);
   // Under "Agree" lie, depending on the type and the screen, another type and a platform.
   for (const type of ["e-commerce", "event"]) {
     await page.locator(`[data-type-card="${type}"]`).click();
@@ -407,6 +390,65 @@ const pressNoticesTwice = async (page: Page, touch: boolean) => {
   }
 };
 
+/** On the step with the most answers under the explanations. */
+const closeSecurityExplanations = async (page: Page, touch: boolean) => {
+  await openWizard(page);
+  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await page.getByRole("button", { name: fmt(w.backToStep, { n: 6, name: w.stepSecurity }) }).click();
+  await closeExplanationsTwice(page, page.locator("form"), touch);
+  await expect(page.locator("[data-wizard-step]")).toHaveAttribute("data-wizard-step", "6");
+  // The next press is one of its own.
+  const strict = page.locator('label[for="security-level-strict"]');
+  await (touch ? strict.tap() : strict.click());
+  await expect(card(page, "security.level", "strict")).toBeChecked();
+};
+
+test("a double click on the X of an explanation changes no answer, and the next click counts", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await createProject(context);
+  await closeSecurityExplanations(page, false);
+});
+
+test("an explanation still closes by its button, Escape and a click outside, which counts too", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await createProject(context);
+  await openWizard(page);
+  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await page.getByRole("button", { name: fmt(w.backToStep, { n: 6, name: w.stepSecurity }) }).click();
+  const info = field(page, "security.level").getByRole("button", { name: /^Info:/ }).first();
+  const panel = page.locator("[data-info-popover]");
+  for (const close of [() => info.click(), () => page.keyboard.press("Escape")]) {
+    await info.click();
+    await expect(panel.getByRole("region")).toBeFocused();
+    await close();
+    await expect(panel).toHaveCount(0);
+    await expect(info).toBeFocused();
+  }
+  await info.click();
+  await expect(panel.getByRole("region")).toBeFocused();
+  await page.locator('label[for="security-auth-social"]').click();
+  await expect(panel).toHaveCount(0);
+  await expect(card(page, "security.auth", "social")).toBeChecked();
+});
+
+test("a double click on the X of an explanation leaves the feature list open, with its ticks", async ({ page, user }) => {
+  expect(user.email).toBeTruthy();
+  await openWizard(page);
+  await page.locator("[data-type-card=blog]").click();
+  await page.getByRole("button", { name: /^Choose features/ }).click();
+  const list = page.getByRole("dialog");
+  const box = list.locator('input[value="rssFeed"]');
+  await box.check();
+  await closeExplanationsTwice(page, list);
+  // Neither the keyboard nor a new click is taken for the rest of it.
+  await box.press("Space");
+  await expect(box).not.toBeChecked();
+  await box.click();
+  await expect(box).toBeChecked();
+  await page.mouse.click(5, 5);
+  await expect(list).toHaveCount(0);
+});
+
 test("a double click in or on the feature list does nothing to what is behind it", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
   await page.setViewportSize({ width: 1280, height: 850 });
@@ -445,6 +487,43 @@ test.describe("with a finger", () => {
     }
     expect(sent).toHaveLength(0);
     await expect(page).toHaveURL(/\/en\/projects\/new$/);
+  });
+
+  test("a double tap on the X of an explanation changes no answer, and the next tap counts", async ({ page, context, user }) => {
+    expect(user.email).toBeTruthy();
+    await createProject(context);
+    await closeSecurityExplanations(page, true);
+  });
+
+  test("right after a tap, a press with the keyboard or a screen reader counts", async ({ page, context, user }) => {
+    expect(user.email).toBeTruthy();
+    await createProject(context);
+    await openWizard(page);
+    await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+    for (const scrolled of [false, true]) {
+      await page.getByRole("button", { name: fmt(w.backToStep, { n: 4, name: w.stepUx }) }).click();
+      await page.waitForTimeout(600);
+      // At the same place, as soon as the tap has changed the step: such a click has the count 0.
+      await page.evaluate((touched) => {
+        const click = (e: MouseEvent) => {
+          window.removeEventListener("click", click);
+          setTimeout(() => {
+            const button = document.querySelector("[data-wizard-next]")!;
+            const at = { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY };
+            if (touched) {
+              // A finger that only scrolled ends without a click.
+              button.dispatchEvent(new PointerEvent("pointerdown", { ...at, pointerType: "touch" }));
+              button.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+            }
+            button.dispatchEvent(new MouseEvent("click", { ...at, detail: 0 }));
+          }, 50);
+        };
+        window.addEventListener("click", click);
+      }, scrolled);
+      const box = (await next(page).boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(page.locator("[data-wizard-step]"), `${scrolled}`).toHaveAttribute("data-wizard-step", "6");
+    }
   });
 
   test("a double tap in or on the feature list does nothing to what is behind it", async ({ page, user }) => {

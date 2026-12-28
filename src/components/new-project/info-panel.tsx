@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Info, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { infoKey, type InfoContent, type InfoItem } from "@/lib/wizard-info";
+import { contentSwapped } from "./multi-click-guard";
 
 /** What an info button needs from the wizard: which item is open, the panel id and how to open or close it. */
 export type InfoControl = {
@@ -161,6 +162,14 @@ export function InfoPanel({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState(false);
+  /** By its X, which lies over the page; any other way of closing leaves nothing under the pointer that was not there. */
+  const closed = useRef(false);
+  useEffect(
+    () => () => {
+      if (closed.current) contentSwapped();
+    },
+    [],
+  );
   // Measured when the content changes and on resize; a scroller must be keyboard reachable.
   const measureKey = contentKey(content, preview);
   useEffect(() => {
@@ -195,7 +204,10 @@ export function InfoPanel({
             <button
               type="button"
               aria-label={closeLabel}
-              onClick={onClose}
+              onClick={() => {
+                closed.current = true;
+                onClose();
+              }}
               className="-m-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="size-4" aria-hidden="true" />
