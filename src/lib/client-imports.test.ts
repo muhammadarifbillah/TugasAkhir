@@ -9,15 +9,20 @@ const SERVER = ["src/lib/prisma.ts", "src/lib/github-push.ts"];
 
 /**
  * What a module still imports once its types are gone. Without `verbatimModuleSyntax` in tsconfig.json that leaves out
- * `import { type A }` as well as `import type`; one name without `type` keeps the whole import.
+ * `import { type A }` as well as `import type`; one name without `type` keeps the whole import. `computed` lists the
+ * imports whose name is only known when they run.
  */
-function read(file: string, text = readFileSync(file, "utf8")): { directive?: string; imports: string[] } {
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
+function read(file: string, text = readFileSync(file, "utf8")): { directive?: string; imports: string[]; computed: string[] } {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const imports: string[] = [];
+  const computed: string[] = [];
+  const loads = (node: ts.Expression) => node.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node) && node.text === "require");
   const onlyTypes = (names?: ts.Node) =>
     names !== undefined && (ts.isNamedImports(names) || ts.isNamedExports(names)) && names.elements.length > 0 && names.elements.every((name) => name.isTypeOnly);
   const add = (from?: ts.Node) => {
-    if (from && ts.isStringLiteralLike(from)) imports.push(from.text);
+    if (!from) return;
+    if (ts.isStringLiteralLike(from)) imports.push(from.text);
+    else computed.push(from.parent.getText(source));
   };
   const visit = (node: ts.Node) => {
     if (ts.isImportDeclaration(node)) {
@@ -25,12 +30,14 @@ function read(file: string, text = readFileSync(file, "utf8")): { directive?: st
       if (!clause?.isTypeOnly && (clause?.name || !onlyTypes(clause?.namedBindings))) add(node.moduleSpecifier);
     } else if (ts.isExportDeclaration(node)) {
       if (!node.isTypeOnly && !onlyTypes(node.exportClause)) add(node.moduleSpecifier);
-    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) add(node.arguments[0]);
+    } else if (ts.isImportEqualsDeclaration(node)) {
+      if (!node.isTypeOnly && ts.isExternalModuleReference(node.moduleReference)) add(node.moduleReference.expression);
+    } else if (ts.isCallExpression(node) && loads(node.expression)) add(node.arguments[0]);
     ts.forEachChild(node, visit);
   };
   visit(source);
   const first = source.statements[0];
-  return { directive: first && ts.isExpressionStatement(first) && ts.isStringLiteral(first.expression) ? first.expression.text : undefined, imports };
+  return { directive: first && ts.isExpressionStatement(first) && ts.isStringLiteral(first.expression) ? first.expression.text : undefined, imports, computed };
 }
 
 /** The file behind an import of our own; null for a package. */
@@ -44,7 +51,7 @@ function resolve(from: string, name: string): string | null {
 
 const modules = new Map<string, ReturnType<typeof read>>();
 function moduleAt(file: string) {
-  if (!modules.has(file)) modules.set(file, /\.[jt]sx?$/.test(file) ? read(file) : { imports: [] });
+  if (!modules.has(file)) modules.set(file, /\.[cm]?[jt]sx?$/.test(file) ? read(file) : { imports: [], computed: [] });
   return modules.get(file)!;
 }
 
@@ -56,9 +63,10 @@ function chainsToServer(entry: string): string[] {
   const queue = [[entry]];
   for (const chain of queue) {
     const file = chain[chain.length - 1];
-    const { directive, imports } = moduleAt(file);
+    const { directive, imports, computed } = moduleAt(file);
     // The browser gets a reference to a server action, not its code.
     if (directive === "use server") continue;
+    if (computed.length > 0) throw new Error(`${chain.join(" → ")}: ${computed.join(", ")} can load any file; write its name out.`);
     for (const name of imports) {
       const next = isBuiltin(name) ? name : resolve(file, name);
       if (!next || seen.has(next)) continue;
@@ -94,9 +102,29 @@ test("the walk follows what is left at runtime, and nothing that is only a type"
     export type { K } from "./no-3";
     export { type L } from "./no-4";
     type M = typeof import("./no-5");
-    // import "./no-6"`;
+    // import "./no-6"
+    const n = require("./require");
+    const o = import(\`./template\`);
+    import p = require("./import-equals");
+    import type q = require("./no-7");
+    import r = b.s;`;
   expect(read("example.tsx", text)).toEqual({
     directive: "use client",
-    imports: ["./effect", "./default", "./namespace", "./mixed", "./default-and-type", "./named-export", "./star-export", "./dynamic"],
+    imports: ["./effect", "./default", "./namespace", "./mixed", "./default-and-type", "./named-export", "./star-export", "./dynamic", "./require", "./template", "./import-equals"],
+    computed: [],
   });
+});
+
+test("an import whose file cannot be read from the source fails the walk, unless it stays on the server", () => {
+  for (const load of ["import(name)", "import(`./${name}`)", 'import("./" + name)', "require(name)"]) {
+    modules.set("example.tsx", read("example.tsx", `"use client"; ${load};`));
+    expect(() => chainsToServer("example.tsx"), load).toThrow(`example.tsx: ${load}`);
+  }
+  modules.set("example.tsx", read("example.tsx", '"use server"; import(name);'));
+  expect(chainsToServer("example.tsx")).toEqual([]);
+  modules.delete("example.tsx");
+});
+
+test("the walk reads JavaScript modules too", () => {
+  expect(moduleAt("eslint.config.mjs").imports).toContain("eslint/config");
 });
