@@ -37,6 +37,18 @@ function creations(page: Page): Request[] {
 const saved = (page: Page, text: string) =>
   expect.poll(() => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("fuse.projectDraft.")).map(([, value]) => value).join())).toContain(text);
 
+/** Presses twice at one place, as a hand does it: the second press goes to whatever is there by then. */
+async function pressTwice(page: Page, target: Locator, touch = false) {
+  await target.scrollIntoViewIfNeeded();
+  const box = (await target.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  if (!touch) return page.mouse.dblclick(x, y);
+  await page.touchscreen.tap(x, y);
+  await page.touchscreen.tap(x, y);
+  // Half a second later it is a tap of its own.
+  await page.waitForTimeout(600);
+}
+
 async function chooseBlog(page: Page) {
   await page.locator("[data-type-card=blog]").click();
   await page.getByRole("button", { name: /^Choose features/ }).click();
@@ -315,11 +327,8 @@ test("a double click that changes the step does nothing more, and the next click
   const names = [w.stepType, w.stepTheme, w.stepDesign, w.stepUx, w.stepNeeds, w.stepSecurity, w.stepDetails];
   const answers = () => page.locator("[data-payload-preview]").textContent();
   const before = await answers();
-  /** At one place, as a hand does it: the second press goes to whatever is there by then. */
   const twice = async (target: Locator, step: number) => {
-    await target.scrollIntoViewIfNeeded();
-    const box = (await target.boundingBox())!;
-    await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+    await pressTwice(page, target);
     await expect(page.locator("[data-wizard-step]")).toHaveAttribute("data-wizard-step", String(step));
     await expect(heading(page, titles[step - 1])).toBeFocused();
     await expect(page.locator("[data-info-popover], [role=dialog]")).toHaveCount(0);
@@ -346,6 +355,72 @@ test("a double click that changes the step does nothing more, and the next click
   await expect(card(page, "design.colorMode", "light")).toBeChecked();
 });
 
+/** The feature list opens and closes over the cards of step 1. */
+const pressFeatureListTwice = async (page: Page, touch: boolean) => {
+  await openWizard(page);
+  // Without fading out it is gone by the second press, however slow the computer is.
+  await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync("[data-state] { animation: none !important }");
+    document.adoptedStyleSheets.push(sheet);
+  });
+  // Under "Agree" lie, depending on the type and the screen, another type and a platform.
+  for (const type of ["e-commerce", "event"]) {
+    await page.locator(`[data-type-card="${type}"]`).click();
+    await pressTwice(page, page.getByRole("button", { name: /^Choose features/ }), touch);
+    const list = page.getByRole("dialog");
+    await expect(list.locator("li", { hasText: w.core }).getByRole("checkbox", { checked: false }), type).toHaveCount(0);
+    await pressTwice(page, list.getByRole("button", { name: w.agree }), touch);
+    await expect(page.locator("[data-info-popover], [role=dialog]"), type).toHaveCount(0);
+    await expect(page.locator(`[data-type-card="${type}"]`)).toHaveAttribute("aria-pressed", "true");
+    await expect(field(page, "targets").locator("input:checked"), type).toHaveCount(0);
+  }
+};
+
+/** Another type resets steps 3 to 6, and asks about a text of the user's own. */
+const pressNoticesTwice = async (page: Page, touch: boolean) => {
+  await openWizard(page);
+  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await page.locator("#description").fill("In my own words.");
+  await page.getByRole("button", { name: fmt(w.backToStep, { n: 1, name: w.stepType }) }).click();
+  const undo = page.locator("#type-reset-undo");
+  const nothingElse = async (type: string) => {
+    await expect(page.locator("[data-wizard-step]")).toHaveAttribute("data-wizard-step", "1");
+    await expect(page.locator("[data-info-popover], [role=dialog]")).toHaveCount(0);
+    await expect(page.locator(`[data-type-card="${type}"]`)).toHaveAttribute("aria-pressed", "true");
+    await expect(card(page, "targets", "web")).toBeChecked();
+    await expect(card(page, "targets", "mobile")).not.toBeChecked();
+  };
+  for (const name of [w.replaceDescReplace, w.replaceDescKeep]) {
+    await page.locator("[data-type-card=company]").click();
+    await page.getByRole("button", { name: /^Choose features/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: w.agree }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const answer = page.getByRole("button", { name, exact: true });
+    await pressTwice(page, answer, touch);
+    await expect(answer).toHaveCount(0);
+    await expect(undo).toBeVisible();
+    await nothingElse("company");
+    await pressTwice(page, undo, touch);
+    await expect(undo).toHaveCount(0);
+    await nothingElse("blog");
+  }
+};
+
+test("a double click in or on the feature list does nothing to what is behind it", async ({ page, user }) => {
+  expect(user.email).toBeTruthy();
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await pressFeatureListTwice(page, false);
+});
+
+test("a double click on the answer about the texts, or on Undo, does nothing more", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await createProject(context);
+  // In a wider window nothing lies under Undo.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await pressNoticesTwice(page, false);
+});
+
 test.describe("with a finger", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
@@ -370,6 +445,17 @@ test.describe("with a finger", () => {
     }
     expect(sent).toHaveLength(0);
     await expect(page).toHaveURL(/\/en\/projects\/new$/);
+  });
+
+  test("a double tap in or on the feature list does nothing to what is behind it", async ({ page, user }) => {
+    expect(user.email).toBeTruthy();
+    await pressFeatureListTwice(page, true);
+  });
+
+  test("a double tap on the answer about the texts, or on Undo, does nothing more", async ({ page, context, user }) => {
+    expect(user.email).toBeTruthy();
+    await createProject(context);
+    await pressNoticesTwice(page, true);
   });
 
   for (const width of [360, 390]) {
@@ -535,14 +621,29 @@ for (const [name, template, label, targets] of [
     await page.getByRole("button", { name: fmt(w.lastProject, { type: label }) }).click();
     const step = (n: number, title: string) => page.getByRole("button", { name: fmt(w.backToStep, { n, name: title }) }).click();
     const wrong: string[] = [];
+    const measure = async (at: string) => {
+      const frames = await page.locator("figure [data-device-frame]").evaluateAll((els, source) => els.map(new Function(`return ${source}`)() as (el: Element) => ReturnType<typeof blankBand>), blankBand.toString());
+      expect(frames).toHaveLength(2);
+      expect(Math.abs(frames[0].height - frames[1].height), at).toBeLessThan(1);
+      for (const { band, cut, strip } of frames) {
+        if (band > 0.25 || cut) wrong.push(`${at}: ${Math.round(band * 100)}% blank${cut ? ", cut off" : ""}`);
+        if (strip) wrong.push(`${at}: a picture ${strip.toFixed(2)} times as wide as high`);
+      }
+      const column = await page.locator("figure").evaluate((el) => [el.getBoundingClientRect().height, parseFloat(getComputedStyle(el.parentElement!).maxHeight)]);
+      if (column[0] > column[1]) wrong.push(`${at}: ${column[0]}px high in ${column[1]}px`);
+    };
     // The dashboard and the form look the same in every layout; the form is empty but for the lines a theme gives it.
-    for (const look of template === "saas" ? ["minimal", "glass", "smooth"] : ["auto", "visual", "editorial", "focused"]) {
+    for (const look of template === "saas" ? ["minimal", "glass", "smooth", "neumorphic"] : ["auto", "visual", "editorial", "focused"]) {
       await step(2, w.stepTheme);
       if (template === "saas") {
         await page.getByRole("button", { name: w.themeGroups.all, exact: true }).click();
         await page.locator(`[data-theme-id="${look}"]`).click();
       } else await page.locator(`[data-layout-id="${look}"]`).click();
       await step(3, w.stepDesign);
+      // The sizes are the same in the dark, but a line can get lost there: one look per theme or layout is enough.
+      await card(page, "design.colorMode", "dark").check();
+      await card(page, "design.density", "comfortable").check();
+      await measure(`${look} dark`);
       await card(page, "design.colorMode", "light").check();
       for (const navigation of ["topbar", "sidebar"]) {
         await card(page, "design.navigation", navigation).check();
@@ -550,16 +651,7 @@ for (const [name, template, label, targets] of [
           await card(page, "design.density", density).check();
           for (const imagery of ["photo", "illustration", "iconic", "minimal"]) {
             await card(page, "design.imagery", imagery).check();
-            const at = `${look} ${navigation} ${density} ${imagery}`;
-            const frames = await page.locator("figure [data-device-frame]").evaluateAll((els, source) => els.map(new Function(`return ${source}`)() as (el: Element) => ReturnType<typeof blankBand>), blankBand.toString());
-            expect(frames).toHaveLength(2);
-            expect(Math.abs(frames[0].height - frames[1].height), at).toBeLessThan(1);
-            for (const { band, cut, strip } of frames) {
-              if (band > 0.25 || cut) wrong.push(`${at}: ${Math.round(band * 100)}% blank${cut ? ", cut off" : ""}`);
-              if (strip) wrong.push(`${at}: a picture ${strip.toFixed(2)} times as wide as high`);
-            }
-            const column = await page.locator("figure").evaluate((el) => [el.getBoundingClientRect().height, parseFloat(getComputedStyle(el.parentElement!).maxHeight)]);
-            if (column[0] > column[1]) wrong.push(`${at}: ${column[0]}px high in ${column[1]}px`);
+            await measure(`${look} ${navigation} ${density} ${imagery}`);
           }
         }
       }

@@ -179,11 +179,12 @@ export function NewProjectDialog({
   }, [step]);
 
   // Everything that puts other content in the place of what was pressed: another step, a draft that goes on or is thrown
-  // away, the choices of the last project, and an answer to the notice about a reset or to the question about the texts.
+  // away, the choices of the last project, an answer to the notice about a reset or to the question about the texts, and
+  // the feature list, which opens and closes over the cards.
   useEffect(() => {
     swapped.current = true;
     swappedAt.current = performance.now();
-  }, [step, draftDismissed, beforeReset, replaceAsk]);
+  }, [step, draftDismissed, beforeReset, replaceAsk, pendingCode]);
 
   // The rest of a double click falls on whatever is there by then: it must not choose, create, or lead away. On the
   // window, because that can be anywhere on the page. A new click starts with the count 1, one with the keyboard has 0;
