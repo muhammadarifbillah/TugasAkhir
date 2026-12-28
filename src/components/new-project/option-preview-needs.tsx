@@ -1,12 +1,7 @@
 import {
-  Accessibility,
   AppWindow,
-  Bell,
-  Bot,
-  ChartColumn,
   ClipboardList,
   Code,
-  CreditCard,
   Crown,
   Database,
   Eye,
@@ -17,25 +12,14 @@ import {
   HandHeart,
   HardDrive,
   Hourglass,
-  Image,
-  Languages,
   Layers,
-  LogIn,
-  Mail,
-  MapPin,
-  MessageCircle,
-  MonitorDown,
-  Moon,
   PenLine,
   Puzzle,
-  Search,
-  Share2,
   ShoppingBag,
   SlidersHorizontal,
   Sparkles,
   Stethoscope,
   Store,
-  TextQuote,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -44,8 +28,8 @@ import type { CategoryId } from "@/lib/site-categories";
 import { COMMON_FEATURES, SITE_FEATURES } from "@/lib/site-features";
 import { stackPresetById } from "@/lib/stack-presets";
 import { cn } from "@/lib/utils";
+import { FEATURE_ICONS } from "./feature-icons";
 import { ACCENT_LINE, BOX, INK_LINE, Line, Stage, Tile, icon, pick, type Drawings } from "./option-preview-parts";
-import { DATA_ICONS } from "./option-preview-security";
 
 const ROLE_ICONS: Record<RoleId, LucideIcon> = {
   guest: Eye,
@@ -62,33 +46,12 @@ const ROLE_ICONS: Record<RoleId, LucideIcon> = {
   moderator: Gavel,
 };
 const INTEGRATION_ICONS: Record<IntegrationId, LucideIcon> = {
-  payment: CreditCard,
-  email: Mail,
-  whatsapp: MessageCircle,
-  maps: MapPin,
+  payment: FEATURE_ICONS["common.qrisPayment"],
+  email: FEATURE_ICONS["common.contactForm"],
+  whatsapp: FEATURE_ICONS["common.whatsapp"],
+  maps: FEATURE_ICONS["common.map"],
   storage: HardDrive,
-  analytics: ChartColumn,
-};
-/** The features every site type shares; the others are told by the data they handle. */
-const COMMON_FEATURE_ICONS: Record<string, LucideIcon> = {
-  "common.signIn": LogIn,
-  "common.darkMode": Moon,
-  "common.multilingual": Languages,
-  "common.pwa": MonitorDown,
-  "common.notifications": Bell,
-  "common.whatsapp": INTEGRATION_ICONS.whatsapp,
-  "common.map": INTEGRATION_ICONS.maps,
-  "common.qrisPayment": INTEGRATION_ICONS.payment,
-  "common.privacyAnalytics": INTEGRATION_ICONS.analytics,
-  "common.accessibility": Accessibility,
-  "common.seoSharing": Share2,
-  "common.contactForm": INTEGRATION_ICONS.email,
-  "common.aiChatbot": Bot,
-  "common.aiSemanticSearch": Search,
-  "common.aiTranslation": Languages,
-  "common.aiAltText": Image,
-  "common.aiSummary": TextQuote,
-  "common.aiModeration": Gavel,
+  analytics: FEATURE_ICONS["common.privacyAnalytics"],
 };
 const LAYER_ICONS = [Code, Layers, Database];
 
@@ -120,13 +83,13 @@ function Month({ weeks, className }: { weeks: number; className?: string }) {
   );
 }
 
-/** A feature by its icon, or that of the data it handles; one that uses AI has a sparkle. */
+/** A feature by its icon; one that uses AI has a sparkle. */
 function FeatureTile({ id, category, on, className }: { id: string; category: CategoryId | null; on?: boolean; className?: string }) {
   const feature = [...COMMON_FEATURES, ...(category ? SITE_FEATURES[category] : [])].find((f) => f.id === id);
   return (
     <span className="relative">
-      <Tile icon={icon(COMMON_FEATURE_ICONS, id, icon(DATA_ICONS, feature?.data[0] ?? "", Puzzle))} on={on} className={cn("size-11", className)} />
-      {feature?.ai && <Sparkles className="absolute -right-5 -top-1 size-4 text-[var(--pv-accent)]" />}
+      <Tile icon={icon(FEATURE_ICONS, id, Puzzle)} on={on} className={cn("size-11", className)} />
+      {feature?.ai && <Sparkles className="absolute -right-5 -top-1 size-4 text-[var(--pv-accent)] @max-sm:-right-6 @max-sm:size-5" />}
     </span>
   );
 }
@@ -176,13 +139,13 @@ export const NEEDS_DRAWINGS: Drawings<"roles" | "integrations" | "stackMode" | "
     </Stage>
   ),
 
-  // First release, then this feature in a later one.
+  // First release, then this feature in a later one. On a compact card, which is scaled down, the icon gets more of the room.
   laterFeatures: ({ value, context: { category } }) => (
     <Stage className="gap-0">
-      <Line className={cn("w-5 rounded-r-none", ACCENT_LINE)} />
+      <Line className={cn("w-5 rounded-r-none @max-sm:hidden", ACCENT_LINE)} />
       <Tile icon={Flag} on className="rounded-full" />
       <span className="block w-6 border-t-2 border-dashed border-[var(--pv-muted)]" />
-      <FeatureTile id={value} category={category} className="border-dashed border-[var(--pv-muted)]" />
+      <FeatureTile id={value} category={category} className="border-dashed border-[var(--pv-muted)] @max-sm:size-16" />
     </Stage>
   ),
 

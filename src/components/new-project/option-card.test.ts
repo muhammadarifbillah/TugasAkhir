@@ -12,12 +12,13 @@ import { LAYOUT_IDS } from "@/lib/layout-styles";
 import type { Target } from "@/lib/platform";
 import { SECURITY_CONTROLS } from "@/lib/security-controls";
 import { SITE_CATEGORIES } from "@/lib/site-categories";
-import { COMMON_FEATURES, featuresFor } from "@/lib/site-features";
+import { COMMON_FEATURES, SITE_FEATURES, featuresFor } from "@/lib/site-features";
 import { SITE_THEMES } from "@/lib/site-themes";
 import { STACK_PRESETS } from "@/lib/stack-presets";
 import { infoContent, type InfoPreviewContext, type OptionPreviewSpec } from "@/lib/wizard-info";
 import { previewContext, resolveWizard, type WizardOverrides } from "@/lib/wizard-model";
 import { OPTION_GROUPS, optionsFor } from "@/lib/wizard-options";
+import { FEATURE_ICONS } from "./feature-icons";
 import { InfoButton, InfoPanel, type InfoControl } from "./info-panel";
 import { ChoiceCard } from "./option-card";
 import { OptionPreview } from "./option-preview";
@@ -153,8 +154,6 @@ describe("OptionPreview", () => {
   it("draws the options of a group differently, not only their name", () => {
     for (const context of CONTEXTS)
       for (const group of OPTION_GROUPS) {
-        // Features of one type that handle the same data share an icon; the shared features have a test of their own.
-        if (group === "laterFeatures") continue;
         const drawings = optionsFor(group, context).map(({ value }) => strip(preview(group, value, context)));
         expect(new Set(drawings).size, `${context.category} ${group}`).toBe(drawings.length);
         // Without the words either: the drawing itself has to differ.
@@ -188,15 +187,29 @@ describe("OptionPreview", () => {
     });
   });
 
-  it("draws a feature as part of the site, with the icon it has among the later ones", () => {
-    const context = contextOf({ template: "e-commerce" });
+  it("has an icon for every feature and for nothing else", () => {
+    const ids = [...COMMON_FEATURES, ...Object.values(SITE_FEATURES).flat()].map((f) => f.id);
+    expect(Object.keys(FEATURE_ICONS).sort()).toEqual([...new Set(ids)].sort());
+  });
+
+  it.each(SITE_CATEGORIES.map((c) => [c.id, c.templates[0]] as const))("tells the features of one site type apart by their icon alone: %s", (category, template) => {
+    const context = contextOf({ template });
     const icons = (group: OptionPreviewSpec["group"], value: string) => [...preview(group, value, context).matchAll(/class="lucide lucide-([\w-]+)/g)].map((m) => m[1]);
-    for (const { id } of featuresFor("ecommerce")) {
-      // The later ones start with the flag of the first release.
-      const [site, ...feature] = icons("features", id);
-      expect([site, ...feature], id).toEqual(["app-window", ...icons("laterFeatures", id).slice(1)]);
-      expect(feature.length, id).toBeGreaterThan(0);
+    const seen = new Map<string, string>();
+    for (const { id, ai } of featuresFor(category)) {
+      // Part of the site, or after the flag of the first release: the same icon.
+      const [site, icon, ...mark] = icons("features", id);
+      expect([site, icon, ...mark], id).toEqual(["app-window", ...icons("laterFeatures", id).slice(1)]);
+      // The sparkle says that it uses AI, not what it does.
+      expect(mark, id).toEqual(ai ? ["sparkles"] : []);
+      expect(icon, id).not.toBe("puzzle");
+      expect(seen.get(icon), `${id}: ${icon}`).toBeUndefined();
+      seen.set(icon, id);
     }
+  });
+
+  it("draws a feature it does not know, from an older project, as a piece of a puzzle", () => {
+    for (const group of ["features", "laterFeatures"] as const) expect(preview(group, "guestbook", contextOf({ template: "blog" }))).toContain("lucide-puzzle");
   });
 
   describe("later features", () => {
@@ -208,17 +221,17 @@ describe("OptionPreview", () => {
       const drawn = COMMON_FEATURES.map((f) => icons("laterFeatures", f.id).join(" "));
       expect(new Set(drawn).size, drawn.join("\n")).toBe(COMMON_FEATURES.length);
       for (const [i, d] of drawn.entries()) expect(d, COMMON_FEATURES[i].id).not.toContain("puzzle");
-      for (const [feature, integration] of [["map", "maps"], ["whatsapp", "whatsapp"], ["qrisPayment", "payment"], ["privacyAnalytics", "analytics"]])
+      for (const [feature, integration] of [["map", "maps"], ["whatsapp", "whatsapp"], ["qrisPayment", "payment"], ["privacyAnalytics", "analytics"], ["contactForm", "email"]])
         expect(icons("laterFeatures", `common.${feature}`).at(-1), feature).toBe(icons("integrations", integration).at(-1));
       expect(icons("laterFeatures", "common.darkMode")).toContain("moon");
       expect(icons("laterFeatures", "common.multilingual")).toContain("languages");
       expect(icons("laterFeatures", "common.notifications")).toContain("bell");
     });
 
-    it("marks AI features with a sparkle beside what they work on", () => {
-      expect(icons("laterFeatures", "aiReviewSummary")).toEqual(expect.arrayContaining(["file-text", "sparkles"]));
-      expect(icons("laterFeatures", "aiRecommendations")).toEqual(expect.arrayContaining(["activity", "sparkles"]));
-      expect(icons("laterFeatures", "common.aiTranslation")).toEqual(expect.arrayContaining(["languages", "sparkles"]));
+    it("marks AI features with a sparkle beside what they do", () => {
+      expect(icons("laterFeatures", "aiReviewSummary")).toEqual(expect.arrayContaining(["quote", "sparkles"]));
+      expect(icons("laterFeatures", "aiRecommendations")).toEqual(expect.arrayContaining(["thumbs-up", "sparkles"]));
+      expect(icons("laterFeatures", "common.aiTranslation")).toEqual(expect.arrayContaining(["globe", "sparkles"]));
       expect(icons("laterFeatures", "promoCodes")).not.toContain("sparkles");
     });
 

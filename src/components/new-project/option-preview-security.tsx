@@ -88,7 +88,7 @@ import { cn } from "@/lib/utils";
 import { controlState } from "@/lib/wizard-info";
 import { ACCENT_LINE, BOX, INK_LINE, Line, Stage, Tile, icon, pick, type Drawings } from "./option-preview-parts";
 
-export const DATA_ICONS: Record<SecurityDataTag, LucideIcon> = {
+const DATA_ICONS: Record<SecurityDataTag, LucideIcon> = {
   account: AtSign,
   contact: Contact,
   payment: CreditCard,
