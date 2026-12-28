@@ -120,12 +120,16 @@ Bahasa output AI dan dokumentasi dipilih saat membuat proyek melalui `outputLang
 
 ## Endpoint Utama
 
-- `POST /api/projects` membuat proyek baru dari wizard tujuh langkah dan menyusun draf Tahap 1 dari pilihan itu, tanpa AI
+- `POST /api/projects` membuat proyek baru dari wizard tujuh langkah; pilihannya tersimpan sebagai brief, dan Tahap 1 masih kosong
+- `POST /api/projects/:id/analysis/brief` mengisi Tahap 1 dari brief ("Gunakan brief") atau menerapkan perubahan brief setelah pengesahan, tanpa AI
+- `POST /api/projects/:id/analysis` memeriksa brief dengan AI (opsional); hasilnya berupa usulan dan temuan, brief tidak berubah
+- `POST /api/projects/:id/analysis/proposal` menerima atau mengabaikan usulan AI
+- `DELETE /api/projects/:id/analysis/additions` menghapus tambahan dari usulan yang sudah diterima
 - `POST /api/chat` menjalankan prompt pada tahap aktif
 - `POST /api/chat/reparse` mem-parse ulang JSON dari respons AI terakhir (pemulihan saat model tidak mengembalikan JSON)
 - `POST /api/artifacts/apply` menerapkan perbaikan satu file hasil "Apply" pada diff
 - `PATCH /api/projects/:id` memperbarui proyek (mis. toggle `badgePublic`)
-- `POST /api/stages/complete` menyelesaikan tahap — hanya jika kriteria selesai tahap terpenuhi dan semua tahap sebelumnya selesai
+- `POST /api/stages/complete` menyelesaikan tahap — hanya jika kriteria selesai tahap terpenuhi dan semua tahap sebelumnya selesai; Tahap 1 dari brief juga harus sudah disahkan (`409 REVIEW_REQUIRED`), dan syarat minimal tiga rekomendasi berlaku untuk Tahap 2 sampai 5 serta proyek lama tanpa brief di Tahap 1
 - `POST /api/github/push` push source code ke GitHub
 - `POST /api/revisions` membuat revisi baru (hanya untuk proyek `completed`)
 - `PATCH /api/revisions/:id` merge atau cancel revisi

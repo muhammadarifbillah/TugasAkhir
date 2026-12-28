@@ -6,6 +6,7 @@ import { GUIDE, type GuideSection } from "./guide";
 import { panelTabsFor, type PanelTab } from "./panel-tabs";
 import { SITE_CATEGORIES } from "./site-categories";
 import { SITE_THEMES } from "./site-themes";
+import { completionGaps, findingHoldsStage } from "./stages";
 import { LAYOUT_IDS } from "./layout-styles";
 import { FIXED_ROLES } from "./page-roles";
 import { fieldLabel } from "./wizard-detail";
@@ -52,6 +53,7 @@ test("urutan bagian sesuai brief", () => {
       "new-project",
       "studio-basics",
       "stages",
+      "stage-one",
       "reopen",
       "scan",
       "handover",
@@ -100,6 +102,17 @@ const flatten = (sections: GuideSection[]) =>
     ])
     .join("\n");
 
+const textsOf = (value: unknown): string[] =>
+  typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(textsOf) : [];
+const known = { id: new Set<string>(), en: new Set<string>() };
+for (const locale of ["id", "en"] as const) {
+  // A label may end in a colon or full stop that a quote leaves out.
+  for (const text of textsOf([dicts[locale], helps[locale]])) known[locale].add(text).add(text.replace(/[.:]$/, ""));
+}
+/** What the guide quotes as a name on the screen, but no dictionary of that language has. */
+const unknownNames = (locale: "id" | "en", text: string) =>
+  [...text.matchAll(/“([^”]*)”/g)].map((m) => m[1]).filter((name) => !known[locale].has(name));
+
 for (const locale of ["id", "en"] as const) {
   const sections = GUIDE[locale];
   const text = flatten(sections);
@@ -121,6 +134,47 @@ for (const locale of ["id", "en"] as const) {
     ]) {
       assert.doesNotMatch(text, stale);
     }
+  });
+
+  test(`${locale}: setiap nama yang dikutip ada di kamus, tombol lama Tahap 1 tidak disebut lagi`, () => {
+    assert.deepEqual(unknownNames(locale, text), []);
+    assert.deepEqual(unknownNames(locale, `“${dict.studio.markReviewed}” “Tombol Karangan”`), ["Tombol Karangan"]);
+    for (const old of ["Lengkapi kekurangan dengan AI", "Sudah saya tinjau", "Fill the gaps with AI", "I have reviewed it"]) {
+      assert.ok(!text.includes(old), old);
+      assert.ok(!known[locale].has(old), old);
+    }
+  });
+
+  test(`${locale}: Tahap 1 memakai brief: tombol, pengesahan, dan syarat tiga rekomendasi sesuai completionGaps`, () => {
+    const s = dict.studio;
+    const stageOne = sectionText("stage-one");
+    for (const name of [
+      s.briefSheet.use, s.briefSheet.view, s.briefSheet.ownStack, s.briefSheet.askStack, s.briefSheet.apply,
+      s.stageSteps.recommendations, s.findings.attention, s.findings.fix, s.findings.check, s.findings.changes,
+      s.findings.ignore, s.findings.serious, s.findings.extra, s.markReviewed, s.completeStage, s.editBrief,
+      dict.workspace.reopenStage,
+    ])
+      assert.ok(stageOne.includes(`“${name}”`), name);
+    assert.ok(sectionText("new-project").includes(`“${s.briefSheet.use}”`));
+
+    const filled = { summary: "s", recommendedStack: { framework: "f" }, securityRequirements: ["r"], dataClassification: ["d"] };
+    const gaps = (analysis: object) => completionGaps("analysis", { analysis }, { recommendationCount: 0 });
+    assert.deepEqual(gaps({ ...filled, source: "brief" }), []);
+    assert.deepEqual(gaps(filled), ["recommendations"]);
+    assert.ok(completionGaps("design", {}, { recommendationCount: 0 }).includes("recommendations"));
+    assert.doesNotMatch(text, /Setiap tahap butuh minimal tiga|Every stage needs at least three/);
+    assert.match(sectionText("stages"), locale === "id" ? /Tahap 2 sampai 5 masing-masing butuh minimal tiga rekomendasi/ : /Stages 2 to 5 each need at least three security recommendations/);
+    assert.match(stageOne, locale === "id" ? /minimal tiga rekomendasi/ : /at least three security recommendations/);
+  });
+
+  test(`${locale}: temuan audit AI yang berat menahan Pengujian, dan cara melepasnya, sesuai findingHoldsStage`, () => {
+    assert.ok(findingHoldsStage({ category: "ux", severity: "high", file: "" }, null));
+    assert.ok(!findingHoldsStage({ category: "ux", severity: "medium", file: "" }, null));
+    const scan = sectionText("scan");
+    assert.match(scan, locale === "id" ? /apa pun kategorinya/ : /whatever its category/);
+    assert.match(scan, locale === "id" ? /mengaudit ulang/ : /audit it again/);
+    assert.ok(scan.includes(`“${dict.workspace.approveBuild}”`));
+    assert.doesNotMatch(sectionText("new-project"), /Tahap Pengujian menandainya|Testing stage flags it/);
   });
 
   test(`${locale}: judul tanpa penomoran Langkah/Step`, () => {
@@ -263,6 +317,9 @@ for (const locale of ["id", "en"] as const) {
       assert.ok(at >= 0 && at < testingAt, tab);
     }
     for (const tab of testingOnly) assert.ok(basics.indexOf(dict.workspace[labelKey[tab]]) > testingAt, tab);
+    // A Stage 1 made from the brief shows its suggestions elsewhere.
+    assert.deepEqual(common.filter((t) => !panelTabsFor("analysis", true).includes(t)), ["recommendations"]);
+    assert.match(basics, locale === "id" ? /Tahap 1 yang memakai brief tidak punya tab Saran/ : /A Stage 1 made from the brief has no Fixes tab/);
   });
 
   test(`${locale}: tahap, kunci tahap, dan Kembali ke tahap`, () => {

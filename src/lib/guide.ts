@@ -147,18 +147,18 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         {
           kind: "steps",
           items: [
-            "Jenis: pilih salah satu dari 18 jenis situs atau Kustom. Kartunya dikelompokkan per rak (saring lewat tombol kelompok atau kotak cari): Toko Online / E-Commerce, Marketplace, Portal Pembelajaran / LMS, Sekolah & Kampus, Dasbor SaaS, Profil Perusahaan, Portofolio Pribadi, Backend REST API, Dokumentasi & Basis Pengetahuan, Portal Berita, Blog, Komunitas & Forum, Nirlaba & Donasi, Lowongan Kerja, Booking Klinik, Restoran & Kafe, Hotel & Penginapan, Acara & Tiket. Kustom selalu tampil, apa pun saringannya. Klik kartu untuk membuka penjelasannya di dekat kartu itu. Isinya ringkasan, cocok untuk, halaman yang dibuat, fitur inti, fitur AI tersedia, hal yang diperiksa keamanannya (dengan tahap serta kode NIST dan ISO), serta tema dan tata letak yang disarankan. Penjelasan ditutup dengan tombol tutup atau Esc. Klik “Pilih fitur” di dalamnya untuk memilih jenis itu; untuk Kustom tombolnya “Pakai Kustom”. Untuk jenis selain Kustom, muncul daftar fitur bercentang dalam empat kelompok: Fitur inti (sudah dicentang), Fitur tambahan, Fitur AI (berlabel “AI”, butuh kunci penyedia AI milik Anda sendiri di situs jadi), dan Fitur modern umum (terlipat, jumlah yang dipilih tetap tampil). Tambah atau kurangi sesuai kebutuhan; fitur bertanda “Perlu akun Anda sendiri” memakai akun Anda di layanan pihak ketiga, dan catatan “Pemeriksaan keamanan” menyebut pemeriksaan yang terkait dengan fitur itu. Tombol ⓘ di samping kotak fitur membuka penjelasannya: apa yang dilakukan, contoh penggunaan, data yang ditangani, pemeriksaan keamanan dengan kodenya, dan untuk fitur AI juga kunci AI, risikonya, serta pengaman yang diminta FUSE. Esc pertama menutup penjelasan, Esc berikutnya menutup pop-up. Pemeriksaan keamanan tiap fitur dikirim ke AI dan ditinjau di Tahap Pengujian; pemindai otomatis memeriksa seluruh kode, bukan per fitur. Klik “Setuju”, lalu pilih Platform di bawah kartu jenis: Web, Mobile, atau keduanya. Bila jenisnya Anda ganti belakangan, langkah 3 sampai 6 diatur ulang; “Urungkan” mengembalikannya.",
+            "Jenis: pilih salah satu dari 18 jenis situs atau Kustom. Kartunya dikelompokkan per rak (saring lewat tombol kelompok atau kotak cari): Toko Online / E-Commerce, Marketplace, Portal Pembelajaran / LMS, Sekolah & Kampus, Dasbor SaaS, Profil Perusahaan, Portofolio Pribadi, Backend REST API, Dokumentasi & Basis Pengetahuan, Portal Berita, Blog, Komunitas & Forum, Nirlaba & Donasi, Lowongan Kerja, Booking Klinik, Restoran & Kafe, Hotel & Penginapan, Acara & Tiket. Kustom selalu tampil, apa pun saringannya. Klik kartu untuk membuka penjelasannya di dekat kartu itu. Isinya ringkasan, cocok untuk, halaman yang dibuat, fitur inti, fitur AI tersedia, hal yang diperiksa keamanannya (dengan tahap serta kode NIST dan ISO), serta tema dan tata letak yang disarankan. Penjelasan ditutup dengan tombol tutup atau Esc. Klik “Pilih fitur” di dalamnya untuk memilih jenis itu; untuk Kustom tombolnya “Pakai Kustom”. Untuk jenis selain Kustom, muncul daftar fitur bercentang dalam empat kelompok: Fitur inti (sudah dicentang), Fitur tambahan, Fitur AI (berlabel “AI”, butuh kunci penyedia AI milik Anda sendiri di situs jadi), dan Fitur modern umum (terlipat, jumlah yang dipilih tetap tampil). Tambah atau kurangi sesuai kebutuhan; fitur bertanda “Perlu akun Anda sendiri di penyedia layanan” memakai akun Anda di layanan pihak ketiga, dan catatan “Pemeriksaan keamanan” menyebut pemeriksaan yang terkait dengan fitur itu. Tombol ⓘ di samping kotak fitur membuka penjelasannya: apa yang dilakukan, contoh penggunaan, data yang ditangani, pemeriksaan keamanan dengan kodenya, dan untuk fitur AI juga kunci AI, risikonya, serta pengaman yang diminta FUSE. Esc pertama menutup penjelasan, Esc berikutnya menutup pop-up. Pemeriksaan keamanan tiap fitur dikirim ke AI dan ditinjau di Tahap Pengujian; pemindai otomatis memeriksa seluruh kode, bukan per fitur. Klik “Setuju”, lalu pilih Platform di bawah kartu jenis: Web, Mobile, atau keduanya. Bila jenisnya Anda ganti belakangan, langkah 3 sampai 6 diatur ulang; “Urungkan” mengembalikannya.",
             "Tema: pilih tampilan situs dari 17 tema dalam empat kelompok, masing-masing dengan tiga palet warna. Modern: Kaca, Lembut, Minimalis, Neumorfik, Aurora. Profesional: Korporat, Majalah, Swiss, Akademik. Ekspresif: Brutalis, Clay, Ceria (Memphis), Organik, Riso. Gelap & teknis: Terminal, Neon, Mewah. Tombol kelompok di atas kartu menyaring daftar; bila jenis situs sudah dipilih, saringan “Disarankan” aktif lebih dulu dan tema yang cocok untuk jenis itu berlabel “Disarankan” (saran ini pertimbangan desain FUSE). Temanya harus Anda pilih sendiri; sebelum itu pratinjau menampilkan tema pertama yang disarankan (untuk Kustom: Kaca). Tema yang dipilih tetap tampil walau tersembunyi oleh saringan, berlabel “Pilihan Anda”. Tombol ⓘ pada kartu tema membuka penjelasannya: deskripsi, karakter, jenis situs yang cocok, ciri visual (sudut, bayangan, garis tepi, huruf), dan ketiga paletnya; palet dan gaya tata letak punya tombol ⓘ sendiri. Di bawah tema ada Gaya tata letak (opsional), tiap pilihan dengan gambar pola halamannya: Visual (galeri), Editorial, Ringkas, atau “Biarkan AI memilih” (bawaan, boleh dilewati). Gaya yang cocok untuk jenis Anda berlabel “Disarankan”. FUSE memetakan gaya itu ke tiap halaman: beranda, halaman daftar, dan halaman detail mengikuti gaya. Empat jenis halaman selalu memakai pola baku: artikel, dokumentasi, dan halaman Tentang memakai satu kolom lebar baca nyaman (area konten); login, checkout, dan booking memakai formulir satu kolom; keranjang, konfirmasi, dan tiket memakai satu kolom sempit: item dan total atau rincian konfirmasi, tanpa isian tambahan kecuali kode promo bila fitur itu dipilih; panel penjual/admin, akun pelanggan, dan dasbor pemberi kerja memakai sidebar + konten. Bila semua halaman suatu jenis berpola baku (misalnya Dasbor SaaS), pilihan gaya tidak ditampilkan. Pratinjau menampilkan dua halaman dan langsung berubah.",
             "Desain: pilih Mode warna dan Navigasi. Gambar, gaya ikon, kepadatan, ukuran teks, animasi, identitas merek, logo, dan sumber konten sudah terisi dan bisa diubah. Bilah bawah hanya tersedia bila platform Mobile dipilih. Pratinjau di sampingnya mengikuti pilihan Anda.",
             "Pengalaman Pengguna: pilih Tujuan utama pengunjung dan Prioritas perangkat. “Mobile dulu” hanya ditawarkan bila platform Mobile dipilih, jadi situs khusus Web tidak pernah dirancang untuk ponsel lebih dulu. Bahasa konten sudah terisi, tetapi minimal satu harus tetap dicentang. Aksesibilitas, nada bahasa, alur, bantuan, dan koneksi pengunjung boleh dibiarkan.",
-            "Kebutuhan: pilih Peran pengguna (bisa ditambah peran Anda sendiri) dan Preferensi stack: “Biarkan AI memilih” atau “Saya punya preferensi”. Untuk preferensi sendiri, ambil kombinasi siap pakai atau isi bahasa, framework, dan database. Integrasi mengikuti fitur Anda; fitur tambahan bisa ditunda ke fase berikutnya, dan skala serta target rilis bisa diatur.",
-            "Keamanan: pilih Tingkat perlindungan dan Cara login. Data yang dikelola, regulasi, operasional, dan masa simpan data sudah terisi dari fitur dan peran Anda. Dari semua jawaban itu FUSE menyusun daftar kontrol keamanan. Kontrol wajib hanya bisa dimatikan dengan “Saya terima risiko tanpa kontrol ini”, dan Tahap Pengujian menandainya. Mengganti tingkat perlindungan mengembalikan semua kontrol ke otomatis.",
+            "Kebutuhan: pilih Peran pengguna (bisa ditambah peran Anda sendiri) dan Preferensi stack: “Biarkan AI memilih” (stack lalu ditentukan di Tahap 1) atau “Saya punya preferensi”. Untuk preferensi sendiri, ambil kombinasi siap pakai atau isi bahasa, framework, dan database. Integrasi mengikuti fitur Anda; fitur tambahan bisa ditunda ke fase berikutnya, dan skala serta target rilis bisa diatur.",
+            "Keamanan: pilih Tingkat perlindungan dan Cara login. Data yang dikelola, regulasi, operasional, dan masa simpan data sudah terisi dari fitur dan peran Anda. Dari semua jawaban itu FUSE menyusun daftar kontrol keamanan. Kontrol wajib hanya bisa dimatikan dengan “Saya terima risiko tanpa kontrol ini”; kontrol itu tidak dibuat dan disebut di ringkasan Tahap Pengujian. Mengganti tingkat perlindungan mengembalikan semua kontrol ke otomatis.",
             "Detail: isi Nama. “Semua pilihan Anda” menampilkan setiap nilai beserta sumbernya (pilihan Anda, otomatis, atau disesuaikan) dengan tombol untuk mengubahnya, dan “Data yang akan dikirim” memperlihatkan isi yang diterima FUSE. Bahasa konten website, deskripsi, kanvas ide, catatan tampilan, dan persyaratan boleh diubah; deskripsi mengikuti jenis situs dan persyaratan mengikuti semua pilihan Anda sampai Anda menulisnya sendiri. Di kotak GitHub (opsional), tempel personal access token bila belum tersimpan, lalu pilih “Sambungkan sekarang” (repo baru atau URL repo yang sudah ada) atau “Nanti saja”. Tombol ⓘ di samping Bahasa Konten Website dan Repo GitHub menjelaskan apa yang diatur bahasa konten, apa yang terjadi pada tiap pilihan GitHub, dan token yang dibutuhkan. Terakhir klik “Buat proyek”.",
           ],
         },
         {
           kind: "p",
-          text: "Anda langsung masuk ke studio tahap Analisis & Kebutuhan. Drafnya disusun dari pilihan Anda, tanpa AI. Jika mau, AI memeriksanya lewat “Periksa dengan AI”, yang usulannya Anda terima atau abaikan, dan pilihan Anda bisa diubah lewat “Ubah brief” (jenis situs dan tema tetap). Bila GitHub gagal tersambung, proyek tetap dibuat dan repo bisa disambungkan nanti di tahap Serah Terima.",
+          text: "Anda langsung masuk ke studio tahap Analisis & Kebutuhan. Semua pilihan Anda tersimpan di sana sebagai brief, sedangkan isi Tahap 1 masih kosong. Klik “Gunakan brief” untuk mengisinya, tanpa AI. “Periksa dengan AI” opsional, dan pilihan Anda masih bisa diubah lewat “Ubah brief” (jenis situs dan tema tetap). Bagian tentang Tahap 1 di bawah menjelaskan langkahnya. Bila GitHub gagal tersambung, proyek tetap dibuat dan repo bisa disambungkan nanti di tahap Serah Terima.",
         },
       ],
     },
@@ -184,7 +184,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "Panel kiri mendaftar sub-langkah tiap tahap; klik satu baris untuk melihat hasilnya. Bilah “Langkah berikutnya” di bawah deretan tahap menampilkan sub-langkah yang sedang dikerjakan dengan tombol “Minta AI”, serta chip untuk sub-langkah lain yang belum terpenuhi. Selama chat masih kosong, chip “Mulai cepat dari sub-langkah” juga menyiapkan prompt. Selama AI bekerja, “Batalkan” menghentikan permintaan itu; pesan Anda kembali ke kotak ketik. Panel keamanan di kanan berisi tab Skor, Saran, dan Kepatuhan; khusus di tahap Pengujian & Audit Keamanan ada juga tab Temuan dan Ketertelusuran.",
+          text: "Panel kiri mendaftar sub-langkah tiap tahap; klik satu baris untuk melihat hasilnya. Bilah “Langkah berikutnya” di bawah deretan tahap menampilkan sub-langkah yang sedang dikerjakan dengan tombol “Minta AI”, serta chip untuk sub-langkah lain yang belum terpenuhi. Di Tahap 1 yang memakai brief, bilah itu berisi “Buka brief” selama brief belum dipakai atau perubahannya belum diterapkan, dan “Sahkan sebagai acuan” setelah semuanya terisi. Selama chat masih kosong, chip “Mulai cepat dari sub-langkah” juga menyiapkan prompt. Selama AI bekerja, “Batalkan” menghentikan permintaan itu; pesan Anda kembali ke kotak ketik. Panel keamanan di kanan berisi tab Skor, Saran, dan Kepatuhan; khusus di tahap Pengujian & Audit Keamanan ada juga tab Temuan dan Ketertelusuran. Tahap 1 yang memakai brief tidak punya tab Saran, karena temuan dan sarannya tampil di panel tengah.",
         },
       ],
     },
@@ -197,7 +197,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           kind: "table",
           head: ["Tahap", "Isi utama"],
           rows: [
-            ["1. Analisis & Kebutuhan", "Scope, stack, persyaratan keamanan, klasifikasi data, rekomendasi"],
+            ["1. Analisis & Kebutuhan", "Cakupan, stack, persyaratan keamanan, klasifikasi data, temuan dan saran"],
             ["2. Desain & Arsitektur", "Desain UI, arsitektur, ancaman STRIDE, diagram, skema database"],
             ["3. Pengembangan Aman", "Frontend, scaffold, autentikasi, anti-injeksi, pengelolaan rahasia"],
             ["4. Pengujian & Audit Keamanan", "Pindai keamanan, skor, remediasi temuan"],
@@ -206,11 +206,39 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "Sub-langkah berurutan: satu sub-langkah baru terpenuhi bila sub-langkah sebelumnya sudah terpenuhi. Setiap tahap butuh minimal tiga rekomendasi keamanan. Tombol “Selesaikan Tahap” aktif setelah semua sub-langkah terpenuhi; pada tahap terakhir tombolnya “Selesaikan Proyek”.",
+          text: "Sub-langkah berurutan: satu sub-langkah baru terpenuhi bila sub-langkah sebelumnya sudah terpenuhi. Tahap 2 sampai 5 masing-masing butuh minimal tiga rekomendasi keamanan. Tahap 1 yang memakai brief berbeda: sub-langkahnya terisi sekaligus dan jumlah rekomendasinya tidak ditentukan, tetapi isinya harus Anda sahkan dulu. Tombol “Selesaikan Tahap” aktif setelah semua sub-langkah terpenuhi; pada tahap terakhir tombolnya “Selesaikan Proyek”.",
         },
         {
           kind: "note",
-          text: "Tahap Pengujian & Audit Keamanan baru bisa selesai bila tidak ada temuan kritis atau tinggi yang masih terbuka. Tahap Serah Terima butuh minimal satu hasil akhir yang dibuat sejak tahap itu dimulai: unduhan ZIP atau push ke GitHub. Unduhan SBOM tidak dihitung, begitu juga unduhan ZIP dari sebelum tahap Serah Terima dimulai: unduh ZIP lagi di tahap ini. Hasil akhir yang sudah tercatat tetap dihitung setelah “Kembali ke tahap ini”.",
+          text: "Tahap Pengujian & Audit Keamanan baru bisa selesai bila tidak ada temuan kritis atau tinggi yang masih terbuka, baik dari pemindai maupun dari audit AI. Tahap Serah Terima butuh minimal satu hasil akhir yang dibuat sejak tahap itu dimulai: unduhan ZIP atau push ke GitHub. Unduhan SBOM tidak dihitung, begitu juga unduhan ZIP dari sebelum tahap Serah Terima dimulai: unduh ZIP lagi di tahap ini. Hasil akhir yang sudah tercatat tetap dihitung setelah “Kembali ke tahap ini”.",
+        },
+      ],
+    },
+    {
+      id: "stage-one",
+      part: "use",
+      title: "Tahap 1: memakai dan mengesahkan brief",
+      blocks: [
+        {
+          kind: "p",
+          text: "Di wizard Anda memilih. Di Tahap 1 pilihan itu diperiksa, lalu Anda sahkan sebagai acuan bagi tahap berikutnya. Semuanya bisa diselesaikan tanpa kunci AI.",
+        },
+        {
+          kind: "steps",
+          items: [
+            "Klik “Gunakan brief”. Cakupan, stack, keamanan, dan klasifikasi data terisi dari pilihan Anda, tanpa AI; “Lihat” membuka isi tiap bagian. Bila di wizard stack diserahkan ke AI, stack masih kosong: klik “Pilih stack sendiri” atau “Minta usulan AI”. Tahap 1 baru bisa disahkan setelah ada stack.",
+            "Baca panel “Temuan & saran tambahan”. “Perlu diperhatikan” berasal dari pemeriksaan bawaan, tanpa AI: pilihan yang saling bertentangan dan isian penting yang masih kosong. “Perbaiki di brief” membuka tempat mengubahnya. Kecuali stack yang masih kosong, temuan ini boleh dibiarkan.",
+            "Jika mau, klik “Periksa dengan AI” (butuh kunci AI). AI menilai semua pilihan bersama-sama. Di “Usulan perubahan”, centang yang Anda setujui lalu terapkan, atau klik “Abaikan”; brief tidak berubah sebelum Anda menerapkannya. “Temuan AI” berisi masalah yang dinilai tinggi atau kritis. Temuan itu tidak menahan Tahap 1. Yang Anda centang di sana dan di “Saran tambahan” diperhatikan AI di tahap berikutnya. Bila AI tidak menemukan apa-apa, itu juga hasil yang sah.",
+            "Klik “Sahkan sebagai acuan”. Dialognya menampilkan isi yang Anda sahkan dan apa yang masih tersisa; klik tombol bernama sama di dalamnya. Setelah itu “Selesaikan Tahap” bisa dipakai.",
+          ],
+        },
+        {
+          kind: "p",
+          text: "Selama belum disahkan, isi Tahap 1 langsung mengikuti setiap perubahan lewat “Ubah brief”. Setelah disahkan, isinya tetap seperti yang Anda sahkan. Bila perubahan brief membuatnya berbeda, lembar brief menampilkan perbedaannya; klik “Terapkan perubahan”, lalu sahkan lagi. Setelah menerapkan usulan AI, Tahap 1 juga perlu disahkan lagi. Bila Tahap 1 sudah selesai, buka lagi lewat “Kembali ke tahap ini” sebelum mengubah brief.",
+        },
+        {
+          kind: "note",
+          text: "Proyek lama yang isi Tahap 1-nya sudah berasal dari brief tidak perlu mengklik “Gunakan brief” lagi. Proyek yang lebih lama, yang Tahap 1-nya tidak menampilkan lembar brief, tetap memakai cara sebelumnya: Tahap 1 dikerjakan lewat chat AI dan butuh minimal tiga rekomendasi keamanan.",
         },
       ],
     },
@@ -263,6 +291,10 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         {
           kind: "p",
           text: "Klik “Perbaiki dengan AI” pada satu temuan untuk meminta patch, atau perbaiki semua sekaligus. Tinjau perubahannya, lalu pindai ulang sampai tidak ada temuan kritis atau tinggi yang terbuka.",
+        },
+        {
+          kind: "p",
+          text: "Selain pemindai, AI di chat tahap ini mengaudit kode, termasuk target aksesibilitas dan UX dari brief. Hasilnya ada di sub-langkah Review OWASP Top 10. Temuan audit yang kritis atau tinggi menahan tahap ini apa pun kategorinya, juga bila tidak menyebut nama berkas, dan pindai ulang tidak menghapusnya. Perbaiki kodenya, minta AI di chat tahap ini mengaudit ulang, lalu klik “Setujui & Bangun” pada rencananya. Temuan itu tidak menahan lagi bila audit yang baru tidak mencantumkannya atau menyertakan perbaikan untuk berkasnya. Temuan aksesibilitas dan UX yang sedang atau rendah tidak menahan tahap.",
         },
       ],
     },
@@ -345,7 +377,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             [
               "Belum semua syarat terpenuhi",
               "Masih ada sub-langkah yang belum terpenuhi",
-              "Kerjakan sub-langkah pertama yang belum terpenuhi lewat “Minta AI” di bilah “Langkah berikutnya”. Di tahap Pengujian, perbaiki temuan kritis/tinggi lalu pindai ulang.",
+              "Kerjakan sub-langkah pertama yang belum terpenuhi lewat “Minta AI” di bilah “Langkah berikutnya”. Di tahap Pengujian, perbaiki temuan kritis/tinggi, lalu pindai ulang; untuk temuan audit AI, minta AI mengaudit ulang.",
             ],
             ["NO_MODEL_CONFIGURED (400)", "Belum ada kunci AI", "Tambahkan kunci di Pengaturan."],
           ],
@@ -596,14 +628,14 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             "Theme: pick the site look from 17 themes in four groups, each with three colour palettes. Modern: Glass, Smooth, Minimal, Neumorphic, Aurora. Professional: Corporate, Magazine, Swiss, Academic. Expressive: Brutalist, Clay, Playful (Memphis), Organic, Riso. Dark & technical: Terminal, Neon, Luxury. Group buttons above the cards filter the list; once a site type is chosen, the “Recommended” filter is on first and the themes that suit that type are marked “Recommended” (FUSE's own design judgement). The theme is yours to choose; until then the preview shows the first recommended one (Glass for Custom). Your chosen theme stays visible even when the filter would hide it, labelled “Your choice”. The ⓘ button on a theme card opens its explanation: its description, character, the site types it is good for, its visual traits (corners, shadows, outlines, letters) and its three palettes; palettes and layout styles have their own ⓘ button. Below the themes is the optional Layout style, each with a drawing of its page patterns: Visual (gallery), Editorial, Focused, or “Let the AI choose” (the default, fine to skip). The style that suits your type is marked “Recommended”. FUSE maps the style onto each page: home, list and detail pages follow it. Four kinds of page always keep a fixed pattern: articles, documentation and About pages use a single readable column (content area); login, checkout and booking use a single-column form; cart, confirmation and ticket pages use a single narrow column: items and totals or confirmation details, no extra form fields except a promo code when that feature was chosen; seller or admin panels, the customer account and the employer dashboard use sidebar + content. When every page of a type is fixed (for example SaaS Dashboard), no style is offered. The preview shows two pages and updates right away.",
             "Design: choose the Color mode and Navigation. Imagery, icon style, density, text size, motion, brand identity, logo and content source are filled in and can be changed. The bottom bar is only available with the Mobile platform. The preview beside it follows your choices.",
             "User experience: choose the Main visitor goal and the Device priority. “Mobile first” is only offered with the Mobile platform, so a web-only site is never designed for phones first. Content languages are filled in, but at least one must stay ticked. Accessibility, tone of voice, flows, help and visitor connection can stay as they are.",
-            "Needs: choose the User roles (you can add your own) and the Technology stack: “Let the AI choose” or “I have a preference”. For your own preference, take a ready-made combination or fill in the language, framework and database. Integrations follow your features; additional features can wait for a later phase, and you can set the scale and target release.",
-            "Security: choose the Protection level and Login methods. Data handled, regulations, operations and data retention are filled in from your features and roles. From all these answers FUSE makes the list of security controls. A required control can only be switched off with “I accept the risk of going without it”, and the Testing stage flags it. Another protection level puts every control back to automatic.",
+            "Needs: choose the User roles (you can add your own) and the Technology stack: “Let the AI choose” (the stack is then settled in Stage 1) or “I have a preference”. For your own preference, take a ready-made combination or fill in the language, framework and database. Integrations follow your features; additional features can wait for a later phase, and you can set the scale and target release.",
+            "Security: choose the Protection level and Login methods. Data handled, regulations, operations and data retention are filled in from your features and roles. From all these answers FUSE makes the list of security controls. A required control can only be switched off with “I accept the risk of going without it”; that control is not built, and the summary of the Testing stage names it. Another protection level puts every control back to automatic.",
             "Details: enter the Name. “All your choices” lists every value with its source (your choice, automatic or adjusted) and a button to change it, and “Data that will be sent” shows what FUSE receives. The website content language, description, idea canvas, display notes and requirements can be changed; the description follows the site type and the requirements follow all your choices until you write your own. In the GitHub box (optional), paste a personal access token if none is saved, then choose “Connect now” (a new repo or the URL of an existing one) or “Later”. The ⓘ buttons next to Website Content Language and GitHub Repo explain what the content language sets, what happens with each GitHub choice and which token is needed. Finally click “Create project”.",
           ],
         },
         {
           kind: "p",
-          text: "You land straight in the Analysis & Requirements studio. Its draft is built from your choices, without AI. If you want, the AI checks it with “Check with AI”, whose suggestions you accept or ignore, and your choices can be changed with “Edit brief” (site type and theme stay fixed). If GitHub fails to connect, the project is still created and the repo can be connected later in the Handover stage.",
+          text: "You land straight in the Analysis & Requirements studio. All your choices are saved there as the brief, while the Stage 1 content is still empty. Click “Use brief” to fill it in, without AI. “Check with AI” is optional, and your choices can still be changed with “Edit brief” (site type and theme stay fixed). The section about Stage 1 below explains the steps. If GitHub fails to connect, the project is still created and the repo can be connected later in the Handover stage.",
         },
       ],
     },
@@ -629,7 +661,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "The left panel lists the stage sub-steps; click a row to see its result. The “Next step” bar under the stage row shows the sub-step you are working on with an “Ask AI” button, plus chips for the other unmet sub-steps. While the chat is still empty, the “Quick start prompts” chips also prepare a prompt. While the AI works, “Cancel” stops that request; your message goes back into the input box. The security panel on the right has the Score, Fixes and Compliance tabs; only in Security Testing & Audit does it also have the Findings and Traceability tabs.",
+          text: "The left panel lists the stage sub-steps; click a row to see its result. The “Next step” bar under the stage row shows the sub-step you are working on with an “Ask AI” button, plus chips for the other unmet sub-steps. In a Stage 1 made from the brief, that bar has “Open brief” while the brief is not used yet or its changes are not applied, and “Approve as the baseline” once everything is filled in. While the chat is still empty, the “Quick start prompts” chips also prepare a prompt. While the AI works, “Cancel” stops that request; your message goes back into the input box. The security panel on the right has the Score, Fixes and Compliance tabs; only in Security Testing & Audit does it also have the Findings and Traceability tabs. A Stage 1 made from the brief has no Fixes tab, because its findings and suggestions are in the middle panel.",
         },
       ],
     },
@@ -642,7 +674,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
           kind: "table",
           head: ["Stage", "Main content"],
           rows: [
-            ["1. Analysis & Requirements", "Scope, stack, security requirements, data classification, recommendations"],
+            ["1. Analysis & Requirements", "Scope, stack, security requirements, data classification, findings and suggestions"],
             ["2. Design & Architecture", "UI design, architecture, STRIDE threats, diagrams, database schema"],
             ["3. Secure Development", "Frontend, scaffold, authentication, anti-injection, secrets handling"],
             ["4. Security Testing & Audit", "Security scan, score, remediation of findings"],
@@ -651,11 +683,39 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "Sub-steps are sequential: a sub-step only counts once the one before it is met. Every stage needs at least three security recommendations. The “Complete Stage” button turns on once every sub-step is met; on the last stage the button is “Finish Project”.",
+          text: "Sub-steps are sequential: a sub-step only counts once the one before it is met. Stages 2 to 5 each need at least three security recommendations. A Stage 1 made from the brief is different: its sub-steps are filled in together and it needs no set number of recommendations, but you have to approve its content first. The “Complete Stage” button turns on once every sub-step is met; on the last stage the button is “Finish Project”.",
         },
         {
           kind: "note",
-          text: "Security Testing & Audit can only be completed when no critical or high finding is still open. Handover needs at least one deliverable made since that stage started: a ZIP download or a GitHub push. SBOM downloads do not count, and neither does a ZIP downloaded before Handover started: download the ZIP again in this stage. Deliverables already recorded still count after “Go back to this stage”.",
+          text: "Security Testing & Audit can only be completed when no critical or high finding is still open, whether it came from the scanners or from the AI audit. Handover needs at least one deliverable made since that stage started: a ZIP download or a GitHub push. SBOM downloads do not count, and neither does a ZIP downloaded before Handover started: download the ZIP again in this stage. Deliverables already recorded still count after “Go back to this stage”.",
+        },
+      ],
+    },
+    {
+      id: "stage-one",
+      part: "use",
+      title: "Stage 1: using and approving the brief",
+      blocks: [
+        {
+          kind: "p",
+          text: "In the wizard you choose. In Stage 1 those choices are checked, and you approve them as the baseline for the next stages. All of it can be finished without an AI key.",
+        },
+        {
+          kind: "steps",
+          items: [
+            "Click “Use brief”. Scope, stack, security and data classification are filled in from your choices, without AI; “View” opens the content of each part. If you left the stack to the AI in the wizard, it is still empty: click “Choose my own stack” or “Ask AI for a suggestion”. Stage 1 can only be approved once it has a stack.",
+            "Read the “Findings and extra suggestions” panel. “Needs attention” comes from the built-in checks, without AI: choices that conflict and important parts that are still empty. “Fix in the brief” opens the place to change them. Except for an empty stack, you may leave these findings as they are.",
+            "If you want, click “Check with AI” (needs an AI key). The AI judges all your choices together. Under “Suggested changes”, tick the ones you agree with and apply them, or click “Ignore”; the brief does not change until you apply them. “AI findings” holds the problems rated high or critical. They do not hold Stage 1. The ones you tick there and under “Extra suggestions” are taken into account by the AI in the next stages. If the AI finds nothing, that is a valid result too.",
+            "Click “Approve as the baseline”. The dialog shows the content you approve and what is still open; click the button with the same name in it. After that, “Complete Stage” can be used.",
+          ],
+        },
+        {
+          kind: "p",
+          text: "Until you approve it, the Stage 1 content follows every change you make with “Edit brief” right away. Once approved, it stays as you approved it. If a change to the brief makes it differ, the brief sheet shows the differences; click “Apply changes”, then approve again. After you apply suggested changes from the AI, Stage 1 needs your approval again too. If Stage 1 is already completed, open it again with “Go back to this stage” before you change the brief.",
+        },
+        {
+          kind: "note",
+          text: "In older projects whose Stage 1 content already came from the brief, you do not need to click “Use brief” again. Even older projects, whose Stage 1 shows no brief sheet, keep the earlier way of working: Stage 1 is done in the AI chat and needs at least three security recommendations.",
         },
       ],
     },
@@ -708,6 +768,10 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         {
           kind: "p",
           text: "Click “Fix with AI” on a finding to request a patch, or fix them all at once. Review the changes, then rescan until no critical or high finding is open.",
+        },
+        {
+          kind: "p",
+          text: "Besides the scanners, the AI in this stage's chat audits the code, including the accessibility and UX targets from the brief. The result is in the OWASP Top 10 Review sub-step. A critical or high audit finding holds this stage whatever its category, also when it names no file, and a new scan does not clear it. Fix the code, ask the AI in this stage's chat to audit it again, then click “Approve & Build” on its plan. The finding no longer holds the stage once the new audit does not list it or comes with a fix for its file. Medium and low findings about accessibility and UX do not hold the stage.",
         },
       ],
     },
@@ -790,7 +854,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             [
               "Not all requirements are met yet",
               "A sub-step is still unmet",
-              "Work on the first unmet sub-step with “Ask AI” in the “Next step” bar. In Testing, fix critical/high findings and rescan.",
+              "Work on the first unmet sub-step with “Ask AI” in the “Next step” bar. In Testing, fix critical/high findings and rescan; for findings of the AI audit, ask the AI to audit again.",
             ],
             ["NO_MODEL_CONFIGURED (400)", "No AI key yet", "Add a key in Settings."],
           ],
