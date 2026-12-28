@@ -5,6 +5,7 @@ import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
 import { createProjectErrorText } from "./create-error";
 import { GITHUB_CHOICE_DEFAULT, connectProjectRepo } from "./github-choice";
+import { WIZARD_FILES } from "./test-host";
 
 const fetchMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/csrf-client", () => ({ csrfFetch: fetchMock }));
@@ -36,8 +37,8 @@ describe("createProjectErrorText (FW-B7)", () => {
   }
 
   it("the wizard shows the mapped text, not data.error", () => {
-    const src = readFileSync("src/components/new-project-dialog.tsx", "utf8");
+    const src = readFileSync("src/components/new-project/use-create-project.ts", "utf8");
     expect(src).toContain("setError(createProjectErrorText(res.status, dict));");
-    expect(src).not.toContain("setError(data.error ??");
+    for (const file of WIZARD_FILES) expect(readFileSync(file, "utf8"), file).not.toContain("setError(data.error ??");
   });
 });

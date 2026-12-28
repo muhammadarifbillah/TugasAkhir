@@ -145,7 +145,7 @@ for (const locale of ["id", "en"] as const) {
   });
 
   test(`${locale}: semua jenis situs di dialog Proyek Baru tercantum`, () => {
-    const keys = [...source("src/components/new-project-dialog.tsx").matchAll(/label: "(template\w+)"/g)].map((m) => m[1]);
+    const keys = [...source("src/components/new-project/type-step.tsx").matchAll(/label: "(template\w+)"/g)].map((m) => m[1]);
     assert.equal(keys.length, SITE_CATEGORIES.length + 1);
     assert.ok(keys.includes("templateCustom"));
     const newProject = sectionText("new-project");

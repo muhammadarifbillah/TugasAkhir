@@ -52,6 +52,8 @@ function valueAt(node: unknown, path: string): unknown {
 
 const idFor = (path: string) => path.replaceAll(".", "-");
 
+export const focusField = (path: string) => document.querySelector<HTMLElement>(`[data-field="${path}"]`)?.focus();
+
 /** For a button that disappears once pressed: focus stays in its group instead of falling to <body>. */
 export const focusGroup = (button: HTMLElement) => button.closest<HTMLElement>("[data-field]")?.focus();
 

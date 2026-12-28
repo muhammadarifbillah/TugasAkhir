@@ -10,6 +10,15 @@ type React = typeof import("react");
 type Cell = { value?: unknown; deps?: readonly unknown[]; cleanup?: (() => void) | void };
 export type Props = Record<string, unknown> & { children?: ReactNode };
 
+/** The dialog and the parts split out of it: what one of them must not contain, none may. */
+export const WIZARD_FILES = [
+  "src/components/new-project-dialog.tsx",
+  "src/components/new-project/type-step.tsx",
+  "src/components/new-project/use-wizard-draft.ts",
+  "src/components/new-project/use-create-project.ts",
+  "src/components/new-project/use-info-popover.ts",
+];
+
 let react: React;
 const host = { cells: new Map<string, Cell[]>(), at: "", next: 0, dirty: false, effects: [] as (() => void)[], transitions: [] as (() => void)[] };
 

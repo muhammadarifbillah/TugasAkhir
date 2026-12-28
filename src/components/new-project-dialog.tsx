@@ -1,52 +1,40 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, CircleAlert, Loader2, Rocket, X } from "lucide-react";
 import { DesignStep } from "@/components/new-project/design-step";
 import { DetailStep } from "@/components/new-project/detail-step";
 import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
-import {
-  GITHUB_CHOICE_DEFAULT,
-  GithubChoice,
-  type GithubChoiceValue,
-  connectProjectRepo,
-  shouldWarnGithubEmpty,
-  wantsGithubConnect,
-} from "@/components/new-project/github-choice";
-import { InfoPopover, type InfoControl } from "@/components/new-project/info-panel";
+import { GithubChoice } from "@/components/new-project/github-choice";
+import { InfoPopover } from "@/components/new-project/info-panel";
 import { LayoutPicker } from "@/components/new-project/layout-picker";
 import { contentSwapped, useMultiClickGuard } from "@/components/new-project/multi-click-guard";
 import { NeedsStep } from "@/components/new-project/needs-step";
-import { FieldGroup, OptionFieldset, StepAdjustments, type WizardStepProps } from "@/components/new-project/option-group";
+import { FieldGroup, StepAdjustments, focusField, type WizardStepProps } from "@/components/new-project/option-group";
 import { ChoiceBadgeTag } from "@/components/new-project/option-card";
 import { OptionPreview } from "@/components/new-project/option-preview";
 import { SecurityStep } from "@/components/new-project/security-step";
 import { UxStep } from "@/components/new-project/ux-step";
-import { replaceQuestion, templateChangeAction } from "@/components/new-project/preset";
+import { templateChangeAction } from "@/components/new-project/preset";
 import { ThemePicker } from "@/components/new-project/theme-picker";
 import { StepColumns } from "@/components/new-project/step-columns";
-import { createProjectErrorText } from "@/components/new-project/create-error";
 import { ThemePreview } from "@/components/new-project/theme-preview";
-import { filterTypeCards, noMatchReason, typeSearchText } from "@/components/new-project/type-filter";
-import { TypeSkeleton } from "@/components/new-project/type-skeleton";
-import { CategoryIcon } from "@/components/site-art/category-icon";
+import { TEMPLATES, TypeStep, lastChoicesOverrides, type LastChoices } from "@/components/new-project/type-step";
+import { useCreateProject } from "@/components/new-project/use-create-project";
+import { useInfoPopover } from "@/components/new-project/use-info-popover";
+import { useDraftAutosave, useWizardDraft } from "@/components/new-project/use-wizard-draft";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { csrfFetch } from "@/lib/csrf-client";
-import { patErrorText } from "@/lib/github-connection";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
-import { SHELF_ORDER, categoryForTemplate, type ShelfId } from "@/lib/site-categories";
-import { templatesFor } from "@/lib/site-templates";
+import { categoryForTemplate, type ShelfId } from "@/lib/site-categories";
 import { cn } from "@/lib/utils";
-import { clearDraft, loadDraft, saveDraft, type WizardDraft } from "@/lib/wizard-draft";
-import { infoContent, infoKey, type InfoItem } from "@/lib/wizard-info";
+import { clearDraft, type WizardDraft } from "@/lib/wizard-draft";
+import { infoContent } from "@/lib/wizard-info";
 import {
   missingFields,
-  overridesFromSaved,
   previewContext,
   resolveWizard,
   withOverride,
@@ -54,28 +42,7 @@ import {
   type WizardStep,
 } from "@/lib/wizard-model";
 
-// Grouped by shelf (SHELF_ORDER), Custom last.
-export const TEMPLATES = [
-  { code: "e-commerce", label: "templateEcommerce", desc: "templateEcommerceDesc", req: "templateEcommerceReq" },
-  { code: "marketplace", label: "templateMarketplace", desc: "templateMarketplaceDesc", req: "templateMarketplaceReq" },
-  { code: "lms", label: "templateLms", desc: "templateLmsDesc", req: "templateLmsReq" },
-  { code: "school", label: "templateSchool", desc: "templateSchoolDesc", req: "templateSchoolReq" },
-  { code: "saas", label: "templateSaas", desc: "templateSaasDesc", req: "templateSaasReq" },
-  { code: "company", label: "templateCompany", desc: "templateCompanyDesc", req: "templateCompanyReq" },
-  { code: "portfolio", label: "templatePortfolio", desc: "templatePortfolioDesc", req: "templatePortfolioReq" },
-  { code: "rest-api", label: "templateRestApi", desc: "templateRestApiDesc", req: "templateRestApiReq" },
-  { code: "docs", label: "templateDocs", desc: "templateDocsDesc", req: "templateDocsReq" },
-  { code: "news", label: "templateNews", desc: "templateNewsDesc", req: "templateNewsReq" },
-  { code: "blog", label: "templateBlog", desc: "templateBlogDesc", req: "templateBlogReq" },
-  { code: "community", label: "templateCommunity", desc: "templateCommunityDesc", req: "templateCommunityReq" },
-  { code: "nonprofit", label: "templateNonprofit", desc: "templateNonprofitDesc", req: "templateNonprofitReq" },
-  { code: "jobs", label: "templateJobs", desc: "templateJobsDesc", req: "templateJobsReq" },
-  { code: "clinic", label: "templateClinic", desc: "templateClinicDesc", req: "templateClinicReq" },
-  { code: "restaurant", label: "templateRestaurant", desc: "templateRestaurantDesc", req: "templateRestaurantReq" },
-  { code: "hotel", label: "templateHotel", desc: "templateHotelDesc", req: "templateHotelReq" },
-  { code: "event", label: "templateEvent", desc: "templateEventDesc", req: "templateEventReq" },
-  { code: "custom", label: "templateCustom", desc: null, req: null },
-] as const;
+export { TEMPLATES, type LastChoices };
 
 /** Back and Next, with what concerns them; on phones a solid bar as wide as the frame that stays in view. */
 const footerBar =
@@ -86,37 +53,8 @@ const pinnedBar =
 
 const ALL_STEPS: WizardStep[] = [1, 2, 3, 4, 5, 6, 7];
 
-export interface LastChoices {
-  template: string;
-  features: string[] | null;
-  theme: { themeId: string; paletteId: string; layoutId?: string } | null;
-  targets: string[];
-  needs?: unknown;
-  designPrefs?: unknown;
-  uxPrefs?: unknown;
-  security?: unknown;
-  outputLanguage: string;
-}
-
-/** The last project's preferences; its name, texts, brand, accepted risks and AI notes belong to that project. */
-function lastChoicesOverrides(last: LastChoices): WizardOverrides {
-  const next = overridesFromSaved({ ...last, name: null, description: null, scopeRequirements: null, idea: null });
-  if (next.design) next.design = { ...next.design, brand: { logo: next.design.brand?.logo } };
-  if (next.security) {
-    const controls = Object.fromEntries(Object.entries(next.security.controls ?? {}).filter(([, choice]) => choice !== "waived"));
-    next.security = { ...next.security, controls, aiNotes: undefined };
-  }
-  return next;
-}
-
-const focusField = (path: string) => document.querySelector<HTMLElement>(`[data-field="${path}"]`)?.focus();
-
 /** For its buttons that disappear once pressed: focus stays in the bar instead of falling to <body>. */
 const focusFooter = () => document.querySelector<HTMLElement>("[data-wizard-footer]")?.focus();
-
-const noopSubscribe = () => () => {};
-const hydratedSnapshot = () => true;
-const serverSnapshot = () => false;
 
 export function NewProjectDialog({
   dict,
@@ -134,8 +72,6 @@ export function NewProjectDialog({
   const router = useRouter();
   const [step, setStep] = useState<WizardStep>(1);
   const [visited, setVisited] = useState<number[]>([1]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   /** Only what the user chose; every value shown or sent comes from `resolved`. */
   const [overrides, setOverrides] = useState<WizardOverrides>({});
   const outputLanguage = lang === "id" ? "id" : "en";
@@ -148,28 +84,17 @@ export function NewProjectDialog({
   /** The choices before another type reset steps 3 to 6, while that can be taken back. */
   const [beforeReset, setBeforeReset] = useState<WizardOverrides | null>(null);
   const [resetUndone, setResetUndone] = useState(false);
-  const [githubWarned, setGithubWarned] = useState(false);
-  const hydrated = useSyncExternalStore(noopSubscribe, hydratedSnapshot, serverSnapshot);
-  const initialDraft = useMemo(() => (hydrated && userId ? loadDraft(userId) : null), [hydrated, userId]);
-  const [draftDismissed, setDraftDismissed] = useState(false);
-  const draftAvailable = draftDismissed ? null : initialDraft;
-  const [pat, setPat] = useState("");
+  const { hydrated, draftAvailable, draftDismissed, setDraftDismissed } = useWizardDraft(userId);
   const [githubStatus, setGithubStatus] = useState<{ connected: boolean; username: string | null } | null>(null);
-  const [githubChoice, setGithubChoice] = useState<GithubChoiceValue>(GITHUB_CHOICE_DEFAULT);
-  const [githubWarning, setGithubWarning] = useState<{ projectId: string; message: string } | null>(null);
+  const { loading, error, setError, githubWarned, pat, setPat, githubChoice, setGithubChoice, githubWarning, submitted, onSubmit } =
+    useCreateProject({ dict, lang, userId, step, payload });
   const [typeQuery, setTypeQuery] = useState("");
   const [typeShelf, setTypeShelf] = useState<ShelfId | null>(null);
   const typeSearchId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-  const submitting = useRef(false);
-  const submitted = useRef(false);
-  /** Item whose explanation popover is open. */
-  const [info, setInfo] = useState<InfoItem | null>(null);
-  const [infoAnchor, setInfoAnchor] = useState<HTMLElement | null>(null);
-  const trigger = useRef<HTMLElement | null>(null);
-  const panelId = `${useId()}-info`;
-  const openKey = info ? infoKey(info) : null;
+  const { info, setInfo, infoAnchor, setInfoAnchor, panelId, closeInfo, dismissInfo, infoControl } =
+    useInfoPopover({ help, typeSearchId, replaceAsk, setReplaceAsk });
 
   // Keyboard and screen-reader users land on the new step's heading, not on <body>.
   useEffect(() => {
@@ -203,29 +128,7 @@ export function NewProjectDialog({
     };
   }, [step, githubStatus]);
 
-  const hasInput = Object.values(overrides).some((value) => value !== undefined);
-
-  // Autosave the wizard (never the GitHub token) 500 ms after a change.
-  useEffect(() => {
-    if (!userId || !hydrated || draftAvailable || loading || !hasInput || submitted.current) return;
-    const t = setTimeout(() => {
-      if (submitted.current) return;
-      saveDraft(userId, { step, overrides, visited });
-    }, 500);
-    return () => clearTimeout(t);
-  }, [userId, hydrated, draftAvailable, loading, hasInput, step, overrides, visited]);
-
-  // Warn before leaving with unsaved choices; released once the project exists.
-  useEffect(() => {
-    if (!hasInput) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      if (submitted.current) return;
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [hasInput]);
+  useDraftAutosave({ userId, hydrated, draftAvailable, loading, submitted, step, overrides, visited });
 
   function go(next: WizardStep, seen: readonly number[] = visited) {
     moved.current = true;
@@ -263,58 +166,6 @@ export function NewProjectDialog({
     setOverrides(lastChoicesOverrides(lastChoices));
     go(7, ALL_STEPS);
   }
-
-  function openInfo(item: InfoItem, el: HTMLElement) {
-    trigger.current = el;
-    // A replace question belongs to the type that raised it, not to the card opened now.
-    if (item.kind === "type" && item.code !== replaceAsk) setReplaceAsk(null);
-    setInfoAnchor(el);
-    setInfo(item);
-  }
-
-  /** Where focus goes when the trigger itself is gone: the search box, the pressed option, or the question the option belongs to. */
-  function infoFallback(): HTMLElement | null {
-    switch (info?.kind) {
-      case "type":
-        return document.getElementById(typeSearchId);
-      case "theme":
-      case "layout":
-        return document.querySelector(`[data-info-fallback="${info.kind}"] [aria-pressed="true"]`);
-      case "palette":
-        return document.querySelector('[data-info-fallback="theme"] [aria-pressed="true"]');
-      case "option":
-        return document.querySelector(`[data-preview^="${info.group}:"]`)?.closest<HTMLElement>("[data-field]") ?? null;
-      case "stackPreset":
-        return document.querySelector('[data-field="needs.stack.mode"]');
-      case "control":
-        return document.querySelector('[data-field="security.controls"]');
-      default:
-        return null;
-    }
-  }
-
-  function closeInfo() {
-    // A filter may have remounted the trigger: its new copy is marked expanded.
-    const el = trigger.current?.isConnected
-      ? trigger.current
-      : (document.querySelector<HTMLElement>(`[aria-controls="${panelId}"][aria-expanded="true"]`) ?? infoFallback());
-    setInfo(null);
-    setInfoAnchor(null);
-    el?.focus();
-  }
-
-  function dismissInfo() {
-    setInfo(null);
-    setInfoAnchor(null);
-  }
-
-  const infoControl: InfoControl = {
-    openKey,
-    panelId,
-    label: (name) => fmt(help.ui.infoFor, { name }),
-    open: openInfo,
-    close: closeInfo,
-  };
 
   function presetFor(code: string | null) {
     const preset = TEMPLATES.find((t) => t.code === code);
@@ -374,88 +225,6 @@ export function NewProjectDialog({
     focusFooter();
   }
 
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    // Enter in a field of steps 1-6 does not create a project.
-    if (step !== 7 || submitting.current || submitted.current) return;
-    if (!payload) {
-      focusField("details.missing");
-      return;
-    }
-    if (shouldWarnGithubEmpty(githubChoice, githubWarned)) {
-      setGithubWarned(true);
-      document.getElementById("githubExistingRepo")?.focus();
-      return;
-    }
-    submitting.current = true;
-    setLoading(true);
-    setError(null);
-    const stop = () => {
-      submitting.current = false;
-      setLoading(false);
-    };
-
-    // Validate the optional token before creating the project so a bad token
-    // cannot leave a project behind without the repo push it was meant for.
-    if (pat.trim()) {
-      try {
-        const gh = await csrfFetch("/api/user/github", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pat: pat.trim() }),
-        });
-        if (!gh.ok) {
-          const data = (await gh.json().catch(() => null)) as { code?: string } | null;
-          setError(patErrorText(data?.code, dict));
-          stop();
-          return;
-        }
-      } catch {
-        setError(dict.settings.githubPatUnreachable);
-        stop();
-        return;
-      }
-    }
-
-    try {
-      const res = await csrfFetch("/api/projects", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = (await res.json().catch(() => ({}))) as { project?: { id: string }; code?: string };
-      if (data.code === "PROMPT_REJECTED") {
-        setError(dict.studio.promptRejected);
-        stop();
-        return;
-      }
-      if (!res.ok || !data.project) {
-        setError(createProjectErrorText(res.status, dict));
-        stop();
-        return;
-      }
-      submitted.current = true;
-      if (userId) clearDraft(userId);
-      // The project already exists here: a GitHub failure only warns, it never undoes the project.
-      if (wantsGithubConnect(githubChoice)) {
-        const githubError = await connectProjectRepo(data.project.id, githubChoice, dict);
-        if (githubError) {
-          setGithubWarning({
-            projectId: data.project.id,
-            message: dict.dashboard.githubRepoFailed.replace("{error}", githubError),
-          });
-          stop();
-          return;
-        }
-      }
-      // Still busy: the page stays here until the studio has loaded.
-      router.push(`/${lang}/studio/${data.project.id}/analysis`);
-    } catch {
-      setError(dict.dashboard.failedCreateProject);
-      stop();
-    }
-  }
-
   const stepNames = [
     dict.wizard.stepType,
     dict.wizard.stepTheme,
@@ -475,20 +244,6 @@ export function NewProjectDialog({
     dict.wizard.stepDetails,
   ];
   const pendingCategory = categoryForTemplate(pendingCode)?.id ?? null;
-  const typeText = (t: (typeof TEMPLATES)[number]) => typeSearchText(t.code, dict.dashboard[t.label], t.desc ? dict.dashboard[t.desc] : "", dict);
-  const visibleTypes = filterTypeCards(TEMPLATES, typeShelf, typeQuery, typeText);
-  const typeMatches = visibleTypes.filter((t) => t.code !== "custom").length;
-  const missReason = noMatchReason(TEMPLATES, typeShelf, typeQuery, typeText);
-  // The selected card: the one whose explanation is open, else the agreed type.
-  const picked = info?.kind === "type" ? info.code : template;
-  const question = replaceQuestion(replaceAsk, picked, template);
-  const hiddenPick = picked && !visibleTypes.some((t) => t.code === picked) ? TEMPLATES.find((t) => t.code === picked) : undefined;
-  const clearTypeFilter = () => {
-    setTypeQuery("");
-    setTypeShelf(null);
-    // The clear button unmounts; keep focus in the search box instead of dropping it on <body>.
-    document.getElementById(typeSearchId)?.focus();
-  };
   const context = previewContext(resolved);
   const content = info && infoContent(info, dict, help, lang, context);
   const chooseType = (code: string) => {
@@ -682,155 +437,21 @@ export function NewProjectDialog({
           <p aria-live="polite" className="sr-only">{info ? content?.title : ""}</p>
 
           {step === 1 && (
-            <>
-              {lastChoices && !question && (
-                <div className="flex justify-end">
-                  <Button type="button" variant="outline" onClick={applyLastChoices}>
-                    {fmt(dict.wizard.lastProject, {
-                      type:
-                        dict.dashboard[
-                          (TEMPLATES.find((t) => t.code === lastChoices.template)?.label ?? "templateCustom") as keyof typeof dict.dashboard
-                        ] as string,
-                    })}
-                  </Button>
-                </div>
-              )}
-              <div className="grid gap-3">
-                <label htmlFor={typeSearchId} className="sr-only">
-                  {dict.wizard.typeSearchLabel}
-                </label>
-                <Input
-                  type="search"
-                  id={typeSearchId}
-                  value={typeQuery}
-                  onChange={(e) => setTypeQuery(e.target.value)}
-                  placeholder={dict.wizard.typeSearchPlaceholder}
-                />
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div role="group" aria-label={dict.wizard.typeShelvesLabel} className="flex flex-wrap gap-1.5">
-                    {[null, ...SHELF_ORDER].map((s) => (
-                      <button
-                        key={s ?? "all"}
-                        type="button"
-                        aria-pressed={typeShelf === s}
-                        onClick={() => setTypeShelf(s)}
-                        className="min-h-9 rounded-full border border-[var(--border-subtle)] px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-[var(--border-strong)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none aria-pressed:border-[var(--accent-mid)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-foreground"
-                      >
-                        {s ? dict.categories.shelves[s] : dict.wizard.typeShelfAll}
-                      </button>
-                    ))}
-                  </div>
-                  <p aria-live="polite" className="text-xs text-muted-foreground">{fmt(dict.wizard.typeCount, { n: typeMatches })}</p>
-                  {/* Always mounted (and kept in the layout) so a pick hidden by the filter is announced. */}
-                  <p aria-live="polite" className="basis-full text-xs text-muted-foreground">
-                    {hiddenPick ? fmt(dict.wizard.typeSelectedHidden, { name: dict.dashboard[hiddenPick.label] }) : ""}
-                  </p>
-                </div>
-                {missReason && (
-                  <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-[var(--border-strong)] px-4 py-3">
-                    <p className="text-sm text-muted-foreground">
-                      {missReason === "otherShelves" && typeShelf
-                        ? fmt(dict.wizard.typeEmptyShelf, { q: typeQuery.trim(), shelf: dict.categories.shelves[typeShelf] })
-                        : fmt(dict.wizard.typeEmpty, { q: typeQuery.trim() })}
-                    </p>
-                    {missReason === "otherShelves" ? (
-                      <Button type="button" variant="outline" size="sm" onClick={() => setTypeShelf(null)}>
-                        {dict.wizard.typeSearchAllShelves}
-                      </Button>
-                    ) : (
-                      <Button type="button" variant="outline" size="sm" onClick={clearTypeFilter}>
-                        {dict.wizard.typeClear}
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-              {adjustedAt("template", "features", "targets")}
-              <div
-                data-field="template"
-                role="group"
-                aria-label={dict.wizard.typeTitle}
-                tabIndex={-1}
-                className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4", "rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}
-              >
-                {visibleTypes.map((t) => {
-                  const active = picked === t.code;
-                  const open = info?.kind === "type" && info.code === t.code;
-                  const cat = categoryForTemplate(t.code);
-                  const photo = cat ? templatesFor(cat.id)[0] : undefined;
-                  return (
-                    <button
-                      type="button"
-                      data-type-card={t.code}
-                      key={t.code}
-                      aria-pressed={active}
-                      aria-expanded={open}
-                      aria-controls={panelId}
-                      onClick={(e) => openInfo({ kind: "type", code: t.code, name: dict.dashboard[t.label] }, e.currentTarget)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Escape" && open) {
-                          e.stopPropagation();
-                          closeInfo();
-                        }
-                      }}
-                      className={cn(
-                        "group flex flex-col overflow-hidden rounded-xl border text-left transition-[border-color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        active
-                          ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-ring)] shadow-[0_10px_24px_-16px_var(--fuse-glow)]"
-                          : "border-[var(--border-subtle)] bg-[var(--surface-inset)] shadow-[var(--fuse-sheen,none)] hover:border-[var(--border-strong)] hover:shadow-[var(--fuse-shadow-soft)]",
-                      )}
-                    >
-                      <span aria-hidden="true" className="relative block aspect-[16/10] w-full overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--surface-sub)]">
-                        {photo ? (
-                          <Image
-                            src={photo.pages[0].thumb}
-                            alt=""
-                            fill
-                            sizes="(min-width:1280px) 17rem, (min-width:1024px) 21rem, (min-width:640px) 45vw, 92vw"
-                            draggable={false}
-                            className="object-cover object-top"
-                          />
-                        ) : cat ? (
-                          <TypeSkeleton category={cat.id} />
-                        ) : (
-                          <span className="flex h-full items-center justify-center text-muted-foreground">
-                            <CategoryIcon id={null} className="size-8" />
-                          </span>
-                        )}
-                      </span>
-                      <span className="block p-3">
-                        <span className="block text-[13px] font-semibold leading-snug text-foreground">{dict.dashboard[t.label]}</span>
-                        <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted-foreground">
-                          {t.desc ? dict.dashboard[t.desc] : dict.dashboard.templateCustomCard}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              {/* Always mounted so the question is announced when it appears. */}
-              <p role="status" className="sr-only">{question ? dict.wizard.replaceDescConfirm : ""}</p>
-              <OptionFieldset step={stepProps} group="targets" path="targets" label={dict.wizard.targets.label} hint={dict.wizard.targets.hint}>
-                {resolved.keyChoices.targets && resolved.targets.includes("mobile") && (
-                  <p className="text-[11.5px] leading-relaxed text-muted-foreground">{dict.wizard.targets.mobileNote}</p>
-                )}
-              </OptionFieldset>
-              {question
-                ? bar(
-                    <div role="group" aria-label={dict.wizard.replaceDescConfirm} className="grid gap-2 sm:flex sm:items-center sm:justify-between sm:gap-4">
-                      <p className="text-sm leading-relaxed">{dict.wizard.replaceDescConfirm}</p>
-                      <div className="flex shrink-0 flex-wrap justify-end gap-2">
-                        <Button type="button" variant="outline" autoFocus data-replace-keep onClick={() => answerReplace(false)}>
-                          {dict.wizard.replaceDescKeep}
-                        </Button>
-                        <Button type="button" onClick={() => answerReplace(true)}>
-                          {dict.wizard.replaceDescReplace}
-                        </Button>
-                      </div>
-                    </div>,
-                  )
-                : continueFooter()}
-            </>
+            <TypeStep
+              step={stepProps}
+              info={info}
+              typeSearchId={typeSearchId}
+              typeQuery={typeQuery}
+              setTypeQuery={setTypeQuery}
+              typeShelf={typeShelf}
+              setTypeShelf={setTypeShelf}
+              lastChoices={lastChoices}
+              applyLastChoices={applyLastChoices}
+              replaceAsk={replaceAsk}
+              answerReplace={answerReplace}
+              bar={bar}
+              continueFooter={continueFooter}
+            />
           )}
 
           {step === 2 && (

@@ -27,6 +27,7 @@ import { InfoPanel, placePopover, type InfoControl } from "./info-panel";
 import { StepColumns } from "./step-columns";
 import { ThemePicker } from "./theme-picker";
 import { ThemePreview } from "./theme-preview";
+import { WIZARD_FILES } from "./test-host";
 import { TypeSkeleton } from "./type-skeleton";
 
 // Radix portals render nothing without a DOM; flatten the dialog so its content reaches the markup.
@@ -361,7 +362,7 @@ describe("ThemePicker and ThemePreview", () => {
         expect(info, t.id).toContain(esc(h.themes[t.id]));
       }
     }
-    for (const f of ["src/components/new-project/theme-picker.tsx", "src/components/new-project-dialog.tsx"])
+    for (const f of ["src/components/new-project/theme-picker.tsx", ...WIZARD_FILES])
       expect(readFileSync(join(process.cwd(), f), "utf8"), f).not.toContain("line-clamp");
   });
 
@@ -500,11 +501,11 @@ describe("GithubChoice", () => {
   it("the GitHub token field in step 3 has a visible label, not only an aria-label", () => {
     const wizardSrc = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
     expect(wizardSrc).toMatch(/<Label htmlFor="githubPat"[^>]*>\{dict\.dashboard\.githubPat\}<\/Label>\s*<Input\s+id="githubPat"/);
-    expect(wizardSrc).not.toContain("aria-label={dict.dashboard.githubPat}");
+    for (const f of WIZARD_FILES) expect(readFileSync(join(process.cwd(), f), "utf8"), f).not.toContain("aria-label={dict.dashboard.githubPat}");
   });
 
   it("the wizard moves focus to the repo field on the first held-back submit", () => {
-    const wizardSrc = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
+    const wizardSrc = readFileSync(join(process.cwd(), "src/components/new-project/use-create-project.ts"), "utf8");
     expect(wizardSrc).toMatch(/shouldWarnGithubEmpty[\s\S]{0,200}getElementById\("githubExistingRepo"\)\?\.focus\(\)/);
   });
 
@@ -602,7 +603,7 @@ describe("NewProjectDialog step 1: shelves and search", () => {
   });
 
   it("the wizard source keeps the pick when filtered out (announced politely), explains a shelf-only miss and copy exists in both languages", () => {
-    const src = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
+    const src = readFileSync(join(process.cwd(), "src/components/new-project/type-step.tsx"), "utf8");
     expect(src).toContain("filterTypeCards(");
     expect(src).toContain("dict.wizard.typeEmpty");
     expect(src).toContain("dict.wizard.typeClear");
@@ -686,7 +687,7 @@ describe("InfoPanel and info buttons", () => {
     const gh = renderToStaticMarkup(createElement(GithubChoice, { dict, value: GITHUB_CHOICE_DEFAULT, onChange: () => {}, emptyHint: false, info: control() }));
     expect(infoButtons(gh)).toHaveLength(1);
     expect(infoButtons(gh)[0]).toContain(`aria-label="Info: ${esc(en.dashboard.githubRepoTitle)}"`);
-    for (const f of ["src/components/new-project-dialog.tsx", "src/components/new-project/theme-picker.tsx", "src/components/new-project/layout-picker.tsx"]) {
+    for (const f of [...WIZARD_FILES, "src/components/new-project/theme-picker.tsx", "src/components/new-project/layout-picker.tsx"]) {
       const s = readFileSync(join(process.cwd(), f), "utf8");
       expect(s, f).not.toContain("rowEnd(");
       expect(s, f).not.toContain("grid-flow-row-dense");
@@ -695,7 +696,7 @@ describe("InfoPanel and info buttons", () => {
     const wizard = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
     expect(wizard).toContain("<InfoPopover");
     expect(wizard).toContain("anchor={infoAnchor}");
-    expect(wizard).not.toMatch(/<InfoPanel/);
+    for (const f of WIZARD_FILES) expect(readFileSync(join(process.cwd(), f), "utf8"), f).not.toMatch(/<InfoPanel/);
     const popover = readFileSync(join(process.cwd(), "src/components/new-project/info-panel.tsx"), "utf8");
     expect(popover).toContain("createPortal");
     expect(popover).toContain("placePopover(");
@@ -773,26 +774,30 @@ describe("TypeSkeleton", () => {
 });
 
 describe("NewProjectDialog wizard", () => {
-  const src = readFileSync(join(process.cwd(), "src/components/new-project-dialog.tsx"), "utf8");
+  const read = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
+  const src = read("src/components/new-project-dialog.tsx");
+  const typeStep = read("src/components/new-project/type-step.tsx");
+  const infoHook = read("src/components/new-project/use-info-popover.ts");
+  const all = WIZARD_FILES.map(read).join("\n");
 
   // What it does with the choices (gates, draft, payload, focus) is driven through its handlers in dialog.test.ts.
   it("drops the hidden template input", () => {
-    expect(src).not.toContain('name="template"');
+    expect(all).not.toContain('name="template"');
     expect(src).toContain("FeaturePickerDialog");
     expect(src).toContain("ThemePicker");
     expect(src).toContain("GithubChoice");
   });
 
   it("every type card maps to its category's first template code", () => {
-    for (const c of SITE_CATEGORIES) expect(src, c.id).toContain(`code: "${c.templates[0]}"`);
-    expect(src).toContain('code: "custom"');
+    for (const c of SITE_CATEGORIES) expect(typeStep, c.id).toContain(`code: "${c.templates[0]}"`);
+    expect(typeStep).toContain('code: "custom"');
   });
 
   it("step 2 uses the reusable two-column step layout: options left, a sticky ~350px preview column from lg up", () => {
     expect(src.match(/<StepColumns aside=\{themePreview\}>/g)).toHaveLength(2);
-    expect(src).not.toContain("wide || !info ? panel : null");
-    expect(src).not.toContain("ThemeInfo");
-    expect(src).not.toContain("xl:grid-cols-[1fr_1fr]");
+    expect(all).not.toContain("wide || !info ? panel : null");
+    expect(all).not.toContain("ThemeInfo");
+    expect(all).not.toContain("xl:grid-cols-[1fr_1fr]");
     const html = renderToStaticMarkup(createElement(StepColumns, { aside: createElement("i", null, "A") }, createElement("b", null, "M")));
     expect(html).toContain("lg:grid-cols-[minmax(0,1fr)_22rem]");
     // Without an aside there is no empty right column.
@@ -825,7 +830,7 @@ describe("NewProjectDialog wizard", () => {
     expect(css).toMatch(/@media \(width < 40rem\) \{\s*#main:has\(\[data-wizard-footer\]\) \{\s*scroll-padding-bottom: 14rem;\s*\}\s*\}/);
     // That every sticking bar carries the marker, and nothing else does, is checked per step in dialog.test.ts.
     // A margin per control does not work: Chromium ignores it for a textarea that is already in the viewport.
-    expect(src).not.toContain("scroll-mb-");
+    expect(all).not.toContain("scroll-mb-");
   });
 
   it("the submit button says what it does: Buat proyek / Create project (FW-B5)", () => {
@@ -841,7 +846,7 @@ describe("NewProjectDialog wizard", () => {
   });
 
   it("type cards use up to four columns on wide screens", () => {
-    expect(src).toContain("xl:grid-cols-4");
+    expect(typeStep).toContain("xl:grid-cols-4");
   });
 
   it("the new-project page is a wide container with a compact brand strip above the wizard", () => {
@@ -865,19 +870,19 @@ describe("NewProjectDialog wizard", () => {
 
   it("asks inline before replacing an edited description, in both languages", () => {
     expect(src).toContain("templateChangeAction");
-    expect(src).toContain("dict.wizard.replaceDescConfirm");
-    expect(src).not.toContain("window.confirm");
-    expect(src).toMatch(/<p[^>]*role="status"[^>]*>\{question \? dict\.wizard\.replaceDescConfirm : ""\}<\/p>/);
+    expect(typeStep).toContain("dict.wizard.replaceDescConfirm");
+    expect(all).not.toContain("window.confirm");
+    expect(typeStep).toMatch(/<p[^>]*role="status"[^>]*>\{question \? dict\.wizard\.replaceDescConfirm : ""\}<\/p>/);
   });
 
   it("a type card selects and opens its info panel; the panel's Choose features button opens the feature pop-up, Custom goes on", () => {
-    const card = src.match(/<button\s+type="button"\s+data-type-card=\{t\.code\}[\s\S]*?className=/)![0];
+    const card = typeStep.match(/<button\s+type="button"\s+data-type-card=\{t\.code\}[\s\S]*?className=/)![0];
     expect(card).toMatch(/onClick=\{\(e\) => openInfo\(\{ kind: "type", code: t\.code, name: dict\.dashboard\[t\.label\] \}, e\.currentTarget\)\}/);
-    expect(src).toContain('const open = info?.kind === "type" && info.code === t.code;');
+    expect(typeStep).toContain('const open = info?.kind === "type" && info.code === t.code;');
     expect(card).toContain("aria-expanded={open}");
     expect(card).toMatch(/e\.key === "Escape" && open\) \{\s*e\.stopPropagation\(\);\s*closeInfo\(\);/);
     expect(card).toContain("aria-controls={panelId}");
-    expect(src).not.toContain("pickCard");
+    expect(all).not.toContain("pickCard");
     const chooseType = src.match(/const chooseType =[\s\S]*?\n {2}\};/)![0];
     expect(chooseType).toContain("setPendingCode(code)");
     expect(chooseType).toContain('chooseTemplate("custom", null)');
@@ -893,19 +898,19 @@ describe("NewProjectDialog wizard", () => {
   });
 
   it("explanations open as anchored popovers near the clicked card; closing returns focus to its trigger", () => {
-    expect(src).not.toMatch(/aside=\{wide && info \? panel : undefined\}/);
-    expect(src).not.toContain("panelAt");
-    expect(src).not.toContain("inlinePanel");
-    expect(src).toContain('"grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"');
+    expect(all).not.toMatch(/aside=\{wide && info \? panel : undefined\}/);
+    expect(all).not.toContain("panelAt");
+    expect(all).not.toContain("inlinePanel");
+    expect(typeStep).toContain('"grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"');
     // Opening never moves focus; the popover component moves focus into the explanation itself.
-    const open = src.match(/function openInfo[\s\S]*?\n {2}\}/)![0];
+    const open = infoHook.match(/function openInfo[\s\S]*?\n {2}\}/)![0];
     expect(open).not.toMatch(/focus\(|scrollIntoView/);
     expect(open).toContain("setInfoAnchor(el)");
-    const close = src.match(/function closeInfo[\s\S]*?\n {2}\}/)![0];
+    const close = infoHook.match(/function closeInfo[\s\S]*?\n {2}\}/)![0];
     expect(close).toMatch(/trigger\.current\?\.isConnected[\s\S]*aria-expanded="true"[\s\S]*el\?\.focus\(\)/);
     // Opening another card drops a pending replace question, the card that raised it keeps it; it shows only while the selected card is the agreed type.
     expect(open).toContain('if (item.kind === "type" && item.code !== replaceAsk) setReplaceAsk(null);');
-    expect(src).toContain("replaceQuestion(replaceAsk, picked, template)");
+    expect(typeStep).toContain("replaceQuestion(replaceAsk, picked, template)");
     // One polite live region, always mounted, announces the title.
     expect(src).toMatch(/<p aria-live="polite" className="sr-only">\{info \? content\?\.title : ""\}<\/p>/);
     // The single popover is anchored to the clicked trigger, uses the type action, and closes on outside click or Esc.
@@ -913,7 +918,7 @@ describe("NewProjectDialog wizard", () => {
     expect(src).toContain("action={typeAction || undefined}");
     expect(src).toContain("onClose={closeInfo}");
     expect(src).toContain("onDismiss={dismissInfo}");
-    expect(src).not.toContain("shownInfo");
+    expect(all).not.toContain("shownInfo");
   });
 
   it("names the layout style, or says that the pages are fixed", () => {
@@ -929,7 +934,7 @@ describe("NewProjectDialog wizard", () => {
     expect(page).toMatch(/<NewProjectDialog[^>]*help=\{help\}/);
     for (const d of [en, id]) expect(JSON.stringify(d)).not.toContain(helpEn.types.restaurant.summary.slice(0, 30));
     expect(JSON.stringify(id)).not.toContain(helpId.types.restaurant.summary.slice(0, 30));
-    expect(src).not.toMatch(/import [^;]*wizard-help/);
+    expect(all).not.toMatch(/import [^;]*wizard-help/);
   });
 
   it("wizard copy exists in both dictionaries", () => {

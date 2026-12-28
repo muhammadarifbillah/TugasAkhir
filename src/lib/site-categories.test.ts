@@ -124,7 +124,7 @@ describe("site categories", () => {
     // Every category is reachable from a template code.
     for (const c of SITE_CATEGORIES) expect(c.templates.length, c.id).toBeGreaterThan(0);
     // ...and every allowed code can be picked in the new-project dialog, with its label in both dictionaries.
-    const dialog = read("src/components/new-project-dialog.tsx");
+    const dialog = read("src/components/new-project/type-step.tsx");
     for (const t of templates) expect(dialog, t).toContain(`code: "${t}"`);
     const labels = [...dialog.matchAll(/label: "(template\w+)"/g)].map((x) => x[1]).filter((k) => k !== "templateCustom");
     expect(labels).toHaveLength(SITE_CATEGORIES.length);
@@ -161,7 +161,7 @@ describe("site categories", () => {
   });
 
   it("each type carries one name: the wizard label matches the category name (case aside); REST API is a backend", () => {
-    const dialog = read("src/components/new-project-dialog.tsx");
+    const dialog = read("src/components/new-project/type-step.tsx");
     const pairs = [...dialog.matchAll(/code: "([^"]+)", label: "(\w+)"/g)].filter((m) => m[1] !== "custom");
     expect(pairs).toHaveLength(SITE_CATEGORIES.length);
     for (const [lang, d] of Object.entries({ en, id } as unknown as Record<string, { dashboard: Record<string, string>; categories: { items: Record<string, { name: string; desc: string }> } }>)) {

@@ -60,10 +60,12 @@ test("every token-check code has its own localized sentence, used by Settings an
   }
   const route = readFileSync("src/app/api/user/github/route.ts", "utf8");
   for (const code of ["TOKEN_TOO_SHORT", "RATE_LIMITED"]) assert.match(route, new RegExp(`code: "${code}"`));
-  for (const file of ["src/components/settings/github-actions.tsx", "src/components/new-project-dialog.tsx"]) {
-    const src = readFileSync(file, "utf8");
-    assert.match(src, /patErrorText\(/, file);
-    assert.match(src, /autoComplete="new-password"/, file);
+  for (const [check, field] of [
+    ["src/components/settings/github-actions.tsx", "src/components/settings/github-actions.tsx"],
+    ["src/components/new-project/use-create-project.ts", "src/components/new-project-dialog.tsx"],
+  ]) {
+    assert.match(readFileSync(check, "utf8"), /patErrorText\(/, check);
+    assert.match(readFileSync(field, "utf8"), /autoComplete="new-password"/, field);
   }
 });
 

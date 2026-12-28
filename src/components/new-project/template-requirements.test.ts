@@ -5,6 +5,7 @@ import id from "@/dictionaries/id.json";
 import { TEMPLATES } from "@/components/new-project-dialog";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { SITE_FEATURES } from "@/lib/site-features";
+import { WIZARD_FILES } from "./test-host";
 
 type Dict = typeof id;
 const featureNames = (d: Dict) =>
@@ -48,7 +49,7 @@ describe("L6: the prefilled requirements promise only the type's core features",
   });
 
   it("the content language never starts from the profile's preferredLanguage, a default nobody chooses", () => {
-    expect(readFileSync("src/components/new-project-dialog.tsx", "utf8")).not.toContain("preferredLanguage");
+    for (const file of WIZARD_FILES) expect(readFileSync(file, "utf8"), file).not.toContain("preferredLanguage");
   });
 });
 
