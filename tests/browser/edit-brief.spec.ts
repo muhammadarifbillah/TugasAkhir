@@ -181,6 +181,7 @@ for (const { width, height } of SIZES.slice(1)) {
       await open(page, `/${lang}/studio/${id}/analysis`, button);
       await page.locator("#use-brief").click();
       const approval = page.getByRole("region", { name: t.studio.reviewDialogTitle });
+      await expect(approval).toBeVisible({ timeout: 60_000 });
       await approval.getByRole("button", { name: t.studio.markReviewed }).click();
       await popup.getByRole("button", { name: t.studio.markReviewed }).click();
       await expect(approval).toContainText(t.studio.findings.approved);
