@@ -3,10 +3,9 @@
  * came from, what was changed to fit, what is still missing and the body of POST /api/projects.
  * The overrides are never changed, so a choice that stops fitting comes back when it fits again.
  */
-import { designUxWarnings, draftDictionary, requirementsDraft } from "./brief-view";
+import { designUxWarnings, requirementsDraft } from "./brief-view";
 import {
   normalizeNavigation,
-  parseDesignPrefs,
   parseReferenceLines,
   type ColorMode,
   type Density,
@@ -20,14 +19,11 @@ import {
 } from "./design-prefs";
 import { cutText } from "./format";
 import type { Dictionary } from "./i18n";
-import { isLayoutId, submittedLayout, type LayoutId } from "./layout-styles";
+import { submittedLayout, type LayoutId } from "./layout-styles";
 import { DEFAULT_TARGETS, normalizeTargets, type Target } from "./platform";
-import { IDEA_FIELDS, parseIdea, type ProjectIdea } from "./project-idea";
-import { MAX_CUSTOM_ROLES, ROLE_IDS, needsWarnings, parseNeeds, type IntegrationId, type ProjectNeeds, type RoleId } from "./project-needs";
-import { safeParse } from "./safe-parse";
+import { IDEA_FIELDS, type ProjectIdea } from "./project-idea";
+import { MAX_CUSTOM_ROLES, ROLE_IDS, needsWarnings, type IntegrationId, type ProjectNeeds, type RoleId } from "./project-needs";
 import {
-  parseSecurity,
-  securityProfile,
   securityWarnings,
   type AuthId,
   type OpsId,
@@ -39,14 +35,17 @@ import {
   type SecurityProfile,
 } from "./security-controls";
 import { categoryForTemplate, type CategoryId } from "./site-categories";
-import { featureIdsFor, featuresFor } from "./site-features";
+import { featureIdsFor } from "./site-features";
 import { SITE_THEMES, findTheme, themeById, themeForType, type ThemeId } from "./site-themes";
-import { parseUxPrefs, type Connection, type DevicePriority, type Flow, type Help, type PrimaryGoal, type Tone, type UxPrefs } from "./ux-prefs";
+import type { Connection, DevicePriority, Flow, Help, PrimaryGoal, Tone, UxPrefs } from "./ux-prefs";
 import { controlName, fieldLabel, templateText } from "./wizard-detail";
 import type { InfoPreviewContext } from "./wizard-info";
-import { optionExists, optionsFor, recommendedValue, suggestionReason, type OptionContext, type OptionGroup, type ReasonCode } from "./wizard-options";
+import type { OptionContext, ReasonCode } from "./wizard-options";
+import { Trail, coreFeatures, pickMany, pickOne, text, type Keep } from "./wizard-resolve";
+import { resolveSecurity } from "./wizard-security";
 
 export { adjustmentText, wizardDetail } from "./wizard-detail";
+export { overridesFromSaved } from "./wizard-saved";
 
 export type OptionSource = "user" | "auto" | "adjusted";
 export type WizardStep = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -246,91 +245,11 @@ export const REQUIRED_CHOICES: readonly { id: RequiredChoice; step: WizardStep; 
   { id: "name", step: 7, path: "name" },
 ];
 
-type Keep = NonNullable<WizardDefaults["keep"]>;
-
-/** Why a choice of the group can stop fitting; every other group always offers all its options. */
-const UNFIT_REASONS: Partial<Record<OptionGroup, ReasonCode>> = {
-  navigation: "targets",
-  devicePriority: "targets",
-  primaryGoal: "siteType",
-  roles: "siteType",
-  integrations: "features",
-  flows: "features",
-  laterFeatures: "features",
-};
-
-const unfitReason = (group: OptionGroup, ctx: OptionContext, dropped: readonly string[]): ReasonCode =>
-  (dropped.every((value) => optionExists(group, value, ctx)) && UNFIT_REASONS[group]) || "unavailable";
-
-/** Records where each value came from while the steps are resolved. */
-class Trail {
-  readonly meta: Record<string, FieldMeta> = {};
-  readonly adjustments: WizardAdjustment[] = [];
-
-  auto<T>(path: string, value: T, reason?: ReasonCode): T {
-    this.meta[path] = { source: "auto", ...(reason ? { reason } : {}) };
-    return value;
-  }
-
-  user<T>(path: string, value: T): T {
-    this.meta[path] = { source: "user" };
-    return value;
-  }
-
-  adjusted<T>(path: string, from: unknown, to: T, reason: ReasonCode): T {
-    this.meta[path] = { source: "adjusted", reason };
-    this.adjustments.push({ path, from: String(from), to: String(to), reason });
-    return to;
-  }
-}
-
-/** A radio group: the user's option while it is offered, else the suggestion (or `instead`). */
-function pickOne<T extends string>(
-  trail: Trail,
-  ctx: OptionContext,
-  path: string,
-  group: OptionGroup,
-  chosen: T | undefined,
-  { keep, instead }: { keep?: T; instead?: T } = {},
-): T {
-  const suggested = recommendedValue(group, ctx) as T;
-  if (chosen === undefined) return trail.auto(path, suggested, suggestionReason(group, ctx));
-  if (chosen === keep || optionsFor(group, ctx).some((o) => o.value === chosen && !o.disabled)) return trail.user(path, chosen);
-  return trail.adjusted(path, chosen, instead ?? suggested, unfitReason(group, ctx, [chosen]));
-}
-
-/** A checkbox group: the user's options that are offered, in their order; never refilled with the suggestion. */
-function pickMany<T extends string>(
-  trail: Trail,
-  ctx: OptionContext,
-  path: string,
-  group: OptionGroup,
-  chosen: readonly T[] | undefined,
-  keep: readonly string[] = [],
-): T[] {
-  const options = optionsFor(group, ctx);
-  if (!chosen) return trail.auto(path, options.filter((o) => o.recommended).map((o) => o.value as T), suggestionReason(group, ctx));
-  const given = [...new Set(chosen)];
-  const fitting = given.filter((v) => keep.includes(v) || options.some((o) => o.value === v));
-  if (fitting.length === given.length) return trail.user(path, fitting);
-  return trail.adjusted(path, given, fitting, unfitReason(group, ctx, given.filter((v) => !fitting.includes(v))));
-}
-
-/** Free text as typed, cut only where the API would refuse or cut it. */
-function text(trail: Trail, path: string, typed: string | undefined, max: number, fallback = "", reason?: ReasonCode): string {
-  if (typed === undefined) return trail.auto(path, fallback, reason);
-  return typed.length > max ? trail.adjusted(path, typed, cutText(typed, max), "unavailable") : trail.user(path, typed);
-}
-
 function resolveTemplate(trail: Trail, chosen: string | null | undefined): string | null {
   if (!chosen) return trail.auto("template", null);
   if (chosen === "custom" || categoryForTemplate(chosen)) return trail.user("template", chosen);
   trail.adjusted("template", chosen, "", "unavailable");
   return null;
-}
-
-function coreFeatures(category: CategoryId | null): string[] {
-  return category ? featuresFor(category).filter((f) => f.core).map((f) => f.id) : [];
 }
 
 function resolveFeatures(trail: Trail, category: CategoryId | null, chosen: readonly string[] | null | undefined): string[] {
@@ -463,63 +382,6 @@ function resolveNeeds(trail: Trail, ctx: OptionContext, o: NeedsOverrides = {}, 
       release: pickOne(trail, ctx, "needs.scale.release", "scaleRelease", o.scale?.release),
     },
   };
-}
-
-function resolveAuth(trail: Trail, ctx: OptionContext, chosen: AuthId[] | undefined, keep?: readonly AuthId[]): AuthId[] {
-  const auth = pickMany(trail, ctx, "security.auth", "auth", chosen);
-  if (auth.length < 2 || !auth.includes("none") || auth.join() === keep?.join()) return auth;
-  return trail.adjusted("security.auth", auth, auth.filter((a) => a !== "none"), "sensitiveData");
-}
-
-/** Without an override a control is on when required or recommended; a required one goes off only by accepting its risk. */
-function resolveControls(
-  trail: Trail,
-  profile: SecurityProfile,
-  chosen: Record<string, boolean | "waived"> = {},
-  reason: ReasonCode,
-  { controlsOff: keepOff = [], controlsOn: keepOn = [], waived: keepWaived = [] }: Keep = {},
-): Pick<ProjectSecurity, "controls" | "waived"> {
-  const controls: string[] = [];
-  const waived: string[] = [];
-  let overridden = false;
-  for (const { id, status } of profile.controls) {
-    const choice = chosen[id];
-    if (choice !== undefined) overridden = true;
-    if (choice === "waived" && (status === "required" || keepWaived.includes(id))) waived.push(id);
-    else if (choice === false ? status === "required" && !keepOff.includes(id) : choice === true || status !== "optional") controls.push(id);
-  }
-  controls.push(...keepOn.filter((id) => chosen[id] === true && !controls.includes(id)));
-  waived.push(...keepWaived.filter((id) => chosen[id] === "waived" && !waived.includes(id)));
-  // A control that was off and left the profile is still off, so it loses nothing.
-  const dropped = Object.entries(chosen).filter(([id, choice]) =>
-    choice === "waived" ? !waived.includes(id) : choice !== controls.includes(id),
-  );
-  for (const [id, choice] of dropped) {
-    const from = choice === "waived" ? "waived" : choice ? "active" : "inactive";
-    trail.adjusted(`security.controls.${id}`, from, controls.includes(id) ? "active" : "inactive", reason);
-  }
-  trail.meta["security.controls"] = dropped.length > 0 ? { source: "adjusted", reason } : overridden ? { source: "user" } : { source: "auto", reason };
-  trail.meta["security.waived"] = waived.length > 0 ? { source: "user" } : { source: "auto" };
-  return { controls, waived };
-}
-
-function resolveSecurity(
-  trail: Trail,
-  ctx: OptionContext,
-  o: SecurityOverrides = {},
-  keep: Keep = {},
-): { security: ProjectSecurity; profile: SecurityProfile } {
-  const base = {
-    level: pickOne(trail, ctx, "security.level", "securityLevel", o.level),
-    auth: resolveAuth(trail, ctx, o.auth, keep.auth),
-    data: pickMany(trail, ctx, "security.data", "data", o.data),
-    regulations: pickMany(trail, ctx, "security.regulations", "regulations", o.regulations),
-    ops: pickMany(trail, ctx, "security.ops", "ops", o.ops),
-    retention: pickOne(trail, ctx, "security.retention", "retention", o.retention),
-  };
-  const profile = securityProfile({ ...ctx, security: base });
-  const controls = resolveControls(trail, profile, o.controls, ctx.category ? "features" : "safeDefault", keep);
-  return { security: { ...base, ...controls, aiNotes: [...(o.aiNotes ?? [])] }, profile };
 }
 
 function resolveIdea(trail: Trail, o: ProjectIdea = {}): ProjectIdea {
@@ -693,73 +555,4 @@ export function buildCreatePayload(resolved: ResolvedWizard): CreateProjectPaylo
     security: resolved.security,
     idea: resolved.idea,
   };
-}
-
-/** Only where the stored state differs from today's rules for the stored choices; every other control keeps following them. */
-function savedControls(saved: SavedProjectChoices, needs: ProjectNeeds | null, security: ProjectSecurity): Record<string, boolean | "waived"> {
-  const category = categoryForTemplate(saved.template)?.id ?? null;
-  const profile = securityProfile({
-    category,
-    features: Array.isArray(saved.features) ? saved.features : coreFeatures(category),
-    ...(needs ? { roles: needs.roles, integrations: needs.integrations } : {}),
-    security,
-  });
-  const automatic = profile.controls.filter((c) => c.status !== "optional").map((c) => c.id);
-  return Object.fromEntries([
-    ...automatic.filter((id) => !security.controls.includes(id)).map((id) => [id, false] as const),
-    ...security.controls.filter((id) => !automatic.includes(id)).map((id) => [id, true] as const),
-    ...security.waived.map((id) => [id, "waived"] as const),
-  ]);
-}
-
-/** The known fields of a stored idea that parseIdea refuses as a whole. */
-function readableIdea(raw: unknown): ProjectIdea | null {
-  const stored = (raw ?? {}) as Record<string, unknown>;
-  const known = IDEA_FIELDS.filter((field) => typeof stored[field] === "string" && stored[field]);
-  return known.length > 0 ? Object.fromEntries(known.map((field) => [field, stored[field]])) : null;
-}
-
-/**
- * A stored project (or the last choices) as overrides; missing and malformed parts are left out.
- * With `dicts`, requirements that are still the automatic draft in one of those languages keep following the choices;
- * pass only the language the caller resolves in, or the draft changes language.
- */
-export function overridesFromSaved(saved: SavedProjectChoices, dicts: readonly Dictionary[] = []): WizardOverrides {
-  const out: WizardOverrides = {};
-  if (saved.template) out.template = saved.template;
-  if (Array.isArray(saved.features)) out.features = saved.features.filter((f): f is string => typeof f === "string");
-  const targets = normalizeTargets(saved.targets);
-  if (targets.length > 0) out.targets = targets;
-
-  const theme = saved.theme as { themeId?: unknown; paletteId?: unknown; layoutId?: unknown } | null | undefined;
-  const known = themeById(String(theme?.themeId));
-  if (known) out.theme = { themeId: known.id, paletteId: typeof theme?.paletteId === "string" ? theme.paletteId : "" };
-  if (isLayoutId(theme?.layoutId)) out.layoutId = theme.layoutId;
-
-  const design = safeParse(() => parseDesignPrefs(saved.designPrefs));
-  if (design) out.design = design;
-  const ux = safeParse(() => parseUxPrefs(saved.uxPrefs));
-  if (ux) out.ux = ux;
-  const needs = safeParse(() => parseNeeds(saved.needs));
-  if (needs) {
-    const stack: NeedsOverrides["stack"] = { ...needs.stack };
-    delete (stack as { hosting?: string }).hosting;
-    out.needs = { ...needs, stack };
-  }
-  const security = safeParse(() => parseSecurity(saved.security));
-  if (security) {
-    const { level, auth, data, regulations, ops, retention, aiNotes } = security;
-    out.security = { level, auth, data, regulations, ops, retention, controls: savedControls(saved, needs, security), aiNotes };
-  }
-  const idea = safeParse(() => parseIdea(saved.idea)) ?? readableIdea(saved.idea);
-  if (idea) out.idea = idea;
-
-  if (typeof saved.name === "string") out.name = saved.name;
-  if (typeof saved.description === "string") out.description = saved.description;
-  if (typeof saved.uiPreferences === "string") out.uiPreferences = saved.uiPreferences;
-  if (typeof saved.outputLanguage === "string") out.outputLanguage = saved.outputLanguage;
-  const { scopeRequirements: stored } = saved;
-  const automatic = stored && draftDictionary(stored, { ...saved, template: saved.template ?? null, features: saved.features }, dicts);
-  if (typeof stored === "string" && !automatic) out.requirements = stored;
-  return out;
 }
