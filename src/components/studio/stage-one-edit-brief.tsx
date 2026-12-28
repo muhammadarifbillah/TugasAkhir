@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,7 +13,7 @@ import { DesignStep } from "@/components/new-project/design-step";
 import { AutoText } from "@/components/new-project/detail-step";
 import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
 import { InfoPopover } from "@/components/new-project/info-panel";
-import { useMultiClickGuard } from "@/components/new-project/multi-click-guard";
+import { contentSwapped } from "@/components/new-project/multi-click-guard";
 import { NeedsStep } from "@/components/new-project/needs-step";
 import { OptionFieldset, smallButton, type WizardStepProps } from "@/components/new-project/option-group";
 import { OptionPreview } from "@/components/new-project/option-preview";
@@ -96,8 +97,10 @@ export function StageOneEditBrief({
   const [error, setError] = useState<string | null>(null);
   const [triedUnchanged, setTriedUnchanged] = useState(false);
   const [info, setInfo] = useState<{ item: InfoItem; anchor: HTMLElement } | null>(null);
+  /** Asks whether what was changed may go. */
+  const [asking, setAsking] = useState(false);
   const panelId = `${useId()}-info`;
-  useMultiClickGuard();
+  useEffect(contentSwapped, [asking]);
 
   const [accepted, setAccepted] = useState<readonly SectionId[]>([]);
   const [beforeLevel, setBeforeLevel] = useState<WizardOverrides["security"]>();
@@ -141,6 +144,14 @@ export function StageOneEditBrief({
     target.focus({ preventScroll: true });
     target.scrollTop = 0;
     target.scrollIntoView({ block: "start" });
+  }
+
+  function close() {
+    if (saving) return;
+    if (unchanged) return onOpenChange(false);
+    // A press outside takes focus off the page, and the question gives it back to where it was.
+    if (document.activeElement === document.body) document.getElementById(`edit-brief-${tab}`)?.focus({ preventScroll: true });
+    setAsking(true);
   }
 
   function closeInfo() {
@@ -299,7 +310,7 @@ export function StageOneEditBrief({
   const features = body.features ?? brief.features;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={close}>
       <DialogContent
         className="flex max-h-[88dvh] max-w-3xl flex-col"
         closeLabel={dict.common.close}
@@ -449,7 +460,7 @@ export function StageOneEditBrief({
           {error && <p role="alert" className="text-xs text-danger wrap-anywhere">{error}</p>}
           {/* Side by side on a phone too: the choices need the height. */}
           <DialogFooter className="flex-row gap-2 max-sm:[&>button]:flex-1">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+            <Button type="button" variant="outline" onClick={close} disabled={saving}>
               {s.cancelEdit}
             </Button>
             {/* Not `disabled`: the keyboard would skip the button, and the reason with it. Pressed, it leads to what is missing. */}
@@ -480,6 +491,17 @@ export function StageOneEditBrief({
           if (!sameItems(ids, view.features)) setOverrides((prev) => ({ ...prev, features: ids }));
           setPickerOpen(false);
         }}
+      />
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title={s.editBriefDiscardTitle}
+        description={s.editBriefDiscardText}
+        confirmLabel={s.editBriefDiscard}
+        cancelLabel={s.editBriefDiscardKeep}
+        closeLabel={dict.common.close}
+        variant="destructive"
+        onConfirm={() => onOpenChange(false)}
       />
     </Dialog>
   );

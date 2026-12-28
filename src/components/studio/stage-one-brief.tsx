@@ -22,6 +22,7 @@ import type { WaitingBrief } from "@/lib/stage-one";
 import type { AnalysisProposal } from "@/lib/stage-one-check";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { type ApiError, aiErrorText, stageOneReasons } from "@/lib/stage-locked";
+import { contentSwapped, useMultiClickGuard } from "@/components/new-project/multi-click-guard";
 import { BriefSheet, STACK_FIELD, type BriefSheetState } from "@/components/studio/brief-sheet";
 import { StageOneApproval } from "@/components/studio/stage-one-approval";
 import { StageOneEditBrief } from "@/components/studio/stage-one-edit-brief";
@@ -180,6 +181,10 @@ export function StageOneBrief({
   const [wasChecked, setWasChecked] = useState(checkedAt !== null);
   /** What the last change was made to, for saying why the check no longer stands. */
   const [changed, setChanged] = useState<"brief" | "additions">("brief");
+
+  // Here and not in the dialog: the second click of the one that closes it falls on this page.
+  useMultiClickGuard();
+  useEffect(contentSwapped, [editOpen]);
 
   if (checkedAt !== null && !wasChecked) setWasChecked(true);
   if (gone.size > 0 && !sending && !refreshing) setGone(new Set());

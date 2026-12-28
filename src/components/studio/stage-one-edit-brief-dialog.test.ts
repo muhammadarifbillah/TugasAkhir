@@ -221,6 +221,37 @@ describe("saving", () => {
   });
 });
 
+describe("closing", () => {
+  const asks = (dialog: ReturnType<typeof edit>) => dialog.text().includes(s.editBriefDiscardTitle);
+
+  it("asks first when something was changed, and keeps the edits unless they are discarded", () => {
+    const dialog = edit(full);
+    dialog.type("editBriefName", "New");
+    dialog.press(s.cancelEdit);
+    expect([asks(dialog), events.open.mock.calls]).toEqual([true, []]);
+    dialog.press(s.editBriefDiscardKeep);
+    expect([asks(dialog), events.open.mock.calls, dialog.byId("editBriefName").value]).toEqual([false, [], "New"]);
+    dialog.press(s.cancelEdit);
+    dialog.press(s.editBriefDiscard);
+    expect([events.open.mock.calls, bodies()]).toEqual([[[false]], []]);
+  });
+
+  it("goes by what would be saved, not by what was touched", () => {
+    const dialog = edit(full);
+    dialog.type("editBriefName", "New");
+    dialog.type("editBriefName", "Sari");
+    dialog.tick("targets-mobile", false);
+    dialog.tick("targets-mobile");
+    dialog.press(s.cancelEdit);
+    expect([asks(dialog), events.open.mock.calls]).toEqual([false, [[false]]]);
+    // Suggestions that were taken as they are count as well.
+    const first = edit(bare);
+    first.press(`${s.editBriefEmptyUse}: ${w.stepDesign}`);
+    first.press(s.cancelEdit);
+    expect(asks(first)).toBe(true);
+  });
+});
+
 describe("Details", () => {
   it("keeps to the limits of the server", () => {
     const dialog = edit(full);

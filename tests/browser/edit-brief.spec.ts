@@ -1,6 +1,6 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { IDEA_FIELDS } from "../../src/lib/project-idea";
-import { SIZES, closeExplanationsTwice, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, open, openStageOne, pressTwice, test, withoutFading } from "./helpers";
+import { NAME, SIZES, closeExplanationsTwice, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, open, openStageOne, pressTwice, test, withoutFading } from "./helpers";
 
 const { studio: s, wizard: w, dashboard: d } = dict;
 
@@ -137,6 +137,107 @@ test("a double click that closes an explanation, or opens or closes the feature 
   await expect(list).toHaveCount(0);
   expect(Object.keys(await save(page)).sort()).toEqual(["name", "security"]);
 });
+
+const question = (page: Page) => page.getByRole("alertdialog", { name: s.editBriefDiscardTitle });
+const closeButton = (scope: Locator) => scope.getByRole("button", { name: dict.common.close, exact: true });
+const cancelButton = (page: Page) => dialog(page).getByRole("button", { name: s.cancelEdit, exact: true });
+/** Beside both dialogs, in the corner of the screen. */
+const pressOutside = (page: Page) => page.mouse.click(5, 5);
+
+test("asks before unsaved changes go, whichever way the dialog is closed, and not without changes", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await openStageOne(page, await createProject(context));
+  const ways: [string, () => Promise<void>][] = [
+    ["Escape", () => page.keyboard.press("Escape")],
+    ["X", () => closeButton(dialog(page)).click()],
+    ["Cancel", () => cancelButton(page).click()],
+    ["a press outside", () => pressOutside(page)],
+  ];
+  const keep = question(page).getByRole("button", { name: s.editBriefDiscardKeep });
+  // Each of these answers the question with "no".
+  const back = [() => page.keyboard.press("Escape"), () => pressOutside(page), () => keep.click(), () => closeButton(question(page)).click()];
+  for (const [i, [name, close]] of ways.entries()) {
+    await edit(page);
+    await nameField(page).fill("Not saved");
+    await nameField(page).fill(NAME);
+    await close();
+    await expect(page.locator("[role=dialog], [role=alertdialog]"), `${name}, with the same content as before`).toHaveCount(0);
+    await expect(editButton(page), name).toBeFocused();
+
+    await edit(page);
+    await nameField(page).fill("Not saved");
+    await close();
+    await expect(question(page), name).toBeVisible();
+    await expect(keep, name).toBeFocused();
+    await back[i]();
+    await expect(question(page), name).toHaveCount(0);
+    await expect(nameField(page), name).toHaveValue("Not saved");
+    await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest("[role=dialog]"))), name).toBe(true);
+
+    await close();
+    await question(page).getByRole("button", { name: s.editBriefDiscard, exact: true }).press("Enter");
+    await expect(page.locator("[role=dialog], [role=alertdialog]"), name).toHaveCount(0);
+    await expect(editButton(page), name).toBeFocused();
+    await expect(page.getByRole("heading", { level: 4, name: NAME })).toBeVisible();
+  }
+});
+
+test("does not close or ask while it is saving", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await openStageOne(page, await createProject(context));
+  let answer = () => {};
+  const held = new Promise<void>((done) => (answer = done));
+  await page.route("**/api/projects/*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await edit(page);
+  await nameField(page).fill("Saved");
+  await dialog(page).getByRole("button", { name: s.saveEdit, exact: true }).click();
+  await expect(cancelButton(page)).toBeDisabled();
+  for (const close of [() => page.keyboard.press("Escape"), () => closeButton(dialog(page)).click(), () => pressOutside(page)]) {
+    await close();
+    await expect(question(page)).toHaveCount(0);
+    await expect(dialog(page)).toBeVisible();
+  }
+  answer();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 4, name: "Saved" })).toBeVisible();
+});
+
+for (const touch of [false, true]) {
+  test.describe(touch ? "with a finger" : "with a mouse", () => {
+    test.use(touch ? { hasTouch: true, viewport: { width: 390, height: 844 } } : {});
+
+    test("a double press on X or Cancel asks once, and discards nothing", async ({ page, context, user }) => {
+      expect(user.email).toBeTruthy();
+      await openStageOne(page, await createProject(context));
+      await withoutFading(page);
+      await edit(page);
+      await nameField(page).fill("Not saved");
+      const discard = question(page).getByRole("button", { name: s.editBriefDiscard, exact: true });
+      for (const button of [closeButton(dialog(page)), cancelButton(page)]) {
+        await pressTwice(page, button, touch);
+        await expect(question(page)).toBeVisible();
+        await expect(discard).toBeEnabled();
+        // The answer has to be a press of its own, and one on "Keep editing" goes no further either.
+        await pressTwice(page, question(page).getByRole("button", { name: s.editBriefDiscardKeep }), touch);
+        await expect(question(page)).toHaveCount(0);
+        await expect(nameField(page)).toHaveValue("Not saved");
+      }
+      // Under the pointer lies the page once both are gone.
+      await cancelButton(page).click();
+      const pressed = page.evaluate(() => {
+        const seen: string[] = [];
+        document.addEventListener("click", (e) => seen.push((e.target as Element).textContent ?? ""));
+        return new Promise<string[]>((done) => setTimeout(() => done(seen), 3000));
+      });
+      await pressTwice(page, discard, touch);
+      expect(await pressed).toEqual([s.editBriefDiscard]);
+      await expect(page.locator("[role=dialog], [role=alertdialog]")).toHaveCount(0);
+    });
+  });
+}
 
 for (const { width, height } of SIZES) {
   test(`the mouse finds "Edit brief" where it was, right after saving, at ${width}px`, async ({ page, context, user }) => {
