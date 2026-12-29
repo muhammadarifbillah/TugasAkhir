@@ -44,6 +44,10 @@ const EMAIL_FEATURES = new Set([
   "reminders",
   "common.notifications",
   "common.contactForm",
+  "contactForm",
+  "booking",
+  "jobAlerts",
+  "teamInvites",
 ]);
 const PAYMENT_FEATURES = new Set([
   "checkout",
@@ -55,11 +59,14 @@ const PAYMENT_FEATURES = new Set([
   "onlineOrder",
   "ticketing",
   "donations",
+  "campaigns",
   "common.qrisPayment",
 ]);
+const MAP_FEATURES = new Set(["common.map", "locationHours", "locationContact"]);
 const STORAGE_FEATURES = new Set([
   "assignments",
   "admissionDocs",
+  "applications",
   "cvUpload",
   "onlineCheckIn",
   "media",
@@ -136,7 +143,7 @@ export function relevantIntegrations(features: readonly string[]): IntegrationId
     if (PAYMENT_FEATURES.has(f)) out.add("payment");
     if (EMAIL_FEATURES.has(f)) out.add("email");
     if (f === "common.whatsapp") out.add("whatsapp");
-    if (f === "common.map" || f === "locationHours") out.add("maps");
+    if (MAP_FEATURES.has(f)) out.add("maps");
     if (f === "common.privacyAnalytics") out.add("analytics");
     if (STORAGE_FEATURES.has(f)) out.add("storage");
   }

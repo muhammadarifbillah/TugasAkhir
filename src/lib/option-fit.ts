@@ -6,7 +6,7 @@
 import { DEFAULT_TARGETS, type Target } from "./platform";
 import { defaultNeeds, relevantIntegrations, relevantRoles, type IntegrationId, type RoleId } from "./project-needs";
 import type { CategoryId } from "./site-categories";
-import { DATA_TAGS, featuresFor, type DataTag } from "./site-features";
+import { DATA_TAGS, featuresFor, isFeature, type DataTag } from "./site-features";
 import { hasTransactionFeature, relevantGoals, type PrimaryGoal } from "./ux-prefs";
 import type { WizardStep } from "./wizard-model";
 import type { OptionContext, OptionGroup } from "./wizard-options";
@@ -25,6 +25,7 @@ export interface OptionLock {
 }
 
 const FORM_DATA: readonly DataTag[] = ["contact", "account", "files"];
+const SENSITIVE_DATA: readonly DataTag[] = ["payment", "health", "identity"];
 const PERSONAL_DATA: readonly DataTag[] = DATA_TAGS.filter((tag) => tag !== "content" && tag !== "none");
 
 export const SITE_TYPE_LOCK: OptionLock = { code: "siteType", step: 1, path: "template" };
@@ -46,11 +47,18 @@ export function hasAccounts(category: CategoryId | null, features: readonly stri
 const rolesOf = ({ category, features, roles, customRoles = [] }: OptionContext) => [...(roles ?? defaultNeeds(category, features).roles), ...customRoles];
 const isUser = (role: string) => role !== "guest";
 
-/** Whether anyone logs in, by the roles and features; null while no role is chosen and no feature decides it. */
+/** A payment gateway means payment data, whatever the feature that asked for it says. */
+const takesPayments = ({ features, integrations }: OptionContext) => (integrations ?? relevantIntegrations(features)).includes("payment");
+
+/**
+ * Whether anyone logs in, by the roles and features. Null where that is the user's to decide: while no role is chosen, and
+ * for guests alone whose payments, health or identity data deserve a login.
+ */
 export function hasLogin(ctx: OptionContext): boolean | null {
   const roles = rolesOf(ctx);
   if (roles.some(isUser) || hasAccounts(ctx.category, ctx.features)) return true;
-  return roles.length > 0 ? false : null;
+  const sensitive = takesPayments(ctx) || dataOf(ctx.category, ctx.features).some((tag) => SENSITIVE_DATA.includes(tag));
+  return roles.length > 0 && !sensitive ? false : null;
 }
 
 /** Why an option of the group does not fit the choices; null when it does. The value has to be one the group knows. */
@@ -75,6 +83,13 @@ export function lockFor(group: OptionGroup, value: string, ctx: OptionContext): 
       ? { code: "loginRole", step: 5, path: "needs.roles" }
       : { code: "loginRole", step: 1, path: "features", features: features.filter((id) => hasAccounts(category, [id])) };
   }
+  if (group === "laterFeatures") {
+    const feature = category && featuresFor(category).find((f) => f.id === value);
+    // One of another site type; a core feature is part of the first release.
+    if (!feature) return isFeature(value) ? SITE_TYPE_LOCK : null;
+    if (feature.core) return SITE_TYPE_LOCK;
+    return features.includes(value) ? null : { code: "feature", step: 1, path: "features", features: [value] };
+  }
   if (!category) return null;
 
   /** Locked until one of the features that open it is chosen; a site type without any of them never has it. */
@@ -84,8 +99,7 @@ export function lockFor(group: OptionGroup, value: string, ctx: OptionContext): 
     return openers.length > 0 ? { code, ...soft, step: 1, path: "features", features: openers } : { ...SITE_TYPE_LOCK, ...soft };
   };
   const handles = (tags: readonly string[]) => (ids: readonly string[]) => dataOf(category, ids).some((tag) => tags.includes(tag));
-  // A payment gateway means payment data, whatever the feature that asked for it says.
-  const paid = (ctx.integrations ?? relevantIntegrations(features)).includes("payment");
+  const paid = takesPayments(ctx);
 
   switch (group) {
     case "targets":
@@ -106,13 +120,6 @@ export function lockFor(group: OptionGroup, value: string, ctx: OptionContext): 
       return relevantRoles(category).includes(value as RoleId) ? null : { code: "role", step: 5, path: "needs.customRoles" };
     case "integrations":
       return openedBy("feature", (ids) => relevantIntegrations(ids).includes(value as IntegrationId), { soft: true });
-    case "laterFeatures": {
-      const feature = featuresFor(category).find((f) => f.id === value);
-      if (!feature) return null;
-      // A core feature is part of the first release.
-      if (feature.core) return SITE_TYPE_LOCK;
-      return features.includes(value) ? null : { code: "feature", step: 1, path: "features", features: [value] };
-    }
     case "data":
       return value === "payment" && paid ? null : openedBy("feature", handles([value]), { soft: true });
     case "regulations": {

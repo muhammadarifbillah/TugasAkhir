@@ -307,6 +307,11 @@ export function featuresFor(category: CategoryId): FeatureDef[] {
   return [...SITE_FEATURES[category], ...COMMON_FEATURES.filter((f) => !f.notFor?.includes(category))];
 }
 
+/** Whether any site type has the feature. */
+export function isFeature(id: string): boolean {
+  return [...COMMON_FEATURES, ...Object.values(SITE_FEATURES).flat()].some((f) => f.id === id);
+}
+
 export function featureIdsFor(category: CategoryId): Set<string> {
   return new Set(featuresFor(category).map((f) => f.id));
 }

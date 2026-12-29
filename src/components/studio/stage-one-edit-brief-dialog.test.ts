@@ -173,13 +173,20 @@ describe("saving", () => {
     const dialog = edit({ ...full, needs: { ...payload.needs, roles: [], customRoles: ["Cashier"] } });
     dialog.act(dialog.button(`${w.needs.roles.remove}: Cashier`), "onClick");
     expect(dialog.notice("missing")).toBe(`${s.editBriefMissing}:${w.needs.roles.label}`);
-    dialog.tick("needs-roles-customer");
-    expect(dialog.notice("missing")).toBe("");
-    // With guests alone nobody is left to log in, so the way to do it goes as well, and is asked again.
-    dialog.tick("needs-roles-customer", false);
     dialog.tick("needs-roles-guest");
-    expect(dialog.notice("missing")).toBe(`${s.editBriefMissing}:${w.security.auth.label}`);
-    dialog.tick("security-auth-none");
+    expect(dialog.notice("missing")).toBe("");
+  });
+
+  it("says why it asks for a login once a role is added that logs in", async () => {
+    const guests = resolveWizard({ ...chosen, template: "company", features: ["contactForm"], ux: { primaryGoal: "contact", devicePriority: "equal" }, needs: { roles: ["guest"], stack: { mode: "ai" } }, security: { level: "basic", auth: ["none"] } }, dict).payload!;
+    const dialog = edit({ ...guests, features: guests.features! });
+    dialog.tick("needs-roles-admin");
+    const why = `(${w.locks.loginRole})`;
+    expect(dialog.notice("missing")).toBe(`${s.editBriefMissing}:${w.security.auth.label}${why}`);
+    expect(dialog.text()).toContain(`${w.choice.missingTitle}: ${w.security.auth.label} ${why}`);
+    await dialog.click();
+    expect(focused.at(-1)).toBe('[data-field="security.auth"]');
+    dialog.tick("security-auth-emailPassword");
     expect(dialog.notice("missing")).toBe("");
   });
 

@@ -123,8 +123,10 @@ describe("optionsFor", () => {
     const auth = (over: Partial<OptionContext>) => [suggested("auth", over), suggested("securityLevel", over)[0]];
     expect(auth({ category: "ecommerce", features: ["cart"], roles: ["guest", "customer"] })).toEqual([["emailPassword"], "standard"]);
     expect(auth({ features: ["contactForm"], roles: ["guest"], customRoles: ["Cashier"] })).toEqual([["emailPassword"], "standard"]);
-    // Guests can pay, and nobody of a custom site logs in either when all its users are guests. The level stays as high.
-    expect(auth({ category: "ecommerce", features: ["checkout"], roles: ["guest"] })).toEqual([["none"], "strict"]);
+    // Payments, health and identity data deserve one also where only guests come.
+    expect(auth({ category: "ecommerce", features: ["checkout"], roles: ["guest"] })).toEqual([["emailPassword"], "strict"]);
+    expect(auth({ category: "school", features: ["admissions"], roles: ["guest"] })).toEqual([["emailPassword", "mfa"], "strict"]);
+    // Nobody of a custom site logs in when all its users are guests. The level stays as high.
     expect(auth({ category: null, roles: ["guest"] })).toEqual([["none"], "standard"]);
     expect(suggestionReason("auth", ctx({ category: null, roles: ["guest"] }))).toBe("staticSite");
     expect(suggestionReason("securityLevel", ctx({ roles: ["guest"], customRoles: ["Cashier"] }))).toBe("sensitiveData");

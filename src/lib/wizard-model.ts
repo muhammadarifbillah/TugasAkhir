@@ -22,7 +22,7 @@ import type { Dictionary } from "./i18n";
 import { submittedLayout, type LayoutId } from "./layout-styles";
 import { normalizeTargets, type Target } from "./platform";
 import { IDEA_FIELDS, type ProjectIdea } from "./project-idea";
-import { hasLogin, type LockCode, type OptionLock } from "./option-fit";
+import { SITE_TYPE_LOCK, hasLogin, type LockCode, type OptionLock } from "./option-fit";
 import { MAX_CUSTOM_ROLES, needsWarnings, type IntegrationId, type ProjectNeeds, type RoleId } from "./project-needs";
 import {
   securityWarnings,
@@ -289,7 +289,7 @@ function resolveTheme(trail: Trail, category: CategoryId | null, chosen: WizardO
 function resolveLayout(trail: Trail, category: CategoryId | null, chosen: LayoutId | undefined): LayoutId {
   if (chosen === undefined) return trail.auto("layoutId", "auto", "safeDefault");
   const usable = submittedLayout(category, chosen);
-  return usable === chosen ? trail.user("layoutId", chosen) : trail.adjusted("layoutId", chosen, usable, "siteType");
+  return usable === chosen ? trail.user("layoutId", chosen) : trail.dropped("layoutId", chosen, usable, [[chosen, SITE_TYPE_LOCK]]);
 }
 
 function resolveReferences(trail: Trail, path: string, chosen: string[] | undefined): string[] {

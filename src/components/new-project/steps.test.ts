@@ -487,7 +487,7 @@ describe("NeedsStep", () => {
     const card = cards(needs({ template: "company" }), "integrations").get("whatsapp")!;
     expect(input(card)).not.toContain("disabled=");
     expect(card).toContain(`>${fmt(locks.soft.feature, { names: features.common.whatsapp.name })}<`);
-    expect(tick(NeedsStep, { template: "company" }, "needs-integrations-whatsapp").needs).toEqual({ integrations: ["whatsapp"] });
+    expect(tick(NeedsStep, { template: "company", features: ["profile"] }, "needs-integrations-whatsapp").needs).toEqual({ integrations: ["whatsapp"] });
     expect(checked(needs(own), "integrations")).toEqual(["whatsapp"]);
     expect(needs(own)).not.toContain(LANGS.en.wizard.adjustments.title);
   });
@@ -789,6 +789,12 @@ describe("SecurityStep", () => {
       const html = security(own);
       expect(fieldset(html, "security.auth")).toContain(esc(copy.warnings.sensitiveNoLogin));
       expect(fieldset(html, "security.data")).toContain(esc(copy.warnings.paymentMismatch));
+      expect(press(SecurityStep, own, apply).security?.auth).toEqual(["emailPassword"]);
+    });
+
+    it("adds one for guests alone too, where a feature takes payments", () => {
+      const own: WizardOverrides = { template: "e-commerce", features: ["checkout"], needs: { roles: ["guest"] }, security: { auth: ["none"] } };
+      expect(checked(security(own), "auth")).toEqual(["none"]);
       expect(press(SecurityStep, own, apply).security?.auth).toEqual(["emailPassword"]);
     });
 

@@ -393,7 +393,7 @@ const pressCustomTwice = async (page: Page, touch: boolean) => {
   await expect(card(page, "targets", "web")).toBeChecked();
 };
 
-/** Another type resets steps 3 to 6, and asks about a text of the user's own. */
+/** Another type empties the security step, and asks about a text of the user's own. */
 const pressNoticesTwice = async (page: Page, touch: boolean) => {
   await openWizard(page);
   await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
@@ -784,14 +784,15 @@ for (const [name, template, label, targets] of [
   });
 }
 
-test("another type names what it reset, a feature that leaves says what it takes along, and both can be taken back", async ({ page, context, user }) => {
+test("another type keeps what fits and names the rest, a feature that leaves says what it takes along, and both can be taken back", async ({ page, context, user }) => {
   expect(user.email).toBeTruthy();
   const { wizard, dashboard } = indonesian;
   await createProject(context, { ...BLOG, ux: { ...BLOG.ux, flows: ["saveProgress"] } });
   await page.setViewportSize(SIZES[2]);
   await open(page, "/id/projects/new", next(page));
   await page.getByRole("button", { name: fmt(wizard.lastProject, { type: dashboard.templateBlog }) }).click();
-  const step = (n: number, name: string) => page.getByRole("button", { name: fmt(wizard.backToStep, { n, name }) }).click();
+  // The name goes on with what is missing there.
+  const step = (n: number, name: string) => page.getByRole("button", { name: new RegExp(`^${fmt(wizard.backToStep, { n, name })}`) }).click();
   const chooseFeatures = async (type: string, change?: () => Promise<void>) => {
     await page.locator(`[data-type-card="${type}"]`).click();
     await page.locator("[data-info-popover]").getByRole("button").last().click();
@@ -804,10 +805,28 @@ test("another type names what it reset, a feature that leaves says what it takes
   await chooseFeatures("company");
   const reset = page.locator("#type-reset-list");
   await reset.locator("summary").click();
-  await expect(reset.getByRole("listitem").filter({ hasText: wizard.needs.roles.label })).toHaveText(`${wizard.needs.roles.label}: ${wizard.needs.roles.items.guest.name}, Admin`);
+  await expect(reset.getByRole("listitem")).toHaveText([`${wizard.ux.flows.label}: ${wizard.ux.flows.items.saveProgress.name} → ${wizard.details.noValue} (Perlu fitur dengan akun, misalnya ${wizard.features.common.signIn.name})`]);
+  await expect(page.locator("#type-reset")).toContainText(wizard.typeSecurityCleared);
   await expectFits(page);
+  await step(5, wizard.stepNeeds);
+  for (const role of ["guest", "admin"]) await expect(card(page, "needs.roles", role)).toBeChecked();
+  await step(6, wizard.stepSecurity);
+  await expect(missing(page)).toContainText(wizard.security.level.label);
+  await expect(field(page, "security.level").locator("input:checked")).toHaveCount(0);
+
+  // Going on is a decision, so the way back is only there right after another type.
+  await step(1, wizard.stepType);
+  await expect(page.locator("#type-reset-undo")).toHaveCount(0);
+  await step(6, wizard.stepSecurity);
+  await card(page, "security.level", "strict").check();
+  await step(1, wizard.stepType);
+  await chooseFeatures("portfolio");
   await page.locator("#type-reset-undo").click();
-  await expect(reset).toHaveCount(0);
+  await expect(page.locator('[data-type-card="company"]')).toHaveAttribute("aria-pressed", "true");
+  await step(6, wizard.stepSecurity);
+  await expect(card(page, "security.level", "strict")).toBeChecked();
+  await step(1, wizard.stepType);
+  await chooseFeatures("blog");
 
   // Without the posts nobody has an account to save progress in.
   await chooseFeatures("blog", async () => page.getByRole("dialog").locator('input[value="posts"]').uncheck());

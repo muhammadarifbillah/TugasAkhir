@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, CircleAlert, Loader2, Rocket, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, Loader2, Rocket } from "lucide-react";
 import { DesignStep } from "@/components/new-project/design-step";
 import { DetailStep } from "@/components/new-project/detail-step";
 import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
@@ -17,10 +17,10 @@ import { OptionPreview } from "@/components/new-project/option-preview";
 import { SecurityStep } from "@/components/new-project/security-step";
 import { UxStep } from "@/components/new-project/ux-step";
 import { templateChangeAction } from "@/components/new-project/preset";
-import { ResetChoices } from "@/components/new-project/reset-choices";
 import { ThemePicker } from "@/components/new-project/theme-picker";
 import { StepColumns } from "@/components/new-project/step-columns";
 import { ThemePreview } from "@/components/new-project/theme-preview";
+import { TypeChangeNotice } from "@/components/new-project/type-change-notice";
 import { TEMPLATES, TypeStep, lastChoicesOverrides, type LastChoices } from "@/components/new-project/type-step";
 import { useCreateProject } from "@/components/new-project/use-create-project";
 import { useInfoPopover } from "@/components/new-project/use-info-popover";
@@ -42,6 +42,7 @@ import {
   type WizardOverrides,
   type WizardStep,
 } from "@/lib/wizard-model";
+import { typeChange, withType } from "@/lib/wizard-type";
 
 export { TEMPLATES, type LastChoices };
 
@@ -82,8 +83,9 @@ export function NewProjectDialog({
   const [pendingCode, setPendingCode] = useState<string | null>(null);
   /** Site type waiting for the user to decide whether its preset replaces their edited text. */
   const [replaceAsk, setReplaceAsk] = useState<string | null>(null);
-  /** The choices before another type reset steps 3 to 6, while that can be taken back. */
+  /** The choices before another type took some of them, while that can be taken back. */
   const [beforeReset, setBeforeReset] = useState<WizardOverrides | null>(null);
+  const change = useMemo(() => beforeReset && typeChange(resolveWizard(beforeReset, dict, { outputLanguage }), resolved), [beforeReset, resolved, dict, outputLanguage]);
   const [resetUndone, setResetUndone] = useState(false);
   const { hydrated, draftAvailable, draftDismissed, setDraftDismissed } = useWizardDraft(userId);
   const [githubStatus, setGithubStatus] = useState<{ connected: boolean; username: string | null } | null>(null);
@@ -190,17 +192,13 @@ export function NewProjectDialog({
       { description: overrides.description ?? preset.description, requirements: overrides.requirements ?? preset.requirements },
       preset,
     );
-    // Other features of the same type reset nothing: the resolver leaves out what no longer fits and says so.
-    const retyped = template !== code;
-    const chosen = Object.entries(resolved.meta).some(([path, { source }]) => source !== "auto" && /^(design|ux|needs|security)\./.test(path));
-    if (retyped && chosen) setBeforeReset(overrides);
+    const next = withType(overrides, code, picked);
+    // Over several types the way back leads to the first one.
+    const from = beforeReset ?? overrides;
+    const changed = template !== code && typeChange(resolveWizard(from, dict, { outputLanguage }), resolveWizard(next, dict, { outputLanguage }));
+    if (template !== code) setBeforeReset(changed ? from : null);
     setResetUndone(false);
-    setOverrides((prev) => ({
-      ...prev,
-      template: code,
-      features: picked ?? undefined,
-      ...(retyped ? { design: undefined, ux: undefined, needs: undefined, security: undefined } : {}),
-    }));
+    setOverrides(next);
     if (action === "ask") {
       // Never overwrite typed text silently: stay on step 1 and ask inline.
       setReplaceAsk(code);
@@ -279,39 +277,26 @@ export function NewProjectDialog({
 
   const bar = (children: ReactNode) => (
     <div
-      data-wizard-footer={beforeReset ? "pinned" : ""}
+      data-wizard-footer={change ? "pinned" : ""}
       role="group"
       aria-label={dict.wizard.footerLabel}
       tabIndex={-1}
-      className={cn(footerBar, beforeReset && pinnedBar)}
+      className={cn(footerBar, change && pinnedBar)}
     >
       {step === 1 && (
-        <div className={beforeReset ? "flex items-center gap-2 rounded-lg border border-[var(--accent-ring)] bg-[var(--accent-soft)] py-1 pl-3 pr-1 text-xs" : "sr-only"}>
-          <p id="type-reset" role="status" className="min-w-0 flex-1 leading-snug">{beforeReset ? dict.wizard.typeReset : resetUndone ? dict.wizard.typeRestored : ""}</p>
-          {beforeReset && (
-            <>
-              <Button type="button" id="type-reset-undo" variant="outline" size="sm" onClick={undoReset}>
-                {dict.wizard.typeResetUndo}
-              </Button>
-              <Button
-                type="button"
-                id="type-reset-dismiss"
-                variant="ghost"
-                size="sm"
-                className="px-2"
-                aria-label={`${help.ui.close}: ${dict.wizard.typeReset}`}
-                onClick={() => {
-                  setBeforeReset(null);
-                  focusFooter();
-                }}
-              >
-                <X className="size-4" aria-hidden="true" />
-              </Button>
-            </>
-          )}
-        </div>
+        <TypeChangeNotice
+          dict={dict}
+          closeLabel={help.ui.close}
+          resolved={resolved}
+          change={change}
+          undone={resetUndone}
+          onUndo={undoReset}
+          onDismiss={() => {
+            setBeforeReset(null);
+            focusFooter();
+          }}
+        />
       )}
-      {step === 1 && beforeReset && <ResetChoices dict={dict} before={beforeReset} />}
       {error && (
         <p role="alert" data-wizard-alert className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive wrap-anywhere">
           {error}

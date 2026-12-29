@@ -204,6 +204,13 @@ export function lockText(dict: Dictionary, { code, soft, features = [] }: Option
   return fmt(text, { names });
 }
 
+/** The name of a value that may have left: a feature of another site type still has its name there. */
+function leftName(dict: Dictionary, resolved: Pick<ResolvedWizard, "category">, field: Field, id: string): string {
+  const name = valueName(dict, resolved, field, id);
+  if (name !== id || field[2] !== "laterFeatures") return name;
+  return Object.values(dict.wizard.features).map((features) => ownEntry(features, id) as { name: string } | undefined).find(Boolean)?.name ?? id;
+}
+
 /** The reason for an adjustment. When its values left for different ones, each is named with its own. */
 function reasonText(dict: Dictionary, resolved: Pick<ResolvedWizard, "category">, { path, reason, dropped }: Pick<WizardAdjustment, "path" | "reason" | "dropped">): string {
   if (!dropped) return dict.wizard.reasons[reason as ReasonCode];
@@ -213,10 +220,16 @@ function reasonText(dict: Dictionary, resolved: Pick<ResolvedWizard, "category">
     // Each postponed feature is locked by itself, for one and the same reason.
     const later = path === "needs.laterFeatures" && dict.wizard.locks.laterFeature;
     const why = !lock ? dict.wizard.reasons.unavailable : later || lockText(dict, lock, resolved.category);
-    names.set(why, [...(names.get(why) ?? []), field ? valueName(dict, resolved, field, value) : value]);
+    names.set(why, [...(names.get(why) ?? []), field ? leftName(dict, resolved, field, value) : value]);
   }
   const reasons = [...names];
   return reasons.length === 1 ? reasons[0][0] : reasons.map(([why, values]) => `${values.join(", ")}: ${why}`).join("; ");
+}
+
+/** " (reason)" when the choice at this path was taken away by a lock, to go with the question that is asked again; else "". */
+export function droppedReason(dict: Dictionary, resolved: ResolvedWizard, path: string): string {
+  const adjustment = resolved.adjustments.find((a) => a.path === path && a.dropped);
+  return adjustment ? ` (${reasonText(dict, resolved, adjustment)})` : "";
 }
 
 /** One sentence saying what was changed and why, for a list of adjustments. */
@@ -242,5 +255,5 @@ export function adjustmentText(adjustment: WizardAdjustment, resolved: ResolvedW
   const field = fieldAt(dict, path);
   if (!field) return line(path, (value) => value);
   if (!field[2]) return line(field[1], (value) => valueName(dict, resolved, field, value));
-  return line(field[1], (value) => value.split(",").filter(Boolean).map((id) => valueName(dict, resolved, field, id)).join(", "));
+  return line(field[1], (value) => value.split(",").filter(Boolean).map((id) => leftName(dict, resolved, field, id)).join(", "));
 }

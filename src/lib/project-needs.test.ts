@@ -33,12 +33,14 @@ describe("project-needs", () => {
   });
 
   it("triggers integrations from the features that need them", () => {
-    for (const f of ["enrollment", "booking", "payments", "billing", "orders"]) expect(relevantIntegrations([f]), f).toEqual(["payment"]);
-    expect(relevantIntegrations(["campaigns"])).toEqual(["email"]);
+    for (const f of ["enrollment", "payments", "billing", "orders"]) expect(relevantIntegrations([f]), f).toEqual(["payment"]);
+    // A booking is confirmed by email, and a fundraising campaign takes donations.
+    for (const f of ["booking", "campaigns"]) expect(relevantIntegrations([f]), f).toEqual(["payment", "email"]);
+    for (const f of ["contactForm", "common.contactForm", "jobAlerts", "teamInvites", "reminders"]) expect(relevantIntegrations([f]), f).toEqual(["email"]);
     expect(relevantIntegrations(["common.whatsapp"])).toEqual(["whatsapp"]);
-    for (const f of ["common.map", "locationHours"]) expect(relevantIntegrations([f]), f).toEqual(["maps"]);
-    for (const f of ["assignments", "admissionDocs", "cvUpload", "postImages"]) expect(relevantIntegrations([f]), f).toEqual(["storage"]);
-    expect(relevantIntegrations(["articles", "cart"])).toEqual([]);
+    for (const f of ["common.map", "locationHours", "locationContact"]) expect(relevantIntegrations([f]), f).toEqual(["maps"]);
+    for (const f of ["assignments", "admissionDocs", "applications", "cvUpload", "onlineCheckIn", "postImages"]) expect(relevantIntegrations([f]), f).toEqual(["storage"]);
+    expect(relevantIntegrations(["articles", "cart", "reservations", "video", "gallery"])).toEqual([]);
   });
 
   it("offers roles that fit the type and always includes its suggested ones", () => {

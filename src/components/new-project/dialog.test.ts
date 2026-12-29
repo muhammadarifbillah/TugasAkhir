@@ -225,9 +225,11 @@ describe("steps that need an answer", () => {
     expect(stepOf(wizard)).toBe(3);
     wizard.press(fmt(w.backToStep, { n: 1, name: w.stepType }));
     pickType(wizard, "blog");
-    // Steps 3 to 6 start over with another type, but stay reachable.
-    wizard.press(`${label}. ${needs(w.design.colorMode.label, w.design.navigation.label)}`);
-    expect(stepOf(wizard)).toBe(3);
+    wizard.press(`${fmt(w.backToStep, { n: 4, name: w.stepUx })}. ${needs(w.ux.primaryGoal.label, w.ux.devicePriority.label)}`);
+    expect(stepOf(wizard)).toBe(4);
+    // What was chosen still fits another type.
+    wizard.press(label);
+    expect(wizard.byId("design-navigation-topbar").checked).toBe(true);
     expect(wizard.all((p) => p.onClick !== undefined && String(p["aria-label"]).startsWith("Back to step 6"))).toEqual([]);
   });
 
@@ -524,12 +526,19 @@ describe("another site type or other features", () => {
   };
   const kept = { targets: own.targets, theme: own.theme, layoutId: own.layoutId, idea: own.idea, name: own.name, outputLanguage: own.outputLanguage };
 
-  it("start steps 3 to 6 over and keep the rest", () => {
+  it("start the security step over and keep the rest", () => {
     const wizard = reopen(own, 1);
     pickType(wizard, "blog");
-    expect(autosaved(wizard)).toEqual({ ...kept, template: "blog", features: featuresFor("blog").filter((f) => f.core).map((f) => f.id) });
+    const { security, ...rest } = own;
+    expect(security).toBeDefined();
+    // What does not fit a blog is left out by the resolver, so it is there again when it fits.
+    expect(autosaved(wizard)).toEqual({ ...rest, template: "blog", features: featuresFor("blog").filter((f) => f.core).map((f) => f.id) });
+    wizard.press(fmt(w.backToStep, { n: 3, name: w.stepDesign }) + `. ${needs(w.design.navigation.label)}`);
+    expect(wizard.byId("design-colorMode-dark").checked).toBe(true);
+    wizard.press(`${fmt(w.backToStep, { n: 6, name: w.stepSecurity })}. ${needs(w.security.level.label, w.security.auth.label)}`);
+    expect(wizard.all((p) => p.name === "security-level" && p.checked === true)).toEqual([]);
 
-    // Other features of the same type reset nothing: what no longer fits is only left out, and reported.
+    // Other features of the same type clear nothing: what no longer fits is only left out, and reported.
     const other = reopen(own, 1);
     pickType(other, "e-commerce", ["cart"]);
     expect(autosaved(other)).toEqual({ ...own, features: ["cart"] });
@@ -540,7 +549,9 @@ describe("another site type or other features", () => {
     expect(autosaved(same)).toEqual(own);
   });
 
-  describe("the notice that steps 3 to 6 were reset", () => {
+  describe("the notice of what another type changed", () => {
+    /** One choice does not fit a blog or the news, and the security step was filled in. */
+    const said = `${w.typeReset} ${fmt(w.typeDropped, { n: 1 })} ${w.typeSecurityCleared}`;
     const notice = (wizard: Wizard) => textOf(wizard.byId("type-reset").children);
     const undo = (wizard: Wizard) => wizard.act(wizard.byId("type-reset-undo"), "onClick");
 
@@ -548,8 +559,9 @@ describe("another site type or other features", () => {
       const wizard = reopen(own, 1);
       expect([wizard.byId("type-reset").role, notice(wizard)]).toEqual(["status", ""]);
       pickType(wizard, "blog");
-      expect(notice(wizard)).toBe(w.typeReset);
+      expect(notice(wizard)).toBe(said);
       pickType(wizard, "news");
+      expect(notice(wizard)).toBe(said);
       wizard.tick("targets-mobile");
       undo(wizard);
       // The platform was changed afterwards, so it stays.
@@ -562,37 +574,57 @@ describe("another site type or other features", () => {
       expect([target.role, target["aria-label"], target.tabIndex]).toEqual(["group", w.footerLabel, -1]);
       // Said once: the next change or step has news of its own.
       pickType(wizard, "blog");
-      expect(notice(wizard)).toBe(w.typeReset);
+      expect(notice(wizard)).toBe(said);
       undo(wizard);
       goOn(wizard);
       wizard.press(fmt(w.backToStep, { n: 1, name: w.stepType }));
       expect(notice(wizard)).toBe("");
     });
 
-    it("names every choice that was reset, and nothing that was only suggested", () => {
-      const wizard = reopen(own, 1);
+    it("names every choice that no longer fits with its reason, as its step does, and brings back accepted risks too", () => {
+      const full: WizardOverrides = {
+        ...own, ux: { tone: "casual", primaryGoal: "buy" }, needs: { roles: ["guest", "customer"], laterFeatures: ["promoCodes"] },
+        security: { level: "strict", auth: ["emailPassword"], controls: { "baseline.httpsHeaders": "waived" } },
+      };
+      const wizard = reopen(full, 1);
       expect(wizard.has("type-reset-list")).toBe(false);
       pickType(wizard, "blog");
       const list = textOf(wizard.byId("type-reset-list").children);
-      const { design, ux, needs: n, security } = w;
-      for (const text of [
-        `${design.colorMode.label}: ${design.colorMode.items.dark.name}`, `${ux.tone.label}: ${ux.tone.items.casual.name}`, `${n.roles.label}: ${n.roles.items.guest.name}`,
-        `${n.later.label}: ${w.features.ecommerce.promoCodes.name}`, `${security.level.label}: ${security.level.items.strict.name}`, fmt(w.typeResetList, { n: 5 }),
-      ]) expect(list).toContain(text);
-      expect(list).not.toContain(design.density.label);
+      const { ux, needs: n, locks, features } = w;
+      const texts = [
+        `${ux.primaryGoal.label}: ${ux.primaryGoal.items.buy.name} → ${ux.primaryGoal.items.read.name} (Choose the feature ${features.common.qrisPayment.name})`,
+        `${n.roles.label}: Guest, Customer → Guest (${locks.role})`,
+        `${n.later.label}: ${features.ecommerce.promoCodes.name} → ${w.details.noValue} (${locks.laterFeature})`,
+      ];
+      for (const text of [...texts, fmt(w.typeResetList, { n: 3 })]) expect(list).toContain(text);
+      expect(list).not.toContain(ux.tone.label);
       undo(wizard);
       expect(wizard.has("type-reset-list")).toBe(false);
-      expect(autosaved(wizard)).toEqual(own);
+      expect(autosaved(wizard)).toEqual(full);
+
+      pickType(wizard, "blog");
+      wizard.act(wizard.one("step 5", (p) => String(p["aria-label"]).startsWith(fmt(w.backToStep, { n: 5, name: w.stepNeeds }))), "onClick");
+      for (const text of [w.adjustments.title, texts[1], texts[2]]) expect(wizard.text()).toContain(text);
     });
 
-    it("is left out when nothing was chosen there", () => {
-      const wizard = reopen({ template: "e-commerce", targets: ["web"], theme: own.theme }, 1);
-      pickType(wizard, "blog");
-      expect(notice(wizard)).toBe("");
+    it("is left out when nothing went, and only says what did", () => {
+      const nothing = reopen({ template: "e-commerce", targets: ["web"], theme: own.theme, design: own.design, ux: { flows: [] } }, 1);
+      pickType(nothing, "blog");
+      expect(notice(nothing)).toBe("");
+      expect(nothing.has("type-reset-undo")).toBe(false);
+
       // A list that was emptied is a choice.
-      const emptied = reopen({ template: "e-commerce", ux: { flows: [] } }, 1);
-      pickType(emptied, "blog");
-      expect(notice(emptied)).toBe(w.typeReset);
+      const cleared = reopen({ template: "e-commerce", security: { ops: [] } }, 1);
+      pickType(cleared, "blog");
+      expect(notice(cleared)).toBe(`${w.typeReset} ${w.typeSecurityCleared}`);
+      expect(cleared.has("type-reset-list")).toBe(false);
+
+      const dropped = reopen({ template: "e-commerce", ux: { primaryGoal: "buy" } }, 1);
+      pickType(dropped, "blog");
+      expect(notice(dropped)).toBe(`${w.typeReset} ${fmt(w.typeDropped, { n: 1 })}`);
+      // Back at the first type everything fits again.
+      pickType(dropped, "e-commerce");
+      expect(notice(dropped)).toBe("");
     });
 
     it("goes away when dismissed or when step 1 is left", () => {
@@ -616,7 +648,7 @@ describe("another site type or other features", () => {
       const wizard = reopen(texts, 1);
       pickType(wizard, "blog");
       expect(wizard.text()).toContain(w.replaceDescConfirm);
-      expect(notice(wizard)).toBe(w.typeReset);
+      expect(notice(wizard)).toBe(said);
       undo(wizard);
       expect(wizard.text()).not.toContain(w.replaceDescConfirm);
       expect(autosaved(wizard)).toEqual(texts);

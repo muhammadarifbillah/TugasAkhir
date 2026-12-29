@@ -186,7 +186,7 @@ describe("sources and reasons", () => {
     const shop = resolve({ ...own, template: "e-commerce", features: ["checkout"] });
     const company = resolve({ ...own, template: "company", features: ["contactForm"] });
     expect(shop.needs.integrations).toEqual(["payment"]);
-    expect(company.needs.integrations).toEqual([]);
+    expect(company.needs.integrations).toEqual(["email"]);
     expect(shop.ux.primaryGoal).toBe("buy");
     expect(company.ux.primaryGoal).toBe("contact");
     for (const r of [shop, company]) {
@@ -357,7 +357,7 @@ describe("choices that no longer fit", () => {
     expect(r.adjustments.map((a) => a.path)).toEqual(["ux.flows", "needs.roles"]);
     expect(resolve(own).ux.primaryGoal).toBe("contact");
     // Only what was chosen is kept; it is never added by itself.
-    expect(resolveWizard(complete, dict, { keep: { roles: ["doctor"], integrations: ["payment"] } }).needs).toMatchObject({ roles: ["guest"], integrations: [] });
+    expect(resolveWizard({ ...complete, features: [] }, dict, { keep: { roles: ["doctor"], integrations: ["payment"] } }).needs).toMatchObject({ roles: ["guest"], integrations: [] });
   });
 
   it("keeps a theme whose palette is unknown and takes its first one", () => {
@@ -373,7 +373,7 @@ describe("choices that no longer fit", () => {
   it("drops a layout style the type cannot use", () => {
     const r = resolve({ ...with_({ security: { auth: ["emailPassword"] } }), template: "saas", layoutId: "visual" });
     expect(r.payload?.theme.layoutId).toBe("auto");
-    expect(r.adjustments).toContainEqual({ path: "layoutId", from: "visual", to: "auto", reason: "siteType" });
+    expect(r.adjustments).toMatchObject([{ path: "layoutId", from: "visual", to: "auto", reason: "siteType", dropped: [{ value: "visual" }] }]);
     expect(resolve({ ...complete, layoutId: "visual" }).payload?.theme.layoutId).toBe("visual");
   });
 });
@@ -751,7 +751,7 @@ describe("detail", () => {
   });
 
   it("groups the rows, translates them and explains the automatic ones", () => {
-    const r = resolve({ template: "company" });
+    const r = resolve({ template: "company", features: ["profile"] });
     const sections = wizardDetail(r, dictId);
     expect(sections.map((s) => s.id)).toEqual(["basics", "theme", "design", "ux", "needs", "security", "notes"]);
     expect(sections.map((s) => s.title)).toEqual(sections.map((s) => (dictId.wizard.details.sections as Record<string, string>)[s.id]));

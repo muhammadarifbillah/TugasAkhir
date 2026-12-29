@@ -106,8 +106,10 @@ export function editBrief(
 
   const now = resolveWizard(overrides, dict, { keep: stored });
   const [then, today] = [previewContext(before), previewContext(now)];
-  // A stored value stays whatever locks it, unless it did fit and this edit is what locks it.
-  const keep: Keep = { ...storedOptions(saved, (group, value) => !misfit(group, value, today) || misfit(group, value, then) !== null), controlsOff };
+  const sameRoles = sameItems(now.needs.roles, before.needs.roles) && sameItems(now.needs.customRoles, before.needs.customRoles);
+  // A stored value stays whatever locks it, unless it did fit and this edit is what locks it. Other roles ask for a login anew.
+  const stays = (group: OptionGroup, value: string) => !misfit(group, value, today) || (misfit(group, value, then) !== null && (group !== "auth" || sameRoles));
+  const keep: Keep = { ...storedOptions(saved, stays), controlsOff };
   // Pointed out beside the choices: what no longer fits. Not the user's own roles and goal, and a login is never advised away.
   const fitted = resolveWizard(overrides, dict, {
     keep: { targets: keep.targets, roles: keep.roles, primaryGoal: keep.primaryGoal, auth: keep.auth?.filter((method) => method !== "none"), controlsOff },

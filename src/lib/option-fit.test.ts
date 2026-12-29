@@ -82,6 +82,21 @@ describe("lockFor", () => {
     for (const value of ["none", "emailPassword"]) expect(lockFor("auth", value, ctx({ roles: [] }))).toBeNull();
   });
 
+  it("leaves both open for guests alone where a feature handles payments, health or identity data", () => {
+    for (const site of [
+      { category: "ecommerce", features: ["checkout"] }, { category: "nonprofit", features: ["donations"] }, { category: "clinic", features: ["appointments"] },
+      { category: "school", features: ["admissions"] }, { category: "hotel", features: ["booking"] }, { category: null, features: [], integrations: ["payment"] },
+    ] as Partial<OptionContext>[]) {
+      for (const value of ["none", "emailPassword", "mfa"]) expect(lockFor("auth", value, ctx({ ...site, roles: ["guest"] })), `${site.category} ${value}`).toBeNull();
+      expect(lockFor("auth", "none", ctx({ ...site, roles: ["guest"], customRoles: ["Cashier"] }))).toMatchObject({ code: "loginRole" });
+    }
+  });
+
+  it("knows a feature of another site type, which can never wait here", () => {
+    for (const category of ["blog", null] as const) expect(lockFor("laterFeatures", "promoCodes", ctx({ category }))).toMatchObject(TYPE);
+    expect(lockFor("laterFeatures", "gone", ctx())).toBeNull();
+  });
+
   it("keeps a rule that the features call for, also when its data was unticked", () => {
     const shop = ctx({ category: "ecommerce", features: ["checkout"], data: [] });
     for (const value of ["pci", "pdp"]) expect(lockFor("regulations", value, shop)).toBeNull();

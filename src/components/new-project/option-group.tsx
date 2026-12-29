@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { lockText, warningText } from "@/lib/wizard-detail";
+import { droppedReason, lockText, warningText } from "@/lib/wizard-detail";
 import {
   REQUIRED_CHOICES,
   adjustmentText,
@@ -273,7 +273,7 @@ export function OptionFieldset({
       {/* Always mounted, so that emptying the group is announced. */}
       {required && (
         <p id={`${base}-missing`} role="status" className={missing ? "text-xs font-medium text-warning" : "sr-only"}>
-          {missing ? `${choice.missingTitle}: ${label}` : ""}
+          {missing ? `${choice.missingTitle}: ${label}${droppedReason(dict, resolved, path)}` : ""}
         </p>
       )}
       {lead}

@@ -369,6 +369,14 @@ describe("StageOneEditBrief", () => {
       // Stored so by an older version, it stays, with a login to take instead; a login is never advised away.
       const older = { ...guests, needs: { ...defaultNeeds("company", []), roles: ["guest", "admin"] } };
       expect(edit(older).stale.map(({ path, to }) => [path, to])).toEqual([["security.auth", "emailPassword,mfa"]]);
+      // Asked only when the roles are changed, whatever else is.
+      for (const change of [
+        (o: WizardOverrides) => withOverride(o, "needs.scale.users", "large"),
+        (o: WizardOverrides) => withOverride(o, "security.retention", "3y"),
+        (o: WizardOverrides) => ({ ...o, features: ["contactForm", "common.signIn"], targets: ["web" as const, "mobile" as const] }),
+      ]) expect(edit(older, change)).toMatchObject({ emptied: [], view: { adjustments: [], security: { auth: ["none"] } } });
+      expect(edit(older, (o) => withOverride(o, "needs.customRoles", ["Cashier"])).emptied).toEqual(["security.auth"]);
+      expect(edit(older, (o) => withOverride(o, "needs.roles", ["guest"])).emptied).toEqual([]);
       expect(edit({ ...guests, security: { ...(guests.security as object), auth: ["emailPassword"] } }).stale).toEqual([]);
     });
 

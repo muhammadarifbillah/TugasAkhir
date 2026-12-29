@@ -29,7 +29,7 @@ import { IDEA_FIELDS, parseIdea } from "@/lib/project-idea";
 import { safeParse } from "@/lib/safe-parse";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { type ApiError, aiErrorText, stageOneReasons } from "@/lib/stage-locked";
-import { controlName, fieldLabel } from "@/lib/wizard-detail";
+import { controlName, droppedReason, fieldLabel } from "@/lib/wizard-detail";
 import { infoContent, infoKey, type InfoItem } from "@/lib/wizard-info";
 import {
   adjustmentText,
@@ -47,7 +47,7 @@ const TAB_IDS: readonly BriefTab[] = ["details", ...SECTION_IDS];
 const MAX_REQUIREMENTS = 4000;
 
 /** One line above the buttons, with a way to every tab it is about. Always mounted, so that it is announced. */
-function FooterNotice({ id, text, links, className }: { id: string; text: string; links: { key: string; label: string; name: string; go: () => void }[]; className?: string }) {
+function FooterNotice({ id, text, links, note, className }: { id: string; text: string; links: { key: string; label: string; name: string; go: () => void }[]; note?: string; className?: string }) {
   return (
     <div id={id} role="status" className={links.length > 0 ? `flex flex-wrap items-center gap-1.5 text-xs ${className ?? ""}` : "sr-only"}>
       {links.length > 0 && <span className="font-medium">{text}:</span>}
@@ -56,6 +56,7 @@ function FooterNotice({ id, text, links, className }: { id: string; text: string
           {label}
         </button>
       ))}
+      {note && <span className="min-w-0 wrap-anywhere">{note}</span>}
     </div>
   );
 }
@@ -449,6 +450,7 @@ export function StageOneEditBrief({
           <FooterNotice
             id="edit-brief-missing"
             text={s.editBriefMissing}
+            note={missing.map(({ path }) => droppedReason(dict, view, path)).join("").trim()}
             className="text-warning"
             links={missing.map(({ id, path, go }) => ({ key: path, label: fieldLabel(dict, path), name: `${goName(id)}: ${fieldLabel(dict, path)}`, go }))}
           />
