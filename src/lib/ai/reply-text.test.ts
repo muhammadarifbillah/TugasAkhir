@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { attemptsJson, joinReplies, messageProse, proseOf } from "./reply-text";
+import { attemptsJson, joinReplies, messageProse, proseOf, withoutBlankResults } from "./reply-text";
 import { stageResultSchema } from "./result";
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
@@ -151,6 +151,20 @@ describe("text after JSON that was broken off", () => {
     const started = Date.now();
     proseOf('{ "a\n'.repeat(100_000));
     expect(Date.now() - started).toBeLessThan(3_000);
+  });
+});
+
+describe("an answer without its blank results", () => {
+  it("loses an empty object only where that stands by itself at the end", () => {
+    for (const end of ["{}", "  { }", "```json\n{\n}\n```"]) for (const gap of ["\n", "\n\n \n"]) expect(withoutBlankResults(`Sudah lengkap.${gap}${end}\n`), end).toBe("Sudah lengkap.");
+    for (const text of ["Kirim {}", "Kirim `{}` saja.", "{}\nItu saja."]) expect(withoutBlankResults(text)).toBe(text);
+    for (const alone of ["{}", '{"recommendations": []}', "```\n{}\n```"]) expect(withoutBlankResults(alone)).toBe("");
+  });
+
+  it("is read in time, also with a long blank run in it", () => {
+    const started = Date.now();
+    for (const blank of ["\n", " ", " \n"]) expect(withoutBlankResults(`Satu.${blank.repeat(100_000)}Dua.`)).toContain("Dua.");
+    expect(Date.now() - started).toBeLessThan(1_000);
   });
 });
 

@@ -403,10 +403,16 @@ export async function runStageTurn(input: {
   const finishReason = genResult.finishReason;
   // From here the reply exists and is paid for: one that can be read is saved even if the client cancelled meanwhile.
 
-  if (answers) text = withoutBlankResults(text);
-  const read = input.check ? parseCheckResult : answers ? parseChatResult : (reply: string) => parseTurnResult(reply);
+  /** With only an empty result the model says that it has nothing to suggest: that is an answer, and stays for the chat to say so. */
+  const saysNothingNew = (reply: string) => answers && reply.trim() !== "" && !withoutBlankResults(reply);
+  if (answers) text = withoutBlankResults(text) || text.trim();
+  const read = input.check
+    ? parseCheckResult
+    : answers
+      ? (reply: string) => (saysNothingNew(reply) ? null : parseChatResult(reply))
+      : (reply: string) => parseTurnResult(reply);
   let result = read(text);
-  if (!result && (!answers || triesResult(text))) {
+  if (!result && (!answers || (triesResult(text) && !saysNothingNew(text)))) {
     console.warn(
       `[ai/engine] Stage result did not match the expected schema: ${projectStage.stage.code} — retrying once`,
     );
@@ -415,28 +421,28 @@ export async function runStageTurn(input: {
       system,
       messages,
       truncated: finishReason === "length",
-      // That there is nothing to suggest after all is an answer too.
-      read: (reply) => read(reply) || (answers && reply.trim() && !withoutBlankResults(reply)),
+      read: (reply) => read(reply) || saysNothingNew(reply),
       signal: input.signal,
       spent: { userId: input.userId, projectId: project.id, usage },
     });
     if (retryText) {
       result = read(retryText);
-      text = joinReplies(text, answers ? withoutBlankResults(retryText) : retryText).trim();
+      text = joinReplies(text, answers ? withoutBlankResults(retryText) : retryText).trim() || retryText.trim();
     }
   }
+  const nothingNew = saysNothingNew(text);
   // Nothing stores a summary here, and its JSON is hidden: alone, it is the answer.
   if (answers && result?.summary && !proseOf(text, "stored")) text = `${result.summary}\n\n${text}`;
 
   const message = await saveTurn(
     chat.id,
     { content: userPrompt, promptMeta: { stage: projectStage.stage.code, sanitized: userPrompt !== input.userPrompt } },
-    { content: text, promptMeta: { stage: projectStage.stage.code, saved: false, ...(result?.choices ? { choices: result.choices } : {}) } },
+    { content: text, promptMeta: { stage: projectStage.stage.code, saved: false, ...(result?.choices ? { choices: result.choices } : {}), ...(nothingNew ? { added: [] } : {}) } },
     usage,
     replaced,
   );
   if (!result || (!input.check && onlyAsks(result))) {
-    return nothingStored(message.content, result, finishReason, usage, !result && (!answers || !text.trim() || triesResult(text)));
+    return nothingStored(message.content, result, finishReason, usage, !result && !nothingNew && (!answers || !text.trim() || triesResult(text)));
   }
 
   const persisted = await persistStageResult({

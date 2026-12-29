@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
+import { messageProse } from "@/lib/ai/reply-text";
 import type { Dictionary } from "@/lib/i18n";
 import { aiErrorText, aiReasons } from "@/lib/stage-locked";
 import { ChatMessage } from "./chat-message";
@@ -78,6 +79,11 @@ describe("an answer", () => {
     // Only known suggestions, and no word beside them.
     expect(message(dicts[1], { saved: true, added: [] }, '{"roles":["Kurir"]}')).toContain(id.studio.stageOneChat.nothingNew);
     expect(message(dicts[1], { saved: true, added: ["a"] }, '{"roles":["Kurir"]}')).not.toContain(id.workspace.structuredReplyNote);
+    for (const nothing of ["{}", '{"recommendations": []}', '```json\n{\n  "recommendations": []\n}\n```']) {
+      const html = message(dicts[1], { saved: false, added: [] }, nothing, { prose: messageProse({ content: nothing }) });
+      expect(html, nothing).toContain(id.studio.stageOneChat.nothingNew);
+      expect(html, nothing).not.toContain(id.workspace.unreadableReplyNote);
+    }
   });
 });
 

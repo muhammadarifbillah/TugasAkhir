@@ -408,16 +408,23 @@ describe("a chat turn in Stage 1", () => {
 
   it.each([
     { stage_result: {} }, { stage_result: null }, { recommendations: null }, { extraRequirements: null, recommendations: [] }, { summary: "" }, { idea: { value: "" }, choices: null }, {},
-  ])("takes %j after prose for no suggestions, and alone for an empty answer", async (empty) => {
+  ])("takes %j for no suggestions, after prose and alone", async (empty) => {
     const before = state();
     for (const json of [JSON.stringify(empty), `\`\`\`json\n${JSON.stringify(empty, null, 2)}\n\`\`\``]) {
       answers(`Brief sudah lengkap.\n\n${json}`);
       expect(await chat(), json).toMatchObject({ reply: "Brief sudah lengkap.", result: null, unreadable: false });
+      expect(said().promptMeta).not.toHaveProperty("added");
       answers(json);
-      expect(await chat(), json).toMatchObject({ reply: "", unreadable: true });
+      // The chat hides the JSON and says that there is nothing new, by the empty list.
+      expect(await chat(), json).toMatchObject({ reply: json, result: null, unreadable: false });
+      expect(said(), json).toMatchObject({ content: json, promptMeta: { added: [] } });
     }
     expect(world.generate).toHaveBeenCalledTimes(4);
     expect(state()).toEqual(before);
+    // Also as the second answer, after one that could not be read.
+    answers('{"roles": [', JSON.stringify(empty));
+    expect(await chat()).toMatchObject({ reply: JSON.stringify(empty), unreadable: false });
+    expect(said()).toMatchObject({ promptMeta: { added: [] } });
   });
 
   it("reads suggestions beside empty keys, and an empty second answer", async () => {

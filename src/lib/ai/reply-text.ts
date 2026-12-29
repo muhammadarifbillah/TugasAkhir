@@ -199,7 +199,10 @@ function isBlankResult(json: string): boolean {
 
 /** An answer without results that hold nothing: the model says with them that it has no suggestions. */
 export function withoutBlankResults(reply: string): string {
-  return withoutBlocks(reply, isBlankResult).replace(/(?:^|\n)\s*(?:```(?:json)?\s*\{\s*\}\s*```|\{\s*\})\s*$/i, "").trim();
+  const text = withoutBlocks(reply, isBlankResult);
+  const before = text.slice(0, /(?:```(?:json)?\s*\{\s*\}\s*```|\{\s*\})$/i.exec(text)?.index);
+  // An empty object at the end of a sentence is a part of it.
+  return before.slice(before.lastIndexOf("\n") + 1).trim() ? text : before.trimEnd();
 }
 
 /** The same for a message of the chat, by what it says of itself. */

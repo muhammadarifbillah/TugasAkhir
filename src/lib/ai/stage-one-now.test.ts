@@ -43,6 +43,9 @@ describe("what the chat is told about Stage 1", () => {
     const parts = [id.wizard.idea.audience.label, '"Admin berbagi akun" (high, ticked)', '"Admin"', 'Cepat"', 'Gin"', '"Baca tanpa koneksi" (low, not ticked)'].map((part) => text.indexOf(part));
     expect(Math.min(...parts)).toBeGreaterThan(-1);
     expect(parts).toEqual([...parts].sort((a, b) => a - b));
+    // The text of a ticked one stands further down in the prompt.
+    expect(text).toContain("only the title, unless its text stands below");
+    expect(text).toContain("point the user to “Findings” / “Temuan”");
   });
 
   it("says whether it is approved, and when it still follows the old brief", () => {
