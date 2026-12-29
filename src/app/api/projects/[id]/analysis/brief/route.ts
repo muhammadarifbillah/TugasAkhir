@@ -28,7 +28,7 @@ export async function POST(request: Request, { params }: RouteProps) {
   const { id } = await params;
   try {
     const dicts = await Promise.all(locales.map(getDictionary));
-    const outcome = await prisma.$transaction((tx) => fillFromBrief(tx, { projectId: id, userId, dicts }));
+    const outcome = await prisma.$transaction((tx) => fillFromBrief(tx, { projectId: id, userId, dicts }), { timeout: 20_000 });
     if (outcome.kind === "notFound") return NextResponse.json({ error: "Not found", code: "NOT_FOUND" }, { status: 404 });
     if (outcome.kind === "refused") return NextResponse.json(outcome.body, { status: outcome.status });
 

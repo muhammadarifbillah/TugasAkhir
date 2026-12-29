@@ -9,6 +9,18 @@ describe("final wave A4: minor server fixes", () => {
     expect(src).toContain("}, { timeout: 20_000 }).then(");
   });
 
+  it.each([
+    ["src/app/api/projects/[id]/route.ts", "applyBriefPatch("],
+    ["src/app/api/projects/[id]/analysis/brief/route.ts", "fillFromBrief("],
+    ["src/app/api/projects/[id]/analysis/proposal/route.ts", "applyBriefPatch("],
+    ["src/app/api/projects/[id]/analysis/additions/route.ts", "applyBriefPatch("],
+    ["src/app/api/projects/[id]/analysis/route.ts", "finishCheck("],
+  ])("the transaction in %s that calls %s may take 20 s as well", (path, call) => {
+    const src = read(path);
+    const rest = src.slice(src.indexOf(call, src.indexOf("prisma.$transaction(")));
+    expect(rest.slice(0, rest.indexOf("NextResponse.json("))).toContain("{ timeout: 20_000 });");
+  });
+
   it("fix round 1 (7): the badge answer carries no scoreStale, nothing reads it", () => {
     expect(read("src/app/api/badge/[projectId]/route.ts")).not.toContain("scoreStale");
   });

@@ -80,7 +80,7 @@ export async function POST(request: Request, { params }: RouteProps) {
       const items = proposal.items.filter(({ id: item }) => !accept.includes(item) && !ignore.includes(item));
       if (items.length < proposal.items.length) await keepOpen(tx, current, { ...proposal, items });
       return { kind: "ok" as const, result };
-    });
+    }, { timeout: 20_000 });
 
     if (outcome.kind === "notFound") return NextResponse.json({ error: "Not found", code: "NOT_FOUND" }, { status: 404 });
     if (outcome.kind === "refused") return NextResponse.json(outcome.body, { status: outcome.status });

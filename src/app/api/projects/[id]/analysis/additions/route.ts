@@ -53,7 +53,7 @@ export async function DELETE(request: Request, { params }: RouteProps) {
       const stored = strings(record(analysis.additions)[kind]);
       if (!stored.some((addition) => normalRequirement(addition) === normalRequirement(text))) return { kind: "notFound" as const };
       return applyBriefPatch(tx, { projectId: id, userId, fields: {}, dicts, applyNow: true, removed: { ...NO_ADDITIONS, [kind]: [text] } });
-    });
+    }, { timeout: 20_000 });
 
     if (outcome.kind === "notFound") return NextResponse.json({ error: "Not found", code: "NOT_FOUND" }, { status: 404 });
     if (outcome.kind === "refused") return NextResponse.json(outcome.body, { status: outcome.status });

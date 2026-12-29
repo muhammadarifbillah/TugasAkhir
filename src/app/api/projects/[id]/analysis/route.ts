@@ -76,7 +76,7 @@ export async function POST(request: Request, { params }: RouteProps) {
 
     // The AI has not judged everything that was asked: nothing is replaced and the user is told.
     const incomplete = !answersCheck(result.result, check.needs);
-    if (!step && !incomplete) await prisma.$transaction((tx) => finishCheck(tx, userId, check, result.recommendations.map((r) => r.id)));
+    if (!step && !incomplete) await prisma.$transaction((tx) => finishCheck(tx, userId, check, result.recommendations.map((r) => r.id)), { timeout: 20_000 });
 
     await writeAudit(userId, "UPDATE_PROJECT", { projectId: id, fields: ["analysisAiRun"] }, requestIp(request));
     return NextResponse.json({ ...result, incomplete });

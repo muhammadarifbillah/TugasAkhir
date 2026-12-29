@@ -91,7 +91,7 @@ export async function PATCH(request: Request, { params }: RouteProps) {
       if (patched.kind !== "ok" || badgePublic === undefined) return patched;
       const project = await tx.project.update({ where: { id }, data: { badgePublic } });
       return { ...patched, project, updated: ["badgePublic", ...patched.updated] };
-    });
+    }, { timeout: 20_000 });
     if (outcome.kind === "notFound") return NextResponse.json({ error: "Not found" }, { status: 404 });
     if (outcome.kind === "refused") return NextResponse.json(outcome.body, { status: outcome.status });
     const { project, updated } = outcome;
