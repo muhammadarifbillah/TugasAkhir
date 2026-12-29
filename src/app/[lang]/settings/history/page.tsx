@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale } from "@/lib/i18n";
+import { CHECK_PROMPT } from "@/lib/chat-display";
 import { fmt } from "@/lib/format";
 import { pageTitle } from "@/lib/page-title";
 
@@ -52,13 +53,26 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
               id: true,
               createdAt: true,
               _count: { select: { messages: true } },
-              messages: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
+              // The last thing the user said; a check of Stage 1 is written by the app.
+              messages: {
+                where: { role: "user", NOT: { content: { startsWith: CHECK_PROMPT } } },
+                orderBy: { createdAt: "desc" },
+                take: 1,
+                select: { createdAt: true },
+              },
             },
           },
         },
       },
     },
   });
+  const checks = await prisma.message.groupBy({
+    by: ["chatId"],
+    where: { role: "user", content: { startsWith: CHECK_PROMPT }, chat: { userId: session.user.id } },
+    _count: true,
+  });
+  /** Each check is a prompt and its reply. */
+  const checkMessages = new Map(checks.map(({ chatId, _count }) => [chatId, 2 * _count]));
 
   const stageName = (code: string) => (dict.stages as Record<string, { name: string }>)[code]?.name ?? code;
   const date = (value: Date) =>
@@ -90,7 +104,8 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
                   : { variant: "default" as const, text: dict.dashboard.statusInProgress };
             const done = project.projectStages.filter((s) => s.status === "completed").length;
             const sessions = project.projectStages
-              .flatMap((stage) => stage.chats.map((chat) => ({ chat, stage })))
+              .flatMap((stage) => stage.chats.map((chat) => ({ chat, stage, count: chat._count.messages - (checkMessages.get(chat.id) ?? 0) })))
+              .filter(({ count }) => count > 0)
               .sort(
                 (a, b) =>
                   (b.chat.messages[0]?.createdAt ?? b.chat.createdAt).getTime() -
@@ -156,7 +171,7 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
                       <p className="text-xs text-muted-foreground">{dict.history.noChatSessions}</p>
                     ) : (
                       <ul className="space-y-1.5">
-                        {sessions.map(({ chat, stage }) => (
+                        {sessions.map(({ chat, stage, count }) => (
                           <li key={chat.id} className="flex items-center gap-2 text-xs">
                             <Link
                               href={`/${lang}/studio/${project.id}/${stage.stage.code}`}
@@ -165,7 +180,7 @@ export default async function HistoryPage({ params }: HistoryPageProps) {
                               {stageName(stage.stage.code)}
                             </Link>
                             <span className="shrink-0 tabular-nums text-muted-foreground">
-                              {fmt(dict.history.messageCount, { count: chat._count.messages })}
+                              {fmt(dict.history.messageCount, { count })}
                             </span>
                             <span className="ms-auto shrink-0 tabular-nums text-muted-foreground">
                               {date(chat.messages[0]?.createdAt ?? chat.createdAt)}

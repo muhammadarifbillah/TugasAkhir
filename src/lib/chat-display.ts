@@ -15,11 +15,11 @@ export function displayUserText(content: string, buildTemplate: string): string 
 }
 
 /** How checkPrompt begins. */
-const CHECK_PROMPT = /^Check the Stage 1 \(Analysis & Requirements\) brief of "/;
+export const CHECK_PROMPT = 'Check the Stage 1 (Analysis & Requirements) brief of "';
 
 /** A chat in order, without the checks of Stage 1 stored in it: the app wrote those, and their results are in the findings. */
 export function withoutChecks<T extends { role: string; content: string }>(messages: readonly T[]): T[] {
-  const isCheck = (message?: T) => message?.role === "user" && CHECK_PROMPT.test(message.content);
+  const isCheck = (message?: T) => message?.role === "user" && message.content.startsWith(CHECK_PROMPT);
   return messages.filter((message, i) => !isCheck(message) && !(message.role === "assistant" && isCheck(messages[i - 1])));
 }
 
