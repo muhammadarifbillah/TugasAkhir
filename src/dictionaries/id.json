@@ -1066,6 +1066,15 @@
       "errorStale": "Daftar usulan sudah berubah dan baru saja dimuat ulang. Periksa pilihan Anda, lalu coba lagi.",
       "errorGone": "Bagian ini sudah tidak ada. Halaman baru saja dimuat ulang."
     },
+    "stageOneChat": {
+      "placeholder": "Tanyakan sesuatu atau minta usulan untuk brief ini",
+      "useBriefFirst": "Gunakan brief dulu, lalu tanyakan apa saja tentang isinya.",
+      "added": "{n} usulan masuk ke Temuan",
+      "addedOne": "1 usulan masuk ke Temuan",
+      "nothingNew": "Tidak ada usulan baru dari AI.",
+      "cutOff": "Jawaban terpotong karena batas keluaran model AI. Minta jawaban yang lebih singkat, atau pilih model dengan batas keluaran lebih besar di Pengaturan.",
+      "noPlan": "Tahap 1 tidak memakai rencana: chat di sini menjawab pertanyaan dan memberi usulan. Muat ulang halaman, lalu kirim lagi pesan Anda."
+    },
     "reviewDialogTitle": "Sahkan Tahap 1 sebagai acuan",
     "markReviewed": "Sahkan sebagai acuan",
     "reviewed": "Disahkan",

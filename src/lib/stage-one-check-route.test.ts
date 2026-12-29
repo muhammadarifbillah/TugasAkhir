@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { POST as BUILD } from "@/app/api/chat/build/route";
+import { POST as PLAN } from "@/app/api/chat/plan/route";
+import { POST as CHAT } from "@/app/api/chat/route";
 import { POST as CHECK } from "@/app/api/projects/[id]/analysis/route";
 import { runStageTurn } from "@/lib/ai/engine";
+import { withoutChecks } from "@/lib/chat-display";
 import { defaultNeeds } from "./project-needs";
 import { defaultSecurity } from "./security-controls";
 import { classifyProposal } from "./stage-one-check";
@@ -13,6 +17,10 @@ const world = vi.hoisted(() => ({
   project: {} as Record<string, unknown>,
   stage: {} as Record<string, unknown>,
   recs: [] as { id: string; isApplied: boolean; basis: string[]; linked?: boolean; [key: string]: unknown }[],
+  messages: [] as Record<string, unknown>[],
+  /** What the chat held before, newest first. */
+  history: [] as Record<string, unknown>[],
+  snapshots: vi.fn(),
   generate: vi.fn(),
   limited: vi.fn(),
   audit: vi.fn(),
@@ -21,7 +29,7 @@ const world = vi.hoisted(() => ({
 vi.mock("ai", () => ({ generateText: world.generate }));
 vi.mock("@/auth", () => ({ auth: async () => ({ user: { id: "u1" } }) }));
 vi.mock("@/lib/validate-csrf", () => ({ validateCsrfRequest: async () => null }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimited: world.limited }));
+vi.mock("@/lib/rate-limit", () => ({ rateLimited: world.limited, rateLimitedAny: world.limited }));
 vi.mock("@/lib/audit", () => ({ requestIp: () => null, writeAudit: world.audit }));
 vi.mock("@/lib/ai/resolve-model", () => ({ resolveUserModel: async () => ({ model: "m", temperature: 0, maxTokens: 1000 }) }));
 vi.mock("@/lib/prisma", () => {
@@ -46,7 +54,13 @@ vi.mock("@/lib/prisma", () => {
       update: async () => null,
     },
     chat: { findFirst: async () => ({ id: "c1" }) },
-    message: { findMany: async () => [{ role: "user", content: "Pesan lama" }], findFirst: async () => ({ id: "m1", content: "", promptMeta: null }), create: async () => null, update: async () => null },
+    message: {
+      findMany: async () => w.history,
+      findFirst: async () => ({ id: "m1", content: "", promptMeta: null }),
+      create: async ({ data }: { data: Record<string, unknown> }) => w.messages.push(data),
+      update: async ({ data }: { data: object }) => Object.assign(w.messages.at(-1)!, data),
+    },
+    websiteSnapshot: { create: w.snapshots },
     aiRecommendation: {
       findMany: async ({ where }: { where: Record<string, never> }) => w.recs.filter((rec) => matches(rec, where)).map((rec) => ({ ...rec, links: rec.linked ? [{ id: "l" }] : [] })),
       count: async () => w.recs.length,
@@ -55,11 +69,13 @@ vi.mock("@/lib/prisma", () => {
         w.recs.push(rec);
         return rec;
       },
+      update: async ({ where, data }: { where: { id: string }; data: object }) => Object.assign(w.recs.find((rec) => rec.id === where.id)!, data),
       deleteMany: async ({ where }: { where: Record<string, never> }) => {
         w.recs = w.recs.filter((rec) => !matches(rec, where));
       },
     },
     securityRequirement: { findMany: none, upsert: async () => ({ id: "r1" }) },
+    requirementLink: { findMany: none, deleteMany: none },
     nistSsdfControl: { findMany: none },
     deliverable: { count: async () => 0 },
     $queryRaw: async () => [{ id: "p1", userId: "u1" }],
@@ -82,6 +98,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   world.generate.mockReset();
   world.limited.mockReturnValue(false);
+  world.messages = [];
+  world.history = [{ role: "user", content: "Pesan lama" }];
   vi.spyOn(console, "warn").mockImplementation(() => {});
   const rec = (title: string, change: Partial<Rec> = {}): Rec => ({ id: title, title, content: title, filePath: null, originMessageId: "m0", isApplied: false, basis: [], ...change });
   world.stage = { id: "ps1", projectId: "p1", status: "active", startedAt: null };
@@ -303,5 +321,131 @@ describe("a chat turn in Stage 1", () => {
     await chat();
     expect(world.generate).toHaveBeenCalledTimes(2);
     expect(world.generate.mock.calls[1][0].system).toContain("exactly 3 additional items");
+  });
+
+  const answers = (...texts: string[]) => texts.forEach((text) => world.generate.mockResolvedValueOnce(reply(text)));
+  const suggestions = { extraRequirements: ["Catat setiap ekspor data"], recommendations: [{ title: "Pesanan tanpa akun", content: "x" }] };
+  const said = () => world.messages.at(-1)!;
+
+  it.each(["Situs ini untuk warga sekitar.", "[Catatan] Brief tidak menyebut ongkos kirim.", 'Contohnya:\n```json\n{ "id": 1 }\n```\nItu saja.'])("is whole with an answer in prose, and changes nothing: %j", async (text) => {
+    const before = state();
+    answers(text);
+    expect(await chat()).toMatchObject({ reply: text, result: null, unreadable: false, truncated: false, recommendations: [], changedSteps: [] });
+    expect(world.generate).toHaveBeenCalledTimes(1);
+    expect(state()).toEqual(before);
+    expect(said()).toMatchObject({ role: "assistant", content: text, promptMeta: { saved: false } });
+  });
+
+  it("files what it suggests and nothing else, also in an approved stage", async () => {
+    Object.assign(analysis(), { reviewed: true, checkedAt: "2026-01-01T00:00:00.000Z" });
+    const before = state();
+    const more = { summary: "Baru", codeArtifacts: { "a.ts": "1" }, deletedFiles: ["b.ts"], fixedArtifacts: { "a.ts": "2" }, architecture: ["Server"], manualBook: "# Buku", securityScore: 90, findings: [] };
+    // Braces in the text before it do not matter.
+    const text = `Alamatnya \`/pesanan/{id}\`. Saya mengusulkan dua hal.\n\n\`\`\`json\n${JSON.stringify({ ...suggestions, ...more })}\n\`\`\``;
+    answers(text);
+    expect(await chat()).toMatchObject({ unreadable: false, snapshotSaved: false, securityScore: null });
+    expect(world.generate).toHaveBeenCalledTimes(1);
+    expect(world.snapshots).not.toHaveBeenCalled();
+    const { proposal, ...rest } = analysis() as Row & { proposal: { items: { id: string; value: unknown }[] } };
+    expect({ ...world.project, globalSpec: { ...(world.project.globalSpec as object), analysis: rest } }).toEqual(before.project);
+    expect(proposal.items.map((item) => item.value)).toEqual(suggestions.extraRequirements);
+    expect(titles()).toEqual([...before.recs.map((rec) => rec.title), "Pesanan tanpa akun"]);
+    // The chat leads to exactly these, and says nothing of results in the sub-steps.
+    expect(said()).toMatchObject({ content: text, promptMeta: { saved: true, added: [proposal.items[0].id, world.recs.at(-1)!.id] } });
+  });
+
+  it("counts only what is new in the findings", async () => {
+    analysis().additions = { requirements: ["Sudah diterima"], data: [] };
+    const added = () => (said().promptMeta as { added: string[] }).added;
+    const same = JSON.stringify({ ...suggestions, extraRequirements: [...suggestions.extraRequirements, "sudah  DITERIMA"] });
+    answers(same, same, JSON.stringify({ recommendations: [{ title: "ticked", content: "x" }, { title: "Baru", content: "x" }] }));
+    await chat();
+    expect(added()).toHaveLength(2);
+    await chat();
+    expect(added()).toEqual([]);
+    await chat();
+    expect(added()).toEqual([world.recs.at(-1)!.id]);
+  });
+
+  it("asks once more for suggestions that cannot be read, and says so when that fails as well", async () => {
+    const broken = 'Dua temuan.\n```json\n{"recommendations": [{"title": "A" "content": "x"}]}\n```';
+    answers(broken, JSON.stringify(suggestions));
+    expect(await chat()).toMatchObject({ unreadable: false, reply: expect.stringMatching(/^Dua temuan\./) });
+    expect(titles()).toContain("Pesanan tanpa akun");
+    const before = state();
+    answers(broken, "{");
+    expect(await chat()).toMatchObject({ unreadable: true, result: null });
+    // Two objects: taking one of them would lose the other without a word.
+    answers('{"roles": ["Kurir"]}\n{"roles": ["Kasir"]}', "{");
+    expect(await chat()).toMatchObject({ unreadable: true, result: null });
+    expect(world.generate).toHaveBeenCalledTimes(6);
+    expect(state()).toEqual(before);
+  });
+
+  it("does not ask for JSON after an empty answer, and shows a summary that came alone as the answer", async () => {
+    answers(" ");
+    expect(await chat()).toMatchObject({ unreadable: true, reply: "" });
+    answers('{"summary": "Situs ini untuk warga sekitar."}');
+    expect((await chat()).reply).toMatch(/^Situs ini untuk warga sekitar\.\n\n\{/);
+    expect(world.generate).toHaveBeenCalledTimes(2);
+  });
+
+  it("knows nothing of a check, whose prompt asks for JSON alone", async () => {
+    world.generate.mockResolvedValue(reply({ recommendations: [] }));
+    await check();
+    const [prompt, answer] = world.messages as { role: string; content: string }[];
+    const talk = [{ role: "user", content: "Halo" }, { role: "assistant", content: "Halo juga." }];
+    expect(withoutChecks([...talk, prompt, answer, ...talk])).toEqual([...talk, ...talk]);
+    expect(withoutChecks([prompt])).toEqual([]);
+    world.history = [...talk, prompt, answer].toReversed();
+    world.generate.mockResolvedValue(reply("Baik."));
+    await chat();
+    expect(world.generate.mock.calls.at(-1)![0].messages).toEqual([...talk, { role: "user", content: "Apa risikonya?" }]);
+  });
+
+  it("keeps storing files without a brief", async () => {
+    world.project.globalSpec = { analysis: { summary: "Old" } };
+    world.generate.mockResolvedValue(reply({ summary: "Baru", codeArtifacts: { "a.ts": "1" } }));
+    await chat();
+    expect(world.project.globalSpec).toMatchObject({ analysis: { summary: "Baru" }, codeArtifacts: { "a.ts": "1" } });
+    expect(said().content).toContain("sudah tersimpan");
+    expect(said().promptMeta).not.toHaveProperty("added");
+  });
+});
+
+describe("the chat routes in Stage 1", () => {
+  const plan = { type: "plan", summary: "s", actions: [{ step: 1, description: "d", files: ["a.ts"], impact: "" }], estimatedSubSteps: [] };
+  const send = async (route: typeof CHAT, body: object = {}) => {
+    const res = await route(new Request("http://test", { method: "POST", body: JSON.stringify({ projectId: "p1", projectStageId: "ps1", prompt: "Halo", ...body }) }));
+    return { status: res.status, body: await res.json() };
+  };
+
+  it("refuse a plan and a build of a brief without asking the AI, and answer in the chat", async () => {
+    const before = state();
+    for (const refused of [await send(PLAN), await send(BUILD, { approvedPlan: plan })]) expect(refused).toMatchObject({ status: 409, body: { code: "NO_PLAN_IN_STAGE_ONE" } });
+    expect(world.generate).not.toHaveBeenCalled();
+    expect([state(), world.messages]).toEqual([before, []]);
+    world.generate.mockResolvedValue(reply("Halo juga."));
+    expect(await send(CHAT)).toMatchObject({ status: 200, body: { reply: "Halo juga.", result: null } });
+  });
+
+  it("refuse everything before the brief is used", async () => {
+    analysis().briefUsed = false;
+    expect(await send(CHAT)).toMatchObject({ status: 409, body: { code: "BRIEF_NOT_USED" } });
+    expect(await send(PLAN)).toMatchObject({ status: 409 });
+    expect(world.generate).not.toHaveBeenCalled();
+  });
+
+  it("say that the stage is finished first", async () => {
+    world.stage.status = "completed";
+    for (const refused of [await send(CHAT), await send(PLAN), await send(BUILD, { approvedPlan: plan })]) expect(refused).toMatchObject({ status: 409, body: { error: "STAGE_LOCKED" } });
+  });
+
+  it("plan and build without a brief as before", async () => {
+    world.project.globalSpec = {};
+    world.generate.mockResolvedValueOnce(reply(plan)).mockResolvedValue(reply({ summary: "S", codeArtifacts: { "a.ts": "1" } }));
+    expect(await send(PLAN)).toMatchObject({ status: 200, body: { plan } });
+    expect(await send(BUILD, { approvedPlan: plan })).toMatchObject({ status: 200 });
+    expect(world.project.globalSpec).toMatchObject({ codeArtifacts: { "a.ts": "1" } });
   });
 });

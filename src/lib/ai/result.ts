@@ -438,6 +438,17 @@ export function parseTurnResult(text: string, turn: "stage" | "build" | "summary
   return (turn !== "build" && !isEmpty(summary)) || (turn === "stage" && RESULT_KEYS.some((key) => result[key] !== undefined)) ? result : null;
 }
 
+/**
+ * The suggestions in a chat answer of a Stage 1 with a brief, which may stand between prose and other JSON; null when it holds
+ * none. More than one object with suggestions counts as unreadable: taking the first would lose the others without a word.
+ */
+export function parseChatResult(text: string): StageResult | null {
+  if (text.length > MAX_MODEL_OUTPUT_CHARS) return null;
+  const whole = extractJson(text);
+  const found = (whole === null ? jsonObjects(text) : [whole]).map((value) => parseTurnResult(JSON.stringify(value))).filter((result) => result !== null);
+  return found.length === 1 ? found[0] : null;
+}
+
 /** A reply to a check of Stage 1; null as well when it answers nothing a check asks, which is not the same as finding nothing. */
 export function parseCheckResult(text: string): StageResult | null {
   const result = parseStageResult(text, true);
@@ -487,7 +498,14 @@ export interface PersistedResult {
   recommendationsSaved: number;
   snapshotSaved: boolean;
   recommendations: PersistedRecommendation[];
+  /** Ids of the suggestions and recommendations that were not there before. */
+  added: string[];
 }
+
+/** All that a Stage 1 with a brief takes from the AI: no files, and nothing that belongs to another stage. */
+const suggestionsOf = ({ idea, roles, recommendedStack, extraRequirements, securityRequirements, dataClassification, recommendations }: StageResult): StageResult => ({
+  idea, roles, recommendedStack, extraRequirements, securityRequirements, dataClassification, recommendations,
+});
 
 /**
  * Persists a parsed stage result: code artifacts (merged, without applying
@@ -541,8 +559,6 @@ export async function persistStageResult(input: {
   /** The reply judged all of Stage 1 again: its suggestions replace these open ones instead of joining them. See mergeSuggestions. */
   replaceProposal?: readonly Pick<ProposalItem, "id" | "repeats">[];
 }, db: PrismaClient = prisma): Promise<PersistedResult> {
-  const { result } = input;
-
   const projectStage = await db.projectStage.findUnique({
     where: { id: input.projectStageId },
     include: { stage: true },
@@ -552,14 +568,7 @@ export async function persistStageResult(input: {
   }
   const stageCode = projectStage.stage.code;
 
-  // Keep stage progress separate from the AI security score.
-  const securityScore =
-    result.securityScore === undefined
-      ? undefined
-      : Math.max(0, Math.min(100, Math.round(result.securityScore)));
-
-  const newArtifacts: Record<string, string> = { ...(result.codeArtifacts ?? {}) };
-  const recs = (result.recommendations ?? []).map(storableRecommendation);
+  const recs = (input.result.recommendations ?? []).map(storableRecommendation);
   const nistMap = await lookupNistIds(recs.map((r) => r.nistTask ?? "").filter(Boolean), db);
 
   return db.$transaction(async (tx) => {
@@ -584,6 +593,13 @@ export async function persistStageResult(input: {
     const existingAnalysis = (globalSpec.analysis as Record<string, unknown> | null) ?? {};
     // Wizard projects (seeded from a brief) never let AI overwrite the brief: AI results become proposals.
     const proposalMode = stageCode === "analysis" && typeof existingAnalysis.source === "string";
+    const result = proposalMode ? suggestionsOf(input.result) : input.result;
+    const added: string[] = [];
+    // Keep stage progress separate from the AI security score.
+    const securityScore =
+      result.securityScore === undefined
+        ? undefined
+        : Math.max(0, Math.min(100, Math.round(result.securityScore)));
     const existingPlan = readLanguagePlan(project.languagePlan);
     const existingArtifacts =
       (globalSpec.codeArtifacts as Record<string, string> | null) ?? null;
@@ -591,7 +607,7 @@ export async function persistStageResult(input: {
     // Deletions win over additions; only real removals count as a change.
     const { files: mergedArtifacts, changed: artifactsChanged } = mergeArtifacts(
       existingArtifacts,
-      newArtifacts,
+      result.codeArtifacts ?? null,
       result.deletedFiles,
     );
 
@@ -635,6 +651,7 @@ export async function persistStageResult(input: {
       const open = readProposal(existingAnalysis.proposal);
       const fresh = classifyProposal(project, existingAnalysis, result);
       const items = mergeSuggestions(open?.items ?? [], fresh, input.replaceProposal);
+      added.push(...items.filter((item) => !open?.items.some(({ id }) => id === item.id)).map((item) => item.id));
       if (input.replaceProposal || fresh.length > 0) {
         const analysis: Record<string, unknown> = { ...existingAnalysis };
         if (items.length > 0) analysis.proposal = { ...(open?.items.some((item) => item.id === items[0].id) ? open : { id: randomUUID(), createdAt: new Date().toISOString() }), items };
@@ -792,6 +809,7 @@ export async function persistStageResult(input: {
           row = await tx.aiRecommendation.update({ where: { id: step.id }, data, select });
         } else {
           row = await tx.aiRecommendation.create({ data: { ...data, projectStageId: projectStage.id }, select });
+          added.push(row.id);
         }
         touchedIds.push(row.id);
         createdRecs.push(row);
@@ -873,6 +891,7 @@ export async function persistStageResult(input: {
       recommendationsSaved,
       snapshotSaved,
       recommendations,
+      added,
     };
   });
 }

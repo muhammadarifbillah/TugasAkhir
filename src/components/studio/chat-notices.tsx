@@ -15,7 +15,8 @@ interface ChatReport {
   error: string | undefined;
   /** What the answer should have held. */
   noResult: "plan" | "result" | false;
-  truncated: boolean;
+  /** What to say when it was cut off. */
+  truncated: string | false;
 }
 
 const noResultText = (dict: Dictionary, noResult: ChatReport["noResult"]) =>
@@ -91,7 +92,7 @@ export function ChatNotices({
           }
         />
       )}
-      {truncated && <InlineAlert {...alert} tone="warning" message={dict.studio.truncatedWarning} onDismiss={onDismissTruncated} />}
+      {truncated && <InlineAlert {...alert} tone="warning" message={truncated} onDismiss={onDismissTruncated} />}
     </div>
   );
 }
@@ -100,13 +101,14 @@ export function ChatNotices({
  * Announces what the chat reports, once, whichever tab is open; while the chat is out of sight (`away`) one line leads to
  * it. It belongs in the studio's bar, which is always in view.
  */
-export function ChatAttention({ dict, error, noResult, truncated, away, onOpen }: ChatReport & { away: "always" | "phone" | false; onOpen: () => void }) {
+export function ChatAttention({ dict, error, noResult, truncated, added, away, onOpen }: ChatReport & { added: string; away: "always" | "phone" | false; onOpen: () => void }) {
   return (
     <>
       <div className="sr-only">
         <p role="alert">{error}</p>
         <p role="status">{noResultText(dict, noResult)}</p>
-        <p role="status">{truncated && dict.studio.truncatedWarning}</p>
+        <p role="status">{truncated}</p>
+        <p role="status">{added}</p>
       </div>
       {away && (error || noResult || truncated) && (
         <div

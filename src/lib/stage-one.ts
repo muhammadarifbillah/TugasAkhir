@@ -13,6 +13,12 @@ export function briefIsUsed(analysis: unknown): boolean {
   return isBriefFirst(analysis) && record(analysis).briefUsed !== false;
 }
 
+/** Why the chat of a Stage 1 with a brief refuses a message: it has no plans or builds, and nothing to talk about before the brief is used. */
+export function briefChatError(brief: "used" | "unused" | undefined, turn?: "plan" | "build"): { error: string; code: string } | null {
+  if (brief && turn) return { error: "Stage 1 has no plans or builds. Its chat answers and suggests.", code: "NO_PLAN_IN_STAGE_ONE" };
+  return brief === "unused" ? { error: "Use the brief first.", code: "BRIEF_NOT_USED" } : null;
+}
+
 /** What Stage 1 consists of: the approval dialog shows all of it, and the approval is for exactly this. */
 export interface StageOneContent {
   summary: string;

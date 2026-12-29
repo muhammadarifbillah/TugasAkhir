@@ -8,6 +8,7 @@ import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { scanPromptInjection } from "@/lib/sanitize";
 import { loadStageGuard, stageWriteError } from "@/lib/stage-guard";
+import { briefChatError } from "@/lib/stage-one";
 
 export async function POST(request: Request) {
   const csrfError = await validateCsrfRequest(request, "/api/chat/plan");
@@ -36,6 +37,8 @@ export async function POST(request: Request) {
   const guard = await loadStageGuard(body.projectStageId, session.user.id);
   const stageError = stageWriteError(guard);
   if (stageError) return NextResponse.json(stageError.body, { status: stageError.status });
+  const briefError = briefChatError(guard?.brief, "plan");
+  if (briefError) return NextResponse.json(briefError, { status: 409 });
 
   try {
     const result = await runPlanTurn({

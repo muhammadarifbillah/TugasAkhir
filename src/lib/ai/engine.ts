@@ -14,14 +14,15 @@ import type { CheckStart } from "@/lib/stage-one-check-run";
 import { writeAudit } from "@/lib/audit";
 import { chatMessages, type ChatTurn } from "@/lib/ai/chat-history";
 import { isSaved, summaryIsResult } from "@/lib/ai/open-plan";
-import { attemptsJson, joinReplies, proseOf } from "@/lib/ai/reply-text";
+import { attemptsJson, joinReplies, proseOf, triesResult } from "@/lib/ai/reply-text";
 import { recordAiUsage } from "@/lib/ai/usage";
-import { onlyAsks } from "@/lib/chat-display";
+import { onlyAsks, withoutChecks } from "@/lib/chat-display";
 import type { Prisma } from "@/generated/prisma/client";
 import { composeSystemPrompt } from "@/lib/ai/system-prompt";
 import { appliedRecommendationsContext } from "@/lib/recommendation-meta";
 import {
   answersCheck,
+  parseChatResult,
   parseCheckResult,
   parsePlanReply,
   parseStageResult,
@@ -79,6 +80,8 @@ export interface StageTurnResult {
   snapshotSaved: boolean;
   /** The reply was cut off, and so held nothing that could be used. */
   truncated: boolean;
+  /** Without a result: the reply is not simply an answer in prose, as it may be in a Stage 1 with a brief. */
+  unreadable: boolean;
   /** Files the approved plan of a build in Development names that the project still does not have. */
   missingFiles?: string[];
   recommendations: PersistedRecommendation[];
@@ -112,7 +115,8 @@ const recentMessages = (chatId: string) => prisma.message.findMany({ where: { ch
 
 /** What a turn sends, and the reply it takes the place of when it sends the last message again. */
 async function openTurn(opts: { chatId: string; prompt: string; stored?: string; mode?: "plan" | "build"; retry?: boolean; summaryCounts?: boolean }) {
-  const recent = await recentMessages(opts.chatId);
+  // The prompt of a check asks for JSON alone, which the chat must not go by.
+  const recent = withoutChecks((await recentMessages(opts.chatId)).toReversed()).toReversed();
   const asked = opts.retry ? recent.find((m) => m.role === "user") : undefined;
   // Another tab may have moved the chat on, and a reply whose results are in the project stays.
   const replaced =
@@ -171,10 +175,13 @@ async function saveTurn(
 /**
  * The results of a reply are in the project: it says so, and points the user at the sub-steps where they can be reviewed.
  * Until it does, a build looks as if it can be run again, so this comes right after the results and is tried twice.
+ * With `added` the results are suggestions in the findings, where the chat leads by itself.
  */
-async function markSaved({ id, content, promptMeta }: StoredMessage & { id: string }, outputLanguage: string) {
-  const mark = () =>
-    prisma.message.update({ where: { id }, data: { content: withGuidance(content, stageGuidance(outputLanguage)), promptMeta: { ...promptMeta, saved: true } } });
+async function markSaved({ id, content, promptMeta }: StoredMessage & { id: string }, outputLanguage: string, added?: string[]) {
+  const data = added
+    ? { promptMeta: { ...promptMeta, saved: true, added } }
+    : { content: withGuidance(content, stageGuidance(outputLanguage)), promptMeta: { ...promptMeta, saved: true } };
+  const mark = () => prisma.message.update({ where: { id }, data });
   try {
     await mark().catch(mark);
   } catch (err) {
@@ -265,10 +272,11 @@ async function computeChangedSteps(opts: {
 }
 
 /** A turn that changed nothing in the project: its reply could not be read, or is only a question. */
-function nothingStored(reply: string, result: StageResult | null, finishReason: string, usage: Usage): StageTurnResult {
+function nothingStored(reply: string, result: StageResult | null, finishReason: string, usage: Usage, unreadable = !result): StageTurnResult {
   return {
     reply,
     result,
+    unreadable,
     securityScore: null,
     recommendationsSaved: 0,
     snapshotSaved: false,
@@ -375,9 +383,11 @@ export async function runStageTurn(input: {
   const finishReason = genResult.finishReason;
   // From here the reply exists and is paid for: one that can be read is saved even if the client cancelled meanwhile.
 
-  const read = input.check ? parseCheckResult : (reply: string) => parseTurnResult(reply);
+  // With a brief the chat of Stage 1 answers and suggests, so prose alone is a whole answer.
+  const answers = !input.check && projectStage.stage.code === "analysis" && isBriefFirst(globalSpec.analysis);
+  const read = input.check ? parseCheckResult : answers ? parseChatResult : (reply: string) => parseTurnResult(reply);
   let result = read(text);
-  if (!result) {
+  if (!result && (!answers || triesResult(text))) {
     console.warn(
       `[ai/engine] Stage result did not match the expected schema: ${projectStage.stage.code} — retrying once`,
     );
@@ -395,6 +405,8 @@ export async function runStageTurn(input: {
       text = joinReplies(text, retryText);
     }
   }
+  // Nothing stores a summary here, and its JSON is hidden: alone, it is the answer.
+  if (answers && result?.summary && !proseOf(text, "stored")) text = `${result.summary}\n\n${text}`;
 
   const message = await saveTurn(
     chat.id,
@@ -403,7 +415,9 @@ export async function runStageTurn(input: {
     usage,
     replaced,
   );
-  if (!result || (!input.check && onlyAsks(result))) return nothingStored(message.content, result, finishReason, usage);
+  if (!result || (!input.check && onlyAsks(result))) {
+    return nothingStored(message.content, result, finishReason, usage, !result && (!answers || !text.trim() || triesResult(text)));
+  }
 
   const persisted = await persistStageResult({
     projectStageId: projectStage.id,
@@ -412,7 +426,7 @@ export async function runStageTurn(input: {
     // A check that has not judged everything only adds.
     replaceProposal: input.check && answersCheck(result, input.check.needs) ? input.check.suggestions : undefined,
   }).catch(noteRefusal(message, project.outputLanguage));
-  await markSaved(message, project.outputLanguage);
+  await markSaved(message, project.outputLanguage, answers ? persisted.added : undefined);
 
   // Second pass: guarantee a minimum of 3 actionable recommendations where the stage needs them.
   const extra = persisted.recommendations.length >= 3 || !needsRecommendations(projectStage.stage.code, globalSpec)
@@ -441,6 +455,7 @@ export async function runStageTurn(input: {
   return {
     reply: text,
     result,
+    unreadable: false,
     securityScore: persisted.securityScore,
     recommendationsSaved: allRecommendations.length,
     snapshotSaved: persisted.snapshotSaved,
@@ -751,6 +766,7 @@ Rules:
   return {
     reply: text,
     result,
+    unreadable: false,
     securityScore: persisted.securityScore,
     recommendationsSaved: allRecommendations.length,
     snapshotSaved: persisted.snapshotSaved,

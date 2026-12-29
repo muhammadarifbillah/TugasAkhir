@@ -37,7 +37,6 @@ import {
   ShieldCheck,
   Smartphone,
   Trash2,
-  User,
   Wand2,
   X,
 } from "lucide-react";
@@ -48,12 +47,12 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { Corak } from "@/components/landing/corak";
 import { Hallmark } from "@/components/landing/hallmark";
 import { InlineAlert } from "@/components/ui/inline-alert";
-import { Markdown } from "@/components/ui/markdown";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { MonacoDiff, inferLanguage } from "@/components/studio/code-editor";
-import { ChatChoices, answerMode, chatModeOf, isStored, messageChoices } from "@/components/studio/chat-choices";
+import { answerMode, chatModeOf, isStored } from "@/components/studio/chat-choices";
+import { ChatMessage, addedText } from "@/components/studio/chat-message";
 import { ChatAttention, ChatNotices, focusChatNotices } from "@/components/studio/chat-notices";
 import { CodeWorkspace } from "@/components/studio/code-workspace";
 import { CommandPalette, type PaletteCommand } from "@/components/studio/command-palette";
@@ -79,7 +78,7 @@ import { getStepResultContent, downloadBpmnProcess } from "@/components/studio/s
 import { STACK_FIELD } from "@/components/studio/brief-sheet";
 import { StageOneBrief, type EditPlace } from "@/components/studio/stage-one-brief";
 import type { EditBriefProject } from "@/lib/brief-edit";
-import { FINDINGS_ID } from "@/components/studio/stage-one-findings";
+import { focusFinding } from "@/components/studio/stage-one-findings";
 import { useCancelledTurn } from "@/components/studio/use-cancelled-turn";
 import { useStageOneCheck } from "@/components/studio/use-stage-one-check";
 import type { BriefAdditions } from "@/lib/analysis-seed";
@@ -99,7 +98,7 @@ import {
 import { panelTabsFor } from "@/lib/panel-tabs";
 import { messageProse } from "@/lib/ai/reply-text";
 import { hasArrived, joinPrompts, unsentPrompt } from "@/lib/unsent-prompt";
-import { displayUserText, isBareJson, onlyAsks, sentPrompt } from "@/lib/chat-display";
+import { onlyAsks, sentPrompt } from "@/lib/chat-display";
 import {
   DataClassificationTable,
   NumberedList,
@@ -308,6 +307,7 @@ interface ChatResponse {
   changedSteps?: string[];
   choices?: DesignChoice | null;
   truncated?: boolean;
+  unreadable?: boolean;
   missingFiles?: string[];
   error?: string;
   message?: string;
@@ -885,11 +885,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     }
   }
 
-  function openFindings() {
-    focusAfter(() => {
+  /** At the first of these suggestions, when some are given. */
+  function openFindings(added: readonly string[] = []) {
+    flushSync(() => {
       setCenterTab("workspace");
       setMobileTab("chat");
-    }, FINDINGS_ID);
+    });
+    focusFinding(added);
   }
 
   /** Tell the user the AI finished and where to look; flag those sub-steps. */
@@ -982,7 +984,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
   /** Merges a structured stage result into local state (build / direct). */
   function applyStageResult(result: StageResultPayload | null | undefined) {
-    if (!result) return;
+    // A Stage 1 with a brief only takes suggestions, which come with the refresh.
+    if (!result || briefFirst) return;
     const artifacts = result.codeArtifacts;
     if (artifacts) setCodeArtifacts((prev) => ({ ...(prev ?? {}), ...artifacts }));
     if (result.mermaid?.length) setDiagrams(result.mermaid);
@@ -1010,7 +1013,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
    * What the user has `typed` is kept until an answer arrives; anything else has a button that is still there.
    */
   async function sendPrompt(text?: string, mode?: ChatMode, retry = false, typed = text === undefined) {
-    const activeMode = mode ?? chatMode;
+    // A Stage 1 with a brief has no plans, whatever an older message or button was sent in.
+    const activeMode = briefFirst ? "direct" : (mode ?? chatMode);
     const prompt = (text ?? input).trim();
     if (!prompt || loading || settling) return;
     setAreaError("chat", null);
@@ -1101,7 +1105,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       }
 
       applyStageResult(data.result);
-      if (data.recommendations?.length) setRecommendations(data.recommendations);
+      if (data.recommendations?.length && !briefFirst) setRecommendations(data.recommendations);
 
       if (plan) {
         if (!data.result) {
@@ -1129,9 +1133,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           }
         }
       } else {
-        setStructuredWarning(!data.result);
+        setStructuredWarning(data.unreadable === true);
       }
-      notifyChangedSteps(data.changedSteps);
+      if (!briefFirst) notifyChangedSteps(data.changedSteps);
       router.refresh();
     } catch {
       if (controller.signal.aborted) {
@@ -1736,6 +1740,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const canComplete = completionGaps.length === 0 && !stageAlreadyCompleted;
   /** Approved texts are in the language of the moment. */
   const languageNote = briefFirst && !briefUnused && props.analysisReviewed !== false && !stageLocked ? dict.studio.outputLanguageApproved : null;
+  const isApproved = languageNote !== null;
   const analysisReviewNeeded = isAnalysis && props.analysisReviewed === false && !stageLocked;
   const completeLabel = isHandover ? dict.studio.finishProject : dict.studio.completeStage;
   const commands: PaletteCommand[] = [
@@ -1851,7 +1856,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     dict,
     error: errors.chat,
     noResult: structuredWarning && (chatModeOf(lastReply) === "plan" ? ("plan" as const) : ("result" as const)),
-    truncated: truncatedWarning,
+    truncated: truncatedWarning && (briefFirst ? dict.studio.stageOneChat.cutOff : dict.studio.truncatedWarning),
   };
 
   const stepContent = (id: string) =>
@@ -2202,7 +2207,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             );
           })}
         </div>
-        <ChatAttention {...chatReport} noResult={!loading && chatReport.noResult} away={activeCenterTab !== "chat" ? "always" : mobileTab !== "chat" && "phone"} onOpen={openChat} />
+        <ChatAttention {...chatReport} noResult={!loading && chatReport.noResult} added={addedText(dict, lastReply)} away={activeCenterTab !== "chat" ? "always" : mobileTab !== "chat" && "phone"} onOpen={openChat} />
       </div>
 
       {/* Notices: not sticky, most important first; from md up capped with their own scroll so the panes keep their room.
@@ -3186,61 +3191,21 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
               {/* Index keys: router.refresh() swaps client ids for server ids, which must not re-run the
                   enter animation. initial={false} keeps the loaded history static. */}
               <AnimatePresence initial={false}>
-                {messages.map((msg, i) => {
-                  const choices = msg.role === "assistant" ? messageChoices(msg) : null;
-                  const showChoices = Boolean(choices) && i === messages.length - 1 && !loading;
-                  const prose = msg.role === "assistant" ? proses[i] || msg.content : "";
-                  // A question-only reply can be pure JSON; the choices block shows
-                  // it, so don't dump the raw object above it.
-                  const proseIsJson = isBareJson(prose);
-                  return (
-                    <m.div
-                      key={i}
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      className={cn("flex min-w-0 gap-2", msg.role === "user" && "justify-end")}
-                    >
-                      {msg.role === "assistant" && (
-                        <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary text-foreground border border-[var(--border-subtle)]">
-                          <Bot className="size-3.5" aria-hidden="true" />
-                        </span>
-                      )}
-                      {msg.role === "assistant" ? (
-                        <div className="min-w-0 rounded-xl border px-3.5 py-2.5 text-sm [overflow-wrap:anywhere] border-[var(--border-strong)] bg-card">
-                          {!prose.trim() ? (
-                            <p className="text-xs text-muted-foreground">{w.emptyReplyNote}</p>
-                          ) : !proseIsJson ? (
-                            <Markdown source={prose} />
-                          ) : (
-                            !showChoices && (
-                              <p className="text-xs text-muted-foreground">
-                                {structuredWarning && i === messages.length - 1 ? w.unreadableReplyNote : w.structuredReplyNote}
-                              </p>
-                            )
-                          )}
-                          {showChoices && choices && (
-                            <ChatChoices
-                              dict={dict}
-                              choices={choices}
-                              onAnswer={(answer) => void sendPrompt(answer, answerMode(msg, activePlan), false, true)}
-                              onOwn={() => focusAfter(() => setComposerExpanded(true), "chat-input")}
-                            />
-                          )}
-                        </div>
-                      ) : (
-                        <div className="min-w-0 whitespace-pre-wrap break-words rounded-xl border px-3.5 py-2 text-sm [overflow-wrap:anywhere] border-[var(--border-strong)] bg-secondary text-foreground">
-                          {displayUserText(msg.content, w.buildPromptShown)}
-                        </div>
-                      )}
-                      {msg.role === "user" && (
-                        <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-strong)] bg-secondary text-[var(--accent-ink)]">
-                          <User className="size-3.5" aria-hidden="true" />
-                        </span>
-                      )}
-                    </m.div>
-                  );
-                })}
+                {messages.map((msg, i) => (
+                  <ChatMessage
+                    key={i}
+                    dict={dict}
+                    msg={msg}
+                    prose={proses[i]}
+                    isLast={i === messages.length - 1}
+                    loading={loading}
+                    unreadable={structuredWarning}
+                    approved={isApproved}
+                    onAnswer={(answer) => void sendPrompt(answer, answerMode(msg, activePlan), false, true)}
+                    onOwn={() => focusAfter(() => setComposerExpanded(true), "chat-input")}
+                    onOpenFindings={openFindings}
+                  />
+                ))}
               </AnimatePresence>
 
               <AnimatePresence initial={false}>
@@ -3312,6 +3277,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           ) : (
             <StudioComposer
               dict={dict}
+              lang={lang}
+              blocked={briefUnused ? "brief" : briefAiBlocked ? "model" : null}
+              onOpenBrief={openBrief}
               value={input}
               onChange={(next) => {
                 if (next.length > 0 && !composerExpanded) setComposerExpanded(true);
@@ -3321,7 +3289,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
               }}
               onSend={() => void sendPrompt()}
               loading={loading || settling}
-              mode={chatMode === "build" ? "build" : "plan"}
+              mode={briefFirst ? "ask" : chatMode === "build" ? "build" : "plan"}
               onModeChange={setChatMode}
               planActions={activePlan ? activePlan.actions.length : null}
               compact={composerCompact}

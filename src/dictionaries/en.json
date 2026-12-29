@@ -1066,6 +1066,15 @@
       "errorStale": "The list of suggested changes was out of date and has just been reloaded. Check your choices, then try again.",
       "errorGone": "This is no longer there. The page has just been reloaded."
     },
+    "stageOneChat": {
+      "placeholder": "Ask something, or ask for suggestions for this brief",
+      "useBriefFirst": "Use the brief first, then ask anything about what is in it.",
+      "added": "{n} suggestions added to Findings",
+      "addedOne": "1 suggestion added to Findings",
+      "nothingNew": "The AI had nothing new to suggest.",
+      "cutOff": "The answer was cut off by the output limit of the AI model. Ask for a shorter answer, or pick a model with a larger output limit in Settings.",
+      "noPlan": "Stage 1 has no plans: the chat here answers questions and makes suggestions. Reload the page, then send your message again."
+    },
     "reviewDialogTitle": "Approve Stage 1 as the baseline",
     "markReviewed": "Approve as the baseline",
     "reviewed": "Approved",

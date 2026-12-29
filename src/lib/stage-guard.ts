@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { completionGaps, stageIsComplete } from "@/lib/stages";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { scanIsStale } from "@/lib/project-stats";
+import { briefIsUsed, isBriefFirst } from "@/lib/stage-one";
 
 export interface StageGuard {
   projectStageId: string;
@@ -12,6 +13,8 @@ export interface StageGuard {
   /** Set when the blocking stage only needs a new scan. */
   reason?: "STALE_SCAN";
   completed: boolean;
+  /** Only in Stage 1 of a project with a brief: whether that brief is used. See briefChatError. */
+  brief?: "used" | "unused";
 }
 
 /**
@@ -215,5 +218,6 @@ async function buildGuard(target: {
     blockingStage,
     reason: blockReason(blockingStage, globalSpec),
     completed: target.status === "completed",
+    ...(target.stage.code === "analysis" && isBriefFirst(globalSpec?.analysis) ? { brief: briefIsUsed(globalSpec?.analysis) ? "used" : "unused" } : {}),
   };
 }

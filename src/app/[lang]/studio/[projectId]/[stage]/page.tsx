@@ -11,7 +11,8 @@ import { ownedProjectName } from "@/lib/project-title";
 import { STAGE_DEFINITIONS, completionGaps, progressFromGaps, stageIsComplete } from "@/lib/stages";
 import { effectiveDesignPlan } from "@/lib/design";
 import { processSchema } from "@/lib/bpmn";
-import { openPlan, summaryIsResult } from "@/lib/ai/open-plan";
+import { openPlan, planAsText, summaryIsResult } from "@/lib/ai/open-plan";
+import { withoutChecks } from "@/lib/chat-display";
 import { getScoreInfo } from "@/lib/project-stats";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { finishedGaps, reopenPendingFrom } from "@/lib/reopen";
@@ -95,8 +96,10 @@ export default async function StudioPage(props: StudioPageProps) {
     include: { messages: { orderBy: { createdAt: "asc" } } },
   });
 
+  // The chat of a Stage 1 with a brief has no plans any more: an old one can be read there, but not built.
+  const hasPlans = stage !== "analysis" || !isBriefFirst(globalSpec.analysis);
   // Navigating away and back (or a reload) keeps the plan that still waits for approval.
-  const initialPlan = openPlan(chat?.messages ?? [], summaryIsResult(stage, globalSpec));
+  const initialPlan = hasPlans ? openPlan(chat?.messages ?? [], summaryIsResult(stage, globalSpec)) : null;
 
   const codeArtifacts = (globalSpec.codeArtifacts as Record<string, string> | null) ?? null;
   const design = (globalSpec.design as Record<string, unknown> | null) ?? null;
@@ -217,13 +220,13 @@ export default async function StudioPage(props: StudioPageProps) {
           id: ps.stageId,
         }))}
         messages={
-          chat?.messages.map((m) => ({
+          withoutChecks(chat?.messages ?? []).map((m) => ({
             id: m.id,
             role: m.role,
-            content: m.content,
+            content: hasPlans ? m.content : planAsText(m),
             promptMeta: m.promptMeta,
             createdAt: m.createdAt.toISOString(),
-          })) ?? []
+          }))
         }
         recommendations={current.recommendations.map((r) => ({
           id: r.id,

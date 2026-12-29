@@ -41,9 +41,9 @@ describe("L7: the transcript shows a readable build line", () => {
     expect(onlyAsks({ summary: "s", choices: question, recommendations: [] })).toBe(true);
     expect(onlyAsks({ choices: question, codeArtifacts: {}, recommendedStack: null, uiPlan: { roles: [] }, manualBook: " " })).toBe(true);
     for (const result of [{}, { summary: "s" }, { choices: question, codeArtifacts: { "a.ts": "1" } }, { choices: question, securityScore: 0 }]) expect(onlyAsks(result)).toBe(false);
-    const studio = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
-    expect(studio).toContain("isBareJson(prose)");
-    expect(studio).not.toContain("!(showChoices && proseIsJson) && <Markdown");
+    const message = readFileSync("src/components/studio/chat-message.tsx", "utf8");
+    expect(message).toContain("isBareJson(prose)");
+    expect(message).not.toContain("!(showChoices && proseIsJson) && <Markdown");
     expect(id.workspace.structuredReplyNote).toBeTruthy();
     expect(en.workspace.structuredReplyNote).toBeTruthy();
   });

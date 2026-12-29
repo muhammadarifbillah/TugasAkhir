@@ -198,6 +198,13 @@ export function attemptsJson(reply: string): boolean {
   return /^(?:```(?:json)?\s*)?[{[]/i.test(text) && !(json?.isValid && json.rest);
 }
 
+/** Whether an answer that may be plain prose tried to hold a result as well. The chat hides that, so it must not go unsaid that it could not be read. */
+export function triesResult(reply: string): boolean {
+  const text = reply.trim();
+  const json = leadingJson(text);
+  return jsonBlocks(text).some((block) => isOurs(block.json)) || (json !== null && !(json.isValid && json.rest));
+}
+
 /** The first reply and the second one that was asked for because of it: all text of the first one outside its JSON stays. */
 export function joinReplies(first: string, second: string, kind: ReplyKind = "reply"): string {
   const text = first.trim();

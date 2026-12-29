@@ -159,13 +159,22 @@ describe("composeSystemPrompt", () => {
       expect(prompt).not.toMatch(/\{\{\w+\}\}/);
     });
 
-    it("leaves the question block out of a check, and only that", () => {
+    it("asks a check for JSON at the end, and lets a chat answer in prose", () => {
       const globalSpec = { analysis: { source: "brief", briefUsed: true } };
       const chat = analysis(globalSpec);
       const check = composeSystemPrompt({ ...base, stageCode: "analysis", globalSpec, check: true });
       expect(chat).toContain("=== CLARIFICATION ===");
       expect(check).not.toContain("choices\":");
-      expect(chat.startsWith(check)).toBe(true);
+      const always = "Always end your final assistant message with the JSON block";
+      expect(check).toContain(always);
+      expect(chat).not.toContain(always);
+      expect(chat).toContain("most messages need no JSON");
+      expect(check).not.toContain("most messages need no JSON");
+      // Both know the same brief, and what may be suggested.
+      const keys = (prompt: string) => prompt.slice(prompt.indexOf('   - "idea": '), prompt.indexOf("Otherwise leave out keys with nothing new."));
+      expect(keys(chat)).toBe(keys(check));
+      expect(chat.slice(0, chat.indexOf("This is a chat about the brief"))).toBe(check.slice(0, check.indexOf('Output a structured "stage_result"')));
+      for (const old of [null, { analysis: { summary: "Old" } }]) expect(analysis(old)).toContain(always);
     });
 
     it("holds the brief a check judges", () => {

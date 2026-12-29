@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { openPlan } from "./open-plan";
+import { openPlan, planAsText } from "./open-plan";
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 
@@ -47,5 +47,17 @@ describe("the plan that waits for approval", () => {
       expect(openPlan([user, plan, user, missed, user, built])).toBeNull();
       expect(openPlan([user, plan, user, built, user, missed])).toBeNull();
     }
+  });
+});
+
+describe("a plan in a chat that has none any more", () => {
+  it("can be read as text, with its steps and files", () => {
+    const actions = [{ step: 1, description: "Describe the users.", files: ["a.md", "b.md"], impact: "" }, { step: 1, description: "List the pages.", files: [], impact: "" }];
+    const told = says(`I would start small.\n${JSON.stringify({ ...PLAN, summary: "Write the scope.", actions, warnings: ["The scan is old."] })}`, { mode: "plan" });
+    expect(planAsText(told)).toBe("I would start small.\n\nWrite the scope.\n\n1. Describe the users. (`a.md`, `b.md`)\n2. List the pages.\n\n- The scan is old.");
+  });
+
+  it("leaves every other message as it is", () => {
+    for (const message of [user, says("Fine weather.", { mode: "plan" }), says(PLAN, { mode: "build" }), says({ roles: ["admin"] })]) expect(planAsText(message)).toBe(message.content);
   });
 });

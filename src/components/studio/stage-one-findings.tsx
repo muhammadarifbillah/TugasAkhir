@@ -25,6 +25,16 @@ import { optionCopy } from "@/lib/wizard-options";
 export const FINDINGS_ID = "stage-one-findings";
 export const FINDINGS_NOTICE_ID = "stage-one-findings-notice";
 const CHECK_ID = "stage-one-check";
+
+/** Focuses the first of these suggestions, out of its fold if it is in one; the heading when none of them can be chosen. */
+export function focusFinding(ids: readonly string[]) {
+  const box = [...document.querySelectorAll<HTMLInputElement>("input[data-suggestion]:enabled")].find((el) => ids.includes(el.dataset.suggestion!));
+  const fold = box?.closest("details");
+  if (fold) fold.open = true;
+  (box ?? document.getElementById(FINDINGS_ID))?.focus();
+  box?.scrollIntoView({ block: "center" });
+}
+
 /** As in stage-one-check, which would bring the prompt and every dictionary to the browser. */
 export const PROPOSAL_STEPS: readonly ProposalItem["step"][] = ["scope", "stack", "security", "data"];
 /** Shown before the rest is folded away. */
@@ -305,6 +315,7 @@ function Changes({ dict, items, busy, readOnly, approved, waiting, ticked, onTic
               type={single ? "checkbox" : "radio"}
               name={single ? undefined : `${id}-${item.target}`}
               value={item.id}
+              data-suggestion={item.id}
               checked={ticked.has(item.id)}
               onChange={() => choose(item, place, !single || !ticked.has(item.id))}
               // Not behind the buttons at the bottom when it takes focus.

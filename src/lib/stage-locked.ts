@@ -19,6 +19,8 @@ export function aiReasons(dict: Dictionary): Record<string, string> {
     PROMPT_REJECTED: dict.studio.promptRejected,
     INVALID_INPUT: dict.studio.invalidInput,
     SESSION_EXPIRED: dict.studio.sessionExpired,
+    BRIEF_NOT_USED: dict.studio.findings.errorNotUsed,
+    NO_PLAN_IN_STAGE_ONE: dict.studio.stageOneChat.noPlan,
   };
 }
 
@@ -27,7 +29,6 @@ export function stageOneReasons(dict: Dictionary): Record<string, string> {
   const f = dict.studio.findings;
   return {
     ...aiReasons(dict),
-    BRIEF_NOT_USED: f.errorNotUsed,
     BRIEF_CHANGED: f.errorChanged,
     STAGE_ONE_CHANGED: f.errorContent,
     BRIEF_UNREADABLE: dict.studio.briefSheet.unreadableError,

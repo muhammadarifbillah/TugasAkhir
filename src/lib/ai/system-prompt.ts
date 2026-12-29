@@ -1,7 +1,7 @@
 import { approvedDesignReference } from "@/lib/ai/design-reference";
 import { approvedRequirements, approvedRolesAndData, projectContext } from "@/lib/ai/context";
 import { isBriefFirst, record } from "@/lib/stage-one";
-import { ANALYSIS_TASKS, getStageDefinition } from "@/lib/stages";
+import { ANALYSIS_REPLY, ANALYSIS_TASKS, getStageDefinition } from "@/lib/stages";
 import { sanitizePrompt } from "@/lib/sanitize";
 import { reopenNote } from "@/lib/reopen";
 import { platformLine, projectBrief, securityChecksBrief } from "@/lib/project-brief";
@@ -154,6 +154,7 @@ export function composeSystemPrompt(opts: {
   const prompt = def.systemPromptTemplate
     .replaceAll("{{ANALYSIS_STEPS}}", () => task.ANALYSIS_STEPS)
     .replaceAll("{{RECOMMENDATION_RULE}}", () => task.RECOMMENDATION_RULE)
+    .replaceAll("{{ANALYSIS_REPLY}}", () => (isBriefFirst(analysis) && !opts.check ? ANALYSIS_REPLY.chat : ANALYSIS_REPLY.result))
     .replaceAll("{{ANALYSIS_KEYS}}", () => task.ANALYSIS_KEYS)
     // Before anything of the user is put in, which could hold the same words.
     .replaceAll(opts.mode === "plan" ? /\{\{RESULT_FORMAT\}\}[\s\S]*?\{\{\/RESULT_FORMAT\}\}/g : /\{\{\/?RESULT_FORMAT\}\}/g, "")
