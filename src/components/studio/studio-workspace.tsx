@@ -54,6 +54,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { MonacoDiff, inferLanguage } from "@/components/studio/code-editor";
+import { ChatNotices } from "@/components/studio/chat-notices";
 import { CodeWorkspace } from "@/components/studio/code-workspace";
 import { CommandPalette, type PaletteCommand } from "@/components/studio/command-palette";
 import { DeliverablesPanel } from "@/components/studio/deliverables-panel";
@@ -783,8 +784,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   /** Aborts the chat turn in flight ("Batalkan"). */
   const turnAbort = useRef<AbortController | null>(null);
   useEffect(() => {
-    if (activeCenterTab === "chat") messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading, activeCenterTab]);
+    if (activeCenterTab === "chat") messagesEndRef.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [messages, loading, activeCenterTab, errors.chat, structuredWarning, truncatedWarning]);
   // Phones: a failed action in the sticky bar reports below it, possibly off-screen; bring it into view, focus stays.
   useEffect(() => {
     if (!errors.stage) return;
@@ -1839,6 +1840,18 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     scoreLabel: dict.studio.score,
   };
 
+  const chatNotices = {
+    dict,
+    error: errors.chat,
+    onDismissError: () => setAreaError("chat", null),
+    noResult: structuredWarning,
+    onDismissNoResult: () => setStructuredWarning(false),
+    onReparse: reparse,
+    reparsing,
+    truncated: truncatedWarning,
+    onDismissTruncated: () => setTruncatedWarning(false),
+  };
+
   const stepContent = (id: string) =>
     getStepResultContent(id, {
       dict,
@@ -1989,7 +2002,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   ) : null;
 
   return (
-    <div className="flex h-auto min-h-0 flex-col md:h-[calc(100dvh-3.5rem)]">
+    <div className="flex h-auto min-h-0 flex-col md:h-0 md:grow">
       <h1 ref={stageTitleRef} tabIndex={-1} className="sr-only">
         {project.name} - {stageName(stage.code)}
       </h1>
@@ -2330,7 +2343,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             />
           </div>
           <p className="border-b px-3.5 py-1.5 text-[11px] text-muted-foreground border-[var(--border-subtle)] bg-[var(--surface-inset)]">{dict.studio.subStepsHint}</p>
-          <div className="min-h-0 flex-1 overflow-y-auto p-3 max-md:flex-none max-md:overflow-visible">
+          {/* relative on every scroll box: sr-only text in it would otherwise make the page around it scroll. */}
+          <div className="relative min-h-0 flex-1 overflow-y-auto p-3 max-md:flex-none max-md:overflow-visible">
             <ol aria-label={dict.studio.subSteps} className="space-y-2">
               {stepRows.map((s, idx) => {
                 const meta = stepMeta(s.id);
@@ -2678,7 +2692,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             id="center-panel-workspace"
             aria-labelledby="center-tab-workspace"
             className={cn(
-              "min-h-0 min-w-0 flex-1",
+              "relative min-h-0 min-w-0 flex-1",
               isCodeStage && hasCode
                 ? "flex flex-col max-md:h-[70dvh] max-md:flex-none"
                 // On a phone the page scrolls; as a scroll box of its own this would keep the findings' buttons from sticking.
@@ -3113,7 +3127,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             role="tabpanel"
             id="center-panel-chat"
             aria-labelledby="center-tab-chat"
-            className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto", activeCenterTab !== "chat" && "hidden")}
+            className={cn("relative min-h-0 min-w-0 flex-1 overflow-y-auto", activeCenterTab !== "chat" && "hidden")}
           >
             <div className={cn("min-w-0 p-4", messages.length === 0 ? "flex min-h-full flex-col justify-center" : "space-y-3")}>
               {messages.length === 0 && (
@@ -3372,40 +3386,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </m.div>
                 )}
               </AnimatePresence>
+              {activeCenterTab === "chat" && <ChatNotices {...chatNotices} className={messages.length === 0 ? "mt-4 empty:mt-0" : "empty:mb-0"} />}
               <div ref={messagesEndRef} />
             </div>
           </div>
 
-          <div className="shrink-0 space-y-2 px-4 empty:hidden [&>*:last-child]:mb-2">
-            {errors.chat && (
-              <InlineAlert
-                message={errors.chat}
-                onDismiss={() => setAreaError("chat", null)}
-                dismissLabel={w.dismiss}
-              />
-            )}
-            {structuredWarning && (
-              <InlineAlert
-                tone="warning"
-                message={dict.studio.structuredFailed}
-                onDismiss={() => setStructuredWarning(false)}
-                dismissLabel={w.dismiss}
-              >
-                <Button size="sm" variant="outline" className="mt-2 h-7 text-xs" onClick={reparse} disabled={reparsing}>
-                  {reparsing ? <Loader2 className="animate-spin" /> : <RotateCcw className="size-3" />}
-                  {dict.studio.reparse}
-                </Button>
-              </InlineAlert>
-            )}
-            {truncatedWarning && (
-              <InlineAlert
-                tone="warning"
-                message={dict.studio.truncatedWarning}
-                onDismiss={() => setTruncatedWarning(false)}
-                dismissLabel={w.dismiss}
-              />
-            )}
-          </div>
+          {/* The chat is out of sight on the other tabs, so there the notices get room of their own above the composer. */}
+          {activeCenterTab !== "chat" && <ChatNotices {...chatNotices} className="mx-4 my-2 shrink-0 empty:my-0" />}
 
           {stageLocked ? (
             <p className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--surface-inset)] px-4 py-2.5 text-xs text-muted-foreground">

@@ -20,6 +20,7 @@ const ANSWER: Reply = {
     { category: "architecture", severity: "low", title: "[innovation] Offline reading", content: "Keep the last notes on the device.", basis: ["feature.posts"] },
   ],
 };
+const recommendations = ["Limit login attempts", "Log every login", "Encrypt the backups"].map((title) => ({ category: "architecture", severity: "low", title, content: title, nistTask: "PW.1.1" }));
 /** A full answer in the design stage. */
 const DESIGN: Reply = {
   uiDesign: ["A page with all notes."],
@@ -28,7 +29,27 @@ const DESIGN: Reply = {
   mermaid: ["flowchart TD\n  A[Browser] --> B[Server]"],
   databaseSchema: ["notes(id uuid primary key, title text)"],
   erdDiagram: "erDiagram\n  NOTES {\n    uuid id\n  }",
-  recommendations: ["Limit login attempts", "Log every login", "Encrypt the backups"].map((title) => ({ category: "architecture", severity: "low", title, content: title, nistTask: "PW.1.1" })),
+  recommendations,
+};
+const CODE = {
+  "package.json": "{}",
+  "src/app/page.tsx": "export default function Page() { return <h1>Notes</h1>; }",
+  "src/lib/auth.ts": "// bcrypt hash, session cookie and csrf token\nexport const user = (id: string) => prisma.user.findUnique({ where: { id } });",
+};
+const DEVELOPMENT: Reply = { codeArtifacts: CODE, recommendations };
+const TESTING: Reply = { findings: [], securityScore: 90, fixedArtifacts: CODE, recommendations };
+const HANDOVER: Reply = { manualBook: "# Manual", complianceReport: "# Report", releaseChecklist: ["Turn on backups."], recommendations };
+/** A plan that is taller than the chat. */
+const PLAN: Reply = {
+  type: "plan",
+  summary: "Build the pages one by one.",
+  actions: Array.from({ length: 8 }, (_, i) => ({
+    step: i + 1,
+    description: `Build page ${i + 1} with its list, its form and its empty state.`,
+    files: [`src/components/${"VeryLongComponentName".repeat(3)}${i}.tsx`],
+    impact: "Visitors can open it.",
+  })),
+  estimatedSubSteps: ["ui"],
 };
 const NOTHING: Reply = { idea: {}, roles: [], recommendedStack: null, extraRequirements: [], dataClassification: [], recommendations: [] };
 
@@ -84,6 +105,38 @@ async function complete(page: Page, id: string) {
   await page.getByRole("alertdialog").getByRole("button", { name: s.completeStage }).click();
   await page.waitForURL(new RegExp(`/en/studio/${id}/design$`));
   await expect(page.getByRole("heading", { level: 1, name: `${NAME} - ${dict.stages.design.name}` })).toBeAttached();
+}
+
+const LARGE = { width: 1918, height: 837 };
+
+/** From a tablet up the page itself does not scroll: every part of it scrolls by itself. */
+const expectNoOverflow = (page: Page, when: string) =>
+  expect.poll(() => page.locator("#main").evaluate((el) => el.scrollHeight - el.clientHeight), when).toBe(0);
+
+/** Every view of the center ends at the edge of the page; on a phone, where the page scrolls, at the last thing in it. */
+async function expectInFrame(page: Page, when: string) {
+  for (const size of [LARGE, SIZES[0], SIZES[1]]) {
+    await page.setViewportSize(size);
+    for (const tab of await page.getByRole("tablist", { name: ws.centerTabs }).getByRole("tab").all()) {
+      await tab.click();
+      await page.locator("#studio-center details").evaluateAll((all) => all.forEach((el) => ((el as HTMLDetailsElement).open = true)));
+      const at = `${when}: ${await tab.textContent()} at ${size.width}px`;
+      if (size !== SIZES[1]) {
+        await expectNoOverflow(page, at);
+        continue;
+      }
+      const below = () =>
+        page.locator("#main").evaluate((el) => {
+          const last = document.querySelector("#studio-center")!.lastElementChild!.getBoundingClientRect();
+          const end = last.bottom - el.getBoundingClientRect().top + el.scrollTop;
+          return Math.floor(Math.abs(el.scrollHeight - Math.max(end, el.clientHeight)));
+        });
+      await expect.poll(below, at).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+    }
+  }
+  await page.setViewportSize(LARGE);
+  await page.locator("#center-tab-workspace").click();
 }
 
 test("from the brief to a completed stage, with the AI", async ({ page, context, model }) => {
@@ -353,6 +406,128 @@ test("on a phone focus stays in view in a list that scrolls by itself", async ({
   const restore = page.getByRole("button", { name: s.restore, exact: true });
   await expect(restore).toHaveCount(12);
   await expectFocusInView(page, versions, restore.last());
+});
+
+test("no page scrolls past its bottom edge", async ({ page, context, model }) => {
+  const { project } = await api<{ project: { id: string; projectStages: { id: string; stageId: number }[] } }>(context, "POST", "/api/projects", payloadFor(BLOG));
+  const stageIds = project.projectStages.sort((a, b) => a.stageId - b.stageId).map((stage) => stage.id);
+  await openStageOne(page, project.id);
+  await expectInFrame(page, "Stage 1, brief not used");
+  model.answer(ANSWER);
+  await fillFromBrief(page);
+  await expectInFrame(page, "Stage 1, brief used");
+  await check(page);
+  await expectInFrame(page, "Stage 1, checked");
+
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  for (const name of [ws.focusCanvas, ws.restorePanels, ws.toggleStepsPanel, s.securityPanel]) {
+    await button(name).first().click();
+    await expectNoOverflow(page, `after "${name}"`);
+  }
+  await button(ws.toggleStepsPanel).click();
+  await button(s.securityPanel).first().click();
+  for (const name of [ws.resizeStepsPanel, ws.resizeSecurityPanel]) {
+    await page.getByRole("separator", { name }).press("ArrowRight");
+    await expectNoOverflow(page, `after "${name}"`);
+  }
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
+    window.dispatchEvent(new Event("offline"));
+  });
+  await expect(page.getByText(dict.app.offline)).toBeVisible();
+  await expectInFrame(page, "Stage 1, offline");
+
+  await page.reload();
+  await hydrated(page, editButton(page));
+  await approve(page);
+  await complete(page, project.id);
+  for (const [i, answer] of [DESIGN, DEVELOPMENT, TESTING, HANDOVER].entries()) {
+    const code = ["design", "development", "testing", "handover"][i];
+    await open(page, `/en/studio/${project.id}/${code}`, page.locator("#center-tab-chat"));
+    await expectInFrame(page, `${code}, empty`);
+    model.answer(answer);
+    await api(context, "POST", "/api/chat", { projectId: project.id, projectStageId: stageIds[i + 1], prompt: "Do this stage." });
+    await page.reload();
+    await hydrated(page, page.locator("#center-tab-chat"));
+    await expectInFrame(page, `${code}, with a result`);
+    if (code !== "handover") await api(context, "POST", "/api/stages/complete", { projectStageId: stageIds[i + 1] });
+  }
+});
+
+test("a plan is shown whole, and what the chat reports comes after it", async ({ page, context, model, problems }) => {
+  const id = await createProject(context);
+  await openStageOne(page, id);
+  await fillFromBrief(page);
+  await approve(page);
+  await complete(page, id);
+
+  const send = async () => {
+    await page.locator("#chat-input").fill("Plan the site.");
+    await page.getByRole("button", { name: s.send, exact: true }).click();
+  };
+  const chat = page.locator("#center-panel-chat");
+  const plan = chat.locator(".card-elevated-tinted").filter({ hasText: ws.planTitle });
+  const warning = page.locator("#studio-center").getByRole("status").filter({ hasText: s.structuredFailed });
+  const error = page.locator("#studio-center").getByRole("alert");
+  const dismiss = (notice: typeof error) => notice.getByRole("button", { name: ws.dismiss });
+  const isAfterPlan = async () => {
+    const [above, below] = [(await plan.boundingBox())!, (await warning.boundingBox())!];
+    expect(below.y).toBeGreaterThanOrEqual(above.y + above.height);
+  };
+
+  await page.setViewportSize(LARGE);
+  await page.locator("#center-tab-chat").click();
+  model.answer(PLAN);
+  await send();
+  await expect(plan).toBeVisible();
+  expect(await plan.locator("ol").evaluate((el) => [getComputedStyle(el).overflowY, el.scrollHeight - el.clientHeight])).toEqual(["visible", 0]);
+
+  // An answer without a plan leaves the last one, and is told under it.
+  model.answer("I would rather talk about the weather.");
+  await send();
+  await expect(warning).toBeInViewport({ ratio: 1 });
+  for (const size of [LARGE, SIZES[1]]) {
+    await page.setViewportSize(size);
+    for (const top of [0, 100_000]) {
+      await chat.evaluate((el, y) => el.scrollTo(0, y), top);
+      await isAfterPlan();
+    }
+    await expectFits(page, "#center-panel-chat");
+  }
+
+  // Its button works, and what that reports is brought into view as well.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await chat.evaluate((el) => el.scrollTo(0, 0));
+  await warning.getByRole("button", { name: s.reparse }).press("Enter");
+  await expect(error).toBeInViewport({ ratio: 1 });
+  await expect(warning).toBeInViewport({ ratio: 1 });
+  await isAfterPlan();
+  problems.splice(0, problems.length, ...problems.filter((problem) => !/422.*\/api\/chat\/reparse\)$/.test(problem)));
+
+  // Focus stays where the notice was: the next Tab leads to what came after it.
+  await dismiss(error).press("Enter");
+  await expect(error).toHaveCount(0);
+  await page.keyboard.press("Tab");
+  await expect(warning.getByRole("button", { name: s.reparse })).toBeFocused();
+  await dismiss(warning).press("Enter");
+  await expect(warning).toHaveCount(0);
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#chat-input")).toBeFocused();
+
+  // On the other tab it takes room of its own, and it is in the chat afterwards.
+  const release = model.hold();
+  await send();
+  await expect(chat.getByText(s.thinking)).toBeVisible();
+  await page.locator("#center-tab-workspace").click();
+  release();
+  await expect(warning).toBeInViewport({ ratio: 1 });
+  const results = (await page.locator("#center-panel-workspace").boundingBox())!;
+  expect((await warning.boundingBox())!.y).toBeGreaterThanOrEqual(results.y + results.height);
+  await expectNoOverflow(page, "with a notice under the results");
+  await page.locator("#center-tab-chat").click();
+  await expect(warning).toHaveCount(1);
+  await expect(warning).toBeInViewport({ ratio: 1 });
+  await isAfterPlan();
 });
 
 test("the findings and the approval as a screen reader hears them", async ({ page, context, model }) => {

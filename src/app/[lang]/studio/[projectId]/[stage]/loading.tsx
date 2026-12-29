@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function StudioLoading() {
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col" role="status" aria-live="polite">
+    <div className="flex h-0 min-h-0 grow flex-col" role="status" aria-live="polite">
       <span className="sr-only">Loading</span>
       <div className="flex items-center justify-between gap-3 border-b border-border/20 bg-background/90 px-4 py-2.5">
         <div className="flex items-center gap-2">

@@ -150,7 +150,7 @@ export function StudioRightPanel(props: StudioRightPanelProps) {
         id={`panel-section-${tab}`}
         aria-labelledby={`panel-tab-${tab}`}
         tabIndex={0}
-        className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto p-4 focus-visible:outline-none"
+        className="relative min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto p-4 focus-visible:outline-none"
       >
         {tab === "score" && <ScoreSection {...props} />}
         {tab === "findings" && <FindingsSection {...props} />}

@@ -54,13 +54,13 @@ export function PlanCard({ plan, onApprove, onCancel, loading, labels }: PlanCar
         <p className="text-xs leading-relaxed text-muted-foreground">{plan.summary}</p>
       </div>
 
-      <ol className="max-h-60 space-y-2.5 overflow-y-auto px-4 py-3">
+      <ol className="space-y-2.5 px-4 py-3">
         {plan.actions.map((action) => (
           <li key={action.step} className="flex gap-3 rounded-[9px] border p-2.5 border-[var(--border-subtle)] bg-[var(--surface-sub)]">
             <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15">
               <span className="text-[11px] font-bold text-primary tabular-nums">{action.step}</span>
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 wrap-anywhere">
               <p className="text-xs leading-relaxed text-foreground">{action.description}</p>
               <div className="mt-1.5 flex flex-wrap gap-1">
                 {action.files.map((f) => (
@@ -69,7 +69,7 @@ export function PlanCard({ plan, onApprove, onCancel, loading, labels }: PlanCar
                     title={f}
                     className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground"
                   >
-                    <FileCode2 className="size-3" />
+                    <FileCode2 className="size-3 shrink-0" />
                     {f.split("/").pop()}
                   </span>
                 ))}
