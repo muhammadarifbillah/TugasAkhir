@@ -183,6 +183,8 @@ test("a message cancelled while the AI tries once more is not in the chat twice"
   await expect.poll(() => model.chats.length).toBe(2);
   await page.getByRole("button", { name: ws.cancelTurnLabel }).click();
   await expect(input(page)).toHaveValue("Plan the site.");
+  // The server has heard of it as well, and stopped its own request.
+  await expect.poll(() => model.brokenOff()).toBe(1);
   release();
 
   model.answer(PLAN);

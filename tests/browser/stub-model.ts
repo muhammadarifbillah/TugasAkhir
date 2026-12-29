@@ -15,6 +15,8 @@ export interface StubModel {
   prompts: string[];
   /** All messages of every request, in order; the first one is the system prompt. */
   chats: { role: string; content: string }[][];
+  /** How many requests the app has broken off before they were answered. */
+  brokenOff: () => number;
   close: () => Promise<void>;
 }
 
@@ -23,6 +25,7 @@ export async function startStubModel(): Promise<StubModel> {
   let reply: Reply = {};
   let held: Promise<void> | null = null;
   let free = 0;
+  let brokenOff = 0;
   const prompts: string[] = [];
   const chats: StubModel["chats"] = [];
 
@@ -38,6 +41,9 @@ export async function startStubModel(): Promise<StubModel> {
     prompts.push(JSON.stringify(messages.at(-1)?.content));
     chats.push(messages.map(({ role, content }) => ({ role, content: typeof content === "string" ? content : JSON.stringify(content) })));
     const content = typeof reply === "string" ? reply : `\`\`\`json\n${JSON.stringify(reply)}\n\`\`\``;
+    res.on("close", () => {
+      if (!res.writableEnded) brokenOff++;
+    });
     if (free > 0) free--;
     else await held;
     send(res, {
@@ -69,6 +75,7 @@ export async function startStubModel(): Promise<StubModel> {
     },
     prompts,
     chats,
+    brokenOff: () => brokenOff,
     close: () =>
       new Promise((resolve) => {
         server.close(() => resolve());
