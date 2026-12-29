@@ -494,10 +494,9 @@ describe("the brief card", () => {
     sheet.press(b.use);
     await sheet.answer();
     expect(textOf(sheet.one("error", (p) => p.role === "alert").children)).toBe(s.networkError);
-    // The server may have used the brief all the same, so the page asks.
-    expect(events.refresh).toHaveBeenCalledTimes(1);
-    sheet.arrive({ used: true });
-    expect(sheet.all((p) => p.id === "use-brief" || p.role === "alert")).toEqual([]);
+    // Without a connection a refresh would leave the page, and the button is still there to press again.
+    expect(events.refresh).not.toHaveBeenCalled();
+    expect(sheet.all((p) => p.id === "use-brief")).toHaveLength(1);
   });
 
   it("says after filling the empty parts what a first use says", async () => {

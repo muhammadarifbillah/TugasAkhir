@@ -280,9 +280,8 @@ export function StageOneBrief({
         // After a 409 or 404 the project is no longer what this page shows.
         changedPage ||= res.ok || res.status === 409 || res.status === 404;
       } catch {
+        // No refresh: without a connection Next turns it into a page load, which ends at an error page of the browser.
         setError({ part, text: s.networkError });
-        // The server may have done it before the connection ended.
-        changedPage = true;
       }
     }
     working.current = false;
@@ -367,7 +366,7 @@ export function StageOneBrief({
         changes={waiting?.changes ?? null}
         stackChosen={stackChosen}
         busy={sending === "sheet" || (refreshing && !editOpen)}
-        editing={editOpen && refreshing}
+        editing={editOpen && pending}
         error={error?.part === "sheet" ? error.text : null}
         readOnly={readOnly}
         onUse={() => sendNow({ part: "sheet", path: "brief", method: "POST", done: () => (waiting ? b.appliedNotice : b.usedNotice) })}
@@ -527,7 +526,8 @@ export function StageOneBrief({
         </>
       )}
 
-      {editOpen && !refreshing && (
+      {/* Not before a request on its way is done: the page it brings would replace what was typed. */}
+      {editOpen && !pending && (
         <StageOneEditBrief
           open={editOpen}
           onOpenChange={setEditOpen}

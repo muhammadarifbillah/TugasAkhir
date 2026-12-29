@@ -233,6 +233,47 @@ test("decisions made quickly are all kept, also when the page is reloaded meanwh
   await expect(findings(page).getByRole("checkbox", { name: texts[3] })).toBeVisible();
 });
 
+test("Edit brief waits for a decision that is still on its way, so nothing typed in it is lost", async ({ page, context, model, problems }) => {
+  const texts = ["one", "two"].map((n) => `Extra rule number ${n}.`);
+  model.answer({ ...(NOTHING as object), extraRequirements: texts });
+  const id = await createProject(context);
+  await openStageOne(page, id);
+  await fillFromBrief(page);
+  await check(page);
+
+  let send = () => {};
+  const held = new Promise<void>((resolve) => (send = resolve));
+  await page.route("**/analysis/proposal", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await findings(page).getByRole("button", { name: `${f.ignore}: ${texts[0]}` }).click();
+  await editButton(page).click();
+  await expect(editButton(page)).toHaveAttribute("aria-busy", "true");
+  await expect(editDialog(page)).toHaveCount(0);
+  send();
+  await expect(editDialog(page)).toBeVisible();
+  await editDialog(page).getByRole("tab", { name: w.stepNeeds }).click();
+  await framework(page).fill("Remix");
+  await page.waitForLoadState("networkidle");
+  await expect(framework(page)).toHaveValue("Remix");
+  await saveEdit(page);
+
+  // Without a connection a reload would end at an error page of the browser.
+  await page.unroute("**/analysis/proposal");
+  await page.route("**/analysis/proposal", (route) => route.abort());
+  let reloads = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.endsWith(`/studio/${id}/analysis`)) reloads++;
+  });
+  await findings(page).getByRole("button", { name: `${f.ignore}: ${texts[1]}` }).click();
+  await expect(findings(page).getByText(s.networkError)).toBeVisible();
+  await expect(findings(page).getByRole("checkbox", { name: texts[1] })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(reloads).toBe(0);
+  problems.splice(0, problems.length, ...problems.filter((problem) => !/\/analysis\/proposal\)$/.test(problem)));
+});
+
 for (const size of SIZES) {
   test(`Stage 1 fits at ${size.width}px${size.walk ? " and keeps focus in view" : ""}`, async ({ page, context, model }) => {
     model.answer(ANSWER);
