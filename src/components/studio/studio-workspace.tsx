@@ -97,7 +97,7 @@ import {
 } from "@/components/studio/studio-right-panel";
 import { panelTabsFor } from "@/lib/panel-tabs";
 import { proseOf } from "@/lib/ai/reply-text";
-import { displayUserText, isBareJson, onlyAsks } from "@/lib/chat-display";
+import { displayUserText, isBareJson, onlyAsks, sentPrompt } from "@/lib/chat-display";
 import {
   DataClassificationTable,
   NumberedList,
@@ -276,7 +276,7 @@ export interface StudioWorkspaceProps {
   handoverReleaseChecklist: string[];
 }
 
-/** Structured stage result returned by the chat / build / reparse endpoints. */
+/** Structured stage result returned by the chat and build endpoints. */
 interface StageResultPayload {
   summary?: string;
   codeArtifacts?: Record<string, string>;
@@ -576,7 +576,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [completing, setCompleting] = useState(false);
-  const [reparsing, setReparsing] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<ErrorArea, string>>>({});
   const [structuredWarning, setStructuredWarning] = useState(false);
   const [truncatedWarning, setTruncatedWarning] = useState(false);
@@ -968,7 +967,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
   // ---- data actions -------------------------------------------------------
 
-  /** Merges a structured stage result into local state (build / direct / reparse). */
+  /** Merges a structured stage result into local state (build / direct). */
   function applyStageResult(result: StageResultPayload | null | undefined) {
     if (!result) return;
     const artifacts = result.codeArtifacts;
@@ -1073,6 +1072,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           createdAt: new Date().toISOString(),
         },
       ]);
+      setStructuredWarning(false);
       setTruncatedWarning(Boolean(data.truncated));
       // The card shows the plan of the newest reply; a build keeps its plan until it is done.
       if (!plan) setActivePlan(data.plan ?? null);
@@ -1135,34 +1135,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     void sendPrompt(`Execute the approved plan: ${activePlan.summary}`, "build");
   }
 
-  function retryPlan() {
-    void sendPrompt(messages.findLast((msg) => msg.role === "user")?.content ?? "", "plan", true);
-  }
-
-  async function reparse() {
-    setReparsing(true);
-    setAreaError("chat", null);
-    try {
-      const res = await stageFetch("/api/chat/reparse", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectStageId: stage.projectStageId }),
-      });
-      const data = (await res.json()) as ChatResponse & { ok?: boolean };
-      if (!res.ok || !data.ok) {
-        setAreaError("chat", data.message ?? data.error ?? dict.studio.requestFailed);
-        return;
-      }
-      applyStageResult(data.result);
-      if (data.plan) setActivePlan(data.plan);
-      if (data.recommendations?.length) setRecommendations(data.recommendations);
-      setStructuredWarning(false);
-      router.refresh();
-    } catch {
-      setAreaError("chat", dict.studio.networkError);
-    } finally {
-      setReparsing(false);
-    }
+  /** Sends the last message again in its own mode; a build runs the same plan. */
+  function retryTurn() {
+    void sendPrompt(sentPrompt(messages.findLast((msg) => msg.role === "user")?.content ?? ""), chatModeOf(lastReply), true);
   }
 
   async function completeStage() {
@@ -3257,6 +3232,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                       onCancel={() => {
                         setActivePlan(null);
                         setChatMode("plan");
+                        // Without its plan a failed build cannot be tried again.
+                        setStructuredWarning(false);
                       }}
                       loading={buildLoading}
                     />
@@ -3299,9 +3276,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                 onDismissError={() => setAreaError("chat", null)}
                 onDismissNoResult={() => setStructuredWarning(false)}
                 onDismissTruncated={() => setTruncatedWarning(false)}
-                onReparse={reparse}
-                onRetry={retryPlan}
-                busy={reparsing || loading}
+                onRetry={retryTurn}
+                busy={loading}
                 className={messages.length === 0 ? "mt-4 empty:mt-0" : "empty:mb-0"}
               />
               <div ref={messagesEndRef} />

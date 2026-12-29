@@ -1,10 +1,13 @@
 // The studio's build prompt, as sent (client) and as stored by the engine ("[BUILD MODE] " prefix).
 const BUILD_PROMPT = /^(?:\[BUILD MODE\] )?Execute the approved plan:\s*/;
 
+/** A user message as it was sent, without the mark the engine stores before a build prompt. */
+export const sentPrompt = (content: string) => content.replace(/^\[BUILD MODE\] /, "");
+
 /** A user message for the transcript: the internal English build prompt becomes the localized line (`{summary}`). */
 export function displayUserText(content: string, buildTemplate: string): string {
   const match = BUILD_PROMPT.exec(content);
-  if (!match) return content.replace(/^\[BUILD MODE\] /, "");
+  if (!match) return sentPrompt(content);
   const summary = content.slice(match[0].length);
   if (!summary) return buildTemplate.replace(/:?\s*\{summary\}/, "");
   // A function replacement inserts "$&" and the like literally.

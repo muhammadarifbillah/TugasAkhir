@@ -172,7 +172,6 @@ describe("route coverage", () => {
     "src/app/api/chat/route.ts",
     "src/app/api/chat/plan/route.ts",
     "src/app/api/chat/build/route.ts",
-    "src/app/api/chat/reparse/route.ts",
     "src/app/api/artifacts/apply/route.ts",
     "src/app/api/projects/[id]/fix/route.ts",
     "src/app/api/projects/[id]/recommendations/apply/route.ts",

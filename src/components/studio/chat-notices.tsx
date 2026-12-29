@@ -38,7 +38,6 @@ export function ChatNotices({
   onDismissError,
   onDismissNoResult,
   onDismissTruncated,
-  onReparse,
   onRetry,
   busy,
   className,
@@ -46,8 +45,7 @@ export function ChatNotices({
   onDismissError: () => void;
   onDismissNoResult: () => void;
   onDismissTruncated: () => void;
-  onReparse: () => void;
-  /** Sends the message again that got no plan: reading the same answer again would find none either. */
+  /** Sends the last message again. */
   onRetry: () => void;
   busy: boolean;
   className?: string;
@@ -85,9 +83,9 @@ export function ChatNotices({
             // The button is taller than the text; beside it, its margin keeps the line, and so the icon, at the text's height.
             <div className="flex flex-col items-start gap-2 @min-[38rem]:flex-row @min-[38rem]:items-center @min-[38rem]:gap-3">
               <span>{noResultText(dict, noResult)}</span>
-              <Button size="sm" variant="outline" className="h-7 text-xs @min-[38rem]:-my-1.5" onClick={noResult === "plan" ? onRetry : onReparse} disabled={busy}>
+              <Button size="sm" variant="outline" className="h-7 text-xs @min-[38rem]:-my-1.5" onClick={onRetry} disabled={busy}>
                 {busy ? <Loader2 className="animate-spin" /> : <RotateCcw className="size-3" />}
-                {noResult === "plan" ? dict.errors.tryAgain : dict.studio.reparse}
+                {dict.errors.tryAgain}
               </Button>
             </div>
           }

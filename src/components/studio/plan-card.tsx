@@ -50,9 +50,11 @@ export function PlanCard({ plan, onApprove, onCancel, loading, labels }: PlanCar
         </div>
       </div>
 
-      <div className="border-b px-4 py-2.5 border-[var(--border-subtle)]">
-        <p className="text-xs leading-relaxed text-muted-foreground">{plan.summary}</p>
-      </div>
+      {plan.summary && (
+        <div className="border-b px-4 py-2.5 border-[var(--border-subtle)]">
+          <p className="text-xs leading-relaxed text-muted-foreground">{plan.summary}</p>
+        </div>
+      )}
 
       <ol className="space-y-2.5 px-4 py-3">
         {/* The model numbers the steps, sometimes the same number twice. */}

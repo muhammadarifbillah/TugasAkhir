@@ -108,7 +108,7 @@ describe("final wave A2: a stage or project completed while a turn or an apply w
     });
   }
 
-  for (const route of ["src/app/api/chat/route.ts", "src/app/api/chat/build/route.ts", "src/app/api/chat/reparse/route.ts"]) {
+  for (const route of ["src/app/api/chat/route.ts", "src/app/api/chat/build/route.ts"]) {
     it(`${route} turns StageLockedError into the guard's answer (the reply is already saved as chat text)`, () => {
       expect(read(route)).toContain("if (err instanceof StageLockedError) return NextResponse.json(err.body, { status: err.status });");
     });

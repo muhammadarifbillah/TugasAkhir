@@ -9,8 +9,8 @@ export interface StubModel {
   url: string;
   /** Every request gets this answer from now on. */
   answer: (reply: Reply) => void;
-  /** Holds the answers back until the returned function is called. */
-  hold: () => () => void;
+  /** Holds the answers back, after as many as `first` says, until the returned function is called. */
+  hold: (first?: number) => () => void;
   /** The last message of every request, in order. */
   prompts: string[];
   /** All messages of every request, in order; the first one is the system prompt. */
@@ -22,6 +22,7 @@ export interface StubModel {
 export async function startStubModel(): Promise<StubModel> {
   let reply: Reply = {};
   let held: Promise<void> | null = null;
+  let free = 0;
   const prompts: string[] = [];
   const chats: StubModel["chats"] = [];
 
@@ -37,7 +38,8 @@ export async function startStubModel(): Promise<StubModel> {
     prompts.push(JSON.stringify(messages.at(-1)?.content));
     chats.push(messages.map(({ role, content }) => ({ role, content: typeof content === "string" ? content : JSON.stringify(content) })));
     const content = typeof reply === "string" ? reply : `\`\`\`json\n${JSON.stringify(reply)}\n\`\`\``;
-    await held;
+    if (free > 0) free--;
+    else await held;
     send(res, {
       id: "stub-1",
       object: "chat.completion",
@@ -54,7 +56,8 @@ export async function startStubModel(): Promise<StubModel> {
     answer: (next) => {
       reply = next;
     },
-    hold: () => {
+    hold: (first = 0) => {
+      free = first;
       let release = () => {};
       held = new Promise((resolve) => {
         release = () => {

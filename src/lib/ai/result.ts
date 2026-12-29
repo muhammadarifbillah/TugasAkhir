@@ -516,7 +516,7 @@ export interface PersistedResult {
 /**
  * Persists a parsed stage result: code artifacts (merged, without applying
  * `fixedArtifacts`), snapshot, language plan, cross-stage knowledge, and
- * recommendations. Reused by live chat turns and the "reparse" endpoint.
+ * recommendations.
  *
  * The whole write runs in one transaction and takes a row lock on the project
  * first: `globalSpec` is read-modify-written, so two concurrent turns would
@@ -758,7 +758,7 @@ export async function persistStageResult(input: {
       const allowedBasis = new Set<string>(["catalog", ...basisValues(project)]);
       const filterBasis = (basis: string[] | undefined): string[] =>
         [...new Set((basis ?? []).filter((b) => typeof b === "string" && allowedBasis.has(b)))].slice(0, 20);
-      // One row per title in the stage: a stage that runs again (or a reparse, or the top-up)
+      // One row per title in the stage: a stage that runs again (or the top-up)
       // updates its open recommendations instead of adding copies; applied ones stay as they are.
       const existingRecs = await tx.aiRecommendation.findMany({
         where: { projectStageId: projectStage.id },

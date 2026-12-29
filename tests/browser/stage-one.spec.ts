@@ -421,8 +421,8 @@ test("a plan is shown whole, and what the chat reports comes after it", async ({
   const plan = chat.locator(".card-elevated-tinted").filter({ hasText: ws.planTitle });
   const notices = chat.getByRole("group", { name: ws.chatNoticesLabel });
   const warning = notices.locator("> div").filter({ hasText: s.structuredFailed });
-  const error = notices.locator("> div").filter({ hasText: "does not contain structured results" });
-  const reparse = warning.getByRole("button", { name: s.reparse });
+  const error = notices.locator("> div").filter({ hasText: s.networkError });
+  const tryAgain = warning.getByRole("button", { name: dict.errors.tryAgain });
   const dismiss = (notice: typeof error) => notice.getByRole("button", { name: ws.dismiss });
   const input = page.locator("#chat-input");
   const openChat = page.getByRole("button", { name: ws.openChat, exact: true });
@@ -452,7 +452,7 @@ test("a plan is shown whole, and what the chat reports comes after it", async ({
     }
     await expectFits(page, "#center-panel-chat");
     const [icon, text, button] = await Promise.all(
-      [warning.locator("svg").first(), warning.getByText(s.structuredFailed), reparse].map(async (part) => (await part.boundingBox())!),
+      [warning.locator("svg").first(), warning.getByText(s.structuredFailed), tryAgain].map(async (part) => (await part.boundingBox())!),
     );
     if (size === PHONE) {
       expect(button.y).toBeGreaterThanOrEqual(text.y + text.height + 4);
@@ -471,11 +471,13 @@ test("a plan is shown whole, and what the chat reports comes after it", async ({
   // Its button works, and what that reports is brought into view as well.
   await page.setViewportSize({ width: 1280, height: 720 });
   await chat.evaluate((el) => el.scrollTo(0, 0));
-  await reparse.press("Enter");
+  await page.route("**/api/chat/build", (route) => route.abort());
+  await tryAgain.press("Enter");
   await expect(error).toBeInViewport({ ratio: 1 });
   await expect(warning).toBeInViewport({ ratio: 1 });
   await isAfterPlan();
-  problems.splice(0, problems.length, ...problems.filter((problem) => !/422.*\/api\/chat\/reparse\)$/.test(problem)));
+  await page.unroute("**/api/chat/build");
+  problems.splice(0, problems.length, ...problems.filter((problem) => !/\/api\/chat\/build\)$/.test(problem)));
 
   // The other tabs keep their room, also with two notices and an open composer, and going there says nothing again.
   await input.fill("Still typing.");
@@ -511,7 +513,7 @@ test("a plan is shown whole, and what the chat reports comes after it", async ({
   await dismiss(error).press("Enter");
   await expect(error).toHaveCount(0);
   await page.keyboard.press("Tab");
-  await expect(reparse).toBeFocused();
+  await expect(tryAgain).toBeFocused();
   await dismiss(warning).press("Enter");
   await expect(notices).toHaveCount(0);
   await expect(input).toBeFocused();

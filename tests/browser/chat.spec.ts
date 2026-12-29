@@ -11,7 +11,7 @@ const input = (page: Page) => page.locator("#chat-input");
 const card = (page: Page) => chat(page).locator(".card-elevated-tinted").filter({ hasText: ws.planTitle });
 const build = (page: Page) => card(page).getByRole("button", { name: ws.approveBuild });
 const notice = (page: Page, text: string) => chat(page).getByRole("group", { name: ws.chatNoticesLabel }).locator("> div").filter({ hasText: text });
-const tryAgain = (page: Page) => notice(page, s.noPlanReply).getByRole("button", { name: dict.errors.tryAgain });
+const tryAgain = (page: Page) => chat(page).getByRole("group", { name: ws.chatNoticesLabel }).getByRole("button", { name: dict.errors.tryAgain });
 const said = (page: Page, text: string) => chat(page).getByText(text, { exact: true });
 
 /** The chat of Stage 2 in a new project. */
@@ -53,7 +53,20 @@ test("a plan that differs a little from the format can be built, also after a bu
   await expect(notice(page, s.structuredFailed)).toBeVisible();
   await expect(build(page)).toBeEnabled();
   await expect(page.getByRole("radio", { name: ws.modeBuild })).toBeChecked();
+
+  // Trying again runs the same plan, and a plan for an answer is no build either.
+  const line = ws.buildPromptShown.replace("{summary}", "Write down the scope.");
+  await expect(said(page, line)).toHaveCount(1);
+  model.answer(PLAN);
+  const again = page.waitForRequest("**/api/chat/build");
+  await refreshedBy(page, () => tryAgain(page).click());
+  expect((await again).postDataJSON()).toMatchObject({ retry: true, approvedPlan: { summary: "Write down the scope." } });
+  await expect(notice(page, s.structuredFailed)).toBeVisible();
+  await expect(card(page).getByRole("listitem")).toHaveCount(2);
+  await expect(said(page, TALK)).toHaveCount(0);
   await reload(page);
+  await expect(said(page, line)).toHaveCount(1);
+  await expect(card(page).getByRole("listitem")).toHaveCount(2);
   await expect(build(page)).toBeEnabled();
 
   model.answer(LOOSE_BUILD);
@@ -118,7 +131,6 @@ test("an answer without a plan is told once, and trying again asks the same ques
   await send(page, "What would you do first?");
   await expect(notice(page, s.noPlanReply)).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: s.noPlanReply })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: s.reparse })).toHaveCount(0);
   await expect(card(page)).toHaveCount(0);
   expect(model.chats).toHaveLength(2);
 
@@ -151,14 +163,47 @@ test("an answer without a plan is told once, and trying again asks the same ques
     await expect(said(page, TALK)).toHaveCount(0);
     await expect(card(page)).toBeVisible();
   }
+
+  // An explanation is shown whole, with its example, and a plan without actions as what it says.
+  model.answer('One note has a route, `/api/notes/{id}`:\n\n```json\n{ "id": 1, "title": "Milk" }\n```\n\nThat is all.');
+  await send(page, "What does the API send?");
+  await expect(chat(page)).toContainText('"title": "Milk"');
+  await expect(said(page, "That is all.")).toBeVisible();
+  model.answer({ type: "plan", summary: "There is nothing to change.", actions: [] });
+  await send(page, "Plan the rest.");
+  await expect(said(page, "There is nothing to change.")).toBeVisible();
+  expect(model.chats).toHaveLength(5);
+});
+
+test("a message cancelled while the AI tries once more is not in the chat twice", async ({ page, context, model }) => {
+  await openChat(page, context);
+  model.answer("{");
+  const release = model.hold(1);
+  await send(page, "Plan the site.");
+  await expect.poll(() => model.chats.length).toBe(2);
+  await page.getByRole("button", { name: ws.cancelTurnLabel }).click();
+  await expect(input(page)).toHaveValue("Plan the site.");
+  release();
+
+  model.answer(PLAN);
+  await page.getByRole("button", { name: s.send, exact: true }).click();
+  await expect(card(page)).toBeVisible();
+  expect(model.chats.at(-1)!.map(({ role }) => role)).toEqual(["system", "user"]);
+  await reload(page);
+  await expect(card(page)).toBeVisible();
+  await expect(said(page, "Plan the site.")).toHaveCount(1);
 });
 
 test("Start Stage asks for the result of the stage, not for a plan", async ({ page, context, model }) => {
   await openChat(page, context);
   await page.locator("#center-tab-workspace").click();
+  model.answer("{");
+  await refreshedBy(page, () => page.getByRole("button", { name: s.startStage, exact: true }).click());
+  await expect(notice(page, s.structuredFailed)).toBeVisible();
   model.answer(DESIGN);
-  await page.getByRole("button", { name: s.startStage, exact: true }).click();
-  await expect(chat(page).getByText(ws.structuredReplyNote)).toBeVisible();
+  await refreshedBy(page, () => tryAgain(page).click());
+  await expect(notice(page, s.structuredFailed)).toHaveCount(0);
+  await expect(chat(page).getByText(/^Produce the STRIDE threat model/)).toHaveCount(1);
   expect(model.chats.at(-1)![0].content).toContain("stage_result");
   expect(model.chats.at(-1)![0].content).not.toContain("PLAN MODE");
   await page.locator("#center-tab-workspace").click();
