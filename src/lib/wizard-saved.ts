@@ -7,7 +7,7 @@ import { normalizeTargets } from "./platform";
 import { IDEA_FIELDS, parseIdea, type ProjectIdea } from "./project-idea";
 import { parseNeeds, type ProjectNeeds } from "./project-needs";
 import { safeParse } from "./safe-parse";
-import { parseSecurity, securityProfile, type ProjectSecurity } from "./security-controls";
+import { parseSecurity, protectedProfile, securityProfile, type ProjectSecurity, type SecurityProfile } from "./security-controls";
 import { categoryForTemplate } from "./site-categories";
 import { themeById } from "./site-themes";
 import { parseUxPrefs } from "./ux-prefs";
@@ -17,16 +17,18 @@ import { coreFeatures } from "./wizard-resolve";
 /** Only where the stored state differs from today's rules for the stored choices; every other control keeps following them. */
 function savedControls(saved: SavedProjectChoices, needs: ProjectNeeds | null, security: ProjectSecurity): Record<string, boolean | "waived"> {
   const category = categoryForTemplate(saved.template)?.id ?? null;
-  const profile = securityProfile({
+  const choices = {
     category,
     features: Array.isArray(saved.features) ? saved.features : coreFeatures(category),
     ...(needs ? { roles: needs.roles, integrations: needs.integrations } : {}),
     security,
-  });
-  const automatic = profile.controls.filter((c) => c.status !== "optional").map((c) => c.id);
+  };
+  const automatic = ({ controls }: SecurityProfile) => controls.filter((c) => c.status !== "optional").map((c) => c.id);
+  // What only the features call for was not switched off: it may never have been listed. Where it is on, it came with them.
+  const [asStored, withFeatures] = [automatic(securityProfile(choices)), automatic(protectedProfile(choices))];
   return Object.fromEntries([
-    ...automatic.filter((id) => !security.controls.includes(id)).map((id) => [id, false] as const),
-    ...security.controls.filter((id) => !automatic.includes(id)).map((id) => [id, true] as const),
+    ...asStored.filter((id) => !security.controls.includes(id)).map((id) => [id, false] as const),
+    ...security.controls.filter((id) => !withFeatures.includes(id)).map((id) => [id, true] as const),
     ...security.waived.map((id) => [id, "waived"] as const),
   ]);
 }

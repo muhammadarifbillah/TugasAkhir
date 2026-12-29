@@ -191,9 +191,9 @@ export function wizardDetail(resolved: ResolvedWizard, dict: Dictionary): Detail
   return detailFields(dict).map(([id, fields]) => ({ id, title: sections[id], rows: fields.flatMap(row) }));
 }
 
-export function warningText(dict: Dictionary, { code, detail = "" }: WizardWarning): string {
+export function warningText(dict: Dictionary, { code, detail = "", isProtected }: WizardWarning): string {
   const text: Record<string, string> = { ...dict.wizard.warnings, ...dict.wizard.security.warnings };
-  return fmt(text[code], { names: detail });
+  return fmt(text[code], { names: detail }) + (isProtected ? ` ${text.noDataControls}` : "");
 }
 
 /** Why an option does not fit, naming at most three features. */

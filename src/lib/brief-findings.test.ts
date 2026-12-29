@@ -67,12 +67,9 @@ describe.each(dicts)("briefFindings in %s", (_, dict) => {
     expect(found).toEqual([{ id: "requiredOff", kind: "conflict", text: fmt(dict.wizard.security.warnings.requiredOff, { names }), tab: "security" }]);
   });
 
-  it("tells that no personal data is said to be handled although the features do, once", () => {
-    const { data, warnings } = dict.wizard.security;
-    const names = [data.items.contact.name, data.items.payment.name, data.items.location.name, data.items.usage.name].join(", ");
-    expect(briefFindings(project({ security: { ...chosen.security, data: [] } }), dict)).toEqual([
-      { id: "noDataMismatch", kind: "conflict", text: fmt(warnings.noDataMismatch, { names }), tab: "security" },
-    ]);
+  it("reads the data as stored: what the features handle beside it is asked in the wizard and Edit brief, not found here", () => {
+    const { paymentMismatch } = dict.wizard.security.warnings;
+    expect(briefFindings(project({ security: { ...chosen.security, data: [] } }), dict)).toEqual([{ id: "paymentMismatch", kind: "conflict", text: paymentMismatch, tab: "security" }]);
   });
 
   it("lists the empty problem, target users and stack", () => {

@@ -5,6 +5,7 @@ import { storedDraft } from "./brief-view";
 import type { Dictionary } from "./i18n";
 import { parseNeeds } from "./project-needs";
 import { safeParse } from "./safe-parse";
+import { parseSecurity } from "./security-controls";
 import { previewContext, resolveWizard, withOverride, type ResolvedWizard, type WizardAdjustment, type WizardOverrides } from "./wizard-model";
 import { OPTION_GROUPS, OPTION_PATHS, optionSelection, optionsFor, type OptionGroup } from "./wizard-options";
 import { misfit, type Keep } from "./wizard-resolve";
@@ -96,16 +97,24 @@ export function editBrief(
   // Ticked and unticked again, where none is stored: that is no other platform than before.
   const overrides = saved.targets || chosen.targets?.length ? chosen : { ...chosen, targets: undefined };
   const stored = storedOptions(saved);
-  const status = new Map(resolveWizard(saved, dict, { keep: stored }).profile.controls.map((c) => [c.id, c.status]));
+  const storedSecurity = (saved.security && safeParse(() => parseSecurity(brief.security))) ?? undefined;
+  const status = new Map(resolveWizard(saved, dict, { keep: stored, asStored: storedSecurity }).profile.controls.map((c) => [c.id, c.status]));
   const controls = Object.entries(saved.security?.controls ?? {});
   const controlsWith = (fits: (id: string, choice: boolean | "waived") => boolean) => controls.filter(([id, choice]) => fits(id, choice)).map(([id]) => id);
   // One that was only recommended comes on when a change makes it required.
   const controlsOff = controlsWith((id, choice) => choice === false && status.get(id) === "required");
   const controlsOn = controlsWith((id, choice) => choice === true && !status.has(id));
   const waived = controlsWith((id, choice) => choice === "waived" && status.get(id) !== "required");
-  const before = resolveWizard(saved, dict, { keep: { ...stored, controlsOff, controlsOn, waived } });
+  const before = resolveWizard(saved, dict, { keep: { ...stored, controlsOff, controlsOn, waived }, asStored: storedSecurity });
 
   const now = resolveWizard(overrides, dict, { keep: stored });
+  // These decide the controls, which are worked out anew with them; another level resets them all.
+  const sameControls =
+    now.security.level === before.security.level &&
+    sameItems(now.security.data, before.security.data) &&
+    sameItems(now.features, before.features) &&
+    sameItems(now.needs.integrations, before.needs.integrations);
+  const asStored = sameControls ? storedSecurity : undefined;
   const [then, today] = [previewContext(before), previewContext(now)];
   const sameRoles = sameItems(now.needs.roles, before.needs.roles) && sameItems(now.needs.customRoles, before.needs.customRoles);
   // A stored value stays whatever locks it, unless it did fit and this edit is what locks it. Other roles ask for a login anew.
@@ -113,30 +122,32 @@ export function editBrief(
   const keep: Keep = { ...storedOptions(saved, stays), controlsOff };
   // Pointed out beside the choices: what no longer fits. Not the user's own roles and goal, and a login is never advised away.
   const fitted = resolveWizard(overrides, dict, {
+    asStored,
     keep: { targets: keep.targets, roles: keep.roles, primaryGoal: keep.primaryGoal, auth: keep.auth?.filter((method) => method !== "none"), controlsOff },
   });
   const sameFeatures = sameItems(now.features, before.features);
   const sameSite =
     sameFeatures && sameItems(now.needs.roles, before.needs.roles) && sameItems(now.needs.integrations, before.needs.integrations);
-  const asStored: Keep = {
+  const keepAll: Keep = {
     ...keep,
     // The server refuses to postpone a feature that is not in the list it is sent.
     ...(sameFeatures ? {} : { laterFeatures: [] }),
     ...(sameSite ? { controlsOn } : {}),
     waived,
   };
-  const kept = resolveWizard(overrides, dict, { keep: asStored });
+  const kept = resolveWizard(overrides, dict, { keep: keepAll, asStored });
   const sent = SECTION_IDS.filter((id) => {
     if (saved[id]) return !same(kept[id], before[id]);
     // Without stored choices, only what differs from the suggestions was chosen.
     if (accepted.includes(id)) return true;
-    return overrides[id] !== undefined && !same(kept[id], resolveWizard({ ...overrides, [id]: undefined }, dict, { keep: asStored })[id]);
+    return overrides[id] !== undefined && !same(kept[id], resolveWizard({ ...overrides, [id]: undefined }, dict, { keep: keepAll })[id]);
   });
   // Both are fine in the database, but the server refuses them in a section that is sent.
   const resolved = resolveWizard(overrides, dict, {
+    asStored,
     keep: {
-      ...asStored,
-      ...(sent.includes("needs") ? { laterFeatures: asStored.laterFeatures?.filter((f) => overrides.features?.includes(f)) } : {}),
+      ...keepAll,
+      ...(sent.includes("needs") ? { laterFeatures: keepAll.laterFeatures?.filter((f) => overrides.features?.includes(f)) } : {}),
       ...(sent.includes("security") ? { waived: [] } : {}),
     },
   });

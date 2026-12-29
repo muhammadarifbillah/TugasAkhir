@@ -58,7 +58,7 @@ const FIXES: Partial<Record<WizardWarningCode, (resolved: ResolvedWizard) => [gr
   // A second step at login needs a first one.
   suggestMfa: ({ security: { auth } }) => ["auth", [...(auth.some((a) => a !== "none") ? auth : ["emailPassword"]), "mfa"]],
   mfaAlone: () => ["auth", ["emailPassword", "mfa"]],
-  noDataMismatch: (resolved) => ["data", suggestedValues("data", previewContext(resolved))],
+  noDataMismatch: (resolved) => ["data", [...new Set([...resolved.security.data, ...suggestedValues("data", previewContext(resolved))])]],
   levelBelow: (resolved) => ["securityLevel", recommendedValue("securityLevel", previewContext(resolved))!],
 };
 

@@ -271,7 +271,7 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
             )
           }
         />
-        <OptionFieldset step={step} group="data" path="security.data" label={s.data.label} hint={s.data.hint} warnings={["noDataMismatch", "paymentMismatch"]} />
+        <OptionFieldset step={step} group="data" path="security.data" label={s.data.label} hint={s.data.hint} warnings={["noDataMismatch", "paymentMismatch", "levelBelow"]} />
         <OptionFieldset
           step={step}
           group="auth"

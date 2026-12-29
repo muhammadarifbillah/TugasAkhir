@@ -4,7 +4,7 @@ import { editBrief, type EditBriefProject } from "./brief-edit";
 import type { BriefFields } from "./brief-patch";
 import type { Dictionary } from "./i18n";
 import { defaultNeeds, parseNeeds, type ProjectNeeds } from "./project-needs";
-import { securityProfile, type ProjectSecurity } from "./security-controls";
+import { protectedProfile, type ProjectSecurity } from "./security-controls";
 import { categoryForTemplate } from "./site-categories";
 import { PROPOSAL_STEPS, PROPOSAL_TARGETS, briefPlaces, type AnalysisProposal, type ProposalItem } from "./stage-one-check";
 import { overridesFromSaved, withOverride } from "./wizard-model";
@@ -87,7 +87,7 @@ export function acceptProposal(
     const controls = [...new Set([...nextSecurity.controls, ...security.controls])].filter((id) => !security.waived.includes(id));
     if (controls.length > security.controls.length || data.length > security.data.length) {
       const now = nextNeeds ?? needs;
-      const profile = securityProfile({ category, features: project.features, ...(now ? { roles: now.roles, integrations: now.integrations } : {}), security: nextSecurity });
+      const profile = protectedProfile({ category, features: project.features, ...(now ? { roles: now.roles, integrations: now.integrations } : {}), security: nextSecurity });
       const required = new Set(profile.controls.filter((c) => c.status === "required").map((c) => c.id));
       // The server stores an accepted risk only for a control that is required.
       releasedRisks = security.waived.filter((id) => !required.has(id));

@@ -1,6 +1,6 @@
 /** Step 6 of the resolver: login, data and rules, and the controls that follow from them. */
-import { securityProfile, type AuthId, type ProjectSecurity, type SecurityProfile } from "./security-controls";
-import type { SecurityOverrides } from "./wizard-model";
+import { protectedProfile, storedProfile, type AuthId, type ProjectSecurity, type SecurityProfile } from "./security-controls";
+import type { SecurityOverrides, WizardDefaults } from "./wizard-model";
 import type { OptionContext, ReasonCode } from "./wizard-options";
 import { pickMany, pickOne, type Keep, type Trail } from "./wizard-resolve";
 
@@ -47,6 +47,7 @@ export function resolveSecurity(
   site: OptionContext,
   o: SecurityOverrides = {},
   keep: Keep = {},
+  asStored?: WizardDefaults["asStored"],
 ): { security: ProjectSecurity; profile: SecurityProfile } {
   // First, as the locks of the login and the regulations and all other suggestions go by them.
   const data = pickMany(trail, site, "security.data", "data", o.data, keep);
@@ -59,7 +60,8 @@ export function resolveSecurity(
     ops: pickMany(trail, ctx, "security.ops", "ops", o.ops, keep),
     retention: pickOne(trail, ctx, "security.retention", "retention", o.retention, keep),
   };
-  const profile = securityProfile({ ...ctx, security: base });
+  const choices = { ...ctx, security: base };
+  const profile = asStored ? storedProfile(choices, asStored) : protectedProfile(choices);
   const controls = resolveControls(trail, profile, o.controls, ctx.category ? "features" : "safeDefault", keep);
   return { security: { ...base, ...controls, aiNotes: [...(o.aiNotes ?? [])] }, profile };
 }

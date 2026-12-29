@@ -242,6 +242,31 @@ function matchReason(
   return out;
 }
 
+/** The data of the features. A payment gateway means payment data, even when the feature itself (hotel booking) only lists contact data. */
+function handledData(category: CategoryId | null, features: readonly string[], integrations: readonly IntegrationId[]): SecurityDataTag[] {
+  const derived = derivedData(category, features);
+  return SECURITY_DATA_TAGS.filter((d) => derived.includes(d) || (d === "payment" && integrations.includes("payment")));
+}
+
+/**
+ * The controls for choices that are being made: what the features and integrations handle counts beside the data that are
+ * ticked, so that no data answer switches off what they need.
+ */
+export function protectedProfile(choices: SecurityChoices): SecurityProfile {
+  const category = resolvedCategory(choices);
+  const features = selectedFeatureIds(choices.features);
+  const handled = handledData(category, features, choices.integrations ?? defaultNeeds(category, features).integrations);
+  return securityProfile({ ...choices, security: { ...choices.security, data: [...new Set([...(choices.security?.data ?? []), ...handled])] } });
+}
+
+/** The controls of a stored project nobody has edited: those its stored data call for, and those of its features it already has. */
+export function storedProfile(choices: SecurityChoices, has: Pick<ProjectSecurity, "controls" | "waived">): SecurityProfile {
+  const listed = new Set([...securityProfile(choices).controls.map((c) => c.id), ...has.controls, ...has.waived]);
+  const { level, controls } = protectedProfile(choices);
+  return { level, controls: controls.filter((c) => listed.has(c.id)) };
+}
+
+/** The controls the choices call for, by the data exactly as given: how a stored project is read. */
 export function securityProfile(choices: SecurityChoices): SecurityProfile {
   const category = resolvedCategory(choices);
   const features = selectedFeatureIds(choices.features);
@@ -249,8 +274,7 @@ export function securityProfile(choices: SecurityChoices): SecurityProfile {
   const checks = selectedChecks(category, defs);
   const security = choices.security ?? {};
   const level: SecurityLevel = security.level ?? "standard";
-  // "No personal data" does not switch off what the features themselves need.
-  const data = security.data?.length ? security.data : derivedData(category, features);
+  const data = security.data ?? derivedData(category, features);
   const regulations = security.regulations ?? [];
   const roles = choices.roles ?? defaultNeeds(category, features).roles;
   const integrations = choices.integrations ?? defaultNeeds(category, features).integrations;
@@ -308,9 +332,8 @@ function impliedSecurity(choices: SecurityChoices) {
   const needs = defaultNeeds(category, features);
   const roles = choices.roles ?? needs.roles;
   const integrations = choices.integrations ?? needs.integrations;
-  const derived = derivedData(category, features);
-  // A payment gateway means payment data, even when the feature itself (hotel booking) only lists contact data.
-  const data = SECURITY_DATA_TAGS.filter((d) => derived.includes(d) || choices.data?.includes(d) || (d === "payment" && integrations.includes("payment")));
+  const handled = handledData(category, features, integrations);
+  const data = SECURITY_DATA_TAGS.filter((d) => handled.includes(d) || choices.data?.includes(d));
   const regulations: RegulationId[] = [];
   if (data.includes("health")) regulations.push("health");
   if (data.includes("account") || data.includes("contact") || data.includes("identity")) regulations.push("pdp");
@@ -371,7 +394,8 @@ export function parseSecurity(raw: unknown, choices?: SecurityChoices): ProjectS
   const waived = [...new Set(p.waived)];
   if (waived.some((id) => controls.includes(id))) throw new Error("A waived control cannot also be active.");
   if (choices && waived.length > 0) {
-    const profile = securityProfile({ ...choices, security: { level: p.level, auth: p.auth, data: p.data, regulations: p.regulations } });
+    // The wizard and Edit brief also list what the features call for, so a risk can be accepted there too.
+    const profile = protectedProfile({ ...choices, security: { level: p.level, auth: p.auth, data: p.data, regulations: p.regulations } });
     const required = new Set(profile.controls.filter((x) => x.status === "required").map((x) => x.id));
     if (waived.some((id) => !required.has(id))) throw new Error("Only required inactive controls can be waived.");
   }

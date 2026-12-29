@@ -14,6 +14,7 @@ import { parseSecurity } from "./security-controls";
 import { categoryForTemplate } from "./site-categories";
 import { featuresFor } from "./site-features";
 import { parseUxPrefs } from "./ux-prefs";
+import { warningText } from "./wizard-detail";
 import {
   adjustmentText,
   buildCreatePayload,
@@ -473,6 +474,14 @@ describe("security", () => {
     const waived = resolve({ ...shop, security: { ...shop.security, controls: { [control]: "waived" } } });
     expect(waived.payload?.security.waived).toEqual([control]);
     expectAccepted(waived.payload);
+    // The assurance about the controls is only given while it is true.
+    const { noDataControls } = dict.wizard.security.warnings;
+    const said_ = (r: ResolvedWizard) => warningText(dict, r.warnings.find((w) => w.code === "noDataMismatch")!);
+    expect(said_(none)).toContain(noDataControls);
+    expect(said_(waived)).not.toContain(noDataControls);
+    const off = resolveWizard({ ...shop, security: { ...shop.security, controls: { [control]: false } } }, dict, { keep: { controlsOff: [control] } });
+    expect(off.warnings.map((w) => w.code)).toEqual(expect.arrayContaining(["requiredOff", "noDataMismatch"]));
+    expect(said_(off)).not.toContain(noDataControls);
     const plain = resolve(with_({ template: "docs", features: ["search"], ux: { primaryGoal: "read" }, security: { data: [] } }));
     expect(plain.warnings.map((w) => w.code)).not.toContain("noDataMismatch");
   });
@@ -577,7 +586,7 @@ describe("security", () => {
 
   it("warns about sensitive data without a login, missing MFA and a payment mismatch", () => {
     const r = resolve(with_({ template: "e-commerce", features: ["checkout"], needs: { roles: ["admin"], integrations: [] }, security: { data: ["payment"] } }));
-    expect(r.warnings.filter((w) => w.step === 6).map((w) => w.code)).toEqual(["sensitiveNoLogin", "suggestMfa", "paymentMismatch"]);
+    expect(r.warnings.filter((w) => w.step === 6).map((w) => w.code)).toEqual(["noDataMismatch", "sensitiveNoLogin", "suggestMfa", "paymentMismatch"]);
   });
 });
 

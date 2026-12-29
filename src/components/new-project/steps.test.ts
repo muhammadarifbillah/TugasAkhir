@@ -902,7 +902,7 @@ describe("SecurityStep", () => {
     });
 
     it("never leaves two-factor as the only login", () => {
-      const own: WizardOverrides = { template: "e-commerce", needs: { roles: ["admin"] }, security: { auth: ["none"], data: ["content"] } };
+      const own: WizardOverrides = { template: "e-commerce", features: ["catalogSearch"], needs: { roles: ["admin"] }, security: { auth: ["none"], data: ["content"] } };
       expect(press(SecurityStep, own, apply).security?.auth).toEqual(["emailPassword", "mfa"]);
     });
 
@@ -913,12 +913,16 @@ describe("SecurityStep", () => {
       expect(press(SecurityStep, own, apply).security?.data).toContain("contact");
       expect(fieldset(security({ ...own, features: [] }), "security.data")).not.toContain(`>${apply}<`);
       expect(fieldset(security(own, { mode: "brief" }), "security.data")).toContain(`>${apply}<`);
+      // What was ticked by hand stays beside it.
+      expect(press(SecurityStep, { ...own, security: { ...own.security, data: ["location"] } }, apply).security?.data).toEqual(["location", "contact"]);
     });
 
     it("offer the level that goes with the data that was ticked", () => {
       const own: WizardOverrides = { ...company, needs: { roles: ["guest"] }, security: { level: "basic", auth: ["emailPassword"], data: ["health"], regulations: [] } };
-      expect(fieldset(security(own), "security.level")).toContain(esc(fmt(copy.warnings.levelBelow, { names: copy.level.items.strict.name })));
-      expect(press(SecurityStep, { ...own, security: { ...own.security, auth: ["emailPassword", "mfa"] } }, apply).security?.level).toBe("strict");
+      // Also where the user has just ticked the data, further down.
+      for (const path of ["security.level", "security.data"]) expect(fieldset(security(own), path)).toContain(esc(fmt(copy.warnings.levelBelow, { names: copy.level.items.strict.name })));
+      const Data = (step: WizardStepProps) => createElement(OptionFieldset, { step, group: "data", path: "security.data", label: "", warnings: ["levelBelow"] });
+      expect(press(Data, own, apply).security).toEqual({ ...own.security, level: "strict" });
     });
 
     it("adds a login for sensitive data, and flags payment data without payments", () => {

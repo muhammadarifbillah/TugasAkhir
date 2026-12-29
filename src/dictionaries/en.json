@@ -4278,7 +4278,8 @@
         "suggestMfa": "Add two-factor authentication for admin or staff accounts.",
         "mfaAlone": "Two-factor is a second step after logging in. Add a first login method, such as email and password.",
         "paymentMismatch": "Payment integration and payment data should be selected together.",
-        "noDataMismatch": "Your features and integrations handle this data: {names}. The controls your features need stay on; tick the data so that your brief says so too.",
+        "noDataMismatch": "Your features and integrations also handle data that is not ticked: {names}. Tick it so that your brief says so too.",
+        "noDataControls": "The required controls for it stay on.",
         "levelBelow": "For the data you chose, the suggested protection level is {names}."
       },
       "waive": {

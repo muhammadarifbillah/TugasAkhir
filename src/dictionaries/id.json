@@ -4278,7 +4278,8 @@
         "suggestMfa": "Tambahkan dua faktor untuk akun admin atau staf.",
         "mfaAlone": "Dua faktor adalah langkah kedua setelah login. Tambahkan cara login pertama, misalnya email dan kata sandi.",
         "paymentMismatch": "Integrasi pembayaran dan data pembayaran sebaiknya dipilih bersama.",
-        "noDataMismatch": "Fitur dan integrasi Anda mengelola data ini: {names}. Kontrol yang dibutuhkan fitur Anda tetap berlaku; centang datanya supaya tercatat juga di brief.",
+        "noDataMismatch": "Fitur dan integrasi Anda juga mengelola data yang belum dicentang: {names}. Centang supaya tercatat di brief.",
+        "noDataControls": "Kontrol wajib untuk data itu tetap aktif.",
         "levelBelow": "Untuk data yang Anda pilih, tingkat perlindungan yang disarankan adalah {names}."
       },
       "waive": {

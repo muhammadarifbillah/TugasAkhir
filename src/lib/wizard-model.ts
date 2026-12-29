@@ -145,6 +145,8 @@ export interface WizardWarning {
   code: WizardWarningCode;
   step: WizardStep;
   detail?: string;
+  /** With noDataMismatch: every required control is on, so it can be said that the data are protected. */
+  isProtected?: boolean;
 }
 /** `key` is the path of the value, as in ResolvedWizard.meta. */
 export interface DetailRow {
@@ -237,6 +239,8 @@ export interface WizardDefaults {
     /** Accepted risks on controls that are not required any more. */
     waived?: readonly string[];
   };
+  /** The security of a saved project of which nothing was edited that decides its controls: its data are read as stored. */
+  asStored?: Pick<ProjectSecurity, "controls" | "waived">;
 }
 
 export const REQUIRED_CHOICES: readonly { id: RequiredChoice; step: WizardStep; path: string }[] = [
@@ -406,6 +410,7 @@ function resolveWarnings(
   profile: SecurityProfile,
   ctx: OptionContext,
   dict: Dictionary,
+  asStored: boolean,
 ): WizardWarning[] {
   const out: WizardWarning[] = [];
   for (const code of designUxWarnings(design, ux, ctx.targets)) {
@@ -417,16 +422,20 @@ function resolveWarnings(
   if (requiredOff.length > 0) out.push({ code: "requiredOff", step: 6, detail: requiredOff.map((id) => controlName(dict, id)).join(", ") });
   // Where nobody logs in there is no admin or staff account to protect.
   if (hasLogin(ctx) === false && security.auth.every((method) => method === "none")) flags.suggestMfa = false;
-  const handled = security.data.length === 0 ? suggestedValues("data", ctx).filter((tag) => tag !== "content") : [];
-  if (handled.length > 0) {
-    out.push({ code: "noDataMismatch", step: 6, detail: handled.map((tag) => optionCopy(dict, "data", tag).name).join(", ") });
-    flags.paymentMismatch = false;
+  if (!asStored) {
+    const unticked = suggestedValues("data", ctx).filter((tag) => tag !== "content" && !ctx.data?.includes(tag));
+    if (unticked.length > 0) {
+      const isProtected = requiredOff.length + security.waived.length === 0;
+      out.push({ code: "noDataMismatch", step: 6, detail: unticked.map((tag) => optionCopy(dict, "data", tag).name).join(", "), isProtected });
+    }
+    // The same said with less.
+    if (unticked.includes("payment")) flags.paymentMismatch = false;
   }
   const levelFor = (data: OptionContext["data"]) => recommendedValue("securityLevel", { ...ctx, data }) as SecurityLevel;
   const [level, before] = [levelFor(security.data), levelFor(undefined)];
   const isHigher = (a: SecurityLevel, b: SecurityLevel) => SECURITY_LEVELS.indexOf(a) > SECURITY_LEVELS.indexOf(b);
   // Only where the data that were ticked raised it: another level is the user's to take.
-  if (isHigher(level, before) && isHigher(level, security.level)) out.push({ code: "levelBelow", step: 6, detail: optionCopy(dict, "securityLevel", level).name });
+  if (!asStored && isHigher(level, before) && isHigher(level, security.level)) out.push({ code: "levelBelow", step: 6, detail: optionCopy(dict, "securityLevel", level).name });
   for (const code of ["sensitiveNoLogin", "suggestMfa", "mfaAlone", "paymentMismatch"] as const) if (flags[code]) out.push({ code, step: 6 });
   return out;
 }
@@ -464,7 +473,7 @@ export function resolveWizard(overrides: WizardOverrides, dict: Dictionary, defa
   const ux = resolveUx(trail, ctx, overrides.ux, defaults.keep);
   const needs = resolveNeeds(trail, ctx, overrides.needs, defaults.keep);
   const securityCtx: OptionContext = { ...ctx, roles: needs.roles, customRoles: needs.customRoles, integrations: needs.integrations };
-  const { security, profile } = resolveSecurity(trail, securityCtx, overrides.security, defaults.keep);
+  const { security, profile } = resolveSecurity(trail, securityCtx, overrides.security, defaults.keep, defaults.asStored);
 
   const idea = resolveIdea(trail, overrides.idea);
   const name = text(trail, "name", overrides.name, 120);
@@ -515,7 +524,7 @@ export function resolveWizard(overrides: WizardOverrides, dict: Dictionary, defa
     meta: trail.meta,
     adjustments: trail.adjustments,
     unusual: trail.unusual,
-    warnings: resolveWarnings({ design, ux, needs, security }, profile, { ...securityCtx, data: security.data }, dict),
+    warnings: resolveWarnings({ design, ux, needs, security }, profile, { ...securityCtx, data: security.data }, dict, defaults.asStored !== undefined),
     profile,
     payload: null,
   };
