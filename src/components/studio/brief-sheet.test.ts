@@ -67,6 +67,14 @@ describe.each(dicts)("BriefSheet in %s", (_, dict) => {
     ]) expect(text, shown).toContain(shown);
   });
 
+  it("counts and names the controls that were switched off, only when some were", () => {
+    const off = ["health.encryptFields", "ugc.csp"] as const;
+    const names = off.map((control) => w.security.controls[control].name).join(", ");
+    expect(plain(render({ brief: { ...full, security: { ...payload.security, off } } }))).toContain(`|${fmt(b.securityOff, { n: 2, names })}|`);
+    expect(payload.security.off).toEqual([]);
+    expect(plain(render())).not.toContain(b.securityOff.split("{names}")[0].replace("{n}", "0"));
+  });
+
   it("keeps the first release and the next phase apart", () => {
     const text = plain(render());
     const names = w.features.ecommerce;

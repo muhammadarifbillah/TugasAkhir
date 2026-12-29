@@ -126,6 +126,35 @@ describe("composeSystemPrompt", () => {
       }
     });
 
+    describe("a control the user switched off", () => {
+      const OFF = "=== CONTROLS SWITCHED OFF BY THE USER ===";
+      const LATER = ["design", "development", "testing", "handover"];
+      /** In a site type whose checks ask for the same as these controls. */
+      const CASES = [
+        ["auth.oauthState", "e-commerce", "common.signIn"], ["ai.usageLimit", "e-commerce", "common.aiChatbot"], ["api.secretsServer", "saas", "billing"],
+        ["payment.stockLock", "hotel", "availability"], ["minors.committeeAccess", "school", "admissions"],
+      ] as const;
+      const { controls: names } = en.wizard.security;
+
+      it.each(CASES)("is named as such in every later stage, below the checks that cover it: %s", (id, template, feature) => {
+        const own = defaultSecurity({ template, features: [feature] });
+        const switchedOff = { ...own, level: "standard" as const, controls: own.controls.filter((c) => c !== id), off: [id] };
+        for (const stageCode of LATER) {
+          const text = composeSystemPrompt({ ...base, template, features: [feature], security: switchedOff, stageCode });
+          const [before, block] = text.split(OFF);
+          expect(block.split("\n\n")[0], stageCode).toContain(names[id].name);
+          expect(block, stageCode).toMatch(/Do not build these, and do not report one as missing or as a finding, also when a check or requirement above covers it/);
+          for (const above of ["Security checks to cover", "=== PROMISED SECURITY CONTROLS ==="]) expect(block, stageCode).not.toContain(above);
+          if (stageCode === "testing") expect(before).toContain("=== FEATURE SECURITY CHECKS ===");
+        }
+      });
+
+      it("says nothing where none was, nor in Stage 1", () => {
+        for (const stageCode of LATER) for (const off of [undefined, []]) expect(prompt(stageCode, { security: { ...security, off }, uxPrefs }), stageCode).not.toContain(OFF);
+        expect(prompt("analysis", { security: { ...security, off: ["ai.usageLimit"] }, uxPrefs })).not.toContain(OFF);
+      });
+    });
+
     it.each(["analysis", "design", "development", "testing"])("the %s prompt says nothing of it twice", (stageCode) => {
       const lines = prompt(stageCode).split("\n").filter((line) => line.length > 30);
       expect(lines.filter((line, i) => lines.indexOf(line) !== i)).toEqual([]);

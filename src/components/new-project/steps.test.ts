@@ -748,6 +748,19 @@ describe("SecurityStep", () => {
     expect(security({ ...only, security: { ...only.security, level: "strict" } })).toContain(esc(fmt(adjustments.nowRequired, { name: name(off) })));
   });
 
+  it("remembers a control that was switched off over a level that requires it, and back", () => {
+    const off = "baseline.backups";
+    const own: WizardOverrides = { ...company, security: { level: "standard", controls: { [off]: false } } };
+    const strict = tick(SecurityStep, own, "security-level-strict");
+    expect(resolveWizard(strict, LANGS.en).security.controls).toContain(off);
+    const back = tick(SecurityStep, strict, "security-level-standard");
+    expect(back.security).toEqual({ level: "standard", controls: { [off]: false } });
+    expect(resolveWizard(back, LANGS.en).security.controls).not.toContain(off);
+    // One that older rules left off without a decision is reset, as it was.
+    const stored: WizardOverrides = { ...company, security: { level: "basic", controls: { [HTTPS]: false } } };
+    expect(tick(SecurityStep, stored, "security-level-strict", true, STORED_OFF).security).toEqual({ level: "strict" });
+  });
+
   it("speaks the hint about the level once, where the data were ticked", () => {
     const own: WizardOverrides = { ...company, needs: { roles: ["guest"] }, security: { level: "basic", auth: ["emailPassword"], data: ["health"] } };
     const hint = esc(fmt(copy.warnings.levelBelow, { names: copy.level.items.strict.name }));
@@ -866,11 +879,15 @@ describe("SecurityStep", () => {
     });
 
     it("is the only kind that asks: the others switch directly", () => {
-      const { id } = resolveWizard(company, LANGS.en).profile.controls.find((c) => c.status !== "required")!;
+      const { id } = resolveWizard(company, LANGS.en).profile.controls.find((c) => c.status === "optional")!;
       const box = `security-controls-${id.replaceAll(".", "-")}`;
       expect(tick(SecurityStep, company, box, true).security?.controls).toEqual({ [id]: true });
-      const on: WizardOverrides = { ...company, security: { controls: { [id]: true } } };
-      expect(tick(SecurityStep, on, box, false).security?.controls).toEqual({ [id]: false });
+      const on: WizardOverrides = { ...company, security: { controls: { [id]: true, [HTTPS]: "waived" } } };
+      // Off is where an optional one starts, so that is no decision to remember; of a recommended one it is.
+      expect(tick(SecurityStep, on, box, false).security?.controls).toEqual({ [HTTPS]: "waived" });
+      const standard: WizardOverrides = { ...company, security: { level: "standard" } };
+      expect(resolveWizard(standard, LANGS.en).profile.controls.find((c) => c.id === id)!.status).toBe("recommended");
+      expect(tick(SecurityStep, standard, box, false).security?.controls).toEqual({ [id]: false });
       expect(controlOf(security(company), id)).not.toContain(esc(copy.waive.label));
       expect(controlOf(security(company), id)).not.toContain(esc(copy.waive.turnOn));
     });

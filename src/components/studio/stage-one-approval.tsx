@@ -40,6 +40,7 @@ export function StageOneApproval({
   fingerprint,
   coverage,
   stepContent,
+  switchedOff,
   pending,
   open,
   onOpenChange,
@@ -60,6 +61,8 @@ export function StageOneApproval({
   fingerprint: string;
   coverage: AnalysisCoverage;
   stepContent: (step: string) => StepResultContent;
+  /** Names of the security controls the user left out. */
+  switchedOff: string[];
   /** A decision still has to be sent, or the page is being read again: approving and completing wait for it. */
   pending: boolean;
   open: boolean;
@@ -192,6 +195,9 @@ export function StageOneApproval({
                   </details>
                 );
               })}
+              {switchedOff.length > 0 && (
+                <p data-switched-off className="text-xs leading-relaxed text-foreground wrap-anywhere">{fmt(f.dialogOff, { n: switchedOff.length, names: switchedOff.join(", ") })}</p>
+              )}
             </section>
 
             <section className="grid gap-2">

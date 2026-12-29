@@ -41,7 +41,7 @@ import { findTheme } from "@/lib/site-themes";
 import { record, type BriefChange } from "@/lib/stage-one";
 import { cn } from "@/lib/utils";
 import { parseUxPrefs } from "@/lib/ux-prefs";
-import { fieldLabel, fieldValue, templateText } from "@/lib/wizard-detail";
+import { controlName, fieldLabel, fieldValue, templateText } from "@/lib/wizard-detail";
 import { overridesFromSaved } from "@/lib/wizard-model";
 import { optionCopy, ownEntry } from "@/lib/wizard-options";
 
@@ -187,6 +187,7 @@ function SecurityCell({ dict, read: { security } }: { dict: Dictionary; read: Re
           <p className="grid gap-0.5 text-xs text-foreground">
             <span className="font-semibold">{`${w.security.level.label}: ${w.security.level.items[security.level].name}`}</span>
             <span>{fmt(s.briefSheet.securityCount, { n: security.controls.length, m: security.waived.length })}</span>
+            {security.off?.length ? <span className="wrap-anywhere">{fmt(s.briefSheet.securityOff, { n: security.off.length, names: security.off.map((id) => controlName(dict, id)).join(", ") })}</span> : null}
           </p>
           <span aria-hidden="true" className="flex flex-wrap gap-1">
             {security.controls.map((id) => (

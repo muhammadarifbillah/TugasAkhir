@@ -33,6 +33,8 @@ import type { StageOneCheck } from "@/components/studio/use-stage-one-check";
 import type { EditBriefProject } from "@/lib/brief-edit";
 import { briefFindings, type BriefTab } from "@/lib/brief-findings";
 import { fmt } from "@/lib/format";
+import { safeParse } from "@/lib/safe-parse";
+import { parseSecurity } from "@/lib/security-controls";
 import { cn } from "@/lib/utils";
 import { controlName } from "@/lib/wizard-detail";
 import { isSeriousFinding } from "@/lib/recommendation-meta";
@@ -509,6 +511,7 @@ export function StageOneBrief({
               fingerprint={fingerprint}
               coverage={coverage}
               stepContent={stepContent}
+              switchedOff={(safeParse(() => parseSecurity(brief.security))?.off ?? []).map((control) => controlName(dict, control))}
               pending={pending}
               open={approveOpen}
               onOpenChange={setApproveOpen}

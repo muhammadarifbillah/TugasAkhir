@@ -66,7 +66,12 @@ export function ControlCard({
   const state = controlState(resolved.security, id);
   const base = `security-controls-${id.replaceAll(".", "-")}`;
   const set = (value: boolean | "waived") =>
-    onChange((prev) => withOverride(prev, "security.controls", { ...prev.security?.controls, [id]: value }));
+    onChange((prev) => {
+      const controls = { ...prev.security?.controls, [id]: value };
+      // An optional one is off by itself: switching it off is no decision to remember.
+      if (value === false && status === "optional") delete controls[id];
+      return withOverride(prev, "security.controls", controls);
+    });
   // The buttons disappear once pressed: focus goes to the control itself. Without a value nothing changes.
   const decide = (label: string, value?: true | "waived") => (
     <button
@@ -204,16 +209,23 @@ export interface LevelReset {
   setBefore: (before: WizardOverrides["security"]) => void;
 }
 
+/** The controls that another level reset and that were not decided the same way again since. */
+export const resetByLevel = (before: WizardOverrides["security"], now: WizardOverrides["security"]): string[] =>
+  Object.keys(before?.controls ?? {}).filter((id) => now?.controls?.[id] !== before!.controls![id]);
+
 export function SecurityStep({ levelReset, ...props }: WizardStepProps & { levelReset?: LevelReset }) {
   const { dict, resolved, overrides, onChange, mode } = props;
   const { choice, security: s } = dict.wizard;
   const controls = overrides.security?.controls ?? {};
-  /** What another level leaves alone: the controls the user switched off. A required one off without a decision is none of them. */
-  const switchedOff = Object.fromEntries(
-    Object.entries(controls).filter(([id, choice]) => choice === false && !resolved.profile.controls.some((c) => c.id === id && c.status === "required")),
-  );
+  const requiredOff = (id: string) => !resolved.security.controls.includes(id) && resolved.profile.controls.some((c) => c.id === id && c.status === "required");
+  /**
+   * What another level leaves alone: the controls the user switched off, also while this level turns them on. A required one
+   * that is off without a decision is none of them.
+   */
+  const switchedOff = Object.fromEntries(Object.entries(controls).filter(([id, choice]) => choice === false && !requiredOff(id)));
   const own = Object.keys(controls).length - Object.keys(switchedOff).length;
-  const before = levelReset?.before;
+  const reset = resetByLevel(levelReset?.before, overrides.security);
+  const before = reset.length > 0 ? levelReset?.before : undefined;
   const otherLevel = (prev: WizardOverrides, next: WizardOverrides) =>
     next.security?.level !== prev.security?.level && next.security?.level !== resolved.security.level;
   const step: WizardStepProps = {
@@ -235,7 +247,7 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
     },
   };
   const resetNote = before
-    ? fmt(s.level.wasReset, { names: Object.keys(before.controls ?? {}).filter((id) => controls[id] !== before.controls![id]).map((id) => controlName(dict, id)).join(", ") })
+    ? fmt(s.level.wasReset, { names: reset.map((id) => controlName(dict, id)).join(", ") })
     : own > 0
       ? fmt(s.level.resets, { n: own })
       : "";
@@ -266,7 +278,7 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
                     type="button"
                     onClick={(e) => {
                       focusGroup(e.currentTarget);
-                      levelReset.setBefore(undefined);
+                      levelReset!.setBefore(undefined);
                       onChange((prev) => ({ ...prev, security: { ...prev.security, level: before.level, controls: before.controls } }));
                     }}
                     className={smallButton}

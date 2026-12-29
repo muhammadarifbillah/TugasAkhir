@@ -14,7 +14,9 @@ import { safeParse } from "@/lib/safe-parse";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { withStackInForce } from "@/lib/stack-in-force";
 import { languageName } from "@/lib/stage-one-check";
+import { controlName } from "@/lib/wizard-detail";
 import { optionCopy } from "@/lib/wizard-options";
+import type { Dictionary } from "@/lib/i18n";
 import en from "@/dictionaries/en.json";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -184,6 +186,8 @@ export function composeSystemPrompt(opts: {
   const promised = security
     ? securityBrief(security, profile, en, { template: opts.template, features })
     : "";
+  // A catalogue check can still ask for one of these, in the checks as well as in the approved requirements.
+  const switchedOff = opts.stageCode === "analysis" ? [] : (security?.off ?? []).map((id) => controlName(en as unknown as Dictionary, id));
   const category = categoryForTemplate(opts.template)?.id ?? null;
   const later = (needs?.laterFeatures ?? []).map((id) => optionCopy(en, "laterFeatures", id, category).name);
   const audited = [
@@ -208,6 +212,9 @@ export function composeSystemPrompt(opts: {
       : "",
     opts.stageCode === "testing" && promised
       ? `=== PROMISED SECURITY CONTROLS ===\nAudit the code against every active control below and report each one not met. An accepted risk is not a finding, even when a check above covers it: name it in the summary.\n${promised}`
+      : "",
+    switchedOff.length > 0
+      ? `=== CONTROLS SWITCHED OFF BY THE USER ===\nDo not build these, and do not report one as missing or as a finding, also when a check or requirement above covers it. The active controls stay in force.\n${switchedOff.join(", ")}`
       : "",
     // The category is how isUxFinding tells these from security findings.
     opts.stageCode === "testing" && uxPrefs

@@ -394,6 +394,17 @@ describe("another protection level", () => {
     expect(dialog.notice("follows")).toBe(`${s.editBriefFollows}:${w.stepSecurity}`);
   });
 
+  it("says nothing any more once every control it reset was decided on again", () => {
+    const dialog = edit(full);
+    dialog.tick("security-level-basic");
+    expect(dialog.text()).toContain(wasReset);
+    dialog.tick(`security-controls-${HTTPS.replace(".", "-")}`, false);
+    dialog.press(`${w.security.waive.label}: ${names}`);
+    expect(dialog.text()).not.toContain(w.security.level.wasReset.split("{")[0]);
+    expect(dialog.all((p) => p.onClick !== undefined && textOf(p.children) === w.typeResetUndo)).toEqual([]);
+    expect(dialog.notice("follows")).toBe("");
+  });
+
   it("can be undone after other edits too, back to the level and controls from before", async () => {
     const dialog = edit(full);
     dialog.tick("security-level-standard");
@@ -887,6 +898,16 @@ describe("the brief card", () => {
         f.approvedLater,
       ]) expect(sheet.text()).toContain(part);
       expect(sheet.text()).not.toContain(f.restNone);
+    });
+
+    it("names the controls that were switched off among what is approved, only when some were", () => {
+      const off = ["health.encryptFields", "ugc.csp"] as const;
+      const said = fmt(f.dialogOff, { n: 2, names: off.map((id) => w.security.controls[id].name).join(", ") });
+      for (const [security, shown] of [[{ ...payload.security, off }, true], [payload.security, false], [null, false]] as const) {
+        const sheet = card({ ...ready, brief: { ...full, security } });
+        sheet.press(s.markReviewed);
+        expect(sheet.all((p) => p["data-switched-off"] !== undefined).map((p) => textOf(p.children))).toEqual(shown ? [said] : []);
+      }
     });
 
     it("reads as finished when nothing is left", () => {

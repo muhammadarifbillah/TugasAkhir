@@ -17,7 +17,7 @@ import { contentSwapped } from "@/components/new-project/multi-click-guard";
 import { NeedsStep } from "@/components/new-project/needs-step";
 import { OptionFieldset, smallButton, type WizardStepProps } from "@/components/new-project/option-group";
 import { OptionPreview } from "@/components/new-project/option-preview";
-import { SecurityStep } from "@/components/new-project/security-step";
+import { SecurityStep, resetByLevel } from "@/components/new-project/security-step";
 import { UxStep } from "@/components/new-project/ux-step";
 import { tabKeyNav } from "@/components/studio/tab-key-nav";
 import { SECTION_IDS, editBrief, inSection, sameItems, withSuggestion, type EditBriefProject, type SectionId } from "@/lib/brief-edit";
@@ -127,7 +127,7 @@ export function StageOneEditBrief({
       // Told beside the field while it is being typed.
       view.adjustments.some((a) => inSection(id)(a) && a.path !== "design.content.references") ||
       view.unusual.some((u) => u.path.startsWith(`${id}.`)) ||
-      (id === "security" && (beforeLevel !== undefined || followed.on.length + followed.off.length > 0)),
+      (id === "security" && (resetByLevel(beforeLevel, overrides.security).length > 0 || followed.on.length + followed.off.length > 0)),
   );
 
   function goTo(id: BriefTab, selector = `#edit-brief-${id}`) {
