@@ -85,6 +85,8 @@ export function NewProjectDialog({
   const [replaceAsk, setReplaceAsk] = useState<string | null>(null);
   /** The choices before another type took some of them, while that can be taken back. */
   const [beforeReset, setBeforeReset] = useState<WizardOverrides | null>(null);
+  /** One of those types took a platform away. */
+  const [targetsTaken, setTargetsTaken] = useState(false);
   const change = useMemo(() => beforeReset && typeChange(resolveWizard(beforeReset, dict, { outputLanguage }), resolved), [beforeReset, resolved, dict, outputLanguage]);
   const [resetUndone, setResetUndone] = useState(false);
   const { hydrated, draftAvailable, draftDismissed, setDraftDismissed } = useWizardDraft(userId);
@@ -196,7 +198,10 @@ export function NewProjectDialog({
     // Over several types the way back leads to the first one.
     const from = beforeReset ?? overrides;
     const changed = template !== code && typeChange(resolveWizard(from, dict, { outputLanguage }), resolveWizard(next, dict, { outputLanguage }));
-    if (template !== code) setBeforeReset(changed ? from : null);
+    if (template !== code) {
+      setBeforeReset(changed ? from : null);
+      setTargetsTaken(Boolean(changed && (changed.dropped.some(({ path }) => path === "targets") || (beforeReset && targetsTaken))));
+    }
     setResetUndone(false);
     setOverrides(next);
     if (action === "ask") {
@@ -216,8 +221,8 @@ export function NewProjectDialog({
   }
 
   function undoReset() {
-    // The platform is the only other choice on this step, and may have been made since.
-    if (beforeReset) setOverrides((prev) => ({ ...beforeReset, targets: prev.targets }));
+    // The platform is the only other choice on this step, and may have been made since, unless a type forced it.
+    if (beforeReset) setOverrides((prev) => ({ ...beforeReset, targets: targetsTaken ? beforeReset.targets : prev.targets }));
     setBeforeReset(null);
     setResetUndone(true);
     setReplaceAsk(null);
@@ -353,7 +358,7 @@ export function NewProjectDialog({
     />
   );
   const adjustedAt = (...roots: string[]) => (
-    <StepAdjustments dict={dict} resolved={resolved} adjustments={resolved.adjustments.filter(({ path }) => roots.includes(path.split(".")[0]))} />
+    <StepAdjustments dict={dict} resolved={resolved} path="theme" adjustments={resolved.adjustments.filter(({ path }) => roots.includes(path.split(".")[0]))} />
   );
 
   return (

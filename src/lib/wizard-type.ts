@@ -1,25 +1,49 @@
 /** Another site type in the wizard: what goes on with it, and what the user has to be told. */
-import type { ResolvedWizard, WizardAdjustment, WizardOverrides } from "./wizard-model";
+import type { ResolvedWizard, UnusualChoice, WizardAdjustment, WizardOverrides } from "./wizard-model";
 
 /**
  * The choices for another type or other features. What does not fit stays among them: the resolver leaves it out and says so.
- * The security step starts over with the type: a level chosen for a portfolio must not become that of a clinic unnoticed.
+ * The roles and the security step start over with the type: those of a portfolio must not become those of a clinic unnoticed.
  */
 export function withType(overrides: WizardOverrides, template: string, features: string[] | null): WizardOverrides {
-  return { ...overrides, template, features: features ?? undefined, ...(template === overrides.template ? {} : { security: undefined }) };
+  const next = { ...overrides, template, features: features ?? undefined };
+  if (template === overrides.template) return next;
+  return { ...next, needs: next.needs && { ...next.needs, roles: undefined, customRoles: undefined }, security: undefined };
 }
 
 export interface TypeChange {
-  /** Choices that no longer fit, each with its reason. */
+  /** Questions with choices that no longer fit, each with its reason. */
   dropped: WizardAdjustment[];
+  /** How many choices those are. */
+  count: number;
+  /** Choices that stay, although they are unusual for the new type. */
+  kept: UnusualChoice[];
+  /** The roles that were chosen and are asked again: ids, and the user's own words. */
+  rolesCleared: string[] | null;
   securityCleared: boolean;
+  /** Over other types back at the first one. */
+  isBack: boolean;
 }
 
-/** What the choices of the user lost between two types; null when nothing went. */
+/** The choices that became unusual between two states. */
+export function newlyUnusual(before: ResolvedWizard, after: ResolvedWizard): UnusualChoice[] {
+  const wasUnusual = (path: string, value: string) => before.unusual.some((u) => u.path === path && u.values.includes(value));
+  return after.unusual.map(({ path, values }) => ({ path, values: values.filter((value) => !wasUnusual(path, value)) })).filter(({ values }) => values.length > 0);
+}
+
+/** What the choices of the user lost between two types; null when there is nothing to tell. */
 export function typeChange(before: ResolvedWizard, after: ResolvedWizard): TypeChange | null {
   const wasOut = (path: string, value: string) => before.adjustments.some((a) => a.path === path && a.dropped?.some((d) => d.value === value));
-  const dropped = after.adjustments.filter((a) => a.dropped?.some(({ value }) => !wasOut(a.path, value)));
-  const hasSecurity = ({ meta }: ResolvedWizard) => Object.entries(meta).some(([path, { source }]) => path.startsWith("security.") && source !== "auto");
-  const securityCleared = hasSecurity(before) && !hasSecurity(after);
-  return dropped.length > 0 || securityCleared ? { dropped, securityCleared } : null;
+  const newlyOut = ({ path, dropped = [] }: WizardAdjustment) => dropped.filter(({ value }) => !wasOut(path, value)).length;
+  const dropped = after.adjustments.filter((a) => newlyOut(a) > 0);
+  const kept = newlyUnusual(before, after);
+  const isCleared = (path: RegExp) => {
+    const chosen = ({ meta }: ResolvedWizard) => Object.entries(meta).some(([key, { source }]) => path.test(key) && source !== "auto");
+    return chosen(before) && !chosen(after);
+  };
+  const roles = [...before.needs.roles, ...before.needs.customRoles];
+  const rolesCleared = isCleared(/^needs\.(roles|customRoles)$/) && roles.length > 0 ? roles : null;
+  const securityCleared = isCleared(/^security\./);
+  if (dropped.length + kept.length === 0 && !rolesCleared && !securityCleared) return null;
+  return { dropped, count: dropped.reduce((n, a) => n + newlyOut(a), 0), kept, rolesCleared, securityCleared, isBack: before.template === after.template };
 }

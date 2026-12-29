@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
+import { fieldValue, unusualText } from "@/lib/wizard-detail";
 import { adjustmentText, type ResolvedWizard } from "@/lib/wizard-model";
 import type { TypeChange } from "@/lib/wizard-type";
 
@@ -25,9 +26,17 @@ export function TypeChangeNotice({
   onDismiss: () => void;
 }) {
   const w = dict.wizard;
-  const dropped = change?.dropped ?? [];
+  const { dropped = [], kept = [], count = 0, rolesCleared = null, securityCleared = false, isBack = false } = change ?? {};
+  const first = isBack ? w.typeBack : w.typeReset;
+  const roles = rolesCleared?.map((role) => fieldValue(dict, resolved.category, "needs.roles", role)).join(", ");
   const text = change
-    ? [w.typeReset, dropped.length > 0 && fmt(w.typeDropped, { n: dropped.length }), change.securityCleared && w.typeSecurityCleared].filter(Boolean).join(" ")
+    ? [
+        first,
+        count > 0 && fmt(w.typeDropped, { n: count }),
+        kept.length > 0 && `${unusualText(dict, resolved, kept)}.`,
+        roles && fmt(isBack ? w.typeRolesEmpty : w.typeRolesCleared, { names: roles }),
+        securityCleared && (isBack ? w.typeSecurityEmpty : w.typeSecurityCleared),
+      ].filter(Boolean).join(" ")
     : undone
       ? w.typeRestored
       : "";
@@ -40,7 +49,7 @@ export function TypeChangeNotice({
             <Button type="button" id="type-reset-undo" variant="outline" size="sm" onClick={onUndo}>
               {w.typeResetUndo}
             </Button>
-            <Button type="button" id="type-reset-dismiss" variant="ghost" size="sm" className="px-2" aria-label={`${closeLabel}: ${w.typeReset}`} onClick={onDismiss}>
+            <Button type="button" id="type-reset-dismiss" variant="ghost" size="sm" className="px-2" aria-label={`${closeLabel}: ${first}`} onClick={onDismiss}>
               <X className="size-4" aria-hidden="true" />
             </Button>
           </>
@@ -50,7 +59,7 @@ export function TypeChangeNotice({
         // Folded: there can be many, and on a phone the notice stays in view.
         <details id="type-reset-list">
           <summary className="w-fit cursor-pointer rounded-md py-1.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            {fmt(w.typeResetList, { n: dropped.length })}
+            {fmt(w.typeResetList, { n: count })}
           </summary>
           <ul tabIndex={0} aria-labelledby="type-reset" className="grid max-h-32 gap-0.5 overflow-y-auto rounded-md pb-1 pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
             {dropped.map((a) => (

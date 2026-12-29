@@ -126,6 +126,7 @@ export function StageOneEditBrief({
     (id) =>
       // Told beside the field while it is being typed.
       view.adjustments.some((a) => inSection(id)(a) && a.path !== "design.content.references") ||
+      view.unusual.some((u) => u.path.startsWith(`${id}.`)) ||
       (id === "security" && (beforeLevel !== undefined || followed.on.length + followed.off.length > 0)),
   );
 

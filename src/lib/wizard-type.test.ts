@@ -5,6 +5,7 @@ import idDict from "@/dictionaries/id.json";
 import type { Dictionary } from "./i18n";
 import { categoryForTemplate } from "./site-categories";
 import { featuresFor } from "./site-features";
+import { unusualText } from "./wizard-detail";
 import { adjustmentText, resolveWizard, type WizardOverrides } from "./wizard-model";
 import { typeChange, withType } from "./wizard-type";
 
@@ -32,25 +33,57 @@ describe("another site type", () => {
     const { after, lost } = change("blog", [...coreOf("blog"), "common.map"]);
     expect(after.design).toMatchObject({ colorMode: "dark", navigation: "bottomNav", imagery: "photo" });
     expect(after.ux).toMatchObject({ devicePriority: "equal", tone: "casual", flows: ["inlineValidation"], primaryGoal: "read" });
-    expect(after.needs).toMatchObject({ roles: ["guest", "admin"], customRoles: ["Cashier"], integrations: ["payment"], stack: { framework: "Laravel" }, laterFeatures: ["common.map"] });
+    expect(after.needs).toMatchObject({ integrations: ["payment"], stack: { framework: "Laravel" }, laterFeatures: ["common.map"] });
     expect([after.theme, after.layoutId]).toEqual([shop.theme, "visual"]);
     expect(lost!.dropped.map((a) => [a.path, a.dropped!.map((d) => d.value).join()])).toEqual([
-      ["ux.primaryGoal", "buy"], ["ux.flows", "guestCheckout"], ["needs.roles", "customer"], ["needs.laterFeatures", "promoCodes"],
+      ["ux.primaryGoal", "buy"], ["ux.flows", "guestCheckout"], ["needs.laterFeatures", "promoCodes"],
     ]);
+    // It counts choices, not questions.
+    expect(lost!.count).toBe(3);
+    const both = change("blog", coreOf("blog"));
+    expect([both.lost!.dropped.length, both.lost!.count]).toEqual([3, 4]);
     const { wizard: w } = dictId;
     expect(lost!.dropped.map((a) => adjustmentText(a, after, dictId))).toEqual([
       `Tujuan utama pengunjung: Membeli → Membaca (Pilih fitur ${w.features.common.qrisPayment.name})`,
       `Alur: Checkout tanpa akun, Validasi langsung → Validasi langsung (Pilih fitur ${w.features.common.qrisPayment.name})`,
-      `Peran pengguna: Tamu, Pelanggan, Admin → Tamu, Admin (${w.locks.role})`,
       `Fase berikutnya: ${w.features.ecommerce.promoCodes.name}, ${w.features.common.map.name} → ${w.features.common.map.name} (${w.locks.laterFeature})`,
     ]);
+  });
+
+  it("clears the roles, so that those of a small site do not become the ones of a clinic or shop", () => {
+    const small: WizardOverrides = { ...shop, template: "portfolio", features: coreOf("portfolio"), needs: { ...shop.needs, roles: ["guest"], customRoles: ["Recruiter"], laterFeatures: undefined } };
+    for (const [to, role, control] of [["clinic", "doctor", "access.rbac"], ["e-commerce", "admin", "auth.mfaAdmin"]] as const) {
+      const { after, lost } = change(to, coreOf(to), small);
+      expect(lost!.rolesCleared, to).toEqual(["guest", "Recruiter"]);
+      expect(after.missingByStep[5], to).toEqual(["roles"]);
+      expect(after.needs, to).toMatchObject({ customRoles: [], stack: { framework: "Laravel" } });
+      expect([after.needs.roles, after.security.controls], to).toEqual([expect.arrayContaining([role]), expect.arrayContaining([control])]);
+    }
+    expect(change("clinic", coreOf("clinic"), { ...small, needs: undefined }).lost!.rolesCleared).toBeNull();
+  });
+
+  it("names what it keeps although no such site usually has it, only when that is new", () => {
+    const { after, lost } = change("portfolio", coreOf("portfolio"));
+    expect(after.needs.integrations).toEqual(["payment"]);
+    expect(lost!.kept).toEqual([{ path: "needs.integrations", values: ["payment"] }]);
+    expect(unusualText(dictId, after, lost!.kept)).toBe("Tetap dipakai, tetapi tidak biasa untuk jenis situs ini: Pembayaran");
+    expect(unusualText(dict, after, lost!.kept)).toBe("Kept, but unusual for this type of site: Payments");
+    const again = change("docs", coreOf("docs"), withType(shop, "portfolio", coreOf("portfolio")));
+    expect(again.lost?.kept ?? []).toEqual([]);
+    // Email suits every site, whatever its features.
+    expect(change("docs", coreOf("docs"), { ...shop, needs: { integrations: ["email"] } }).lost!.kept).toEqual([]);
+  });
+
+  it("knows when the first type is back, with what is still empty", () => {
+    const back = resolveWizard(withType(withType(shop, "blog", coreOf("blog")), "e-commerce", shop.features!), dict);
+    expect(typeChange(resolveWizard(shop, dict), back)).toEqual({ dropped: [], count: 0, kept: [], rolesCleared: ["guest", "customer", "admin", "Cashier"], securityCleared: true, isBack: true });
   });
 
   it("clears the security step, whose choices were made for another site", () => {
     const { after, lost } = change("clinic", coreOf("clinic"), { ...shop, security: { ...shop.security, level: "basic" } });
     expect(lost!.securityCleared).toBe(true);
     expect(after.missingByStep[6]).toEqual(["level", "auth"]);
-    expect(after.security).toEqual(resolveWizard({ ...shop, template: "clinic", features: coreOf("clinic"), security: undefined }, dict).security);
+    expect(after.security).toEqual(resolveWizard({ template: "clinic", targets: shop.targets, needs: { integrations: ["payment"] } }, dict).security);
     expect(after.security).toMatchObject({ level: "strict", waived: [] });
   });
 
@@ -70,11 +103,11 @@ describe("another site type", () => {
     );
   });
 
-  it("is no news when everything fits and the security step was empty, nor for what was out before", () => {
-    const plain: WizardOverrides = { template: "company", targets: ["web"], design: { colorMode: "dark" }, needs: { roles: ["guest"] } };
+  it("is no news when everything fits and no roles or security were chosen, nor for what was out before", () => {
+    const plain: WizardOverrides = { template: "company", targets: ["web"], design: { colorMode: "dark" }, needs: { stack: { mode: "ai" } } };
     expect(change("portfolio", coreOf("portfolio"), plain).lost).toBeNull();
     expect(change("portfolio", coreOf("portfolio"), { ...plain, design: { navigation: "bottomNav" } }).lost).toBeNull();
-    expect(change("portfolio", coreOf("portfolio"), { ...plain, security: { ops: [] } }).lost).toEqual({ dropped: [], securityCleared: true });
+    expect(change("portfolio", coreOf("portfolio"), { ...plain, security: { ops: [] } }).lost).toEqual({ dropped: [], count: 0, kept: [], rolesCleared: null, securityCleared: true, isBack: false });
   });
 
   it("leaves the choices as they were, and other features of the same type clear nothing", () => {

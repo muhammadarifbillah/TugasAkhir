@@ -807,9 +807,14 @@ test("another type keeps what fits and names the rest, a feature that leaves say
   await reset.locator("summary").click();
   await expect(reset.getByRole("listitem")).toHaveText([`${wizard.ux.flows.label}: ${wizard.ux.flows.items.saveProgress.name} → ${wizard.details.noValue} (Perlu fitur dengan akun, misalnya ${wizard.features.common.signIn.name})`]);
   await expect(page.locator("#type-reset")).toContainText(wizard.typeSecurityCleared);
+  await expect(page.locator("#type-reset")).toContainText(fmt(wizard.typeRolesCleared, { names: `${wizard.needs.roles.items.guest.name}, Admin` }));
   await expectFits(page);
   await step(5, wizard.stepNeeds);
-  for (const role of ["guest", "admin"]) await expect(card(page, "needs.roles", role)).toBeChecked();
+  await expect(field(page, "needs.roles").locator("input:checked")).toHaveCount(0);
+  await expect(card(page, "needs.stack.mode", "custom")).toBeChecked();
+  // Usual for a company, and only advised against where no feature uses it.
+  await expect(card(page, "needs.integrations", "storage")).toHaveAccessibleDescription(wizard.needs.integrations.items.storage.desc);
+  await expect(card(page, "needs.integrations", "maps")).toHaveAccessibleDescription(new RegExp(`${wizard.locks.soft.unused}\\. `));
   await step(6, wizard.stepSecurity);
   await expect(missing(page)).toContainText(wizard.security.level.label);
   await expect(field(page, "security.level").locator("input:checked")).toHaveCount(0);

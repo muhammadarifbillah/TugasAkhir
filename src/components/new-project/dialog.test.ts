@@ -526,15 +526,17 @@ describe("another site type or other features", () => {
   };
   const kept = { targets: own.targets, theme: own.theme, layoutId: own.layoutId, idea: own.idea, name: own.name, outputLanguage: own.outputLanguage };
 
-  it("start the security step over and keep the rest", () => {
+  it("start the roles and the security step over and keep the rest", () => {
     const wizard = reopen(own, 1);
     pickType(wizard, "blog");
     const { security, ...rest } = own;
     expect(security).toBeDefined();
     // What does not fit a blog is left out by the resolver, so it is there again when it fits.
-    expect(autosaved(wizard)).toEqual({ ...rest, template: "blog", features: featuresFor("blog").filter((f) => f.core).map((f) => f.id) });
+    expect(autosaved(wizard)).toEqual({ ...rest, needs: { laterFeatures: ["promoCodes"] }, template: "blog", features: featuresFor("blog").filter((f) => f.core).map((f) => f.id) });
     wizard.press(fmt(w.backToStep, { n: 3, name: w.stepDesign }) + `. ${needs(w.design.navigation.label)}`);
     expect(wizard.byId("design-colorMode-dark").checked).toBe(true);
+    wizard.press(`${fmt(w.backToStep, { n: 5, name: w.stepNeeds })}. ${needs(w.needs.roles.label, w.needs.stack.label)}`);
+    expect(wizard.byId("needs-roles-guest").checked).toBe(false);
     wizard.press(`${fmt(w.backToStep, { n: 6, name: w.stepSecurity })}. ${needs(w.security.level.label, w.security.auth.label)}`);
     expect(wizard.all((p) => p.name === "security-level" && p.checked === true)).toEqual([]);
 
@@ -550,8 +552,8 @@ describe("another site type or other features", () => {
   });
 
   describe("the notice of what another type changed", () => {
-    /** One choice does not fit a blog or the news, and the security step was filled in. */
-    const said = `${w.typeReset} ${fmt(w.typeDropped, { n: 1 })} ${w.typeSecurityCleared}`;
+    /** One choice does not fit a blog or the news, and roles and security were chosen. */
+    const said = `${w.typeReset} ${fmt(w.typeDropped, { n: 1 })} ${fmt(w.typeRolesCleared, { names: "Guest" })} ${w.typeSecurityCleared}`;
     const notice = (wizard: Wizard) => textOf(wizard.byId("type-reset").children);
     const undo = (wizard: Wizard) => wizard.act(wizard.byId("type-reset-undo"), "onClick");
 
@@ -583,20 +585,22 @@ describe("another site type or other features", () => {
 
     it("names every choice that no longer fits with its reason, as its step does, and brings back accepted risks too", () => {
       const full: WizardOverrides = {
-        ...own, ux: { tone: "casual", primaryGoal: "buy" }, needs: { roles: ["guest", "customer"], laterFeatures: ["promoCodes"] },
+        ...own, ux: { tone: "casual", primaryGoal: "buy" }, needs: { roles: ["guest", "customer"], customRoles: ["Cashier"], integrations: ["payment"], laterFeatures: ["promoCodes"] },
         security: { level: "strict", auth: ["emailPassword"], controls: { "baseline.httpsHeaders": "waived" } },
       };
       const wizard = reopen(full, 1);
       expect(wizard.has("type-reset-list")).toBe(false);
       pickType(wizard, "blog");
       const list = textOf(wizard.byId("type-reset-list").children);
+      expect(notice(wizard)).toContain(fmt(w.typeRolesCleared, { names: "Guest, Customer, Cashier" }));
       const { ux, needs: n, locks, features } = w;
+      const payment = fmt(w.adjustments.kept, { names: n.integrations.items.payment.name });
+      expect(notice(wizard)).toContain(payment);
       const texts = [
         `${ux.primaryGoal.label}: ${ux.primaryGoal.items.buy.name} → ${ux.primaryGoal.items.read.name} (Choose the feature ${features.common.qrisPayment.name})`,
-        `${n.roles.label}: Guest, Customer → Guest (${locks.role})`,
         `${n.later.label}: ${features.ecommerce.promoCodes.name} → ${w.details.noValue} (${locks.laterFeature})`,
       ];
-      for (const text of [...texts, fmt(w.typeResetList, { n: 3 })]) expect(list).toContain(text);
+      for (const text of [...texts, fmt(w.typeResetList, { n: 2 })]) expect(list).toContain(text);
       expect(list).not.toContain(ux.tone.label);
       undo(wizard);
       expect(wizard.has("type-reset-list")).toBe(false);
@@ -604,7 +608,7 @@ describe("another site type or other features", () => {
 
       pickType(wizard, "blog");
       wizard.act(wizard.one("step 5", (p) => String(p["aria-label"]).startsWith(fmt(w.backToStep, { n: 5, name: w.stepNeeds }))), "onClick");
-      for (const text of [w.adjustments.title, texts[1], texts[2]]) expect(wizard.text()).toContain(text);
+      for (const text of [w.adjustments.title, texts[1], payment]) expect(wizard.text()).toContain(text);
     });
 
     it("is left out when nothing went, and only says what did", () => {
@@ -625,6 +629,30 @@ describe("another site type or other features", () => {
       // Back at the first type everything fits again.
       pickType(dropped, "e-commerce");
       expect(notice(dropped)).toBe("");
+    });
+
+    it("says at the first type again what is still empty, and brings it back", () => {
+      const wizard = reopen(own, 1);
+      pickType(wizard, "blog");
+      pickType(wizard, "e-commerce", own.features);
+      expect(notice(wizard)).toBe(`${w.typeBack} ${fmt(w.typeRolesEmpty, { names: "Guest" })} ${w.typeSecurityEmpty}`);
+      undo(wizard);
+      expect(autosaved(wizard)).toEqual(own);
+    });
+
+    it("brings back the platform an API took away, and leaves one that was changed since", () => {
+      const phone: WizardOverrides = { ...own, targets: ["mobile"] };
+      const wizard = reopen(phone, 1);
+      pickType(wizard, "rest-api");
+      wizard.tick("targets-web");
+      undo(wizard);
+      expect(autosaved(wizard)).toEqual(phone);
+      // Also over another type after it.
+      pickType(wizard, "rest-api");
+      wizard.tick("targets-web");
+      pickType(wizard, "blog");
+      undo(wizard);
+      expect(autosaved(wizard)).toEqual(phone);
     });
 
     it("goes away when dismissed or when step 1 is left", () => {

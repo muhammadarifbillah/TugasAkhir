@@ -8,6 +8,7 @@ import { safeParse } from "./safe-parse";
 import { previewContext, resolveWizard, withOverride, type ResolvedWizard, type WizardAdjustment, type WizardOverrides } from "./wizard-model";
 import { OPTION_GROUPS, OPTION_PATHS, optionSelection, optionsFor, type OptionGroup } from "./wizard-options";
 import { misfit, type Keep } from "./wizard-resolve";
+import { newlyUnusual } from "./wizard-type";
 
 export interface EditBriefProject {
   template: string | null;
@@ -201,6 +202,8 @@ export function editBrief(
     ...resolved,
     requirements,
     adjustments,
+    // What was stored so is no news; what this edit made unusual is.
+    unusual: newlyUnusual(before, resolved),
     // The resolver does not know the stored hosting, which goes back with the stack: with it the stack is not empty.
     warnings: resolved.warnings.filter((w) => w.code !== "emptyStack" || !hosting),
   };
