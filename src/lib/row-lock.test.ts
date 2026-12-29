@@ -128,7 +128,9 @@ describe("final wave A2: a stage or project completed while a turn or an apply w
     const src = read("src/lib/ai/engine.ts");
     for (const name of ["export async function runStageTurn", "export async function runBuildTurn"]) {
       const fn = src.slice(src.indexOf(name));
-      expect(fn.indexOf("usage: usage ? { prompt: usage.inputTokens")).toBeLessThan(fn.indexOf("persistStageResult("));
+      expect(fn).toContain("await saveTurn(");
+      expect(fn.indexOf("await saveTurn(")).toBeLessThan(fn.indexOf("persistStageResult("));
     }
+    expect(src.slice(src.indexOf("async function saveTurn("))).toMatch(/usage: usage \|\| replaced\s*\? \{ prompt: \(usage\?\.inputTokens/);
   });
 });

@@ -29,10 +29,15 @@ describe("the plan that waits for approval", () => {
     const build = { mode: "build" };
     const built = says({ codeArtifacts: { "a.ts": "1" } }, build);
     const failed = says("I would rather talk.", build);
-    const refused = says({ codeArtifacts: { "a.ts": "1" } }, { ...build, notSaved: true });
-    const question = says({ choices: { question: "Q?", options: [{ label: "a" }, { label: "b" }] } }, build);
+    const refused = says({ codeArtifacts: { "a.ts": "1" } }, { ...build, saved: false });
+    const choices = { question: "Q?", options: [{ label: "a" }, { label: "b" }] };
+    const question = says({ choices }, build);
+    const emptyQuestion = says({ choices, codeArtifacts: null, uiPlan: { roles: [] }, manualBook: "" }, build);
+    const anotherPlan = says({ ...PLAN, summary: "again" }, build);
     expect(openPlan([user, plan, user, built])).toBeNull();
-    for (const missed of [failed, refused, question]) {
+    // Newer messages say so themselves, whatever stands around their JSON.
+    expect(openPlan([user, plan, user, says("Done with {care}.\n{}", { ...build, saved: true })])).toBeNull();
+    for (const missed of [failed, refused, question, emptyQuestion, anotherPlan]) {
       expect(openPlan([user, plan, user, missed])).toEqual(PLAN);
       expect(openPlan([user, plan, user, failed, user, missed])).toEqual(PLAN);
       expect(openPlan([user, plan, user, missed, user, built])).toBeNull();

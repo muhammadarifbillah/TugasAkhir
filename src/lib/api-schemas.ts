@@ -10,6 +10,8 @@ export const chatPromptSchema = z.object({
     .min(1, "Prompt is required")
     .max(8000, "Prompt too long")
     .refine((value) => value.trim().length > 0, "Prompt is required"),
+  /** The prompt is the last message again: its new reply takes the place of the old one. */
+  retry: z.boolean().optional(),
 });
 
 export const createKeySchema = z.object({

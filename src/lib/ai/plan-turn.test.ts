@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { runBuildTurn, runPlanTurn, runStageTurn } from "./engine";
+import { openPlan } from "./open-plan";
 
 interface Message { id: string; role: string; content: string; promptMeta: Record<string, unknown> | null; createdAt: Date }
 
 /** One stage with its chat in memory, behind the calls the engine makes. */
-const world = vi.hoisted(() => ({ messages: [] as unknown[], generate: vi.fn(), persist: vi.fn() }));
+const world = vi.hoisted(() => ({ messages: [] as unknown[], generate: vi.fn(), persist: vi.fn(), usage: vi.fn() }));
 const messages = () => world.messages as Message[];
 
 vi.mock("ai", () => ({ generateText: world.generate }));
@@ -21,6 +22,7 @@ vi.mock("@/lib/prisma", () => {
     chat: { findFirst: async () => ({ id: "c1" }) },
     aiRecommendation: { findMany: async () => [], count: async () => 0 },
     deliverable: { count: async () => 0 },
+    aiUsage: { create: world.usage },
     message: {
       findMany: async ({ take }: { take: number }) => newest().slice(0, take),
       findFirst: async ({ where }: { where: { role: string } }) => newest(where.role)[0] ?? null,
@@ -50,6 +52,7 @@ const shown = () => messages().map((m) => [m.role, m.content]);
 beforeEach(() => {
   world.messages = [];
   world.generate.mockReset();
+  world.usage.mockReset();
   world.persist.mockReset().mockResolvedValue({ recommendations: [1, 2, 3], securityScore: null, snapshotSaved: false });
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -123,6 +126,33 @@ describe("a plan turn", () => {
     // Stored, so that the buttons are still there after a reload.
     expect(messages().at(-1)!.promptMeta).toMatchObject({ mode: "plan", choices: CHOICES });
     expect(world.persist).not.toHaveBeenCalled();
+  });
+
+  it("leaves an explanation with code or a route in it alone", async () => {
+    const explained = "Each note has a route:\n\n```ts\nexport function GET() {\n  return { ok: true };\n}\n```";
+    for (const text of [explained, "Use `/api/notes/{id}` for one note.", 'It answers:\n```json\n{ "id": 1 }\n```']) {
+      answers(answer(text));
+      expect(await runPlanTurn(input)).toMatchObject({ plan: null, choices: null, reply: text });
+    }
+    expect(world.generate).toHaveBeenCalledTimes(3);
+  });
+
+  it("never puts a second reply in the place of what a person can read", async () => {
+    const broken = `I would start small.\n${JSON.stringify(PLAN).slice(0, 60)}`;
+    answers(answer(broken), answer(PLAN));
+    expect(await runPlanTurn(input)).toMatchObject({ plan: PLAN, reply: `I would start small.\n\n${JSON.stringify(PLAN)}` });
+    expect(openPlan(messages())).toEqual(PLAN);
+    answers(answer(TALK), answer({ summary: "ok", codeArtifacts: { "a.ts": "1" } }));
+    expect((await runStageTurn(input)).reply).toMatch(new RegExp(`^${TALK}\n\n\\{`));
+    expect(messages().at(-1)!.content).toContain(TALK);
+  });
+
+  it("shows the summary of a plan without actions as the message", async () => {
+    answers(answer({ type: "plan", summary: "There is nothing to change.", actions: [], warnings: ["The scan is old."] }));
+    const reply = "There is nothing to change.\n\n- The scan is old.";
+    expect(await runPlanTurn(input)).toMatchObject({ plan: null, choices: null, reply });
+    expect(world.generate).toHaveBeenCalledTimes(1);
+    expect(messages().at(-1)!.content).toBe(reply);
   });
 
   it("asks again after no answer at all", async () => {
@@ -203,10 +233,88 @@ describe("a build turn", () => {
     expect(world.generate).toHaveBeenCalledTimes(1);
   });
 
-  it("marks a reply whose results were not stored", async () => {
-    answers(answer({ codeArtifacts: { "a.ts": "1" } }));
+  it("says of its reply whether the results were stored", async () => {
+    answers(answer({ codeArtifacts: { "a.ts": "1" } }), answer({ codeArtifacts: { "a.ts": "1" } }));
+    await runBuildTurn(build);
+    expect(messages().at(-1)!.promptMeta).toMatchObject({ mode: "build", saved: true, usage: { prompt: 10 } });
     world.persist.mockRejectedValue(new Error("no database"));
     await expect(runBuildTurn(build)).rejects.toThrow("no database");
-    expect(messages().at(-1)!.promptMeta).toMatchObject({ mode: "build", notSaved: true });
+    expect(messages().at(-1)!.promptMeta).toMatchObject({ mode: "build", saved: false });
+  });
+
+  it("does not take a plan for a result", async () => {
+    answers(answer(PLAN), answer({ codeArtifacts: { "a.ts": "1" } }));
+    expect((await runBuildTurn(build)).result?.codeArtifacts).toEqual({ "a.ts": "1" });
+    expect(sent(1).system).toContain('the required "stage_result" JSON');
+
+    world.persist.mockClear();
+    answers(answer(PLAN), answer({ plan: PLAN }));
+    expect(await runBuildTurn(build)).toMatchObject({ result: null, choices: null });
+    expect(world.persist).not.toHaveBeenCalled();
+    expect(messages().at(-1)!.promptMeta).toMatchObject({ saved: false });
+  });
+
+  it("stores nothing and asks for nothing more when it only has a question", async () => {
+    answers(answer({ choices: CHOICES, codeArtifacts: null, uiDesign: [], recommendations: [] }));
+    world.persist.mockResolvedValue({ recommendations: [], securityScore: null, snapshotSaved: false });
+    for (const run of [runBuildTurn, runStageTurn]) {
+      world.generate.mockReset();
+      answers(answer({ choices: CHOICES, codeArtifacts: null, uiDesign: [], recommendations: [] }));
+      expect(await run(build)).toMatchObject({ choices: CHOICES, recommendations: [], changedSteps: [] });
+      expect(world.generate).toHaveBeenCalledTimes(1);
+      expect(messages().at(-1)!.promptMeta).toMatchObject({ choices: CHOICES, saved: false });
+      expect(messages().at(-1)!.content).not.toContain("sub-step");
+    }
+    expect(world.persist).not.toHaveBeenCalled();
+  });
+});
+
+describe("trying a stage or build turn again", () => {
+  const turns = [
+    ["stage", () => runStageTurn({ ...input, retry: true }), () => runStageTurn(input), "Plan the site."],
+    ["build", () => runBuildTurn({ ...input, approvedPlan: PLAN as never, retry: true }), () => runBuildTurn({ ...input, approvedPlan: PLAN as never }), "[BUILD MODE] Plan the site."],
+  ] as const;
+
+  it.each(turns)("replaces the reply of a %s turn that failed, and counts both", async (_, again, first, asked) => {
+    answers(answer("{"), answer("{"), answer({ codeArtifacts: { "a.ts": "1" } }));
+    expect((await first()).result).toBeNull();
+    expect((await again()).result).not.toBeNull();
+    expect(sent(2).messages).toEqual(sent(0).messages);
+    expect(messages().map((m) => m.role)).toEqual(["user", "assistant"]);
+    expect(messages()[0].content).toBe(asked);
+    expect(messages()[1].promptMeta).toMatchObject({ saved: true, usage: { prompt: 20, completion: 10 } });
+  });
+
+  it.each(turns)("never writes over the results of a %s turn", async (_, again, first) => {
+    answers(answer({ codeArtifacts: { "a.ts": "1" } }), answer({ codeArtifacts: { "a.ts": "2" } }));
+    await first();
+    await again();
+    expect(messages()).toHaveLength(4);
+  });
+});
+
+describe("a cancelled turn", () => {
+  const cancelled = (run: typeof runPlanTurn | typeof runStageTurn | typeof runBuildTurn, retry = false) => {
+    const controller = new AbortController();
+    answers(answer('{"type":"plan"'));
+    world.generate.mockImplementationOnce(async () => {
+      controller.abort();
+      throw new DOMException("cancelled", "AbortError");
+    });
+    return run({ ...input, approvedPlan: PLAN as never, retry, signal: controller.signal });
+  };
+
+  it.each([["plan", runPlanTurn], ["stage", runStageTurn], ["build", runBuildTurn]] as const)("during the second call of a %s turn leaves nothing in the chat but counts the first one", async (_, run) => {
+    await expect(cancelled(run)).rejects.toThrow("cancelled");
+    expect(messages()).toEqual([]);
+    expect(world.usage).toHaveBeenCalledExactlyOnceWith({ data: expect.objectContaining({ userId: "u1", projectId: "p1", source: "chat", promptTokens: 10, completionTokens: 5 }) });
+  });
+
+  it("leaves the reply it would have replaced", async () => {
+    answers(answer(TALK));
+    await runPlanTurn(input);
+    const before = structuredClone(world.messages);
+    await expect(cancelled(runPlanTurn, true)).rejects.toThrow("cancelled");
+    expect(world.messages).toEqual(before);
   });
 });

@@ -1,11 +1,12 @@
 // The studio's build prompt, as sent (client) and as stored by the engine ("[BUILD MODE] " prefix).
-const BUILD_PROMPT = /^(?:\[BUILD MODE\] )?Execute the approved plan: /;
+const BUILD_PROMPT = /^(?:\[BUILD MODE\] )?Execute the approved plan:\s*/;
 
 /** A user message for the transcript: the internal English build prompt becomes the localized line (`{summary}`). */
 export function displayUserText(content: string, buildTemplate: string): string {
   const match = BUILD_PROMPT.exec(content);
   if (!match) return content.replace(/^\[BUILD MODE\] /, "");
   const summary = content.slice(match[0].length);
+  if (!summary) return buildTemplate.replace(/:?\s*\{summary\}/, "");
   // A function replacement inserts "$&" and the like literally.
   return buildTemplate.replace("{summary}", () => summary);
 }
@@ -15,8 +16,12 @@ export function isBareJson(prose: string): boolean {
   return /^(?:```(?:json)?\s*)?[{[][\s\S]*[}\]](?:\s*```)?$/.test(prose.trim());
 }
 
-/** A stage result that holds nothing but a question: it built nothing. */
+/** Whether a value says nothing: null, a blank text, or a list or object of only such values. */
+const isEmpty = (value: unknown): boolean =>
+  value == null || (typeof value === "string" ? !value.trim() : typeof value === "object" && Object.values(value).every(isEmpty));
+
+/** A stage result that holds nothing but a question, whatever empty fields stand beside it: it built nothing. */
 export function onlyAsks(result: object): boolean {
-  const given = Object.entries(result).filter(([key, value]) => key !== "summary" && !(Array.isArray(value) && value.length === 0));
+  const given = Object.entries(result).filter(([key, value]) => key !== "summary" && key !== "type" && !isEmpty(value));
   return given.length === 1 && given[0][0] === "choices";
 }

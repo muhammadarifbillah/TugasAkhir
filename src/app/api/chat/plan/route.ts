@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { auth } from "@/auth";
 import { runPlanTurn } from "@/lib/ai/engine";
 import { classifyProviderError, logAiError } from "@/lib/ai/errors";
@@ -9,8 +8,6 @@ import { parseJsonBody } from "@/lib/http";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { scanPromptInjection } from "@/lib/sanitize";
 import { loadStageGuard, stageWriteError } from "@/lib/stage-guard";
-
-const planPromptSchema = chatPromptSchema.extend({ retry: z.boolean().optional() });
 
 export async function POST(request: Request) {
   const csrfError = await validateCsrfRequest(request, "/api/chat/plan");
@@ -25,7 +22,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Rate limit exceeded. Slow down.", code: "RATE_LIMITED" }, { status: 429 });
   }
 
-  const parsed = await parseJsonBody(request, planPromptSchema);
+  const parsed = await parseJsonBody(request, chatPromptSchema);
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
 

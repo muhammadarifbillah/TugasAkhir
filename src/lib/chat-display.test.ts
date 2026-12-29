@@ -12,6 +12,11 @@ describe("L7: the transcript shows a readable build line", () => {
       expect(displayUserText(content, en.workspace.buildPromptShown)).toBe("Run the approved plan: Add a menu page");
     }
     expect(displayUserText("Tambahkan halaman menu", id.workspace.buildPromptShown)).toBe("Tambahkan halaman menu");
+    // A plan without a summary; the prompt is trimmed before it is sent.
+    for (const content of ["Execute the approved plan:", "[BUILD MODE] Execute the approved plan: "]) {
+      expect(displayUserText(content, id.workspace.buildPromptShown)).toBe("Jalankan rencana yang disetujui");
+      expect(displayUserText(content, en.workspace.buildPromptShown)).toBe("Run the approved plan");
+    }
     // An answer to a question the build asked.
     expect(displayUserText("[BUILD MODE] Email", id.workspace.buildPromptShown)).toBe("Email");
     // A summary with replacement patterns is inserted literally.
@@ -34,7 +39,8 @@ describe("L7: the transcript shows a readable build line", () => {
     const question = { question: "Q?", options: [] };
     expect(onlyAsks({ choices: question })).toBe(true);
     expect(onlyAsks({ summary: "s", choices: question, recommendations: [] })).toBe(true);
-    for (const result of [{}, { summary: "s" }, { choices: question, codeArtifacts: { "a.ts": "1" } }]) expect(onlyAsks(result)).toBe(false);
+    expect(onlyAsks({ choices: question, codeArtifacts: {}, recommendedStack: null, uiPlan: { roles: [] }, manualBook: " " })).toBe(true);
+    for (const result of [{}, { summary: "s" }, { choices: question, codeArtifacts: { "a.ts": "1" } }, { choices: question, securityScore: 0 }]) expect(onlyAsks(result)).toBe(false);
     const studio = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
     expect(studio).toContain("isBareJson(prose)");
     expect(studio).not.toContain("!(showChoices && proseIsJson) && <Markdown");

@@ -27,6 +27,7 @@ export async function POST(request: Request) {
     projectStageId?: string;
     prompt?: string;
     approvedPlan?: unknown;
+    retry?: unknown;
   }>(request);
   if (!raw.ok) return raw.response;
   const body = raw.data;
@@ -67,6 +68,7 @@ export async function POST(request: Request) {
       projectStageId: body.projectStageId,
       userPrompt: body.prompt,
       approvedPlan: planParse.data,
+      retry: body.retry === true,
       signal: request.signal,
     });
     return NextResponse.json(result);

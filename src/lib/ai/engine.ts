@@ -12,6 +12,11 @@ import { isBriefFirst, record } from "@/lib/stage-one";
 import type { CheckStart } from "@/lib/stage-one-check-run";
 import { writeAudit } from "@/lib/audit";
 import { chatMessages, type ChatTurn } from "@/lib/ai/chat-history";
+import { isSaved } from "@/lib/ai/open-plan";
+import { attemptsJson, joinReplies, proseOf } from "@/lib/ai/reply-text";
+import { recordAiUsage } from "@/lib/ai/usage";
+import { onlyAsks } from "@/lib/chat-display";
+import type { Prisma } from "@/generated/prisma/client";
 import { composeSystemPrompt } from "@/lib/ai/system-prompt";
 import { appliedRecommendationsContext } from "@/lib/recommendation-meta";
 import {
@@ -19,6 +24,7 @@ import {
   parseCheckResult,
   parsePlanReply,
   parseStageResult,
+  parseTurnResult,
   persistStageResult,
   type DesignChoice,
   type PersistedRecommendation,
@@ -100,9 +106,64 @@ function turnSignal(signal?: AbortSignal): AbortSignal {
 /** The last messages of a chat, newest first. */
 const recentMessages = (chatId: string) => prisma.message.findMany({ where: { chatId }, orderBy: { createdAt: "desc" }, take: 12 });
 
+/** What a turn sends, and the reply it takes the place of when it sends the last message again. */
+async function openTurn(opts: { chatId: string; prompt: string; stored?: string; mode?: "plan" | "build"; retry?: boolean }) {
+  const recent = await recentMessages(opts.chatId);
+  const asked = opts.retry ? recent.find((m) => m.role === "user") : undefined;
+  // Another tab may have moved the chat on, and a reply whose results are in the project stays.
+  const replaced =
+    asked?.content === (opts.stored ?? opts.prompt)
+      ? recent.find((m) => m.role === "assistant" && m.createdAt >= asked.createdAt && record(m.promptMeta).mode === opts.mode && (opts.mode === "plan" || !isSaved(m)))
+      : undefined;
+  return { replaced, messages: chatMessages(replaced ? recent.filter((m) => m !== asked && m !== replaced) : recent, opts.prompt) };
+}
+
+type Usage = Awaited<ReturnType<typeof generateText>>["usage"] | undefined;
+interface StoredMessage {
+  content: string;
+  promptMeta: Prisma.InputJsonObject;
+}
+
+/** Stores the prompt of a turn with its reply, or puts the reply in the place of the one it replaces. */
+async function saveTurn(chatId: string, prompt: StoredMessage, reply: StoredMessage, usage: Usage, replaced?: { id: string; promptMeta: unknown }) {
+  const spent = record(record(replaced?.promptMeta).usage);
+  const data = {
+    content: reply.content,
+    promptMeta: {
+      ...reply.promptMeta,
+      // The replaced reply was paid for as well.
+      usage: usage || replaced
+        ? { prompt: (usage?.inputTokens ?? 0) + (Number(spent.prompt) || 0), completion: (usage?.outputTokens ?? 0) + (Number(spent.completion) || 0) }
+        : null,
+    },
+  };
+  if (replaced) {
+    await prisma.message.update({ where: { id: replaced.id }, data });
+    return;
+  }
+  await prisma.$transaction([
+    prisma.message.create({ data: { chatId, role: "user", ...prompt } }),
+    prisma.message.create({ data: { chatId, role: "assistant", ...data } }),
+  ]);
+}
+
+/** The results of the last reply are in the project: it says so, and points the user at the sub-steps where they can be reviewed. */
+async function markSaved(chatId: string, outputLanguage: string) {
+  const last = await prisma.message.findFirst({ where: { chatId, role: "assistant" }, orderBy: { createdAt: "desc" } });
+  if (!last) return;
+  await prisma.message
+    .update({
+      where: { id: last.id },
+      data: { content: withGuidance(last.content, stageGuidance(outputLanguage)), promptMeta: { ...record(last.promptMeta), saved: true } as Prisma.InputJsonObject },
+    })
+    .catch(() => undefined);
+}
+
 /**
  * One corrective regeneration when the first reply could not be parsed as the
- * required JSON. Returns the retry text when it parses, else null.
+ * required JSON. Returns the retry text when it parses, else null. When the user
+ * cancels it the turn ends, as if cancelled during the first call: nothing of it is
+ * stored, only what the first call cost.
  */
 async function correctiveRetry(opts: {
   resolved: Awaited<ReturnType<typeof resolveUserModel>>;
@@ -112,6 +173,7 @@ async function correctiveRetry(opts: {
   format?: "plan";
   read: (text: string) => unknown;
   signal?: AbortSignal;
+  spent: { userId: string; projectId: string; usage: Usage };
 }): Promise<string | null> {
   const instruction =
     `\n\n=== JSON ONLY ===\n` +
@@ -135,6 +197,12 @@ async function correctiveRetry(opts: {
     });
     return opts.read(text) ? text : null;
   } catch (err) {
+    if (opts.signal?.aborted) {
+      const { usage, ...of } = opts.spent;
+      const { providerCode, modelName } = opts.resolved;
+      await recordAiUsage({ ...of, source: "chat", providerCode, modelName, promptTokens: usage?.inputTokens, completionTokens: usage?.outputTokens });
+      throw err;
+    }
     logAiError("[ai/engine] corrective retry failed:", err, "warn");
     return null;
   }
@@ -170,11 +238,29 @@ async function computeChangedSteps(opts: {
   }
 }
 
+/** A turn that changed nothing in the project: its reply could not be read, or is only a question. */
+function nothingStored(reply: string, result: StageResult | null, finishReason: string, usage: Usage): StageTurnResult {
+  return {
+    reply,
+    result,
+    securityScore: null,
+    recommendationsSaved: 0,
+    snapshotSaved: false,
+    truncated: finishReason === "length",
+    recommendations: [],
+    changedSteps: [],
+    choices: result?.choices ?? null,
+    usage: usage ? { promptTokens: usage.inputTokens ?? 0, completionTokens: usage.outputTokens ?? 0 } : null,
+  };
+}
+
 export async function runStageTurn(input: {
   userId: string;
   projectId: string;
   projectStageId: string;
   userPrompt: string;
+  /** The prompt is the last message again: its new reply takes the place of the old one. */
+  retry?: boolean;
   signal?: AbortSignal;
   /** The prompt is a check of Stage 1, which stands on its own: no chat history, no question back. See startCheck. */
   check?: Pick<CheckStart, "needs" | "suggestions">;
@@ -245,7 +331,9 @@ export async function runStageTurn(input: {
 
   // Guardrail: strip secrets from the user prompt before it reaches the model.
   const userPrompt = sanitizePrompt(input.userPrompt);
-  const messages = chatMessages(input.check ? [] : await recentMessages(chat.id), userPrompt);
+  const { messages, replaced } = input.check
+    ? { messages: chatMessages([], userPrompt), replaced: undefined }
+    : await openTurn({ chatId: chat.id, prompt: userPrompt, retry: input.retry });
 
   const genResult = await generateText({
     model: resolved.model,
@@ -259,31 +347,9 @@ export async function runStageTurn(input: {
   let text = genResult.text;
   const usage = genResult.usage;
   const finishReason = genResult.finishReason;
-  // From here the reply exists and is paid for: it is saved even if the client cancelled meanwhile.
+  // From here the reply exists and is paid for: one that can be read is saved even if the client cancelled meanwhile.
 
-  await prisma.$transaction([
-    prisma.message.create({
-      data: {
-        chatId: chat.id,
-        role: "user",
-        content: userPrompt,
-        promptMeta: { stage: projectStage.stage.code, sanitized: userPrompt !== input.userPrompt },
-      },
-    }),
-    prisma.message.create({
-      data: {
-        chatId: chat.id,
-        role: "assistant",
-        content: text,
-        promptMeta: {
-          stage: projectStage.stage.code,
-          usage: usage ? { prompt: usage.inputTokens, completion: usage.outputTokens } : null,
-        },
-      },
-    }),
-  ]);
-
-  const read = input.check ? parseCheckResult : (raw: string) => parseStageResult(raw);
+  const read = input.check ? parseCheckResult : parseTurnResult;
   let result = read(text);
   if (!result) {
     console.warn(
@@ -296,54 +362,22 @@ export async function runStageTurn(input: {
       truncated: finishReason === "length",
       read,
       signal: input.signal,
+      spent: { userId: input.userId, projectId: project.id, usage },
     });
-    const retryResult = retryText ? read(retryText) : null;
-    if (retryResult && retryText) {
-      result = retryResult;
-      text = retryText;
-      const lastAssistant = await prisma.message.findFirst({
-        where: { chatId: chat.id, role: "assistant" },
-        orderBy: { createdAt: "desc" },
-      });
-      if (lastAssistant) {
-        await prisma.message.update({ where: { id: lastAssistant.id }, data: { content: retryText } });
-      }
-    } else {
-      return {
-        reply: text,
-        result: null,
-        securityScore: null,
-        recommendationsSaved: 0,
-        snapshotSaved: false,
-        truncated: finishReason === "length",
-        recommendations: [],
-        changedSteps: [],
-        choices: null,
-        usage: usage
-          ? { promptTokens: usage.inputTokens ?? 0, completionTokens: usage.outputTokens ?? 0 }
-          : null,
-      };
+    if (retryText) {
+      result = read(retryText);
+      text = joinReplies(text, retryText);
     }
   }
 
-  if (result.choices) {
-    const assistant = await prisma.message.findFirst({
-      where: { chatId: chat.id, role: "assistant" },
-      orderBy: { createdAt: "desc" },
-    });
-    if (assistant) {
-      const meta =
-        assistant.promptMeta && typeof assistant.promptMeta === "object"
-          ? (assistant.promptMeta as Record<string, unknown>)
-          : {};
-      await prisma.message
-        .update({
-          where: { id: assistant.id },
-          data: { promptMeta: { ...meta, choices: result.choices } },
-        })
-        .catch(() => undefined);
-    }
-  }
+  await saveTurn(
+    chat.id,
+    { content: userPrompt, promptMeta: { stage: projectStage.stage.code, sanitized: userPrompt !== input.userPrompt } },
+    { content: text, promptMeta: { stage: projectStage.stage.code, saved: false, ...(result?.choices ? { choices: result.choices } : {}) } },
+    usage,
+    replaced,
+  );
+  if (!result || (!input.check && onlyAsks(result))) return nothingStored(text, result, finishReason, usage);
 
   const persisted = await persistStageResult({
     projectStageId: projectStage.id,
@@ -368,21 +402,7 @@ export async function runStageTurn(input: {
 
   const allRecommendations = [...persisted.recommendations, ...extra];
 
-  // Point the user at the sub-steps (eye icon) where these results can be reviewed.
-  const lastAssistant = await prisma.message.findFirst({
-    where: { chatId: chat.id, role: "assistant" },
-    orderBy: { createdAt: "desc" },
-  });
-  if (lastAssistant) {
-    await prisma.message
-      .update({
-        where: { id: lastAssistant.id },
-        data: {
-          content: withGuidance(lastAssistant.content, stageGuidance(project.outputLanguage)),
-        },
-      })
-      .catch(() => undefined);
-  }
+  await markSaved(chat.id, project.outputLanguage);
 
   const changedSteps = await computeChangedSteps({
     projectId: project.id,
@@ -467,14 +487,7 @@ export async function runPlanTurn(input: {
       data: { projectStageId: projectStage.id, userId: input.userId, title: project.name },
     }));
 
-  const recent = await recentMessages(chat.id);
-  const asked = input.retry ? recent.find((m) => m.role === "user") : undefined;
-  // Another tab may have moved the chat on, and only a plan turn stores nothing but its reply.
-  const replaced =
-    asked?.content === userPrompt
-      ? recent.find((m) => m.role === "assistant" && m.createdAt >= asked.createdAt && record(m.promptMeta).mode === "plan")
-      : undefined;
-  const messages = chatMessages(replaced ? recent.filter((m) => m !== asked && m !== replaced) : recent, userPrompt);
+  const { messages, replaced } = await openTurn({ chatId: chat.id, prompt: userPrompt, mode: "plan", retry: input.retry });
 
   const { text: firstText, usage, finishReason } = await generateText({
     model: resolved.model,
@@ -486,40 +499,10 @@ export async function runPlanTurn(input: {
     abortSignal: turnSignal(input.signal),
   });
 
-  // Persist the turn so the plan survives reload.
-  const spent = record(record(replaced?.promptMeta).usage);
-  const promptMeta = {
-    stage: projectStage.stage.code,
-    mode: "plan",
-    // The replaced reply was paid for as well.
-    usage: usage || replaced
-      ? { prompt: (usage?.inputTokens ?? 0) + (Number(spent.prompt) || 0), completion: (usage?.outputTokens ?? 0) + (Number(spent.completion) || 0) }
-      : null,
-  };
-  const saved = replaced
-    ? await prisma.message.update({ where: { id: replaced.id }, data: { content: firstText, promptMeta } })
-    : (
-        await prisma.$transaction([
-          prisma.message.create({
-            data: {
-              chatId: chat.id,
-              role: "user",
-              content: userPrompt,
-              promptMeta: {
-                stage: projectStage.stage.code,
-                mode: "plan",
-                sanitized: userPrompt !== input.userPrompt,
-              },
-            },
-          }),
-          prisma.message.create({ data: { chatId: chat.id, role: "assistant", content: firstText, promptMeta } }),
-        ])
-      )[1];
-
   let text = firstText;
-  let { plan, choices } = parsePlanReply(text);
-  // Without a brace the reply never tried to be JSON: it is conversation, and asking again would only cost the user a call.
-  if (!plan && !choices && (!text.trim() || text.includes("{"))) {
+  let read = parsePlanReply(text);
+  // Conversation is an answer: asking again would only cost the user a call.
+  if (!read.plan && !read.choices && !read.message && attemptsJson(text)) {
     console.warn(`[ai/engine] Plan reply did not match the expected schema: ${projectStage.stage.code} — retrying once`);
     const retryText = await correctiveRetry({
       resolved,
@@ -529,22 +512,32 @@ export async function runPlanTurn(input: {
       format: "plan",
       read: (raw) => Object.values(parsePlanReply(raw)).some(Boolean),
       signal: input.signal,
+      spent: { userId: input.userId, projectId: project.id, usage },
     });
     if (retryText) {
-      text = retryText;
-      ({ plan, choices } = parsePlanReply(text));
+      read = parsePlanReply(retryText);
+      text = joinReplies(text, retryText);
     }
   }
-  if (text !== firstText || choices) {
-    await prisma.message.update({ where: { id: saved.id }, data: { content: text, promptMeta: { ...promptMeta, ...(choices ? { choices } : {}) } } });
-  }
+  const { plan, choices, message } = read;
+  if (message) text = [proseOf(text), message].filter(Boolean).join("\n\n");
+
+  // Persist the turn so the plan survives reload.
+  const meta = { stage: projectStage.stage.code, mode: "plan" };
+  await saveTurn(
+    chat.id,
+    { content: userPrompt, promptMeta: { ...meta, sanitized: userPrompt !== input.userPrompt } },
+    { content: text, promptMeta: { ...meta, ...(choices ? { choices } : {}) } },
+    usage,
+    replaced,
+  );
 
   return {
     reply: text,
     plan,
     choices,
     // A second reply that is whole leaves nothing cut off.
-    truncated: finishReason === "length" && !plan && !choices,
+    truncated: finishReason === "length" && !plan && !choices && !message,
     usage: usage
       ? { promptTokens: usage.inputTokens ?? 0, completionTokens: usage.outputTokens ?? 0 }
       : null,
@@ -561,6 +554,8 @@ export async function runBuildTurn(input: {
   projectStageId: string;
   userPrompt: string;
   approvedPlan: PlanResult;
+  /** The prompt is the last message again: its new reply takes the place of the old one. */
+  retry?: boolean;
   signal?: AbortSignal;
 }): Promise<StageTurnResult> {
   const projectStage = await prisma.projectStage.findUnique({
@@ -645,7 +640,11 @@ Rules:
 
   const resolved = await resolveUserModel(input.userId);
   const userPrompt = sanitizePrompt(input.userPrompt);
-  const messages = chatMessages(await recentMessages(chat.id), userPrompt);
+  const prompt = {
+    content: `[BUILD MODE] ${userPrompt}`,
+    promptMeta: { stage: projectStage.stage.code, mode: "build", planActions: input.approvedPlan.actions.length },
+  };
+  const { messages, replaced } = await openTurn({ chatId: chat.id, prompt: userPrompt, stored: prompt.content, mode: "build", retry: input.retry });
 
   const genResult = await generateText({
     model: resolved.model,
@@ -660,30 +659,7 @@ Rules:
   const usage = genResult.usage;
   const finishReason = genResult.finishReason;
 
-  await prisma.$transaction([
-    prisma.message.create({
-      data: {
-        chatId: chat.id,
-        role: "user",
-        content: `[BUILD MODE] ${userPrompt}`,
-        promptMeta: { stage: projectStage.stage.code, mode: "build", planActions: input.approvedPlan.actions.length },
-      },
-    }),
-    prisma.message.create({
-      data: {
-        chatId: chat.id,
-        role: "assistant",
-        content: text,
-        promptMeta: {
-          stage: projectStage.stage.code,
-          mode: "build",
-          usage: usage ? { prompt: usage.inputTokens, completion: usage.outputTokens } : null,
-        },
-      },
-    }),
-  ]);
-
-  let result = parseStageResult(text);
+  let result = parseTurnResult(text);
   if (!result) {
     console.warn(
       `[ai/engine] Build result did not match the expected schema: ${projectStage.stage.code} — retrying once`,
@@ -693,56 +669,24 @@ Rules:
       system,
       messages,
       truncated: finishReason === "length",
-      read: parseStageResult,
+      read: parseTurnResult,
       signal: input.signal,
+      spent: { userId: input.userId, projectId: project.id, usage },
     });
-    const retryResult = retryText ? parseStageResult(retryText) : null;
-    if (retryResult && retryText) {
-      result = retryResult;
-      text = retryText;
-      const lastAssistant = await prisma.message.findFirst({
-        where: { chatId: chat.id, role: "assistant" },
-        orderBy: { createdAt: "desc" },
-      });
-      if (lastAssistant) {
-        await prisma.message.update({ where: { id: lastAssistant.id }, data: { content: retryText } });
-      }
-    } else {
-      return {
-        reply: text,
-        result: null,
-        securityScore: null,
-        recommendationsSaved: 0,
-        snapshotSaved: false,
-        truncated: finishReason === "length",
-        recommendations: [],
-        changedSteps: [],
-        choices: null,
-        usage: usage
-          ? { promptTokens: usage.inputTokens ?? 0, completionTokens: usage.outputTokens ?? 0 }
-          : null,
-      };
+    if (retryText) {
+      result = parseTurnResult(retryText);
+      text = joinReplies(text, retryText);
     }
   }
 
-  if (result.choices) {
-    const assistant = await prisma.message.findFirst({
-      where: { chatId: chat.id, role: "assistant" },
-      orderBy: { createdAt: "desc" },
-    });
-    if (assistant) {
-      const meta =
-        assistant.promptMeta && typeof assistant.promptMeta === "object"
-          ? (assistant.promptMeta as Record<string, unknown>)
-          : {};
-      await prisma.message
-        .update({
-          where: { id: assistant.id },
-          data: { promptMeta: { ...meta, choices: result.choices } },
-        })
-        .catch(() => undefined);
-    }
-  }
+  await saveTurn(
+    chat.id,
+    prompt,
+    { content: text, promptMeta: { stage: projectStage.stage.code, mode: "build", saved: false, ...(result?.choices ? { choices: result.choices } : {}) } },
+    usage,
+    replaced,
+  );
+  if (!result || onlyAsks(result)) return nothingStored(text, result, finishReason, usage);
 
   const persisted = await persistStageResult({
     projectStageId: projectStage.id,
@@ -764,21 +708,7 @@ Rules:
 
   const allRecommendations = [...persisted.recommendations, ...extra];
 
-  // Point the user at the sub-steps (eye icon) where these results can be reviewed.
-  const lastAssistant = await prisma.message.findFirst({
-    where: { chatId: chat.id, role: "assistant" },
-    orderBy: { createdAt: "desc" },
-  });
-  if (lastAssistant) {
-    await prisma.message
-      .update({
-        where: { id: lastAssistant.id },
-        data: {
-          content: withGuidance(lastAssistant.content, stageGuidance(project.outputLanguage)),
-        },
-      })
-      .catch(() => undefined);
-  }
+  await markSaved(chat.id, project.outputLanguage);
 
   const changedSteps = await computeChangedSteps({
     projectId: project.id,
@@ -804,15 +734,16 @@ Rules:
   };
 }
 
-/** A failed persist marks the saved reply (see openPlan), and a refused one adds a note why its results are missing; then it fails as before. */
+/** A refused persist leaves the saved reply with a note why its results are missing, then fails as before. */
 function noteRefusal(chatId: string, outputLanguage: string) {
   return async (err: unknown): Promise<never> => {
-    const last = await prisma.message.findFirst({ where: { chatId, role: "assistant" }, orderBy: { createdAt: "desc" } }).catch(() => null);
-    if (last) {
-      const content = err instanceof StageLockedError ? withGuidance(last.content, notSavedNote(outputLanguage, err.body.reason)) : last.content;
-      await prisma.message
-        .update({ where: { id: last.id }, data: { content, promptMeta: { ...(last.promptMeta as object | null), notSaved: true } } })
-        .catch(() => undefined);
+    if (err instanceof StageLockedError) {
+      const last = await prisma.message.findFirst({ where: { chatId, role: "assistant" }, orderBy: { createdAt: "desc" } });
+      if (last) {
+        await prisma.message
+          .update({ where: { id: last.id }, data: { content: withGuidance(last.content, notSavedNote(outputLanguage, err.body.reason)) } })
+          .catch(() => undefined);
+      }
     }
     throw err;
   };

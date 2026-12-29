@@ -52,6 +52,7 @@ export async function POST(request: Request) {
       projectId: body.projectId!,
       projectStageId: body.projectStageId,
       userPrompt: body.prompt,
+      retry: body.retry,
       signal: request.signal,
     });
     return NextResponse.json(result);
