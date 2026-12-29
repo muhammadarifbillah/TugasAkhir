@@ -1,6 +1,5 @@
-import { proseOf } from "@/lib/ai/reply-text";
+import { messageProse } from "@/lib/ai/reply-text";
 import { sanitizePrompt } from "@/lib/sanitize";
-import { record } from "@/lib/stage-one";
 
 export interface ChatTurn {
   role: "user" | "assistant";
@@ -28,7 +27,7 @@ export function chatMessages(newestFirst: readonly { role: string; content: stri
   for (const { role, content, promptMeta } of newestFirst) {
     if (role !== "user" && role !== "assistant") continue;
     const clean = sanitizePrompt(content);
-    const text = proseOf(clean, record(promptMeta).saved === true) || clean;
+    const text = messageProse({ content: clean, promptMeta }) || clean;
     if (!text.trim()) continue;
     if (text.length > room && room < MIN_ROOM) break;
     const kept = shorten(text, Math.min(room, MAX_MESSAGE));

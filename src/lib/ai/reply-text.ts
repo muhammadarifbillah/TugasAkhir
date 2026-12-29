@@ -77,21 +77,31 @@ function isJson(text: string): boolean {
   return false;
 }
 
-/** Whether a line can only be part of JSON; `loose` also knows keys without quotes. */
-const isJsonLine = (line: string, loose: boolean) =>
-  /^\s*(?:$|[{}[\],]+\s*$|"(?:[^"\\]|\\.)*"\s*(?::|,?\s*$)|(?:-?\d+(?:\.\d+)?|true|false|null)\s*,?\s*$|[{[]\s*["{[\]}]|[}\]]+\s*,\s*[{["]|"[^"\s]*$)/.test(line) ||
-  (loose && /^\s*\w+\s*:/.test(line));
+/** Whether a line can only be part of JSON. */
+const isJsonLine = (line: string) =>
+  /^\s*(?:[{}[\],]+\s*$|"(?:[^"\\]|\\.)*"\s*(?::|,?\s*$)|(?:-?\d+(?:\.\d+)?|true|false|null)\s*,?\s*$|[{[]\s*["{[\]}]|[}\]]+\s*,\s*[{["]|"[^"\s]*$)/.test(line);
 
-/** Where JSON that starts at `start` ends. When it is broken that is before the first line that need not be JSON: better too much text than too little. */
+/**
+ * Where JSON that starts at `start` ends. When it is broken that is after the last line that can only be JSON: a line before
+ * it that looks like text is the broken one. It never goes past the end of its fence or the start of another object.
+ */
 function jsonEnd(text: string, start: number): number {
   const close = objectEnd(text, start);
   if (close >= 0 && isJson(text.slice(start, close + 1))) return close + 1;
-  const limit = close < 0 ? text.length : close + 1;
-  for (let next = text.indexOf("\n", start) + 1; next > 0 && next < limit; next = text.indexOf("\n", next) + 1) {
-    const lineEnd = text.indexOf("\n", next);
-    if (!isJsonLine(text.slice(next, lineEnd < 0 ? limit : Math.min(lineEnd, limit)), close >= 0)) return next;
+  const border = /\n(?=[ \t]*```|\{)/g;
+  border.lastIndex = start;
+  const limit = border.exec(text)?.index ?? text.length;
+  const lineEnd = (from: number) => {
+    const end = text.indexOf("\n", from);
+    return end < 0 || end > limit ? limit : end;
+  };
+  let end = lineEnd(start);
+  // On its first line alone a broken object can still show where it closes.
+  if (close >= 0 && close < end) end = close + 1;
+  for (let from = lineEnd(start) + 1; from < limit; from = lineEnd(from) + 1) {
+    if (isJsonLine(text.slice(from, lineEnd(from)))) end = lineEnd(from);
   }
-  return limit;
+  return end;
 }
 
 /** The keys of an object itself, not of what is in it, in order and each with the text of its value; also of an object that was broken off. */
@@ -156,18 +166,28 @@ function leadingJson(text: string): { isValid: boolean; rest: string } | null {
   return { isValid: isJson(text.slice(start[0].length, end)), rest: (start[1] ? withoutFence(text.slice(end)) : text.slice(end)).trim() };
 }
 
-/** What a person can read in a reply; empty when it is only JSON of ours. With `stored` its last object went into the project, and is hidden whatever its keys. */
-export function proseOf(reply: string, stored = false): string {
+/** Plan mode stores no result, so only its own format is hidden there. The last object of a stored reply went into the project, and is hidden whatever its keys. */
+type ReplyKind = "reply" | "plan" | "stored";
+
+/** What a person can read in a reply; empty when it is only JSON of ours. */
+export function proseOf(reply: string, kind: ReplyKind = "reply"): string {
   let text = reply;
   const blocks = jsonBlocks(reply);
+  const isHidden = kind === "plan" ? isFormat : isOurs;
   for (const [i, { start, end, json }] of [...blocks.entries()].reverse()) {
-    if (!(stored && i === blocks.length - 1) && !isOurs(json)) continue;
+    if (!(kind === "stored" && i === blocks.length - 1) && !isHidden(json)) continue;
     const before = text.slice(0, start);
     const fence = /```(?:json)?\s*$/i.exec(before);
     const after = text.slice(end);
     text = `${(fence ? before.slice(0, fence.index) : before).trimEnd()}\n\n${(fence ? withoutFence(after) : after).trimStart()}`;
   }
   return text.trim();
+}
+
+/** The same for a message of the chat, by what it says of itself. */
+export function messageProse({ content, promptMeta }: { content: string; promptMeta?: unknown }): string {
+  const { saved, mode } = (promptMeta ?? {}) as { saved?: unknown; mode?: unknown };
+  return proseOf(content, saved === true ? "stored" : mode === "plan" ? "plan" : "reply");
 }
 
 /** Whether a reply tried to be the JSON it was asked for. Anything else is conversation, also when that starts with an example. */
@@ -179,9 +199,9 @@ export function attemptsJson(reply: string): boolean {
 }
 
 /** The first reply and the second one that was asked for because of it: all text of the first one outside its JSON stays. */
-export function joinReplies(first: string, second: string): string {
+export function joinReplies(first: string, second: string, kind: ReplyKind = "reply"): string {
   const text = first.trim();
   const json = leadingJson(text);
-  const prose = !json ? proseOf(text) : !json.rest ? "" : proseOf(json.isValid ? text : json.rest);
+  const prose = !json ? proseOf(text, kind) : !json.rest ? "" : proseOf(json.isValid ? text : json.rest, kind);
   return prose ? `${prose}\n\n${second}` : second;
 }

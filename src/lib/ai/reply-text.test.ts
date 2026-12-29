@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { attemptsJson, joinReplies, proseOf } from "./reply-text";
+import { attemptsJson, joinReplies, messageProse, proseOf } from "./reply-text";
 import { stageResultSchema } from "./result";
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
@@ -62,8 +62,20 @@ describe("an object in the middle of a reply", () => {
       expect(attemptsJson(text), json).toBe(calls);
       expect(proseOf(text), json).toBe(hidden ? "Before.\n\nAfter." : text);
       // What was stored is always hidden, whatever its keys.
-      expect(proseOf(text, true), json).toBe("Before.\n\nAfter.");
+      expect(proseOf(text, "stored"), json).toBe("Before.\n\nAfter.");
+      // Plan mode stores no result, so there only what looks like the format is hidden.
+      expect(proseOf(text, "plan"), json).toBe(calls ? "Before.\n\nAfter." : text);
     }
+  });
+
+  it("is read by what its message says of itself", () => {
+    const text = 'It sends {"sub":"1","roles":["admin"]} back.';
+    expect(messageProse({ content: text, promptMeta: { mode: "plan" } })).toBe(text);
+    expect(joinReplies(text, PLAN, "plan")).toBe(`${text}\n\n${PLAN}`);
+    for (const promptMeta of [null, undefined, { mode: "build" }, { mode: "plan", saved: true }]) expect(messageProse({ content: text, promptMeta })).toBe("It sends\n\nback.");
+    const other = 'Done. {"extra":1}';
+    expect(messageProse({ content: other, promptMeta: { saved: true } })).toBe("Done.");
+    expect(messageProse({ content: other, promptMeta: { saved: false } })).toBe(other);
   });
 
   it("is hidden for every key a stage result can have", () => {
@@ -72,7 +84,7 @@ describe("an object in the middle of a reply", () => {
 
   it("is only the last one of a reply that was stored", () => {
     const example = '{ "id": 1 }';
-    expect(proseOf(`It sends ${example}.\n\n{"extra":1,"summary":"s"}`, true)).toBe(`It sends ${example}.`);
+    expect(proseOf(`It sends ${example}.\n\n{"extra":1,"summary":"s"}`, "stored")).toBe(`It sends ${example}.`);
   });
 });
 
@@ -87,6 +99,42 @@ describe("text after JSON that was broken off", () => {
         expect(joinReplies(`${broken}${gap}${text}`, PLAN)).toContain(text);
       }
     }
+  });
+
+  describe("in a long result with one broken line", () => {
+    const lines = JSON.stringify(
+      {
+        summary: "A design.",
+        uiDesign: Array.from({ length: 40 }, (_, i) => `Page ${i} has a Save button`),
+        threatModel: Array.from({ length: 15 }, (_, i) => ({ threat: `Threat ${i}`, likelihood: "low", impact: "high", mitigation: "Check it." })),
+      },
+      null,
+      2,
+    ).split("\n");
+    const at = lines.findIndex((line) => line.includes("Page 3 "));
+    const broken = {
+      "an unescaped quote": lines.with(at, '    "Page 3 has a "Save" button",'),
+      "one quote too many": lines.with(at, '    "Page 3 fits a 5" screen",'),
+      "a comment": lines.toSpliced(at, 0, "    // the main pages"),
+      "an ellipsis": lines.toSpliced(at, 0, "    ..."),
+    };
+    const second = JSON.stringify({ summary: "A design.", uiDesign: ["Page"] });
+
+    it.each(Object.entries(broken))("%s: shows none of it, and all text after it", (_, given) => {
+      const json = given.join("\n");
+      expect(lines.length).toBeGreaterThan(130);
+      expect(proseOf(json)).toBe("");
+      expect(joinReplies(json, second)).toBe(second);
+      for (const fenced of [json, `\`\`\`json\n${json}\n\`\`\``]) {
+        expect(joinReplies(`Here it is.\n\n${fenced}`, second)).toBe(`Here it is.\n\n${second}`);
+        for (const text of ["That is all.", 'I left "Save" out [for now].\n\nUse {id} there.']) {
+          expect(proseOf(`Here it is.\n${fenced}\n${text}`)).toBe(`Here it is.\n\n${text}`);
+          expect(proseOf(joinReplies(`${fenced}\n\n${text}`, second), "stored")).toBe(text);
+          // A good one after it is another object, and what stands between them is text.
+          expect(proseOf(`${fenced}\n\n${text}\n\n${second}`)).toBe(text);
+        }
+      }
+    });
   });
 
   it("leaves nothing of JSON that only stops", () => {

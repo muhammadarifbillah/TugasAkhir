@@ -97,7 +97,7 @@ import {
   type PanelTab,
 } from "@/components/studio/studio-right-panel";
 import { panelTabsFor } from "@/lib/panel-tabs";
-import { proseOf } from "@/lib/ai/reply-text";
+import { messageProse } from "@/lib/ai/reply-text";
 import { hasArrived, joinPrompts, unsentPrompt } from "@/lib/unsent-prompt";
 import { displayUserText, isBareJson, onlyAsks, sentPrompt } from "@/lib/chat-display";
 import {
@@ -563,7 +563,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const snapshots = props.snapshots;
 
   // Replies can hold a whole code base; typing in the composer must not read them again.
-  const proses = useMemo(() => messages.map((msg) => (msg.role === "assistant" ? proseOf(msg.content, isStored(msg)) : "")), [messages]);
+  const proses = useMemo(() => messages.map((msg) => (msg.role === "assistant" ? messageProse(msg) : "")), [messages]);
   const asked = messages.filter((msg) => msg.role === "user").map((msg) => msg.content);
 
   const [input, setInput] = useState("");

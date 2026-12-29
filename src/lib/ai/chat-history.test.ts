@@ -50,6 +50,11 @@ describe("the chat a turn sends along", () => {
     expect(chatMessages([{ ...reply, promptMeta: null }, user("A")], "Now")[1].content).toContain("extra");
   });
 
+  it("keeps the example of an explanation in plan mode", () => {
+    const text = 'It sends {"sub":"1","roles":["admin"]} back.';
+    expect(chatMessages([{ ...ai(text), promptMeta: { mode: "plan" } }, user("A")], "Now")[1]).toEqual(ai(text));
+  });
+
   it("sends no message without text, which some endpoints refuse for good", () => {
     expect(sent([user("A"), ai(""), user(" \n"), ai("B"), user("C"), ai("  ")])).toEqual([user("A"), ai("B"), user("C\n\nNow")]);
   });

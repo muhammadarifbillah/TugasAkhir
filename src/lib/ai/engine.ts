@@ -542,11 +542,11 @@ export async function runPlanTurn(input: {
     });
     if (retryText) {
       read = parsePlanReply(retryText);
-      text = joinReplies(text, retryText);
+      text = joinReplies(text, retryText, "plan");
     }
   }
   const { plan, choices, message } = read;
-  if (message) text = [proseOf(text, true), message].filter(Boolean).join("\n\n");
+  if (message) text = [proseOf(text, "stored"), message].filter(Boolean).join("\n\n");
 
   // Persist the turn so the plan survives reload.
   const meta = { stage: projectStage.stage.code, mode: "plan" };
