@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { controlName } from "@/lib/wizard-detail";
 import { controlState, infoKey, type InfoPreviewContext } from "@/lib/wizard-info";
 import { previewContext, withOverride, type WizardOverrides } from "@/lib/wizard-model";
-import { optionCopy, type OptionGroup } from "@/lib/wizard-options";
+import { optionCopy, recommendedValue, type OptionGroup } from "@/lib/wizard-options";
 import { InfoButton } from "./info-panel";
 import { ChoiceCard } from "./option-card";
 import { OptionFieldset, ResetButton, StepAdjustments, StepSection, Warnings, focusGroup, keptIn, otherHint, smallButton, type WizardStepProps } from "./option-group";
@@ -88,6 +88,8 @@ export function ControlCard({
     </button>
   );
 
+  const change = (on: boolean) => (on || status !== "required" ? set(on) : onAsk(true));
+
   return (
     <div data-control={id} className="flex min-w-0 flex-col gap-1.5">
       <ChoiceCard
@@ -103,7 +105,8 @@ export function ControlCard({
         reason={fmt(s.why, { reasons: reasonText(dict, resolved.category, reasons) })}
         preview={<OptionPreview spec={{ group: "controls", value: id, context }} dict={dict} className="h-15" />}
         info={<InfoButton info={info} item={{ kind: "control", controlId: id }} name={name} />}
-        onChange={(on) => (on || status !== "required" ? set(on) : onAsk(true))}
+        onChange={change}
+        onRelease={step.mode !== "brief" && (() => change(false))}
         className="flex-1"
       />
       {status === "required" && (state !== "active" || asking) && (
@@ -227,7 +230,9 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
   const reset = resetByLevel(levelReset?.before, overrides.security);
   const before = reset.length > 0 ? levelReset?.before : undefined;
   const otherLevel = (prev: WizardOverrides, next: WizardOverrides) =>
-    next.security?.level !== prev.security?.level && next.security?.level !== resolved.security.level;
+    next.security?.level !== prev.security?.level &&
+    // Taken back, the level is the suggested one.
+    (next.security?.level ?? recommendedValue("securityLevel", previewContext(resolved))) !== resolved.security.level;
   const step: WizardStepProps = {
     ...props,
     onChange: (update) => {

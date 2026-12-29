@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Ban, RotateCcw } from "lucide-react";
+import { Ban, RotateCcw, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fmt } from "@/lib/format";
@@ -30,6 +30,7 @@ import {
   type OptionGroup,
   type OptionSpec,
 } from "@/lib/wizard-options";
+import { withoutChoice } from "@/lib/wizard-release";
 import { misfit } from "@/lib/wizard-resolve";
 import { InfoButton, type InfoControl } from "./info-panel";
 import { ChoiceBadgeTag, ChoiceCard, type ChoiceBadge } from "./option-card";
@@ -43,8 +44,10 @@ export interface WizardStepProps {
   resolved: ResolvedWizard;
   overrides: WizardOverrides;
   onChange: (update: (prev: WizardOverrides) => WizardOverrides) => void;
-  /** "brief" edits a saved project: its effective values count as chosen. */
+  /** "brief" edits a saved project: its effective values count as chosen, and no choice is taken back by a double click. */
   mode?: "wizard" | "brief";
+  /** Says that a group was emptied, and gives it focus. Only in the wizard. */
+  onCleared?: (path: string, label: string) => void;
   /** A saved project's own values, as given to the resolver: they stay on offer, also once unticked. */
   keep?: WizardDefaults["keep"];
 }
@@ -68,7 +71,7 @@ function valueAt(node: unknown, path: string): unknown {
 
 const idFor = (path: string) => path.replaceAll(".", "-");
 
-export const focusField = (path: string) => document.querySelector<HTMLElement>(`[data-field="${path}"]`)?.focus();
+export const focusField = (path: string, options?: FocusOptions) => document.querySelector<HTMLElement>(`[data-field="${path}"]`)?.focus(options);
 /** The same on a step that has just opened: a question can be taller than a phone, so its start has to be in view. */
 export function startAtField(path: string) {
   const field = document.querySelector<HTMLElement>(`[data-field="${path}"]`);
@@ -154,6 +157,33 @@ function columnsFor(count: number, key: boolean): string {
   if (key) return cn("gap-2.5 @md:grid-cols-2", count === 4 ? "@5xl:grid-cols-4" : count !== 2 && "@xl:grid-cols-3");
   // Below @sm the cards are compact, two in a row.
   return cn("grid-cols-2 gap-2 @sm:gap-2.5", count === 4 ? "@3xl:grid-cols-4" : count === 2 ? "@2xl:grid-cols-3" : "@lg:grid-cols-3");
+}
+
+/** Takes the choice of a group back in the wizard, by its button or a double click. */
+export function clearGroup({ onChange, onCleared }: WizardStepProps, path: string, label: string) {
+  onChange((prev) => withoutChoice(prev, path));
+  onCleared?.(path, label);
+}
+
+/** For the keyboard, a screen reader and everyone who does not double-click. */
+export function ClearButton({ dict, label, onClear }: { dict: Dictionary; label: string; onClear: () => void }) {
+  const { clear } = dict.wizard.choice;
+  return (
+    <button type="button" data-clear aria-label={`${clear}: ${label}`} onClick={onClear} className={cn(smallButton, "ms-auto min-h-8")}>
+      <X className="size-3" aria-hidden="true" /> {clear}
+    </button>
+  );
+}
+
+/** One line per step. By what the visitor has: only fingers, or something finer as well. */
+export function ClearHint({ dict }: { dict: Dictionary }) {
+  const { clearHint, clearHintTouch } = dict.wizard.choice;
+  return (
+    <p data-clear-hint className="text-xs leading-relaxed text-muted-foreground">
+      <span className="hidden any-pointer-fine:inline">{clearHint}</span>
+      <span className="any-pointer-fine:hidden">{clearHintTouch}</span>
+    </p>
+  );
 }
 
 /** Hands a field back to the suggestion. */
@@ -283,6 +313,11 @@ export function OptionFieldset({
       return withOverride(prev, path, next.length === 0 ? cleared : next);
     });
   }
+  const clear = () => clearGroup(step, path, label);
+  const action =
+    source === "auto" ? undefined
+    : mode === "wizard" ? <ClearButton dict={dict} label={label} onClear={clear} />
+    : !key && <ResetButton step={step} path={path} label={label} />;
 
   if (empty && options.length === 0)
     return (
@@ -300,7 +335,7 @@ export function OptionFieldset({
       badge={required ? "required" : "optional"}
       emphasis={key}
       describedBy={[state && `${base}-state`, sharedReason && `${base}-reason`, required && `${base}-missing`].filter(Boolean).join(" ")}
-      action={!key && source !== "auto" && <ResetButton step={step} path={path} label={label} />}
+      action={action}
     >
       {state && <p id={`${base}-state`} className="text-xs font-medium leading-snug text-foreground">{state}</p>}
       {sharedReason && (
@@ -342,6 +377,7 @@ export function OptionFieldset({
               preview={<OptionPreview spec={{ group, value, context }} dict={dict} compact={!key} className={key ? "h-28" : undefined} />}
               info={<InfoButton info={info} item={{ kind: "option", group, value }} name={name} />}
               onChange={(on) => pick(value, on)}
+              onRelease={mode === "wizard" && (type === "radio" ? clear : () => pick(value, false))}
             />
           );
         })}
@@ -365,6 +401,7 @@ export function OptionFieldset({
               </span>
             }
             onChange={(on) => onChange((prev) => withOverride(prev, path, on ? [] : cleared))}
+            onRelease={mode === "wizard" && (() => onChange((prev) => withOverride(prev, path, cleared)))}
           />
         )}
       </div>

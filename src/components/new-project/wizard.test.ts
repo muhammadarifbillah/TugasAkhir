@@ -783,7 +783,7 @@ describe("NewProjectDialog wizard", () => {
   it("drops the hidden template input", () => {
     expect(all).not.toContain('name="template"');
     expect(src).toContain("FeaturePickerDialog");
-    expect(src).toContain("ThemePicker");
+    expect(all).toContain("ThemePicker");
     expect(src).toContain("GithubChoice");
   });
 

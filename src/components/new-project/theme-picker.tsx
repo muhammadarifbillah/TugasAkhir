@@ -6,7 +6,9 @@ import type { Dictionary } from "@/lib/i18n";
 import type { CategoryId } from "@/lib/site-categories";
 import { SITE_THEMES, THEME_GROUPS, recommendedThemes, type ThemeGroup, type ThemeId } from "@/lib/site-themes";
 import { cn } from "@/lib/utils";
+import { releasable } from "./double-press";
 import { CardName, InfoButton, type InfoControl } from "./info-panel";
+import { ClearButton } from "./option-group";
 import { ThemeSwatch } from "./theme-preview";
 
 export type ThemeValue = { themeId: ThemeId; paletteId: string };
@@ -14,7 +16,7 @@ type Filter = "recommended" | "all" | ThemeGroup;
 
 const cardClass = (active: boolean) =>
   cn(
-    "rounded-xl border p-3 text-left transition-[border-color,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+    "touch-manipulation rounded-xl border p-3 text-left transition-[border-color,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
     active
       ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-ring)]"
       : "border-[var(--border-subtle)] bg-[var(--surface-inset)] hover:border-[var(--border-strong)] hover:bg-secondary/65",
@@ -27,6 +29,7 @@ export function ThemePicker({
   category,
   value,
   onChange,
+  onClear,
   info,
 }: {
   dict: Dictionary;
@@ -34,6 +37,8 @@ export function ThemePicker({
   /** Null until the user picks one; an empty palette until they pick that too. */
   value: ThemeValue | null;
   onChange: (value: ThemeValue) => void;
+  /** Takes the theme or its palette back. */
+  onClear?: (path: "theme" | "theme.palette") => void;
   info: InfoControl;
 }) {
   const recommended = recommendedThemes(category);
@@ -76,8 +81,9 @@ export function ThemePicker({
                   type="button"
                   data-theme-id={t.id}
                   aria-pressed={active}
+                  {...releasable(active, onClear && (() => onClear("theme")))}
                   // Switching theme keeps the palette slot (first, second or third) the user had, if they had chosen one.
-                  onClick={() => onChange({ themeId: t.id, paletteId: value?.paletteId ? t.palettes[slot].id : "" })}
+                  onClick={() => !active && onChange({ themeId: t.id, paletteId: value?.paletteId ? t.palettes[slot].id : "" })}
                   className={cn(cardClass(active), "flex h-full w-full flex-col gap-2 p-2")}
                 >
                   <ThemeSwatch theme={t} palette={t.palettes[slot]} />
@@ -108,7 +114,10 @@ export function ThemePicker({
           tabIndex={-1}
           className="grid scroll-mt-3 gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <p id="palette-label" className="text-xs font-semibold">{dict.wizard.paletteLabel}</p>
+          <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+            <p id="palette-label" className="text-xs font-semibold">{dict.wizard.paletteLabel}</p>
+            {onClear && value?.paletteId && <ClearButton dict={dict} label={dict.wizard.paletteLabel} onClear={() => onClear("theme.palette")} />}
+          </div>
           {!value?.paletteId && (
             <p id="palette-state" className="text-xs font-medium leading-snug text-foreground">
               {fmt(dict.wizard.paletteNotChosen, { palette: (dict.wizard.palettes as Record<string, string>)[theme.palettes[0].id] })}
@@ -124,7 +133,8 @@ export function ThemePicker({
                     type="button"
                     data-palette-id={p.id}
                     aria-pressed={active}
-                    onClick={() => onChange({ themeId: theme.id, paletteId: p.id })}
+                    {...releasable(active, onClear && (() => onClear("theme.palette")))}
+                    onClick={() => !active && onChange({ themeId: theme.id, paletteId: p.id })}
                     className={cn(cardClass(active), "flex items-center gap-2 px-3 py-2")}
                   >
                     <span aria-hidden="true" className="flex overflow-hidden rounded-md border border-[var(--border-subtle)]">

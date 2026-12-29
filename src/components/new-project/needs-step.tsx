@@ -136,6 +136,13 @@ function CustomStack({ step, stack }: { step: WizardStepProps; stack: Extract<Pr
                 preview={<OptionPreview spec={{ group: "stackPreset", value: id, context }} dict={dict} compact />}
                 info={<InfoButton info={info} item={{ kind: "stackPreset", presetId: id }} name={name} />}
                 onChange={() => onChange((prev) => withOverride(prev, "needs.stack", { mode: "custom", ...values }))}
+                onRelease={
+                  step.mode !== "brief" &&
+                  (() => {
+                    onChange((prev) => withOverride(prev, "needs.stack", { mode: "custom" }));
+                    step.onCleared?.("needs.stack.mode", copy.presetsLabel);
+                  })
+                }
               />
             );
           })}

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { releasable } from "./double-press";
 
 export type ChoiceBadge = "required" | "optional" | "recommended" | "auto";
 
@@ -44,6 +45,7 @@ export function ChoiceCard({
   compact,
   clamp,
   onChange,
+  onRelease,
   className,
 }: {
   dict: Dictionary;
@@ -74,6 +76,8 @@ export function ChoiceCard({
   /** In a narrow container the description stops after two lines; its explanation must carry the full text. */
   clamp?: boolean;
   onChange: (checked: boolean) => void;
+  /** After a double click on the card while it was chosen. Without it each click counts, as natively. */
+  onRelease?: (() => void) | false;
   className?: string;
 }): ReactNode {
   // On a checkbox the browser would demand this very box, while a required group only needs one of them.
@@ -94,8 +98,9 @@ export function ChoiceCard({
     >
       <label
         htmlFor={id}
+        {...releasable(checked, onRelease)}
         className={cn(
-          "flex h-full min-h-11 flex-col gap-2.5 rounded-xl p-3 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring",
+          "flex h-full min-h-11 touch-manipulation flex-col gap-2.5 rounded-xl p-3 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring",
           compact && "@max-sm:gap-2 @max-sm:p-2",
           disabled ? "cursor-not-allowed" : "cursor-pointer",
         )}

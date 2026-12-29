@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
 import type { InfoItem } from "@/lib/wizard-info";
 import { overridesFromSaved, type WizardOverrides } from "@/lib/wizard-model";
 import { optionCopy } from "@/lib/wizard-options";
-import { FieldGroup, OptionFieldset, StepAdjustments, type WizardStepProps } from "./option-group";
+import { releasable } from "./double-press";
+import { ClearButton, FieldGroup, OptionFieldset, StepAdjustments, clearGroup, type WizardStepProps } from "./option-group";
 import { replaceQuestion } from "./preset";
 import { filterTypeCards, noMatchReason, typeSearchText } from "./type-filter";
 import { TypeSkeleton } from "./type-skeleton";
@@ -75,6 +76,7 @@ export function TypeStep({
   lastChoices,
   applyLastChoices,
   onFeatures,
+  onReleaseType,
   replaceAsk,
   answerReplace,
   bar,
@@ -91,6 +93,8 @@ export function TypeStep({
   applyLastChoices: () => void;
   /** Opens the feature picker for the chosen type. */
   onFeatures: () => void;
+  /** Takes the type back, with what belongs to it. */
+  onReleaseType: () => void;
   replaceAsk: string | null;
   answerReplace: (replace: boolean) => void;
   bar: (children: ReactNode) => ReactNode;
@@ -154,7 +158,10 @@ export function TypeStep({
               </button>
             ))}
           </div>
-          <p aria-live="polite" className="text-xs text-muted-foreground">{fmt(dict.wizard.typeCount, { n: typeMatches })}</p>
+          <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1.5">
+            <p aria-live="polite" className="text-xs text-muted-foreground">{fmt(dict.wizard.typeCount, { n: typeMatches })}</p>
+            {template && <ClearButton dict={dict} label={dict.wizard.summaryType} onClear={onReleaseType} />}
+          </div>
           {/* Always mounted (and kept in the layout) so a pick hidden by the filter is announced. */}
           <p aria-live="polite" className="basis-full text-xs text-muted-foreground">
             {hiddenPick ? fmt(dict.wizard.typeSelectedHidden, { name: dict.dashboard[hiddenPick.label] }) : ""}
@@ -204,6 +211,7 @@ export function TypeStep({
               aria-pressed={active}
               aria-expanded={open}
               aria-controls={panelId}
+              {...releasable(active, onReleaseType)}
               onClick={(e) => openInfo({ kind: "type", code: t.code, name: dict.dashboard[t.label] }, e.currentTarget)}
               onKeyDown={(e) => {
                 if (e.key === "Escape" && open) {
@@ -212,7 +220,7 @@ export function TypeStep({
                 }
               }}
               className={cn(
-                "group flex flex-col overflow-hidden rounded-xl border text-left transition-[border-color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "group flex touch-manipulation flex-col overflow-hidden rounded-xl border text-left transition-[border-color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
                   ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-ring)] shadow-[0_10px_24px_-16px_var(--fuse-glow)]"
                   : "border-[var(--border-subtle)] bg-[var(--surface-inset)] shadow-[var(--fuse-sheen,none)] hover:border-[var(--border-strong)] hover:shadow-[var(--fuse-shadow-soft)] aria-expanded:border-[var(--border-strong)]",
@@ -257,9 +265,12 @@ export function TypeStep({
           badge="required"
           describedBy="features-missing"
           action={
-            <Button type="button" variant="outline" size="sm" aria-label={`${dict.wizard.summaryEdit}: ${dict.wizard.summaryFeatures}`} onClick={onFeatures}>
-              {dict.wizard.summaryEdit}
-            </Button>
+            <div className="ms-auto flex flex-wrap items-center gap-2">
+              {hasFeatures && <ClearButton dict={dict} label={dict.wizard.summaryFeatures} onClear={() => clearGroup(stepProps, "features", dict.wizard.summaryFeatures)} />}
+              <Button type="button" variant="outline" size="sm" aria-label={`${dict.wizard.summaryEdit}: ${dict.wizard.summaryFeatures}`} onClick={onFeatures}>
+                {dict.wizard.summaryEdit}
+              </Button>
+            </div>
           }
           emphasis
         >

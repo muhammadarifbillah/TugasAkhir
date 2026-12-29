@@ -6,7 +6,9 @@ import { hasFlexiblePages } from "@/lib/page-roles";
 import type { CategoryId } from "@/lib/site-categories";
 import { cn } from "@/lib/utils";
 import type { InfoPreviewContext } from "@/lib/wizard-info";
+import { releasable } from "./double-press";
 import { CardName, InfoButton, type InfoControl } from "./info-panel";
+import { ClearButton } from "./option-group";
 import { OptionPreview } from "./option-preview";
 
 /** Optional layout style under the theme; left open, the AI picks the patterns, as with "auto". */
@@ -15,6 +17,7 @@ export function LayoutPicker({
   category,
   value,
   onChange,
+  onClear,
   info,
   context,
 }: {
@@ -23,6 +26,7 @@ export function LayoutPicker({
   /** Null until the user picks one. */
   value: LayoutId | null;
   onChange: (value: LayoutId) => void;
+  onClear?: () => void;
   info: InfoControl;
   /** The choices the cards are drawn from. */
   context: InfoPreviewContext;
@@ -46,7 +50,10 @@ export function LayoutPicker({
       tabIndex={-1}
       className="@container grid scroll-mt-3 gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <p id="layout-label" className="text-xs font-semibold">{dict.wizard.layoutLabel}</p>
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+        <p id="layout-label" className="text-xs font-semibold">{dict.wizard.layoutLabel}</p>
+        {onClear && value !== null && <ClearButton dict={dict} label={dict.wizard.layoutLabel} onClear={onClear} />}
+      </div>
       <p id="layout-hint" className="text-[11.5px] leading-relaxed text-muted-foreground">{dict.wizard.layoutHint}</p>
       {value === null && <p id="layout-state" className="text-xs font-medium leading-snug text-foreground">{dict.wizard.layoutNotChosen}</p>}
       <div className="grid grid-cols-2 gap-2">
@@ -58,9 +65,10 @@ export function LayoutPicker({
                 type="button"
                 data-layout-id={l}
                 aria-pressed={active}
-                onClick={() => onChange(l)}
+                {...releasable(active, onClear)}
+                onClick={() => !active && onChange(l)}
                 className={cn(
-                  "flex h-full min-h-11 w-full flex-col gap-2 rounded-xl border p-2 text-left transition-[border-color,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
+                  "flex h-full min-h-11 w-full touch-manipulation flex-col gap-2 rounded-xl border p-2 text-left transition-[border-color,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
                   active
                     ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-ring)]"
                     : "border-[var(--border-subtle)] bg-[var(--surface-inset)] hover:border-[var(--border-strong)] hover:bg-secondary/65",

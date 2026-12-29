@@ -17,6 +17,7 @@ import type { CategoryId } from "@/lib/site-categories";
 import { SITE_FEATURES, featuresFor, type FeatureDef } from "@/lib/site-features";
 import { cn } from "@/lib/utils";
 import { infoContent, type InfoItem, type InfoPreviewContext } from "@/lib/wizard-info";
+import { releasable } from "./double-press";
 import { InfoButton, InfoPopover, type InfoControl } from "./info-panel";
 import { contentSwapped } from "./multi-click-guard";
 import { OptionPreview } from "./option-preview";
@@ -31,6 +32,7 @@ export function FeaturePickerDialog({
   category,
   context,
   initial,
+  canRelease,
   open,
   onOpenChange,
   onAgree,
@@ -43,6 +45,8 @@ export function FeaturePickerDialog({
   context: InfoPreviewContext;
   /** The last agreed selection for this category; null starts with none. */
   initial: string[] | null;
+  /** A double click unticks what was ticked, as on the cards of the wizard. */
+  canRelease?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAgree: (ids: string[]) => void;
@@ -95,6 +99,7 @@ export function FeaturePickerDialog({
             category={category}
             context={context}
             initial={initial}
+            canRelease={canRelease}
             infoId={infoId}
             infoAnchor={info?.anchor ?? null}
             info={{
@@ -123,6 +128,7 @@ function FeatureForm({
   category,
   context,
   initial,
+  canRelease,
   infoId,
   infoAnchor,
   info,
@@ -135,6 +141,7 @@ function FeatureForm({
   category: CategoryId;
   context: InfoPreviewContext;
   initial: string[] | null;
+  canRelease?: boolean;
   infoId: string | null;
   infoAnchor: HTMLElement | null;
   info: InfoControl;
@@ -175,7 +182,8 @@ function FeatureForm({
         <div className="flex items-start gap-2">
           <label
             htmlFor={inputId}
-            className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 transition-colors hover:border-[var(--border-strong)] has-[:checked]:border-[var(--accent-mid)] has-[:checked]:bg-[var(--accent-soft)]"
+            {...releasable(selected.has(f.id), canRelease && (() => toggle(f.id, false)))}
+            className="flex min-w-0 flex-1 cursor-pointer touch-manipulation items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-inset)] p-3 transition-colors hover:border-[var(--border-strong)] has-[:checked]:border-[var(--accent-mid)] has-[:checked]:bg-[var(--accent-soft)]"
           >
             <input
               id={inputId}

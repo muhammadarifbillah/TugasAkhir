@@ -138,6 +138,23 @@ test("a double click that closes an explanation, or opens or closes the feature 
   expect(Object.keys(await save(page)).sort()).toEqual(["name", "security"]);
 });
 
+test("a double click takes no saved choice back, and the way back to the suggestion is the one it was", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await openStageOne(page, await createProject(context));
+  await edit(page, w.stepDesign);
+  for (const [path, value] of [["design.colorMode", "light"], ["design.navigation", "topbar"]]) {
+    await pressTwice(page, dialog(page).locator(`[data-field="${path}"] label:has(input[value="${value}"])`));
+    await expect(card(page, path, value)).toBeChecked();
+  }
+  await expect(dialog(page).locator("[data-clear], [data-clear-hint]")).toHaveCount(0);
+  await expect(dialog(page).locator('[data-field="design.colorMode"] [data-reset]')).toHaveCount(0);
+  await expect(dialog(page).getByRole("button", { name: `${w.choice.reset}: ${w.design.imagery.label}` })).toBeVisible();
+  await tab(page, w.stepNeeds).click();
+  const admin = card(page, "needs.roles", "admin");
+  await pressTwice(page, admin);
+  await expect(admin).toBeChecked();
+});
+
 const question = (page: Page) => page.getByRole("alertdialog", { name: s.editBriefDiscardTitle });
 const closeButton = (scope: Locator) => scope.getByRole("button", { name: dict.common.close, exact: true });
 const cancelButton = (page: Page) => dialog(page).getByRole("button", { name: s.cancelEdit, exact: true });

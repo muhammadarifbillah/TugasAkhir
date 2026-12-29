@@ -387,16 +387,51 @@ describe("DesignStep", () => {
     const reason = fmt(choice.recommendedBecause, { reason: reasons.safeDefault });
     expect(fieldset(html, "design.imagery").split(reason)).toHaveLength(2);
     expect(fieldset(html, "design.imagery")).toMatch(/aria-describedby="[^"]*design-imagery-reason/);
-    expect(html).not.toContain(choice.reset);
+    expect(html).not.toContain(choice.clear);
 
     const changed = design({ design: { imagery: "minimal" } });
     expect(checked(changed, "imagery")).toEqual(["minimal"]);
     expect(cards(changed, "imagery").get("minimal")).not.toContain(`>${choice.automatic}<`);
     expect(cards(changed, "imagery").get("illustration")).toContain(`>${choice.recommended}<`);
-    expect(changed.match(/<button[^>]*data-reset[^>]*>/g)).toHaveLength(1);
-    expect(fieldset(changed, "design.imagery")).toContain(`aria-label="${choice.reset}: ${copy.imagery.label}"`);
-    // A key choice has no way back to "not chosen".
-    expect(design({ design: { colorMode: "dark" } })).not.toContain(choice.reset);
+    expect(changed.match(/<button[^>]*data-clear[^>]*>/g)).toHaveLength(1);
+    expect(fieldset(changed, "design.imagery")).toMatch(new RegExp(`<button[^>]*data-clear[^>]*aria-label="${choice.clear}: ${copy.imagery.label}"[^>]*class="[^"]*min-h-8`));
+    // A key choice as well, and nothing in the wizard goes "back to automatic".
+    expect(fieldset(design({ design: { colorMode: "dark" } }), "design.colorMode")).toContain(`aria-label="${choice.clear}: ${copy.colorMode.label}"`);
+    expect(changed).not.toContain(choice.reset);
+  });
+
+  it("keeps the way back of a saved project as it was: to the suggestion, and only for what is not required", () => {
+    const html = design({ design: { colorMode: "dark", imagery: "minimal" } }, { mode: "brief" });
+    expect(html.match(/<button[^>]*data-reset[^>]*>/g)).toHaveLength(1);
+    expect(fieldset(html, "design.imagery")).toContain(`aria-label="${choice.reset}: ${copy.imagery.label}"`);
+    expect(html).not.toContain(choice.clear);
+  });
+
+  it("takes nothing back by a double click in a saved project: each click counts, as natively", () => {
+    const steps: [ComponentType<WizardStepProps>, WizardOverrides][] = [
+      [DesignStep, { design: { colorMode: "dark" } }], [UxStep, {}], [NeedsStep, { needs: { stack: { mode: "custom" } } }], [SecurityStep, { template: "company" }],
+    ];
+    for (const mode of ["wizard", "brief"] as const) {
+      for (const [Step, overrides] of steps) {
+        let cards = 0;
+        const Probe = () => {
+          const collect = (node: ReactNode): void =>
+            Children.forEach(node, (child) => {
+              if (!isValidElement<{ children?: ReactNode; onRelease?: unknown }>(child)) return;
+              if (child.type === ChoiceCard) {
+                cards++;
+                expect(Boolean(child.props.onRelease)).toBe(mode === "wizard");
+              }
+              if (typeof child.type === "function") return collect((child.type as (props: object) => ReactNode)(child.props));
+              collect(child.props.children);
+            });
+          collect(createElement(Step, { dict: LANGS.en, help, info: info(), resolved: resolveWizard(overrides, LANGS.en), overrides, onChange: () => {}, mode }));
+          return null;
+        };
+        renderToStaticMarkup(createElement(Probe));
+        expect(cards).toBeGreaterThan(10);
+      }
+    }
   });
 
   it("pairs compact cards on a phone for the automatic groups only, and keeps three key choices in one row", () => {

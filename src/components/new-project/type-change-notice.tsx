@@ -6,7 +6,7 @@ import { fieldValue, unusualText } from "@/lib/wizard-detail";
 import { adjustmentText, type ResolvedWizard } from "@/lib/wizard-model";
 import type { TypeChange } from "@/lib/wizard-type";
 
-/** What another site type took from the choices, with the way back. Always mounted, so that it is announced. */
+/** What another site type, or taking it back, took from the choices, with the way back. Always mounted, so that it is announced. */
 export function TypeChangeNotice({
   dict,
   closeLabel,
@@ -26,16 +26,20 @@ export function TypeChangeNotice({
   onDismiss: () => void;
 }) {
   const w = dict.wizard;
-  const { dropped = [], kept = [], count = 0, rolesCleared = null, securityCleared = false, isBack = false } = change ?? {};
-  const first = isBack ? w.typeBack : w.typeReset;
+  const { dropped = [], kept = [], count = 0, rolesCleared = null, securityCleared = false, isBack = false, featuresCleared } = change ?? {};
+  const [first, rolesText, securityText] =
+    featuresCleared !== undefined ? [`${fmt(w.choice.cleared, { group: w.summaryType })}.`, w.typeReleasedRoles, w.typeReleasedSecurity]
+    : isBack ? [w.typeBack, w.typeRolesEmpty, w.typeSecurityEmpty]
+    : [w.typeReset, w.typeRolesCleared, w.typeSecurityCleared];
   const roles = rolesCleared?.map((role) => fieldValue(dict, resolved.category, "needs.roles", role)).join(", ");
   const text = change
     ? [
         first,
+        featuresCleared && w.typeReleasedFeatures,
         count > 0 && fmt(w.typeDropped, { n: count }),
         kept.length > 0 && `${unusualText(dict, resolved, kept)}.`,
-        roles && fmt(isBack ? w.typeRolesEmpty : w.typeRolesCleared, { names: roles }),
-        securityCleared && (isBack ? w.typeSecurityEmpty : w.typeSecurityCleared),
+        roles && fmt(rolesText, { names: roles }),
+        securityCleared && securityText,
       ].filter(Boolean).join(" ")
     : undone
       ? w.typeRestored

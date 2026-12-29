@@ -412,6 +412,228 @@ test("a double click that changes the step does nothing more, and the next click
   await expect(card(page, "design.colorMode", "light")).toBeChecked();
 });
 
+/** Whether a card counts as chosen, for the visitor and for the browser. */
+const isChosen = (target: Locator) => target.evaluate((el) => (el instanceof HTMLInputElement ? el.checked : el.getAttribute("aria-pressed") === "true"));
+const label = (page: Page, path: string, value: string) => field(page, path).locator(`label:has(input[value="${value}"])`);
+
+/** Every kind of card, each pressed twice while it is chosen and while it is not. */
+const releaseEverywhere = async (page: Page, touch: boolean) => {
+  await openWizard(page);
+  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  const step = async (n: number, name: string) => {
+    await page.getByRole("button", { name: new RegExp(`^${fmt(w.backToStep, { n, name })}`) }).click();
+    await expect(page.locator("[data-wizard-step]")).toHaveAttribute("data-wizard-step", String(n));
+    // Half a second later a tap is one of its own.
+    if (touch) await page.waitForTimeout(600);
+  };
+  /** `where` is pressed, `state` holds what is chosen; it ends the other way round, twice. */
+  const twice = async (where: Locator, state = where) => {
+    const name = `${where}`;
+    for (let i = 0; i < 2; i++) {
+      const before = await isChosen(state);
+      // On a phone the bar with Next lies over the end of the screen.
+      await where.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await pressTwice(page, where, touch);
+      await expect.poll(() => isChosen(state), { message: `${name} was ${before ? "chosen" : "open"}` }).toBe(!before);
+      // Counted from here: the second tap itself can come late.
+      if (touch) await page.waitForTimeout(600);
+    }
+  };
+  const group = async (path: string, value: string) => {
+    await twice(label(page, path, value), card(page, path, value));
+    await twice(card(page, path, value));
+  };
+
+  await step(3, w.stepDesign);
+  await group("design.colorMode", "light");
+  await group("design.imagery", "minimal");
+  await group("design.density", "standard");
+  await step(4, w.stepUx);
+  await group("ux.primaryGoal", "read");
+  await group("ux.contentLanguages", "en");
+  await group("ux.help", "faq");
+  await group("ux.flows", "not-needed");
+  await step(5, w.stepNeeds);
+  await group("needs.roles", "admin");
+  await group("needs.integrations", "analytics");
+  await group("needs.stack.mode", "custom");
+  // Its fields went along, so the combination that was there is chosen anew.
+  await expect(card(page, "needs.stack.mode", "next-fullstack")).not.toBeChecked();
+  await group("needs.stack.mode", "next-fullstack");
+  await step(6, w.stepSecurity);
+  await group("security.level", "standard");
+  await group("security.data", "account");
+
+  await step(2, w.stepTheme);
+  await twice(page.locator("[data-palette-id]").first());
+  await page.locator('[data-layout-id="visual"]').click();
+  if (touch) await page.waitForTimeout(600);
+  await twice(page.locator('[data-layout-id="visual"]'));
+  await page.getByRole("button", { name: w.themeGroups.all, exact: true }).click();
+  await twice(page.locator('[data-theme-id="editorial"]'));
+  await pressTwice(page, page.locator('[data-theme-id="editorial"]'), touch);
+  // "Undo" goes as soon as something is changed, which counts as other content: the first press must change nothing.
+  await page.getByRole("button", { name: w.suggest.use }).click();
+  if (touch) await page.waitForTimeout(600);
+  const suggested = page.locator('[data-theme-id][aria-pressed="true"]');
+  await expect(suggested).toHaveCount(1);
+  await pressTwice(page, suggested, touch);
+  await expect(suggested).toHaveCount(0);
+  await expect(page.locator("[data-palette-id]")).toHaveCount(0);
+  await expect(field(page, "theme")).toBeFocused();
+  await expect(page.getByText(w.previewSuggested)).toBeVisible();
+
+  await step(1, w.stepType);
+  await group("targets", "web");
+  const [blog, news] = [page.locator("[data-type-card=blog]"), page.locator("[data-type-card=news]")];
+  // A type is chosen in its explanation, which a double click leaves open.
+  await pressTwice(page, news, touch);
+  await expect(page.locator("[data-info-popover]")).toBeVisible();
+  await expect(news).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Escape");
+  await pressTwice(page, blog, touch);
+  await expect(blog).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("[data-info-popover], [role=dialog]")).toHaveCount(0);
+  await expect(field(page, "template")).toBeFocused();
+  await expect(page.locator("#type-reset")).toContainText(`${fmt(w.choice.cleared, { group: w.summaryType })}. ${w.typeReleasedFeatures}`);
+  await expect(page.locator("#type-reset")).toContainText(w.typeReleasedSecurity);
+  await expect(next(page)).toHaveAttribute("aria-disabled", "true");
+  await expectFits(page);
+  await page.locator("#type-reset-undo").click();
+  await expect(blog).toHaveAttribute("aria-pressed", "true");
+  await expect(field(page, "features")).toContainText(w.features.blog.posts.name);
+
+  // In the list the ticks are changed with a double click too.
+  await page.getByRole("button", { name: `${w.summaryEdit}: ${w.summaryFeatures}` }).click();
+  if (touch) await page.waitForTimeout(600);
+  const posts = page.getByRole("dialog").locator('input[value="posts"]');
+  await twice(page.getByRole("dialog").locator('label:has(input[value="posts"])'), posts);
+};
+
+test("a double click takes an active choice back and leaves an inactive one chosen, on every kind of card", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await createProject(context);
+  await releaseEverywhere(page, false);
+});
+
+/** The things on a card that are pressed twice and must not take the choice back. */
+const keepChosen = async (page: Page, touch: boolean) => {
+  await openWizard(page);
+  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await page.getByRole("button", { name: fmt(w.backToStep, { n: 3, name: w.stepDesign }) }).click();
+  if (touch) await page.waitForTimeout(600);
+  const light = card(page, "design.colorMode", "light");
+  await pressTwice(page, field(page, "design.colorMode").getByRole("button", { name: `Info: ${w.design.colorMode.items.light.name}`, exact: true }), touch);
+  await expect(light).toBeChecked();
+  await page.keyboard.press("Escape");
+
+  // Two slow ones are two of their own.
+  const press = (target: Locator) => (touch ? target.tap() : target.click());
+  for (let i = 0; i < 2; i++) {
+    await press(label(page, "design.colorMode", "light"));
+    await page.waitForTimeout(700);
+  }
+  await expect(light).toBeChecked();
+  await page.getByRole("button", { name: fmt(w.backToStep, { n: 4, name: w.stepUx }) }).click();
+  const faq = card(page, "ux.help", "faq");
+  await expect(faq).toBeChecked();
+  await page.waitForTimeout(600);
+  await press(label(page, "ux.help", "faq"));
+  await expect(faq).not.toBeChecked();
+  await page.waitForTimeout(700);
+  await press(label(page, "ux.help", "faq"));
+  await expect(faq).toBeChecked();
+};
+
+test("two slow clicks, a double click on the info button and one that began elsewhere take nothing back", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await createProject(context);
+  await keepChosen(page, false);
+  const goal = label(page, "ux.primaryGoal", "read");
+  await goal.scrollIntoViewIfNeeded();
+  const box = (await goal.boundingBox())!;
+  // The first press on the frame of the group, the second a hair further down on the card.
+  await page.mouse.click(box.x + 60, box.y - 3);
+  await page.mouse.move(box.x + 60, box.y + 3);
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await expect(card(page, "ux.primaryGoal", "read")).toBeChecked();
+  await expect(field(page, "ux.primaryGoal").getByRole("button", { name: `${w.choice.clear}: ${w.ux.primaryGoal.label}` })).toBeVisible();
+});
+
+test("the keyboard takes a choice back with the button of its group, not on the choice itself", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await createProject(context);
+  await openWizard(page);
+  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await page.getByRole("button", { name: fmt(w.backToStep, { n: 3, name: w.stepDesign }) }).click();
+  const light = card(page, "design.colorMode", "light");
+  await light.focus();
+  for (const key of ["Space", "Space", "Enter", "Enter"]) await page.keyboard.press(key);
+  await expect(light).toBeChecked();
+  await expect(heading(page, w.designTitle)).toBeVisible();
+
+  const { label: name } = w.design.colorMode;
+  const clear = field(page, "design.colorMode").getByRole("button", { name: `${w.choice.clear}: ${name}` });
+  await heading(page, w.designTitle).focus();
+  await tabTo(page, clear);
+  const { width, height } = (await clear.boundingBox())!;
+  expect(Math.min(width, height)).toBeGreaterThanOrEqual(32);
+  await page.keyboard.press("Enter");
+  await expect(field(page, "design.colorMode")).toBeFocused();
+  await expect(clear).toHaveCount(0);
+  await expect(light).not.toBeChecked();
+  await expect(page.getByRole("status").filter({ hasText: new RegExp(`^${fmt(w.choice.cleared, { group: name })}$`) })).toHaveCount(1);
+  await expect(missing(page)).toContainText(name);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+  await expect(field(page, "design.colorMode").locator("input:checked")).toHaveCount(1);
+});
+
+test("the hint is there once something can be taken back, in words that fit the device", async ({ page, user }) => {
+  expect(user.email).toBeTruthy();
+  await openWizard(page);
+  const hint = page.locator("[data-clear-hint]");
+  await expect(hint).toHaveCount(0);
+  await card(page, "targets", "web").check();
+  const fine = await page.evaluate(() => matchMedia("(any-pointer: fine)").matches);
+  await expect(hint).toHaveText(fine ? w.choice.clearHint : w.choice.clearHintTouch, { useInnerText: true });
+});
+
+test.describe("on a phone", () => {
+  test.skip(({ browserName }) => browserName !== "chromium", "only Chromium takes on the pointer of a phone here");
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("the hint speaks of taps, a card does not zoom, and a swipe over the cards scrolls and chooses nothing", async ({ page, context, user }) => {
+    expect(user.email).toBeTruthy();
+    await createProject(context);
+    await openWizard(page);
+    await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).tap();
+    await page.getByRole("button", { name: fmt(w.backToStep, { n: 3, name: w.stepDesign }) }).tap();
+    await expect(page.locator("[data-clear-hint]")).toHaveText(w.choice.clearHintTouch, { useInnerText: true });
+    const chosen = () => page.locator("form input:checked").evaluateAll((els) => els.map((el) => el.id));
+    const before = await chosen();
+    const dark = label(page, "design.colorMode", "dark");
+    await expect(dark).toHaveCSS("touch-action", "manipulation");
+    await page.waitForTimeout(600);
+    const top = async () => (await dark.boundingBox())!.y;
+    const { x, width } = (await dark.boundingBox())!;
+    const cdp = await context.newCDPSession(page);
+    const finger = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x: x + width / 2, y }] });
+    await dark.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    const start = await top();
+    await finger("touchStart", start + 20);
+    for (let moved = 20; moved <= 240; moved += 20) await finger("touchMove", start + 20 - moved);
+    await finger("touchEnd");
+    await expect.poll(async () => start - (await top())).toBeGreaterThan(150);
+    expect(await chosen()).toEqual(before);
+    await pressTwice(page, dark, true);
+    await expect(card(page, "design.colorMode", "dark")).toBeChecked();
+    expect(await page.evaluate(() => visualViewport!.scale)).toBe(1);
+  });
+});
+
 /** The feature list opens and closes over the cards of step 1. */
 const pressFeatureListTwice = async (page: Page, touch: boolean) => {
   await openWizard(page);
@@ -583,6 +805,18 @@ test.describe("with a finger", () => {
     }
     expect(sent).toHaveLength(0);
     await expect(page).toHaveURL(/\/en\/projects\/new$/);
+  });
+
+  test("a double tap takes an active choice back and leaves an inactive one chosen, on every kind of card", async ({ page, context, user }) => {
+    expect(user.email).toBeTruthy();
+    await createProject(context);
+    await releaseEverywhere(page, true);
+  });
+
+  test("two slow taps and a double tap on the info button take nothing back", async ({ page, context, user }) => {
+    expect(user.email).toBeTruthy();
+    await createProject(context);
+    await keepChosen(page, true);
   });
 
   test("a double tap on the X of an explanation changes no answer, and the next tap counts", async ({ page, context, user }) => {

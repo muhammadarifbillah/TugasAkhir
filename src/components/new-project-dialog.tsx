@@ -8,20 +8,19 @@ import { DetailStep } from "@/components/new-project/detail-step";
 import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
 import { GithubChoice } from "@/components/new-project/github-choice";
 import { InfoPopover } from "@/components/new-project/info-panel";
-import { LayoutPicker } from "@/components/new-project/layout-picker";
 import { contentSwapped, useMultiClickGuard } from "@/components/new-project/multi-click-guard";
 import { NeedsStep } from "@/components/new-project/needs-step";
-import { FieldGroup, StepAdjustments, focusField, startAtField, type WizardStepProps } from "@/components/new-project/option-group";
+import { ClearHint, focusField, startAtField, type WizardStepProps } from "@/components/new-project/option-group";
 import { ChoiceBadgeTag } from "@/components/new-project/option-card";
 import { OptionPreview } from "@/components/new-project/option-preview";
 import { SecurityStep } from "@/components/new-project/security-step";
 import { UxStep } from "@/components/new-project/ux-step";
 import { templateChangeAction } from "@/components/new-project/preset";
-import { ThemePicker } from "@/components/new-project/theme-picker";
 import { StepColumns } from "@/components/new-project/step-columns";
 import { StepList } from "@/components/new-project/step-list";
 import { SuggestionBar } from "@/components/new-project/suggestion-bar";
 import { ThemePreview } from "@/components/new-project/theme-preview";
+import { ThemeStep } from "@/components/new-project/theme-step";
 import { TypeChangeNotice } from "@/components/new-project/type-change-notice";
 import { TEMPLATES, TypeStep, lastChoicesOverrides, type LastChoices } from "@/components/new-project/type-step";
 import { useCreateProject } from "@/components/new-project/use-create-project";
@@ -41,7 +40,6 @@ import {
   missingFields,
   previewContext,
   resolveWizard,
-  withOverride,
   type WizardOverrides,
   type WizardStep,
 } from "@/lib/wizard-model";
@@ -79,7 +77,13 @@ export function NewProjectDialog({
   const [step, setStep] = useState<WizardStep>(1);
   const [visited, setVisited] = useState<number[]>([1]);
   /** Only what the user chose; every value shown or sent comes from `resolved`. */
-  const [overrides, setOverrides] = useState<WizardOverrides>({});
+  const [overrides, setChoices] = useState<WizardOverrides>({});
+  /** Says that a group was emptied, until the next change, so that the same is said again when it happens again. */
+  const [cleared, setCleared] = useState("");
+  const setOverrides: typeof setChoices = (next) => {
+    setChoices(next);
+    setCleared("");
+  };
   const outputLanguage = lang === "id" ? "id" : "en";
   const resolved = useMemo(() => resolveWizard(overrides, dict, { outputLanguage }), [overrides, dict, outputLanguage]);
   const { template, category, payload } = resolved;
@@ -116,8 +120,9 @@ export function NewProjectDialog({
   }, [step]);
 
   // Everything that puts other content in the place of what was pressed: another step, a draft that goes on or is thrown
-  // away, the choices of the last project, and an answer to the notice about a reset or to the question about the texts.
-  useEffect(contentSwapped, [step, draftDismissed, beforeReset, replaceAsk]);
+  // away, the choices of the last project, and an answer to the notice about a reset or to the question about the texts. Any
+  // choice too: a line or a button that comes or goes with it moves the cards, and the second press would hit another one.
+  useEffect(contentSwapped, [step, draftDismissed, beforeReset, replaceAsk, overrides]);
   useMultiClickGuard();
 
   // On a wide screen the footer can be out of view when Enter submits.
@@ -150,6 +155,7 @@ export function NewProjectDialog({
     setReplaceAsk(null);
     setBeforeReset(null);
     setResetUndone(false);
+    setCleared("");
     dismissInfo();
     setVisited([...new Set([...seen, step, next])].sort((a, b) => a - b));
     setStep(next);
@@ -226,6 +232,17 @@ export function NewProjectDialog({
     if (action === "apply") applyPreset();
   }
 
+  /** Its notice says what went along, with the same way back as after another type. */
+  function releaseType() {
+    dismissInfo();
+    setBeforeReset(beforeReset ?? overrides);
+    setForcedTargets(forcedNow());
+    setResetUndone(false);
+    setReplaceAsk(null);
+    setOverrides(withType(overrides, undefined, null));
+    focusField("template", { preventScroll: true });
+  }
+
   /** Goes on once the replace question is answered, unless the platform or the reset still needs a look. */
   function answerReplace(replace: boolean) {
     if (replace) applyPreset();
@@ -293,7 +310,11 @@ export function NewProjectDialog({
     </Button>
   );
 
-  const stepProps: WizardStepProps = { dict, help, info: infoControl, resolved, overrides, onChange: setOverrides };
+  const onCleared = (path: string, label: string) => {
+    focusField(path, { preventScroll: true });
+    setCleared(fmt(dict.wizard.choice.cleared, { group: label }));
+  };
+  const stepProps: WizardStepProps = { dict, help, info: infoControl, resolved, overrides, onChange: setOverrides, onCleared };
   const missingText = (steps: readonly WizardStep[], title = dict.wizard.choice.missingTitle) => {
     const labels = steps.flatMap((n) => missingFields(resolved, n, dict)).map((field) => field.label);
     return labels.length > 0 ? `${title}: ${labels.join(", ")}` : "";
@@ -368,7 +389,6 @@ export function NewProjectDialog({
       </Button>,
     );
 
-  const isOpen = (path: string) => resolved.meta[path]?.source === "auto";
   const themePreview = (
     <>
       <ThemePreview
@@ -384,9 +404,6 @@ export function NewProjectDialog({
       />
       {openSuggestions(resolved, step).length > 0 && <p className="mt-2 text-xs font-medium leading-snug text-foreground">{dict.wizard.previewSuggested}</p>}
     </>
-  );
-  const adjustedAt = (...roots: string[]) => (
-    <StepAdjustments dict={dict} resolved={resolved} adjustments={resolved.adjustments.filter(({ path }) => roots.includes(path.split(".")[0]))} />
   );
 
   return (
@@ -423,7 +440,9 @@ export function NewProjectDialog({
             )}
           </h2>
           <p aria-live="polite" className="sr-only">{info ? content?.title : ""}</p>
+          <p role="status" className="sr-only">{cleared}</p>
           {step < 7 && <SuggestionBar key={step} step={stepProps} n={step} />}
+          {(step === 1 ? template !== null || resolved.keyChoices.targets : step < 7) && <ClearHint dict={dict} />}
 
           {step === 1 && (
             <TypeStep
@@ -437,6 +456,7 @@ export function NewProjectDialog({
               lastChoices={lastChoices}
               applyLastChoices={applyLastChoices}
               onFeatures={() => setPendingCode(template)}
+              onReleaseType={releaseType}
               replaceAsk={replaceAsk}
               answerReplace={answerReplace}
               bar={bar}
@@ -446,31 +466,8 @@ export function NewProjectDialog({
 
           {step === 2 && (
             <>
-              {adjustedAt("theme", "layoutId")}
               <StepColumns aside={themePreview}>
-                <FieldGroup dict={dict} path="theme" label={dict.wizard.stepTheme} badge="required" describedBy="theme-missing" emphasis>
-                  <p id="theme-missing" role="status" className={resolved.keyChoices.theme ? "sr-only" : "text-xs font-medium text-warning"}>
-                    {resolved.keyChoices.theme ? "" : fmt(dict.wizard.themeNotChosen, { theme: dict.wizard.themes[context.themeDetail.theme.id].name })}
-                  </p>
-                  <ThemePicker
-                    dict={dict}
-                    category={category}
-                    value={resolved.theme && resolved.keyChoices.theme ? { ...resolved.theme, ...(isOpen("theme.palette") && { paletteId: "" }) } : null}
-                    onChange={(theme) => {
-                      setOverrides((prev) => ({ ...prev, theme }));
-                      setInfo(null);
-                    }}
-                    info={infoControl}
-                  />
-                </FieldGroup>
-                <LayoutPicker
-                  dict={dict}
-                  category={category}
-                  value={isOpen("layoutId") ? null : resolved.layoutId}
-                  onChange={(layoutId) => setOverrides((prev) => withOverride(prev, "layoutId", layoutId))}
-                  info={infoControl}
-                  context={context}
-                />
+                <ThemeStep step={stepProps} dropInfo={dismissInfo} />
               </StepColumns>
               {continueFooter()}
             </>
@@ -552,6 +549,7 @@ export function NewProjectDialog({
         category={pendingCategory}
         context={context}
         initial={pendingCode === template && resolved.keyChoices.features ? resolved.features : null}
+        canRelease
         open={pendingCode !== null}
         onOpenChange={(open) => {
           if (!open) setPendingCode(null);

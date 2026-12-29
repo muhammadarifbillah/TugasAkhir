@@ -4,8 +4,9 @@ import type { ResolvedWizard, UnusualChoice, WizardAdjustment, WizardOverrides }
 /**
  * The choices for another type or other features. What does not fit stays among them: the resolver leaves it out and says so.
  * The roles and the security step start over with the type: those of a portfolio must not become those of a clinic unnoticed.
+ * Without a type, for one that is taken back, so do the features.
  */
-export function withType(overrides: WizardOverrides, template: string, features: string[] | null): WizardOverrides {
+export function withType(overrides: WizardOverrides, template: string | undefined, features: string[] | null): WizardOverrides {
   const next = { ...overrides, template, features: features ?? undefined };
   if (template === overrides.template) return next;
   return { ...next, needs: next.needs && { ...next.needs, roles: undefined, customRoles: undefined }, security: undefined };
@@ -23,6 +24,8 @@ export interface TypeChange {
   securityCleared: boolean;
   /** Over other types back at the first one. */
   isBack: boolean;
+  /** Only when the type was taken back: whether it had features, which went with it. */
+  featuresCleared?: boolean;
 }
 
 /** The choices of the user from before that nothing calls for any more. One made since is left out: the user has just made it. */
@@ -50,6 +53,8 @@ export function typeChange(before: ResolvedWizard, after: ResolvedWizard): TypeC
   const roles = [...before.needs.roles, ...before.needs.customRoles];
   const rolesCleared = isCleared(/^needs\.(roles|customRoles)$/) && roles.length > 0 ? roles : null;
   const securityCleared = isCleared(/^security\./);
-  if (dropped.length + kept.length === 0 && !rolesCleared && !securityCleared) return null;
-  return { dropped, count: dropped.reduce((n, a) => n + newlyOut(a), 0), kept, rolesCleared, securityCleared, isBack: before.template === after.template };
+  // Taking the type back is always told, as that itself can be undone.
+  const released = after.template === null && { featuresCleared: before.keyChoices.features };
+  if (!released && dropped.length + kept.length === 0 && !rolesCleared && !securityCleared) return null;
+  return { dropped, count: dropped.reduce((n, a) => n + newlyOut(a), 0), kept, rolesCleared, securityCleared, isBack: before.template === after.template, ...released };
 }

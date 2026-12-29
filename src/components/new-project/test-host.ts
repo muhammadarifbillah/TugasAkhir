@@ -14,6 +14,7 @@ export type Props = Record<string, unknown> & { children?: ReactNode };
 export const WIZARD_FILES = [
   "src/components/new-project-dialog.tsx",
   "src/components/new-project/type-step.tsx",
+  "src/components/new-project/theme-step.tsx",
   "src/components/new-project/step-list.tsx",
   "src/components/new-project/suggestion-bar.tsx",
   "src/components/new-project/use-wizard-draft.ts",
