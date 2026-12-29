@@ -3342,7 +3342,7 @@
       "label": "Suggestions for this step",
       "use": "Use suggestions for what is not chosen",
       "used": "Filled in with the suggestion: {names}.",
-      "undone": "Taken back: nothing is filled in with a suggestion any more."
+      "undone": "The suggestions for this step were taken back."
     },
     "themeCount": "Themes shown: {n}",
     "palettes": {
@@ -4737,7 +4737,7 @@
         },
         "data": {
           "name": "No personal data",
-          "desc": "The site keeps nothing that says something about a person."
+          "desc": "The site stores no information about people."
         },
         "regulations": {
           "name": "Not needed",
@@ -4907,7 +4907,10 @@
       "suggestedTitle": "Using the suggestion",
       "suggestedHint": "You have not chosen these, so the project gets the suggestion. Change any of them if you want something else.",
       "suggestedChange": "Change",
-      "noSuggestion": "No suggestion, stays empty",
+      "layoutLabel": "Layout style",
+      "layoutByAi": "chosen by the AI",
+      "emptyTitle": "Left empty",
+      "emptyHint": "You have not chosen these, and FUSE has no suggestion for them, so the project goes without.",
       "payloadTitle": "Data that will be sent",
       "payloadHint": "Exactly what FUSE receives when you create the project. Your GitHub token is never part of it.",
       "payloadBlocked": "The data appears here once every required choice is filled in.",

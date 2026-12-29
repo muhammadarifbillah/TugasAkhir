@@ -9,7 +9,7 @@ import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { featuresFor } from "@/lib/site-features";
 import { loadDraft, saveDraft } from "@/lib/wizard-draft";
 import { resolveWizard, type WizardOverrides } from "@/lib/wizard-model";
-import { suggestedFields } from "@/lib/wizard-suggest";
+import { emptyFields, suggestedFields } from "@/lib/wizard-suggest";
 import { NewProjectDialog, type LastChoices } from "../new-project-dialog";
 import { documentStub, focused, mountOn, textOf } from "./test-host";
 
@@ -202,10 +202,16 @@ describe("Detail", () => {
     const wizard = reopen(own, 7);
     expect(rows(wizard).map((p) => p["data-suggested"])).toEqual(list.map(({ path }) => path));
     for (const { path, label, value } of list) expect(textOf(wizard.one(path, (p) => p["data-suggested"] === path).children), path).toBe(`${label}:${value}${w.details.suggestedChange}`);
+    // What stays empty uses nothing, so it stands apart with a number of its own.
+    const empty = emptyFields(resolveWizard(own, dict), dict);
+    expect(empty.map(({ path }) => path)).toEqual(["ux.accessibility.extras", "needs.laterFeatures"]);
+    expect(wizard.all((p) => p["data-left-empty"] !== undefined).map((p) => p["data-left-empty"])).toEqual(empty.map(({ path }) => path));
+    expect(textOf(wizard.byId("suggested-title").children)).toBe(`${w.details.suggestedTitle} (${list.length})`);
+    expect(textOf(wizard.byId("left-empty-title").children)).toBe(`${w.details.emptyTitle} (${empty.length})`);
     // As many as these are folded, each step with its number.
     const groups = wizard.all((p) => p["data-suggested-step"] !== undefined);
     expect(groups.map((p) => [p["data-suggested-step"], p.open])).toEqual([2, 3, 4, 5, 6].map((step) => [step, false]));
-    for (const { step, path, label } of list) {
+    for (const { step, path, label } of [...list, ...empty]) {
       const from = reopen(own, 7);
       from.press(`${w.details.suggestedChange}: ${label}`);
       expect([stepNow(from), focused.at(-1)], path).toEqual([step, `[data-field="${path}"]`]);
@@ -220,11 +226,11 @@ describe("Detail", () => {
       return autosaved(wizard)!;
     }, own);
     const short = reopen({ ...every, ux: { ...every.ux, tone: undefined } }, 7);
-    expect(rows(short).map((p) => p["data-suggested"])).toEqual(["ux.accessibility.extras", "ux.tone", "needs.laterFeatures"]);
+    expect(rows(short).map((p) => p["data-suggested"])).toEqual(["layoutId", "ux.tone"]);
     expect(short.all((p) => p["data-suggested-step"] !== undefined).every((p) => p.open === true)).toBe(true);
-    const none = reopen({ ...every, ux: { ...every.ux, accessibility: { level: "AA", extras: ["highContrast"] } }, needs: { ...every.needs, laterFeatures: ["promoCodes"] } }, 7);
+    const none = reopen({ ...every, layoutId: "auto", ux: { ...every.ux, accessibility: { level: "AA", extras: ["highContrast"] } }, needs: { ...every.needs, laterFeatures: ["promoCodes"] } }, 7);
     expect(rows(none)).toEqual([]);
-    expect(none.text()).not.toContain(w.details.suggestedTitle);
+    for (const title of [w.details.suggestedTitle, w.details.emptyTitle]) expect(none.text()).not.toContain(title);
   });
 
   it("names the answers that are asked for now in a draft from before, and keeps its choices", () => {

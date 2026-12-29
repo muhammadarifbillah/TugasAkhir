@@ -148,6 +148,8 @@ describe("option metadata", () => {
     expect(suggestionReason("securityLevel", ctx({ features: ["contactForm"] }))).toBe("staticSite");
     expect(suggestionReason("auth", ctx({ category: "clinic", features: ["records"] }))).toBe("sensitiveData");
     expect(suggestionReason("securityLevel", ctx({ category: null }))).toBe("safeDefault");
+    // On a basic site too, the data and the rules come from the features, not from who logs in.
+    for (const g of ["data", "regulations"] as const) expect(suggestionReason(g, ctx({ features: ["contactForm"] }))).toBe("features");
     // Published content is neither personal nor sensitive.
     expect(suggestionReason("securityLevel", ctx({ category: null, data: ["content"] }))).toBe("safeDefault");
     expect(suggestionReason("securityLevel", ctx({ category: null, data: ["content", "contact"] }))).toBe("sensitiveData");

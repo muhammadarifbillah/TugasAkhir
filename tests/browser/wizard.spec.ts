@@ -151,8 +151,10 @@ for (const [lang, { wizard, dashboard }] of [["en", dict], ["id", indonesian]] a
 
     await expect(missing(page)).toContainText(dashboard.name);
     const rows = page.locator("[data-suggested]");
-    await expect(rows).toHaveCount(9);
-    await page.locator("[data-suggested-step='3'] > summary").click();
+    await expect(rows).toHaveCount(8);
+    await expect(rows.first()).toContainText(`${wizard.details.layoutLabel}: ${wizard.details.layoutByAi}`);
+    await expect(page.locator("[data-left-empty]")).toHaveCount(2);
+    await expectFits(page);
     await page.getByRole("button", { name: `${wizard.details.suggestedChange}: ${wizard.content.label}`, exact: true }).click();
     await expect(field(page, "design.content.source")).toBeFocused();
     await expect(field(page, "design.content.source").locator("legend")).toBeInViewport({ ratio: 1 });

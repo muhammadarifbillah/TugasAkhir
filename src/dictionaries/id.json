@@ -3342,7 +3342,7 @@
       "label": "Saran untuk langkah ini",
       "use": "Pakai saran untuk yang belum dipilih",
       "used": "Diisi dengan saran: {names}.",
-      "undone": "Diurungkan: isian dari saran sudah dikosongkan lagi."
+      "undone": "Saran untuk langkah ini sudah diurungkan."
     },
     "themeCount": "Tema ditampilkan: {n}",
     "palettes": {
@@ -4737,7 +4737,7 @@
         },
         "data": {
           "name": "Tidak ada data pribadi",
-          "desc": "Situs tidak menyimpan apa pun tentang seseorang."
+          "desc": "Situs tidak menyimpan informasi tentang orang."
         },
         "regulations": {
           "name": "Tidak perlu",
@@ -4907,7 +4907,10 @@
       "suggestedTitle": "Memakai saran",
       "suggestedHint": "Ini belum Anda pilih, jadi proyek memakai sarannya. Ganti bila Anda ingin yang lain.",
       "suggestedChange": "Ganti",
-      "noSuggestion": "Tidak ada saran, tetap kosong",
+      "layoutLabel": "Gaya tata letak",
+      "layoutByAi": "AI yang memilih",
+      "emptyTitle": "Dibiarkan kosong",
+      "emptyHint": "Ini belum Anda pilih dan FUSE tidak punya sarannya, jadi proyek berjalan tanpa ini.",
       "payloadTitle": "Data yang akan dikirim",
       "payloadHint": "Persis seperti yang diterima FUSE saat Anda membuat proyek. Token GitHub Anda tidak pernah ikut di dalamnya.",
       "payloadBlocked": "Data muncul di sini setelah semua pilihan wajib terisi.",

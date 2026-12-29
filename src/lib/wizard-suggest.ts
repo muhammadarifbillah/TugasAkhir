@@ -17,17 +17,14 @@ const SECTION_STEPS: Record<string, WizardStep> = { design: 3, ux: 4, needs: 5, 
 const stepOf = (path: string) => SECTION_STEPS[path.split(".")[0]] ?? 1;
 
 const isOpen = (resolved: ResolvedWizard, path: string) => resolved.meta[path]?.source === "auto";
-/** The layout is no question where all pages of the type are fixed. */
-const asksLayout = ({ category }: ResolvedWizard) => category === null || hasFlexiblePages(category);
-
 /** The open questions of a step that have a suggestion, by their path, with the choices it stands for. */
 export function openSuggestions(resolved: ResolvedWizard, step: WizardStep): { path: string; values: string[] }[] {
-  const { theme, layoutId, category } = resolved;
+  const { theme, category } = resolved;
   if (step === 2) {
+    // Not the layout: the style FUSE recommends is another one than leaving it to the AI, which an open question already does.
     return [
       ...(theme && isOpen(resolved, "theme") ? [{ path: "theme", values: [theme.themeId] }] : []),
       ...(theme && (isOpen(resolved, "theme") || isOpen(resolved, "theme.palette")) ? [{ path: "theme.palette", values: [theme.paletteId] }] : []),
-      ...(isOpen(resolved, "layoutId") && asksLayout(resolved) ? [{ path: "layoutId", values: [layoutId] }] : []),
     ];
   }
   const context = previewContext(resolved);
@@ -43,7 +40,7 @@ export function openSuggestions(resolved: ResolvedWizard, step: WizardStep): { p
 export function acceptSuggestions(overrides: WizardOverrides, resolved: ResolvedWizard, step: WizardStep): WizardOverrides {
   return openSuggestions(resolved, step).reduce((next, { path, values }) => {
     if (path === "theme" || path === "theme.palette") return { ...next, theme: resolved.theme };
-    const single = path === "layoutId" || OPTION_GROUPS.some((group) => OPTION_PATHS[group] === path && optionSelection(group) === "radio");
+    const single = OPTION_GROUPS.some((group) => OPTION_PATHS[group] === path && optionSelection(group) === "radio");
     if (single) return withOverride(next, path, values[0]);
     // What does not fit now stays among the choices, as when the user ticks something beside it.
     const own = path.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown> | undefined)?.[key], next) as string[] | undefined;
@@ -51,23 +48,34 @@ export function acceptSuggestions(overrides: WizardOverrides, resolved: Resolved
   }, overrides);
 }
 
-/** The optional questions that nobody answered, in the order of the steps, with what is used for each. */
-export function suggestedFields(resolved: ResolvedWizard, dict: Dictionary): { step: WizardStep; path: string; label: string; value: string }[] {
+export interface OpenField {
+  step: WizardStep;
+  path: string;
+  label: string;
+  value: string;
+}
+
+/** The optional questions that nobody answered, in the order of the steps: those with a suggestion, or those without. */
+function openFields(resolved: ResolvedWizard, dict: Dictionary, hasSuggestion: boolean): OpenField[] {
+  const { layoutLabel, layoutByAi } = dict.wizard.details;
   const groups = new Map(OPTION_GROUPS.map((group) => [OPTION_PATHS[group], group]));
   const context = previewContext(resolved);
-  const isAsked = (path: string) => {
-    if (path === "theme.palette") return resolved.keyChoices.theme;
-    if (path === "layoutId") return asksLayout(resolved);
+  const isListed = (path: string) => {
+    if (path === "theme.palette") return hasSuggestion && resolved.keyChoices.theme;
+    // No question where all pages of the type are fixed.
+    if (path === "layoutId") return hasSuggestion && (resolved.category === null || hasFlexiblePages(resolved.category));
     const group = groups.get(path);
-    return group !== undefined && !REQUIRED_CHOICES.some((r) => r.path === path) && optionsFor(group, context).length > 0;
+    if (!group || REQUIRED_CHOICES.some((r) => r.path === path) || optionsFor(group, context).length === 0) return false;
+    return suggestedValues(group, context).length > 0 === hasSuggestion;
   };
   return wizardDetail(resolved, dict).flatMap(({ rows }, i) =>
     rows
-      .filter(({ key, source }) => source === "auto" && isAsked(key))
-      .map(({ key, label, value }) => {
-        const group = groups.get(key);
-        const empty = group !== undefined && suggestedValues(group, context).length === 0;
-        return { step: (i + 1) as WizardStep, path: key, label, value: empty ? dict.wizard.details.noSuggestion : value };
-      }),
+      .filter(({ key, source }) => source === "auto" && isListed(key))
+      .map(({ key, label, value }) => ({ step: (i + 1) as WizardStep, path: key, ...(key === "layoutId" ? { label: layoutLabel, value: layoutByAi } : { label, value }) })),
   );
 }
+
+/** With what is used for each. */
+export const suggestedFields = (resolved: ResolvedWizard, dict: Dictionary) => openFields(resolved, dict, true);
+/** For which nothing is used. */
+export const emptyFields = (resolved: ResolvedWizard, dict: Dictionary) => openFields(resolved, dict, false);

@@ -7,7 +7,7 @@ import { SITE_CATEGORIES } from "./site-categories";
 import { featuresFor } from "./site-features";
 import { buildCreatePayload, previewContext, resolveWizard, withOverride, type WizardOverrides, type WizardStep } from "./wizard-model";
 import { OPTION_GROUPS, OPTION_PATHS, optionsFor } from "./wizard-options";
-import { acceptSuggestions, suggestedFields } from "./wizard-suggest";
+import { acceptSuggestions, emptyFields, suggestedFields } from "./wizard-suggest";
 
 const [dict, dictId] = [en, idDict] as unknown as Dictionary[];
 const resolve = (overrides: WizardOverrides) => resolveWizard(overrides, dict);
@@ -43,8 +43,8 @@ describe("acceptSuggestions", () => {
         const value = OPTION_PATHS[group].split(".").reduce<unknown>((node, key) => (node as Record<string, unknown> | undefined)?.[key], all);
         for (const chosen of [value ?? []].flat()) expect(optionsFor(group, context).find((o) => o.value === chosen)?.lock, `${label} ${group}`).toBeUndefined();
       }
-      // What is left has nothing to suggest.
-      for (const { value } of suggestedFields(after, dict)) expect(value, label).toBe(dict.wizard.details.noSuggestion);
+      // What is left is the layout, where the AI picks, and what has nothing to suggest.
+      expect(suggestedFields(after, dict).filter(({ path }) => path !== "layoutId"), label).toEqual([]);
       for (const step of STEPS) expect(accept(all, step), label).toBe(all);
     }
   });
@@ -61,12 +61,13 @@ describe("acceptSuggestions", () => {
     expect(accept(own, 6).security).not.toHaveProperty("controls");
   });
 
-  it("asks for a type itself, then takes its core features, the theme with its palette, and the layout where there is one", () => {
+  it("asks for a type itself, then takes its core features and the theme with its palette, and leaves the layout to the AI", () => {
     expect(accept({}, 1)).toEqual({ targets: ["web"] });
     expect(accept({ template: "company" }, 1)).toEqual({ template: "company", targets: ["web"], features: featuresFor("company").filter((f) => f.core).map((f) => f.id) });
     const { theme } = resolve({ template: "company" });
-    expect(accept({ template: "company" }, 2)).toEqual({ template: "company", theme, layoutId: "auto" });
-    expect(accept({ template: "saas" }, 2)).not.toHaveProperty("layoutId");
+    expect(accept({ template: "company" }, 2)).toEqual({ template: "company", theme });
+    const themed: WizardOverrides = { template: "company", theme: theme! };
+    expect(accept(themed, 2)).toBe(themed);
     expect(accept({ template: "saas", theme: { themeId: "neon", paletteId: "" } }, 2).theme).toEqual({ themeId: "neon", paletteId: "neon-cyber" });
     const own = { themeId: "neon", paletteId: "neon-acid" } as const;
     expect(accept({ template: "saas", theme: own }, 2).theme).toEqual(own);
@@ -97,15 +98,18 @@ describe("suggestedFields", () => {
     expect(list.map(({ path }) => path)).toEqual([
       "theme.palette", "layoutId",
       "design.imagery", "design.iconStyle", "design.density", "design.textScale", "design.motionLevel", "design.brand.logo", "design.content.source",
-      "ux.devicePriority", "ux.accessibility.level", "ux.accessibility.extras", "ux.tone", "ux.flows", "ux.help", "ux.connection",
-      "needs.integrations", "needs.laterFeatures", "needs.scale.users", "needs.scale.release",
+      "ux.devicePriority", "ux.accessibility.level", "ux.tone", "ux.flows", "ux.help", "ux.connection",
+      "needs.integrations", "needs.scale.users", "needs.scale.release",
       "security.regulations", "security.ops", "security.retention",
     ]);
+    // Without a suggestion nothing is used, so these are no part of it.
+    expect(emptyFields(resolve(shop), dictId).map(({ step, path }) => [step, path])).toEqual([[4, "ux.accessibility.extras"], [5, "needs.laterFeatures"]]);
     expect([...new Set(list.map(({ step }) => step))]).toEqual([2, 3, 4, 5, 6]);
     const at = (path: string) => list.find((field) => field.path === path);
     expect(at("theme.palette")).toEqual({ step: 2, path: "theme.palette", label: "Palet warna", value: dictId.wizard.palettes["neon-cyber"] });
     expect(at("needs.integrations")).toEqual({ step: 5, path: "needs.integrations", label: "Integrasi", value: "Pembayaran" });
-    expect(at("ux.accessibility.extras")?.value).toBe(dictId.wizard.details.noSuggestion);
+    expect([at("layoutId")?.label, at("layoutId")?.value]).toEqual(["Gaya tata letak", "AI yang memilih"]);
+    expect(suggestedFields(resolve(shop), dict).find(({ path }) => path === "layoutId")).toMatchObject({ label: "Layout style", value: "chosen by the AI" });
   });
 
   it("leaves out what is chosen, still required, or not on offer", () => {

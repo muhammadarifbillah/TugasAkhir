@@ -224,7 +224,7 @@ export function suggestionReason(group: OptionGroup, ctx: OptionContext): Reason
     case "data":
     case "regulations":
     case "ops":
-      if (group === "auth" ? authFor(ctx).includes("none") : levelFor(ctx) === "basic") return "staticSite";
+      if (group === "auth" ? authFor(ctx).includes("none") : levelFor(ctx) === "basic") return group === "data" || group === "regulations" ? "features" : "staticSite";
       return !ctx.category && !defaultSecurity(ctx).data.some((tag) => tag !== "content") ? "safeDefault" : "sensitiveData";
     default:
       return "safeDefault";
