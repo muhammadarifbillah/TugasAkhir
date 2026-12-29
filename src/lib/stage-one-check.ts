@@ -245,8 +245,25 @@ export function basisValues(project: Pick<BriefProject, "template" | "descriptio
 /** What a check can ask for, by the keys of the stage result. */
 export const CHECK_KEYS = ["idea", "roles", "recommendedStack", "extraRequirements", "dataClassification", "recommendations"] as const;
 
+/** What the user left off, and what Stage 1 holds besides the brief's own controls, checks, types of data and roles. */
+export function stageOneExtras(project: BriefProject, analysis: Record<string, unknown>, dict: Dictionary) {
+  const { security, profile } = securityOf(project);
+  const additions = record(analysis.additions);
+  const fromBrief = new Set(storedRequirementItems(analysis).filter((it) => /^(control|check):/.test(it.key ?? "")).map((it) => it.text));
+  // Only a list an earlier version left to the AI says more than the brief and the additions do.
+  const aiData = strings(analysis.briefItems).includes("ai:data") ? strings(analysis.dataClassification) : [];
+  const inBrief = (text: string) => saysNoData(text) || SECURITY_DATA_TAGS.some((tag) => tag === listedTag(text) && security?.data.includes(tag));
+  const once = (...lists: unknown[]) => [...new Set(lists.flatMap(strings))];
+  return {
+    leftOff: security ? profile.controls.filter(({ id }) => !security.controls.includes(id)).map(({ id }) => ({ id, name: controlNames(dict)[id].name })) : [],
+    requirements: once(strings(analysis.securityRequirements).filter((text) => !fromBrief.has(text)), additions.requirements),
+    data: once(aiData.filter((text) => !inBrief(text)), additions.data),
+    roles: once(ownAiRoles(analysis)),
+  };
+}
+
 /** What the brief leaves to the AI. */
-function openParts(project: BriefProject, analysis: Record<string, unknown>) {
+export function openParts(project: BriefProject, analysis: Record<string, unknown>) {
   const { take } = briefPlaces(project);
   return { emptyIdea: IDEA_FIELDS.filter((field) => take(`idea.${field}`)), stackIsOpen: !keepsStack(analysis) && take("stack") };
 }
@@ -268,8 +285,13 @@ export function checkNeeds(project: BriefProject, analysis: Record<string, unkno
   }
 }
 
-const MAX_FINDINGS = 30;
-const MAX_TITLE = 120;
+export const MAX_FINDINGS = 30;
+export const MAX_TITLE = 120;
+const shortTitle = (title: string) => cutText(title.replace(/\s+/g, " ").trim(), MAX_TITLE);
+
+/** The English name of a project's language, for a prompt: a code like "id" can be read as a word. */
+export const languageName = (code: string | undefined): string =>
+  safeParse(() => new Intl.DisplayNames(["en"], { type: "language" }).of(code || "en") ?? null) ?? "English";
 
 /**
  * Prompt for the check the user asks for, of the whole brief or of one part. The AI judges the choices together and
@@ -283,26 +305,20 @@ export function checkPrompt(
   findings: readonly string[] = [],
   dictEn: Dictionary = en as unknown as Dictionary,
 ): string {
-  const { security, profile } = securityOf(project);
   const { emptyIdea, stackIsOpen } = openParts(project, analysis);
-  const additions = record(analysis.additions);
-  const listed = (title: string, ...lists: unknown[]) => {
-    const texts = [...new Set(lists.flatMap(strings))];
-    return texts.length > 0 ? [`${title}:`, ...texts.map((text) => `- ${text}`)] : [];
+  const { leftOff, requirements, data, roles } = stageOneExtras(project, analysis, dictEn);
+  const listed = (title: string, texts: readonly string[]) => {
+    const once = [...new Set(strings(texts))];
+    return once.length > 0 ? [`${title}:`, ...once.map((text) => `- ${text}`)] : [];
   };
-  const fromBrief = new Set(storedRequirementItems(analysis).filter((it) => /^(control|check):/.test(it.key ?? "")).map((it) => it.text));
-  const leftOff = security ? profile.controls.filter((control) => !security.controls.includes(control.id)) : [];
-  // Only a list an earlier version left to the AI says more than the brief and the additions do.
-  const aiData = strings(analysis.briefItems).includes("ai:data") ? strings(analysis.dataClassification) : [];
-  const inBrief = (text: string) => saysNoData(text) || SECURITY_DATA_TAGS.some((tag) => tag === listedTag(text) && security?.data.includes(tag));
   const there = [
-    ...(leftOff.length > 0 ? [`Controls the user left off: ${leftOff.map(({ id }) => controlNames(dictEn)[id].name).join(", ")}.`] : []),
-    ...listed("Other requirements", strings(analysis.securityRequirements).filter((text) => !fromBrief.has(text)), additions.requirements),
-    ...listed("Other types of data", aiData.filter((text) => !inBrief(text)), additions.data),
-    ...listed("Other user roles", ownAiRoles(analysis)),
-    ...listed("Findings", findings.slice(0, MAX_FINDINGS).map((title) => cutText(title.replace(/\s+/g, " ").trim(), MAX_TITLE))),
+    ...(leftOff.length > 0 ? [`Controls the user left off: ${leftOff.map(({ name }) => name).join(", ")}.`] : []),
+    ...listed("Other requirements", requirements),
+    ...listed("Other types of data", data),
+    ...listed("Other user roles", roles),
+    ...listed("Findings", findings.slice(0, MAX_FINDINGS).map(shortTitle)),
   ];
-  const language = safeParse(() => new Intl.DisplayNames(["en"], { type: "language" }).of(project.outputLanguage || "en")) ?? "English";
+  const language = languageName(project.outputLanguage);
 
   const recommendations = [
     '- "recommendations": findings about combinations of choices, conflicts between them and the threats that follow. Always include this key, as [] when there is nothing to report.',

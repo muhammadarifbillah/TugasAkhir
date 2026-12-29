@@ -13,6 +13,7 @@ import { parseIdea, ideaBrief } from "@/lib/project-idea";
 import { safeParse } from "@/lib/safe-parse";
 import { categoryForTemplate } from "@/lib/site-categories";
 import { withStackInForce } from "@/lib/stack-in-force";
+import { languageName } from "@/lib/stage-one-check";
 import { optionCopy } from "@/lib/wizard-options";
 import en from "@/dictionaries/en.json";
 import type { Prisma } from "@/generated/prisma/client";
@@ -86,6 +87,8 @@ export function composeSystemPrompt(opts: {
   appliedRecommendations?: string;
   /** The call is a check of Stage 1, whose reply has no place for a question. */
   check?: boolean;
+  /** For the chat of a Stage 1 with a brief: what that stage holds now (stageOneNow). */
+  stageOne?: string;
   /** Asks for a plan instead of a stage result, so that the prompt never asks for both. */
   mode?: "plan";
 }): string {
@@ -150,18 +153,19 @@ export function composeSystemPrompt(opts: {
   ].filter(Boolean).join("\n\n");
 
   const task = isBriefFirst(analysis) ? ANALYSIS_TASKS.review : ANALYSIS_TASKS.fill;
+  const chatsOnBrief = opts.stageCode === "analysis" && isBriefFirst(analysis) && !opts.check && opts.mode !== "plan";
   // As functions: in a plain replacement text "$'" and the like would stand for parts of the prompt.
   const prompt = def.systemPromptTemplate
     .replaceAll("{{ANALYSIS_STEPS}}", () => task.ANALYSIS_STEPS)
     .replaceAll("{{RECOMMENDATION_RULE}}", () => task.RECOMMENDATION_RULE)
-    .replaceAll("{{ANALYSIS_REPLY}}", () => (isBriefFirst(analysis) && !opts.check ? ANALYSIS_REPLY.chat : ANALYSIS_REPLY.result))
+    .replaceAll("{{ANALYSIS_REPLY}}", () => (chatsOnBrief ? ANALYSIS_REPLY.chat : ANALYSIS_REPLY.result))
     .replaceAll("{{ANALYSIS_KEYS}}", () => task.ANALYSIS_KEYS)
     // Before anything of the user is put in, which could hold the same words.
     .replaceAll(opts.mode === "plan" ? /\{\{RESULT_FORMAT\}\}[\s\S]*?\{\{\/RESULT_FORMAT\}\}/g : /\{\{\/?RESULT_FORMAT\}\}/g, "")
     .replace(SUB_STEPS_HEADING, opts.mode === "plan" ? "The sub-steps of this stage, for the build to complete in order:" : SUB_STEPS_HEADING)
     .replaceAll("{{PROJECT_NAME}}", () => sanitizePrompt(opts.projectName))
     .replaceAll("{{PROJECT_DESCRIPTION}}", () => sanitizePrompt(opts.projectDescription ?? "Not specified"))
-    .replaceAll("{{OUTPUT_LANGUAGE}}", () => sanitizePrompt(opts.outputLanguage || "en"))
+    .replaceAll("{{OUTPUT_LANGUAGE}}", () => (chatsOnBrief ? languageName(opts.outputLanguage) : sanitizePrompt(opts.outputLanguage || "en")))
     .replaceAll("{{UI_PREFERENCES}}", () => sanitizePrompt(uiPreferences))
     .replaceAll("{{PROJECT_CONTEXT}}", () => context)
     .replaceAll(
@@ -186,6 +190,7 @@ export function composeSystemPrompt(opts: {
   const later = (needs?.laterFeatures ?? []).map((id) => optionCopy(en, "laterFeatures", id, category).name);
   const audited = [
     prompt,
+    opts.stageOne ?? "",
     opts.stageCode === "testing" ? platformLine(opts.targets, en) : "",
     opts.stageCode === "testing" && later.length > 0
       ? `Planned for later and not expected in the code yet: ${later.join(", ")}. Do not report as missing what only they need.`

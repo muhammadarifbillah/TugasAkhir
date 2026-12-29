@@ -21,6 +21,8 @@ const world = vi.hoisted(() => ({
   /** What the chat held before, newest first. */
   history: [] as Record<string, unknown>[],
   snapshots: vi.fn(),
+  /** Every write to the requirements and their links. */
+  traced: vi.fn(),
   generate: vi.fn(),
   limited: vi.fn(),
   audit: vi.fn(),
@@ -55,7 +57,9 @@ vi.mock("@/lib/prisma", () => {
     },
     chat: { findFirst: async () => ({ id: "c1" }) },
     message: {
-      findMany: async () => w.history,
+      findMany: async ({ take }: { take?: number }) => w.history.slice(0, take),
+      count: async ({ where }: { where: { role: string; content: { startsWith: string } } }) =>
+        w.history.filter((m) => m.role === where.role && String(m.content).startsWith(where.content.startsWith)).length,
       findFirst: async () => ({ id: "m1", content: "", promptMeta: null }),
       create: async ({ data }: { data: Record<string, unknown> }) => w.messages.push(data),
       update: async ({ data }: { data: object }) => Object.assign(w.messages.at(-1)!, data),
@@ -74,9 +78,9 @@ vi.mock("@/lib/prisma", () => {
         w.recs = w.recs.filter((rec) => !matches(rec, where));
       },
     },
-    securityRequirement: { findMany: none, upsert: async () => ({ id: "r1" }) },
-    requirementLink: { findMany: none, deleteMany: none },
-    nistSsdfControl: { findMany: none },
+    securityRequirement: { findMany: async () => [{ id: "r1", reqId: "REQ-SEC-001" }], upsert: async () => ({ id: "r1" }), updateMany: w.traced },
+    requirementLink: { findMany: none, deleteMany: w.traced, createMany: w.traced },
+    nistSsdfControl: { findMany: async ({ where }: { where: { taskCode: { in: string[] } } }) => where.taskCode.in.map((taskCode) => ({ id: 7, taskCode })) },
     deliverable: { count: async () => 0 },
     $queryRaw: async () => [{ id: "p1", userId: "u1" }],
     $transaction: async (run: unknown) => (typeof run === "function" ? run(db) : Promise.all(run as Promise<unknown>[])),
@@ -365,6 +369,11 @@ describe("a chat turn in Stage 1", () => {
     expect(added()).toEqual([]);
     await chat();
     expect(added()).toEqual([world.recs.at(-1)!.id]);
+    // A stack beside the one in use has no place, so nothing is promised.
+    world.project.needs = { ...defaultNeeds("ecommerce", features), stack: { mode: "custom", framework: "Laravel" } };
+    answers(JSON.stringify({ recommendedStack: { framework: "Gin" } }));
+    await chat();
+    expect(added()).toEqual([]);
   });
 
   it("asks once more for suggestions that cannot be read, and says so when that fails as well", async () => {
@@ -380,6 +389,59 @@ describe("a chat turn in Stage 1", () => {
     expect(await chat()).toMatchObject({ unreadable: true, result: null });
     expect(world.generate).toHaveBeenCalledTimes(6);
     expect(state()).toEqual(before);
+  });
+
+  it.each([["the chat", () => chat()], ["a check", () => check()]] as const)("writes nothing to the traceability from %s", async (_, turn) => {
+    const rec = { category: "vulnerability", severity: "high", title: "Baru", content: "Isi", nistTask: "PW.1.1", basis: ["feature.cart"] };
+    const more = { requirementIds: ["REQ-SEC-001"], file: "src/a.ts", suggestedCode: "x" };
+    // One of them is there already, linked to a requirement by an earlier version.
+    Object.assign(world.recs.find((r) => r.id === "linked")!, { requirementIds: ["REQ-SEC-001"] });
+    const threat = { threat: "Dari ancaman", mitigation: "Batasi" };
+    world.generate.mockResolvedValue(reply({ recommendations: [{ ...rec, ...more }, { ...rec, ...more, title: "linked" }, threat] }));
+    await turn();
+    expect(world.traced).not.toHaveBeenCalled();
+    const made = (title: string) => world.recs.find((r) => r.title === title);
+    expect(made("Baru")).toMatchObject({ category: "vulnerability", severity: "high", content: "Isi", nistControlId: 7, basis: ["feature.cart"], requirementIds: [], filePath: null, suggestedCode: null });
+    expect(made("linked")).toMatchObject({ content: "Isi", requirementIds: ["REQ-SEC-001"] });
+    expect(made("Dari ancaman")).toMatchObject({ content: "Batasi" });
+  });
+
+  it.each([
+    { stage_result: {} }, { stage_result: null }, { recommendations: null }, { extraRequirements: null, recommendations: [] }, { summary: "" }, { idea: { value: "" }, choices: null }, {},
+  ])("takes %j after prose for no suggestions, and alone for an empty answer", async (empty) => {
+    const before = state();
+    for (const json of [JSON.stringify(empty), `\`\`\`json\n${JSON.stringify(empty, null, 2)}\n\`\`\``]) {
+      answers(`Brief sudah lengkap.\n\n${json}`);
+      expect(await chat(), json).toMatchObject({ reply: "Brief sudah lengkap.", result: null, unreadable: false });
+      answers(json);
+      expect(await chat(), json).toMatchObject({ reply: "", unreadable: true });
+    }
+    expect(world.generate).toHaveBeenCalledTimes(4);
+    expect(state()).toEqual(before);
+  });
+
+  it("reads suggestions beside empty keys, and an empty second answer", async () => {
+    answers(`Satu hal.\n${JSON.stringify({ idea: null, roles: null, recommendedStack: null, extraRequirements: ["Catat ekspor"], recommendations: null })}`);
+    expect(await chat()).toMatchObject({ unreadable: false });
+    expect((said().promptMeta as { added: string[] }).added).toHaveLength(1);
+    // An example that only looks empty stays in the text.
+    const example = 'Kirim `{}` atau `{"note": ""}` saja.';
+    answers(example, 'Satu lagi.\n{"roles": [', '{"roles": []}');
+    expect((await chat()).reply).toBe(example);
+    expect(await chat()).toMatchObject({ reply: "Satu lagi.", unreadable: false });
+  });
+
+  it("is told what Stage 1 holds, with the findings and in the project's language", async () => {
+    answers("Baik.");
+    await chat();
+    const { system } = world.generate.mock.calls[0][0];
+    expect(system).toContain("=== STAGE 1 NOW ===");
+    expect(system).toContain('"ticked"');
+    expect(system).toContain("in Indonesian and short");
+    expect(system).not.toMatch(/\bin id\b/);
+    world.generate.mockResolvedValue(reply({ recommendations: [] }));
+    await check();
+    expect(world.generate.mock.calls.at(-1)![0].system).not.toContain("STAGE 1 NOW");
   });
 
   it("does not ask for JSON after an empty answer, and shows a summary that came alone as the answer", async () => {
@@ -401,6 +463,18 @@ describe("a chat turn in Stage 1", () => {
     world.generate.mockResolvedValue(reply("Baik."));
     await chat();
     expect(world.generate.mock.calls.at(-1)![0].messages).toEqual([...talk, { role: "user", content: "Apa risikonya?" }]);
+    // However many there were, what was said before them is still known.
+    world.history = [...talk, ...Array.from({ length: 9 }, () => [prompt, answer]).flat()].toReversed();
+    await chat();
+    expect(world.generate.mock.calls.at(-1)![0].messages.slice(0, 2)).toEqual(talk);
+  });
+
+  it("reads an old plan as text", async () => {
+    const plan = { type: "plan", summary: "Tulis cakupan.", actions: [{ step: 1, description: "Daftar halaman", files: ["a.md"], impact: "" }], estimatedSubSteps: [] };
+    world.history = [{ role: "assistant", content: JSON.stringify(plan), promptMeta: { mode: "plan" } }, { role: "user", content: "Rencanakan" }];
+    answers("Baik.");
+    await chat();
+    expect(world.generate.mock.calls[0][0].messages[1]).toEqual({ role: "assistant", content: "Tulis cakupan.\n\n1. Daftar halaman (`a.md`)" });
   });
 
   it("keeps storing files without a brief", async () => {

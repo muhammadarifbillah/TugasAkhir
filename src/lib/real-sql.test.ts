@@ -368,10 +368,21 @@ describe.skipIf(!url)("real SQL on TEST_DATABASE_URL (skipped when it is not set
     const reply = parseStageResult(JSON.stringify({
       recommendations: [{ title: "Rotate\u0000 keys \uD83D", content: "Steps:\n1. Rotate\u0000", suggestedCode: "a\u0000\tb", file: "src/\u0000a.ts", nistTask: "PO.1.1\u0000", requirementIds: ["REQ-SEC-\u0000001"] }],
     }))!;
-    for (let i = 0; i < 2; i++) await persistStageResult({ projectStageId: analysisStageId, userId, result: reply }, db);
-    const rows = await db.aiRecommendation.findMany({ where: { projectStageId: analysisStageId } });
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ title: "Rotate keys ", content: "Steps:\n1. Rotate", suggestedCode: "a\tb", filePath: "src/a.ts", requirementIds: ["REQ-SEC-001"] });
+    const { globalSpec } = await db.project.findUniqueOrThrow({ where: { id: projectId } });
+    const kept = { title: "Rotate keys ", content: "Steps:\n1. Rotate" };
+    // With a brief, Stage 1 takes no code, file or requirement from a recommendation.
+    for (const [spec, rest] of [
+      [globalSpec, { suggestedCode: null, filePath: null, requirementIds: [] }],
+      [{ marker: "no brief" }, { suggestedCode: "a\tb", filePath: "src/a.ts", requirementIds: ["REQ-SEC-001"] }],
+    ] as const) {
+      await db.aiRecommendation.deleteMany({ where: { projectStageId: analysisStageId } });
+      await db.project.update({ where: { id: projectId }, data: { globalSpec: spec as Prisma.InputJsonValue } });
+      for (let i = 0; i < 2; i++) await persistStageResult({ projectStageId: analysisStageId, userId, result: reply }, db);
+      const rows = await db.aiRecommendation.findMany({ where: { projectStageId: analysisStageId } });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ ...kept, ...rest });
+    }
+    await db.project.update({ where: { id: projectId }, data: { globalSpec: globalSpec as Prisma.InputJsonValue } });
   });
 
   it("a check deletes only the open findings it started from, whatever is saved meanwhile", async () => {

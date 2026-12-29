@@ -445,8 +445,15 @@ export function parseTurnResult(text: string, turn: "stage" | "build" | "summary
 export function parseChatResult(text: string): StageResult | null {
   if (text.length > MAX_MODEL_OUTPUT_CHARS) return null;
   const whole = extractJson(text);
-  const found = (whole === null ? jsonObjects(text) : [whole]).map((value) => parseTurnResult(JSON.stringify(value))).filter((result) => result !== null);
+  const found = (whole === null ? jsonObjects(text) : [whole]).map((value) => parseTurnResult(withoutNulls(value))).filter((result) => result !== null);
   return found.length === 1 ? found[0] : null;
+}
+
+/** An object as JSON without the keys the model had nothing for, also inside "stage_result". */
+function withoutNulls(value: unknown): string {
+  const given = (object: Record<string, unknown>) => Object.fromEntries(Object.entries(object).filter(([, field]) => field !== null));
+  if (!isObject(value)) return JSON.stringify(value);
+  return JSON.stringify(given(isObject(value.stage_result) ? { ...value, stage_result: given(value.stage_result) } : value));
 }
 
 /** A reply to a check of Stage 1; null as well when it answers nothing a check asks, which is not the same as finding nothing. */
@@ -502,9 +509,15 @@ export interface PersistedResult {
   added: string[];
 }
 
-/** All that a Stage 1 with a brief takes from the AI: no files, and nothing that belongs to another stage. */
+/**
+ * All that a Stage 1 with a brief takes from the AI: no files, and nothing that belongs to another stage. A recommendation names
+ * no requirement either, because that is a link in the exported traceability.
+ */
 const suggestionsOf = ({ idea, roles, recommendedStack, extraRequirements, securityRequirements, dataClassification, recommendations }: StageResult): StageResult => ({
-  idea, roles, recommendedStack, extraRequirements, securityRequirements, dataClassification, recommendations,
+  idea, roles, recommendedStack, extraRequirements, securityRequirements, dataClassification,
+  recommendations: recommendations?.map(({ category, severity, title, threat, content, description, mitigation, fix, nistTask, basis }) => ({
+    category, severity, title, threat, content, description, mitigation, fix, nistTask, basis,
+  })),
 });
 
 /**
@@ -568,8 +581,8 @@ export async function persistStageResult(input: {
   }
   const stageCode = projectStage.stage.code;
 
-  const recs = (input.result.recommendations ?? []).map(storableRecommendation);
-  const nistMap = await lookupNistIds(recs.map((r) => r.nistTask ?? "").filter(Boolean), db);
+  const nistTasks = (input.result.recommendations ?? []).map((rec) => storableRecommendation(rec).nistTask ?? "");
+  const nistMap = await lookupNistIds(nistTasks.filter(Boolean), db);
 
   return db.$transaction(async (tx) => {
     // Lock the project row so a concurrent persist cannot interleave its
@@ -594,6 +607,7 @@ export async function persistStageResult(input: {
     // Wizard projects (seeded from a brief) never let AI overwrite the brief: AI results become proposals.
     const proposalMode = stageCode === "analysis" && typeof existingAnalysis.source === "string";
     const result = proposalMode ? suggestionsOf(input.result) : input.result;
+    const recs = (result.recommendations ?? []).map(storableRecommendation);
     const added: string[] = [];
     // Keep stage progress separate from the AI security score.
     const securityScore =
@@ -797,6 +811,13 @@ export async function persistStageResult(input: {
           basis: filterBasis((r as { basis?: string[] }).basis),
         };
         let row;
+        if (proposalMode && step.action === "update") {
+          // What it names no more is not taken back: its links and files stay as they are.
+          const { category, severity, nistControlId, title, content, basis, originMessageId } = data;
+          await tx.aiRecommendation.update({ where: { id: step.id }, data: { category, severity, nistControlId, title, content, basis, originMessageId } });
+          touchedIds.push(step.id);
+          continue;
+        }
         if (step.action === "update") {
           // The open row takes the new content; its old links are rebuilt from the new requirement ids,
           // and a link that was already implemented keeps that status.

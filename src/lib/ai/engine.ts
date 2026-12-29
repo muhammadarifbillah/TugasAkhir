@@ -13,10 +13,11 @@ import { isBriefFirst, record } from "@/lib/stage-one";
 import type { CheckStart } from "@/lib/stage-one-check-run";
 import { writeAudit } from "@/lib/audit";
 import { chatMessages, type ChatTurn } from "@/lib/ai/chat-history";
-import { isSaved, summaryIsResult } from "@/lib/ai/open-plan";
-import { attemptsJson, joinReplies, proseOf, triesResult } from "@/lib/ai/reply-text";
+import { isSaved, planAsText, summaryIsResult } from "@/lib/ai/open-plan";
+import { attemptsJson, joinReplies, proseOf, triesResult, withoutBlankResults } from "@/lib/ai/reply-text";
 import { recordAiUsage } from "@/lib/ai/usage";
-import { onlyAsks, withoutChecks } from "@/lib/chat-display";
+import { stageOneNow } from "@/lib/ai/stage-one-now";
+import { CHECK_PROMPT, onlyAsks, withoutChecks } from "@/lib/chat-display";
 import type { Prisma } from "@/generated/prisma/client";
 import { composeSystemPrompt } from "@/lib/ai/system-prompt";
 import { appliedRecommendationsContext } from "@/lib/recommendation-meta";
@@ -110,20 +111,29 @@ function turnSignal(signal?: AbortSignal): AbortSignal {
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
+const MAX_MESSAGES = 12;
 /** The last messages of a chat, newest first. */
-const recentMessages = (chatId: string) => prisma.message.findMany({ where: { chatId }, orderBy: { createdAt: "desc" }, take: 12 });
+const recentMessages = (chatId: string, take = MAX_MESSAGES) => prisma.message.findMany({ where: { chatId }, orderBy: { createdAt: "desc" }, take });
 
-/** What a turn sends, and the reply it takes the place of when it sends the last message again. */
-async function openTurn(opts: { chatId: string; prompt: string; stored?: string; mode?: "plan" | "build"; retry?: boolean; summaryCounts?: boolean }) {
-  // The prompt of a check asks for JSON alone, which the chat must not go by.
-  const recent = withoutChecks((await recentMessages(opts.chatId)).toReversed()).toReversed();
+/** The same without the checks of Stage 1: their prompts ask for JSON alone, which its chat must not go by. */
+async function recentTalk(chatId: string) {
+  const checks = await prisma.message.count({ where: { chatId, role: "user", content: { startsWith: CHECK_PROMPT } } });
+  // Each is a prompt and its reply.
+  const messages = await recentMessages(chatId, MAX_MESSAGES + 2 * checks);
+  return withoutChecks(messages.toReversed()).toReversed().slice(0, MAX_MESSAGES);
+}
+
+/** What a turn sends, and the reply it takes the place of when it sends the last message again. `answers` is for the chat of a Stage 1 with a brief. */
+async function openTurn(opts: { chatId: string; prompt: string; stored?: string; mode?: "plan" | "build"; retry?: boolean; summaryCounts?: boolean; answers?: boolean }) {
+  const recent = await (opts.answers ? recentTalk(opts.chatId) : recentMessages(opts.chatId));
   const asked = opts.retry ? recent.find((m) => m.role === "user") : undefined;
   // Another tab may have moved the chat on, and a reply whose results are in the project stays.
   const replaced =
     asked?.content === (opts.stored ?? opts.prompt)
       ? recent.find((m) => m.role === "assistant" && m.createdAt >= asked.createdAt && record(m.promptMeta).mode === opts.mode && (opts.mode === "plan" || !isSaved(m, opts.summaryCounts)))
       : undefined;
-  return { replaced, messages: chatMessages(replaced ? recent.filter((m) => m !== asked && m !== replaced) : recent, opts.prompt) };
+  const said = replaced ? recent.filter((m) => m !== asked && m !== replaced) : recent;
+  return { replaced, messages: chatMessages(opts.answers ? said.map((m) => ({ ...m, content: planAsText(m) })) : said, opts.prompt) };
 }
 
 type Usage = Awaited<ReturnType<typeof generateText>>["usage"] | undefined;
@@ -325,6 +335,15 @@ export async function runStageTurn(input: {
   const codeArtifacts =
     (globalSpec.codeArtifacts as Record<string, string> | null) ?? null;
   const latestCode = summarizeCodeArtifacts(codeArtifacts);
+  // With a brief the chat of Stage 1 answers and suggests, so prose alone is a whole answer.
+  const answers = !input.check && projectStage.stage.code === "analysis" && isBriefFirst(globalSpec.analysis);
+  const findings = answers
+    ? await prisma.aiRecommendation.findMany({
+        where: { projectStageId: projectStage.id },
+        select: { title: true, severity: true, isApplied: true, basis: true },
+        orderBy: { createdAt: "asc" },
+      })
+    : [];
 
   const system = composeSystemPrompt({
     stageCode: projectStage.stage.code,
@@ -347,6 +366,7 @@ export async function runStageTurn(input: {
     idea: project.idea,
     appliedRecommendations: await analysisRecsContext(project.id),
     check: input.check !== undefined,
+    stageOne: answers ? stageOneNow(project, findings) : undefined,
   });
 
   const chat =
@@ -367,7 +387,7 @@ export async function runStageTurn(input: {
   const userPrompt = sanitizePrompt(input.userPrompt);
   const { messages, replaced } = input.check
     ? { messages: chatMessages([], userPrompt), replaced: undefined }
-    : await openTurn({ chatId: chat.id, prompt: userPrompt, retry: input.retry });
+    : await openTurn({ chatId: chat.id, prompt: userPrompt, retry: input.retry, answers });
 
   const genResult = await generateText({
     model: resolved.model,
@@ -383,8 +403,7 @@ export async function runStageTurn(input: {
   const finishReason = genResult.finishReason;
   // From here the reply exists and is paid for: one that can be read is saved even if the client cancelled meanwhile.
 
-  // With a brief the chat of Stage 1 answers and suggests, so prose alone is a whole answer.
-  const answers = !input.check && projectStage.stage.code === "analysis" && isBriefFirst(globalSpec.analysis);
+  if (answers) text = withoutBlankResults(text);
   const read = input.check ? parseCheckResult : answers ? parseChatResult : (reply: string) => parseTurnResult(reply);
   let result = read(text);
   if (!result && (!answers || triesResult(text))) {
@@ -396,13 +415,14 @@ export async function runStageTurn(input: {
       system,
       messages,
       truncated: finishReason === "length",
-      read,
+      // That there is nothing to suggest after all is an answer too.
+      read: (reply) => read(reply) || (answers && reply.trim() && !withoutBlankResults(reply)),
       signal: input.signal,
       spent: { userId: input.userId, projectId: project.id, usage },
     });
     if (retryText) {
       result = read(retryText);
-      text = joinReplies(text, retryText);
+      text = joinReplies(text, answers ? withoutBlankResults(retryText) : retryText).trim();
     }
   }
   // Nothing stores a summary here, and its JSON is hidden: alone, it is the answer.

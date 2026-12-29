@@ -173,7 +173,8 @@ describe("composeSystemPrompt", () => {
       // Both know the same brief, and what may be suggested.
       const keys = (prompt: string) => prompt.slice(prompt.indexOf('   - "idea": '), prompt.indexOf("Otherwise leave out keys with nothing new."));
       expect(keys(chat)).toBe(keys(check));
-      expect(chat.slice(0, chat.indexOf("This is a chat about the brief"))).toBe(check.slice(0, check.indexOf('Output a structured "stage_result"')));
+      const before = "Output language for all explanations/docs: ";
+      expect(chat.slice(0, chat.indexOf("This is a chat about the brief"))).toBe(check.slice(0, check.indexOf('Output a structured "stage_result"')).replace(`${before}en`, `${before}English`));
       for (const old of [null, { analysis: { summary: "Old" } }]) expect(analysis(old)).toContain(always);
     });
 

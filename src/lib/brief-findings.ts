@@ -1,5 +1,6 @@
 /** What contradicts itself or is still empty in a stored brief, by the wizard's own rules and without AI. */
 import { editBrief, type EditBriefProject, type SectionId } from "./brief-edit";
+import { fmt } from "./format";
 import type { Dictionary } from "./i18n";
 import { fieldLabel, warningText } from "./wizard-detail";
 import { overridesFromSaved, type WizardStep, type WizardWarningCode } from "./wizard-model";
@@ -14,6 +15,14 @@ export interface BriefFinding {
   text: string;
   /** Where it is solved. */
   tab: BriefTab;
+}
+
+/** Without a stack Stage 1 cannot be approved, so that comes before everything the user may leave. */
+export const isBlocking = ({ id }: BriefFinding) => id === "stack" || id === "emptyStack";
+
+export function findingText({ id, kind, text }: BriefFinding, dict: Dictionary): string {
+  const f = dict.studio.findings;
+  return kind === "conflict" ? text : id === "stack" ? f.missingStack : fmt(f.missing, { name: text });
 }
 
 const STEP_SECTIONS: Partial<Record<WizardStep, SectionId>> = { 3: "design", 4: "ux", 5: "needs", 6: "security" };

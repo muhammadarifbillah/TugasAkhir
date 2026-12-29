@@ -11,16 +11,16 @@ import type { StageOneCheck } from "@/components/studio/use-stage-one-check";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import type { BriefFinding, BriefTab } from "@/lib/brief-findings";
+import { findingText, isBlocking, type BriefFinding, type BriefTab } from "@/lib/brief-findings";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
+import { proposalText } from "@/lib/proposal-text";
 import { MAX_APPLIED_RECS, isSeriousFinding } from "@/lib/recommendation-meta";
 import { severityRank } from "@/lib/severity";
 import type { WaitingBrief } from "@/lib/stage-one";
 import type { ProposalItem } from "@/lib/stage-one-check";
 import { cn } from "@/lib/utils";
 import { fieldLabel } from "@/lib/wizard-detail";
-import { optionCopy } from "@/lib/wizard-options";
 
 export const FINDINGS_ID = "stage-one-findings";
 export const FINDINGS_NOTICE_ID = "stage-one-findings-notice";
@@ -83,16 +83,6 @@ const row = "flex flex-wrap items-start justify-between gap-x-3 gap-y-2 rounded-
 const foldLink = "w-fit cursor-pointer rounded-md text-xs font-medium text-[var(--accent-ink)] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 /** Not `disabled`: focus would fall away, and the keyboard would skip the button. */
 const waits = "aria-disabled:cursor-not-allowed aria-disabled:opacity-60";
-
-export function proposalText({ target, value }: ProposalItem, dict: Dictionary): string {
-  if (typeof value === "object" && !Array.isArray(value)) {
-    return Object.entries(value).map(([field, v]) => `${fieldLabel(dict, `needs.stack.${field}`)}: ${v}`).join(" · ");
-  }
-  const name = (text: string) =>
-    target === "roles" ? optionCopy(dict, "roles", text).name : target === "dataTags" ? optionCopy(dict, "data", text).name : text;
-  const text = [value].flat().map(name).join(", ");
-  return target.startsWith("idea.") ? `${fieldLabel(dict, target)}: ${text}` : text;
-}
 
 /** What accepting a suggested change does. */
 function effectText({ target }: ProposalItem, dict: Dictionary): string {
@@ -237,15 +227,14 @@ function Attention({ dict, findings, readOnly, blocked, onFix }: StageOneFinding
       </p>
     );
   }
-  // Without a stack Stage 1 cannot be approved, so that comes before everything the user may leave.
-  const must = ({ id }: BriefFinding) => id === "stack" || id === "emptyStack";
-  const sorted = [...findings.filter(must), ...findings.filter((finding) => !must(finding))];
+  const sorted = [...findings.filter(isBlocking), ...findings.filter((finding) => !isBlocking(finding))];
   return (
     <Group icon={AlertTriangle} title={f.attention} count={findings.length}>
       <p className={muted}>{f.attentionHint}{!blocked && !readOnly && ` ${f.attentionOptional}`}</p>
       <ul className="grid grid-cols-1 gap-2">
-        {sorted.map(({ id, kind, text: found, tab }) => {
-          const text = kind === "conflict" ? found : id === "stack" ? f.missingStack : fmt(f.missing, { name: found });
+        {sorted.map((finding) => {
+          const { id, kind, tab } = finding;
+          const text = findingText(finding, dict);
           const warn = kind === "conflict" || id === "stack";
           return (
             <li key={id} className={cn(row, "items-center", warn && "border-warning/35 bg-[var(--warning-surface)]")}>

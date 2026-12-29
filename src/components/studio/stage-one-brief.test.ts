@@ -8,7 +8,7 @@ import { analysisCoverage } from "@/lib/analysis-coverage";
 import { fmt } from "@/lib/format";
 import type { AnalysisProposal, ProposalItem } from "@/lib/stage-one-check";
 import { StageOneBrief } from "./stage-one-brief";
-import { proposalText } from "./stage-one-findings";
+import { proposalText } from "@/lib/proposal-text";
 
 const dictId = id as unknown as Dictionary;
 const dictEn = en as unknown as Dictionary;

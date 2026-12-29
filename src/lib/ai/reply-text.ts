@@ -1,4 +1,5 @@
-/** The text of an AI reply around the JSON the app asked for. Free of dependencies: the studio uses it as well. */
+/** The text of an AI reply around the JSON the app asked for. For the browser as well: the studio uses it. */
+import { isEmpty } from "@/lib/chat-display";
 
 /** Keys that nothing but a stage result has; the others, such as "roles", are ordinary words. */
 const STAGE_ONLY = [
@@ -171,17 +172,34 @@ type ReplyKind = "reply" | "plan" | "stored";
 
 /** What a person can read in a reply; empty when it is only JSON of ours. */
 export function proseOf(reply: string, kind: ReplyKind = "reply"): string {
+  const isHidden = kind === "plan" ? isFormat : isOurs;
+  return withoutBlocks(reply, (json, isLast) => (kind === "stored" && isLast) || isHidden(json));
+}
+
+/** A text without the JSON objects that are picked, and the fences around them. */
+function withoutBlocks(reply: string, picked: (json: string, isLast: boolean) => boolean): string {
   let text = reply;
   const blocks = jsonBlocks(reply);
-  const isHidden = kind === "plan" ? isFormat : isOurs;
   for (const [i, { start, end, json }] of [...blocks.entries()].reverse()) {
-    if (!(kind === "stored" && i === blocks.length - 1) && !isHidden(json)) continue;
+    if (!picked(json, i === blocks.length - 1)) continue;
     const before = text.slice(0, start);
     const fence = /```(?:json)?\s*$/i.exec(before);
     const after = text.slice(end);
     text = `${(fence ? before.slice(0, fence.index) : before).trimEnd()}\n\n${(fence ? withoutFence(after) : after).trimStart()}`;
   }
   return text.trim();
+}
+
+/** Whether an object is a result of which nothing is filled in. */
+function isBlankResult(json: string): boolean {
+  if (!isJson(json)) return false;
+  const value = JSON.parse(repairControlCharsInStrings(json) ?? json) as object;
+  return isEmpty(value) && Object.keys(value).every((key) => [...STAGE_KEYS, "summary", "choices", "stage_result"].includes(key));
+}
+
+/** An answer without results that hold nothing: the model says with them that it has no suggestions. */
+export function withoutBlankResults(reply: string): string {
+  return withoutBlocks(reply, isBlankResult).replace(/(?:^|\n)\s*(?:```(?:json)?\s*\{\s*\}\s*```|\{\s*\})\s*$/i, "").trim();
 }
 
 /** The same for a message of the chat, by what it says of itself. */

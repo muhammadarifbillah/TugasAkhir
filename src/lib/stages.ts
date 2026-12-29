@@ -65,7 +65,7 @@ export const ANALYSIS_REPLY = {
   result: `Output a structured "stage_result" JSON with keys:
 {{ANALYSIS_KEYS}}
 Always end your final assistant message with the JSON block so it can be parsed.`,
-  chat: `This is a chat about the brief, and most messages need no JSON. First answer the user's last message in prose, in {{OUTPUT_LANGUAGE}} and short: a few sentences or a short list. Answer questions about the brief from the brief above, and say so when it does not hold the answer. You cannot change, save or approve anything, so never say that you did.
+  chat: `This is a chat about the brief, and most messages need no JSON. First answer the user's last message in prose, in {{OUTPUT_LANGUAGE}} and short: a few sentences or a short list. Answer questions about the brief and Stage 1 from what stands in these instructions, and say so when that does not hold the answer. You cannot change, save or approve anything, so never say that you did.
 Only when you suggest something new for the brief, report a finding or ask the question described below, because the user asks for it or the message calls for it, add ONE "stage_result" JSON object after the prose, with nothing else in it. Without one the answer is complete. Its keys:
 {{ANALYSIS_KEYS}}
 Name each suggestion and the reason for it in the prose as well. The app lists them for the user, who accepts or ignores each one. Write no plan, files or code for the project here; those belong to later stages.`,
