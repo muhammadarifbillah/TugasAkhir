@@ -4,9 +4,34 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { DesignChoice } from "@/lib/ai/result";
+import type { ChatMode } from "@/components/studio/studio-workspace";
+import type { DesignChoice, PlanResult } from "@/lib/ai/result";
 import type { Dictionary } from "@/lib/i18n";
+import { record } from "@/lib/stage-one";
 import { cn } from "@/lib/utils";
+
+interface ChatReply {
+  promptMeta?: unknown;
+  choices?: DesignChoice | null;
+}
+
+/** Reads the clarifying question attached to an assistant message. */
+export function messageChoices(msg: ChatReply): DesignChoice | null {
+  if (msg.choices?.options?.length) return msg.choices;
+  const value = record(record(msg.promptMeta).choices);
+  return Array.isArray(value.options) && value.options.length > 0 ? (value as DesignChoice) : null;
+}
+
+/** The mode a message was sent or answered in; a stage turn stores none. */
+export function chatModeOf(msg: ChatReply | undefined): ChatMode {
+  return (record(msg?.promptMeta).mode as ChatMode | undefined) ?? "direct";
+}
+
+/** An answer goes on in the mode that asked; without its plan a build has nothing to go on with. */
+export function answerMode(question: ChatReply, plan: PlanResult | null): ChatMode {
+  const mode = chatModeOf(question);
+  return mode === "build" && !plan ? "plan" : mode;
+}
 
 /** A question of the AI with its answers as buttons. */
 export function ChatChoices({

@@ -129,7 +129,6 @@ Saksi dibangun dengan arsitektur monolith menggunakan Next.js App Router. Beriku
 | Chat | /api/chat | Kirim prompt ke AI, terima analisis & rekomendasi |
 | Chat | /api/chat/plan | Mode perencanaan (plan sebelum build) |
 | Chat | /api/chat/build | Eksekusi plan yang disetujui |
-| Chat | /api/chat/reparse | Parse ulang respons AI sebelumnya |
 | Projects | /api/projects | Membuat proyek (POST) |
 | Projects | /api/projects/[id] | Memperbarui proyek (PATCH) |
 | Projects | /api/projects/[id]/artifacts | Simpan hasil edit kode + snapshot |

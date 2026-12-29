@@ -53,7 +53,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { MonacoDiff, inferLanguage } from "@/components/studio/code-editor";
-import { ChatChoices } from "@/components/studio/chat-choices";
+import { ChatChoices, answerMode, chatModeOf, messageChoices } from "@/components/studio/chat-choices";
 import { ChatAttention, ChatNotices, focusChatNotices } from "@/components/studio/chat-notices";
 import { CodeWorkspace } from "@/components/studio/code-workspace";
 import { CommandPalette, type PaletteCommand } from "@/components/studio/command-palette";
@@ -71,7 +71,7 @@ import { finishedAction } from "@/components/studio/finished-state";
 import { completeErrorText } from "@/components/studio/complete-error";
 import { finalizeErrorText } from "@/components/studio/finalize-error";
 import type { FinishedGaps, StageRow } from "@/lib/reopen";
-import { PlanCard, BuildResultCard, type PlanCardLabels } from "@/components/studio/plan-card";
+import { PlanCard, BuildResultCard, missingFilesText, type PlanCardLabels } from "@/components/studio/plan-card";
 import { RunWorkspace } from "@/components/studio/run-workspace";
 import type { ScanFinding } from "@/components/studio/security-scan-panel";
 import { StepResultDialog } from "@/components/studio/step-result-dialog";
@@ -97,6 +97,7 @@ import {
 } from "@/components/studio/studio-right-panel";
 import { panelTabsFor } from "@/lib/panel-tabs";
 import { proseOf } from "@/lib/ai/reply-text";
+import { joinPrompts, unsentPrompt } from "@/lib/unsent-prompt";
 import { displayUserText, isBareJson, onlyAsks, sentPrompt } from "@/lib/chat-display";
 import {
   DataClassificationTable,
@@ -297,6 +298,7 @@ interface ChatResponse {
   changedSteps?: string[];
   choices?: DesignChoice | null;
   truncated?: boolean;
+  missingFiles?: string[];
   error?: string;
   message?: string;
 }
@@ -309,28 +311,6 @@ interface RecommendationPatch {
 
 type ErrorArea = "chat" | "stage" | "files" | "findings";
 type MobileTab = "navigate" | "chat" | "security";
-
-/** Reads the clarifying question attached to an assistant message. */
-function messageChoices(msg: MessageRow): DesignChoice | null {
-  if (msg.choices?.options?.length) return msg.choices;
-  const meta = msg.promptMeta;
-  if (!meta || typeof meta !== "object") return null;
-  const value = (meta as Record<string, unknown>).choices;
-  if (!value || typeof value !== "object") return null;
-  const options = (value as { options?: unknown }).options;
-  return Array.isArray(options) && options.length > 0 ? (value as DesignChoice) : null;
-}
-
-/** The mode a message was sent or answered in; a stage turn stores none. */
-function chatModeOf(msg: MessageRow | undefined): ChatMode {
-  return (msg?.promptMeta as { mode?: ChatMode } | null | undefined)?.mode ?? "direct";
-}
-
-/** An answer goes on in the mode that asked; without its plan a build has nothing to go on with. */
-function answerMode(question: MessageRow, plan: PlanResult | null): ChatMode {
-  const mode = chatModeOf(question);
-  return mode === "build" && !plan ? "plan" : mode;
-}
 
 /**
  * Tiny localStorage-backed store for the "unseen changes" sub-step ids, read via
@@ -383,6 +363,8 @@ function makePendingStepsStore(key: string) {
     },
   };
 }
+
+const neverChanges = () => () => {};
 
 /** Focuses a field once `show` has put it on screen; a frame later React may not have drawn it yet. */
 function focusAfter(show: () => void, id: string) {
@@ -574,6 +556,15 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const proses = useMemo(() => messages.map((msg) => (msg.role === "assistant" ? proseOf(msg.content) : "")), [messages]);
 
   const [input, setInput] = useState("");
+  const unsent = useMemo(() => unsentPrompt(project.id, stage.code), [project.id, stage.code]);
+  // Once, after hydration: the server cannot know what this tab has kept.
+  const hydrated = useSyncExternalStore(neverChanges, () => true, () => false);
+  const [unsentLoaded, setUnsentLoaded] = useState(false);
+  if (hydrated && !unsentLoaded) {
+    setUnsentLoaded(true);
+    const prompt = unsent.load(messages.filter((msg) => msg.role === "user").map((msg) => msg.content));
+    if (prompt) setInput(joinPrompts(prompt, input));
+  }
   const [loading, setLoading] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<ErrorArea, string>>>({});
@@ -624,6 +615,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     filesModified: string[];
     recommendationsCount: number;
     securityScore: number | null;
+    missing: string | null;
   } | null>(null);
 
   const designScreens = useMemo(() => normalizeScreens(props.designScreens), [props.designScreens]);
@@ -993,8 +985,10 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
    *
    * With `retry` the text is the last message again: the new reply takes the place of the old one, and until there is
    * one everything stays as it is.
+   *
+   * What the user has `typed` is kept until an answer arrives; anything else has a button that is still there.
    */
-  async function sendPrompt(text?: string, mode?: ChatMode, retry = false) {
+  async function sendPrompt(text?: string, mode?: ChatMode, retry = false, typed = text === undefined) {
     const activeMode = mode ?? chatMode;
     const prompt = (text ?? input).trim();
     if (!prompt || loading) return;
@@ -1023,8 +1017,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       createdAt: new Date().toISOString(),
     };
     if (!retry) setMessages((m) => [...m, userMsg]);
-    // On failure the prompt goes back into the composer unless the user already typed a new one, or it is still in the chat.
-    const handBack = (cur: string) => (cur.trim() || retry ? cur : prompt);
+    if (typed) unsent.sending(prompt, messages.filter((msg) => msg.role === "user").length);
+    // On failure the prompt goes back into the composer, unless it is still in the chat.
+    const handBack = (cur: string) => (typed ? joinPrompts(prompt, cur) : cur.trim() || retry ? cur : prompt);
     const fail = (message: string) => {
       setAreaError("chat", message);
       setMessages((m) => m.filter((x) => x.id !== userMsg.id));
@@ -1061,6 +1056,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         return;
       }
 
+      if (typed) unsent.clear();
       setMessages((m) => [
         ...(retry ? m.slice(0, m.findLastIndex((x) => x.role === "user") + 1) : m),
         {
@@ -1101,6 +1097,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
               filesModified,
               recommendationsCount: data.recommendations?.length ?? 0,
               securityScore: data.securityScore ?? null,
+              missing: missingFilesText(data.missingFiles ?? [], w),
             });
             addToast(
               "success",
@@ -1123,6 +1120,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         fail(dict.studio.networkError);
       }
     } finally {
+      if (typed) unsent.failed();
       turnAbort.current = null;
       setLoading(false);
       setBuildLoading(false);
@@ -3189,7 +3187,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                       )}
                       {msg.role === "assistant" ? (
                         <div className="min-w-0 rounded-xl border px-3.5 py-2.5 text-sm [overflow-wrap:anywhere] border-[var(--border-strong)] bg-card">
-                          {!proseIsJson ? (
+                          {!prose.trim() ? (
+                            <p className="text-xs text-muted-foreground">{w.emptyReplyNote}</p>
+                          ) : !proseIsJson ? (
                             <Markdown source={prose} />
                           ) : (
                             !showChoices && (
@@ -3202,7 +3202,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                             <ChatChoices
                               dict={dict}
                               choices={choices}
-                              onAnswer={(answer) => void sendPrompt(answer, answerMode(msg, activePlan))}
+                              onAnswer={(answer) => void sendPrompt(answer, answerMode(msg, activePlan), false, true)}
                               onOwn={() => focusAfter(() => setComposerExpanded(true), "chat-input")}
                             />
                           )}
@@ -3294,6 +3294,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
               value={input}
               onChange={(next) => {
                 if (next.length > 0 && !composerExpanded) setComposerExpanded(true);
+                // Emptied on purpose: a prompt that came back is not wanted any more.
+                if (!next && !loading) unsent.clear();
                 setInput(next);
               }}
               onSend={() => void sendPrompt()}

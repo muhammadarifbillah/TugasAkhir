@@ -128,6 +128,13 @@ export function PlanCard({ plan, onApprove, onCancel, loading, labels }: PlanCar
   );
 }
 
+/** Names the first five files of the plan that a build did not make; null when it made them all. */
+export function missingFilesText(files: string[], w: { buildMissing: string; buildMissingOne: string }): string | null {
+  if (files.length === 0) return null;
+  const names = [...files.slice(0, 5), ...(files.length > 5 ? [`+${files.length - 5}`] : [])].join(", ");
+  return fmt(files.length === 1 ? w.buildMissingOne : w.buildMissing, { count: files.length, files: names });
+}
+
 export function BuildResultCard({
   result,
   labels,
@@ -139,6 +146,8 @@ export function BuildResultCard({
     filesModified: string[];
     recommendationsCount: number;
     securityScore: number | null;
+    /** What the plan asked for and the build did not make. */
+    missing: string | null;
   };
   labels: PlanCardLabels;
   /** Opens a changed file in the editor ("view changes"). */
@@ -167,6 +176,12 @@ export function BuildResultCard({
         )}
       </div>
       <div className="space-y-2 px-4 py-3">
+        {result.missing && (
+          <p role="status" className="flex items-start gap-1.5 text-xs text-warning">
+            <AlertTriangle className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 wrap-anywhere">{result.missing}</span>
+          </p>
+        )}
         <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
           {result.filesCreated.length > 0 && (
             <span>

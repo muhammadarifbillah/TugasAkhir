@@ -194,6 +194,57 @@ test("a message cancelled while the AI tries once more is not in the chat twice"
   await expect(said(page, "Plan the site.")).toHaveCount(1);
 });
 
+test("a message is not lost by a reload or a lost connection before the answer", async ({ page, context, model, problems }) => {
+  await openChat(page, context);
+  model.answer(PLAN);
+  const release = model.hold();
+  await send(page, "Plan the site.");
+  await expect(chat(page).getByText(s.thinking)).toBeVisible();
+  await reload(page);
+  release();
+  await expect(input(page)).toHaveValue("Plan the site.");
+  await expect(said(page, "Plan the site.")).toHaveCount(0);
+
+  // The connection breaks while the next message is typed.
+  let lose = () => {};
+  const lost = new Promise<void>((resolve) => (lose = resolve));
+  await page.route("**/api/chat/plan", async (route) => {
+    await lost;
+    await route.abort();
+  });
+  await page.getByRole("button", { name: s.send, exact: true }).click();
+  await expect(input(page)).toHaveValue("");
+  await input(page).fill("Use blue.");
+  lose();
+  await expect(input(page)).toHaveValue("Plan the site.\n\nUse blue.");
+  await page.unroute("**/api/chat/plan");
+  problems.splice(0, problems.length, ...problems.filter((problem) => !/\/api\/chat\/plan\)$/.test(problem)));
+
+  await page.getByRole("button", { name: s.send, exact: true }).click();
+  await expect(card(page)).toBeVisible();
+  await reload(page);
+  await expect(card(page)).toBeVisible();
+  await expect(input(page)).toHaveValue("");
+});
+
+test("an empty answer and an unfinished build say what they are", async ({ page, context, model }) => {
+  await openChat(page, context);
+  model.answer("");
+  await send(page, "Plan the site.");
+  await expect(said(page, ws.emptyReplyNote)).toBeVisible();
+  await expect(notice(page, s.noPlanReply)).toBeVisible();
+  model.answer(PLAN);
+  await tryAgain(page).click();
+  await expect(card(page)).toBeVisible();
+  await expect(said(page, ws.emptyReplyNote)).toHaveCount(0);
+
+  model.answer(LOOSE_BUILD);
+  await refreshedBy(page, () => build(page).click());
+  await expect(chat(page).getByText(/^Built, but 8 files from the plan are still missing: .*0\.tsx, .*4\.tsx, \+3$/)).toBeVisible();
+  await page.setViewportSize(SIZES[2]);
+  await expectFits(page, "#center-panel-chat");
+});
+
 test("Start Stage asks for the result of the stage, not for a plan", async ({ page, context, model }) => {
   await openChat(page, context);
   await page.locator("#center-tab-workspace").click();
