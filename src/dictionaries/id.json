@@ -3335,6 +3335,15 @@
     },
     "themeYourChoice": "Pilihan Anda",
     "themeNotChosen": "Belum ada tema yang dipilih. Pratinjau memakai tema yang disarankan: {theme}.",
+    "previewSuggested": "Pratinjau memakai saran untuk yang belum Anda pilih.",
+    "paletteNotChosen": "Belum dipilih, memakai palet pertama tema ini: {palette}",
+    "layoutNotChosen": "Belum dipilih, jadi AI memilih pola untuk tiap halaman",
+    "suggest": {
+      "label": "Saran untuk langkah ini",
+      "use": "Pakai saran untuk yang belum dipilih",
+      "used": "Diisi dengan saran: {names}.",
+      "undone": "Diurungkan: isian dari saran sudah dikosongkan lagi."
+    },
     "themeCount": "Tema ditampilkan: {n}",
     "palettes": {
       "glass-ocean": "Samudra",
@@ -3402,6 +3411,8 @@
     "agree": "Setuju",
     "createProject": "Buat proyek",
     "pickOneFeature": "Pilih minimal satu fitur untuk melanjutkan.",
+    "chooseCore": "Pilih fitur inti",
+    "coreChosen": "Fitur inti yang dicentang: {n}",
     "replaceDescConfirm": "Anda sudah mengubah deskripsi atau persyaratan. Ganti dengan isian bawaan untuk jenis situs baru?",
     "replaceDescReplace": "Ganti",
     "replaceDescKeep": "Pertahankan punya saya",
@@ -3435,7 +3446,7 @@
     "typeClear": "Hapus pencarian & saringan",
     "typeSelectedHidden": "Pilihan Anda tetap {name}, meski tersembunyi oleh saringan.",
     "featuresTitle": "Fitur {category}",
-    "featuresHint": "Fitur inti sudah dicentang; tambah atau kurangi sesuai kebutuhan. Pemeriksaan keamanan tiap fitur dikirim ke AI dan ditinjau di Tahap Pengujian; pemindai otomatis memeriksa seluruh kode, bukan per fitur.",
+    "featuresHint": "Centang yang dibutuhkan situs Anda, atau mulai dari “Pilih fitur inti”. Pemeriksaan keamanan tiap fitur dikirim ke AI dan ditinjau di Tahap Pengujian; pemindai otomatis memeriksa seluruh kode, bukan per fitur.",
     "themeTitle": "Pilih tampilan situs Anda",
     "paletteLabel": "Palet warna",
     "previewLabel": "Pratinjau: {theme}, palet {palette}",
@@ -4260,13 +4271,15 @@
       },
       "why": "Mengapa berlaku · {reasons}",
       "controlsTitle": "Kontrol keamanan",
-      "controlsHint": "Diatur dari jawaban Anda di atas. Buka satu kelompok untuk melihat alasan tiap kontrol atau mematikannya.",
+      "controlsHint": "Berlaku otomatis dari jawaban Anda di atas, dan dari saran untuk yang belum Anda jawab. Buka satu kelompok untuk melihat alasan tiap kontrol atau mematikannya.",
       "warnings": {
         "requiredOff": "Kontrol wajib dimatikan: {names}. Nyalakan lagi atau terima risikonya.",
         "sensitiveNoLogin": "Situs ini memproses data sensitif tetapi tanpa login.",
         "suggestMfa": "Tambahkan dua faktor untuk akun admin atau staf.",
         "mfaAlone": "Dua faktor adalah langkah kedua setelah login. Tambahkan cara login pertama, misalnya email dan kata sandi.",
-        "paymentMismatch": "Integrasi pembayaran dan data pembayaran sebaiknya dipilih bersama."
+        "paymentMismatch": "Integrasi pembayaran dan data pembayaran sebaiknya dipilih bersama.",
+        "noDataMismatch": "Fitur dan integrasi Anda mengelola data ini: {names}. Kontrol yang dibutuhkan fitur Anda tetap berlaku; centang datanya supaya tercatat juga di brief.",
+        "levelBelow": "Untuk data yang Anda pilih, tingkat perlindungan yang disarankan adalah {names}."
       },
       "waive": {
         "ask": "Kontrol wajib: {name}. Tetap aktifkan, atau terima risiko tanpa kontrol ini?",
@@ -4704,6 +4717,36 @@
       "keyHint": "FUSE memberi saran, tetapi pilihannya ada di tangan Anda.",
       "otherTitle": "Atur lebih lanjut",
       "otherHint": "Sudah terisi. Ubah yang perlu saja.",
+      "otherHintOpen": "Opsional. Yang Anda biarkan kosong memakai saran.",
+      "usesSuggestion": "Belum dipilih, memakai saran: {names}",
+      "noSuggestion": "Belum dipilih, tidak ada saran",
+      "nothingLeft": "Pilihan Anda di sini tidak lagi cocok, jadi tidak ada yang dipakai",
+      "none": {
+        "integrations": {
+          "name": "Tidak perlu",
+          "desc": "Situs tidak terhubung ke layanan luar."
+        },
+        "flows": {
+          "name": "Tidak perlu",
+          "desc": "Formulir dan checkout dibuat biasa, tanpa pola ini."
+        },
+        "help": {
+          "name": "Tidak perlu",
+          "desc": "Situs tidak menyediakan bantuan seperti ini untuk pengunjung."
+        },
+        "data": {
+          "name": "Tidak ada data pribadi",
+          "desc": "Situs tidak menyimpan apa pun tentang seseorang."
+        },
+        "regulations": {
+          "name": "Tidak perlu",
+          "desc": "Tidak satu pun aturan ini berlaku untuk proyek ini."
+        },
+        "ops": {
+          "name": "Tidak perlu",
+          "desc": "Proyek direncanakan tanpa langkah-langkah ini."
+        }
+      },
       "missingTitle": "Masih perlu diisi sebelum lanjut",
       "popupAbout": "Tentang pilihan ini",
       "popupWhy": "Mengapa disarankan",
@@ -4860,6 +4903,10 @@
       "warnings": "Perlu diperiksa",
       "missingTitle": "Masih perlu diisi sebelum membuat proyek",
       "missingLink": "Buka {step}",
+      "suggestedTitle": "Memakai saran",
+      "suggestedHint": "Ini belum Anda pilih, jadi proyek memakai sarannya. Ganti bila Anda ingin yang lain.",
+      "suggestedChange": "Ganti",
+      "noSuggestion": "Tidak ada saran, tetap kosong",
       "payloadTitle": "Data yang akan dikirim",
       "payloadHint": "Persis seperti yang diterima FUSE saat Anda membuat proyek. Token GitHub Anda tidak pernah ikut di dalamnya.",
       "payloadBlocked": "Data muncul di sini setelah semua pilihan wajib terisi.",

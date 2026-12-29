@@ -41,7 +41,7 @@ export function FeaturePickerDialog({
   category: CategoryId | null;
   /** The choices so far, for the drawing in an explanation. */
   context: InfoPreviewContext;
-  /** The last agreed selection for this category; null starts from the core features. */
+  /** The last agreed selection for this category; null starts with none. */
   initial: string[] | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -146,9 +146,10 @@ function FeatureForm({
   const own = SITE_FEATURES[category];
   const all = featuresFor(category);
   const common = all.slice(own.length);
-  const [selected, setSelected] = useState(
-    () => new Set(initial ?? own.filter((f) => f.core).map((f) => f.id)),
-  );
+  const core = own.filter((f) => f.core);
+  const [selected, setSelected] = useState(() => new Set(initial));
+  /** The core features were just ticked, which a screen reader would not notice. */
+  const [coreTicked, setCoreTicked] = useState(false);
   const [commonOpen, setCommonOpen] = useState(false);
   const copy = dict.wizard.features[category] as FeatureCopy;
   const commonCopy = dict.wizard.features.common as FeatureCopy;
@@ -162,6 +163,7 @@ function FeatureForm({
     if (on) next.add(id);
     else next.delete(id);
     setSelected(next);
+    setCoreTicked(false);
   }
 
   function item(f: FeatureDef) {
@@ -218,7 +220,7 @@ function FeatureForm({
   }
 
   const groups: { title: string; items: FeatureDef[]; note?: string }[] = [
-    { title: dict.wizard.groupCore, items: own.filter((f) => f.core) },
+    { title: dict.wizard.groupCore, items: core },
     { title: dict.wizard.groupMore, items: own.filter((f) => !f.core && !f.ai) },
     { title: dict.wizard.groupAi, items: own.filter((f) => f.ai), note: dict.wizard.aiKeyNote },
   ];
@@ -237,7 +239,22 @@ function FeatureForm({
             .filter((g) => g.items.length > 0)
             .map((g) => (
               <section key={g.title} className="grid gap-2">
-                <h3 className={headingClass}>{g.title}</h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className={headingClass}>{g.title}</h3>
+                  {g.items === core && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSelected(new Set([...selected, ...core.map((f) => f.id)]));
+                        setCoreTicked(true);
+                      }}
+                    >
+                      {dict.wizard.chooseCore}
+                    </Button>
+                  )}
+                </div>
                 {g.note && <p className="text-xs text-muted-foreground">{g.note}</p>}
                 <ul className="grid gap-2">{g.items.map(item)}</ul>
               </section>
@@ -289,6 +306,7 @@ function FeatureForm({
       <p id="feature-pick-hint" role="status" className={cn("shrink-0 text-xs font-medium text-warning", selected.size > 0 && "sr-only")}>
         {selected.size === 0 ? dict.wizard.pickOneFeature : ""}
       </p>
+      <p role="status" className="sr-only">{coreTicked ? fmt(dict.wizard.coreChosen, { n: core.length }) : ""}</p>
 
       <DialogFooter className="shrink-0 gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>

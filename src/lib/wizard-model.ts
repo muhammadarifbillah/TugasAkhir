@@ -25,6 +25,7 @@ import { IDEA_FIELDS, type ProjectIdea } from "./project-idea";
 import { SITE_TYPE_LOCK, hasLogin, type LockCode, type OptionLock } from "./option-fit";
 import { MAX_CUSTOM_ROLES, needsWarnings, type IntegrationId, type ProjectNeeds, type RoleId } from "./project-needs";
 import {
+  SECURITY_LEVELS,
   securityWarnings,
   type AuthId,
   type OpsId,
@@ -41,7 +42,7 @@ import { SITE_THEMES, findTheme, themeById, themeForType, type ThemeId } from ".
 import type { Connection, DevicePriority, Flow, Help, PrimaryGoal, Tone, UxPrefs } from "./ux-prefs";
 import { controlName, fieldLabel, templateText } from "./wizard-detail";
 import type { InfoPreviewContext } from "./wizard-info";
-import type { OptionContext, OptionGroup, ReasonCode } from "./wizard-options";
+import { optionCopy, recommendedValue, suggestedValues, type OptionContext, type OptionGroup, type ReasonCode } from "./wizard-options";
 import { Trail, coreFeatures, pickMany, pickOne, text, type Keep } from "./wizard-resolve";
 import { resolveSecurity } from "./wizard-security";
 
@@ -50,9 +51,9 @@ export { overridesFromSaved } from "./wizard-saved";
 
 export type OptionSource = "user" | "auto" | "adjusted";
 export type WizardStep = 1 | 2 | 3 | 4 | 5 | 6 | 7;
-export type KeyChoiceId =
-  | "template" | "targets" | "theme" | "colorMode" | "navigation" | "primaryGoal" | "devicePriority" | "roles" | "stackMode" | "level" | "auth" | "name";
-export type RequiredChoice = KeyChoiceId | "contentLanguages";
+export type RequiredChoice =
+  | "template" | "features" | "targets" | "theme" | "colorMode" | "navigation" | "primaryGoal" | "contentLanguages" | "roles" | "stackMode" | "level" | "data" | "auth"
+  | "name";
 
 export interface DesignOverrides {
   colorMode?: ColorMode;
@@ -138,7 +139,7 @@ export interface UnusualChoice {
 }
 export type WizardWarningCode =
   | "motionVsA11y" | "largeTextCompact" | "heavyImagesSlow" | "translationEffort" | "emptyStack" | "bigScopeShortRelease"
-  | "requiredOff" | "sensitiveNoLogin" | "suggestMfa" | "mfaAlone" | "paymentMismatch";
+  | "requiredOff" | "sensitiveNoLogin" | "suggestMfa" | "mfaAlone" | "paymentMismatch" | "noDataMismatch" | "levelBelow";
 /** `detail` is the translated text for the copy's placeholder. */
 export interface WizardWarning {
   code: WizardWarningCode;
@@ -177,7 +178,8 @@ export interface ResolvedWizard {
   requirements: string;
   requirementsSource: "auto" | "user";
   uiPreferences: string;
-  keyChoices: Record<KeyChoiceId, boolean>;
+  /** Whether the user answered each required question. */
+  keyChoices: Record<RequiredChoice, boolean>;
   missing: RequiredChoice[];
   missingByStep: Record<WizardStep, RequiredChoice[]>;
   /** By path, the same as in the overrides: "design.colorMode", "needs.stack.mode". */
@@ -239,16 +241,18 @@ export interface WizardDefaults {
 
 export const REQUIRED_CHOICES: readonly { id: RequiredChoice; step: WizardStep; path: string }[] = [
   { id: "template", step: 1, path: "template" },
+  // Only of a type that has them: not of a custom site.
+  { id: "features", step: 1, path: "features" },
   { id: "targets", step: 1, path: "targets" },
   { id: "theme", step: 2, path: "theme" },
   { id: "colorMode", step: 3, path: "design.colorMode" },
   { id: "navigation", step: 3, path: "design.navigation" },
   { id: "primaryGoal", step: 4, path: "ux.primaryGoal" },
-  { id: "devicePriority", step: 4, path: "ux.devicePriority" },
   { id: "contentLanguages", step: 4, path: "ux.contentLanguages" },
   { id: "roles", step: 5, path: "needs.roles" },
   { id: "stackMode", step: 5, path: "needs.stack.mode" },
   { id: "level", step: 6, path: "security.level" },
+  { id: "data", step: 6, path: "security.data" },
   { id: "auth", step: 6, path: "security.auth" },
   { id: "name", step: 7, path: "name" },
 ];
@@ -283,7 +287,9 @@ function resolveTheme(trail: Trail, category: CategoryId | null, chosen: WizardO
   const theme = chosen && themeById(chosen.themeId);
   if (theme) {
     const palette = theme.palettes.find((p) => p.id === chosen.paletteId) ?? theme.palettes[0];
-    if (palette.id !== chosen.paletteId) trail.adjusted("theme.palette", chosen.paletteId, palette.id, "unavailable");
+    // A theme is chosen without a palette, which then is its first one.
+    if (!chosen.paletteId) trail.auto("theme.palette", palette.id, "safeDefault");
+    else if (palette.id !== chosen.paletteId) trail.adjusted("theme.palette", chosen.paletteId, palette.id, "unavailable");
     return trail.user("theme", { themeId: theme.id, paletteId: palette.id });
   }
   const suggested = themeForType(category);
@@ -411,25 +417,32 @@ function resolveWarnings(
   if (requiredOff.length > 0) out.push({ code: "requiredOff", step: 6, detail: requiredOff.map((id) => controlName(dict, id)).join(", ") });
   // Where nobody logs in there is no admin or staff account to protect.
   if (hasLogin(ctx) === false && security.auth.every((method) => method === "none")) flags.suggestMfa = false;
+  const handled = security.data.length === 0 ? suggestedValues("data", ctx).filter((tag) => tag !== "content") : [];
+  if (handled.length > 0) {
+    out.push({ code: "noDataMismatch", step: 6, detail: handled.map((tag) => optionCopy(dict, "data", tag).name).join(", ") });
+    flags.paymentMismatch = false;
+  }
+  const levelFor = (data: OptionContext["data"]) => recommendedValue("securityLevel", { ...ctx, data }) as SecurityLevel;
+  const [level, before] = [levelFor(security.data), levelFor(undefined)];
+  const isHigher = (a: SecurityLevel, b: SecurityLevel) => SECURITY_LEVELS.indexOf(a) > SECURITY_LEVELS.indexOf(b);
+  // Only where the data that were ticked raised it: another level is the user's to take.
+  if (isHigher(level, before) && isHigher(level, security.level)) out.push({ code: "levelBelow", step: 6, detail: optionCopy(dict, "securityLevel", level).name });
   for (const code of ["sensitiveNoLogin", "suggestMfa", "mfaAlone", "paymentMismatch"] as const) if (flags[code]) out.push({ code, step: 6 });
   return out;
 }
 
-/** A key choice counts once the user made it and something of it is left; the content languages only have to be non-empty. */
+/** A required choice counts once the user made it and something of it is left. */
 function resolveMissing(
   meta: Record<string, FieldMeta>,
+  hasFeatures: boolean,
   filled: Partial<Record<RequiredChoice, boolean>>,
 ): Pick<ResolvedWizard, "keyChoices" | "missing" | "missingByStep"> {
-  const keyChoices = {} as Record<KeyChoiceId, boolean>;
+  const keyChoices = {} as Record<RequiredChoice, boolean>;
   const missing: RequiredChoice[] = [];
   const missingByStep: Record<WizardStep, RequiredChoice[]> = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] };
   for (const { id, step, path } of REQUIRED_CHOICES) {
-    let done = filled[id] ?? true;
-    if (id !== "contentLanguages") {
-      done &&= meta[path].source !== "auto";
-      keyChoices[id] = done;
-    }
-    if (done) continue;
+    keyChoices[id] = (filled[id] ?? true) && meta[path].source !== "auto";
+    if (keyChoices[id] || (id === "features" && !hasFeatures)) continue;
     missing.push(id);
     missingByStep[step].push(id);
   }
@@ -488,11 +501,14 @@ export function resolveWizard(overrides: WizardOverrides, dict: Dictionary, defa
     requirements,
     requirementsSource: overrides.requirements === undefined ? "auto" : "user",
     uiPreferences,
-    ...resolveMissing(trail.meta, {
+    ...resolveMissing(trail.meta, category !== null, {
       template: template !== null,
+      features: features.length > 0,
       targets: targets.length > 0,
       contentLanguages: ux.contentLanguages.length > 0,
       roles: needs.roles.length + needs.customRoles.length > 0,
+      // An empty list says that there are none, unless what was in it is gone.
+      data: security.data.length > 0 || trail.meta["security.data"].source === "user",
       auth: security.auth.length > 0,
       name: name.trim().length > 0,
     }),

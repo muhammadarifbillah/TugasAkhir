@@ -3335,6 +3335,15 @@
     },
     "themeYourChoice": "Your choice",
     "themeNotChosen": "No theme chosen yet. The preview shows the suggested one: {theme}.",
+    "previewSuggested": "The preview uses the suggestion for what you have not chosen yet.",
+    "paletteNotChosen": "Not chosen, uses the first palette of this theme: {palette}",
+    "layoutNotChosen": "Not chosen, so the AI picks a pattern for each page",
+    "suggest": {
+      "label": "Suggestions for this step",
+      "use": "Use suggestions for what is not chosen",
+      "used": "Filled in with the suggestion: {names}.",
+      "undone": "Taken back: nothing is filled in with a suggestion any more."
+    },
     "themeCount": "Themes shown: {n}",
     "palettes": {
       "glass-ocean": "Ocean",
@@ -3402,6 +3411,8 @@
     "agree": "Agree",
     "createProject": "Create project",
     "pickOneFeature": "Pick at least one feature to continue.",
+    "chooseCore": "Choose the core features",
+    "coreChosen": "Core features ticked: {n}",
     "replaceDescConfirm": "You edited the description or requirements. Replace them with the preset for the new site type?",
     "replaceDescReplace": "Replace",
     "replaceDescKeep": "Keep mine",
@@ -3435,7 +3446,7 @@
     "typeClear": "Clear search & filter",
     "typeSelectedHidden": "Your pick is still {name}, even though the filter hides it.",
     "featuresTitle": "{category} features",
-    "featuresHint": "Core features are already ticked; add or remove what you need. Each feature's security checks go to the AI and are reviewed in the Testing stage; the automatic scanners check the whole code, not each feature.",
+    "featuresHint": "Tick what your site needs, or start with “Choose the core features”. Each feature's security checks go to the AI and are reviewed in the Testing stage; the automatic scanners check the whole code, not each feature.",
     "themeTitle": "Choose the look of your site",
     "paletteLabel": "Colour palette",
     "previewLabel": "Preview: {theme}, {palette} palette",
@@ -4260,13 +4271,15 @@
       },
       "why": "Why it applies · {reasons}",
       "controlsTitle": "Security controls",
-      "controlsHint": "Set from your answers above. Open a group to see why each control applies or to switch one off.",
+      "controlsHint": "Applied automatically from your answers above, and from the suggestion where you have not answered yet. Open a group to see why each control applies or to switch one off.",
       "warnings": {
         "requiredOff": "Required controls turned off: {names}. Turn them on or accept the risk.",
         "sensitiveNoLogin": "This site handles sensitive data but has no login.",
         "suggestMfa": "Add two-factor authentication for admin or staff accounts.",
         "mfaAlone": "Two-factor is a second step after logging in. Add a first login method, such as email and password.",
-        "paymentMismatch": "Payment integration and payment data should be selected together."
+        "paymentMismatch": "Payment integration and payment data should be selected together.",
+        "noDataMismatch": "Your features and integrations handle this data: {names}. The controls your features need stay on; tick the data so that your brief says so too.",
+        "levelBelow": "For the data you chose, the suggested protection level is {names}."
       },
       "waive": {
         "ask": "Required control: {name}. Keep it on, or accept the risk of going without it?",
@@ -4704,6 +4717,36 @@
       "keyHint": "FUSE points out a suggestion, but these are yours to choose.",
       "otherTitle": "Fine-tuning",
       "otherHint": "Already filled in. Change only what you want to.",
+      "otherHintOpen": "Optional. What you leave open uses the suggestion.",
+      "usesSuggestion": "Not chosen, uses the suggestion: {names}",
+      "noSuggestion": "Not chosen, there is no suggestion",
+      "nothingLeft": "What you chose here no longer fits, so nothing is used",
+      "none": {
+        "integrations": {
+          "name": "Not needed",
+          "desc": "The site connects to no outside service."
+        },
+        "flows": {
+          "name": "Not needed",
+          "desc": "Forms and checkout stay plain, without these patterns."
+        },
+        "help": {
+          "name": "Not needed",
+          "desc": "The site offers visitors none of these kinds of help."
+        },
+        "data": {
+          "name": "No personal data",
+          "desc": "The site keeps nothing that says something about a person."
+        },
+        "regulations": {
+          "name": "Not needed",
+          "desc": "None of these rules applies to this project."
+        },
+        "ops": {
+          "name": "Not needed",
+          "desc": "The project is planned without these measures."
+        }
+      },
       "missingTitle": "Still needed before you continue",
       "popupAbout": "About this option",
       "popupWhy": "Why it is recommended",
@@ -4860,6 +4903,10 @@
       "warnings": "Worth checking",
       "missingTitle": "Still needed before you create the project",
       "missingLink": "Go to {step}",
+      "suggestedTitle": "Using the suggestion",
+      "suggestedHint": "You have not chosen these, so the project gets the suggestion. Change any of them if you want something else.",
+      "suggestedChange": "Change",
+      "noSuggestion": "No suggestion, stays empty",
       "payloadTitle": "Data that will be sent",
       "payloadHint": "Exactly what FUSE receives when you create the project. Your GitHub token is never part of it.",
       "payloadBlocked": "The data appears here once every required choice is filled in.",

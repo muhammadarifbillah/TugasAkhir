@@ -12,7 +12,7 @@ import { previewContext, withOverride } from "@/lib/wizard-model";
 import { optionCopy, optionsFor } from "@/lib/wizard-options";
 import { InfoButton } from "./info-panel";
 import { ChoiceCard } from "./option-card";
-import { OptionFieldset, StepAdjustments, StepSection, TextOverride, focusGroup, keptIn, smallButton, type WizardStepProps } from "./option-group";
+import { OptionFieldset, StepAdjustments, StepSection, TextOverride, focusGroup, keptIn, otherHint, smallButton, type WizardStepProps } from "./option-group";
 import { OptionPreview } from "./option-preview";
 
 const STACK_FIELDS = ["language", "framework", "database"] as const;
@@ -175,7 +175,7 @@ export function NeedsStep(step: WizardStepProps) {
         </OptionFieldset>
       </StepSection>
 
-      <StepSection title={choice.otherTitle} hint={choice.otherHint}>
+      <StepSection title={choice.otherTitle} hint={otherHint(step)}>
         <OptionFieldset step={step} group="integrations" path="needs.integrations" label={n.integrations.label} hint={n.integrations.hint} />
         <OptionFieldset step={step} group="laterFeatures" path="needs.laterFeatures" label={n.later.label} hint={n.later.hint} empty={n.later.none} />
         <OptionFieldset step={step} group="scaleUsers" path="needs.scale.users" label={n.scale.users.label} />

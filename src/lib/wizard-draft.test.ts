@@ -164,7 +164,7 @@ describe("a reopened draft", () => {
   it("still has the content languages emptied, with the tone and the goal", () => {
     const r = resolveWizard(reopened({ template: "company", ux: { contentLanguages: [], tone: "casual", primaryGoal: "contact" } }), dict);
     expect(r.ux.contentLanguages).toEqual([]);
-    expect(r.missingByStep[4]).toEqual(["devicePriority", "contentLanguages"]);
+    expect(r.missingByStep[4]).toEqual(["contentLanguages"]);
     expect([r.ux.tone, r.ux.primaryGoal]).toEqual(["casual", "contact"]);
     expect([r.meta["ux.tone"].source, r.meta["ux.primaryGoal"].source]).toEqual(["user", "user"]);
   });

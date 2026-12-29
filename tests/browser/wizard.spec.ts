@@ -20,9 +20,9 @@ const openWizard = (page: Page) => open(page, "/en/projects/new", next(page));
 /** The choices every step needs, in the order they are asked. */
 const STEPS: { title: string; choices: [path: string, value: string][] }[] = [
   { title: w.designTitle, choices: [["design.colorMode", "light"], ["design.navigation", "topbar"]] },
-  { title: w.uxTitle, choices: [["ux.primaryGoal", "read"], ["ux.devicePriority", "desktopFirst"]] },
+  { title: w.uxTitle, choices: [["ux.primaryGoal", "read"], ["ux.contentLanguages", "en"]] },
   { title: w.needsTitle, choices: [["needs.roles", "guest"], ["needs.roles", "admin"], ["needs.stack.mode", "ai"]] },
-  { title: w.securityTitle, choices: [["security.level", "standard"], ["security.auth", "emailPassword"]] },
+  { title: w.securityTitle, choices: [["security.level", "standard"], ["security.data", "account"], ["security.auth", "emailPassword"]] },
 ];
 
 /** Records the requests that create a project. */
@@ -41,6 +41,8 @@ const saved = (page: Page, text: string) =>
 async function chooseBlog(page: Page) {
   await page.locator("[data-type-card=blog]").click();
   await page.getByRole("button", { name: /^Choose features/ }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: w.agree })).toBeDisabled();
+  await page.getByRole("dialog").getByRole("button", { name: w.chooseCore }).click();
   await page.getByRole("dialog").getByRole("button", { name: w.agree }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await card(page, "targets", "web").check();
@@ -108,6 +110,55 @@ test("seven steps with the mouse: Next waits, the preview is what is sent, and t
   await expect(next(page)).toHaveAttribute("aria-disabled", "true");
 });
 
+for (const [lang, { wizard, dashboard }] of [["en", dict], ["id", indonesian]] as const) {
+  test(`nothing is chosen at first, suggestions fill a step in and can be taken back, and Detail leads to what was left, in ${lang}`, async ({ page, user }) => {
+    expect(user.email).toBeTruthy();
+    await page.setViewportSize(lang === "en" ? { width: 1280, height: 720 } : { width: 390, height: 844 });
+    await open(page, `/${lang}/projects/new`, next(page));
+    const ticked = page.locator("form [data-choice-card] input:checked:not([id^=security-controls]), [data-type-card][aria-pressed=true], [data-theme-id][aria-pressed=true], [data-palette-id][aria-pressed=true], [data-layout-id][aria-pressed=true]");
+    const use = page.getByRole("button", { name: wizard.suggest.use });
+    const undo = page.locator("#suggestions-undo");
+    const bar = page.getByRole("group", { name: wizard.suggest.label });
+    await expect(ticked).toHaveCount(0);
+    await page.locator("[data-type-card=blog]").click();
+    await expect(ticked).toHaveCount(0);
+    await page.locator("[data-info-popover]").getByRole("button").last().click();
+    await page.getByRole("dialog").getByRole("button", { name: wizard.chooseCore }).click();
+    await page.getByRole("dialog").getByRole("button", { name: wizard.agree }).click();
+    await expect(field(page, "features")).toContainText(wizard.features.blog.posts.name);
+
+    const titles = [wizard.typeTitle, wizard.themeTitle, wizard.designTitle, wizard.uxTitle, wizard.needsTitle, wizard.securityTitle];
+    for (const [i, title] of titles.entries()) {
+      await expect(heading(page, title)).toBeVisible();
+      if (i > 0) await expect(ticked, title).toHaveCount(0);
+      // The rest of the double click falls on "Undo", which takes the place of the button.
+      await pressTwice(page, use);
+      await expect(undo).toBeVisible();
+      await expect(bar).toBeFocused();
+      await expect(missing(page)).toBeEmpty();
+      const all = await ticked.count();
+      expect(all).toBeGreaterThan(1);
+      await expectFits(page);
+      await pressTwice(page, undo);
+      await expect(ticked, title).toHaveCount(i > 0 ? 0 : 1);
+      await expect(bar).toContainText(wizard.suggest.undone);
+      await expect(next(page)).toHaveAttribute("aria-disabled", "true");
+      // The required ones alone: the others are left open for Detail.
+      if (title === wizard.designTitle) for (const [path, value] of STEPS[0].choices) await card(page, path, value).check();
+      else await use.click();
+      await next(page).click();
+    }
+
+    await expect(missing(page)).toContainText(dashboard.name);
+    const rows = page.locator("[data-suggested]");
+    await expect(rows).toHaveCount(9);
+    await page.locator("[data-suggested-step='3'] > summary").click();
+    await page.getByRole("button", { name: `${wizard.details.suggestedChange}: ${wizard.content.label}`, exact: true }).click();
+    await expect(field(page, "design.content.source")).toBeFocused();
+    await expect(field(page, "design.content.source").locator("legend")).toBeInViewport({ ratio: 1 });
+  });
+}
+
 test("seven steps with the keyboard alone", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
   await openWizard(page);
@@ -133,6 +184,7 @@ test("seven steps with the keyboard alone", async ({ page, user }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-info-popover] [role=region]")).toBeFocused();
   await press(page.getByRole("button", { name: /^Choose features/ }), "Enter");
+  await press(page.getByRole("dialog").getByRole("button", { name: w.chooseCore }), "Enter");
   await press(page.getByRole("dialog").getByRole("button", { name: w.agree }), "Enter");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator("[data-type-card=blog]")).toBeFocused();
@@ -367,6 +419,8 @@ const pressFeatureListTwice = async (page: Page, touch: boolean) => {
     await page.locator(`[data-type-card="${type}"]`).click();
     await pressTwice(page, page.getByRole("button", { name: /^Choose features/ }), touch);
     const list = page.getByRole("dialog");
+    await expect(list.getByRole("checkbox", { checked: true }), type).toHaveCount(0);
+    await pressTwice(page, list.getByRole("button", { name: w.chooseCore }), touch);
     await expect(list.locator("li", { hasText: w.core }).getByRole("checkbox", { checked: false }), type).toHaveCount(0);
     await pressTwice(page, list.getByRole("button", { name: w.agree }), touch);
     await expect(page.locator("[data-info-popover], [role=dialog]"), type).toHaveCount(0);
@@ -410,6 +464,7 @@ const pressNoticesTwice = async (page: Page, touch: boolean) => {
   for (const name of [w.replaceDescReplace, w.replaceDescKeep]) {
     await page.locator("[data-type-card=company]").click();
     await page.getByRole("button", { name: /^Choose features/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: w.chooseCore }).click();
     await page.getByRole("dialog").getByRole("button", { name: w.agree }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     const answer = page.getByRole("button", { name, exact: true });
@@ -620,6 +675,7 @@ test("a double click on Start new does not press what takes its place", async ({
   await open(page, "/id/projects/new", next(page));
   await page.locator("[data-type-card=blog]").click();
   await page.locator("[data-info-popover]").getByRole("button").last().click();
+  await page.getByRole("dialog").getByRole("button", { name: indonesian.wizard.chooseCore }).click();
   await page.getByRole("dialog").getByRole("button", { name: indonesian.wizard.agree }).click();
   await saved(page, "blog");
   await page.reload();
@@ -796,7 +852,8 @@ test("another type keeps what fits and names the rest, a feature that leaves say
   const chooseFeatures = async (type: string, change?: () => Promise<void>) => {
     await page.locator(`[data-type-card="${type}"]`).click();
     await page.locator("[data-info-popover]").getByRole("button").last().click();
-    await change?.();
+    if (change) await change();
+    else await page.getByRole("dialog").getByRole("button", { name: wizard.chooseCore }).click();
     await page.getByRole("dialog").getByRole("button", { name: wizard.agree }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
   };

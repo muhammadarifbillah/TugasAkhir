@@ -41,9 +41,9 @@ const chosen: WizardOverrides = {
   targets: ["web", "mobile"],
   theme: { themeId: "smooth", paletteId: "smooth-peach" },
   design: { colorMode: "light", navigation: "bottomNav" },
-  ux: { primaryGoal: "buy", devicePriority: "mobileFirst" },
+  ux: { primaryGoal: "buy", devicePriority: "mobileFirst", contentLanguages: ["en"] },
   needs: { roles: ["guest", "customer"], stack: { mode: "ai" }, laterFeatures: ["promoCodes"] },
-  security: { level: "strict", auth: ["emailPassword"], controls: { [HTTPS]: "waived" } },
+  security: { level: "strict", auth: ["emailPassword"], data: ["contact", "payment", "location"], controls: { [HTTPS]: "waived" } },
   name: "Sari",
 };
 const payload = resolveWizard(chosen, dict).payload!;
@@ -178,7 +178,7 @@ describe("saving", () => {
   });
 
   it("says why it asks for a login once a role is added that logs in", async () => {
-    const guests = resolveWizard({ ...chosen, template: "company", features: ["contactForm"], ux: { primaryGoal: "contact", devicePriority: "equal" }, needs: { roles: ["guest"], stack: { mode: "ai" } }, security: { level: "basic", auth: ["none"] } }, dict).payload!;
+    const guests = resolveWizard({ ...chosen, template: "company", features: ["contactForm"], ux: { primaryGoal: "contact", devicePriority: "equal", contentLanguages: ["en"] }, needs: { roles: ["guest"], stack: { mode: "ai" } }, security: { level: "basic", data: ["contact"], auth: ["none"] } }, dict).payload!;
     const dialog = edit({ ...guests, features: guests.features! });
     dialog.tick("needs-roles-admin");
     const why = `(${w.locks.loginRole})`;

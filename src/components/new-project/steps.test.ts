@@ -10,8 +10,10 @@ import { parseNeeds } from "@/lib/project-needs";
 import { CONTROL_GROUPS, parseSecurity } from "@/lib/security-controls";
 import { featuresFor } from "@/lib/site-features";
 import { STACK_PRESETS, stackPresetsFor } from "@/lib/stack-presets";
-import { previewContext, resolveWizard, type WizardDefaults, type WizardOverrides } from "@/lib/wizard-model";
-import { optionCopy, optionSelection, optionsFor, type OptionGroup } from "@/lib/wizard-options";
+import { sanitizeOverrides } from "@/lib/wizard-draft";
+import { overridesFromSaved, previewContext, resolveWizard, type WizardDefaults, type WizardOverrides } from "@/lib/wizard-model";
+import { OPTION_GROUPS, OPTION_PATHS, optionCopy, optionSelection, optionsFor, type OptionGroup } from "@/lib/wizard-options";
+import { withType } from "@/lib/wizard-type";
 import { DesignStep } from "./design-step";
 import type { InfoControl } from "./info-panel";
 import { NeedsStep } from "./needs-step";
@@ -111,18 +113,19 @@ const press = (Step: ComponentType<WizardStepProps>, overrides: WizardOverrides,
 
 const DESIGN_KEYS = ["colorMode", "navigation"] as const;
 const DESIGN_AUTO = ["imagery", "iconStyle", "density", "textScale", "motionLevel", "logo", "contentSource"] as const;
-const UX_KEYS = ["primaryGoal", "devicePriority"] as const;
+const UX_KEYS = ["primaryGoal", "contentLanguages"] as const;
 const KEY_FIELDS: Partial<Record<OptionGroup, [path: string, label: (dict: Dictionary) => string]>> = {
   colorMode: ["design.colorMode", (d) => d.wizard.design.colorMode.label],
   navigation: ["design.navigation", (d) => d.wizard.design.navigation.label],
   primaryGoal: ["ux.primaryGoal", (d) => d.wizard.ux.primaryGoal.label],
-  devicePriority: ["ux.devicePriority", (d) => d.wizard.ux.devicePriority.label],
+  contentLanguages: ["ux.contentLanguages", (d) => d.wizard.ux.contentLanguages.label],
   roles: ["needs.roles", (d) => d.wizard.needs.roles.label],
   stackMode: ["needs.stack.mode", (d) => d.wizard.needs.stack.label],
   securityLevel: ["security.level", (d) => d.wizard.security.level.label],
+  data: ["security.data", (d) => d.wizard.security.data.label],
   auth: ["security.auth", (d) => d.wizard.security.auth.label],
 };
-const UX_AUTO = ["accessibilityLevel", "accessibilityExtras", "contentLanguages", "tone", "flows", "help", "connection"] as const;
+const UX_AUTO = ["devicePriority", "accessibilityLevel", "accessibilityExtras", "tone", "flows", "help", "connection"] as const;
 const NEEDS_GROUPS = ["roles", "stackMode", "integrations", "laterFeatures", "scaleUsers", "scaleRelease"] as const;
 const SECURITY_GROUPS = ["securityLevel", "data", "auth", "regulations", "ops", "retention"] as const;
 const keysOf = (groups: readonly OptionGroup[]) => groups.filter((group) => group in KEY_FIELDS);
@@ -180,7 +183,8 @@ describe.each([
       for (const group of keysOf(groups)) {
         expect(checked(html, group), group).toEqual([]);
         const suggested = [...cards(html, group).values()].filter((card) => card.includes(`>${dict.wizard.choice.recommended}<`));
-        expect(suggested, group).toHaveLength(1);
+        if (optionSelection(group) === "radio") expect(suggested, group).toHaveLength(1);
+        else expect(suggested.length, group).toBeGreaterThan(0);
         const [path, label] = KEY_FIELDS[group]!;
         // A list gives the reason once for the whole group.
         const [place, before] = optionSelection(group) === "checkbox" ? [fieldset(html, path), " "] : [suggested[0], ">"];
@@ -193,8 +197,30 @@ describe.each([
 
   it("shows the effective key choices as chosen in brief mode, without asking again", () => {
     const html = render({ template: "company" }, { mode: "brief" });
-    for (const group of keysOf(groups)) expect(checked(html, group), group).toHaveLength(1);
+    for (const group of keysOf(groups)) expect(checked(html, group).length, group).toBeGreaterThan(0);
     expect(html).not.toContain(LANGS.en.wizard.choice.missingTitle);
+  });
+
+  it("shows no optional choice as made either, and says what is used instead", () => {
+    for (const dict of Object.values(LANGS)) {
+      const { choice } = dict.wizard;
+      const overrides: WizardOverrides = { template: "e-commerce", features: ["checkout", "promoCodes"], targets: ["web"] };
+      const html = render(overrides, { dict });
+      const resolved = resolveWizard(overrides, dict);
+      const inputs = html.split("data-control-group")[0].match(/<input[^>]*>/g)!;
+      expect(inputs.filter((tag) => tag.includes('checked=""'))).toEqual([]);
+      expect(html).not.toContain(`>${choice.automatic}<`);
+      for (const group of groups.filter((g) => !(g in KEY_FIELDS))) {
+        const names = optionsFor(group, previewContext(resolved)).filter((o) => o.recommended).map((o) => optionCopy(dict, group, o.value, resolved.category).name);
+        const said = names.length > 0 ? fmt(choice.usesSuggestion, { names: names.join(", ") }) : choice.noSuggestion;
+        expect(fieldset(html, OPTION_PATHS[group]), group).toMatch(new RegExp(`<p id="([^"]+)-state"[^>]*>${esc(said).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</p>`));
+        expect(fieldset(html, OPTION_PATHS[group]), group).toMatch(/^[^>]*aria-describedby="[^"]*-state/);
+      }
+      // A saved project's values are its own.
+      const brief = render(overrides, { dict, mode: "brief" });
+      expect(brief).not.toContain(choice.noSuggestion);
+      expect(brief).not.toContain(choice.usesSuggestion.split("{")[0]);
+    }
   });
 });
 
@@ -217,9 +243,83 @@ describe("OptionFieldset", () => {
     expect(after.ux).toBe(before.ux);
   });
 
-  it("starts an automatic list from what is ticked, and may end up empty", () => {
-    expect(pick({}, "help", "ux.help", "helpCenter").ux).toEqual({ help: ["faq", "contactForm", "emptyStateGuides", "helpCenter"] });
-    expect(pick({}, "contentLanguages", "ux.contentLanguages", "en", false).ux).toEqual({ contentLanguages: [] });
+  it("starts every list from nothing, and hands it back to the suggestion with the last tick", () => {
+    expect(pick({}, "help", "ux.help", "helpCenter").ux).toEqual({ help: ["helpCenter"] });
+    const two: WizardOverrides = { ux: { help: ["faq", "helpCenter"], contentLanguages: ["en"] } };
+    const one = pick(two, "help", "ux.help", "faq", false);
+    expect(one.ux).toEqual({ help: ["helpCenter"], contentLanguages: ["en"] });
+    const none = pick(one, "help", "ux.help", "helpCenter", false);
+    expect(none.ux).toEqual({ contentLanguages: ["en"] });
+    expect(resolveWizard(none, LANGS.en).meta["ux.help"].source).toBe("auto");
+    expect(resolveWizard(pick(none, "contentLanguages", "ux.contentLanguages", "en", false), LANGS.en).missingByStep[4]).toContain("contentLanguages");
+    // In a saved project an emptied list is what the user wants stored.
+    expect(pick(one, "help", "ux.help", "helpCenter", false, "brief").ux!.help).toEqual([]);
+    expect(pick({}, "help", "ux.help", "helpCenter", true, "brief").ux).toEqual({ help: ["faq", "contactForm", "emptyStateGuides", "helpCenter"] });
+  });
+
+  describe("\"Not needed\"", () => {
+    const GROUPS = ["integrations", "flows", "help", "data", "regulations", "ops"] as const;
+    const at = (overrides: WizardOverrides, path: string) => path.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown> | undefined)?.[key], overrides);
+    const idOf = (group: OptionGroup) => `${OPTION_PATHS[group].replaceAll(".", "-")}-not-needed`;
+    const show = (overrides: WizardOverrides, group: OptionGroup, mode?: WizardStepProps["mode"], dict = LANGS.en) => {
+      const step: WizardStepProps = { dict, help, info: info(), resolved: resolveWizard(overrides, dict), overrides, onChange: () => {}, mode };
+      return renderToStaticMarkup(createElement(OptionFieldset, { step, group, path: OPTION_PATHS[group], label: "L" }));
+    };
+    const box = (html: string, group: OptionGroup) => html.match(new RegExp(`<input[^>]*id="${idOf(group)}"[^>]*>`))?.[0];
+    const press = (overrides: WizardOverrides, group: OptionGroup, on: boolean, mode?: WizardStepProps["mode"]) => {
+      let next = overrides;
+      const step: WizardStepProps = { dict: LANGS.en, help, info: info(), resolved: resolveWizard(overrides, LANGS.en), overrides, onChange: (update) => (next = update(next)), mode };
+      (cardsIn(OptionFieldset({ step, group, path: OPTION_PATHS[group], label: "" })).find((card) => (card.props as { id?: string }).id === idOf(group))!.props.onChange!)(on);
+      return next;
+    };
+
+    it("is offered where doing without is an answer, with a name and a sentence of its own", () => {
+      for (const group of OPTION_GROUPS) expect(Boolean(box(show({ template: "e-commerce", features: ["checkout", "promoCodes"] }, group), group)), group).toBe((GROUPS as readonly string[]).includes(group));
+      for (const dict of Object.values(LANGS)) {
+        const { none } = dict.wizard.choice;
+        expect(Object.keys(none).sort()).toEqual([...GROUPS].sort());
+        for (const group of GROUPS) expect(show({}, group, undefined, dict)).toContain(`>${esc(none[group].name)}<`);
+        expect(new Set(GROUPS.map((group) => none[group].desc)).size).toBe(GROUPS.length);
+      }
+    });
+
+    it("stores an empty list, and leaves with any other option", () => {
+      for (const group of GROUPS) {
+        const path = OPTION_PATHS[group];
+        const site: WizardOverrides = { template: "e-commerce", features: ["checkout"] };
+        const value = optionsFor(group, previewContext(resolveWizard(site, LANGS.en)))[0].value;
+        expect(box(show(site, group), group)).not.toContain("checked=");
+        const none = press(pick(site, group, path, value), group, true);
+        expect(at(none, path), group).toEqual([]);
+        expect(box(show(none, group), group), group).toContain('checked=""');
+        expect(checked(show(none, group), group)).toEqual([]);
+        expect(at(pick(none, group, path, value), path), group).toEqual([value]);
+        expect(box(show(pick(none, group, path, value), group), group)).not.toContain("checked=");
+        expect(at(press(none, group, false), path), group).toBeUndefined();
+      }
+    });
+
+    it("is still there after saving, in Edit brief, a draft, the last choices and another type", () => {
+      const own: WizardOverrides = { template: "blog", features: ["rssFeed"], needs: { integrations: [] }, ux: { flows: [], help: [] }, security: { data: [], regulations: [], ops: [] } };
+      const resolved = resolveWizard(own, LANGS.en);
+      const saved = overridesFromSaved({ template: "blog", features: ["rssFeed"], needs: resolved.needs, uxPrefs: resolved.ux, security: resolved.security });
+      for (const group of GROUPS) {
+        for (const [where, overrides, mode] of [["draft", sanitizeOverrides(JSON.parse(JSON.stringify(own))), "wizard"], ["last choices", saved, "wizard"], ["brief", saved, "brief"]] as const) {
+          expect(at(overrides, OPTION_PATHS[group]), `${group} ${where}`).toEqual([]);
+          expect(box(show(overrides, group, mode), group), `${group} ${where}`).toContain('checked=""');
+        }
+        // A saved project has no "not chosen" to go back to.
+        expect(at(press(saved, group, false, "brief"), OPTION_PATHS[group])).toEqual([]);
+        if (OPTION_PATHS[group].startsWith("security.")) continue;
+        expect(box(show(withType(own, "company", ["contactForm"]), group), group), group).toContain('checked=""');
+      }
+    });
+
+    it("is not claimed for an answer that no longer fits", () => {
+      const html = show({ template: "blog", ux: { flows: ["guestCheckout"] } }, "flows");
+      expect(box(html, "flows")).not.toContain("checked=");
+      expect(html).toContain(`>${LANGS.en.wizard.choice.nothingLeft}<`);
+    });
   });
 
   it("starts a key list from nothing in the wizard, but from the effective values in a brief", () => {
@@ -264,16 +364,27 @@ describe("DesignStep", () => {
     expect(input(cards(design(overrides, { mode: "brief" }), "navigation").get("bottomNav")!)).toContain('disabled=""');
   });
 
-  it("fills in the rest with the source and the reason, and offers the way back once changed", () => {
-    const html = design();
+  it("fills in the rest of a saved project with the source", () => {
+    const html = design({}, { mode: "brief" });
     for (const group of DESIGN_AUTO) {
       const [value] = checked(html, group);
       expect(value, group).toBeTruthy();
       expect(cards(html, group).get(value), group).toContain(`>${choice.automatic}<`);
-      expect(cards(html, group).get(value), group).not.toContain(reasons.safeDefault);
+    }
+    expect(fieldset(html, "design.imagery")).toContain(fmt(choice.automaticBecause, { reason: reasons.safeDefault }));
+    expect(html).toContain(esc(choice.otherHint));
+  });
+
+  it("points out the suggestion with its reason, and offers the way back once something is chosen", () => {
+    const html = design();
+    expect(html).toContain(esc(choice.otherHintOpen));
+    for (const group of DESIGN_AUTO) {
+      const suggested = [...cards(html, group).values()].filter((card) => card.includes(`>${choice.recommended}<`));
+      expect(suggested, group).toHaveLength(1);
+      expect(suggested[0], group).not.toContain(reasons.safeDefault);
     }
     // The reason stands once under the hint and belongs to the group.
-    const reason = fmt(choice.automaticBecause, { reason: reasons.safeDefault });
+    const reason = fmt(choice.recommendedBecause, { reason: reasons.safeDefault });
     expect(fieldset(html, "design.imagery").split(reason)).toHaveLength(2);
     expect(fieldset(html, "design.imagery")).toMatch(/aria-describedby="[^"]*design-imagery-reason/);
     expect(html).not.toContain(choice.reset);
@@ -372,10 +483,11 @@ describe("UxStep", () => {
     expect(checked(ux(overrides, { mode: "brief", keep: { primaryGoal: ["donate"] } }), "primaryGoal")).toEqual(["donate"]);
   });
 
-  it("suggests a content language already ticked, and needs one", () => {
+  it("suggests a content language without ticking it, and needs one", () => {
     const html = ux();
-    expect(checked(html, "contentLanguages")).toEqual(["en"]);
-    expect(missing(html, "ux.contentLanguages")).toBe("");
+    expect(checked(html, "contentLanguages")).toEqual([]);
+    expect(cards(html, "contentLanguages").get("en")).toContain(`>${choice.recommended}<`);
+    expect(missing(html, "ux.contentLanguages")).toBe(missingText(copy.contentLanguages.label));
     for (const card of cards(html, "contentLanguages").values()) expect(input(card)).toContain('type="checkbox"');
     for (const mode of ["wizard", "brief"] as const) {
       const empty = ux({ ux: { contentLanguages: [] } }, { mode });
@@ -384,8 +496,8 @@ describe("UxStep", () => {
     }
   });
 
-  it("ticks the automatic answers and gives the reason once for the whole group", () => {
-    const html = ux({ template: "e-commerce", features: ["catalog", "checkout"] });
+  it("ticks the automatic answers of a saved project and gives the reason once for the whole group", () => {
+    const html = ux({ template: "e-commerce", features: ["catalog", "checkout"] }, { mode: "brief" });
     expect(checked(html, "flows")).toEqual(["guestCheckout", "inlineValidation"]);
     expect(checked(html, "help")).toEqual(["faq", "contactForm", "emptyStateGuides"]);
     for (const value of checked(html, "help")) expect(cards(html, "help").get(value)).toContain(`>${choice.automatic}<`);
@@ -473,7 +585,7 @@ describe("NeedsStep", () => {
 
   it("starts unticking from what was ticked", () => {
     expect(tick(NeedsStep, shop, "needs-roles-admin", false, { mode: "brief" }).needs).toEqual({ roles: ["guest", "customer"] });
-    expect(tick(NeedsStep, shop, "needs-integrations-maps", false).needs).toEqual({ integrations: ["payment"] });
+    expect(tick(NeedsStep, shop, "needs-integrations-maps", false, { mode: "brief" }).needs).toEqual({ integrations: ["payment"] });
   });
 
   it("keeps a saved role or integration on offer after it is unticked, although the site type no longer calls for it", () => {
@@ -537,14 +649,13 @@ describe("NeedsStep", () => {
     expect(parseNeeds(resolveWizard(next, LANGS.en).needs)?.stack).toEqual(next.needs?.stack);
   });
 
-  it("ticks the integrations the features need, and offers only additional features for later", () => {
+  it("suggests the integrations the features need, and offers only additional features for later", () => {
     const html = needs(shop);
-    expect(checked(html, "integrations")).toEqual(["payment", "maps"]);
-    expect(cards(html, "integrations").get("maps")).toContain(`>${choice.automatic}<`);
+    for (const value of ["payment", "maps"]) expect(cards(html, "integrations").get(value)).toContain(`>${choice.recommended}<`);
+    expect(checked(needs(shop, { mode: "brief" }), "integrations")).toEqual(["payment", "maps"]);
     expect([...cards(html, "laterFeatures").keys()]).toEqual(["promoCodes", "common.map"]);
     expect(checked(html, "laterFeatures")).toEqual([]);
     expect(tick(NeedsStep, shop, "needs-laterFeatures-promoCodes").needs).toEqual({ laterFeatures: ["promoCodes"] });
-    expect(checked(html, "scaleUsers")).toHaveLength(1);
     expect(input(cards(html, "scaleRelease").get("2w")!)).toContain('type="radio"');
   });
 
@@ -791,8 +902,23 @@ describe("SecurityStep", () => {
     });
 
     it("never leaves two-factor as the only login", () => {
-      const own: WizardOverrides = { template: "e-commerce", needs: { roles: ["admin"] }, security: { auth: ["none"], data: [] } };
+      const own: WizardOverrides = { template: "e-commerce", needs: { roles: ["admin"] }, security: { auth: ["none"], data: ["content"] } };
       expect(press(SecurityStep, own, apply).security?.auth).toEqual(["emailPassword", "mfa"]);
+    });
+
+    it("say so when a feature handles data although none is said to be, and offer to tick it", () => {
+      const own: WizardOverrides = { ...company, features: ["contactForm"], needs: { roles: ["guest"] }, security: { level: "basic", auth: ["none"], data: [] } };
+      const html = fieldset(security(own), "security.data");
+      expect(html).toContain(esc(fmt(copy.warnings.noDataMismatch, { names: copy.data.items.contact.name })));
+      expect(press(SecurityStep, own, apply).security?.data).toContain("contact");
+      expect(fieldset(security({ ...own, features: [] }), "security.data")).not.toContain(`>${apply}<`);
+      expect(fieldset(security(own, { mode: "brief" }), "security.data")).toContain(`>${apply}<`);
+    });
+
+    it("offer the level that goes with the data that was ticked", () => {
+      const own: WizardOverrides = { ...company, needs: { roles: ["guest"] }, security: { level: "basic", auth: ["emailPassword"], data: ["health"], regulations: [] } };
+      expect(fieldset(security(own), "security.level")).toContain(esc(fmt(copy.warnings.levelBelow, { names: copy.level.items.strict.name })));
+      expect(press(SecurityStep, { ...own, security: { ...own.security, auth: ["emailPassword", "mfa"] } }, apply).security?.level).toBe("strict");
     });
 
     it("adds a login for sensitive data, and flags payment data without payments", () => {

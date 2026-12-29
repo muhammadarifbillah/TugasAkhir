@@ -249,7 +249,8 @@ export function securityProfile(choices: SecurityChoices): SecurityProfile {
   const checks = selectedChecks(category, defs);
   const security = choices.security ?? {};
   const level: SecurityLevel = security.level ?? "standard";
-  const data = security.data ?? derivedData(category, features);
+  // "No personal data" does not switch off what the features themselves need.
+  const data = security.data?.length ? security.data : derivedData(category, features);
   const regulations = security.regulations ?? [];
   const roles = choices.roles ?? defaultNeeds(category, features).roles;
   const integrations = choices.integrations ?? defaultNeeds(category, features).integrations;

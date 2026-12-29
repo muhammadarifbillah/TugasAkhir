@@ -86,7 +86,7 @@ describe("another site type", () => {
   it("clears the security step, whose choices were made for another site", () => {
     const { after, lost } = change("clinic", coreOf("clinic"), { ...shop, security: { ...shop.security, level: "basic" } });
     expect(lost!.securityCleared).toBe(true);
-    expect(after.missingByStep[6]).toEqual(["level", "auth"]);
+    expect(after.missingByStep[6]).toEqual(["level", "data", "auth"]);
     expect(after.security).toEqual(resolveWizard({ template: "clinic", targets: shop.targets, needs: { integrations: ["payment"] } }, dict).security);
     expect(after.security).toMatchObject({ level: "strict", waived: [] });
   });

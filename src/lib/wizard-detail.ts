@@ -184,7 +184,9 @@ export function wizardDetail(resolved: ResolvedWizard, dict: Dictionary): Detail
     const { source, reason } = meta;
     const text = names.join(", ");
     const why = reason && reasonText(dict, resolved, resolved.adjustments.find((a) => a.path === path && a.dropped) ?? { path, reason });
-    return [{ key: path, label, value: text || noValue, source, ...(why ? { reason: why } : {}) }];
+    // An empty list of the user's own is the card for doing without.
+    const none = source === "user" && field[2] ? (ownEntry(dict.wizard.choice.none, field[2]) as { name: string } | undefined)?.name : undefined;
+    return [{ key: path, label, value: text || none || noValue, source, ...(why ? { reason: why } : {}) }];
   };
   return detailFields(dict).map(([id, fields]) => ({ id, title: sections[id], rows: fields.flatMap(row) }));
 }

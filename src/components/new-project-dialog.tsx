@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, CircleAlert, Loader2, Rocket } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, Rocket } from "lucide-react";
 import { DesignStep } from "@/components/new-project/design-step";
 import { DetailStep } from "@/components/new-project/detail-step";
 import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
@@ -11,7 +11,7 @@ import { InfoPopover } from "@/components/new-project/info-panel";
 import { LayoutPicker } from "@/components/new-project/layout-picker";
 import { contentSwapped, useMultiClickGuard } from "@/components/new-project/multi-click-guard";
 import { NeedsStep } from "@/components/new-project/needs-step";
-import { FieldGroup, StepAdjustments, focusField, type WizardStepProps } from "@/components/new-project/option-group";
+import { FieldGroup, StepAdjustments, focusField, startAtField, type WizardStepProps } from "@/components/new-project/option-group";
 import { ChoiceBadgeTag } from "@/components/new-project/option-card";
 import { OptionPreview } from "@/components/new-project/option-preview";
 import { SecurityStep } from "@/components/new-project/security-step";
@@ -19,6 +19,8 @@ import { UxStep } from "@/components/new-project/ux-step";
 import { templateChangeAction } from "@/components/new-project/preset";
 import { ThemePicker } from "@/components/new-project/theme-picker";
 import { StepColumns } from "@/components/new-project/step-columns";
+import { StepList } from "@/components/new-project/step-list";
+import { SuggestionBar } from "@/components/new-project/suggestion-bar";
 import { ThemePreview } from "@/components/new-project/theme-preview";
 import { TypeChangeNotice } from "@/components/new-project/type-change-notice";
 import { TEMPLATES, TypeStep, lastChoicesOverrides, type LastChoices } from "@/components/new-project/type-step";
@@ -43,6 +45,7 @@ import {
   type WizardOverrides,
   type WizardStep,
 } from "@/lib/wizard-model";
+import { openSuggestions } from "@/lib/wizard-suggest";
 import { typeChange, withType } from "@/lib/wizard-type";
 
 export { TEMPLATES, type LastChoices };
@@ -99,12 +102,17 @@ export function NewProjectDialog({
   const typeSearchId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
+  /** The question to start at on the next step, by its path. */
+  const question = useRef<string | null>(null);
   const { info, setInfo, infoAnchor, setInfoAnchor, panelId, closeInfo, dismissInfo, infoControl } =
     useInfoPopover({ help, typeSearchId, replaceAsk, setReplaceAsk });
 
-  // Keyboard and screen-reader users land on the new step's heading, not on <body>.
+  // Keyboard and screen-reader users land on the new step's heading, or on the question they asked for, not on <body>.
   useEffect(() => {
-    if (moved.current) headingRef.current?.focus();
+    if (!moved.current) return;
+    if (question.current) startAtField(question.current);
+    else headingRef.current?.focus();
+    question.current = null;
   }, [step]);
 
   // Everything that puts other content in the place of what was pressed: another step, a draft that goes on or is thrown
@@ -147,6 +155,11 @@ export function NewProjectDialog({
     setStep(next);
     // The effect on `step` does not run when a draft reopens the step already shown.
     if (next === step) headingRef.current?.focus();
+  }
+
+  function goTo(next: WizardStep, path?: string) {
+    question.current = path ?? null;
+    go(next);
   }
 
   function goOn() {
@@ -355,18 +368,22 @@ export function NewProjectDialog({
       </Button>,
     );
 
+  const isOpen = (path: string) => resolved.meta[path]?.source === "auto";
   const themePreview = (
-    <ThemePreview
-      dict={dict}
-      category={category}
-      themeId={context.themeDetail.theme.id}
-      paletteId={context.themeDetail.palette.id}
-      layoutId={resolved.layoutId}
-      design={resolved.design}
-      ux={resolved.ux}
-      targets={resolved.targets}
-      outputLanguage={resolved.outputLanguage}
-    />
+    <>
+      <ThemePreview
+        dict={dict}
+        category={category}
+        themeId={context.themeDetail.theme.id}
+        paletteId={context.themeDetail.palette.id}
+        layoutId={resolved.layoutId}
+        design={resolved.design}
+        ux={resolved.ux}
+        targets={resolved.targets}
+        outputLanguage={resolved.outputLanguage}
+      />
+      {openSuggestions(resolved, step).length > 0 && <p className="mt-2 text-xs font-medium leading-snug text-foreground">{dict.wizard.previewSuggested}</p>}
+    </>
   );
   const adjustedAt = (...roots: string[]) => (
     <StepAdjustments dict={dict} resolved={resolved} adjustments={resolved.adjustments.filter(({ path }) => roots.includes(path.split(".")[0]))} />
@@ -392,39 +409,7 @@ export function NewProjectDialog({
           </div>
         )}
         <form onSubmit={onSubmit} className="flex flex-col gap-6">
-          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" aria-label={fmt(dict.wizard.steps, { n: step })}>
-            {stepNames.map((label, i) => {
-              const n = (i + 1) as WizardStep;
-              const current = n === step;
-              const canVisit = !current && visited.includes(n);
-              const open = missingText([n]);
-              return (
-                <li key={label} className="flex items-center gap-2" aria-current={current ? "step" : undefined}>
-                  {i > 0 && <span aria-hidden="true" className="text-muted-foreground">·</span>}
-                  {canVisit ? (
-                    <button
-                      type="button"
-                      aria-label={[fmt(dict.wizard.backToStep, { n, name: label }), open].filter(Boolean).join(". ")}
-                      onClick={() => go(n)}
-                      className="flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-muted-foreground hover:bg-[var(--surface-sub)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      {open ? <CircleAlert className="size-3 text-warning" aria-hidden="true" /> : <Check className="size-3" aria-hidden="true" />}
-                      <span className="font-mono tabular-nums">{n}</span> {label}
-                    </button>
-                  ) : (
-                    <span
-                      className={cn(
-                        "flex items-center gap-1.5 rounded-md px-2 py-1 font-medium",
-                        current ? "bg-[var(--accent-soft)] text-foreground ring-1 ring-inset ring-[var(--accent-ring)]" : "text-muted-foreground",
-                      )}
-                    >
-                      <span className="font-mono tabular-nums">{n}</span> {label}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+          <StepList dict={dict} step={step} names={stepNames} visited={visited} missingAt={(n) => missingText([n])} onGo={go} />
 
           <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold leading-snug focus:outline-none max-sm:scroll-mt-20">
             {headings[step - 1]}
@@ -438,6 +423,7 @@ export function NewProjectDialog({
             )}
           </h2>
           <p aria-live="polite" className="sr-only">{info ? content?.title : ""}</p>
+          {step < 7 && <SuggestionBar key={step} step={stepProps} n={step} />}
 
           {step === 1 && (
             <TypeStep
@@ -450,6 +436,7 @@ export function NewProjectDialog({
               setTypeShelf={setTypeShelf}
               lastChoices={lastChoices}
               applyLastChoices={applyLastChoices}
+              onFeatures={() => setPendingCode(template)}
               replaceAsk={replaceAsk}
               answerReplace={answerReplace}
               bar={bar}
@@ -468,7 +455,7 @@ export function NewProjectDialog({
                   <ThemePicker
                     dict={dict}
                     category={category}
-                    value={resolved.keyChoices.theme ? resolved.theme : null}
+                    value={resolved.theme && resolved.keyChoices.theme ? { ...resolved.theme, ...(isOpen("theme.palette") && { paletteId: "" }) } : null}
                     onChange={(theme) => {
                       setOverrides((prev) => ({ ...prev, theme }));
                       setInfo(null);
@@ -479,8 +466,8 @@ export function NewProjectDialog({
                 <LayoutPicker
                   dict={dict}
                   category={category}
-                  value={resolved.layoutId}
-                  onChange={(layoutId) => setOverrides((prev) => withOverride(prev, "layoutId", layoutId === "auto" ? undefined : layoutId))}
+                  value={isOpen("layoutId") ? null : resolved.layoutId}
+                  onChange={(layoutId) => setOverrides((prev) => withOverride(prev, "layoutId", layoutId))}
                   info={infoControl}
                   context={context}
                 />
@@ -521,7 +508,7 @@ export function NewProjectDialog({
 
           {step === 7 && (
             <>
-              <DetailStep step={stepProps} stepNames={stepNames} onGo={go} onFeatures={() => setPendingCode(template)} />
+              <DetailStep step={stepProps} stepNames={stepNames} onGo={goTo} onFeatures={() => setPendingCode(template)} />
 
               <div className="grid gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sub)]/60 p-4">
                 <p className="text-xs font-semibold">{dict.dashboard.githubConnectTitle}</p>
@@ -564,7 +551,7 @@ export function NewProjectDialog({
         help={help}
         category={pendingCategory}
         context={context}
-        initial={pendingCode === template ? resolved.features : null}
+        initial={pendingCode === template && resolved.keyChoices.features ? resolved.features : null}
         open={pendingCode !== null}
         onOpenChange={(open) => {
           if (!open) setPendingCode(null);

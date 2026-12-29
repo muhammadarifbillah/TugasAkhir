@@ -9,7 +9,7 @@ import type { InfoPreviewContext } from "@/lib/wizard-info";
 import { CardName, InfoButton, type InfoControl } from "./info-panel";
 import { OptionPreview } from "./option-preview";
 
-/** Optional layout style under the theme; auto stays selected unless the user picks another. */
+/** Optional layout style under the theme; left open, the AI picks the patterns, as with "auto". */
 export function LayoutPicker({
   dict,
   category,
@@ -20,7 +20,8 @@ export function LayoutPicker({
 }: {
   dict: Dictionary;
   category: CategoryId | null;
-  value: LayoutId;
+  /** Null until the user picks one. */
+  value: LayoutId | null;
   onChange: (value: LayoutId) => void;
   info: InfoControl;
   /** The choices the cards are drawn from. */
@@ -36,10 +37,19 @@ export function LayoutPicker({
   }
   const recommended = category ? recommendedLayout(category) : null;
   return (
-    <div className="@container grid gap-2">
+    <div
+      role="group"
+      data-field="layoutId"
+      aria-labelledby="layout-label"
+      aria-describedby={value === null ? "layout-hint layout-state" : "layout-hint"}
+      data-info-fallback="layout"
+      tabIndex={-1}
+      className="@container grid scroll-mt-3 gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       <p id="layout-label" className="text-xs font-semibold">{dict.wizard.layoutLabel}</p>
       <p id="layout-hint" className="text-[11.5px] leading-relaxed text-muted-foreground">{dict.wizard.layoutHint}</p>
-      <div role="group" aria-labelledby="layout-label" aria-describedby="layout-hint" data-info-fallback="layout" className="grid grid-cols-2 gap-2">
+      {value === null && <p id="layout-state" className="text-xs font-medium leading-snug text-foreground">{dict.wizard.layoutNotChosen}</p>}
+      <div className="grid grid-cols-2 gap-2">
         {LAYOUT_IDS.map((l) => {
           const active = l === value;
           return (

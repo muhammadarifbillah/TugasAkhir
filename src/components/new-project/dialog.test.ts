@@ -69,7 +69,8 @@ function pickType(wizard: Wizard, code: string, features?: string[]) {
   wizard.act(wizard.one(code, (p) => p["data-type-card"] === code), "onClick");
   if (code === "custom") return wizard.press(help.ui.customNext);
   wizard.press(help.ui.chooseFeatures);
-  if (features) {
+  if (!features) wizard.press(w.chooseCore);
+  else {
     for (const box of wizard.all((p) => String(p.id).startsWith("feature-") && p.type === "checkbox"))
       if (Boolean(box.checked) !== features.includes(String(box.value))) wizard.tick(String(box.id), !box.checked);
   }
@@ -89,9 +90,9 @@ function fillIn(wizard: Wizard, stop = 7) {
     },
     () => pickTheme(wizard, "smooth"),
     () => ["design-colorMode-light", "design-navigation-topbar"].forEach((id) => wizard.tick(id)),
-    () => ["ux-primaryGoal-contact", "ux-devicePriority-desktopFirst"].forEach((id) => wizard.tick(id)),
+    () => ["ux-primaryGoal-contact", "ux-contentLanguages-en"].forEach((id) => wizard.tick(id)),
     () => ["needs-roles-guest", "needs-stack-mode-ai"].forEach((id) => wizard.tick(id)),
-    () => ["security-level-basic", "security-auth-none"].forEach((id) => wizard.tick(id)),
+    () => ["security-level-basic", "security-data-contact", "security-auth-none"].forEach((id) => wizard.tick(id)),
   ];
   for (const fill of steps.slice(0, stop - 1)) {
     fill();
@@ -139,9 +140,9 @@ describe("steps that need an answer", () => {
       [[w.summaryType, w.targets.label], "template"],
       [[w.stepTheme], "theme"],
       [[w.design.colorMode.label, w.design.navigation.label], "design.colorMode"],
-      [[w.ux.primaryGoal.label, w.ux.devicePriority.label], "ux.primaryGoal"],
+      [[w.ux.primaryGoal.label, w.ux.contentLanguages.label], "ux.primaryGoal"],
       [[w.needs.roles.label, w.needs.stack.label], "needs.roles"],
-      [[w.security.level.label, w.security.auth.label], "security.level"],
+      [[w.security.level.label, w.security.data.label, w.security.auth.label], "security.level"],
     ];
     for (const [i, [labels, first]] of expected.entries()) {
       const step = i + 1;
@@ -166,7 +167,7 @@ describe("steps that need an answer", () => {
       pickType(wizard, "company", ["contactForm"]);
       wizard.tick("targets-web");
     } else if (n === 2) pickTheme(wizard, "smooth");
-    else for (const id of { 3: ["design-colorMode-light", "design-navigation-topbar"], 4: ["ux-primaryGoal-contact", "ux-devicePriority-desktopFirst"], 5: ["needs-roles-guest", "needs-stack-mode-ai"] }[n as 3 | 4 | 5]) wizard.tick(id);
+    else for (const id of { 3: ["design-colorMode-light", "design-navigation-topbar"], 4: ["ux-primaryGoal-contact", "ux-contentLanguages-en"], 5: ["needs-roles-guest", "needs-stack-mode-ai"] }[n as 3 | 4 | 5]) wizard.tick(id);
     expect(stillNeeded(wizard)).toBe("");
     expect(next(wizard)["aria-disabled"]).toBe(false);
     goOn(wizard);
@@ -225,7 +226,7 @@ describe("steps that need an answer", () => {
     expect(stepOf(wizard)).toBe(3);
     wizard.press(fmt(w.backToStep, { n: 1, name: w.stepType }));
     pickType(wizard, "blog");
-    wizard.press(`${fmt(w.backToStep, { n: 4, name: w.stepUx })}. ${needs(w.ux.primaryGoal.label, w.ux.devicePriority.label)}`);
+    wizard.press(`${fmt(w.backToStep, { n: 4, name: w.stepUx })}. ${needs(w.ux.primaryGoal.label, w.ux.contentLanguages.label)}`);
     expect(stepOf(wizard)).toBe(4);
     // What was chosen still fits another type.
     wizard.press(label);
@@ -233,7 +234,7 @@ describe("steps that need an answer", () => {
     expect(wizard.all((p) => p.onClick !== undefined && String(p["aria-label"]).startsWith("Back to step 6"))).toEqual([]);
   });
 
-  it("keeps the layout style that was picked, leaves it to the AI otherwise, and says when the type fixes its pages", () => {
+  it("keeps the layout style that was picked, also when that is leaving it to the AI, and says when the type fixes its pages", () => {
     const layoutFor = (code: string, layoutId?: string) => {
       const wizard = mount();
       pickType(wizard, code);
@@ -246,7 +247,8 @@ describe("steps that need an answer", () => {
       return { cards: cards.length, draft };
     };
     expect(layoutFor("news", "visual")).toEqual({ cards: 4, draft: "visual" });
-    expect(layoutFor("news", "auto")).toEqual({ cards: 4, draft: undefined });
+    expect(layoutFor("news", "auto")).toEqual({ cards: 4, draft: "auto" });
+    expect(layoutFor("news")).toEqual({ cards: 4, draft: undefined });
     expect(layoutFor("saas")).toEqual({ cards: 0, draft: undefined });
     saveDraft(USER, { step: 2, overrides: { template: "saas", layoutId: "visual" } });
     const wizard = mount();
@@ -459,9 +461,9 @@ const saved = resolveWizard(
     theme: { themeId: "smooth", paletteId: "smooth-peach" },
     layoutId: "editorial",
     design: { colorMode: "dark", navigation: "sidebar", brand: { name: "Old brand", tagline: "Old line", logo: "later" } },
-    ux: { primaryGoal: "contact", devicePriority: "equal", tone: "casual" },
+    ux: { primaryGoal: "contact", devicePriority: "equal", contentLanguages: ["en"], tone: "casual" },
     needs: { roles: ["guest"], customRoles: ["Baker"], stack: { mode: "ai" } },
-    security: { level: "standard", auth: ["emailPassword"], controls: { "baseline.httpsHeaders": "waived" }, aiNotes: ["Rotate keys"] },
+    security: { level: "standard", data: ["contact"], auth: ["emailPassword"], controls: { "baseline.httpsHeaders": "waived" }, aiNotes: ["Rotate keys"] },
     name: "Old",
   },
   dict,
@@ -492,7 +494,7 @@ describe("the last project's choices", () => {
 
   it("list what is missing with a link per step", () => {
     const wizard = use({ ...LAST, designPrefs: null, security: null });
-    expect(stillNeeded(wizard)).toBe(needsToCreate(w.design.colorMode.label, w.design.navigation.label, w.security.level.label, w.security.auth.label, dict.dashboard.name));
+    expect(stillNeeded(wizard)).toBe(needsToCreate(w.design.colorMode.label, w.design.navigation.label, w.security.level.label, w.security.data.label, w.security.auth.label, dict.dashboard.name));
     // What is still open is not passed off as an automatic answer.
     const row = wizard.one("row", (p) => p["data-detail-row"] === "design.colorMode");
     expect(textOf(row.children)).toContain(w.notFilled);
@@ -537,7 +539,7 @@ describe("another site type or other features", () => {
     expect(wizard.byId("design-colorMode-dark").checked).toBe(true);
     wizard.press(`${fmt(w.backToStep, { n: 5, name: w.stepNeeds })}. ${needs(w.needs.roles.label, w.needs.stack.label)}`);
     expect(wizard.byId("needs-roles-guest").checked).toBe(false);
-    wizard.press(`${fmt(w.backToStep, { n: 6, name: w.stepSecurity })}. ${needs(w.security.level.label, w.security.auth.label)}`);
+    wizard.press(`${fmt(w.backToStep, { n: 6, name: w.stepSecurity })}. ${needs(w.security.level.label, w.security.data.label, w.security.auth.label)}`);
     expect(wizard.all((p) => p.name === "security-level" && p.checked === true)).toEqual([]);
 
     // Other features of the same type clear nothing: what no longer fits is only left out, and reported.
@@ -547,7 +549,7 @@ describe("another site type or other features", () => {
     expect(other.has("type-reset-undo")).toBe(false);
 
     const same = reopen(own, 1);
-    pickType(same, "e-commerce");
+    pickType(same, "e-commerce", own.features);
     expect(autosaved(same)).toEqual(own);
   });
 
@@ -717,6 +719,7 @@ describe("another site type or other features", () => {
     wizard.press(help.ui.chooseFeatures);
     const { onCloseAutoFocus } = wizard.one("dialog", (p) => p.onCloseAutoFocus !== undefined);
     expect(onCloseAutoFocus).toBeDefined();
+    wizard.press(w.chooseCore);
     wizard.press(w.agree);
     const prevented = vi.fn();
     (onCloseAutoFocus as (e: object) => void)({ preventDefault: prevented });
@@ -804,7 +807,8 @@ describe("the draft", () => {
       template: "company",
       features: ["contactForm"],
       targets: ["web"],
-      theme: { themeId: "smooth", paletteId: "smooth-peach" },
+      // The palette was not picked, so it is not the user's.
+      theme: { themeId: "smooth", paletteId: "" },
       design: { navigation: "topbar" },
     });
     expect(loadDraft(USER)).toMatchObject({ step: 3, visited: [1, 2, 3] });
@@ -826,7 +830,7 @@ describe("the draft", () => {
   });
 
   it("brings the bottom bar back when Mobile is switched on again after resuming", () => {
-    saveDraft(USER, { step: 3, overrides: { template: "company", targets: ["web"], design: { navigation: "bottomNav" } }, visited: [1, 2, 3] });
+    saveDraft(USER, { step: 3, overrides: { template: "company", features: ["profile"], targets: ["web"], design: { navigation: "bottomNav" } }, visited: [1, 2, 3] });
     const wizard = mount();
     wizard.press(w.draft.resumeButton);
     expect(wizard.byId("design-navigation-bottomNav").checked).toBe(false);
@@ -841,7 +845,7 @@ describe("the draft", () => {
     saveDraft(USER, { step: 4, overrides: own, visited: [4] });
     const wizard = mount();
     wizard.press(w.draft.resumeButton);
-    expect(stillNeeded(wizard)).toBe(needs(w.ux.devicePriority.label, w.ux.contentLanguages.label));
+    expect(stillNeeded(wizard)).toBe(needs(w.ux.contentLanguages.label));
     expect([wizard.byId("ux-tone-casual").checked, wizard.byId("ux-primaryGoal-contact").checked]).toEqual([true, true]);
     expect(autosaved(wizard)).toEqual(own);
   });
@@ -875,9 +879,9 @@ describe("Detail", () => {
       targets: ["web"],
       theme: { themeId: "smooth", paletteId: "smooth-peach" },
       design: { colorMode: "light", navigation: "topbar" },
-      ux: { primaryGoal: "contact", devicePriority: "desktopFirst" },
+      ux: { primaryGoal: "contact", contentLanguages: ["en"] },
       needs: { roles: ["guest"], stack: { mode: "ai" } },
-      security: { level: "basic", auth: ["none"] },
+      security: { level: "basic", data: ["contact"], auth: ["none"] },
     };
   }
 

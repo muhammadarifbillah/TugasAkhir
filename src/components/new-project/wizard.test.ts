@@ -91,7 +91,7 @@ describe("FeaturePickerDialog", () => {
       ? en.wizard.features.common[fid.slice(7) as keyof typeof en.wizard.features.common]
       : en.wizard.features.ecommerce[fid as keyof typeof en.wizard.features.ecommerce];
 
-  it("lists every ecommerce and shared feature as a real checkbox, only core features pre-checked, with the dictionary desc", () => {
+  it("lists every ecommerce and shared feature as a real checkbox, none pre-checked, with the dictionary desc", () => {
     const html = picker();
     const boxes = inputs(html).filter((t) => t.includes('type="checkbox"'));
     const all = featuresFor("ecommerce");
@@ -100,7 +100,7 @@ describe("FeaturePickerDialog", () => {
     for (const f of all) {
       const box = boxes.find((b) => b.includes(`value="${f.id}"`));
       expect(box, f.id).toBeDefined();
-      expect(box!.includes('checked=""'), f.id).toBe(f.core);
+      expect(box!.includes('checked=""'), f.id).toBe(false);
       expect(html, f.id).toContain(esc(copyOf(f.id).name));
       expect(html, f.id).toContain(esc(copyOf(f.id).desc));
       // Each checkbox has its own label.
@@ -179,8 +179,8 @@ describe("FeaturePickerDialog", () => {
     // FW-B5 approved text: the checks go to the AI per feature, the scanners check the whole code.
     const hintEn = "Each feature's security checks go to the AI and are reviewed in the Testing stage; the automatic scanners check the whole code, not each feature.";
     const hintId = "Pemeriksaan keamanan tiap fitur dikirim ke AI dan ditinjau di Tahap Pengujian; pemindai otomatis memeriksa seluruh kode, bukan per fitur.";
-    expect(en.wizard.featuresHint).toBe(`Core features are already ticked; add or remove what you need. ${hintEn}`);
-    expect(id.wizard.featuresHint).toBe(`Fitur inti sudah dicentang; tambah atau kurangi sesuai kebutuhan. ${hintId}`);
+    expect(en.wizard.featuresHint).toBe(`Tick what your site needs, or start with “${en.wizard.chooseCore}”. ${hintEn}`);
+    expect(id.wizard.featuresHint).toBe(`Centang yang dibutuhkan situs Anda, atau mulai dari “${id.wizard.chooseCore}”. ${hintId}`);
     const guide = readFileSync(join(process.cwd(), "src/lib/guide.ts"), "utf8");
     for (const old of ["Will be checked", "Akan diperiksa", "for each feature", "each one"]) {
       expect(guide, old).not.toContain(old);
@@ -205,7 +205,7 @@ describe("FeaturePickerDialog", () => {
     expect(html).toContain(esc(en.wizard.agree));
   });
 
-  it("a previous selection overrides the core defaults", () => {
+  it("opens again with the previous selection", () => {
     const boxes = inputs(picker(["shipping"])).filter((t) => t.includes('checked=""'));
     expect(boxes).toHaveLength(1);
     expect(boxes[0]).toContain('value="shipping"');
@@ -571,9 +571,8 @@ describe("NewProjectDialog step 1: shelves and search", () => {
       const inputId = input!.match(/id="([^"]+)"/)![1];
       expect(html).toContain(`<label for="${inputId}"`);
       expect(html).toContain(esc(d.wizard.typeSearchLabel));
-      const group = html.match(/<div[^>]*role="group"[^>]*aria-label="([^"]*)"[^>]*>([\s\S]*?)<\/div>/)!;
-      expect(group[1]).toBe(esc(d.wizard.typeShelvesLabel));
-      const chips = [...group[2].matchAll(/<button[^>]*aria-pressed="(true|false)"[^>]*>([^<]*)<\/button>/g)];
+      const group = html.match(new RegExp(`<div[^>]*role="group"[^>]*aria-label="${esc(d.wizard.typeShelvesLabel)}"[^>]*>([\\s\\S]*?)</div>`))!;
+      const chips = [...group[1].matchAll(/<button[^>]*aria-pressed="(true|false)"[^>]*>([^<]*)<\/button>/g)];
       expect(chips.map((m) => m[2])).toEqual([d.wizard.typeShelfAll, ...SHELF_ORDER.map((s) => d.categories.shelves[s])].map(esc));
       expect(chips.map((m) => m[1])).toEqual(["true", ...SHELF_ORDER.map(() => "false")]);
       expect(html).toMatch(new RegExp(`<p[^>]*aria-live="polite"[^>]*>${esc(fmt(d.wizard.typeCount, { n: 18 }))}</p>`));

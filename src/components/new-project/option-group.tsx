@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { RotateCcw } from "lucide-react";
+import { Ban, RotateCcw } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fmt } from "@/lib/format";
@@ -18,7 +18,18 @@ import {
   type WizardOverrides,
   type WizardWarningCode,
 } from "@/lib/wizard-model";
-import { OPTION_PATHS, optionCopy, optionSelection, optionsFor, suggestionReason, type OptionGroup, type OptionSpec } from "@/lib/wizard-options";
+import {
+  OPTION_PATHS,
+  optionCopy,
+  optionSelection,
+  optionsFor,
+  ownEntry,
+  recommendedValue,
+  suggestedValues,
+  suggestionReason,
+  type OptionGroup,
+  type OptionSpec,
+} from "@/lib/wizard-options";
 import { misfit } from "@/lib/wizard-resolve";
 import { InfoButton, type InfoControl } from "./info-panel";
 import { ChoiceBadgeTag, ChoiceCard, type ChoiceBadge } from "./option-card";
@@ -47,6 +58,8 @@ const FIXES: Partial<Record<WizardWarningCode, (resolved: ResolvedWizard) => [gr
   // A second step at login needs a first one.
   suggestMfa: ({ security: { auth } }) => ["auth", [...(auth.some((a) => a !== "none") ? auth : ["emailPassword"]), "mfa"]],
   mfaAlone: () => ["auth", ["emailPassword", "mfa"]],
+  noDataMismatch: (resolved) => ["data", suggestedValues("data", previewContext(resolved))],
+  levelBelow: (resolved) => ["securityLevel", recommendedValue("securityLevel", previewContext(resolved))!],
 };
 
 function valueAt(node: unknown, path: string): unknown {
@@ -56,6 +69,12 @@ function valueAt(node: unknown, path: string): unknown {
 const idFor = (path: string) => path.replaceAll(".", "-");
 
 export const focusField = (path: string) => document.querySelector<HTMLElement>(`[data-field="${path}"]`)?.focus();
+/** The same on a step that has just opened: a question can be taller than a phone, so its start has to be in view. */
+export function startAtField(path: string) {
+  const field = document.querySelector<HTMLElement>(`[data-field="${path}"]`);
+  field?.focus({ preventScroll: true });
+  field?.scrollIntoView({ block: "start" });
+}
 
 /** For a button that disappears once pressed: focus stays in its group instead of falling to <body>. */
 export const focusGroup = (button: HTMLElement) => button.closest<HTMLElement>("[data-field]")?.focus();
@@ -107,7 +126,7 @@ export function FieldGroup({
       tabIndex={-1}
       aria-describedby={[hint && hintId, describedBy].filter(Boolean).join(" ") || undefined}
       className={cn(
-        "min-w-0 rounded-xl border p-3 pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "min-w-0 scroll-mt-3 rounded-xl border p-3 pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         emphasis ? "border-[var(--border-strong)] bg-[var(--surface-sub)]/60 sm:p-4 sm:pt-1.5" : "border-[var(--border-subtle)]",
       )}
     >
@@ -221,13 +240,24 @@ export function OptionFieldset({
   const base = idFor(path);
 
   const required = REQUIRED_CHOICES.find((r) => r.path === path);
-  const key = required !== undefined && required.id in resolved.keyChoices;
-  const suggested = resolved.meta[path].source === "auto";
-  // A key choice is the user's to make: the suggestion is only pointed out until then.
-  const undecided = key && suggested && mode === "wizard";
+  const key = required !== undefined;
+  const { source } = resolved.meta[path];
+  // Every choice is the user's to make: until then the suggestion is only pointed out.
+  const undecided = source === "auto" && mode === "wizard";
+  const automatic = source === "auto" && !undecided;
   const effective = [valueAt(resolved, path)].flat() as string[];
   const chosen = undecided ? [] : effective;
-  const missing = required !== undefined && resolved.missing.includes(required.id) && (mode === "wizard" || effective.length === 0);
+  /** The card for doing without, where that is an answer of its own: an empty list. */
+  const none = ownEntry(choice.none, group) as { name: string; desc: string } | undefined;
+  const isNone = none !== undefined && effective.length === 0 && (mode === "brief" || source === "user");
+  const missing = required !== undefined && resolved.missing.includes(required.id) && (mode === "wizard" || (effective.length === 0 && !isNone));
+  const names = effective.map((value) => optionCopy(dict, group, value, resolved.category).name).join(", ");
+  /** What an optional question without an answer leads to. */
+  const state =
+    key || mode === "brief" ? ""
+    : undecided ? (names ? fmt(choice.usesSuggestion, { names }) : choice.noSuggestion)
+    : source === "adjusted" && effective.length === 0 ? choice.nothingLeft
+    : "";
 
   const offered = optionsFor(group, context);
   // A saved project may keep a choice that does not fit any more.
@@ -236,15 +266,18 @@ export function OptionFieldset({
   const options: OptionSpec[] = [...offered, ...kept.map((value) => ({ value, recommended: false }))];
 
   const reason = reasons[suggestionReason(group, context)];
-  const automatic = suggested && !undecided;
   // Only a key choice between single options carries the reason on its suggested card; elsewhere the group gives it once.
   const sharedReason = (!key || type === "checkbox") && offered.some((o) => o.recommended);
+
+  // Without a tick the question is open again; a saved project has no such state, there it stores that there are none.
+  const cleared = mode === "brief" ? [] : undefined;
 
   function pick(value: string, on: boolean) {
     onChange((prev) => {
       if (type === "radio") return withOverride(prev, path, value);
       const from = (valueAt(prev, path) as string[] | undefined) ?? chosen;
-      return withOverride(prev, path, on ? [...from, value] : from.filter((v) => v !== value));
+      const next = on ? [...from, value] : from.filter((v) => v !== value);
+      return withOverride(prev, path, next.length === 0 ? cleared : next);
     });
   }
 
@@ -263,9 +296,10 @@ export function OptionFieldset({
       hint={hint}
       badge={required ? "required" : "optional"}
       emphasis={key}
-      describedBy={[sharedReason && `${base}-reason`, required && `${base}-missing`].filter(Boolean).join(" ")}
-      action={!key && !suggested && <ResetButton step={step} path={path} label={label} />}
+      describedBy={[state && `${base}-state`, sharedReason && `${base}-reason`, required && `${base}-missing`].filter(Boolean).join(" ")}
+      action={!key && source !== "auto" && <ResetButton step={step} path={path} label={label} />}
     >
+      {state && <p id={`${base}-state`} className="text-xs font-medium leading-snug text-foreground">{state}</p>}
       {sharedReason && (
         <p id={`${base}-reason`} className="text-[11px] leading-snug text-[var(--accent-ink)]">
           {fmt(automatic ? choice.automaticBecause : choice.recommendedBecause, { reason })}
@@ -278,7 +312,7 @@ export function OptionFieldset({
         </p>
       )}
       {lead}
-      <div className={cn("grid", columnsFor(options.length, key))}>
+      <div className={cn("grid", columnsFor(options.length + (none ? 1 : 0), key))}>
         {options.map(({ value, recommended, lock }) => {
           const { name, desc } = optionCopy(dict, group, value, resolved.category);
           const checked = chosen.includes(value);
@@ -308,6 +342,28 @@ export function OptionFieldset({
             />
           );
         })}
+        {none && (
+          <ChoiceCard
+            dict={dict}
+            id={`${base}-not-needed`}
+            name={base}
+            type="checkbox"
+            value="not-needed"
+            checked={isNone}
+            label={none.name}
+            description={none.desc}
+            compact={!key}
+            preview={
+              <span
+                aria-hidden="true"
+                className={cn("flex h-20 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-sub)] text-muted-foreground", key ? "h-28" : "@max-sm:h-16")}
+              >
+                <Ban className="size-7" />
+              </span>
+            }
+            onChange={(on) => onChange((prev) => withOverride(prev, path, on ? [] : cleared))}
+          />
+        )}
       </div>
       {warnings.length > 0 && <Warnings step={step} codes={warnings} />}
       {children}
@@ -344,6 +400,9 @@ export function TextOverride({
     </div>
   );
 }
+
+/** Says of the optional questions what an open one leads to; in a saved project none is open. */
+export const otherHint = ({ dict, mode }: WizardStepProps) => (mode === "brief" ? dict.wizard.choice.otherHint : dict.wizard.choice.otherHintOpen);
 
 /** What an edit elsewhere left without a reason in one step of a saved project. In the wizard it would appear as soon as the user ticks it. */
 export const keptIn = ({ resolved, mode }: WizardStepProps, path: string) => (mode === "brief" ? resolved.unusual.filter((u) => u.path.startsWith(path)) : []);

@@ -4,7 +4,7 @@ import { lockFor, type OptionLock } from "./option-fit";
 import type { CategoryId } from "./site-categories";
 import { featuresFor } from "./site-features";
 import type { DroppedChoice, FieldMeta, UnusualChoice, WizardAdjustment, WizardDefaults } from "./wizard-model";
-import { isOption, optionsFor, recommendedValue, suggestionReason, type OptionContext, type OptionGroup, type ReasonCode } from "./wizard-options";
+import { isOption, recommendedValue, suggestedValues, suggestionReason, type OptionContext, type OptionGroup, type ReasonCode } from "./wizard-options";
 
 export type Keep = NonNullable<WizardDefaults["keep"]>;
 
@@ -75,7 +75,7 @@ export function pickMany<T extends string>(
   chosen: readonly T[] | undefined,
   keep: Keep = {},
 ): T[] {
-  if (!chosen) return trail.auto(path, optionsFor(group, ctx).filter((o) => o.recommended).map((o) => o.value as T), suggestionReason(group, ctx));
+  if (!chosen) return trail.auto(path, suggestedValues(group, ctx) as T[], suggestionReason(group, ctx));
   const given = [...new Set(chosen)];
   const misfits = given.flatMap((value): [T, OptionLock | "unavailable"][] => {
     const why = keep[group]?.includes(value) ? null : misfit(group, value, ctx);

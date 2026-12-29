@@ -33,15 +33,17 @@ const dict = en as unknown as Dictionary;
 const dictId = idDict as unknown as Dictionary;
 const resolve = (overrides: WizardOverrides = {}, lang = "en") => resolveWizard(overrides, dict, { outputLanguage: lang });
 
-/** Every key choice made, for a plain company site. */
+/** A site type with its core features. */
+const core = (template: string) => ({ template, features: featuresFor(categoryForTemplate(template)!.id).filter((f) => f.core).map((f) => f.id) });
+/** Every required choice made, for a plain company site. */
 const complete: WizardOverrides = {
-  template: "company",
+  ...core("company"),
   targets: ["web"],
   theme: { themeId: "smooth", paletteId: "smooth-peach" },
   design: { colorMode: "light", navigation: "topbar" },
-  ux: { primaryGoal: "contact", devicePriority: "desktopFirst" },
+  ux: { primaryGoal: "contact", devicePriority: "desktopFirst", contentLanguages: ["en"] },
   needs: { roles: ["guest"], stack: { mode: "ai" } },
-  security: { level: "basic", auth: ["none"] },
+  security: { level: "basic", auth: ["none"], data: ["contact"] },
   name: "Sari's Bakery",
 };
 const with_ = (over: WizardOverrides): WizardOverrides => ({
@@ -58,12 +60,13 @@ function acceptSuggestions(template: string, targets: Target[]): WizardOverrides
   const s = resolve({ template, targets });
   return {
     template,
+    ...(s.category ? { features: s.features } : {}),
     targets,
     theme: s.theme,
     design: { colorMode: s.design.colorMode, navigation: s.design.navigation },
-    ux: { primaryGoal: s.ux.primaryGoal, devicePriority: s.ux.devicePriority },
+    ux: { primaryGoal: s.ux.primaryGoal, devicePriority: s.ux.devicePriority, contentLanguages: s.ux.contentLanguages },
     needs: { roles: s.needs.roles, stack: { mode: "ai" } },
-    security: { level: s.security.level, auth: s.security.auth },
+    security: { level: s.security.level, auth: s.security.auth, data: s.security.data },
     name: "My site",
   };
 }
@@ -104,15 +107,15 @@ describe("key choices", () => {
   it("suggests a value for every field but counts none as chosen", () => {
     const r = resolve();
     expect(r.missing).toEqual([
-      "template", "targets", "theme", "colorMode", "navigation", "primaryGoal", "devicePriority", "roles", "stackMode", "level", "auth", "name",
+      "template", "targets", "theme", "colorMode", "navigation", "primaryGoal", "contentLanguages", "roles", "stackMode", "level", "data", "auth", "name",
     ]);
     expect(r.missingByStep).toEqual({
       1: ["template", "targets"],
       2: ["theme"],
       3: ["colorMode", "navigation"],
-      4: ["primaryGoal", "devicePriority"],
+      4: ["primaryGoal", "contentLanguages"],
       5: ["roles", "stackMode"],
-      6: ["level", "auth"],
+      6: ["level", "data", "auth"],
       7: ["name"],
     });
     expect(Object.values(r.keyChoices).every((v) => v === false)).toBe(true);
@@ -124,6 +127,17 @@ describe("key choices", () => {
     expect(r.adjustments).toEqual([]);
     expect(r.payload).toBeNull();
     expect(buildCreatePayload(r)).toBeNull();
+  });
+
+  it("asks for the features of a type that has them, and for the data on every site", () => {
+    expect(resolve({ template: "blog" }).missingByStep[1]).toEqual(["features", "targets"]);
+    expect(resolve({ template: "blog", features: [] }).missingByStep[1]).toEqual(["features", "targets"]);
+    expect(resolve({ template: "blog", features: ["gone"] }).missing).toContain("features");
+    expect(resolve({ template: "blog", features: ["posts"] }).keyChoices.features).toBe(true);
+    expect(resolve({ template: "custom" }).missingByStep[1]).toEqual(["targets"]);
+    // "No personal data" is an answer; a kind of data that is gone is none.
+    const data = (chosen: string[]) => resolve({ ...complete, security: { ...complete.security, data: chosen as never } }).missing;
+    expect([data([]), data(["content"]), data(["gone"])]).toEqual([[], [], ["data"]]);
   });
 
   it("asks only for the name once everything else is chosen", () => {
@@ -215,7 +229,7 @@ describe("platforms", () => {
     ]);
     expect(r.meta["design.navigation"]).toEqual({ source: "adjusted", reason: "needsMobile" });
     expect(rows(r).get("design.navigation")?.reason).toBe(dict.wizard.locks.needsMobile);
-    expect(r.keyChoices).toMatchObject({ navigation: true, devicePriority: true });
+    expect(r.keyChoices).toMatchObject({ navigation: true });
     expect(r.warnings.map((w) => w.code)).not.toContain("mobileFirstNoMobile");
     expect(r.payload?.designPrefs.navigation).toBe("hamburger");
     expect(r.payload?.uxPrefs.devicePriority).toBe("desktopFirst");
@@ -230,7 +244,7 @@ describe("platforms", () => {
   });
 
   it("takes Mobile off an API, and asks for a platform when nothing else was chosen", () => {
-    const both = resolve({ ...complete, template: "rest-api", targets: ["web", "mobile"] });
+    const both = resolve({ ...complete, ...core("rest-api"), targets: ["web", "mobile"] });
     expect(both.targets).toEqual(["web"]);
     expect(both.adjustments[0]).toMatchObject({ path: "targets", from: "web,mobile", to: "web", reason: "siteType" });
     expect(resolve({ ...complete, template: "rest-api", targets: ["mobile"] }).missing).toContain("targets");
@@ -240,9 +254,9 @@ describe("platforms", () => {
 
 describe("choices that no longer fit", () => {
   it("clears a marketplace's roles on a company site, but not an integration the user chose", () => {
-    const own = with_({ template: "marketplace", needs: { roles: ["seller"], integrations: ["payment"] }, security: { auth: ["emailPassword"] } });
+    const own = with_({ ...core("marketplace"), needs: { roles: ["seller"], integrations: ["payment"] }, security: { auth: ["emailPassword"] } });
     expect(resolve(own).adjustments).toEqual([]);
-    const r = resolve({ ...own, template: "company" });
+    const r = resolve({ ...own, ...core("company") });
     expect(r.needs.roles).toEqual([]);
     expect(r.needs.integrations).toEqual(["payment"]);
     expect(r.meta["needs.integrations"]).toEqual({ source: "user" });
@@ -251,7 +265,7 @@ describe("choices that no longer fit", () => {
     ]);
     // Nothing the user chose is left, so the group is asked again instead of taking the suggestion.
     expect(r.missing).toEqual(["roles"]);
-    expect(resolve({ ...own, template: "company", needs: { ...own.needs, roles: ["guest", "admin", "seller"] } }).missing).toEqual([]);
+    expect(resolve({ ...own, ...core("company"), needs: { ...own.needs, roles: ["guest", "admin", "seller"] } }).missing).toEqual([]);
   });
 
   it("clears guest checkout with the checkout feature, and gives each choice that left its own reason", () => {
@@ -310,14 +324,14 @@ describe("choices that no longer fit", () => {
     const guests = resolve(with_({ security: { auth: ["emailPassword"] } }));
     expect([guests.security.auth, guests.missing]).toEqual([[], ["auth"]]);
     expect(adjustmentText(guests.adjustments[0], guests, dictId)).toBe("Cara login: Email dan kata sandi → Belum diisi (Tamu tidak perlu login. Pilih peran lain di langkah Kebutuhan, atau data pembayaran, kesehatan, atau identitas di “Data yang dikelola”)");
-    const blog = resolve({ ...complete, template: "blog", ux: { ...complete.ux, primaryGoal: "read" } });
+    const blog = resolve({ ...complete, ...core("blog"), ux: { ...complete.ux, primaryGoal: "read" } });
     expect(adjustmentText(blog.adjustments[0], blog, dictId)).toBe(`Cara login: Tanpa login → Belum diisi (Fitur yang perlu login: ${dictId.wizard.features.blog.posts.name})`);
   });
 
   it("keeps the login of a site for guests alone once sensitive data is ticked, and its controls", () => {
     for (const [template, data] of [["custom", "health"], ["company", "identity"], ["portfolio", "payment"]] as const) {
       const r = resolve({ ...complete, template, features: template === "custom" ? undefined : [], security: { level: "standard", auth: ["emailPassword"], data: [data] } });
-      expect([r.security.auth, r.adjustments, r.missing], template).toEqual([["emailPassword"], [], []]);
+      expect([r.security.auth, r.adjustments, r.missingByStep[6]], template).toEqual([["emailPassword"], [], []]);
       expect(r.security.controls, template).toEqual(expect.arrayContaining(["auth.passwordHash", "auth.rateLimitLogin", "auth.secureSession", "auth.passwordReset", "auth.emailVerify"]));
       const open = resolve({ ...complete, template, features: undefined, security: { data: [data] } });
       expect([open.security.auth[0], open.meta["security.auth"].reason], template).toEqual(["emailPassword", "sensitiveData"]);
@@ -339,7 +353,7 @@ describe("choices that no longer fit", () => {
   });
 
   it("never lets a soft lock take a choice or a control away", () => {
-    const portfolio = (security: WizardOverrides["security"], needs = {}) => resolve({ ...complete, template: "portfolio", needs: { ...complete.needs, ...needs }, security: { ...complete.security, ...security } });
+    const portfolio = (security: WizardOverrides["security"], needs = {}) => resolve({ ...complete, ...core("portfolio"), needs: { ...complete.needs, ...needs }, security: { ...complete.security, ...security } });
     const r = portfolio({ data: ["health", "payment"], regulations: ["health", "minors", "pci"] }, { integrations: ["payment", "storage"] });
     expect(r.adjustments).toEqual([]);
     expect(r.payload).toMatchObject({ needs: { integrations: ["payment", "storage"] }, security: { data: ["health", "payment"], regulations: ["health", "minors", "pci"] } });
@@ -364,7 +378,7 @@ describe("choices that no longer fit", () => {
   });
 
   it("offers a custom site every role, goal and integration", () => {
-    const r = resolve(with_({ template: "custom", ux: { primaryGoal: "donate" }, needs: { roles: ["doctor"], integrations: ["payment", "maps"] }, security: { auth: ["emailPassword"] } }));
+    const r = resolve(with_({ template: "custom", features: undefined, ux: { primaryGoal: "donate" }, needs: { roles: ["doctor"], integrations: ["payment", "maps"] }, security: { auth: ["emailPassword"] } }));
     expect(r.adjustments).toEqual([]);
     expect(r.payload?.needs).toMatchObject({ roles: ["doctor"], integrations: ["payment", "maps"] });
   });
@@ -396,8 +410,17 @@ describe("choices that no longer fit", () => {
     expect(adjustmentText(r.adjustments[0], r, dict)).toContain(`${dict.wizard.paletteLabel}: gone`);
   });
 
+  it("takes the first palette of a theme without calling it a choice, and a layout left to the AI for one", () => {
+    const r = resolve({ ...complete, theme: { themeId: "neon", paletteId: "" } });
+    expect([r.theme, r.missing, r.adjustments]).toEqual([{ themeId: "neon", paletteId: "neon-cyber" }, [], []]);
+    expect(r.meta["theme.palette"]).toEqual({ source: "auto", reason: "safeDefault" });
+    expect(rows(r).get("theme.palette")).toMatchObject({ value: "Cyber", source: "auto" });
+    expect(resolve({ ...complete, layoutId: "auto" }).meta.layoutId.source).toBe("user");
+    expect(resolve(complete).meta.layoutId.source).toBe("auto");
+  });
+
   it("drops a layout style the type cannot use", () => {
-    const r = resolve({ ...with_({ security: { auth: ["emailPassword"] } }), template: "saas", layoutId: "visual" });
+    const r = resolve({ ...with_({ security: { auth: ["emailPassword"] } }), ...core("saas"), layoutId: "visual" });
     expect(r.payload?.theme.layoutId).toBe("auto");
     expect(r.adjustments).toMatchObject([{ path: "layoutId", from: "visual", to: "auto", reason: "siteType", dropped: [{ value: "visual" }] }]);
     expect(resolve({ ...complete, layoutId: "visual" }).payload?.theme.layoutId).toBe("visual");
@@ -409,8 +432,8 @@ describe("security", () => {
     const { level, auth } = resolve({ ...complete, security: undefined }).security;
     expect({ level, auth }).toEqual({ level: "basic", auth: ["none"] });
     const r = resolve({ ...complete, security: undefined });
-    expect(r.keyChoices).toMatchObject({ level: false, auth: false });
-    expect(r.missing).toEqual(["level", "auth"]);
+    expect(r.keyChoices).toMatchObject({ level: false, data: false, auth: false });
+    expect(r.missing).toEqual(["level", "data", "auth"]);
     expect(r.payload).toBeNull();
     expect(resolve(complete).keyChoices).toMatchObject({ level: true, auth: true });
   });
@@ -434,6 +457,36 @@ describe("security", () => {
     expect(r.adjustments).toEqual([]);
     expect(r.warnings).toContainEqual({ code: "requiredOff", step: 6, detail: dict.wizard.security.controls["baseline.dependencyCheck"].name });
     expectAccepted(r.payload);
+  });
+
+  it("keeps the controls that the features need when no personal data is said to be handled, and points out the contradiction", () => {
+    const shop = with_({ template: "e-commerce", features: ["checkout", "customerAccount"], ux: { primaryGoal: "buy" }, needs: { roles: ["customer"] }, security: { level: "standard", auth: ["emailPassword"], data: [] } });
+    const none = resolve(shop);
+    const said = resolve({ ...shop, security: { ...shop.security, data: undefined } });
+    expect(none.security.data).toEqual([]);
+    expect(none.security.controls).toEqual(said.security.controls);
+    expect(none.warnings.filter((w) => w.step === 6).map((w) => w.code)).toEqual(["noDataMismatch"]);
+    expect(none.warnings.find((w) => w.code === "noDataMismatch")!.detail).toContain(dict.wizard.security.data.items.payment.name);
+    expect(none.warnings.find((w) => w.code === "noDataMismatch")!.detail).not.toContain(dict.wizard.security.data.items.content.name);
+    // An accepted risk on such a control is sent, and the server takes it.
+    const control = "privacy.dataMinimization";
+    const waived = resolve({ ...shop, security: { ...shop.security, controls: { [control]: "waived" } } });
+    expect(waived.payload?.security.waived).toEqual([control]);
+    expectAccepted(waived.payload);
+    const plain = resolve(with_({ template: "docs", features: ["search"], ux: { primaryGoal: "read" }, security: { data: [] } }));
+    expect(plain.warnings.map((w) => w.code)).not.toContain("noDataMismatch");
+  });
+
+  it("points out a level that is too low for the data the user ticked, not one that was too low before", () => {
+    const codes = (security: WizardOverrides["security"], more: WizardOverrides = {}) =>
+      resolve({ ...complete, features: ["profile"], ...more, security }).warnings.filter((w) => w.code === "levelBelow").map((w) => w.detail);
+    const { strict, standard } = dict.wizard.security.level.items;
+    expect(codes({ level: "basic", data: ["health"] })).toEqual([strict.name]);
+    expect(codes({ level: "basic", data: ["identity"] })).toEqual([standard.name]);
+    expect(codes({ level: "strict", data: ["health"] })).toEqual([]);
+    expect(codes({ data: ["health"] })).toEqual([]);
+    expect(codes({ level: "basic", data: ["contact"] })).toEqual([]);
+    expect(codes({ level: "basic", data: ["payment"] }, { template: "e-commerce", features: ["checkout"] })).toEqual([]);
   });
 
   it("has every required control on or accepted in the payload, however it was switched off", () => {

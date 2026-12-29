@@ -148,6 +148,9 @@ describe("option metadata", () => {
     expect(suggestionReason("securityLevel", ctx({ features: ["contactForm"] }))).toBe("staticSite");
     expect(suggestionReason("auth", ctx({ category: "clinic", features: ["records"] }))).toBe("sensitiveData");
     expect(suggestionReason("securityLevel", ctx({ category: null }))).toBe("safeDefault");
+    // Published content is neither personal nor sensitive.
+    expect(suggestionReason("securityLevel", ctx({ category: null, data: ["content"] }))).toBe("safeDefault");
+    expect(suggestionReason("securityLevel", ctx({ category: null, data: ["content", "contact"] }))).toBe("sensitiveData");
     expect(suggestionReason("density", ctx())).toBe("safeDefault");
   });
 

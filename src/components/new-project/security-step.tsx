@@ -13,7 +13,7 @@ import { previewContext, withOverride, type WizardOverrides } from "@/lib/wizard
 import { optionCopy, type OptionGroup } from "@/lib/wizard-options";
 import { InfoButton } from "./info-panel";
 import { ChoiceCard } from "./option-card";
-import { OptionFieldset, ResetButton, StepAdjustments, StepSection, Warnings, focusGroup, keptIn, smallButton, type WizardStepProps } from "./option-group";
+import { OptionFieldset, ResetButton, StepAdjustments, StepSection, Warnings, focusGroup, keptIn, otherHint, smallButton, type WizardStepProps } from "./option-group";
 import { OptionPreview } from "./option-preview";
 
 const STATES = ["active", "inactive", "waived"] as const;
@@ -246,6 +246,7 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
           path="security.level"
           label={s.level.label}
           hint={s.level.hint}
+          warnings={["levelBelow"]}
           lead={
             mode === "brief" && (
               <div
@@ -270,7 +271,7 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
             )
           }
         />
-        <OptionFieldset step={step} group="data" path="security.data" label={s.data.label} hint={s.data.hint} warnings={["paymentMismatch"]} />
+        <OptionFieldset step={step} group="data" path="security.data" label={s.data.label} hint={s.data.hint} warnings={["noDataMismatch", "paymentMismatch"]} />
         <OptionFieldset
           step={step}
           group="auth"
@@ -281,7 +282,7 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
         />
       </StepSection>
 
-      <StepSection title={choice.otherTitle} hint={choice.otherHint}>
+      <StepSection title={choice.otherTitle} hint={otherHint(step)}>
         <OptionFieldset step={step} group="regulations" path="security.regulations" label={s.regulations.label} hint={s.regulations.hint} />
         <div className="grid items-start gap-3 @5xl:grid-cols-2">
           <OptionFieldset step={step} group="ops" path="security.ops" label={s.ops.label} hint={s.ops.hint} />

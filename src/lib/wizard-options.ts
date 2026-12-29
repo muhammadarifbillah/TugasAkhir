@@ -189,9 +189,11 @@ export function optionsFor(group: OptionGroup, ctx: OptionContext): OptionSpec[]
   });
 }
 
+export const suggestedValues = (group: OptionGroup, ctx: OptionContext): string[] => optionsFor(group, ctx).filter((o) => o.recommended).map((o) => o.value);
+
 /** The first suggested option; null when the group suggests nothing. */
 export function recommendedValue(group: OptionGroup, ctx: OptionContext): string | null {
-  return optionsFor(group, ctx).find((o) => o.recommended)?.value ?? null;
+  return suggestedValues(group, ctx)[0] ?? null;
 }
 
 export function suggestionReason(group: OptionGroup, ctx: OptionContext): ReasonCode {
@@ -223,7 +225,7 @@ export function suggestionReason(group: OptionGroup, ctx: OptionContext): Reason
     case "regulations":
     case "ops":
       if (group === "auth" ? authFor(ctx).includes("none") : levelFor(ctx) === "basic") return "staticSite";
-      return !ctx.category && defaultSecurity(ctx).data.length === 0 ? "safeDefault" : "sensitiveData";
+      return !ctx.category && !defaultSecurity(ctx).data.some((tag) => tag !== "content") ? "safeDefault" : "sensitiveData";
     default:
       return "safeDefault";
   }

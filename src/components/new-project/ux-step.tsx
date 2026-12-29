@@ -1,6 +1,6 @@
 "use client";
 
-import { OptionFieldset, StepAdjustments, StepSection, type WizardStepProps } from "./option-group";
+import { OptionFieldset, StepAdjustments, StepSection, otherHint, type WizardStepProps } from "./option-group";
 
 export function UxStep(step: WizardStepProps) {
   const { dict, resolved } = step;
@@ -12,11 +12,19 @@ export function UxStep(step: WizardStepProps) {
 
       <StepSection title={choice.keyTitle} hint={choice.keyHint}>
         <OptionFieldset step={step} group="primaryGoal" path="ux.primaryGoal" label={u.primaryGoal.label} hint={u.primaryGoal.hint} />
-        <OptionFieldset step={step} group="devicePriority" path="ux.devicePriority" label={u.devicePriority.label} hint={u.devicePriority.hint} />
+        <OptionFieldset
+          step={step}
+          group="contentLanguages"
+          path="ux.contentLanguages"
+          label={u.contentLanguages.label}
+          hint={u.contentLanguages.hint}
+          warnings={["translationEffort"]}
+        />
       </StepSection>
 
-      <StepSection title={choice.otherTitle} hint={choice.otherHint}>
+      <StepSection title={choice.otherTitle} hint={otherHint(step)}>
         <div className="grid items-start gap-3 @5xl:grid-cols-2">
+          <OptionFieldset step={step} group="devicePriority" path="ux.devicePriority" label={u.devicePriority.label} hint={u.devicePriority.hint} />
           <OptionFieldset
             step={step}
             group="accessibilityLevel"
@@ -30,14 +38,6 @@ export function UxStep(step: WizardStepProps) {
             group="accessibilityExtras"
             path="ux.accessibility.extras"
             label={`${u.accessibility.label} (${u.accessibility.extras.label})`}
-          />
-          <OptionFieldset
-            step={step}
-            group="contentLanguages"
-            path="ux.contentLanguages"
-            label={u.contentLanguages.label}
-            hint={u.contentLanguages.hint}
-            warnings={["translationEffort"]}
           />
           <OptionFieldset step={step} group="tone" path="ux.tone" label={u.tone.label} hint={u.tone.hint} />
           <OptionFieldset step={step} group="flows" path="ux.flows" label={u.flows.label} hint={u.flows.hint} />

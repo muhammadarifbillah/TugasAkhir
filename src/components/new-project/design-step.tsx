@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { fmt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { withOverride } from "@/lib/wizard-model";
-import { FieldGroup, OptionFieldset, StepAdjustments, StepSection, TextOverride, type WizardStepProps } from "./option-group";
+import { FieldGroup, OptionFieldset, StepAdjustments, StepSection, TextOverride, otherHint, type WizardStepProps } from "./option-group";
 
 const ITEMS = "design.content.initialItems";
 const REFERENCES = "design.content.references";
@@ -35,7 +35,7 @@ export function DesignStep(step: WizardStepProps) {
         ))}
       </StepSection>
 
-      <StepSection title={choice.otherTitle} hint={choice.otherHint}>
+      <StepSection title={choice.otherTitle} hint={otherHint(step)}>
         <OptionFieldset step={step} group="imagery" path="design.imagery" label={d.imagery.label} hint={d.imagery.hint} warnings={["heavyImagesSlow"]} />
         <OptionFieldset step={step} group="iconStyle" path="design.iconStyle" label={d.iconStyle.label} hint={d.iconStyle.hint} />
         <OptionFieldset step={step} group="density" path="design.density" label={d.density.label} hint={d.density.hint} warnings={["largeTextCompact"]} />

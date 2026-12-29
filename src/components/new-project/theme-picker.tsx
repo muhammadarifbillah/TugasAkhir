@@ -31,7 +31,7 @@ export function ThemePicker({
 }: {
   dict: Dictionary;
   category: CategoryId | null;
-  /** Null until the user picks one. */
+  /** Null until the user picks one; an empty palette until they pick that too. */
   value: ThemeValue | null;
   onChange: (value: ThemeValue) => void;
   info: InfoControl;
@@ -76,8 +76,8 @@ export function ThemePicker({
                   type="button"
                   data-theme-id={t.id}
                   aria-pressed={active}
-                  // Switching theme keeps the palette slot (first, second or third) the user had.
-                  onClick={() => onChange({ themeId: t.id, paletteId: t.palettes[slot].id })}
+                  // Switching theme keeps the palette slot (first, second or third) the user had, if they had chosen one.
+                  onClick={() => onChange({ themeId: t.id, paletteId: value?.paletteId ? t.palettes[slot].id : "" })}
                   className={cn(cardClass(active), "flex h-full w-full flex-col gap-2 p-2")}
                 >
                   <ThemeSwatch theme={t} palette={t.palettes[slot]} />
@@ -100,9 +100,21 @@ export function ThemePicker({
       </div>
 
       {theme && (
-        <div className="grid gap-2">
+        <div
+          data-field="theme.palette"
+          role="group"
+          aria-labelledby="palette-label"
+          aria-describedby={value?.paletteId ? undefined : "palette-state"}
+          tabIndex={-1}
+          className="grid scroll-mt-3 gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <p id="palette-label" className="text-xs font-semibold">{dict.wizard.paletteLabel}</p>
-          <div role="group" aria-labelledby="palette-label" className="flex flex-wrap gap-2">
+          {!value?.paletteId && (
+            <p id="palette-state" className="text-xs font-medium leading-snug text-foreground">
+              {fmt(dict.wizard.paletteNotChosen, { palette: (dict.wizard.palettes as Record<string, string>)[theme.palettes[0].id] })}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
             {theme.palettes.map((p) => {
               const active = p.id === value?.paletteId;
               const name = (dict.wizard.palettes as Record<string, string>)[p.id];

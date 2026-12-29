@@ -376,6 +376,8 @@ export function briefCoverage(
     categoryChecks?: number;
     /** The user settled who picks the stack, so leaving it to the AI is an answer too. */
     stackChosen?: boolean;
+    /** The user said which data the site handles, so none is an answer too. */
+    dataChosen?: boolean;
   },
   dict: Dictionary,
 ): { rows: BriefCoverageRow[]; missing: string[] } {
@@ -415,10 +417,11 @@ export function briefCoverage(
     status: security && controlCount > 0 ? "ready" : security ? "partial" : "needsAi",
     detail: security ? `${controlCount} ${dict.wizard.brief?.controls ?? "controls"}` : (dict.wizard.coverage?.status?.needsAi ?? "Needs AI"),
   });
+  const dataNames = security?.data.map((d) => itemName(dict, "security", "data", d)).join(", ") || (project.dataChosen && dict.wizard.choice.none.data.name);
   rows.push({
     step: "data",
-    status: security && security.data.length > 0 ? "ready" : "needsAi",
-    detail: security && security.data.length > 0 ? security.data.map((d) => itemName(dict, "security", "data", d)).join(", ") : (dict.wizard.coverage?.status?.needsAi ?? "Needs AI"),
+    status: dataNames ? "ready" : "needsAi",
+    detail: dataNames || (dict.wizard.coverage?.status?.needsAi ?? "Needs AI"),
   });
   const catalogCount = project.categoryChecks ?? (category ? 3 : 0);
   rows.push({

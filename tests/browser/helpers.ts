@@ -5,6 +5,7 @@ import idDict from "../../src/dictionaries/id.json";
 import help from "../../src/dictionaries/wizard-help.en.json";
 import type { Dictionary } from "../../src/lib/i18n";
 import { resolveWizard, type CreateProjectPayload, type WizardOverrides } from "../../src/lib/wizard-model";
+import { acceptSuggestions } from "../../src/lib/wizard-suggest";
 import { startStubModel, type StubModel } from "./stub-model";
 
 export { expect };
@@ -27,9 +28,10 @@ export const BLOG: WizardOverrides = {
 /** The same, with the stack left to the AI. */
 export const BLOG_OPEN_STACK: WizardOverrides = { ...BLOG, needs: { roles: ["guest", "admin"], stack: { mode: "ai" } } };
 
-/** What the wizard would send for these choices. */
+/** What the wizard would send for these choices, with the suggestions for the other questions. */
 export function payloadFor(overrides: WizardOverrides): CreateProjectPayload {
-  const { payload, missing } = resolveWizard(overrides, dict);
+  const all = ([1, 2, 3, 4, 5, 6] as const).reduce((o, step) => acceptSuggestions(o, resolveWizard(o, dict), step), overrides);
+  const { payload, missing } = resolveWizard(all, dict);
   if (!payload) throw new Error(`These choices are not complete: ${missing.join(", ")}`);
   return payload;
 }

@@ -24,6 +24,7 @@ import {
 import { InfoButton } from "./info-panel";
 import { ChoiceBadgeTag } from "./option-card";
 import { ResetButton, StepAdjustments, Warnings, smallButton, type WizardStepProps } from "./option-group";
+import { SuggestedList } from "./suggested-list";
 
 const STEPS: readonly WizardStep[] = [1, 2, 3, 4, 5, 6, 7];
 const SECTION_STEPS: Record<string, WizardStep> = { basics: 1, theme: 2, design: 3, ux: 4, needs: 5, security: 6, notes: 7 };
@@ -166,7 +167,8 @@ function Overview({ step: { dict, resolved }, onGo, onFeatures }: { step: Wizard
 
 function Coverage({ step: { dict, resolved }, onGo }: { step: WizardStepProps; onGo: (step: WizardStep) => void }) {
   const { coverage: copy, summaryEdit } = dict.wizard;
-  const { rows, missing } = briefCoverage({ ...resolved, designPrefs: resolved.design, uxPrefs: resolved.ux, stackChosen: resolved.keyChoices.stackMode }, dict);
+  const { stackMode: stackChosen, data: dataChosen } = resolved.keyChoices;
+  const { rows, missing } = briefCoverage({ ...resolved, designPrefs: resolved.design, uxPrefs: resolved.ux, stackChosen, dataChosen }, dict);
   const fix = {
     scope: () => (resolved.description.trim() ? onGo(5) : focusId("description")),
     stack: () => onGo(5),
@@ -259,7 +261,8 @@ export function DetailStep({
 }: {
   step: WizardStepProps;
   stepNames: readonly string[];
-  onGo: (step: WizardStep) => void;
+  /** With a path, on to that question of the step. */
+  onGo: (step: WizardStep, path?: string) => void;
   /** Opens the feature picker. */
   onFeatures: () => void;
 }) {
@@ -327,6 +330,7 @@ export function DetailStep({
         </p>
       </div>
 
+      <SuggestedList step={step} stepNames={stepNames} onGo={onGo} />
       <Overview step={step} onGo={onGo} onFeatures={onFeatures} />
       <Coverage step={step} onGo={onGo} />
 

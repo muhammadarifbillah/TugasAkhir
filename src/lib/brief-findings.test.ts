@@ -15,9 +15,9 @@ const chosen: WizardOverrides = {
   targets: ["web", "mobile"],
   theme: { themeId: "smooth", paletteId: "smooth-peach" },
   design: { colorMode: "light", navigation: "bottomNav" },
-  ux: { primaryGoal: "buy", devicePriority: "mobileFirst" },
+  ux: { primaryGoal: "buy", devicePriority: "mobileFirst", contentLanguages: ["en"] },
   needs: { roles: ["guest", "customer"], stack: { mode: "custom", framework: "Laravel" } },
-  security: { level: "standard", auth: ["emailPassword"] },
+  security: { level: "standard", auth: ["emailPassword"], data: ["contact", "payment", "location"] },
   idea: { problem: "Shopping is slow", audience: "Busy parents" },
   name: "Sari",
 };
@@ -65,6 +65,14 @@ describe.each(dicts)("briefFindings in %s", (_, dict) => {
     const found = briefFindings({ ...stored, security: { ...security, controls: security.controls.filter((c) => c !== off) } }, dict);
     const names = dict.wizard.security.controls[off].name;
     expect(found).toEqual([{ id: "requiredOff", kind: "conflict", text: fmt(dict.wizard.security.warnings.requiredOff, { names }), tab: "security" }]);
+  });
+
+  it("tells that no personal data is said to be handled although the features do, once", () => {
+    const { data, warnings } = dict.wizard.security;
+    const names = [data.items.contact.name, data.items.payment.name, data.items.location.name, data.items.usage.name].join(", ");
+    expect(briefFindings(project({ security: { ...chosen.security, data: [] } }), dict)).toEqual([
+      { id: "noDataMismatch", kind: "conflict", text: fmt(warnings.noDataMismatch, { names }), tab: "security" },
+    ]);
   });
 
   it("lists the empty problem, target users and stack", () => {

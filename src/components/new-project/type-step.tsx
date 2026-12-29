@@ -11,7 +11,8 @@ import { templatesFor } from "@/lib/site-templates";
 import { cn } from "@/lib/utils";
 import type { InfoItem } from "@/lib/wizard-info";
 import { overridesFromSaved, type WizardOverrides } from "@/lib/wizard-model";
-import { OptionFieldset, StepAdjustments, type WizardStepProps } from "./option-group";
+import { optionCopy } from "@/lib/wizard-options";
+import { FieldGroup, OptionFieldset, StepAdjustments, type WizardStepProps } from "./option-group";
 import { replaceQuestion } from "./preset";
 import { filterTypeCards, noMatchReason, typeSearchText } from "./type-filter";
 import { TypeSkeleton } from "./type-skeleton";
@@ -73,6 +74,7 @@ export function TypeStep({
   setTypeShelf,
   lastChoices,
   applyLastChoices,
+  onFeatures,
   replaceAsk,
   answerReplace,
   bar,
@@ -87,6 +89,8 @@ export function TypeStep({
   setTypeShelf: (shelf: ShelfId | null) => void;
   lastChoices?: LastChoices | null;
   applyLastChoices: () => void;
+  /** Opens the feature picker for the chosen type. */
+  onFeatures: () => void;
   replaceAsk: string | null;
   answerReplace: (replace: boolean) => void;
   bar: (children: ReactNode) => ReactNode;
@@ -99,10 +103,11 @@ export function TypeStep({
   const visibleTypes = filterTypeCards(TEMPLATES, typeShelf, typeQuery, typeText);
   const typeMatches = visibleTypes.filter((t) => t.code !== "custom").length;
   const missReason = noMatchReason(TEMPLATES, typeShelf, typeQuery, typeText);
-  // The selected card: the one whose explanation is open, else the agreed type.
+  // The question goes on hold while the explanation of another type is open.
   const picked = info?.kind === "type" ? info.code : template;
   const question = replaceQuestion(replaceAsk, picked, template);
-  const hiddenPick = picked && !visibleTypes.some((t) => t.code === picked) ? TEMPLATES.find((t) => t.code === picked) : undefined;
+  const hiddenPick = template && !visibleTypes.some((t) => t.code === template) ? TEMPLATES.find((t) => t.code === template) : undefined;
+  const { features: hasFeatures } = resolved.keyChoices;
   const clearTypeFilter = () => {
     setTypeQuery("");
     setTypeShelf(null);
@@ -187,7 +192,7 @@ export function TypeStep({
         className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4", "rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}
       >
         {visibleTypes.map((t) => {
-          const active = picked === t.code;
+          const active = template === t.code;
           const open = info?.kind === "type" && info.code === t.code;
           const cat = categoryForTemplate(t.code);
           const photo = cat ? templatesFor(cat.id)[0] : undefined;
@@ -210,7 +215,7 @@ export function TypeStep({
                 "group flex flex-col overflow-hidden rounded-xl border text-left transition-[border-color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
                   ? "border-[var(--accent-mid)] bg-[var(--accent-soft)] ring-1 ring-inset ring-[var(--accent-ring)] shadow-[0_10px_24px_-16px_var(--fuse-glow)]"
-                  : "border-[var(--border-subtle)] bg-[var(--surface-inset)] shadow-[var(--fuse-sheen,none)] hover:border-[var(--border-strong)] hover:shadow-[var(--fuse-shadow-soft)]",
+                  : "border-[var(--border-subtle)] bg-[var(--surface-inset)] shadow-[var(--fuse-sheen,none)] hover:border-[var(--border-strong)] hover:shadow-[var(--fuse-shadow-soft)] aria-expanded:border-[var(--border-strong)]",
               )}
             >
               <span aria-hidden="true" className="relative block aspect-[16/10] w-full overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--surface-sub)]">
@@ -243,6 +248,26 @@ export function TypeStep({
       </div>
       {/* Always mounted so the question is announced when it appears. */}
       <p role="status" className="sr-only">{question ? dict.wizard.replaceDescConfirm : ""}</p>
+      {resolved.category && (
+        <FieldGroup
+          dict={dict}
+          path="features"
+          label={dict.wizard.summaryFeatures}
+          hint={hasFeatures ? resolved.features.map((id) => optionCopy(dict, "laterFeatures", id, resolved.category).name).join(", ") : undefined}
+          badge="required"
+          describedBy="features-missing"
+          action={
+            <Button type="button" variant="outline" size="sm" aria-label={`${dict.wizard.summaryEdit}: ${dict.wizard.summaryFeatures}`} onClick={onFeatures}>
+              {dict.wizard.summaryEdit}
+            </Button>
+          }
+          emphasis
+        >
+          <p id="features-missing" role="status" className={hasFeatures ? "sr-only" : "text-xs font-medium text-warning"}>
+            {hasFeatures ? "" : `${dict.wizard.choice.missingTitle}: ${dict.wizard.summaryFeatures}`}
+          </p>
+        </FieldGroup>
+      )}
       <OptionFieldset step={stepProps} group="targets" path="targets" label={dict.wizard.targets.label} hint={dict.wizard.targets.hint}>
         {resolved.keyChoices.targets && resolved.targets.includes("mobile") && (
           <p className="text-[11.5px] leading-relaxed text-muted-foreground">{dict.wizard.targets.mobileNote}</p>
