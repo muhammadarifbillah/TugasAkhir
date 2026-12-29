@@ -8,7 +8,7 @@ import { platformLine, projectBrief, securityChecksBrief } from "@/lib/project-b
 import { isCustomStackEmpty, parseNeeds, needsBrief } from "@/lib/project-needs";
 import { parseDesignPrefs, designBrief } from "@/lib/design-prefs";
 import { parseUxPrefs, uxBrief } from "@/lib/ux-prefs";
-import { parseSecurity, securityProfile, securityBrief } from "@/lib/security-controls";
+import { parseSecurity, savedProfile, securityBrief } from "@/lib/security-controls";
 import { parseIdea, ideaBrief } from "@/lib/project-idea";
 import { safeParse } from "@/lib/safe-parse";
 import { categoryForTemplate } from "@/lib/site-categories";
@@ -105,13 +105,11 @@ export function composeSystemPrompt(opts: {
   const idea = safeParse(() => parseIdea(opts.idea ?? null));
   const security = safeParse(() => parseSecurity(opts.security ?? null));
   const theme = (opts.theme as { themeId?: string; paletteId?: string } | null) ?? null;
-  const profile = securityProfile({
+  const profile = savedProfile({
     template: opts.template,
     features,
     ...(needs ? { roles: needs.roles, integrations: needs.integrations } : {}),
-    ...(security
-      ? { security: { level: security.level, auth: security.auth, data: security.data, regulations: security.regulations } }
-      : {}),
+    ...(security ? { security } : {}),
   });
   const briefBlocks = [
     brief,

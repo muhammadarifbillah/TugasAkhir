@@ -239,7 +239,7 @@ export interface WizardDefaults {
     /** Accepted risks on controls that are not required any more. */
     waived?: readonly string[];
   };
-  /** The security of a saved project of which nothing was edited that decides its controls: its data are read as stored. */
+  /** The security of an older saved project of which nothing was edited that decides its controls: its data are read as stored. */
   asStored?: Pick<ProjectSecurity, "controls" | "waived">;
 }
 

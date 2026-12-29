@@ -10,7 +10,7 @@ import { IDEA_FIELDS, ideaBrief, parseIdea } from "./project-idea";
 import { MAX_CUSTOM_ROLES, ROLE_IDS, needsBrief, parseNeeds, relevantRoles } from "./project-needs";
 import { normalRequirement, storedRequirementItems } from "./requirement-id";
 import { safeFreeText, sanitizePrompt } from "./sanitize";
-import { SECURITY_CONTROLS, SECURITY_DATA_TAGS, parseSecurity, securityBrief, securityProfile, type SecurityDataTag } from "./security-controls";
+import { SECURITY_CONTROLS, SECURITY_DATA_TAGS, parseSecurity, savedProfile, securityBrief, type SecurityDataTag } from "./security-controls";
 import { categoryForTemplate } from "./site-categories";
 import { EARLIER_WORDS, seedWords } from "./seed-words";
 import { record, strings } from "./stage-one";
@@ -63,11 +63,11 @@ function securityOf(project: Pick<BriefProject, "template" | "features" | "needs
   const features = Array.isArray(project.features) ? (project.features as string[]) : [];
   const needs = safeParse(() => parseNeeds(project.needs ?? null));
   const security = safeParse(() => parseSecurity(project.security ?? null));
-  const profile = securityProfile({
+  const profile = savedProfile({
     template: project.template,
     features,
     ...(needs ? { roles: needs.roles, integrations: needs.integrations } : {}),
-    ...(security ? { security: { level: security.level, auth: security.auth, data: security.data, regulations: security.regulations } } : {}),
+    ...(security ? { security } : {}),
   });
   return { features, needs, security, profile };
 }

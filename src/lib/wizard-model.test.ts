@@ -810,7 +810,7 @@ describe("detail", () => {
       ...shop,
       design: { ...shop.design, brand: { name: "Sari", tagline: "Fresh" }, content: { source: "mine", initialItems: 3, references: ["https://a.id"] } },
       needs: { ...shop.needs, customRoles: ["Cashier"], stack: { mode: "custom", language: "PHP", framework: "Laravel", database: "MySQL" } },
-      security: { ...shop.security, controls: { "baseline.httpsHeaders": "waived" }, aiNotes: ["note"] },
+      security: { ...shop.security, level: "standard", controls: { "baseline.httpsHeaders": "waived", "baseline.backups": false }, aiNotes: ["note"] },
       idea: { problem: "a", audience: "b", value: "c", successMetric: "d", mvp: "e" },
     });
     const leaves = (value: unknown, path: string): string[] =>
@@ -826,6 +826,7 @@ describe("detail", () => {
     expect(byKey.get("name")?.value).toBe("Sari's Bakery");
     expect(byKey.get("needs.roles")?.value).toBe("Guest, Cashier");
     expect(byKey.get("needs.stack.framework")?.value).toBe("Laravel");
+    expect(byKey.get("security.off")).toMatchObject({ value: dict.wizard.security.controls["baseline.backups"].name, source: "user" });
     expect(byKey.get("security.waived")?.value).toBe(dict.wizard.security.controls["baseline.httpsHeaders"].name);
     expect(byKey.get("theme.palette")?.value).toBe("Peach");
     expect(byKey.get("template")?.value).toBe(dict.dashboard.templateEcommerce);

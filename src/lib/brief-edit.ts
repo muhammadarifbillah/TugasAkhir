@@ -97,15 +97,17 @@ export function editBrief(
   // Ticked and unticked again, where none is stored: that is no other platform than before.
   const overrides = saved.targets || chosen.targets?.length ? chosen : { ...chosen, targets: undefined };
   const stored = storedOptions(saved);
-  const storedSecurity = (saved.security && safeParse(() => parseSecurity(brief.security))) ?? undefined;
-  const status = new Map(resolveWizard(saved, dict, { keep: stored, asStored: storedSecurity }).profile.controls.map((c) => [c.id, c.status]));
+  const parsedSecurity = saved.security && safeParse(() => parseSecurity(brief.security));
+  // With `off` its controls are worked out the same way as here.
+  const olderSecurity = parsedSecurity && !parsedSecurity.off ? parsedSecurity : undefined;
+  const status = new Map(resolveWizard(saved, dict, { keep: stored, asStored: olderSecurity }).profile.controls.map((c) => [c.id, c.status]));
   const controls = Object.entries(saved.security?.controls ?? {});
   const controlsWith = (fits: (id: string, choice: boolean | "waived") => boolean) => controls.filter(([id, choice]) => fits(id, choice)).map(([id]) => id);
   // One that was only recommended comes on when a change makes it required.
   const controlsOff = controlsWith((id, choice) => choice === false && status.get(id) === "required");
   const controlsOn = controlsWith((id, choice) => choice === true && !status.has(id));
   const waived = controlsWith((id, choice) => choice === "waived" && status.get(id) !== "required");
-  const before = resolveWizard(saved, dict, { keep: { ...stored, controlsOff, controlsOn, waived }, asStored: storedSecurity });
+  const before = resolveWizard(saved, dict, { keep: { ...stored, controlsOff, controlsOn, waived }, asStored: olderSecurity });
 
   const now = resolveWizard(overrides, dict, { keep: stored });
   // These decide the controls, which are worked out anew with them; another level resets them all.
@@ -114,7 +116,7 @@ export function editBrief(
     sameItems(now.security.data, before.security.data) &&
     sameItems(now.features, before.features) &&
     sameItems(now.needs.integrations, before.needs.integrations);
-  const asStored = sameControls ? storedSecurity : undefined;
+  const asStored = sameControls ? olderSecurity : undefined;
   const [then, today] = [previewContext(before), previewContext(now)];
   const sameRoles = sameItems(now.needs.roles, before.needs.roles) && sameItems(now.needs.customRoles, before.needs.customRoles);
   // A stored value stays whatever locks it, unless it did fit and this edit is what locks it. Other roles ask for a login anew.
@@ -137,6 +139,8 @@ export function editBrief(
   };
   const kept = resolveWizard(overrides, dict, { keep: keepAll, asStored });
   const sent = SECTION_IDS.filter((id) => {
+    // An older project gets `off` along with a change of its security, never by itself.
+    if (id === "security" && olderSecurity) return !same({ ...kept.security, off: undefined }, before.security);
     if (saved[id]) return !same(kept[id], before[id]);
     // Without stored choices, only what differs from the suggestions was chosen.
     if (accepted.includes(id)) return true;

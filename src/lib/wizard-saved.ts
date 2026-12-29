@@ -7,7 +7,7 @@ import { normalizeTargets } from "./platform";
 import { IDEA_FIELDS, parseIdea, type ProjectIdea } from "./project-idea";
 import { parseNeeds, type ProjectNeeds } from "./project-needs";
 import { safeParse } from "./safe-parse";
-import { parseSecurity, protectedProfile, securityProfile, type ProjectSecurity, type SecurityProfile } from "./security-controls";
+import { parseSecurity, protectedProfile, savedProfile, type ProjectSecurity, type SecurityProfile } from "./security-controls";
 import { categoryForTemplate } from "./site-categories";
 import { themeById } from "./site-themes";
 import { parseUxPrefs } from "./ux-prefs";
@@ -24,10 +24,11 @@ function savedControls(saved: SavedProjectChoices, needs: ProjectNeeds | null, s
     security,
   };
   const automatic = ({ controls }: SecurityProfile) => controls.filter((c) => c.status !== "optional").map((c) => c.id);
-  // What only the features call for was not switched off: it may never have been listed. Where it is on, it came with them.
-  const [asStored, withFeatures] = [automatic(securityProfile(choices)), automatic(protectedProfile(choices))];
+  // In an older project what only the features call for was not switched off: it was never listed. Where it is on, it came with them.
+  const [listed, withFeatures] = [automatic(savedProfile(choices)), automatic(protectedProfile(choices))];
   return Object.fromEntries([
-    ...asStored.filter((id) => !security.controls.includes(id)).map((id) => [id, false] as const),
+    ...(security.off ?? []).map((id) => [id, false] as const),
+    ...listed.filter((id) => !security.controls.includes(id)).map((id) => [id, false] as const),
     ...security.controls.filter((id) => !withFeatures.includes(id)).map((id) => [id, true] as const),
     ...security.waived.map((id) => [id, "waived"] as const),
   ]);

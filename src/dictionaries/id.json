@@ -4087,8 +4087,8 @@
     "security": {
       "level": {
         "label": "Tingkat perlindungan",
-        "hint": "Menentukan kontrol keamanan mana yang wajib. Jika diubah, semua kontrol di bawah kembali ke otomatis.",
-        "resets": "Kontrol yang Anda atur sendiri: {n}. Jika tingkatnya diganti, semuanya kembali ke otomatis, termasuk risiko yang sudah diterima.",
+        "hint": "Menentukan kontrol keamanan mana yang wajib. Jika diubah, kontrol di bawah kembali ke otomatis; kontrol disarankan yang Anda matikan tetap mati sampai menjadi wajib.",
+        "resets": "Kontrol yang Anda nyalakan atau putuskan sendiri: {n}. Jika tingkatnya diganti, semuanya kembali ke otomatis, termasuk risiko yang sudah diterima.",
         "wasReset": "Kembali ke otomatis karena tingkatnya berubah: {names}.",
         "items": {
           "basic": {
@@ -4613,6 +4613,7 @@
       "preferences": "Preferensi",
       "controls": "Kontrol",
       "waived": "Risiko diterima",
+      "off": "Dimatikan",
       "yourChoice": "Pilihan Anda",
       "aiChoosesStack": "AI memilih stack yang cocok",
       "missingDescription": "Deskripsi atau kanvas ide"

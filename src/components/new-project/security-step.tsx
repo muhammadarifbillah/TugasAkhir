@@ -207,7 +207,12 @@ export interface LevelReset {
 export function SecurityStep({ levelReset, ...props }: WizardStepProps & { levelReset?: LevelReset }) {
   const { dict, resolved, overrides, onChange, mode } = props;
   const { choice, security: s } = dict.wizard;
-  const own = Object.keys(overrides.security?.controls ?? {}).length;
+  const controls = overrides.security?.controls ?? {};
+  /** What another level leaves alone: the controls the user switched off. A required one off without a decision is none of them. */
+  const switchedOff = Object.fromEntries(
+    Object.entries(controls).filter(([id, choice]) => choice === false && !resolved.profile.controls.some((c) => c.id === id && c.status === "required")),
+  );
+  const own = Object.keys(controls).length - Object.keys(switchedOff).length;
   const before = levelReset?.before;
   const otherLevel = (prev: WizardOverrides, next: WizardOverrides) =>
     next.security?.level !== prev.security?.level && next.security?.level !== resolved.security.level;
@@ -220,7 +225,7 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
         let next = update(prev);
         const { auth } = next.security ?? {};
         // Another level has its own required controls, so single decisions start over.
-        if (otherLevel(prev, next)) next = withOverride(next, "security.controls", undefined);
+        if (otherLevel(prev, next)) next = withOverride(next, "security.controls", Object.keys(switchedOff).length > 0 ? switchedOff : undefined);
         // "No login" and a login method rule each other out: the one ticked last stays.
         if (auth !== prev.security?.auth && auth && auth.length > 1 && auth.includes("none")) {
           next = withOverride(next, "security.auth", auth.at(-1) === "none" ? ["none"] : auth.filter((a) => a !== "none"));
@@ -230,7 +235,7 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
     },
   };
   const resetNote = before
-    ? fmt(s.level.wasReset, { names: Object.keys(before.controls ?? {}).map((id) => controlName(dict, id)).join(", ") })
+    ? fmt(s.level.wasReset, { names: Object.keys(before.controls ?? {}).filter((id) => controls[id] !== before.controls![id]).map((id) => controlName(dict, id)).join(", ") })
     : own > 0
       ? fmt(s.level.resets, { n: own })
       : "";
@@ -247,6 +252,8 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
           label={s.level.label}
           hint={s.level.hint}
           warnings={["levelBelow"]}
+          // Read out where the data are ticked, which is what brings it up.
+          silent
           lead={
             mode === "brief" && (
               <div

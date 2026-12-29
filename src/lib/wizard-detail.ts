@@ -73,6 +73,7 @@ function detailFields(dict: Dictionary): [section: keyof Dictionary["wizard"]["d
       ["security.retention", w.security.retention.label, "retention"],
       ["security.controls", w.brief.controls],
       ["security.waived", w.brief.waived],
+      ["security.off", w.brief.off],
     ]],
     ["notes", [
       ["requirements", d.requirements],
@@ -145,6 +146,7 @@ function valueName(dict: Dictionary, resolved: Pick<ResolvedWizard, "category">,
       return (ownEntry(dict.dashboard.languages, id) as string | undefined) ?? id;
     case "security.controls":
     case "security.waived":
+    case "security.off":
       return controlName(dict, id);
     default:
       return id.trim();

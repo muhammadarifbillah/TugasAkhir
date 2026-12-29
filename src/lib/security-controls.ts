@@ -153,6 +153,11 @@ export interface ProjectSecurity {
   retention: RetentionId;
   controls: string[];
   waived: string[];
+  /**
+   * The controls the user switched off, required ones aside. Only there, if empty, when the controls were worked out with
+   * what the features and integrations handle: such a project is always read that way (savedProfile).
+   */
+  off?: string[];
   aiNotes: string[];
 }
 
@@ -180,7 +185,7 @@ export interface SecurityChoices {
   integrations?: readonly IntegrationId[];
   /** Data chosen by the user: suggestions go by them as by those of the features. */
   data?: readonly string[];
-  security?: Partial<Pick<ProjectSecurity, "level" | "auth" | "data" | "regulations">>;
+  security?: Partial<Pick<ProjectSecurity, "level" | "auth" | "data" | "regulations" | "off">>;
 }
 
 function resolvedCategory(choices: SecurityChoices): CategoryId | null {
@@ -259,14 +264,17 @@ export function protectedProfile(choices: SecurityChoices): SecurityProfile {
   return securityProfile({ ...choices, security: { ...choices.security, data: [...new Set([...(choices.security?.data ?? []), ...handled])] } });
 }
 
-/** The controls of a stored project nobody has edited: those its stored data call for, and those of its features it already has. */
-export function storedProfile(choices: SecurityChoices, has: Pick<ProjectSecurity, "controls" | "waived">): SecurityProfile {
+/** The controls of a saved project, read the way they were worked out: older ones went by the data as given alone. */
+export const savedProfile = (choices: SecurityChoices): SecurityProfile => (choices.security?.off ? protectedProfile : securityProfile)(choices);
+
+/** What Edit brief lists of an older project while nothing that decides its controls is edited: also those of its features it already has. */
+export function uneditedProfile(choices: SecurityChoices, has: Pick<ProjectSecurity, "controls" | "waived">): SecurityProfile {
   const listed = new Set([...securityProfile(choices).controls.map((c) => c.id), ...has.controls, ...has.waived]);
   const { level, controls } = protectedProfile(choices);
   return { level, controls: controls.filter((c) => listed.has(c.id)) };
 }
 
-/** The controls the choices call for, by the data exactly as given: how a stored project is read. */
+/** The controls the choices call for, by the data exactly as given. */
 export function securityProfile(choices: SecurityChoices): SecurityProfile {
   const category = resolvedCategory(choices);
   const features = selectedFeatureIds(choices.features);
@@ -381,6 +389,7 @@ const securitySchema = z.object({
   retention: z.enum(RETENTION_IDS),
   controls: z.array(z.string().max(80)).default([]),
   waived: z.array(z.string().max(80)).default([]),
+  off: z.array(z.string().max(80)).optional(),
   aiNotes: z.array(z.string().max(300)).max(3).default([]),
 });
 
@@ -393,11 +402,14 @@ export function parseSecurity(raw: unknown, choices?: SecurityChoices): ProjectS
   const controls = [...new Set(p.controls)];
   const waived = [...new Set(p.waived)];
   if (waived.some((id) => controls.includes(id))) throw new Error("A waived control cannot also be active.");
-  if (choices && waived.length > 0) {
+  let off = p.off && [...new Set(p.off)].filter((id) => CONTROL_IDS.has(id) && !controls.includes(id) && !waived.includes(id));
+  if (choices && (waived.length > 0 || off?.length)) {
     // The wizard and Edit brief also list what the features call for, so a risk can be accepted there too.
     const profile = protectedProfile({ ...choices, security: { level: p.level, auth: p.auth, data: p.data, regulations: p.regulations } });
     const required = new Set(profile.controls.filter((x) => x.status === "required").map((x) => x.id));
     if (waived.some((id) => !required.has(id))) throw new Error("Only required inactive controls can be waived.");
+    // One of these is off only by accepting its risk; without that it counts as missing.
+    off = off?.filter((id) => !required.has(id));
   }
   const aiNotes = p.aiNotes.map(safeFreeText).filter((n) => n.length > 0);
   return {
@@ -409,6 +421,7 @@ export function parseSecurity(raw: unknown, choices?: SecurityChoices): ProjectS
     retention: p.retention,
     controls,
     waived,
+    ...(off ? { off } : {}),
     aiNotes,
   };
 }

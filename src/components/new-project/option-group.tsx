@@ -175,12 +175,12 @@ export function ResetButton({ step: { dict, onChange }, path, label }: { step: W
   );
 }
 
-/** Those of the given warnings that apply now, with their fix. Always mounted, so that a new one is announced. */
-export function Warnings({ step: { dict, resolved, onChange }, codes }: { step: WizardStepProps; codes: readonly WizardWarningCode[] }) {
+/** Those of the given warnings that apply now, with their fix. Always mounted, so that a new one is announced, unless it is `silent`. */
+export function Warnings({ step: { dict, resolved, onChange }, codes, silent }: { step: WizardStepProps; codes: readonly WizardWarningCode[]; silent?: boolean }) {
   const active = resolved.warnings.filter((w) => codes.includes(w.code));
   const context = previewContext(resolved);
   return (
-    <div role="status" className={active.length > 0 ? "grid gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs" : "sr-only"}>
+    <div role={silent ? undefined : "status"} className={active.length > 0 ? "grid gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs" : "sr-only"}>
       {active.map((warning) => {
         const [group, value] = FIXES[warning.code]?.(resolved) ?? [];
         // A locked option would be taken away again: the group says how to open it.
@@ -216,6 +216,7 @@ export function OptionFieldset({
   hint,
   empty,
   warnings = [],
+  silent,
   lead,
   children,
 }: {
@@ -228,6 +229,8 @@ export function OptionFieldset({
   empty?: string;
   /** Warnings this group can cause; shown under its cards while they apply. */
   warnings?: readonly WizardWarningCode[];
+  /** They are read out beside another group of the step. */
+  silent?: boolean;
   /** What to know before choosing, above the cards. */
   lead?: ReactNode;
   /** Notes or fields that belong to the group, under the cards. */
@@ -365,7 +368,7 @@ export function OptionFieldset({
           />
         )}
       </div>
-      {warnings.length > 0 && <Warnings step={step} codes={warnings} />}
+      {warnings.length > 0 && <Warnings step={step} codes={warnings} silent={silent} />}
       {children}
     </FieldGroup>
   );

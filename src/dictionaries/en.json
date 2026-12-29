@@ -4087,8 +4087,8 @@
     "security": {
       "level": {
         "label": "Protection level",
-        "hint": "Sets which security controls are required. Changing it puts all controls below back to automatic.",
-        "resets": "Controls you set yourself: {n}. Another level puts them back to automatic, accepted risks included.",
+        "hint": "Sets which security controls are required. Another level puts the controls below back to automatic; a recommended one you switched off stays off until it is required.",
+        "resets": "Controls you switched on or decided on yourself: {n}. Another level puts them back to automatic, accepted risks included.",
         "wasReset": "Put back to automatic because the level changed: {names}.",
         "items": {
           "basic": {
@@ -4613,6 +4613,7 @@
       "preferences": "Preferences",
       "controls": "Controls",
       "waived": "Accepted risk",
+      "off": "Switched off",
       "yourChoice": "Your choice",
       "aiChoosesStack": "AI chooses a suitable stack",
       "missingDescription": "Description or idea canvas"

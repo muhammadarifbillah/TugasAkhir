@@ -886,6 +886,22 @@ describe("project routes carry the wizard choices", () => {
         expect(mocks.sync).not.toHaveBeenCalled();
       });
 
+      it("keeps the approval when only the way the security is written changes, and takes it for a control that goes off", async () => {
+        await clickUseBrief();
+        await approve();
+        const [approved, shown] = [structuredClone(analysis()), stageOneFingerprint(row as unknown as Project)];
+        // As Edit brief saves an old project whose controls came out the same.
+        await patch({ security: { ...choices.security, off: [] } });
+        expect((row.security as { off: string[] }).off).toEqual([]);
+        expect([analysis(), stageOneFingerprint(row as unknown as Project)]).toEqual([approved, shown]);
+
+        const [off, ...controls] = [...choices.security.controls].reverse();
+        await patch({ security: { ...choices.security, controls: controls.reverse(), off: [off] } });
+        expect(analysis()).toEqual({ ...approved, reviewed: false, briefPending: true });
+        await patch({ security: choices.security });
+        expect(analysis()).toEqual(approved);
+      });
+
       it("keeps an old approval without a summary or data line until the brief itself changes", async () => {
         row.security = { ...choices.security, data: [] };
         const old = { source: "brief", reviewed: true, briefItems: ["security"], securityRequirements: ["Old text"] };

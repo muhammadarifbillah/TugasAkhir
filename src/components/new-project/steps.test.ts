@@ -737,6 +737,25 @@ describe("SecurityStep", () => {
     expect(tick(SecurityStep, own, "security-level-basic").security).toEqual({ ...own.security, level: "basic" });
   });
 
+  it("leaves a control that was switched off as it is when the level changes, and does not count it among what is reset", () => {
+    const off = "baseline.backups";
+    const own: WizardOverrides = { ...company, security: { level: "standard", controls: { [off]: false, [HTTPS]: "waived" } } };
+    expect(tick(SecurityStep, own, "security-level-strict").security).toEqual({ level: "strict", controls: { [off]: false } });
+    expect(fieldset(security(own, { mode: "brief" }), "security.level")).toContain(esc(fmt(copy.level.resets, { n: 1 })));
+    const only: WizardOverrides = { ...company, security: { level: "standard", controls: { [off]: false } } };
+    expect(security(only, { mode: "brief" })).not.toContain(esc(copy.level.resets.split("{")[0]));
+    // Required, it is on again, and that is said.
+    expect(security({ ...only, security: { ...only.security, level: "strict" } })).toContain(esc(fmt(adjustments.nowRequired, { name: name(off) })));
+  });
+
+  it("speaks the hint about the level once, where the data were ticked", () => {
+    const own: WizardOverrides = { ...company, needs: { roles: ["guest"] }, security: { level: "basic", auth: ["emailPassword"], data: ["health"] } };
+    const hint = esc(fmt(copy.warnings.levelBelow, { names: copy.level.items.strict.name }));
+    const live = (path: string) => /<div role="status"[^>]*>(?:<div[^>]*>|<span>)*$/.test(fieldset(security(own), path).split(hint)[0]);
+    expect(fieldset(security(own), "security.level")).toContain(hint);
+    expect([live("security.level"), live("security.data")]).toEqual([false, true]);
+  });
+
   it("says in a saved project what another level resets, only when there is something to lose", () => {
     const own: WizardOverrides = { ...company, security: { controls: { [HTTPS]: "waived" } } };
     const warning = esc(fmt(copy.level.resets, { n: 1 }));

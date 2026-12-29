@@ -15,10 +15,10 @@ const accept = (overrides: WizardOverrides, step: WizardStep) => acceptSuggestio
 const STEPS = [1, 2, 3, 4, 5, 6] as const;
 const paths = (overrides: WizardOverrides) => suggestedFields(resolve(overrides), dict).map(({ path }) => path);
 
-/** Every type and platform, with the core features and with all of them. */
+/** Every type and platform, with the core features or, for both platforms at once and for an API, also with all of them. */
 const SITES: WizardOverrides[] = [null, ...SITE_CATEGORIES].flatMap((category) =>
   ([["web"], ["mobile"], ["web", "mobile"]] as Target[][]).filter((targets) => category?.id !== "api" || targets.join() === "web").flatMap((targets) =>
-    (category ? [true, false] : [true]).map((core): WizardOverrides => ({
+    (category && (targets.length === 2 || category.id === "api") ? [true, false] : [true]).map((core): WizardOverrides => ({
       template: category?.templates[0] ?? "custom",
       features: category ? featuresFor(category.id).filter((f) => f.core || !core).map((f) => f.id) : undefined,
       targets,

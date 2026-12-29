@@ -1,5 +1,5 @@
 /** Step 6 of the resolver: login, data and rules, and the controls that follow from them. */
-import { protectedProfile, storedProfile, type AuthId, type ProjectSecurity, type SecurityProfile } from "./security-controls";
+import { protectedProfile, uneditedProfile, type AuthId, type ProjectSecurity, type SecurityProfile } from "./security-controls";
 import type { SecurityOverrides, WizardDefaults } from "./wizard-model";
 import type { OptionContext, ReasonCode } from "./wizard-options";
 import { pickMany, pickOne, type Keep, type Trail } from "./wizard-resolve";
@@ -17,7 +17,7 @@ function resolveControls(
   chosen: Record<string, boolean | "waived"> = {},
   reason: ReasonCode,
   { controlsOff: keepOff = [], controlsOn: keepOn = [], waived: keepWaived = [] }: Keep = {},
-): Pick<ProjectSecurity, "controls" | "waived"> {
+): Required<Pick<ProjectSecurity, "controls" | "waived" | "off">> {
   const controls: string[] = [];
   const waived: string[] = [];
   let overridden = false;
@@ -39,7 +39,11 @@ function resolveControls(
   }
   trail.meta["security.controls"] = dropped.length > 0 ? { source: "adjusted", reason } : overridden ? { source: "user" } : { source: "auto", reason };
   trail.meta["security.waived"] = waived.length > 0 ? { source: "user" } : { source: "auto" };
-  return { controls, waived };
+  // Also what nothing calls for at the moment, or it would come on by itself once something does again.
+  const required = profile.controls.filter((c) => c.status === "required").map((c) => c.id);
+  const off = Object.keys(chosen).filter((id) => chosen[id] === false && !controls.includes(id) && !required.includes(id));
+  trail.meta["security.off"] = off.length > 0 ? { source: "user" } : { source: "auto" };
+  return { controls, waived, off };
 }
 
 export function resolveSecurity(
@@ -61,7 +65,7 @@ export function resolveSecurity(
     retention: pickOne(trail, ctx, "security.retention", "retention", o.retention, keep),
   };
   const choices = { ...ctx, security: base };
-  const profile = asStored ? storedProfile(choices, asStored) : protectedProfile(choices);
-  const controls = resolveControls(trail, profile, o.controls, ctx.category ? "features" : "safeDefault", keep);
-  return { security: { ...base, ...controls, aiNotes: [...(o.aiNotes ?? [])] }, profile };
+  const profile = asStored ? uneditedProfile(choices, asStored) : protectedProfile(choices);
+  const { off, ...controls } = resolveControls(trail, profile, o.controls, ctx.category ? "features" : "safeDefault", keep);
+  return { security: { ...base, ...controls, ...(asStored ? {} : { off }), aiNotes: [...(o.aiNotes ?? [])] }, profile };
 }

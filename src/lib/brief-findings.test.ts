@@ -17,7 +17,7 @@ const chosen: WizardOverrides = {
   design: { colorMode: "light", navigation: "bottomNav" },
   ux: { primaryGoal: "buy", devicePriority: "mobileFirst", contentLanguages: ["en"] },
   needs: { roles: ["guest", "customer"], stack: { mode: "custom", framework: "Laravel" } },
-  security: { level: "standard", auth: ["emailPassword"], data: ["contact", "payment", "location"] },
+  security: { level: "standard", auth: ["emailPassword"], data: ["contact", "payment", "location", "usage"] },
   idea: { problem: "Shopping is slow", audience: "Busy parents" },
   name: "Sari",
 };
@@ -67,9 +67,14 @@ describe.each(dicts)("briefFindings in %s", (_, dict) => {
     expect(found).toEqual([{ id: "requiredOff", kind: "conflict", text: fmt(dict.wizard.security.warnings.requiredOff, { names }), tab: "security" }]);
   });
 
-  it("reads the data as stored: what the features handle beside it is asked in the wizard and Edit brief, not found here", () => {
-    const { paymentMismatch } = dict.wizard.security.warnings;
-    expect(briefFindings(project({ security: { ...chosen.security, data: [] } }), dict)).toEqual([{ id: "paymentMismatch", kind: "conflict", text: paymentMismatch, tab: "security" }]);
+  it("finds data the features handle that nobody ticked, but reads an older project as it always has", () => {
+    const { data, warnings } = dict.wizard.security;
+    const none = project({ security: { ...chosen.security, data: [] } });
+    const names = (["contact", "payment", "location", "usage"] as const).map((tag) => data.items[tag].name).join(", ");
+    expect(briefFindings(none, dict)).toEqual([{ id: "noDataMismatch", kind: "conflict", text: `${fmt(warnings.noDataMismatch, { names })} ${warnings.noDataControls}`, tab: "security" }]);
+    // Before `off` was stored, only the ticked data counted.
+    const older = { ...none, security: { ...(none.security as object), off: undefined } };
+    expect(briefFindings(older, dict)).toEqual([{ id: "paymentMismatch", kind: "conflict", text: warnings.paymentMismatch, tab: "security" }]);
   });
 
   it("lists the empty problem, target users and stack", () => {

@@ -323,7 +323,7 @@ describe("StageOneEditBrief", () => {
     it("writes them for a project without them only once they are touched", () => {
       const chosen = after((o) => withOverride(o, "security.retention", "3y"), project());
       expect(chosen).not.toHaveProperty("needs");
-      expect(chosen.security).toEqual({ ...defaultSecurity({ category: "portfolio", features: [] }), retention: "3y" });
+      expect(chosen.security).toEqual({ ...defaultSecurity({ category: "portfolio", features: [] }), off: [], retention: "3y" });
       expect(edit(project(), (o) => o, ["needs"]).body).toEqual({ needs: defaultNeeds("portfolio", []) });
     });
 

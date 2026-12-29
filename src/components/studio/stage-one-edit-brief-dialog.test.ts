@@ -43,7 +43,7 @@ const chosen: WizardOverrides = {
   design: { colorMode: "light", navigation: "bottomNav" },
   ux: { primaryGoal: "buy", devicePriority: "mobileFirst", contentLanguages: ["en"] },
   needs: { roles: ["guest", "customer"], stack: { mode: "ai" }, laterFeatures: ["promoCodes"] },
-  security: { level: "strict", auth: ["emailPassword"], data: ["contact", "payment", "location"], controls: { [HTTPS]: "waived" } },
+  security: { level: "strict", auth: ["emailPassword"], data: ["contact", "payment", "location", "usage"], controls: { [HTTPS]: "waived" } },
   name: "Sari",
 };
 const payload = resolveWizard(chosen, dict).payload!;

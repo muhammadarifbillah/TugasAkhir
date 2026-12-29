@@ -204,6 +204,15 @@ describe("defaultSecurity / parseSecurity / warnings / brief", () => {
     expect(parseSecurity(null)).toBeNull();
     expect(parseSecurity(base)).toEqual(base);
     expect(() => parseSecurity({ ...base, controls: ["nope"] })).toThrow();
+    // What was switched off is only there when it was said; what does not exist or is on is no part of it.
+    expect(parseSecurity(base)).not.toHaveProperty("off");
+    expect(parseSecurity({ ...base, off: [] })).toEqual({ ...base, off: [] });
+    const [on] = base.controls;
+    expect(parseSecurity({ ...base, off: ["baseline.backups", "nope", "baseline.backups", on] })!.off).toEqual(["baseline.backups"]);
+    expect(() => parseSecurity({ ...base, off: ["x".repeat(81)] })).toThrow();
+    // A required control goes off only with its risk accepted.
+    const choices = { category: "company" as const, features: ["contactForm"] };
+    expect(parseSecurity({ ...base, controls: base.controls.slice(1), off: [on] }, choices)!.off).toEqual([]);
     expect(() => parseSecurity({ ...base, level: "max" })).toThrow();
     expect(() => parseSecurity({ ...base, aiNotes: ["1", "2", "3", "4"] })).toThrow();
     expect(() => parseSecurity({ ...base, aiNotes: ["x".repeat(301)] })).toThrow();
