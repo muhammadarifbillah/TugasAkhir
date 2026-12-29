@@ -119,7 +119,7 @@ describe("final wave A2: a stage or project completed while a turn or an apply w
     for (const name of ["export async function runStageTurn", "export async function runBuildTurn"]) {
       const fn = src.slice(src.indexOf(name));
       const persist = fn.indexOf("persistStageResult(");
-      expect(fn.indexOf(".catch(noteRefusal(chat.id, project.outputLanguage))")).toBeGreaterThan(persist);
+      expect(fn.indexOf(".catch(noteRefusal(message, project.outputLanguage))")).toBeGreaterThan(persist);
     }
     expect(src).toContain("notSavedNote(outputLanguage, err.body.reason)");
   });
@@ -131,6 +131,6 @@ describe("final wave A2: a stage or project completed while a turn or an apply w
       expect(fn).toContain("await saveTurn(");
       expect(fn.indexOf("await saveTurn(")).toBeLessThan(fn.indexOf("persistStageResult("));
     }
-    expect(src.slice(src.indexOf("async function saveTurn("))).toMatch(/usage: usage \|\| replaced\s*\? \{ prompt: \(usage\?\.inputTokens/);
+    expect(src.slice(src.indexOf("async function saveTurn("))).toMatch(/usage: \{ prompt: \(usage\?\.inputTokens/);
   });
 });

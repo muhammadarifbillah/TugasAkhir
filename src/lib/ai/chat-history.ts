@@ -28,6 +28,7 @@ export function chatMessages(newestFirst: readonly { role: string; content: stri
     if (role !== "user" && role !== "assistant") continue;
     const clean = sanitizePrompt(content);
     const text = proseOf(clean) || clean;
+    if (!text.trim()) continue;
     if (text.length > room && room < MIN_ROOM) break;
     const kept = shorten(text, Math.min(room, MAX_MESSAGE));
     room -= kept.length;

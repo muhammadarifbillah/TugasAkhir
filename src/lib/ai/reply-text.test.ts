@@ -16,8 +16,20 @@ describe("what a person can read in a reply", () => {
     expect(proseOf(`${EXPLAINED}\n${PLAN}`)).toBe(EXPLAINED);
     // Cut off by the output limit.
     expect(proseOf(`Here it is.\n\`\`\`json\n${PLAN.slice(0, 60)}`)).toBe("Here it is.");
-    expect(proseOf(`One.\n${PLAN}\nTwo.\n\`\`\`json\n{"summary":"x"}\n\`\`\``)).toBe("One.\n\nTwo.");
+    expect(proseOf(`One.\n${PLAN}\nTwo.\n\`\`\`json\n{"summary":"x","uiDesign":["A page"]}\n\`\`\``)).toBe("One.\n\nTwo.");
     expect(proseOf(PLAN)).toBe("");
+    // Broken off, and then explained.
+    expect(proseOf(`${PLAN.slice(0, 60)}\n\nI cannot go on without a database.`)).toBe("I cannot go on without a database.");
+  });
+
+  it("does not lose an example that only shares a word with the format", () => {
+    for (const example of ['{"id":1,"plan":"pro"}', '{"title":"a","summary":"b"}', '{"user":{"type":"admin"},"choices":"many"}', '{"actions":"read"}', '{"choices":{"color":"red"}}']) {
+      for (const text of [`It sends ${example} back.`, `It sends:\n\`\`\`json\n${example}\n\`\`\`\nThat is all.`, `${example}\n\nThat is what it sends.`]) {
+        expect(proseOf(text), text).toBe(text);
+        expect(attemptsJson(text), text).toBe(false);
+        expect(joinReplies(text, PLAN), text).toBe(`${text}\n\n${PLAN}`);
+      }
+    }
   });
 });
 
@@ -41,5 +53,15 @@ describe("a second reply", () => {
     expect(joinReplies(`I kept it short.\n${PLAN.slice(0, 60)}`, PLAN)).toBe(`I kept it short.\n\n${PLAN}`);
     expect(joinReplies("{id} is the number of the note.", PLAN)).toBe(`{id} is the number of the note.\n\n${PLAN}`);
     expect(proseOf(joinReplies(EXPLAINED, PLAN))).toBe(EXPLAINED);
+  });
+
+  it("keeps the text outside the JSON whatever the first one starts with", () => {
+    const why = "I cannot plan this before you choose a database.";
+    expect(joinReplies(`{"type":"plan","summary":"s"}\n${why}`, PLAN)).toBe(`${why}\n\n${PLAN}`);
+    expect(joinReplies(`\`\`\`json\n{"type":"plan","summary":"s"}\n\`\`\`\n${why}`, PLAN)).toBe(`${why}\n\n${PLAN}`);
+    expect(joinReplies(`${PLAN.slice(0, 60)}\n\n${why}`, PLAN)).toBe(`${why}\n\n${PLAN}`);
+    for (const note of ["[Note: the scan is old] I would first scan again.", "[1] First the pages.", "{id} is the number of a note."]) expect(joinReplies(note, PLAN)).toBe(`${note}\n\n${PLAN}`);
+    // Text after JSON that is no format is kept with it.
+    expect(joinReplies(`{"summary":"s"}\n${why}`, PLAN)).toContain(why);
   });
 });

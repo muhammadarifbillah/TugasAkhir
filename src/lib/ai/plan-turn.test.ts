@@ -5,7 +5,7 @@ import { openPlan } from "./open-plan";
 interface Message { id: string; role: string; content: string; promptMeta: Record<string, unknown> | null; createdAt: Date }
 
 /** One stage with its chat in memory, behind the calls the engine makes. */
-const world = vi.hoisted(() => ({ messages: [] as unknown[], generate: vi.fn(), persist: vi.fn(), usage: vi.fn() }));
+const world = vi.hoisted(() => ({ messages: [] as unknown[], generate: vi.fn(), persist: vi.fn(), usage: vi.fn(), update: vi.fn() }));
 const messages = () => world.messages as Message[];
 
 vi.mock("ai", () => ({ generateText: world.generate }));
@@ -15,7 +15,7 @@ vi.mock("@/lib/ai/result", async (original) => ({ ...(await original<typeof impo
 vi.mock("@/lib/prisma", () => {
   const all = () => world.messages as Message[];
   const newest = (role?: string) => all().filter((m) => !role || m.role === role).reverse();
-  const project = { id: "p1", userId: "u1", name: "Toko", status: "in_progress", outputLanguage: "id", globalSpec: null, template: "blog", features: [], targets: ["web"] };
+  const project = { id: "p1", userId: "u1", name: "Toko", status: "in_progress", outputLanguage: "id", globalSpec: { codeArtifacts: { "here.ts": "0" } }, template: "blog", features: [], targets: ["web"] };
   const db = {
     projectStage: { findUnique: async () => ({ id: "ps1", status: "active", stage: { code: "design" }, project }) },
     project: { findUnique: async () => project },
@@ -24,16 +24,18 @@ vi.mock("@/lib/prisma", () => {
     deliverable: { count: async () => 0 },
     aiUsage: { create: world.usage },
     message: {
-      findMany: async ({ take }: { take: number }) => newest().slice(0, take),
+      findMany: async ({ take }: { take: number }) => structuredClone(newest().slice(0, take)),
       findFirst: async ({ where }: { where: { role: string } }) => newest(where.role)[0] ?? null,
       create: async ({ data }: { data: Omit<Message, "id" | "createdAt"> }) => {
-        const row = { ...data, id: `m${all().length}`, createdAt: new Date(2026, 0, 1, 0, all().length) };
+        const row = { id: `m${all().length}`, ...data, createdAt: new Date(2026, 0, 1, 0, all().length) };
         all().push(row);
         return row;
       },
-      update: async ({ where, data }: { where: { id: string }; data: Partial<Message> }) => Object.assign(all().find((m) => m.id === where.id)!, data),
+      findUnique: async ({ where }: { where: { id: string } }) => structuredClone(all().find((m) => m.id === where.id) ?? null),
+      update: async ({ where, data }: { where: { id: string }; data: Partial<Message> }) => world.update() ?? Object.assign(all().find((m) => m.id === where.id)!, data),
     },
-    $transaction: async (run: Promise<unknown>[]) => Promise.all(run),
+    $queryRaw: async () => [],
+    $transaction: async (run: unknown) => (typeof run === "function" ? run(db) : Promise.all(run as Promise<unknown>[])),
   };
   return { prisma: db };
 });
@@ -53,6 +55,7 @@ beforeEach(() => {
   world.messages = [];
   world.generate.mockReset();
   world.usage.mockReset();
+  world.update.mockReset();
   world.persist.mockReset().mockResolvedValue({ recommendations: [1, 2, 3], securityScore: null, snapshotSaved: false });
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -63,7 +66,7 @@ describe("a plan turn", () => {
     say("user", "Earliest");
     for (let n = 1; n <= 6; n++) {
       say("user", `Question ${n} with sk-abcdefghijklmnopqrstuvwx`);
-      say("assistant", `Answer ${n}\n\`\`\`json\n{"summary":"x"}\n\`\`\``);
+      say("assistant", `Answer ${n}\n\`\`\`json\n{"summary":"x","uiDesign":["y"]}\n\`\`\``);
     }
     const before = structuredClone(world.messages);
     answers(answer(PLAN));
@@ -290,6 +293,105 @@ describe("trying a stage or build turn again", () => {
     await first();
     await again();
     expect(messages()).toHaveLength(4);
+  });
+});
+
+describe("a turn whose results are stored", () => {
+  const code = { codeArtifacts: { "a.ts": "1" } };
+  const build = { ...input, approvedPlan: PLAN as never };
+  const runs = [["stage", runStageTurn, undefined], ["build", runBuildTurn, "build"]] as const;
+
+  it.each(runs)("says so before a %s turn asks for more recommendations, on its own message", async (_, run) => {
+    world.persist.mockResolvedValue({ recommendations: [], securityScore: null, snapshotSaved: false });
+    answers(answer(code));
+    let own: Message | undefined;
+    world.persist.mockImplementationOnce(async () => {
+      own = messages().at(-1);
+      say("user", "From another tab");
+      say("assistant", "Another reply");
+      return { recommendations: [], securityScore: null, snapshotSaved: false };
+    });
+    world.generate.mockImplementationOnce(async () => {
+      expect(own!.promptMeta).toMatchObject({ saved: true });
+      return answer({ recommendations: [] });
+    });
+    await run(build);
+    expect(world.generate).toHaveBeenCalledTimes(2);
+    expect(own!.promptMeta).toMatchObject({ saved: true, usage: { prompt: 10, completion: 5 } });
+    expect(messages().at(-1)).toMatchObject({ content: "Another reply", promptMeta: null });
+  });
+
+  it("tries to say so once more, and reports it when that fails as well", async () => {
+    answers(answer(code), answer(code));
+    world.update.mockImplementationOnce(() => { throw new Error("busy"); });
+    await runBuildTurn(build);
+    expect(messages().at(-1)!.promptMeta).toMatchObject({ saved: true });
+    vi.mocked(console.error).mockClear();
+    world.update.mockImplementation(() => { throw new Error("down"); });
+    // The results are in the project: the turn is no failure.
+    expect((await runBuildTurn(build)).result).not.toBeNull();
+    expect(console.error).toHaveBeenCalled();
+  });
+
+  it.each(runs)("does not say a %s turn was cut off", async (_, run) => {
+    answers(answer("{", "length"), answer(code));
+    expect(await run(build)).toMatchObject({ truncated: false });
+    answers(answer(`${JSON.stringify(code)}\nAnd so`, "length"));
+    expect(await run(build)).toMatchObject({ truncated: false });
+    answers(answer({ choices: CHOICES }, "length"));
+    expect(await run(build)).toMatchObject({ truncated: false });
+    answers(answer("{", "length"), answer("{"));
+    expect(await run(build)).toMatchObject({ truncated: true, result: null });
+  });
+
+  it("names the files of the plan that a build did not make", async () => {
+    const files = (...given: string[]) => ({ ...PLAN, actions: given.map((file, i) => ({ step: i + 1, description: "d", files: [file, "a.ts"], impact: "" })) }) as never;
+    answers(answer({ codeArtifacts: { "a.ts": "1", "b.ts": "2" }, deletedFiles: ["old.ts"] }));
+    expect((await runBuildTurn({ ...build, approvedPlan: files("b.ts", "c.ts", "old.ts", "here.ts", "d.ts") })).missingFiles).toEqual(["c.ts", "d.ts"]);
+    answers(answer(code));
+    expect((await runBuildTurn({ ...build, approvedPlan: files("a.ts") })).missingFiles).toEqual([]);
+  });
+});
+
+describe("two tabs that try the same turn again", () => {
+  it("a failed one never overwrites the results of the other, and both are counted", async () => {
+    const build = { ...input, approvedPlan: PLAN as never };
+    answers(answer("{"), answer("{"));
+    await runBuildTurn(build);
+    // While this one waits for the model, the other one finishes.
+    world.generate.mockImplementationOnce(async () => {
+      answers(answer({ codeArtifacts: { "a.ts": "1" } }));
+      await runBuildTurn({ ...build, retry: true });
+      answers(answer("{"));
+      return answer("{");
+    });
+    expect((await runBuildTurn({ ...build, retry: true })).result).toBeNull();
+    expect(messages().map((m) => [m.role, m.promptMeta?.saved, (m.promptMeta?.usage as { prompt: number } | undefined)?.prompt])).toEqual([
+      ["user", undefined, undefined], ["assistant", true, 20], ["user", undefined, undefined], ["assistant", false, 10],
+    ]);
+    expect(openPlan([{ role: "assistant", content: JSON.stringify(PLAN), promptMeta: { mode: "plan" } }, ...messages()])).toBeNull();
+  });
+
+  it("the same for a plan", async () => {
+    answers(answer(TALK));
+    await runPlanTurn(input);
+    world.generate.mockImplementationOnce(async () => {
+      answers(answer(PLAN));
+      await runPlanTurn({ ...input, retry: true });
+      return answer(TALK);
+    });
+    await runPlanTurn({ ...input, retry: true });
+    expect(shown().map(([, content]) => content)).toEqual([input.userPrompt, JSON.stringify(PLAN), input.userPrompt, TALK]);
+  });
+});
+
+describe("an answer without any text", () => {
+  it("is stored as empty, counted, and not sent to the model again", async () => {
+    answers(answer(" "), answer(""), answer(PLAN));
+    expect(await runPlanTurn(input)).toMatchObject({ plan: null, reply: "" });
+    expect(messages().at(-1)).toMatchObject({ content: "", promptMeta: { usage: { prompt: 10 } } });
+    await runPlanTurn({ ...input, userPrompt: "Go on." });
+    expect(sent(2).messages).toEqual([{ role: "user", content: "Plan the site.\n\nGo on." }]);
   });
 });
 

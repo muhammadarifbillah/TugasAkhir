@@ -9,7 +9,7 @@ const size = (messages: { content: string }[]) => messages.slice(0, -1).reduce((
 
 describe("the chat a turn sends along", () => {
   it("is in order, without the JSON of a result and without secrets, and ends with the prompt", () => {
-    expect(sent([user("Key sk-abcdefghijklmnopqrstuvwx"), ai('Done.\n```json\n{"summary":"x"}\n```'), user("B"), ai("C")])).toEqual([
+    expect(sent([user("Key sk-abcdefghijklmnopqrstuvwx"), ai('Done.\n```json\n{"summary":"x","uiDesign":["y"]}\n```'), user("B"), ai("C")])).toEqual([
       user("Key [REDACTED]"), ai("Done."), user("B"), ai("C"), user("Now"),
     ]);
     expect(sent([])).toEqual([user("Now")]);
@@ -42,5 +42,9 @@ describe("the chat a turn sends along", () => {
   it("never has two turns of one side in a row, nor starts with the AI", () => {
     expect(sent([ai("Hello"), user("A"), user("B"), ai("C"), ai("D"), user("E")])).toEqual([user("A\n\nB"), ai("C\n\nD"), user("E\n\nNow")]);
     expect(sent([{ role: "system", content: "no" }, user("A"), ai("B")])).toEqual([user("A"), ai("B"), user("Now")]);
+  });
+
+  it("sends no message without text, which some endpoints refuse for good", () => {
+    expect(sent([user("A"), ai(""), user(" \n"), ai("B"), user("C"), ai("  ")])).toEqual([user("A"), ai("B"), user("C\n\nNow")]);
   });
 });

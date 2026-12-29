@@ -287,9 +287,35 @@ test("a build answered with a plan holds no result", () => {
   for (const reply of [full, { plan: full }, { stage_result: full }, { type: "plan", summary: "s", actions: [] }]) {
     assert.equal(parseTurnResult(JSON.stringify(reply)), null, JSON.stringify(reply));
   }
-  for (const reply of [{ ...full, codeArtifacts: { "a.ts": "1" } }, { summary: "s" }, { choices: { question: "Q?", options: ["a", "b"] } }]) {
+  const choices = { question: "Q?", options: ["a", "b"] };
+  for (const reply of [{ ...full, codeArtifacts: { "a.ts": "1" } }, { summary: "s" }, { choices }]) {
     assert.deepEqual(parseTurnResult(JSON.stringify(reply)), parseStageResult(JSON.stringify(reply)));
   }
+  // Empty results and a question beside a plan make it no build.
+  const empty = { recommendations: [], codeArtifacts: {}, uiPlan: { roles: [] }, manualBook: "" };
+  for (const reply of [{ ...full, choices }, { ...full, ...empty }, { plan: full, choices }, { stage_result: { ...full, choices, ...empty } }, { stage_result: full, summary: "s" }, { plan: full, warnings: ["w"], summary: "s" }]) {
+    assert.equal(parseTurnResult(JSON.stringify(reply)), null, JSON.stringify(reply));
+    assert.equal(parseTurnResult(JSON.stringify(reply), true), null, JSON.stringify(reply));
+  }
+  // A plan without actions that asks something is that question.
+  const question = { choices: { question: "Q?", options: [{ label: "a" }, { label: "b" }] } };
+  assert.deepEqual(parseTurnResult(JSON.stringify({ type: "plan", summary: "", actions: [], choices, ...empty })), question);
+  assert.deepEqual(parseTurnResult(JSON.stringify({ choices, note: "x", ...empty }), true), question);
+});
+
+test("a reply without a result of its own is no finished build", () => {
+  for (const reply of [{}, { status: "done" }, { plan: "pro", files: 3 }, { stage_result: {} }]) {
+    for (const build of [false, true]) assert.equal(parseTurnResult(JSON.stringify(reply), build), null, JSON.stringify(reply));
+  }
+  // In a stage turn an empty list is an answer; a build that made nothing is not finished.
+  assert.deepEqual(parseTurnResult('{"recommendations":[]}'), { recommendations: [] });
+  assert.equal(parseTurnResult('{"recommendations":[],"codeArtifacts":{}}', true), null);
+  // The result is stored as well when something stands beside its wrapper.
+  assert.deepEqual(parseTurnResult('{"summary":"s","stage_result":{"codeArtifacts":{"a.ts":"1"}}}', true), { summary: "s", codeArtifacts: { "a.ts": "1" } });
+});
+
+test("a question that cannot be read costs no results", () => {
+  for (const choices of ["Which one?", { question: "Q?", options: [] }, 5]) assert.deepEqual(parseStageResult(JSON.stringify({ choices, uiDesign: ["A page"] })), { uiDesign: ["A page"] });
 });
 
 test("a file given as JSON instead of text is stored as JSON text", () => {
@@ -306,6 +332,19 @@ test("a file given as JSON instead of text is stored as JSON text", () => {
   for (const key of ["content", "code"]) assert.deepEqual(files({ "package.json": { [key]: '{"name":"notes"}' } }), { "package.json": '{"name":"notes"}' });
   assert.deepEqual(files({ "post.json": { content: "Hello" } }), { "post.json": '{\n  "content": "Hello"\n}' });
   assert.deepEqual(files({ "post.json": { content: "5" } }), { "post.json": '{\n  "content": "5"\n}' });
+  // The same file in a list and in a map is the same text.
+  for (const content of [{ name: "notes" }, [1], "{\n  // strict\n  \"strict\": true\n}", "", "[]"]) {
+    const [listed, mapped] = [files([{ path: "a.json", content }]), files({ "a.json": { content } })];
+    assert.deepEqual(mapped, listed, JSON.stringify(content));
+    assert.equal(mapped?.["a.json"], typeof content === "string" ? content : JSON.stringify(content, null, 2));
+  }
+  // With a field of its own beside it, it is the file.
+  assert.deepEqual(files({ "post.json": { id: 1, content: "{}" } }), { "post.json": '{\n  "id": 1,\n  "content": "{}"\n}' });
+});
+
+test("a file without content in a list refuses the reply", () => {
+  const files = (codeArtifacts: unknown) => parseStageResult(JSON.stringify({ codeArtifacts, summary: "s" }));
+  for (const list of [[{ "a.ts": "1" }, { "b.ts": null }], [{ "a.ts": "1" }, null], [{ "a.ts": "1" }, "b.ts"], [{ path: "b.ts" }]]) assert.equal(files(list), null, JSON.stringify(list));
 });
 
 test("an object that is no file refuses the reply instead of becoming one", () => {

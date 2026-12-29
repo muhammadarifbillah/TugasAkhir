@@ -19,6 +19,7 @@ import {
   validateArtifactPath,
 } from "@/lib/artifact-paths";
 import { objectEnd } from "@/lib/ai/reply-text";
+import { isEmpty } from "@/lib/chat-display";
 import { readProposal } from "@/lib/analysis-proposal";
 import { CHECK_KEYS, basisValues, classifyProposal, mergeSuggestions, storableText, type ProposalItem } from "@/lib/stage-one-check";
 import { readLanguagePlan } from "@/lib/language-plan";
@@ -353,34 +354,37 @@ export function normalizeArtifactRecord(value: unknown): unknown {
  */
 function fileText(path: string, content: unknown): unknown {
   if (typeof content !== "object" || content === null) return content;
-  const own = isObject(content) ? contentOf(content) : undefined;
-  if (!/\.json$/i.test(path)) return typeof own === "string" ? own : content;
-  if (typeof own === "string" && isJsonDocument(own)) return own;
-  // A wrapper around nothing.
-  if (isObject(content) && own == null && ["content", "code", "source"].some((key) => key in content)) return null;
+  if (!/\.json$/i.test(path)) {
+    const own = isObject(content) ? contentOf(content) : undefined;
+    return typeof own === "string" ? own : content;
+  }
+  if (isObject(content) && isWrapper(content)) {
+    const own = contentOf(content) ?? null;
+    // Text that is no JSON, not even with comments, is a field of the file.
+    if (typeof own !== "string") return own && JSON.stringify(own, null, 2);
+    if (/^\s*(?:$|[{[]|\/[/*])/.test(own)) return own;
+  }
   return JSON.stringify(content, null, 2);
 }
 
-function isJsonDocument(text: string): boolean {
-  try {
-    const value: unknown = JSON.parse(text);
-    return typeof value === "object" && value !== null;
-  } catch {
-    return false;
-  }
-}
-
+/** Whether an object is { content } around a file, as in the list form, and not a file that has such a field. */
+const isWrapper = (value: Record<string, unknown>) => {
+  const keys = Object.keys(value);
+  return keys.some((key) => CONTENT_KEYS.includes(key)) && keys.every((key) => [...CONTENT_KEYS, "path", "file", "language"].includes(key));
+};
+const CONTENT_KEYS = ["content", "code", "source"];
 const contentOf = (row: Record<string, unknown>) => row.content ?? row.code ?? row.source;
 
-function listedFiles(value: unknown[]): Record<string, unknown> {
+function listedFiles(value: unknown[]): unknown {
+  // The schema refuses a list: leaving out what is no file would hide that it is missing.
+  if (!value.every(isObject)) return value;
   const files: Record<string, unknown> = {};
   for (const item of value) {
-    if (!isObject(item)) continue;
     const path = [item.path, item.file, item.name].find(
       (v): v is string => typeof v === "string" && v.trim().length > 0,
     );
     if (path) files[path] = contentOf(item) ?? null;
-    else for (const [k, v] of Object.entries(item)) if (typeof v === "string" || (typeof v === "object" && v !== null)) files[k] = v;
+    else Object.assign(files, item);
   }
   return files;
 }
@@ -418,7 +422,7 @@ export function parseStageResult(text: string, check = false): StageResult | nul
       obj.choices = choices;
       // Beside a question models fill in the rest with null.
       for (const key of Object.keys(obj)) if (obj[key] === null) delete obj[key];
-    } else if (obj.choices === null) delete obj.choices;
+    } else delete obj.choices;
     for (const key of ["recommendations", "findings", "threatModel"]) {
       const rows = obj[key];
       if (!Array.isArray(rows)) continue;
@@ -453,13 +457,26 @@ export function parseStageResult(text: string, check = false): StageResult | nul
   return validated.data;
 }
 
-/** A reply to a stage or build turn. A plan is none: read as a result it would be an empty one, and count as done. */
-export function parseTurnResult(text: string): StageResult | null {
-  const result = parseStageResult(text);
+const RESULT_KEYS = Object.keys(stageResultSchema.shape).filter((key) => key !== "summary" && key !== "choices");
+
+/**
+ * A reply to a stage or build turn. A plan or JSON without anything of a stage result is none: read as one it would be
+ * empty, and count as done. In a stage turn an empty list is an answer; a build that made nothing is not finished.
+ */
+export function parseTurnResult(text: string, build = false): StageResult | null {
+  let result = parseStageResult(text);
+  if (isObject(result?.stage_result)) {
+    const { stage_result: inner, ...beside } = result;
+    result = parseStageResult(JSON.stringify({ ...beside, ...(inner as object) }));
+  }
   if (!result) return null;
-  const isPlan = [result, isObject(result.plan) ? result.plan : {}].some((part) => part.type === "plan" || Array.isArray(part.actions));
-  const holdsResult = Object.keys(stageResultSchema.shape).some((key) => key !== "summary" && result[key] !== undefined);
-  return isPlan && !holdsResult ? null : result;
+  const { summary, choices } = result;
+  if (RESULT_KEYS.some((key) => !isEmpty(result[key]))) return result;
+  const plans = [result, isObject(result.plan) ? result.plan : {}];
+  if (plans.some(({ actions }) => Array.isArray(actions) && actions.length > 0)) return null;
+  if (choices) return { ...(isEmpty(summary) ? {} : { summary }), choices };
+  if (plans.some(({ type, actions }) => type === "plan" || Array.isArray(actions))) return null;
+  return !isEmpty(summary) || (!build && RESULT_KEYS.some((key) => result[key] !== undefined)) ? result : null;
 }
 
 /** A reply to a check of Stage 1; null as well when it answers nothing a check asks, which is not the same as finding nothing. */

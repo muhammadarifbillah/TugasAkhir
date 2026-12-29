@@ -20,7 +20,7 @@ export function isBareJson(prose: string): boolean {
 }
 
 /** Whether a value says nothing: null, a blank text, or a list or object of only such values. */
-const isEmpty = (value: unknown): boolean =>
+export const isEmpty = (value: unknown): boolean =>
   value == null || (typeof value === "string" ? !value.trim() : typeof value === "object" && Object.values(value).every(isEmpty));
 
 /** A stage result that holds nothing but a question, whatever empty fields stand beside it: it built nothing. */

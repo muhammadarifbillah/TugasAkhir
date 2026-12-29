@@ -1,4 +1,5 @@
 import { generateText } from "ai";
+import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { resolveUserModel } from "@/lib/ai/resolve-model";
 import { logAiError } from "@/lib/ai/errors";
@@ -76,7 +77,10 @@ export interface StageTurnResult {
   securityScore: number | null;
   recommendationsSaved: number;
   snapshotSaved: boolean;
+  /** The reply was cut off, and so held nothing that could be used. */
   truncated: boolean;
+  /** Files the approved plan of a build names that the project still does not have. */
+  missingFiles?: string[];
   recommendations: PersistedRecommendation[];
   /** Clarifying question the user can answer with one click, when the AI asked. */
   choices: DesignChoice | null;
@@ -124,39 +128,58 @@ interface StoredMessage {
   promptMeta: Prisma.InputJsonObject;
 }
 
-/** Stores the prompt of a turn with its reply, or puts the reply in the place of the one it replaces. */
-async function saveTurn(chatId: string, prompt: StoredMessage, reply: StoredMessage, usage: Usage, replaced?: { id: string; promptMeta: unknown }) {
-  const spent = record(record(replaced?.promptMeta).usage);
-  const data = {
-    content: reply.content,
+/** Stores the prompt of a turn with its reply, or puts the reply in the place of the one it replaces. Returns the reply as stored. */
+async function saveTurn(
+  chatId: string,
+  prompt: StoredMessage,
+  reply: StoredMessage,
+  usage: Usage,
+  replaced?: { id: string; content: string },
+): Promise<StoredMessage & { id: string }> {
+  // Without any text it is no message; the studio says so in its place.
+  const content = reply.content.trim() ? reply.content : "";
+  const withUsage = (spent: Record<string, unknown>) => ({
+    content,
     promptMeta: {
       ...reply.promptMeta,
-      // The replaced reply was paid for as well.
-      usage: usage || replaced
-        ? { prompt: (usage?.inputTokens ?? 0) + (Number(spent.prompt) || 0), completion: (usage?.outputTokens ?? 0) + (Number(spent.completion) || 0) }
-        : null,
+      usage: { prompt: (usage?.inputTokens ?? 0) + (Number(spent.prompt) || 0), completion: (usage?.outputTokens ?? 0) + (Number(spent.completion) || 0) },
     },
-  };
+  });
   if (replaced) {
-    await prisma.message.update({ where: { id: replaced.id }, data });
-    return;
+    const { id } = replaced;
+    const data = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "messages" WHERE "id" = ${id} FOR UPDATE`;
+      const now = await tx.message.findUnique({ where: { id } });
+      // Another tab that tried again was faster: its reply stays, and this one becomes a turn of its own.
+      if (!now || now.content !== replaced.content || record(now.promptMeta).saved === true) return null;
+      // The replaced reply was paid for as well.
+      const next = withUsage(record(record(now.promptMeta).usage));
+      await tx.message.update({ where: { id }, data: next });
+      return next;
+    });
+    if (data) return { id, ...data };
   }
+  const id = randomUUID();
+  const data = withUsage({});
   await prisma.$transaction([
     prisma.message.create({ data: { chatId, role: "user", ...prompt } }),
-    prisma.message.create({ data: { chatId, role: "assistant", ...data } }),
+    prisma.message.create({ data: { id, chatId, role: "assistant", ...data } }),
   ]);
+  return { id, ...data };
 }
 
-/** The results of the last reply are in the project: it says so, and points the user at the sub-steps where they can be reviewed. */
-async function markSaved(chatId: string, outputLanguage: string) {
-  const last = await prisma.message.findFirst({ where: { chatId, role: "assistant" }, orderBy: { createdAt: "desc" } });
-  if (!last) return;
-  await prisma.message
-    .update({
-      where: { id: last.id },
-      data: { content: withGuidance(last.content, stageGuidance(outputLanguage)), promptMeta: { ...record(last.promptMeta), saved: true } as Prisma.InputJsonObject },
-    })
-    .catch(() => undefined);
+/**
+ * The results of a reply are in the project: it says so, and points the user at the sub-steps where they can be reviewed.
+ * Until it does, a build looks as if it can be run again, so this comes right after the results and is tried twice.
+ */
+async function markSaved({ id, content, promptMeta }: StoredMessage & { id: string }, outputLanguage: string) {
+  const mark = () =>
+    prisma.message.update({ where: { id }, data: { content: withGuidance(content, stageGuidance(outputLanguage)), promptMeta: { ...promptMeta, saved: true } } });
+  try {
+    await mark().catch(mark);
+  } catch (err) {
+    logAiError("[ai/engine] results are stored, but their message could not be marked:", err);
+  }
 }
 
 /**
@@ -246,7 +269,7 @@ function nothingStored(reply: string, result: StageResult | null, finishReason: 
     securityScore: null,
     recommendationsSaved: 0,
     snapshotSaved: false,
-    truncated: finishReason === "length",
+    truncated: finishReason === "length" && !result,
     recommendations: [],
     changedSteps: [],
     choices: result?.choices ?? null,
@@ -349,7 +372,7 @@ export async function runStageTurn(input: {
   const finishReason = genResult.finishReason;
   // From here the reply exists and is paid for: one that can be read is saved even if the client cancelled meanwhile.
 
-  const read = input.check ? parseCheckResult : parseTurnResult;
+  const read = input.check ? parseCheckResult : (reply: string) => parseTurnResult(reply);
   let result = read(text);
   if (!result) {
     console.warn(
@@ -370,14 +393,14 @@ export async function runStageTurn(input: {
     }
   }
 
-  await saveTurn(
+  const message = await saveTurn(
     chat.id,
     { content: userPrompt, promptMeta: { stage: projectStage.stage.code, sanitized: userPrompt !== input.userPrompt } },
     { content: text, promptMeta: { stage: projectStage.stage.code, saved: false, ...(result?.choices ? { choices: result.choices } : {}) } },
     usage,
     replaced,
   );
-  if (!result || (!input.check && onlyAsks(result))) return nothingStored(text, result, finishReason, usage);
+  if (!result || (!input.check && onlyAsks(result))) return nothingStored(message.content, result, finishReason, usage);
 
   const persisted = await persistStageResult({
     projectStageId: projectStage.id,
@@ -385,7 +408,8 @@ export async function runStageTurn(input: {
     result,
     // A check that has not judged everything only adds.
     replaceProposal: input.check && answersCheck(result, input.check.needs) ? input.check.suggestions : undefined,
-  }).catch(noteRefusal(chat.id, project.outputLanguage));
+  }).catch(noteRefusal(message, project.outputLanguage));
+  await markSaved(message, project.outputLanguage);
 
   // Second pass: guarantee a minimum of 3 actionable recommendations where the stage needs them.
   const extra = persisted.recommendations.length >= 3 || !needsRecommendations(projectStage.stage.code, globalSpec)
@@ -402,8 +426,6 @@ export async function runStageTurn(input: {
 
   const allRecommendations = [...persisted.recommendations, ...extra];
 
-  await markSaved(chat.id, project.outputLanguage);
-
   const changedSteps = await computeChangedSteps({
     projectId: project.id,
     projectStageId: projectStage.id,
@@ -418,7 +440,7 @@ export async function runStageTurn(input: {
     securityScore: persisted.securityScore,
     recommendationsSaved: allRecommendations.length,
     snapshotSaved: persisted.snapshotSaved,
-    truncated: finishReason === "length",
+    truncated: false,
     recommendations: allRecommendations,
     changedSteps,
     choices: result.choices ?? null,
@@ -524,7 +546,7 @@ export async function runPlanTurn(input: {
 
   // Persist the turn so the plan survives reload.
   const meta = { stage: projectStage.stage.code, mode: "plan" };
-  await saveTurn(
+  const { content: reply } = await saveTurn(
     chat.id,
     { content: userPrompt, promptMeta: { ...meta, sanitized: userPrompt !== input.userPrompt } },
     { content: text, promptMeta: { ...meta, ...(choices ? { choices } : {}) } },
@@ -533,7 +555,7 @@ export async function runPlanTurn(input: {
   );
 
   return {
-    reply: text,
+    reply,
     plan,
     choices,
     // A second reply that is whole leaves nothing cut off.
@@ -659,7 +681,9 @@ Rules:
   const usage = genResult.usage;
   const finishReason = genResult.finishReason;
 
-  let result = parseTurnResult(text);
+  const planned = [...new Set(input.approvedPlan.actions.flatMap((action) => action.files))];
+  const read = (reply: string) => parseTurnResult(reply, true);
+  let result = read(text);
   if (!result) {
     console.warn(
       `[ai/engine] Build result did not match the expected schema: ${projectStage.stage.code} — retrying once`,
@@ -669,30 +693,31 @@ Rules:
       system,
       messages,
       truncated: finishReason === "length",
-      read: parseTurnResult,
+      read,
       signal: input.signal,
       spent: { userId: input.userId, projectId: project.id, usage },
     });
     if (retryText) {
-      result = parseTurnResult(retryText);
+      result = read(retryText);
       text = joinReplies(text, retryText);
     }
   }
 
-  await saveTurn(
+  const message = await saveTurn(
     chat.id,
     prompt,
     { content: text, promptMeta: { stage: projectStage.stage.code, mode: "build", saved: false, ...(result?.choices ? { choices: result.choices } : {}) } },
     usage,
     replaced,
   );
-  if (!result || onlyAsks(result)) return nothingStored(text, result, finishReason, usage);
+  if (!result || onlyAsks(result)) return nothingStored(message.content, result, finishReason, usage);
 
   const persisted = await persistStageResult({
     projectStageId: projectStage.id,
     userId: input.userId,
     result,
-  }).catch(noteRefusal(chat.id, project.outputLanguage));
+  }).catch(noteRefusal(message, project.outputLanguage));
+  await markSaved(message, project.outputLanguage);
 
   const extra = persisted.recommendations.length >= 3 || !needsRecommendations(projectStage.stage.code, globalSpec)
     ? []
@@ -708,8 +733,6 @@ Rules:
 
   const allRecommendations = [...persisted.recommendations, ...extra];
 
-  await markSaved(chat.id, project.outputLanguage);
-
   const changedSteps = await computeChangedSteps({
     projectId: project.id,
     projectStageId: projectStage.id,
@@ -724,26 +747,24 @@ Rules:
     securityScore: persisted.securityScore,
     recommendationsSaved: allRecommendations.length,
     snapshotSaved: persisted.snapshotSaved,
-    truncated: finishReason === "length",
+    truncated: false,
     recommendations: allRecommendations,
     changedSteps,
     choices: result.choices ?? null,
     usage: usage
       ? { promptTokens: usage.inputTokens ?? 0, completionTokens: usage.outputTokens ?? 0 }
       : null,
+    missingFiles: planned.filter((file) => !(file in (result.codeArtifacts ?? {})) && !(file in (codeArtifacts ?? {})) && !result.deletedFiles?.includes(file)),
   };
 }
 
 /** A refused persist leaves the saved reply with a note why its results are missing, then fails as before. */
-function noteRefusal(chatId: string, outputLanguage: string) {
+function noteRefusal({ id, content }: { id: string; content: string }, outputLanguage: string) {
   return async (err: unknown): Promise<never> => {
     if (err instanceof StageLockedError) {
-      const last = await prisma.message.findFirst({ where: { chatId, role: "assistant" }, orderBy: { createdAt: "desc" } });
-      if (last) {
-        await prisma.message
-          .update({ where: { id: last.id }, data: { content: withGuidance(last.content, notSavedNote(outputLanguage, err.body.reason)) } })
-          .catch(() => undefined);
-      }
+      await prisma.message
+        .update({ where: { id }, data: { content: withGuidance(content, notSavedNote(outputLanguage, err.body.reason)) } })
+        .catch(() => undefined);
     }
     throw err;
   };

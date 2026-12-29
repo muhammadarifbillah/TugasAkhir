@@ -4,9 +4,9 @@ import { record } from "@/lib/stage-one";
 
 /** Whether the results of a stage or build reply went into the project. Older messages do not say so. */
 export function isSaved({ content, promptMeta }: { content: string; promptMeta?: unknown }): boolean {
-  const { saved } = record(promptMeta);
+  const { saved, mode } = record(promptMeta);
   if (typeof saved === "boolean") return saved;
-  const result = parseTurnResult(content);
+  const result = parseTurnResult(content, mode === "build");
   return result !== null && !onlyAsks(result);
 }
 
