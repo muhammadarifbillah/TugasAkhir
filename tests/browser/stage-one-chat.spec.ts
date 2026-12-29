@@ -177,7 +177,8 @@ test("suggestions of the chat are counted once and wait in the findings, also in
 
   await box(page, "A rule for the end of the list.").check();
   await findings(page).getByRole("button", { name: fmt(s.findings.applyCount, { n: 1 }) }).click();
-  await expect(findings(page).getByText(fmt(s.findings.applied, { n: 1 }))).toBeVisible();
+  // The first one of a run waits until Next has compiled its route.
+  await expect(findings(page).getByText(fmt(s.findings.applied, { n: 1 }))).toBeVisible({ timeout: 60_000 });
   await expect(approval(page)).not.toContainText(s.findings.approved);
 });
 
