@@ -15,7 +15,7 @@ import {
   defaultDesignPrefs,
 } from "./design-prefs";
 import type { Dictionary } from "./i18n";
-import { hasLogin, lockFor, type OptionLock } from "./option-fit";
+import { deservesLogin, hasLogin, lockFor, type OptionLock } from "./option-fit";
 import { DEFAULT_TARGETS, TARGETS, type Target } from "./platform";
 import {
   INTEGRATION_IDS,
@@ -89,15 +89,16 @@ const MULTI_GROUPS: readonly OptionGroup[] = [
   "accessibilityExtras", "flows", "help",
 ];
 
-/** The suggested level and login methods, by whether anyone logs in at all. */
-function protection(ctx: OptionContext): { level: SecurityLevel; auth: AuthId[] } {
-  const login = hasLogin(ctx);
+/** The suggested level, for which the data are not known yet: they are chosen after it. */
+function levelFor(ctx: OptionContext): SecurityLevel {
   const level = recommendedSecurityLevel(ctx);
+  return level === "basic" && deservesLogin({ ...ctx, data: undefined }) ? "standard" : level;
+}
+
+function authFor(ctx: OptionContext): AuthId[] {
+  if (hasLogin(ctx) === false) return ["none"];
   const auth = defaultAuth(ctx);
-  return {
-    level: login && level === "basic" ? "standard" : level,
-    auth: login === false ? ["none"] : login && auth.includes("none") ? ["emailPassword"] : auth,
-  };
+  return auth.includes("none") && deservesLogin(ctx) ? ["emailPassword"] : auth;
 }
 
 /** The values of the group and the suggested ones among them. */
@@ -162,9 +163,9 @@ function choicesFor(group: OptionGroup, ctx: OptionContext): [all: readonly stri
     case "scaleRelease":
       return [SCALE_RELEASES, [needs().scale.release]];
     case "securityLevel":
-      return [SECURITY_LEVELS, [protection(ctx).level]];
+      return [SECURITY_LEVELS, [levelFor(ctx)]];
     case "auth":
-      return [AUTH_IDS, protection(ctx).auth];
+      return [AUTH_IDS, authFor(ctx)];
     case "data":
       return [SECURITY_DATA_TAGS, defaultSecurity(ctx).data];
     case "regulations":
@@ -221,7 +222,8 @@ export function suggestionReason(group: OptionGroup, ctx: OptionContext): Reason
     case "data":
     case "regulations":
     case "ops":
-      if (protection(ctx).level === "basic" || (group === "auth" && protection(ctx).auth.includes("none"))) return "staticSite";
+      if (group === "auth" ? authFor(ctx).includes("none") : levelFor(ctx) === "basic") return "staticSite";
+      if (group === "auth" && ctx.data?.length) return "sensitiveData";
       return !ctx.category && defaultSecurity(ctx).data.length === 0 ? "safeDefault" : "sensitiveData";
     default:
       return "safeDefault";

@@ -4820,6 +4820,7 @@
       "maxChosen": "Three languages at most",
       "laterFeature": "Only additional features you have chosen can wait",
       "soft": {
+        "loginRole": "The roles you typed may need a login",
         "feature": "Usually goes with the feature {names}",
         "siteType": "Unusual for this type of site"
       },

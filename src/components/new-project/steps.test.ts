@@ -124,7 +124,8 @@ const KEY_FIELDS: Partial<Record<OptionGroup, [path: string, label: (dict: Dicti
 };
 const UX_AUTO = ["accessibilityLevel", "accessibilityExtras", "contentLanguages", "tone", "flows", "help", "connection"] as const;
 const NEEDS_GROUPS = ["roles", "stackMode", "integrations", "laterFeatures", "scaleUsers", "scaleRelease"] as const;
-const SECURITY_GROUPS = ["securityLevel", "auth", "data", "regulations", "ops", "retention"] as const;
+const SECURITY_GROUPS = ["securityLevel", "data", "auth", "regulations", "ops", "retention"] as const;
+const keysOf = (groups: readonly OptionGroup[]) => groups.filter((group) => group in KEY_FIELDS);
 
 describe.each([
   ["DesignStep", design, [...DESIGN_KEYS, ...DESIGN_AUTO]],
@@ -167,14 +168,16 @@ describe.each([
     const { keyTitle, otherTitle } = LANGS.en.wizard.choice;
     expect(at(keyTitle)).toBeGreaterThan(-1);
     expect(at(keyTitle)).toBeLessThan(html.indexOf(`data-preview="${groups[0]}:`));
-    expect(at(otherTitle)).toBeGreaterThan(html.indexOf(`data-preview="${groups[1]}:`));
-    expect(at(otherTitle)).toBeLessThan(html.indexOf(`data-preview="${groups[2]}:`));
+    // The data stand before the login, which goes by them.
+    const last = groups.indexOf(keysOf(groups).at(-1)!);
+    expect(at(otherTitle)).toBeGreaterThan(html.indexOf(`data-preview="${groups[last]}:`));
+    expect(at(otherTitle)).toBeLessThan(html.indexOf(`data-preview="${groups[last + 1]}:`));
   });
 
   it("suggests a key choice with its reason but leaves it open, and says so", () => {
     for (const dict of Object.values(LANGS)) {
       const html = render({ template: "company" }, { dict });
-      for (const group of groups.slice(0, 2)) {
+      for (const group of keysOf(groups)) {
         expect(checked(html, group), group).toEqual([]);
         const suggested = [...cards(html, group).values()].filter((card) => card.includes(`>${dict.wizard.choice.recommended}<`));
         expect(suggested, group).toHaveLength(1);
@@ -190,7 +193,7 @@ describe.each([
 
   it("shows the effective key choices as chosen in brief mode, without asking again", () => {
     const html = render({ template: "company" }, { mode: "brief" });
-    for (const group of groups.slice(0, 2)) expect(checked(html, group), group).toHaveLength(1);
+    for (const group of keysOf(groups)) expect(checked(html, group), group).toHaveLength(1);
     expect(html).not.toContain(LANGS.en.wizard.choice.missingTitle);
   });
 });
@@ -798,11 +801,21 @@ describe("SecurityStep", () => {
       expect(press(SecurityStep, own, apply).security?.auth).toEqual(["emailPassword"]);
     });
 
-    it("offers no fix that a lock would undo: the locked logins say which step opens them", () => {
-      const guests = fieldset(security({ ...company, needs: { roles: ["guest"] }, security: { auth: ["none"], data: ["payment"] } }), "security.auth");
-      expect(guests).toContain(esc(copy.warnings.sensitiveNoLogin));
-      expect(guests).not.toContain(`>${apply}<`);
-      expect(cards(guests, "auth").get("emailPassword")).toContain(`>${LANGS.en.wizard.locks.noLoginRole}<`);
+    it("adds one for guests alone as well once sensitive data is ticked, and locks the logins without it", () => {
+      const guests: WizardOverrides = { ...company, needs: { roles: ["guest"] }, security: { auth: ["none"], data: ["identity"] } };
+      expect(open(security(guests), "auth")).toHaveLength(5);
+      expect(press(SecurityStep, guests, apply).security?.auth).toEqual(["emailPassword"]);
+      const plain = security({ ...guests, security: { auth: ["none"], data: ["contact"] } });
+      expect(open(plain, "auth")).toEqual(["none"]);
+      expect(cards(plain, "auth").get("emailPassword")).toContain(`>${LANGS.en.wizard.locks.noLoginRole}<`);
+      expect(fieldset(plain, "security.auth")).not.toContain(`>${apply}<`);
+    });
+
+    it("offers no fix that a lock would undo", () => {
+      const { heavyImagesSlow } = LANGS.en.wizard.warnings;
+      const saved = design({ template: "rest-api", design: { imagery: "photo" }, ux: { connection: "slow" } }, { mode: "brief", keep: { imagery: ["photo"] } });
+      expect(fieldset(saved, "design.imagery")).toContain(esc(heavyImagesSlow));
+      expect(fieldset(saved, "design.imagery")).not.toContain(`>${apply}<`);
     });
 
     it("adds a first login to two-factor alone", () => {

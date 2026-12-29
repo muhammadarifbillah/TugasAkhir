@@ -270,6 +270,7 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
             )
           }
         />
+        <OptionFieldset step={step} group="data" path="security.data" label={s.data.label} hint={s.data.hint} warnings={["paymentMismatch"]} />
         <OptionFieldset
           step={step}
           group="auth"
@@ -281,7 +282,6 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
       </StepSection>
 
       <StepSection title={choice.otherTitle} hint={choice.otherHint}>
-        <OptionFieldset step={step} group="data" path="security.data" label={s.data.label} hint={s.data.hint} warnings={["paymentMismatch"]} />
         <OptionFieldset step={step} group="regulations" path="security.regulations" label={s.regulations.label} hint={s.regulations.hint} />
         <div className="grid items-start gap-3 @5xl:grid-cols-2">
           <OptionFieldset step={step} group="ops" path="security.ops" label={s.ops.label} hint={s.ops.hint} />

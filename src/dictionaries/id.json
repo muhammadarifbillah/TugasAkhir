@@ -4820,6 +4820,7 @@
       "maxChosen": "Maksimal tiga bahasa",
       "laterFeature": "Hanya fitur tambahan yang sudah dipilih yang bisa ditunda",
       "soft": {
+        "loginRole": "Peran yang Anda tulis mungkin perlu login",
         "feature": "Biasanya dipakai dengan fitur {names}",
         "siteType": "Tidak lazim untuk jenis situs ini"
       },

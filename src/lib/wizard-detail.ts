@@ -66,8 +66,8 @@ function detailFields(dict: Dictionary): [section: keyof Dictionary["wizard"]["d
     ]],
     ["security", [
       ["security.level", w.security.level.label, "securityLevel"],
-      ["security.auth", w.security.auth.label, "auth"],
       ["security.data", w.security.data.label, "data"],
+      ["security.auth", w.security.auth.label, "auth"],
       ["security.regulations", w.security.regulations.label, "regulations"],
       ["security.ops", w.security.ops.label, "ops"],
       ["security.retention", w.security.retention.label, "retention"],
@@ -200,7 +200,7 @@ export function lockText(dict: Dictionary, { code, soft, features = [] }: Option
   const [a, b, c] = features.map((id) => optionCopy(dict, "laterFeatures", id, category).name);
   if (code === "loginRole" && a) return fmt(locks.loginFeature, { names: [a, b, c].filter(Boolean).join(", ") });
   const names = c ? fmt(locks.three, { a, b, c }) : b ? fmt(locks.two, { a, b }) : (a ?? "");
-  const text = (soft && (ownEntry(locks.soft, code) as string | undefined)) || locks[code];
+  const text = (soft && (ownEntry(locks.soft, code) as string | undefined)) ?? locks[code];
   return fmt(text, { names });
 }
 

@@ -43,23 +43,27 @@ export function hasAccounts(category: CategoryId | null, features: readonly stri
   return dataOf(category, features).includes("account");
 }
 
-/** Also the user's own ones; without a choice the suggested roles count. */
-const rolesOf = ({ category, features, roles, customRoles = [] }: OptionContext) => [...(roles ?? defaultNeeds(category, features).roles), ...customRoles];
-const isUser = (role: string) => role !== "guest";
+/** Without a choice the suggested roles count. */
+const rolesOf = ({ category, features, roles }: OptionContext) => roles ?? defaultNeeds(category, features).roles;
+const hasUsers = (ctx: OptionContext) => rolesOf(ctx).some((role) => role !== "guest");
+/** Nothing tells whether a role in the user's own words logs in. */
+const hasOwnRoles = ({ customRoles = [] }: OptionContext) => customRoles.length > 0;
 
 /** A payment gateway means payment data, whatever the feature that asked for it says. */
 const takesPayments = ({ features, integrations }: OptionContext) => (integrations ?? relevantIntegrations(features)).includes("payment");
 
-/**
- * Whether anyone logs in, by the roles and features. Null where that is the user's to decide: while no role is chosen, and
- * for guests alone whose payments, health or identity data deserve a login.
- */
+/** Payments, health or identity data, of the features or chosen by the user, deserve a login even where only guests come. */
+const isSensitive = (ctx: OptionContext) =>
+  takesPayments(ctx) || SENSITIVE_DATA.some((tag) => ctx.data?.includes(tag) || dataOf(ctx.category, ctx.features).includes(tag));
+
+/** Whether anyone logs in; null where that is the user's to decide. */
 export function hasLogin(ctx: OptionContext): boolean | null {
-  const roles = rolesOf(ctx);
-  if (roles.some(isUser) || hasAccounts(ctx.category, ctx.features)) return true;
-  const sensitive = takesPayments(ctx) || dataOf(ctx.category, ctx.features).some((tag) => SENSITIVE_DATA.includes(tag));
-  return roles.length > 0 && !sensitive ? false : null;
+  if (hasUsers(ctx) || hasAccounts(ctx.category, ctx.features)) return true;
+  return rolesOf(ctx).length > 0 && !hasOwnRoles(ctx) && !isSensitive(ctx) ? false : null;
 }
+
+/** Whether a login is the better start: also where the user may do without. */
+export const deservesLogin = (ctx: OptionContext): boolean => hasLogin(ctx) === true || hasOwnRoles(ctx) || isSensitive(ctx);
 
 /** Why an option of the group does not fit the choices; null when it does. The value has to be one the group knows. */
 export function lockFor(group: OptionGroup, value: string, ctx: OptionContext): OptionLock | null {
@@ -78,8 +82,8 @@ export function lockFor(group: OptionGroup, value: string, ctx: OptionContext): 
   if (group === "auth") {
     const login = hasLogin(ctx);
     if (value !== "none") return login === false ? { code: "noLoginRole", step: 5, path: "needs.roles" } : null;
-    if (!login) return null;
-    return rolesOf(ctx).some(isUser)
+    if (!login) return hasOwnRoles(ctx) ? { code: "loginRole", soft: true, step: 5, path: "needs.customRoles" } : null;
+    return hasUsers(ctx)
       ? { code: "loginRole", step: 5, path: "needs.roles" }
       : { code: "loginRole", step: 1, path: "features", features: features.filter((id) => hasAccounts(category, [id])) };
   }

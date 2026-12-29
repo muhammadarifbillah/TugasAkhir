@@ -41,12 +41,12 @@ const HARD: Case[] = [
   ["help", "onboardingTour", { category: "api", features: ["apiKeys"] }, TYPE, { category: "saas", features: ["tenants"] }],
   ["roles", "doctor", {}, { code: "role", path: "needs.customRoles", step: 5 }, { category: "clinic" }],
   ["auth", "none", { roles: ["guest", "admin"] }, { code: "loginRole", ...ROLES }, { roles: ["guest"] }],
-  ["auth", "none", { roles: ["guest"], customRoles: ["Cashier"] }, { code: "loginRole", ...ROLES }, { roles: ["guest"], customRoles: [] }],
   ["auth", "none", { roles: ["guest"], features: ["about", "common.signIn"] }, { code: "loginRole", ...FEATURE, features: ["common.signIn"] }, {}],
   ["auth", "emailPassword", { roles: ["guest"] }, { code: "noLoginRole", ...ROLES }, { roles: ["guest", "admin"] }],
   ["auth", "social", { roles: ["guest"] }, { code: "noLoginRole", ...ROLES }, { roles: ["guest"], features: ["common.signIn"] }],
 ];
 const SOFT: Case[] = [
+  ["auth", "none", { roles: ["guest"], customRoles: ["Recruiter"] }, { code: "loginRole", path: "needs.customRoles", step: 5 }, { roles: ["guest"], customRoles: [] }],
   ["integrations", "whatsapp", {}, { code: "feature", ...FEATURE, features: ["common.whatsapp"] }, { features: ["common.whatsapp"] }],
   ["integrations", "storage", { category: "company" }, TYPE, { category: "news", features: ["media"] }],
   ["data", "payment", {}, { code: "feature", ...FEATURE, features: ["common.qrisPayment"] }, { integrations: ["payment"] }],
@@ -86,10 +86,15 @@ describe("lockFor", () => {
     for (const site of [
       { category: "ecommerce", features: ["checkout"] }, { category: "nonprofit", features: ["donations"] }, { category: "clinic", features: ["appointments"] },
       { category: "school", features: ["admissions"] }, { category: "hotel", features: ["booking"] }, { category: null, features: [], integrations: ["payment"] },
+      // Ticked by hand, whatever the features say.
+      { data: ["health"] }, { category: null, features: [], data: ["identity"] }, { category: "company", features: [], data: ["contact", "payment"] },
     ] as Partial<OptionContext>[]) {
-      for (const value of ["none", "emailPassword", "mfa"]) expect(lockFor("auth", value, ctx({ ...site, roles: ["guest"] })), `${site.category} ${value}`).toBeNull();
-      expect(lockFor("auth", "none", ctx({ ...site, roles: ["guest"], customRoles: ["Cashier"] }))).toMatchObject({ code: "loginRole" });
+      const at = ctx({ ...site, roles: ["guest"] });
+      for (const value of ["none", "emailPassword", "mfa"]) expect(lockFor("auth", value, at), `${site.category} ${value}`).toBeNull();
+      expect(optionsFor("auth", at).filter((o) => o.recommended).map((o) => o.value), `${site.category}`).toContain("emailPassword");
+      expect(lockFor("auth", "none", { ...at, roles: ["guest", "admin"] })).toMatchObject({ code: "loginRole" });
     }
+    expect(lockFor("auth", "emailPassword", ctx({ roles: ["guest"], data: ["contact", "files"] }))).toMatchObject({ code: "noLoginRole" });
   });
 
   it("knows a feature of another site type, which can never wait here", () => {

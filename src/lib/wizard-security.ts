@@ -49,12 +49,12 @@ export function resolveSecurity(
   keep: Keep = {},
 ): { security: ProjectSecurity; profile: SecurityProfile } {
   const level = pickOne(trail, ctx, "security.level", "securityLevel", o.level, keep);
-  const auth = resolveAuth(trail, ctx, o.auth, keep);
+  // Before the login and the regulations, which go by them.
   const data = pickMany(trail, ctx, "security.data", "data", o.data, keep);
   const base = {
     level,
-    auth,
     data,
+    auth: resolveAuth(trail, { ...ctx, data }, o.auth, keep),
     regulations: pickMany(trail, { ...ctx, data }, "security.regulations", "regulations", o.regulations, keep),
     ops: pickMany(trail, ctx, "security.ops", "ops", o.ops, keep),
     retention: pickOne(trail, ctx, "security.retention", "retention", o.retention, keep),

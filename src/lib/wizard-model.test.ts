@@ -153,8 +153,10 @@ describe("key choices", () => {
     const typedOnly = resolve(with_({ needs: { roles: undefined, customRoles: ["Cashier"] }, security }));
     expect(typedOnly.missing).toEqual([]);
     expect(typedOnly.payload?.needs).toMatchObject({ roles: [], customRoles: ["Cashier"] });
-    // Such a role logs in as well.
-    expect(resolve(with_({ needs: { roles: ["guest"], customRoles: ["Cashier"] } })).missing).toEqual(["auth"]);
+    // Such a role may only visit: "No login" stays possible, though a login is suggested.
+    const visiting = resolve(with_({ needs: { roles: ["guest"], customRoles: ["Recruiter"] } }));
+    expect([visiting.missing, visiting.adjustments, visiting.security.auth]).toEqual([[], [], ["none"]]);
+    expect(resolve({ ...complete, needs: { roles: ["guest"], customRoles: ["Recruiter"] }, security: {} }).security).toMatchObject({ level: "standard", auth: ["emailPassword"] });
     expect(resolve(with_({ needs: { roles: undefined, customRoles: ["  "] } })).missing).toEqual(["roles"]);
   });
 
@@ -310,6 +312,16 @@ describe("choices that no longer fit", () => {
     expect(adjustmentText(guests.adjustments[0], guests, dictId)).toBe("Cara login: Email dan kata sandi → Belum diisi (Tamu tidak perlu login. Pilih peran lain di langkah Kebutuhan)");
     const blog = resolve({ ...complete, template: "blog", ux: { ...complete.ux, primaryGoal: "read" } });
     expect(adjustmentText(blog.adjustments[0], blog, dictId)).toBe(`Cara login: Tanpa login → Belum diisi (Fitur yang perlu login: ${dictId.wizard.features.blog.posts.name})`);
+  });
+
+  it("keeps the login of a site for guests alone once sensitive data is ticked, and its controls", () => {
+    for (const [template, data] of [["custom", "health"], ["company", "identity"], ["portfolio", "payment"]] as const) {
+      const r = resolve({ ...complete, template, features: template === "custom" ? undefined : [], security: { level: "standard", auth: ["emailPassword"], data: [data] } });
+      expect([r.security.auth, r.adjustments, r.missing], template).toEqual([["emailPassword"], [], []]);
+      expect(r.security.controls, template).toEqual(expect.arrayContaining(["auth.passwordHash", "auth.rateLimitLogin", "auth.secureSession", "auth.passwordReset", "auth.emailVerify"]));
+      const open = resolve({ ...complete, template, features: undefined, security: { data: [data] } });
+      expect([open.security.auth, open.meta["security.auth"].reason], template).toEqual([["emailPassword"], "sensitiveData"]);
+    }
   });
 
   it("never lets a soft lock take a choice or a control away", () => {

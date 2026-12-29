@@ -492,7 +492,7 @@ export function resolveWizard(overrides: WizardOverrides, dict: Dictionary, defa
     }),
     meta: trail.meta,
     adjustments: trail.adjustments,
-    warnings: resolveWarnings({ design, ux, needs, security }, profile, securityCtx, dict),
+    warnings: resolveWarnings({ design, ux, needs, security }, profile, { ...securityCtx, data: security.data }, dict),
     profile,
     payload: null,
   };
