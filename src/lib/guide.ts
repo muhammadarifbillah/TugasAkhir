@@ -152,7 +152,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             "Desain: pilih Mode warna dan Navigasi. Gambar, gaya ikon, kepadatan, ukuran teks, animasi, identitas merek, logo, dan sumber konten sudah terisi dan bisa diubah. Bilah bawah hanya tersedia bila platform Mobile dipilih. Pratinjau di sampingnya mengikuti pilihan Anda.",
             "Pengalaman Pengguna: pilih Tujuan utama pengunjung dan Prioritas perangkat. “Mobile dulu” hanya ditawarkan bila platform Mobile dipilih, jadi situs khusus Web tidak pernah dirancang untuk ponsel lebih dulu. Bahasa konten sudah terisi, tetapi minimal satu harus tetap dicentang. Aksesibilitas, nada bahasa, alur, bantuan, dan koneksi pengunjung boleh dibiarkan.",
             "Kebutuhan: pilih Peran pengguna (bisa ditambah peran Anda sendiri) dan Preferensi stack: “Biarkan AI memilih” (stack lalu ditentukan di Tahap 1) atau “Saya punya preferensi”. Untuk preferensi sendiri, ambil kombinasi siap pakai atau isi bahasa, framework, dan database. Integrasi mengikuti fitur Anda; fitur tambahan bisa ditunda ke fase berikutnya, dan skala serta target rilis bisa diatur.",
-            "Keamanan: pilih Tingkat perlindungan dan Cara login. Data yang dikelola, regulasi, operasional, dan masa simpan data sudah terisi dari fitur dan peran Anda. Dari semua jawaban itu FUSE menyusun daftar kontrol keamanan. Kontrol wajib hanya bisa dimatikan dengan “Saya terima risiko tanpa kontrol ini”; kontrol itu tidak dibuat dan disebut di ringkasan Tahap Pengujian. Mengganti tingkat perlindungan mengembalikan semua kontrol ke otomatis.",
+            "Keamanan: pilih Tingkat perlindungan dan Cara login. Data yang dikelola, regulasi, operasional, dan masa simpan data sudah terisi dari fitur dan peran Anda. Dari semua jawaban itu FUSE menyusun daftar kontrol keamanan. Kontrol wajib hanya bisa dimatikan dengan “Saya terima risiko tanpa kontrol ini”; AI diminta tidak membuat kontrol itu, dan risiko yang Anda terima tercatat di bagian Cakupan Tahap 1. Mengganti tingkat perlindungan mengembalikan semua kontrol ke otomatis.",
             "Detail: isi Nama. “Semua pilihan Anda” menampilkan setiap nilai beserta sumbernya (pilihan Anda, otomatis, atau disesuaikan) dengan tombol untuk mengubahnya, dan “Data yang akan dikirim” memperlihatkan isi yang diterima FUSE. Bahasa konten website, deskripsi, kanvas ide, catatan tampilan, dan persyaratan boleh diubah; deskripsi mengikuti jenis situs dan persyaratan mengikuti semua pilihan Anda sampai Anda menulisnya sendiri. Di kotak GitHub (opsional), tempel personal access token bila belum tersimpan, lalu pilih “Sambungkan sekarang” (repo baru atau URL repo yang sudah ada) atau “Nanti saja”. Tombol ⓘ di samping Bahasa Konten Website dan Repo GitHub menjelaskan apa yang diatur bahasa konten, apa yang terjadi pada tiap pilihan GitHub, dan token yang dibutuhkan. Terakhir klik “Buat proyek”.",
           ],
         },
@@ -184,7 +184,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "Panel kiri mendaftar sub-langkah tiap tahap; klik satu baris untuk melihat hasilnya. Bilah “Langkah berikutnya” di bawah deretan tahap menampilkan sub-langkah yang sedang dikerjakan dengan tombol “Minta AI”, serta chip untuk sub-langkah lain yang belum terpenuhi. Di Tahap 1 yang memakai brief, bilah itu berisi “Buka brief” selama brief belum dipakai atau perubahannya belum diterapkan, dan “Sahkan sebagai acuan” setelah semuanya terisi. Selama chat masih kosong, chip “Mulai cepat dari sub-langkah” juga menyiapkan prompt. Selama AI bekerja, “Batalkan” menghentikan permintaan itu; pesan Anda kembali ke kotak ketik. Panel keamanan di kanan berisi tab Skor, Saran, dan Kepatuhan; khusus di tahap Pengujian & Audit Keamanan ada juga tab Temuan dan Ketertelusuran. Tahap 1 yang memakai brief tidak punya tab Saran, karena temuan dan sarannya tampil di panel tengah.",
+          text: "Panel kiri mendaftar sub-langkah tiap tahap; klik satu baris untuk melihat hasilnya. Bilah “Langkah berikutnya” di bawah deretan tahap menampilkan sub-langkah yang sedang dikerjakan dengan tombol “Minta AI”, serta chip untuk sub-langkah lain yang belum terpenuhi. Di Tahap 1 yang memakai brief, bilah itu berisi “Buka brief” selama brief belum dipakai atau perubahannya belum diterapkan, dan “Sahkan sebagai acuan” setelah semuanya terisi. Selama chat masih kosong, chip “Mulai cepat dari sub-langkah” juga menyiapkan prompt; di Tahap 1 yang memakai brief, chip itu langsung menjalankan pemeriksaan AI. Selama AI bekerja, “Batalkan” menghentikan permintaan itu; pesan Anda kembali ke kotak ketik. Panel keamanan di kanan berisi tab Skor, Saran, dan Kepatuhan; khusus di tahap Pengujian & Audit Keamanan ada juga tab Temuan dan Ketertelusuran. Tahap 1 yang memakai brief tidak punya tab Saran, karena temuan dan sarannya tampil di panel tengah.",
         },
       ],
     },
@@ -221,24 +221,24 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
       blocks: [
         {
           kind: "p",
-          text: "Di wizard Anda memilih. Di Tahap 1 pilihan itu diperiksa, lalu Anda sahkan sebagai acuan bagi tahap berikutnya. Semuanya bisa diselesaikan tanpa kunci AI.",
+          text: "Pilihan Anda di wizard diperiksa di Tahap 1, lalu Anda sahkan sebagai acuan bagi tahap berikutnya. Semuanya bisa diselesaikan tanpa kunci AI.",
         },
         {
           kind: "steps",
           items: [
-            "Klik “Gunakan brief”. Cakupan, stack, keamanan, dan klasifikasi data terisi dari pilihan Anda, tanpa AI; “Lihat” membuka isi tiap bagian. Bila di wizard stack diserahkan ke AI, stack masih kosong: klik “Pilih stack sendiri” atau “Minta usulan AI”. Tahap 1 baru bisa disahkan setelah ada stack.",
-            "Baca panel “Temuan & saran tambahan”. “Perlu diperhatikan” berasal dari pemeriksaan bawaan, tanpa AI: pilihan yang saling bertentangan dan isian penting yang masih kosong. “Perbaiki di brief” membuka tempat mengubahnya. Kecuali stack yang masih kosong, temuan ini boleh dibiarkan.",
-            "Jika mau, klik “Periksa dengan AI” (butuh kunci AI). AI menilai semua pilihan bersama-sama. Di “Usulan perubahan”, centang yang Anda setujui lalu terapkan, atau klik “Abaikan”; brief tidak berubah sebelum Anda menerapkannya. “Temuan AI” berisi masalah yang dinilai tinggi atau kritis. Temuan itu tidak menahan Tahap 1. Yang Anda centang di sana dan di “Saran tambahan” diperhatikan AI di tahap berikutnya. Bila AI tidak menemukan apa-apa, itu juga hasil yang sah.",
-            "Klik “Sahkan sebagai acuan”. Dialognya menampilkan isi yang Anda sahkan dan apa yang masih tersisa; klik tombol bernama sama di dalamnya. Setelah itu “Selesaikan Tahap” bisa dipakai.",
+            "Klik “Gunakan brief”. Cakupan, stack, keamanan, dan klasifikasi data terisi dari pilihan Anda, tanpa AI; “Lihat” membuka isi tiap bagian. Bila di wizard stack diserahkan ke AI, stack masih kosong: klik “Pilih stack sendiri”, atau “Minta usulan AI”, lalu centang dan terapkan usulannya di “Usulan perubahan”. Tahap 1 baru bisa disahkan setelah ada stack.",
+            "Baca panel “Temuan & saran tambahan”. “Perlu diperhatikan” berasal dari pemeriksaan bawaan, tanpa AI: pilihan yang saling bertentangan dan isian penting yang masih kosong. “Perbaiki di brief” membuka bagian brief yang perlu diubah. Kecuali stack yang masih kosong, temuan ini boleh dibiarkan.",
+            "Jika mau, klik “Periksa dengan AI” (butuh kunci AI). AI menilai semua pilihan bersama-sama. Di “Usulan perubahan”, centang yang Anda setujui lalu terapkan, atau klik “Abaikan”; brief tidak berubah sebelum Anda menerapkannya. “Temuan AI” berisi masalah yang dinilai tinggi atau kritis. Tahap 1 tetap bisa disahkan walaupun temuan itu ada. Yang Anda centang di sana dan di “Saran tambahan” diperhatikan AI di tahap berikutnya. Bila AI tidak menemukan apa-apa, itu juga hasil yang sah.",
+            "Klik “Sahkan sebagai acuan”. Dialognya menampilkan isi yang Anda sahkan dan apa yang masih tersisa; klik “Sahkan sebagai acuan” sekali lagi di dialog itu. Setelah itu “Selesaikan Tahap” bisa dipakai.",
           ],
         },
         {
           kind: "p",
-          text: "Selama belum disahkan, isi Tahap 1 langsung mengikuti setiap perubahan lewat “Ubah brief”. Setelah disahkan, isinya tetap seperti yang Anda sahkan. Bila perubahan brief membuatnya berbeda, lembar brief menampilkan perbedaannya; klik “Terapkan perubahan”, lalu sahkan lagi. Setelah menerapkan usulan AI, Tahap 1 juga perlu disahkan lagi. Bila Tahap 1 sudah selesai, buka lagi lewat “Kembali ke tahap ini” sebelum mengubah brief.",
+          text: "Setelah brief dipakai dan selama belum disahkan, isi Tahap 1 langsung mengikuti setiap perubahan lewat “Ubah brief”. Bila dialog itu ditutup sebelum perubahannya disimpan, FUSE bertanya dulu: “Buang perubahan?”. Setelah disahkan, isinya tetap seperti yang Anda sahkan. Bila perubahan brief membuatnya berbeda, lembar brief menampilkan perbedaannya; klik “Terapkan perubahan”, lalu sahkan lagi. Setelah menerapkan usulan AI, Tahap 1 juga perlu disahkan lagi. Bila Tahap 1 sudah selesai, buka lagi lewat “Kembali ke tahap ini” sebelum mengubah brief.",
         },
         {
           kind: "note",
-          text: "Proyek lama yang isi Tahap 1-nya sudah berasal dari brief tidak perlu mengklik “Gunakan brief” lagi. Proyek yang lebih lama, yang Tahap 1-nya tidak menampilkan lembar brief, tetap memakai cara sebelumnya: Tahap 1 dikerjakan lewat chat AI dan butuh minimal tiga rekomendasi keamanan.",
+          text: "Proyek lama yang isi Tahap 1-nya sudah berasal dari brief tidak perlu mengklik “Gunakan brief” lagi, kecuali bila tombol itu masih tampil untuk mengisi bagian yang masih kosong. Proyek yang lebih lama, yang Tahap 1-nya tidak menampilkan lembar brief, tetap memakai cara sebelumnya: Tahap 1 dikerjakan lewat chat AI dan butuh minimal tiga rekomendasi keamanan.",
         },
       ],
     },
@@ -294,7 +294,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "Selain pemindai, AI di chat tahap ini mengaudit kode, termasuk target aksesibilitas dan UX dari brief. Hasilnya ada di sub-langkah Review OWASP Top 10. Temuan audit yang kritis atau tinggi menahan tahap ini apa pun kategorinya, juga bila tidak menyebut nama berkas, dan pindai ulang tidak menghapusnya. Perbaiki kodenya, minta AI di chat tahap ini mengaudit ulang, lalu klik “Setujui & Bangun” pada rencananya. Temuan itu tidak menahan lagi bila audit yang baru tidak mencantumkannya atau menyertakan perbaikan untuk berkasnya. Temuan aksesibilitas dan UX yang sedang atau rendah tidak menahan tahap.",
+          text: "Selain pemindai, AI di chat tahap ini mengaudit kode, termasuk target aksesibilitas dan UX dari brief. Hasilnya ada di sub-langkah Review OWASP Top 10. Temuan audit yang kritis atau tinggi menahan tahap ini apa pun kategorinya, juga bila tidak menyebut nama berkas, dan pindai ulang tidak menghapusnya. Perbaiki kodenya, pindai ulang bila sebelumnya sudah dipindai, lalu minta AI di chat tahap ini mengaudit ulang dan klik “Setujui & Bangun”. Temuan itu juga berhenti menahan bila AI menyertakan perbaikan untuk berkasnya, tetapi perbaikan yang hanya tampil di sub-langkah Remediasi & Saran Perbaikan belum mengubah kode Anda. Temuan sedang atau rendah, termasuk soal aksesibilitas dan UX, tidak menahan tahap.",
         },
       ],
     },
@@ -377,7 +377,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             [
               "Belum semua syarat terpenuhi",
               "Masih ada sub-langkah yang belum terpenuhi",
-              "Kerjakan sub-langkah pertama yang belum terpenuhi lewat “Minta AI” di bilah “Langkah berikutnya”. Di tahap Pengujian, perbaiki temuan kritis/tinggi, lalu pindai ulang; untuk temuan audit AI, minta AI mengaudit ulang.",
+              "Kerjakan sub-langkah pertama yang belum terpenuhi lewat “Minta AI” di bilah “Langkah berikutnya”. Di tahap Pengujian, perbaiki temuan kritis/tinggi, lalu pindai ulang. Untuk temuan audit AI, minta juga AI mengaudit ulang.",
             ],
             ["NO_MODEL_CONFIGURED (400)", "Belum ada kunci AI", "Tambahkan kunci di Pengaturan."],
           ],
@@ -629,7 +629,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             "Design: choose the Color mode and Navigation. Imagery, icon style, density, text size, motion, brand identity, logo and content source are filled in and can be changed. The bottom bar is only available with the Mobile platform. The preview beside it follows your choices.",
             "User experience: choose the Main visitor goal and the Device priority. “Mobile first” is only offered with the Mobile platform, so a web-only site is never designed for phones first. Content languages are filled in, but at least one must stay ticked. Accessibility, tone of voice, flows, help and visitor connection can stay as they are.",
             "Needs: choose the User roles (you can add your own) and the Technology stack: “Let the AI choose” (the stack is then settled in Stage 1) or “I have a preference”. For your own preference, take a ready-made combination or fill in the language, framework and database. Integrations follow your features; additional features can wait for a later phase, and you can set the scale and target release.",
-            "Security: choose the Protection level and Login methods. Data handled, regulations, operations and data retention are filled in from your features and roles. From all these answers FUSE makes the list of security controls. A required control can only be switched off with “I accept the risk of going without it”; that control is not built, and the summary of the Testing stage names it. Another protection level puts every control back to automatic.",
+            "Security: choose the Protection level and Login methods. Data handled, regulations, operations and data retention are filled in from your features and roles. From all these answers FUSE makes the list of security controls. A required control can only be switched off with “I accept the risk of going without it”; the AI is asked not to build that control, and the risk you accepted is recorded under Scope in Stage 1. Another protection level puts every control back to automatic.",
             "Details: enter the Name. “All your choices” lists every value with its source (your choice, automatic or adjusted) and a button to change it, and “Data that will be sent” shows what FUSE receives. The website content language, description, idea canvas, display notes and requirements can be changed; the description follows the site type and the requirements follow all your choices until you write your own. In the GitHub box (optional), paste a personal access token if none is saved, then choose “Connect now” (a new repo or the URL of an existing one) or “Later”. The ⓘ buttons next to Website Content Language and GitHub Repo explain what the content language sets, what happens with each GitHub choice and which token is needed. Finally click “Create project”.",
           ],
         },
@@ -661,7 +661,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "The left panel lists the stage sub-steps; click a row to see its result. The “Next step” bar under the stage row shows the sub-step you are working on with an “Ask AI” button, plus chips for the other unmet sub-steps. In a Stage 1 made from the brief, that bar has “Open brief” while the brief is not used yet or its changes are not applied, and “Approve as the baseline” once everything is filled in. While the chat is still empty, the “Quick start prompts” chips also prepare a prompt. While the AI works, “Cancel” stops that request; your message goes back into the input box. The security panel on the right has the Score, Fixes and Compliance tabs; only in Security Testing & Audit does it also have the Findings and Traceability tabs. A Stage 1 made from the brief has no Fixes tab, because its findings and suggestions are in the middle panel.",
+          text: "The left panel lists the stage sub-steps; click a row to see its result. The “Next step” bar under the stage row shows the sub-step you are working on with an “Ask AI” button, plus chips for the other unmet sub-steps. In a Stage 1 made from the brief, that bar has “Open brief” while the brief is not used yet or its changes are not applied, and “Approve as the baseline” once everything is filled in. While the chat is still empty, the “Quick start prompts” chips also prepare a prompt; in a Stage 1 made from the brief they start the AI check directly. While the AI works, “Cancel” stops that request; your message goes back into the input box. The security panel on the right has the Score, Fixes and Compliance tabs; only in Security Testing & Audit does it also have the Findings and Traceability tabs. A Stage 1 made from the brief has no Fixes tab, because its findings and suggestions are in the middle panel.",
         },
       ],
     },
@@ -703,19 +703,19 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         {
           kind: "steps",
           items: [
-            "Click “Use brief”. Scope, stack, security and data classification are filled in from your choices, without AI; “View” opens the content of each part. If you left the stack to the AI in the wizard, it is still empty: click “Choose my own stack” or “Ask AI for a suggestion”. Stage 1 can only be approved once it has a stack.",
+            "Click “Use brief”. Scope, stack, security and data classification are filled in from your choices, without AI; “View” opens the content of each part. If you left the stack to the AI in the wizard, it is still empty: click “Choose my own stack”, or “Ask AI for a suggestion”, then tick and apply it under “Suggested changes”. Stage 1 can only be approved once it has a stack.",
             "Read the “Findings and extra suggestions” panel. “Needs attention” comes from the built-in checks, without AI: choices that conflict and important parts that are still empty. “Fix in the brief” opens the place to change them. Except for an empty stack, you may leave these findings as they are.",
-            "If you want, click “Check with AI” (needs an AI key). The AI judges all your choices together. Under “Suggested changes”, tick the ones you agree with and apply them, or click “Ignore”; the brief does not change until you apply them. “AI findings” holds the problems rated high or critical. They do not hold Stage 1. The ones you tick there and under “Extra suggestions” are taken into account by the AI in the next stages. If the AI finds nothing, that is a valid result too.",
-            "Click “Approve as the baseline”. The dialog shows the content you approve and what is still open; click the button with the same name in it. After that, “Complete Stage” can be used.",
+            "If you want, click “Check with AI” (needs an AI key). The AI judges all your choices together. Under “Suggested changes”, tick the ones you agree with and apply them, or click “Ignore”; the brief does not change until you apply them. “AI findings” holds the problems rated high or critical. You can still approve Stage 1 with them open. The ones you tick there and under “Extra suggestions” are taken into account by the AI in the next stages. If the AI finds nothing, that is a valid result too.",
+            "Click “Approve as the baseline”. The dialog shows the content you approve and what is still open; click “Approve as the baseline” once more in it. After that, “Complete Stage” can be used.",
           ],
         },
         {
           kind: "p",
-          text: "Until you approve it, the Stage 1 content follows every change you make with “Edit brief” right away. Once approved, it stays as you approved it. If a change to the brief makes it differ, the brief sheet shows the differences; click “Apply changes”, then approve again. After you apply suggested changes from the AI, Stage 1 needs your approval again too. If Stage 1 is already completed, open it again with “Go back to this stage” before you change the brief.",
+          text: "Once the brief is used and until you approve it, the Stage 1 content follows every change you make with “Edit brief” right away. If you close that dialog before saving your changes, FUSE asks first: “Discard changes?”. Once approved, it stays as you approved it. If a change to the brief makes it differ, the brief sheet shows the differences; click “Apply changes”, then approve again. After you apply suggested changes from the AI, Stage 1 needs your approval again too. If Stage 1 is already completed, open it again with “Go back to this stage” before you change the brief.",
         },
         {
           kind: "note",
-          text: "In older projects whose Stage 1 content already came from the brief, you do not need to click “Use brief” again. Even older projects, whose Stage 1 shows no brief sheet, keep the earlier way of working: Stage 1 is done in the AI chat and needs at least three security recommendations.",
+          text: "In older projects whose Stage 1 content already came from the brief, you do not need to click “Use brief” again, unless that button is still there: it then fills in the parts that are still empty. Even older projects, whose Stage 1 shows no brief sheet, keep the earlier way of working: Stage 1 is done in the AI chat and needs at least three security recommendations.",
         },
       ],
     },
@@ -771,7 +771,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
         },
         {
           kind: "p",
-          text: "Besides the scanners, the AI in this stage's chat audits the code, including the accessibility and UX targets from the brief. The result is in the OWASP Top 10 Review sub-step. A critical or high audit finding holds this stage whatever its category, also when it names no file, and a new scan does not clear it. Fix the code, ask the AI in this stage's chat to audit it again, then click “Approve & Build” on its plan. The finding no longer holds the stage once the new audit does not list it or comes with a fix for its file. Medium and low findings about accessibility and UX do not hold the stage.",
+          text: "Besides the scanners, the AI in this stage's chat audits the code, including the accessibility and UX targets from the brief. The result is in the OWASP Top 10 Review sub-step. A critical or high audit finding holds this stage whatever its category, also when it names no file, and a new scan does not clear it. Fix the code, scan again if you scanned before, then ask the AI in this stage's chat to audit it again and click “Approve & Build”. The finding also stops holding the stage when the AI supplies a fix for its file, but a fix that only appears under Remediation & Fix Suggestions has not changed your code. Medium and low findings, including those about accessibility and UX, do not hold the stage.",
         },
       ],
     },
@@ -854,7 +854,7 @@ export const GUIDE: Record<"en" | "id", GuideSection[]> = {
             [
               "Not all requirements are met yet",
               "A sub-step is still unmet",
-              "Work on the first unmet sub-step with “Ask AI” in the “Next step” bar. In Testing, fix critical/high findings and rescan; for findings of the AI audit, ask the AI to audit again.",
+              "Work on the first unmet sub-step with “Ask AI” in the “Next step” bar. In Testing, fix critical/high findings and rescan. For findings of the AI audit, also ask the AI to audit again.",
             ],
             ["NO_MODEL_CONFIGURED (400)", "No AI key yet", "Add a key in Settings."],
           ],

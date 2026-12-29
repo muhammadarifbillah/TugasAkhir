@@ -164,7 +164,14 @@ for (const locale of ["id", "en"] as const) {
     assert.ok(completionGaps("design", {}, { recommendationCount: 0 }).includes("recommendations"));
     assert.doesNotMatch(text, /Setiap tahap butuh minimal tiga|Every stage needs at least three/);
     assert.match(sectionText("stages"), locale === "id" ? /Tahap 2 sampai 5 masing-masing butuh minimal tiga rekomendasi/ : /Stages 2 to 5 each need at least three security recommendations/);
+    assert.match(sectionText("stages"), locale === "id" ? /jumlah rekomendasinya tidak ditentukan/ : /no set number of recommendations/);
     assert.match(stageOne, locale === "id" ? /minimal tiga rekomendasi/ : /at least three security recommendations/);
+    assert.ok(stageOne.includes(`“${s.editBriefDiscardTitle}”`));
+  });
+
+  test(`${locale}: tidak menjanjikan ringkasan Tahap Pengujian, yang tidak ditampilkan di mana pun`, () => {
+    const promise = /ringkasan Tahap Pengujian|menyebutnya di ringkasan|summary of the Testing stage|mentions it in its summary/;
+    assert.deepEqual([...text.split("\n"), ...textsOf(dict)].filter((line) => promise.test(line)), []);
   });
 
   test(`${locale}: temuan audit AI yang berat menahan Pengujian, dan cara melepasnya, sesuai findingHoldsStage`, () => {
@@ -173,6 +180,8 @@ for (const locale of ["id", "en"] as const) {
     const scan = sectionText("scan");
     assert.match(scan, locale === "id" ? /apa pun kategorinya/ : /whatever its category/);
     assert.match(scan, locale === "id" ? /mengaudit ulang/ : /audit it again/);
+    assert.match(scan, locale === "id" ? /Remediasi & Saran Perbaikan belum mengubah kode Anda/ : /Remediation & Fix Suggestions has not changed your code/);
+    assert.match(scan, locale === "id" ? /Temuan sedang atau rendah, termasuk/ : /Medium and low findings, including/);
     assert.ok(scan.includes(`“${dict.workspace.approveBuild}”`));
     assert.doesNotMatch(sectionText("new-project"), /Tahap Pengujian menandainya|Testing stage flags it/);
   });

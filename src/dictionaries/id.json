@@ -959,6 +959,7 @@
       "view": "Lihat",
       "allFilled": "Semua bagian sudah terisi.",
       "noResult": "Belum ada hasil. Pilih “Gunakan brief” di lembar brief untuk mengisi Tahap 1.",
+      "chatEmpty": "Tahap 1 diisi dari brief Anda. Buka tab Hasil untuk memakai, memeriksa, dan mengesahkannya.",
       "stageTitle": "Isi Tahap 1",
       "stageTitleApproved": "Isi Tahap 1 yang disahkan",
       "stageTitleOld": "Isi Tahap 1 yang lama",
@@ -4696,7 +4697,7 @@
         "contentSource": "Memberi tahu AI apakah perlu menulis teks contoh untuk halaman atau Anda yang akan menulisnya.",
         "primaryGoal": "Menjadi tombol utama di bagian atas beranda.",
         "devicePriority": "Memberi tahu AI ukuran layar mana yang dirancang lebih dulu di mockup dan halaman.",
-        "accessibilityLevel": "Menentukan level WCAG yang dituju analisis, desain, dan kode. Di Tahap Pengujian, kode diperiksa terhadap level ini, sejauh bisa dinilai dari kodenya saja. Yang tidak terpenuhi dicantumkan di hasil Pengujian, tetapi tidak menahan tahap.",
+        "accessibilityLevel": "Menentukan level WCAG yang dituju analisis, desain, dan kode. Di Tahap Pengujian, kode diperiksa terhadap level ini, sejauh bisa dinilai dari kodenya saja. Yang tidak terpenuhi dicantumkan di hasil Pengujian, tetapi tidak menahan tahap, kecuali AI menilainya tinggi atau kritis.",
         "accessibilityExtras": "Ditambahkan ke target aksesibilitas untuk analisis, desain, kode, dan pengujian.",
         "contentLanguages": "Menentukan bahasa teks di situs. Jika lebih dari satu, situs mendapat tombol ganti bahasa dan setiap halaman perlu diterjemahkan.",
         "tone": "Menentukan gaya kata pada tombol, pesan, dan teks singkat lainnya.",
@@ -4715,7 +4716,7 @@
         "regulations": "Memunculkan kontrol yang diminta tiap aturan, seperti persetujuan untuk data pribadi. Ini bukan sertifikasi bahwa situs sudah patuh.",
         "ops": "Memberi tahu AI perlindungan mana yang perlu direncanakan. Daftar kontrol tidak ikut berubah.",
         "retention": "Memberi tahu AI berapa lama situs menyimpan data. Penghapusan otomatis adalah kontrol tersendiri.",
-        "controls": "Kontrol aktif menjadi kebutuhan di Tahap Analisis, dibuat di Tahap Pengembangan, dan diperiksa di Tahap Pengujian. Kontrol yang risikonya diterima tidak dibuat dan disebut di ringkasan Tahap Pengujian.",
+        "controls": "Kontrol aktif menjadi kebutuhan di Tahap Analisis, dibuat di Tahap Pengembangan, dan diperiksa di Tahap Pengujian. Bila Anda menerima risiko tanpa suatu kontrol, AI diminta tidak membuat kontrol itu, dan risiko yang Anda terima tercatat di bagian Cakupan Tahap 1.",
         "outputLanguage": "Menentukan bahasa yang dipakai AI untuk teks halaman, isi contoh, dan dokumentasi. Saran bahasa konten mengikutinya."
       },
       "optionImpact": {
@@ -4757,7 +4758,7 @@
         "securityLevel": {
           "basic": "Kontrol pokok yang berlaku untuk situs Anda menjadi wajib dan aktif. Kontrol lainnya opsional dan nonaktif sampai Anda mengaktifkannya.",
           "standard": "Kontrol pokok wajib, sama seperti “Dasar”. Kontrol yang disarankan juga langsung aktif, dan boleh Anda matikan.",
-          "strict": "Semua kontrol yang berlaku untuk situs Anda menjadi wajib. Kontrol hanya bisa dimatikan dengan menerima risikonya, dan Tahap Pengujian menyebutnya di ringkasan."
+          "strict": "Semua kontrol yang berlaku untuk situs Anda menjadi wajib. Kontrol hanya bisa dimatikan dengan menerima risikonya. AI lalu diminta tidak membuat kontrol itu, dan risiko yang Anda terima tercatat di bagian Cakupan Tahap 1."
         },
         "auth": {
           "none": "AI diminta membuat situs tanpa login, dan pilihan cara login lain dihapus. Kontrol login yang dipicu jenis situs atau peran, misalnya Admin, tetap aktif. Peringatan muncul jika situs mengelola data pembayaran, kesehatan, atau identitas.",

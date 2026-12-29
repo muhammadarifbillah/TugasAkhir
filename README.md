@@ -128,7 +128,7 @@ Bahasa output AI dan dokumentasi dipilih saat membuat proyek melalui `outputLang
 - `POST /api/chat` menjalankan prompt pada tahap aktif
 - `POST /api/chat/reparse` mem-parse ulang JSON dari respons AI terakhir (pemulihan saat model tidak mengembalikan JSON)
 - `POST /api/artifacts/apply` menerapkan perbaikan satu file hasil "Apply" pada diff
-- `PATCH /api/projects/:id` memperbarui proyek (mis. toggle `badgePublic`)
+- `PATCH /api/projects/:id` memperbarui proyek: Ubah brief, pengesahan Tahap 1, atau `badgePublic`
 - `POST /api/stages/complete` menyelesaikan tahap — hanya jika kriteria selesai tahap terpenuhi dan semua tahap sebelumnya selesai; Tahap 1 dari brief juga harus sudah disahkan (`409 REVIEW_REQUIRED`), dan syarat minimal tiga rekomendasi berlaku untuk Tahap 2 sampai 5 serta proyek lama tanpa brief di Tahap 1
 - `POST /api/github/push` push source code ke GitHub
 - `POST /api/revisions` membuat revisi baru (hanya untuk proyek `completed`)

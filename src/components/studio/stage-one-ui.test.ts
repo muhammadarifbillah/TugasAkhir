@@ -117,6 +117,9 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     // A field that only appears with the same update is focused after React has drawn it, not a frame later.
     expect(workspace).toMatch(/function focusAfter\([^)]*\) => void, id: string\) \{\s*flushSync\(show\);\s*document\.getElementById\(id\)\?\.focus\(\);/);
     for (const field of ["chat-input", "use-brief"]) expect(workspace).toContain(`}, "${field}");`);
+    // The empty chat leads to the brief as well, instead of asking for a description of the site.
+    expect(workspace).toContain("briefFirst ? dict.studio.briefSheet.chatEmpty : dict.studio.analysisEmpty");
+    expect(id.studio.briefSheet.chatEmpty).toContain(`tab ${id.workspace.tabResultsOnly} `);
     // The AI routes refuse an unused brief.
     expect(workspace).toContain("props.hasModel === false || briefUnused)");
   });

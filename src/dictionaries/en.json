@@ -959,6 +959,7 @@
       "view": "View",
       "allFilled": "Every section has content.",
       "noResult": "No results yet. Choose “Use brief” on the brief sheet to fill in Stage 1.",
+      "chatEmpty": "Stage 1 is filled in from your brief. Open the Results tab to use, check and approve it.",
       "stageTitle": "Stage 1 content",
       "stageTitleApproved": "Approved Stage 1 content",
       "stageTitleOld": "Old Stage 1 content",
@@ -4696,7 +4697,7 @@
         "contentSource": "Tells the AI whether to write sample text for the pages or leave the writing to you.",
         "primaryGoal": "Becomes the main button at the top of the home page.",
         "devicePriority": "Tells the AI which screen size to design first in the mockups and pages.",
-        "accessibilityLevel": "Sets the WCAG level the analysis, design and code aim for. Testing checks the code against it, as far as code alone can show. What is not met is listed in the Testing results, but does not hold up the stage.",
+        "accessibilityLevel": "Sets the WCAG level the analysis, design and code aim for. Testing checks the code against it, as far as code alone can show. What is not met is listed in the Testing results, but does not hold up the stage unless the AI rates it high or critical.",
         "accessibilityExtras": "Added to the accessibility target for the analysis, design, code and testing.",
         "contentLanguages": "Sets the languages of the site's text. With more than one, the site gets a language switcher and every page needs translating.",
         "tone": "Sets the wording of buttons, messages and other short text.",
@@ -4715,7 +4716,7 @@
         "regulations": "Brings in the controls each rule calls for, such as consent for personal data. It does not certify that the site complies.",
         "ops": "Tells the AI which of these measures to plan for. It does not change the list of controls.",
         "retention": "Tells the AI how long the site should keep data. Deleting it automatically is a separate control.",
-        "controls": "Active controls become requirements in Analysis, are built in Development and are checked in Testing. An accepted risk is not built, and Testing mentions it in its summary.",
+        "controls": "Active controls become requirements in Analysis, are built in Development and are checked in Testing. If you accept the risk of going without a control, the AI is asked not to build that control, and the risk you accepted is recorded under Scope in Stage 1.",
         "outputLanguage": "Sets the language the AI uses for page text, sample content and documentation. The content language suggestion follows it."
       },
       "optionImpact": {
@@ -4757,7 +4758,7 @@
         "securityLevel": {
           "basic": "The essential controls that apply to your site are required and on. The other controls stay optional and off until you turn them on.",
           "standard": "The essential controls are required, as in “Basic”. Recommended controls are switched on as well, and you can turn those off freely.",
-          "strict": "Every control that applies to your site becomes required. You can only turn one off by accepting the risk, and Testing then mentions it in its summary."
+          "strict": "Every control that applies to your site becomes required. You can only turn one off by accepting the risk. The AI is then asked not to build that control, and the risk you accepted is recorded under Scope in Stage 1."
         },
         "auth": {
           "none": "The AI is asked to build the site without a login, and the other login methods are cleared. Login controls that the site type or a role such as Admin brings in stay active. A warning appears if the site handles payment, health or identity data.",

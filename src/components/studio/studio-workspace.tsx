@@ -3123,7 +3123,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     title={stageName(stage.code)}
                     description={
                       isAnalysis
-                        ? dict.studio.analysisEmpty
+                        ? briefFirst ? dict.studio.briefSheet.chatEmpty : dict.studio.analysisEmpty
                         : isDesign
                           ? dict.studio.designChatEmpty
                           : stage.code === "testing"
