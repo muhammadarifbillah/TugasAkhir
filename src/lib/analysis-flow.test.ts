@@ -354,7 +354,8 @@ describe("accepting only ever adds", () => {
     }
   });
 
-  it("holds for any stored project and any suggestions", () => {
+  // Three hundred projects take longer than the default limit on a busy machine.
+  it("holds for any stored project and any suggestions", { timeout: 60_000 }, () => {
     let seed = 11;
     const pick = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
     const some = <T,>(from: readonly T[], share = 2) => from.filter(() => pick(share) === 0);

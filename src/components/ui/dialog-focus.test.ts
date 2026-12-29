@@ -222,8 +222,9 @@ describe("focus after a dialog closes", () => {
     step = "palette";
     mounted.settle();
     mounted.act(mounted.one("search", (p) => p.role === "combobox"), "onKeyDown", { key: "Enter" });
-    await new Promise((done) => setTimeout(done, 20));
-    expect([step, focus()]).toEqual(["confirm", "inside the dialog"]);
+    // The closed palette asks for focus back first: that must not take it from the dialog.
+    await tick();
+    await vi.waitFor(() => expect([step, focus()]).toEqual(["confirm", "inside the dialog"]));
     step = "none";
     mounted.settle();
     await tick();

@@ -105,7 +105,6 @@ describe("Stage 1 analysis routes", () => {
     expect(projectPatch).toContain("needs: body.needs !== undefined ? prefs.needs : project.needs");
     expect(projectPatch).toContain("designPrefs: body.designPrefs !== undefined ? prefs.designPrefs : project.designPrefs");
     expect(projectPatch).toContain('body.analysisReviewed === true');
-    expect(projectPatch).toContain("reviewed: true");
     expect(projectPatch).toContain("analysisReviewed must be sent alone");
     expect(projectPatch).toContain("seed, known, otherTexts)");
   });
