@@ -16,6 +16,7 @@ export function InlineAlert({
   onDismiss,
   dismissLabel = "Dismiss",
   tone = "danger",
+  live = true,
   className,
   children,
 }: {
@@ -23,13 +24,15 @@ export function InlineAlert({
   onDismiss?: () => void;
   dismissLabel?: string;
   tone?: "danger" | "warning" | "success" | "info";
+  /** Off when something else announces the message. */
+  live?: boolean;
   className?: string;
   children?: React.ReactNode;
 }) {
   const Icon = tone === "success" ? CheckCircle2 : tone === "info" ? Info : AlertTriangle;
   return (
     <div
-      role={tone === "danger" ? "alert" : "status"}
+      role={!live ? undefined : tone === "danger" ? "alert" : "status"}
       className={cn(
         "flex items-start gap-2 rounded-lg border px-3 py-2 text-xs animate-in fade-in-0 slide-in-from-top-1 duration-200",
         TONE_CLASS[tone],

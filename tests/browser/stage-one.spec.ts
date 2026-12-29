@@ -1,57 +1,11 @@
 import type { Page } from "@playwright/test";
 import { fmt } from "../../src/lib/format";
 import { BLOG, BLOG_OPEN_STACK, NAME, SIZES, api, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, open, openStageOne, payloadFor, test } from "./helpers";
-import type { Reply } from "./stub-model";
+import { ANSWER, DESIGN, DEVELOPMENT, HANDOVER, NOTHING, PLAN, TESTING } from "./stage-answers";
 
 const { studio: s, wizard: w, workspace: ws } = dict;
 const f = s.findings;
 const b = s.briefSheet;
-
-const LARAVEL = { languages: ["PHP"], framework: "Laravel", database: "MySQL" };
-/** A full answer to a check of the whole brief. */
-const ANSWER: Reply = {
-  idea: {},
-  roles: ["Proofreader"],
-  recommendedStack: LARAVEL,
-  extraRequirements: ["Keep a log of deleted notes for 30 days."],
-  dataClassification: [],
-  recommendations: [
-    { category: "vulnerability", severity: "high", title: "Admins share one login", content: "Give every admin an account of their own.", nistTask: "PW.1.1", basis: ["needs.roles.admin"] },
-    { category: "architecture", severity: "low", title: "[innovation] Offline reading", content: "Keep the last notes on the device.", basis: ["feature.posts"] },
-  ],
-};
-const recommendations = ["Limit login attempts", "Log every login", "Encrypt the backups"].map((title) => ({ category: "architecture", severity: "low", title, content: title, nistTask: "PW.1.1" }));
-/** A full answer in the design stage. */
-const DESIGN: Reply = {
-  uiDesign: ["A page with all notes."],
-  architecture: ["Browser, server and database."],
-  threatModel: [{ threat: "Someone guesses a password", likelihood: "medium", impact: "high", mitigation: "Limit login attempts." }],
-  mermaid: ["flowchart TD\n  A[Browser] --> B[Server]"],
-  databaseSchema: ["notes(id uuid primary key, title text)"],
-  erdDiagram: "erDiagram\n  NOTES {\n    uuid id\n  }",
-  recommendations,
-};
-const CODE = {
-  "package.json": "{}",
-  "src/app/page.tsx": "export default function Page() { return <h1>Notes</h1>; }",
-  "src/lib/auth.ts": "// bcrypt hash, session cookie and csrf token\nexport const user = (id: string) => prisma.user.findUnique({ where: { id } });",
-};
-const DEVELOPMENT: Reply = { codeArtifacts: CODE, recommendations };
-const TESTING: Reply = { findings: [], securityScore: 90, fixedArtifacts: CODE, recommendations };
-const HANDOVER: Reply = { manualBook: "# Manual", complianceReport: "# Report", releaseChecklist: ["Turn on backups."], recommendations };
-/** A plan that is taller than the chat. */
-const PLAN: Reply = {
-  type: "plan",
-  summary: "Build the pages one by one.",
-  actions: Array.from({ length: 8 }, (_, i) => ({
-    step: i + 1,
-    description: `Build page ${i + 1} with its list, its form and its empty state.`,
-    files: [`src/components/${"VeryLongComponentName".repeat(3)}${i}.tsx`],
-    impact: "Visitors can open it.",
-  })),
-  estimatedSubSteps: ["ui"],
-};
-const NOTHING: Reply = { idea: {}, roles: [], recommendedStack: null, extraRequirements: [], dataClassification: [], recommendations: [] };
 
 const briefButton = (page: Page) => page.locator("#use-brief");
 const findings = (page: Page) => page.getByRole("region", { name: s.stageSteps.recommendations });
@@ -109,19 +63,43 @@ async function complete(page: Page, id: string) {
 
 const LARGE = { width: 1918, height: 837 };
 
-/** From a tablet up the page itself does not scroll: every part of it scrolls by itself. */
+const PHONE = SIZES[1];
+/** A window with little height, and LARGE at 200% zoom. */
+const SHORT = [{ width: 1280, height: 500 }, { width: 959, height: 418 }];
+
+/**
+ * From a tablet up the page itself does not scroll: every part of it scrolls by itself. In a short window the part below
+ * the bar scrolls as a whole, down to the last thing in it, so that the view in the center keeps some height.
+ */
 const expectNoOverflow = (page: Page, when: string) =>
-  expect.poll(() => page.locator("#main").evaluate((el) => el.scrollHeight - el.clientHeight), when).toBe(0);
+  expect
+    .poll(
+      () =>
+        page.locator("#main").evaluate((main) => {
+          const center = document.querySelector("#studio-center")!;
+          const body = center.parentElement!;
+          const end = center.getBoundingClientRect().bottom - body.getBoundingClientRect().top + body.scrollTop;
+          const view = [...center.querySelectorAll("[role=tabpanel]")].find((el) => el.checkVisibility())!;
+          return {
+            page: main.scrollHeight - main.clientHeight,
+            blank: Math.floor(Math.abs(body.scrollHeight - Math.max(end, body.clientHeight))),
+            reachable: body.scrollHeight <= body.clientHeight || getComputedStyle(body).overflowY === "auto",
+            viewIsUsable: view.clientHeight >= 120,
+          };
+        }),
+      when,
+    )
+    .toEqual({ page: 0, blank: 0, reachable: true, viewIsUsable: true });
 
 /** Every view of the center ends at the edge of the page; on a phone, where the page scrolls, at the last thing in it. */
 async function expectInFrame(page: Page, when: string) {
-  for (const size of [LARGE, SIZES[0], SIZES[1]]) {
+  for (const size of [LARGE, SIZES[0], ...SHORT, PHONE]) {
     await page.setViewportSize(size);
     for (const tab of await page.getByRole("tablist", { name: ws.centerTabs }).getByRole("tab").all()) {
       await tab.click();
       await page.locator("#studio-center details").evaluateAll((all) => all.forEach((el) => ((el as HTMLDetailsElement).open = true)));
-      const at = `${when}: ${await tab.textContent()} at ${size.width}px`;
-      if (size !== SIZES[1]) {
+      const at = `${when}: ${await tab.textContent()} at ${size.width}x${size.height}`;
+      if (size !== PHONE) {
         await expectNoOverflow(page, at);
         continue;
       }
@@ -467,9 +445,13 @@ test("a plan is shown whole, and what the chat reports comes after it", async ({
   };
   const chat = page.locator("#center-panel-chat");
   const plan = chat.locator(".card-elevated-tinted").filter({ hasText: ws.planTitle });
-  const warning = page.locator("#studio-center").getByRole("status").filter({ hasText: s.structuredFailed });
-  const error = page.locator("#studio-center").getByRole("alert");
+  const notices = chat.getByRole("group", { name: ws.chatNoticesLabel });
+  const warning = notices.locator("> div").filter({ hasText: s.structuredFailed });
+  const error = notices.locator("> div").filter({ hasText: "does not contain structured results" });
+  const reparse = warning.getByRole("button", { name: s.reparse });
   const dismiss = (notice: typeof error) => notice.getByRole("button", { name: ws.dismiss });
+  const input = page.locator("#chat-input");
+  const openChat = page.getByRole("button", { name: ws.openChat, exact: true });
   const isAfterPlan = async () => {
     const [above, below] = [(await plan.boundingBox())!, (await warning.boundingBox())!];
     expect(below.y).toBeGreaterThanOrEqual(above.y + above.height);
@@ -486,48 +468,99 @@ test("a plan is shown whole, and what the chat reports comes after it", async ({
   model.answer("I would rather talk about the weather.");
   await send();
   await expect(warning).toBeInViewport({ ratio: 1 });
-  for (const size of [LARGE, SIZES[1]]) {
+  await expect(page.getByRole("status").filter({ hasText: s.structuredFailed })).toHaveCount(1);
+  for (const size of [LARGE, PHONE]) {
     await page.setViewportSize(size);
     for (const top of [0, 100_000]) {
       await chat.evaluate((el, y) => el.scrollTo(0, y), top);
       await isAfterPlan();
     }
     await expectFits(page, "#center-panel-chat");
+    const [icon, text, button] = await Promise.all(
+      [warning.locator("svg").first(), warning.getByText(s.structuredFailed), reparse].map(async (part) => (await part.boundingBox())!),
+    );
+    if (size === PHONE) {
+      expect(button.y).toBeGreaterThanOrEqual(text.y + text.height + 4);
+      const { y, height } = (await warning.boundingBox())!;
+      expect(y + height).toBeGreaterThanOrEqual(button.y + button.height + 6);
+      continue;
+    }
+    const middle = (box: typeof icon) => box.y + box.height / 2;
+    expect(Math.abs(middle(icon) - middle(text))).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(middle(button) - middle(text))).toBeLessThanOrEqual(1.5);
+    expect(button.x).toBeGreaterThanOrEqual(text.x + text.width + 8);
   }
+  await warning.getByText(s.structuredFailed).click();
+  await expect(notices).not.toBeFocused();
 
   // Its button works, and what that reports is brought into view as well.
   await page.setViewportSize({ width: 1280, height: 720 });
   await chat.evaluate((el) => el.scrollTo(0, 0));
-  await warning.getByRole("button", { name: s.reparse }).press("Enter");
+  await reparse.press("Enter");
   await expect(error).toBeInViewport({ ratio: 1 });
   await expect(warning).toBeInViewport({ ratio: 1 });
   await isAfterPlan();
   problems.splice(0, problems.length, ...problems.filter((problem) => !/422.*\/api\/chat\/reparse\)$/.test(problem)));
 
-  // Focus stays where the notice was: the next Tab leads to what came after it.
+  // The other tabs keep their room, also with two notices and an open composer, and going there says nothing again.
+  await input.fill("Still typing.");
+  await expectInFrame(page, "with two notices");
+  await page.evaluate(() => {
+    const live = "[role=alert], [role=status], [aria-live]";
+    const seen = () => [...document.querySelectorAll(live)].filter((el) => el.textContent && el.checkVisibility()).length;
+    let before = seen();
+    const count = { announced: 0 };
+    new MutationObserver((changes) => {
+      for (const { target, addedNodes } of changes) {
+        for (const node of [target, ...addedNodes]) {
+          const el = node instanceof Element ? node : node.parentElement;
+          if (el?.closest(live)?.textContent || (node !== target && el?.querySelector(live)?.textContent)) count.announced++;
+        }
+      }
+      // One that comes out of hiding is announced as well.
+      if (seen() > before) count.announced++;
+      before = seen();
+    }).observe(document.body, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
+    Object.assign(window, { count });
+  });
+  for (const tab of ["chat", "workspace", "chat", "workspace"]) {
+    await page.locator(`#center-tab-${tab}`).click();
+    await expect(openChat).toHaveCount(tab === "chat" ? 0 : 1);
+  }
+  expect(await page.evaluate(() => (window as unknown as { count: { announced: number } }).count.announced)).toBe(0);
+
+  // The way to the notices, and out of them: to the next one, and after the last one to the composer.
+  await openChat.press("Enter");
+  await expect(notices).toBeFocused();
+  await expect(warning).toBeInViewport({ ratio: 1 });
   await dismiss(error).press("Enter");
   await expect(error).toHaveCount(0);
   await page.keyboard.press("Tab");
-  await expect(warning.getByRole("button", { name: s.reparse })).toBeFocused();
+  await expect(reparse).toBeFocused();
   await dismiss(warning).press("Enter");
-  await expect(warning).toHaveCount(0);
-  await page.keyboard.press("Tab");
-  await expect(page.locator("#chat-input")).toBeFocused();
+  await expect(notices).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("Still typing.");
 
-  // On the other tab it takes room of its own, and it is in the chat afterwards.
+  // On a phone a failure is told in view, wherever the reader is, and nothing moves.
+  await page.setViewportSize(PHONE);
   const release = model.hold();
   await send();
   await expect(chat.getByText(s.thinking)).toBeVisible();
   await page.locator("#center-tab-workspace").click();
+  const main = page.locator("#main");
+  await main.evaluate((el) => el.scrollTo(0, 0));
   release();
+  await expect(openChat).toBeInViewport({ ratio: 1 });
+  expect(await main.evaluate((el) => el.scrollTop)).toBe(0);
+  expect((await openChat.locator("..").boundingBox())!.height).toBeLessThanOrEqual(36);
+  await page.getByRole("tab", { name: s.subSteps }).click();
+  await expect(openChat).toBeInViewport({ ratio: 1 });
+  await openChat.click();
   await expect(warning).toBeInViewport({ ratio: 1 });
-  const results = (await page.locator("#center-panel-workspace").boundingBox())!;
-  expect((await warning.boundingBox())!.y).toBeGreaterThanOrEqual(results.y + results.height);
-  await expectNoOverflow(page, "with a notice under the results");
-  await page.locator("#center-tab-chat").click();
-  await expect(warning).toHaveCount(1);
-  await expect(warning).toBeInViewport({ ratio: 1 });
-  await isAfterPlan();
+  const bar = (await page.locator("[data-studio-bar]").boundingBox())!;
+  expect((await warning.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  await expect(openChat).toHaveCount(0);
 });
 
 test("the findings and the approval as a screen reader hears them", async ({ page, context, model }) => {

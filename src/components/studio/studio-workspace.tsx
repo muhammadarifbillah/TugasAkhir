@@ -54,7 +54,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { MonacoDiff, inferLanguage } from "@/components/studio/code-editor";
-import { ChatNotices } from "@/components/studio/chat-notices";
+import { ChatAttention, ChatNotices, focusChatNotices } from "@/components/studio/chat-notices";
 import { CodeWorkspace } from "@/components/studio/code-workspace";
 import { CommandPalette, type PaletteCommand } from "@/components/studio/command-palette";
 import { DeliverablesPanel } from "@/components/studio/deliverables-panel";
@@ -634,10 +634,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const designScreens = useMemo(() => normalizeScreens(props.designScreens), [props.designScreens]);
   const designPlan = useMemo(() => normalizePlan(props.designPlan), [props.designPlan]);
   const hasCode = !!codeArtifacts && Object.keys(codeArtifacts).length > 0;
-  // Short laptop screens (≤820px tall) keep the code canvas at least 360px tall
-  // (center toolbar included). The grid track grows and scrolls inside the shell
-  // instead of overflowing #main and sliding under the sticky top bar.
-  const codeSurfaceMinHeight = (isCodeStage || isHandover) && hasCode;
   const stageHasResults = isAnalysis
     ? briefFirst || !!props.analysisStack?.recommendedStack
     : isDesign
@@ -917,6 +913,14 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       setMobileTab("chat");
       setPanelOpen(false);
     }, "chat-input");
+  }
+
+  function openChat() {
+    flushSync(() => {
+      setCenterTab("chat");
+      setMobileTab("chat");
+    });
+    focusChatNotices();
   }
 
   function openBrief() {
@@ -1840,17 +1844,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     scoreLabel: dict.studio.score,
   };
 
-  const chatNotices = {
-    dict,
-    error: errors.chat,
-    onDismissError: () => setAreaError("chat", null),
-    noResult: structuredWarning,
-    onDismissNoResult: () => setStructuredWarning(false),
-    onReparse: reparse,
-    reparsing,
-    truncated: truncatedWarning,
-    onDismissTruncated: () => setTruncatedWarning(false),
-  };
+  const chatReport = { dict, error: errors.chat, noResult: structuredWarning, truncated: truncatedWarning };
 
   const stepContent = (id: string) =>
     getStepResultContent(id, {
@@ -1908,7 +1902,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           <summary className="cursor-pointer select-none text-xs font-medium text-muted-foreground">
             {dict.studio.snapshots} ({snapshots.length})
           </summary>
-          <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto pe-2">
+          <ul className="relative mt-2 max-h-40 space-y-1 overflow-y-auto pe-2">
             {snapshots.map((s) => (
               <li
                 key={s.id}
@@ -2200,14 +2194,16 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             );
           })}
         </div>
+        <ChatAttention {...chatReport} away={activeCenterTab !== "chat" ? "always" : mobileTab !== "chat" && "phone"} onOpen={openChat} />
       </div>
 
-      {/* Notices: not sticky, most important first; from md up capped with their own scroll so the panes keep their room. */}
+      {/* Notices: not sticky, most important first; from md up capped with their own scroll so the panes keep their room.
+          Every scroll box in this file is relative: sr-only text in it would otherwise make what is around it scroll. */}
       <div
         ref={noticesRef}
         role="region"
         aria-label={w.noticesLabel}
-        className="shrink-0 pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:max-h-[30dvh] md:overflow-y-auto md:short:max-h-[20dvh] empty:hidden"
+        className="relative shrink-0 pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:max-h-[30dvh] md:overflow-y-auto md:short:max-h-[20dvh] empty:hidden"
       >
         {errors.stage && (
           <InlineAlert
@@ -2289,8 +2285,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           } as React.CSSProperties
         }
         className={cn(
-          "grid min-h-0 flex-1 grid-cols-1",
-          codeSurfaceMinHeight && "md:[@media(max-height:820px)]:overflow-y-auto",
+          // In a short window (up to 820px) the center stays at least 420px tall, its bars included, and this scrolls as
+          // a whole, instead of overflowing #main and sliding under the bar.
+          "relative grid min-h-0 flex-1 grid-cols-1 md:[@media(max-height:820px)]:overflow-y-auto",
           dragWidths !== null && "select-none",
           leftOpen && "md:grid-cols-[var(--studio-left-w)_minmax(0,1fr)]",
           leftOpen && rightDesktopOpen && "xl:grid-cols-[var(--studio-left-w)_minmax(0,1fr)_var(--studio-right-w)]",
@@ -2343,7 +2340,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             />
           </div>
           <p className="border-b px-3.5 py-1.5 text-[11px] text-muted-foreground border-[var(--border-subtle)] bg-[var(--surface-inset)]">{dict.studio.subStepsHint}</p>
-          {/* relative on every scroll box: sr-only text in it would otherwise make the page around it scroll. */}
           <div className="relative min-h-0 flex-1 overflow-y-auto p-3 max-md:flex-none max-md:overflow-visible">
             <ol aria-label={dict.studio.subSteps} className="space-y-2">
               {stepRows.map((s, idx) => {
@@ -2461,8 +2457,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         <section
           id="studio-center"
           className={cn(
-            "relative flex min-h-0 min-w-0 flex-col bg-background",
-            codeSurfaceMinHeight && "md:[@media(max-height:820px)]:min-h-[360px]",
+            "relative flex min-h-0 min-w-0 flex-col bg-background md:[@media(max-height:820px)]:min-h-[420px]",
             mobileTab !== "chat" && "max-md:hidden",
           )}
         >
@@ -3386,13 +3381,18 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                   </m.div>
                 )}
               </AnimatePresence>
-              {activeCenterTab === "chat" && <ChatNotices {...chatNotices} className={messages.length === 0 ? "mt-4 empty:mt-0" : "empty:mb-0"} />}
+              <ChatNotices
+                {...chatReport}
+                onDismissError={() => setAreaError("chat", null)}
+                onDismissNoResult={() => setStructuredWarning(false)}
+                onDismissTruncated={() => setTruncatedWarning(false)}
+                onReparse={reparse}
+                reparsing={reparsing}
+                className={messages.length === 0 ? "mt-4 empty:mt-0" : "empty:mb-0"}
+              />
               <div ref={messagesEndRef} />
             </div>
           </div>
-
-          {/* The chat is out of sight on the other tabs, so there the notices get room of their own above the composer. */}
-          {activeCenterTab !== "chat" && <ChatNotices {...chatNotices} className="mx-4 my-2 shrink-0 empty:my-0" />}
 
           {stageLocked ? (
             <p className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--surface-inset)] px-4 py-2.5 text-xs text-muted-foreground">
