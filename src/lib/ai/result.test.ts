@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { analysisKnowledge, answersCheck, choicesSchema, mergeArtifacts, parseCheckResult, parsePlanResult, parseStageResult, stageResultSchema } from "./result";
+import { analysisKnowledge, answersCheck, choicesSchema, mergeArtifacts, parseCheckResult, parsePlanReply, parsePlanResult, parseStageResult, stageResultSchema } from "./result";
 
 test("analysisKnowledge keeps stored fields the model did not send", () => {
   // A follow-up chat answer often carries only a summary; it must not erase
@@ -175,4 +175,80 @@ test("parsePlanResult reads a plan wrapped in prose and a json fence", () => {
   assert.equal(parsePlanResult(text)?.actions.length, 1);
   assert.equal(parsePlanResult("Hanya prosa tanpa JSON."), null);
   assert.equal(parsePlanResult('{"type":"plan","summary":"x"}'), null);
+});
+
+const full = { type: "plan", summary: "s", actions: [{ step: 1, description: "d", files: ["a.ts"], impact: "i" }], estimatedSubSteps: ["ui"] };
+const planOf = (reply: unknown) => parsePlanResult(JSON.stringify(reply));
+
+test("parsePlanResult reads a plan that differs a little from the format, and returns the whole format", () => {
+  const action = { step: 1, description: "d", files: ["a.ts"], impact: "i" };
+  const cases: [string, unknown, object][] = [
+    ["a number as text", { ...full, actions: [{ ...action, step: "1" }] }, full],
+    ["null for what is optional", { ...full, warnings: null, actions: [{ ...action, subStep: null }] }, full],
+    ["no files", { ...full, actions: [{ step: 1, description: "d", impact: "i" }] }, { ...full, actions: [{ ...action, files: [] }] }],
+    ["one file without a list", { ...full, actions: [{ ...action, files: "a.ts" }] }, full],
+    ["no impact", { ...full, actions: [{ step: 1, description: "d", files: ["a.ts"] }] }, { ...full, actions: [{ ...action, impact: "" }] }],
+    ["no step", { ...full, actions: [{ description: "d" }, { step: "two", description: "e" }] }, { ...full, actions: [{ step: 1, description: "d", files: [], impact: "" }, { step: 2, description: "e", files: [], impact: "" }] }],
+    ["no sub-steps", { type: "plan", summary: "s", actions: [action] }, { ...full, estimatedSubSteps: [] }],
+    ["one warning without a list", { ...full, warnings: "w" }, { ...full, warnings: ["w"] }],
+    ["a wrapper", { plan: { summary: "s", actions: [action], estimatedSubSteps: ["ui"] } }, full],
+    ["a wrapper inside the format", { type: "plan", summary: "s", plan: { actions: [action], estimatedSubSteps: ["ui"] } }, full],
+    ["the wrapper of the other format", { stage_result: full }, full],
+  ];
+  for (const [name, reply, expected] of cases) assert.deepEqual(planOf(reply), expected, name);
+});
+
+test("parsePlanResult refuses what is no plan, and what it cannot show whole", () => {
+  for (const reply of [
+    { ...full, actions: [] },
+    { ...full, actions: null },
+    { ...full, actions: ["Build it"] },
+    { ...full, actions: [{ step: 1, files: ["a.ts"] }] },
+    // Dropping a file it cannot read would hide from the user what the build changes.
+    { ...full, actions: [{ step: 1, description: "d", files: [{ path: "a.ts" }] }] },
+    { actions: full.actions },
+    { summary: "Done", codeArtifacts: { "a.ts": "1" }, recommendations: [] },
+    [full],
+    "plan",
+  ]) assert.equal(planOf(reply), null, JSON.stringify(reply));
+  assert.equal(parsePlanResult(`${JSON.stringify(full)}${" ".repeat(4 * 1024 * 1024)}`), null);
+});
+
+test("parsePlanReply reads a question, wherever the model puts it", () => {
+  const choices = { question: "Which login?", options: [{ label: "Email" }, { label: "Google" }] };
+  for (const reply of [
+    { type: "plan", summary: "", actions: [], choices },
+    { choices },
+    { stage_result: { choices } },
+    { plan: { choices } },
+    choices,
+    { choices: { ...choices, options: choices.options.map((o) => ({ ...o, description: null, recommended: null })) } },
+  ]) assert.deepEqual(parsePlanReply(JSON.stringify(reply)), { plan: null, choices }, JSON.stringify(reply));
+  assert.deepEqual(parsePlanReply(JSON.stringify({ ...full, choices })), { plan: full, choices });
+  for (const text of ["Which login do you want?", '{"choices":{"question":"Q?","options":[]}}', "{}", "null"]) assert.deepEqual(parsePlanReply(text), { plan: null, choices: null }, text);
+});
+
+test("a file given as JSON instead of text is stored as JSON text", () => {
+  const files = (codeArtifacts: unknown) => parseStageResult(JSON.stringify({ codeArtifacts }))?.codeArtifacts;
+  const scope = { goal: "Notes", roles: ["admin"], limit: null };
+  const text = JSON.stringify(scope, null, 2);
+  assert.deepEqual(files({ "scope.json": scope, "a.ts": "1" }), { "scope.json": text, "a.ts": "1" });
+  assert.deepEqual(files([{ path: "scope.json", content: scope }, { "b.json": scope }]), { "scope.json": text, "b.json": text });
+  assert.deepEqual(parseStageResult(JSON.stringify({ fixedArtifacts: { "scope.json": scope } }))?.fixedArtifacts, { "scope.json": text });
+  assert.deepEqual(files({ "data/list.json": [1, { a: 2 }] }), { "data/list.json": JSON.stringify([1, { a: 2 }], null, 2) });
+  // The map form of { path, content }.
+  assert.deepEqual(files({ "src/a.ts": { content: "export {}" } }), { "src/a.ts": "export {}" });
+  assert.deepEqual(files({ "a.json": { content: "x" } }), { "a.json": '{\n  "content": "x"\n}' });
+});
+
+test("what is no content of a file still refuses the reply, and so does an unsafe path", () => {
+  const files = (codeArtifacts: unknown) => parseStageResult(JSON.stringify({ codeArtifacts }));
+  for (const content of [null, 5, true]) {
+    assert.equal(files({ "a.json": content, "b.ts": "1" }), null, String(content));
+    assert.equal(files([{ path: "a.json", content }]), null, String(content));
+  }
+  // Lines or JSON? In a file of code only the first would do.
+  assert.equal(files({ "src/a.ts": ["line 1", "line 2"] }), null);
+  for (const path of ["../scope.json", "/etc/scope.json", "a\\b.json", "C:/scope.json"]) assert.equal(files({ [path]: { a: 1 } }), null, path);
+  assert.equal(files({ "big.json": { a: "x".repeat(512 * 1024) } }), null);
 });

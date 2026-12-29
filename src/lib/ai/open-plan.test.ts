@@ -1,0 +1,42 @@
+import { describe, expect, it, vi } from "vitest";
+import { openPlan } from "./open-plan";
+
+vi.mock("@/lib/prisma", () => ({ prisma: {} }));
+
+const PLAN = { type: "plan", summary: "s", actions: [{ step: 1, description: "d", files: [], impact: "i" }], estimatedSubSteps: [] };
+const user = { role: "user", content: "Go on" };
+const says = (content: unknown, promptMeta: object | null = null) => ({ role: "assistant", content: typeof content === "string" ? content : JSON.stringify(content), promptMeta });
+const plan = says(PLAN, { mode: "plan" });
+
+describe("the plan that waits for approval", () => {
+  it("is the newest answer of the AI, whatever the user wrote since", () => {
+    expect(openPlan([])).toBeNull();
+    expect(openPlan([user, plan])).toEqual(PLAN);
+    expect(openPlan([user, says(PLAN)])).toEqual(PLAN);
+    expect(openPlan([user, plan, user])).toEqual(PLAN);
+    expect(openPlan([user, says({ ...PLAN, summary: "old" }), user, plan])).toEqual(PLAN);
+  });
+
+  it("is gone once the AI has said something else", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const later of [says("Fine weather.", { mode: "plan" }), says({ choices: {} }, { mode: "plan" }), says({ summary: "ok" }), says("No result.")]) {
+      expect(openPlan([user, plan, user, later])).toBeNull();
+    }
+  });
+
+  it("is gone once it is built, and stays while its builds fail", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const build = { mode: "build" };
+    const built = says({ codeArtifacts: { "a.ts": "1" } }, build);
+    const failed = says("I would rather talk.", build);
+    const refused = says({ codeArtifacts: { "a.ts": "1" } }, { ...build, notSaved: true });
+    const question = says({ choices: { question: "Q?", options: [{ label: "a" }, { label: "b" }] } }, build);
+    expect(openPlan([user, plan, user, built])).toBeNull();
+    for (const missed of [failed, refused, question]) {
+      expect(openPlan([user, plan, user, missed])).toEqual(PLAN);
+      expect(openPlan([user, plan, user, failed, user, missed])).toEqual(PLAN);
+      expect(openPlan([user, plan, user, missed, user, built])).toBeNull();
+      expect(openPlan([user, plan, user, built, user, missed])).toBeNull();
+    }
+  });
+});

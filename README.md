@@ -220,7 +220,7 @@ npm run test:e2e
 
 ### Tes browser
 
-Tes di `tests/browser/` membuka aplikasi sungguhan di Chromium, Firefox, dan WebKit: wizard proyek baru, Edit Brief, dan Tahap 1. Tes memakai database PostgreSQL sendiri, server dev sendiri (port 3100, folder `.next-browser-test`), dan model AI tiruan di komputer ini; `npm run dev` di port 3000 boleh tetap berjalan. `AUTH_SECRET` dan `ENCRYPTION_MASTER_KEY` diambil dari `.env`.
+Tes di `tests/browser/` membuka aplikasi sungguhan di Chromium, Firefox, dan WebKit: wizard proyek baru, Edit Brief, Tahap 1, dan chat. Tes memakai database PostgreSQL sendiri, server dev sendiri (port 3100, folder `.next-browser-test`), dan model AI tiruan di komputer ini; `npm run dev` di port 3000 boleh tetap berjalan. `AUTH_SECRET` dan `ENCRYPTION_MASTER_KEY` diambil dari `.env`.
 
 Sekali saja, buat databasenya dan pasang browsernya:
 

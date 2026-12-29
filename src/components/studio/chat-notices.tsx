@@ -13,9 +13,13 @@ const ID = "chat-notices";
 interface ChatReport {
   dict: Dictionary;
   error: string | undefined;
-  noResult: boolean;
+  /** What the answer should have held. */
+  noResult: "plan" | "result" | false;
   truncated: boolean;
 }
+
+const noResultText = (dict: Dictionary, noResult: ChatReport["noResult"]) =>
+  noResult && (noResult === "plan" ? dict.studio.noPlanReply : dict.studio.structuredFailed);
 
 export function focusChatNotices() {
   const el = document.getElementById(ID);
@@ -35,17 +39,20 @@ export function ChatNotices({
   onDismissNoResult,
   onDismissTruncated,
   onReparse,
-  reparsing,
+  onRetry,
+  busy,
   className,
 }: ChatReport & {
   onDismissError: () => void;
   onDismissNoResult: () => void;
   onDismissTruncated: () => void;
   onReparse: () => void;
-  reparsing: boolean;
+  /** Sends the message again that got no plan: reading the same answer again would find none either. */
+  onRetry: () => void;
+  busy: boolean;
   className?: string;
 }) {
-  const any = Boolean(error) || noResult || truncated;
+  const any = Boolean(error || noResult || truncated);
   const alert = { live: false, dismissLabel: dict.workspace.dismiss };
 
   useEffect(() => {
@@ -77,10 +84,10 @@ export function ChatNotices({
           message={
             // The button is taller than the text; beside it, its margin keeps the line, and so the icon, at the text's height.
             <div className="flex flex-col items-start gap-2 @min-[38rem]:flex-row @min-[38rem]:items-center @min-[38rem]:gap-3">
-              <span>{dict.studio.structuredFailed}</span>
-              <Button size="sm" variant="outline" className="h-7 text-xs @min-[38rem]:-my-1.5" onClick={onReparse} disabled={reparsing}>
-                {reparsing ? <Loader2 className="animate-spin" /> : <RotateCcw className="size-3" />}
-                {dict.studio.reparse}
+              <span>{noResultText(dict, noResult)}</span>
+              <Button size="sm" variant="outline" className="h-7 text-xs @min-[38rem]:-my-1.5" onClick={noResult === "plan" ? onRetry : onReparse} disabled={busy}>
+                {busy ? <Loader2 className="animate-spin" /> : <RotateCcw className="size-3" />}
+                {noResult === "plan" ? dict.errors.tryAgain : dict.studio.reparse}
               </Button>
             </div>
           }
@@ -100,7 +107,7 @@ export function ChatAttention({ dict, error, noResult, truncated, away, onOpen }
     <>
       <div className="sr-only">
         <p role="alert">{error}</p>
-        <p role="status">{noResult && dict.studio.structuredFailed}</p>
+        <p role="status">{noResultText(dict, noResult)}</p>
         <p role="status">{truncated && dict.studio.truncatedWarning}</p>
       </div>
       {away && (error || noResult || truncated) && (

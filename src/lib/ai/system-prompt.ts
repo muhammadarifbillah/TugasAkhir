@@ -17,6 +17,53 @@ import { optionCopy } from "@/lib/wizard-options";
 import en from "@/dictionaries/en.json";
 import type { Prisma } from "@/generated/prisma/client";
 
+/** How the model asks a question, in a stage result as well as in a plan. */
+const CHOICES_SHAPE = `"choices": {
+  "question": "short question",
+  "options": [
+    { "label": "option shown to the user", "value": "answer sent back", "description": "one-line trade-off", "recommended": true },
+    { "label": "alternative", "value": "alternative answer" }
+  ]
+}`;
+
+const SUB_STEPS_HEADING = "Complete the following sub-steps IN ORDER (each one must be fulfilled before moving on):";
+
+const planFormat = (outputLanguage: string) => `=== PLAN MODE ===
+You are in PLAN MODE. Do NOT generate code, create files, or produce any result now. Whatever the text above asks you to produce, provide or report is done by the build, after the user approves your plan.
+Analyze the user's request and describe what you WILL do.
+
+Reply with exactly one JSON object of this structure, and no text before or after it:
+\`\`\`json
+{
+  "type": "plan",
+  "summary": "Brief summary of what will be implemented",
+  "actions": [
+    {
+      "step": 1,
+      "description": "What this action does",
+      "files": ["path/to/file1.ts", "path/to/file2.ts"],
+      "impact": "What changes or creates",
+      "subStep": "optional sub-step ID"
+    }
+  ],
+  "warnings": ["Any warnings about this plan"],
+  "estimatedSubSteps": ["sub-step-ids that will be addressed"]
+}
+\`\`\`
+
+Rules:
+- Each action must have step, description, files, impact
+- List ALL files that will be created or modified
+- Include warnings for destructive changes (modifying existing files)
+- estimatedSubSteps must map to stage sub-step IDs
+- Keep actions granular and specific
+- Write in ${outputLanguage}
+- Do NOT include any code in the plan, only descriptions
+
+Ask a question ONLY when a missing answer would materially change the plan. When you do, leave "actions" empty and add ONE question to the same JSON object:
+${CHOICES_SHAPE}
+Rules: 2-4 options, exactly one with "recommended": true, and it must be the one you would choose. If a reasonable assumption is enough, state it in the summary and omit "choices".`;
+
 export function composeSystemPrompt(opts: {
   stageCode: string;
   projectName: string;
@@ -39,6 +86,8 @@ export function composeSystemPrompt(opts: {
   appliedRecommendations?: string;
   /** The call is a check of Stage 1, whose reply has no place for a question. */
   check?: boolean;
+  /** Asks for a plan instead of a stage result, so that the prompt never asks for both. */
+  mode?: "plan";
 }): string {
   const def = getStageDefinition(opts.stageCode);
   // Stage 1 itself judges what the brief asks for; every later stage builds on what was approved.
@@ -106,6 +155,9 @@ export function composeSystemPrompt(opts: {
     .replaceAll("{{ANALYSIS_STEPS}}", () => task.ANALYSIS_STEPS)
     .replaceAll("{{RECOMMENDATION_RULE}}", () => task.RECOMMENDATION_RULE)
     .replaceAll("{{ANALYSIS_KEYS}}", () => task.ANALYSIS_KEYS)
+    // Before anything of the user is put in, which could hold the same words.
+    .replaceAll(opts.mode === "plan" ? /\{\{RESULT_FORMAT\}\}[\s\S]*?\{\{\/RESULT_FORMAT\}\}/g : /\{\{\/?RESULT_FORMAT\}\}/g, "")
+    .replace(SUB_STEPS_HEADING, opts.mode === "plan" ? "The sub-steps of this stage, for the build to complete in order:" : SUB_STEPS_HEADING)
     .replaceAll("{{PROJECT_NAME}}", () => sanitizePrompt(opts.projectName))
     .replaceAll("{{PROJECT_DESCRIPTION}}", () => sanitizePrompt(opts.projectDescription ?? "Not specified"))
     .replaceAll("{{OUTPUT_LANGUAGE}}", () => sanitizePrompt(opts.outputLanguage || "en"))
@@ -163,21 +215,15 @@ export function composeSystemPrompt(opts: {
 
   // Clarifying questions are opt-in and structured so the UI can render them as
   // choices instead of burying them in prose.
-  const full = opts.check ? audited : `${audited}
-
-=== CLARIFICATION ===
+  const clarification = `=== CLARIFICATION ===
 Ask a question ONLY when a missing answer would materially change the deliverable.
 When you do, put ONE question in the stage_result JSON with this exact shape:
-"choices": {
-  "question": "short question",
-  "options": [
-    { "label": "option shown to the user", "value": "answer sent back", "description": "one-line trade-off", "recommended": true },
-    { "label": "alternative", "value": "alternative answer" }
-  ]
-}
+${CHOICES_SHAPE}
 Rules: 2-4 options, exactly one with "recommended": true, and the recommended
 option must be the one you would choose. Never ask more than one question per
 turn. If a reasonable assumption is enough, clearly state it and omit "choices".`;
+  const reply = opts.mode === "plan" ? planFormat(sanitizePrompt(opts.outputLanguage || "en")) : clarification;
+  const full = opts.check ? audited : `${audited}\n\n${reply}`;
 
   const note = reopenNote(opts.globalSpec, opts.stageCode);
   const extra = [selectedRecs, note].filter(Boolean).join("\n\n");

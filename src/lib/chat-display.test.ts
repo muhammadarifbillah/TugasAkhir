@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
-import { displayUserText, isBareJson } from "./chat-display";
+import { displayUserText, isBareJson, onlyAsks } from "./chat-display";
 import { reopenMarker, reopenPendingFrom } from "./reopen";
 
 describe("L7: the transcript shows a readable build line", () => {
@@ -12,6 +12,8 @@ describe("L7: the transcript shows a readable build line", () => {
       expect(displayUserText(content, en.workspace.buildPromptShown)).toBe("Run the approved plan: Add a menu page");
     }
     expect(displayUserText("Tambahkan halaman menu", id.workspace.buildPromptShown)).toBe("Tambahkan halaman menu");
+    // An answer to a question the build asked.
+    expect(displayUserText("[BUILD MODE] Email", id.workspace.buildPromptShown)).toBe("Email");
     // A summary with replacement patterns is inserted literally.
     expect(displayUserText("Execute the approved plan: harga $& dan $1", en.workspace.buildPromptShown)).toBe(
       "Run the approved plan: harga $& dan $1",
@@ -26,7 +28,13 @@ describe("L7: the transcript shows a readable build line", () => {
 
   it("a bare JSON reply is recognised, so the raw object is not shown above the plan", () => {
     expect(isBareJson('{"summary":"x","actions":[]}')).toBe(true);
+    expect(isBareJson('```json\n{"summary":"x","actions":[]}\n```')).toBe(true);
     expect(isBareJson("Here is the plan")).toBe(false);
+    expect(isBareJson("```ts\nconst a = {}\n```")).toBe(false);
+    const question = { question: "Q?", options: [] };
+    expect(onlyAsks({ choices: question })).toBe(true);
+    expect(onlyAsks({ summary: "s", choices: question, recommendations: [] })).toBe(true);
+    for (const result of [{}, { summary: "s" }, { choices: question, codeArtifacts: { "a.ts": "1" } }]) expect(onlyAsks(result)).toBe(false);
     const studio = readFileSync("src/components/studio/studio-workspace.tsx", "utf8");
     expect(studio).toContain("isBareJson(prose)");
     expect(studio).not.toContain("!(showChoices && proseIsJson) && <Markdown");

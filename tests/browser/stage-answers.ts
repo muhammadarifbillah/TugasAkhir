@@ -35,6 +35,26 @@ export const DEVELOPMENT: Reply = { codeArtifacts: CODE, recommendations };
 export const TESTING: Reply = { findings: [], securityScore: 90, fixedArtifacts: CODE, recommendations };
 export const HANDOVER: Reply = { manualBook: "# Manual", complianceReport: "# Report", releaseChecklist: ["Turn on backups."], recommendations };
 
+export const QUESTION: Reply = {
+  type: "plan",
+  summary: "",
+  actions: [],
+  choices: { question: "How do visitors sign in?", options: [{ label: "Email", value: "Use email and password.", recommended: true }, { label: "Google" }] },
+};
+/** A plan as models write it when they do not keep to the format. */
+export const LOOSE_PLAN: Reply = {
+  plan: {
+    summary: "Write down the scope.",
+    actions: [
+      { step: "1", description: "Describe who uses the site.", files: ["scope.json"], impact: "The scope is clear.", subStep: null },
+      { step: "1", description: "List what it must do." },
+    ],
+  },
+};
+/** A build of it whose file is an object instead of text. */
+export const SCOPE = { audience: "A small team", pages: ["Home", "Notes"] };
+export const LOOSE_BUILD: Reply = { ...(DESIGN as object), codeArtifacts: { "scope.json": SCOPE } };
+
 /** A plan that is taller than the chat. */
 export const PLAN: Reply = {
   type: "plan",

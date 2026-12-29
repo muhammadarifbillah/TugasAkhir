@@ -48,12 +48,12 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { Corak } from "@/components/landing/corak";
 import { Hallmark } from "@/components/landing/hallmark";
 import { InlineAlert } from "@/components/ui/inline-alert";
-import { Input } from "@/components/ui/input";
 import { Markdown } from "@/components/ui/markdown";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { MonacoDiff, inferLanguage } from "@/components/studio/code-editor";
+import { ChatChoices } from "@/components/studio/chat-choices";
 import { ChatAttention, ChatNotices, focusChatNotices } from "@/components/studio/chat-notices";
 import { CodeWorkspace } from "@/components/studio/code-workspace";
 import { CommandPalette, type PaletteCommand } from "@/components/studio/command-palette";
@@ -96,7 +96,7 @@ import {
   type PanelTab,
 } from "@/components/studio/studio-right-panel";
 import { panelTabsFor } from "@/lib/panel-tabs";
-import { displayUserText, isBareJson } from "@/lib/chat-display";
+import { displayUserText, isBareJson, onlyAsks } from "@/lib/chat-display";
 import {
   DataClassificationTable,
   NumberedList,
@@ -332,6 +332,17 @@ function messageChoices(msg: MessageRow): DesignChoice | null {
   if (!value || typeof value !== "object") return null;
   const options = (value as { options?: unknown }).options;
   return Array.isArray(options) && options.length > 0 ? (value as DesignChoice) : null;
+}
+
+/** The mode a message was sent or answered in; a stage turn stores none. */
+function chatModeOf(msg: MessageRow | undefined): ChatMode {
+  return (msg?.promptMeta as { mode?: ChatMode } | null | undefined)?.mode ?? "direct";
+}
+
+/** An answer goes on in the mode that asked; without its plan a build has nothing to go on with. */
+function answerMode(question: MessageRow, plan: PlanResult | null): ChatMode {
+  const mode = chatModeOf(question);
+  return mode === "build" && !plan ? "plan" : mode;
 }
 
 /**
@@ -615,11 +626,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const [fixProgress, setFixProgress] = useState<{ done: number; total: number } | null>(null);
   const [confirmFixAll, setConfirmFixAll] = useState(false);
   const [fixTarget, setFixTarget] = useState<FixTarget | null>(null);
-  const [choiceCustom, setChoiceCustom] = useState<{
-    messageId: string;
-    index: number;
-    text: string;
-  } | null>(null);
   const [chatMode, setChatMode] = useState<ChatMode>("plan");
   const [activePlan, setActivePlan] = useState<PlanResult | null>(props.initialPlan);
   const [buildLoading, setBuildLoading] = useState(false);
@@ -995,14 +1001,19 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
    * (e.g. the Approve & Build button): reading `chatMode` from state inside this
    * function would capture the value from the render that created the callback,
    * so approving a plan would re-run plan mode instead of build mode.
+   *
+   * With `retry` the text is the last message again: the new reply takes the place of the old one, and until there is
+   * one everything stays as it is.
    */
-  async function sendPrompt(text?: string, mode?: ChatMode) {
+  async function sendPrompt(text?: string, mode?: ChatMode, retry = false) {
     const activeMode = mode ?? chatMode;
     const prompt = (text ?? input).trim();
     if (!prompt || loading) return;
     setAreaError("chat", null);
-    setStructuredWarning(false);
-    setTruncatedWarning(false);
+    if (!retry) {
+      setStructuredWarning(false);
+      setTruncatedWarning(false);
+    }
     // Build mode needs an approved plan; don't silently fall back to a plain chat turn.
     if (activeMode === "build" && !activePlan) {
       setAreaError("chat", dict.studio.noApprovedPlan);
@@ -1010,7 +1021,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     }
 
     const plan = activeMode === "build" ? activePlan : null;
-    setInput("");
+    if (!retry) setInput("");
     setLoading(true);
     setBuildLoading(!!plan);
     setBuildResult(null);
@@ -1022,12 +1033,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       content: prompt,
       createdAt: new Date().toISOString(),
     };
-    setMessages((m) => [...m, userMsg]);
-    // On failure the prompt goes back into the composer unless the user already typed a new one.
+    if (!retry) setMessages((m) => [...m, userMsg]);
+    // On failure the prompt goes back into the composer unless the user already typed a new one, or it is still in the chat.
+    const handBack = (cur: string) => (cur.trim() || retry ? cur : prompt);
     const fail = (message: string) => {
       setAreaError("chat", message);
       setMessages((m) => m.filter((x) => x.id !== userMsg.id));
-      setInput((cur) => (cur.trim() ? cur : prompt));
+      setInput(handBack);
     };
 
     const controller = new AbortController();
@@ -1043,6 +1055,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           projectStageId: stage.projectStageId,
           prompt,
           ...(plan ? { approvedPlan: plan } : {}),
+          ...(retry ? { retry } : {}),
         }),
       });
       const data = (await res.json()) as ChatResponse;
@@ -1052,7 +1065,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         // STAGE_LOCKED already opened the reopen dialog; only hand the prompt back.
         if (data.error === "STAGE_LOCKED" && canReopenHere) {
           setMessages((m) => m.filter((x) => x.id !== userMsg.id));
-          setInput((cur) => (cur.trim() ? cur : prompt));
+          setInput(handBack);
         } else {
           fail(aiErrorText(data, aiReasons(dict), dict.studio.requestFailed));
         }
@@ -1060,24 +1073,23 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       }
 
       setMessages((m) => [
-        ...m,
+        ...(retry ? m.slice(0, m.findLastIndex((x) => x.role === "user") + 1) : m),
         {
           id: crypto.randomUUID(),
           role: "assistant",
           content: data.reply ?? "",
+          promptMeta: { mode: activeMode },
           choices: data.choices ?? null,
           createdAt: new Date().toISOString(),
         },
       ]);
-      if (data.truncated) setTruncatedWarning(true);
+      setTruncatedWarning(Boolean(data.truncated));
+      // The card shows the plan of the newest reply; a build keeps its plan until it is done.
+      if (!plan) setActivePlan(data.plan ?? null);
 
       if (activeMode === "plan") {
-        if (data.plan) {
-          setActivePlan(data.plan);
-          addToast("info", fmt(w.planGenerated, { count: data.plan.actions.length }));
-        } else {
-          setStructuredWarning(true);
-        }
+        setStructuredWarning(!data.plan && !data.choices);
+        if (data.plan) addToast("info", fmt(w.planGenerated, { count: data.plan.actions.length }));
         return;
       }
 
@@ -1088,24 +1100,26 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
         if (!data.result) {
           setStructuredWarning(true);
         } else {
-          const changed = Object.keys(data.result.codeArtifacts ?? {});
-          const before = codeArtifacts ?? {};
-          const filesCreated = changed.filter((f) => !Object.hasOwn(before, f));
-          const filesModified = changed.filter((f) => Object.hasOwn(before, f));
-          setBuildResult({
-            actionsExecuted: plan.actions.length,
-            filesCreated,
-            filesModified,
-            recommendationsCount: data.recommendations?.length ?? 0,
-            securityScore: data.securityScore ?? null,
-          });
-          addToast(
-            "success",
-            fmt(w.buildComplete, { created: filesCreated.length, modified: filesModified.length }),
-          );
-          setActivePlan(null);
+          if (!onlyAsks(data.result)) {
+            const changed = Object.keys(data.result.codeArtifacts ?? {});
+            const before = codeArtifacts ?? {};
+            const filesCreated = changed.filter((f) => !Object.hasOwn(before, f));
+            const filesModified = changed.filter((f) => Object.hasOwn(before, f));
+            setBuildResult({
+              actionsExecuted: plan.actions.length,
+              filesCreated,
+              filesModified,
+              recommendationsCount: data.recommendations?.length ?? 0,
+              securityScore: data.securityScore ?? null,
+            });
+            addToast(
+              "success",
+              fmt(w.buildComplete, { created: filesCreated.length, modified: filesModified.length }),
+            );
+            setActivePlan(null);
+            setChatMode("plan");
+          }
         }
-        setChatMode("plan");
       } else {
         setStructuredWarning(!data.result);
       }
@@ -1114,7 +1128,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     } catch {
       if (controller.signal.aborted) {
         setMessages((m) => m.filter((x) => x.id !== userMsg.id));
-        setInput((cur) => (cur.trim() ? cur : prompt));
+        setInput(handBack);
       } else {
         fail(dict.studio.networkError);
       }
@@ -1129,6 +1143,10 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     if (!activePlan || loading) return;
     setChatMode("build");
     void sendPrompt(`Execute the approved plan: ${activePlan.summary}`, "build");
+  }
+
+  function retryPlan() {
+    void sendPrompt(messages.findLast((msg) => msg.role === "user")?.content ?? "", "plan", true);
   }
 
   async function reparse() {
@@ -1844,7 +1862,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     scoreLabel: dict.studio.score,
   };
 
-  const chatReport = { dict, error: errors.chat, noResult: structuredWarning, truncated: truncatedWarning };
+  const lastReply = messages.findLast((msg) => msg.role === "assistant");
+  const chatReport = {
+    dict,
+    error: errors.chat,
+    noResult: structuredWarning && (chatModeOf(lastReply) === "plan" ? ("plan" as const) : ("result" as const)),
+    truncated: truncatedWarning,
+  };
 
   const stepContent = (id: string) =>
     getStepResultContent(id, {
@@ -2194,7 +2218,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             );
           })}
         </div>
-        <ChatAttention {...chatReport} away={activeCenterTab !== "chat" ? "always" : mobileTab !== "chat" && "phone"} onOpen={openChat} />
+        <ChatAttention {...chatReport} noResult={!loading && chatReport.noResult} away={activeCenterTab !== "chat" ? "always" : mobileTab !== "chat" && "phone"} onOpen={openChat} />
       </div>
 
       {/* Notices: not sticky, most important first; from md up capped with their own scroll so the panes keep their room.
@@ -3055,6 +3079,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                         onClick={() =>
                           sendPrompt(
                             "Produce the STRIDE threat model and architecture design with Mermaid diagrams, and output the full structured JSON result (architecture, threatModel, mermaid, recommendations).",
+                            "direct",
                           )
                         }
                         disabled={loading}
@@ -3202,121 +3227,19 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                           {!proseIsJson ? (
                             <Markdown source={prose} />
                           ) : (
-                            !showChoices && <p className="text-xs text-muted-foreground">{w.structuredReplyNote}</p>
+                            !showChoices && (
+                              <p className="text-xs text-muted-foreground">
+                                {structuredWarning && i === messages.length - 1 ? w.unreadableReplyNote : w.structuredReplyNote}
+                              </p>
+                            )
                           )}
                           {showChoices && choices && (
-                            <div className="mt-2.5 border-t pt-2.5 border-[var(--border-subtle)]">
-                              <p className="mb-1.5 text-xs font-semibold">{choices.question}</p>
-                              <div className="flex flex-col gap-1.5">
-                                {choices.options.map((opt, oi) => {
-                                  const customizing =
-                                    choiceCustom?.messageId === msg.id && choiceCustom.index === oi;
-                                  return (
-                                    <div
-                                      key={`${msg.id}-${oi}`}
-                                      className={cn(
-                                        "rounded-lg border p-2.5 transition-colors",
-                                        opt.recommended
-                                          ? "border-[var(--accent-ring)] bg-secondary/85"
-                                          : "border-[var(--border-subtle)] bg-[var(--surface-sub)]",
-                                      )}
-                                    >
-                                      <div className="flex flex-wrap items-start gap-2">
-                                        <div className="min-w-0 flex-1">
-                                          <p className="text-xs font-medium">
-                                            {opt.label}
-                                            {opt.recommended && (
-                                              <Badge
-                                                variant="secondary"
-                                                className="ms-1.5 border-0 bg-[var(--accent-soft)] text-[var(--accent-mid)] ring-1 ring-inset ring-[var(--accent-ring)]"
-                                              >
-                                                {dict.studio.choiceRecommended}
-                                              </Badge>
-                                            )}
-                                          </p>
-                                          {opt.description && (
-                                            <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                              {opt.description}
-                                            </p>
-                                          )}
-                                        </div>
-                                        <div className="flex gap-1">
-                                          <Button
-                                            size="sm"
-                                            variant={opt.recommended ? "default" : "outline"}
-                                            className="h-7 text-[11px]"
-                                            aria-label={`${dict.studio.choicePick}: ${opt.label}`}
-                                            onClick={() => {
-                                              setChoiceCustom(null);
-                                              void sendPrompt(opt.value ?? opt.label);
-                                            }}
-                                          >
-                                            {dict.studio.choicePick}
-                                          </Button>
-                                          <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            className="h-7 text-[11px]"
-                                            aria-expanded={customizing}
-                                            aria-label={`${dict.studio.choiceCustomize}: ${opt.label}`}
-                                            onClick={() =>
-                                              setChoiceCustom(
-                                                customizing
-                                                  ? null
-                                                  : { messageId: msg.id, index: oi, text: "" },
-                                              )
-                                            }
-                                          >
-                                            {dict.studio.choiceCustomize}
-                                          </Button>
-                                        </div>
-                                      </div>
-                                      {customizing && (
-                                        <div className="mt-1.5 flex gap-1.5">
-                                          <Input
-                                            value={choiceCustom.text}
-                                            onChange={(e) =>
-                                              setChoiceCustom((cur) =>
-                                                cur ? { ...cur, text: e.target.value } : cur,
-                                              )
-                                            }
-                                            onKeyDown={(e) => {
-                                              if (e.key !== "Enter" || !choiceCustom.text.trim()) return;
-                                              e.preventDefault();
-                                              const value = `${opt.label} - ${choiceCustom.text.trim()}`;
-                                              setChoiceCustom(null);
-                                              void sendPrompt(value);
-                                            }}
-                                            placeholder={dict.studio.choiceCustomPlaceholder}
-                                            aria-label={dict.studio.choiceCustomPlaceholder}
-                                            className="h-7 text-xs border-[var(--border-strong)] bg-background"
-                                          />
-                                          <Button
-                                            size="sm"
-                                            className="h-7 shrink-0 text-[11px]"
-                                            disabled={!choiceCustom.text.trim()}
-                                            onClick={() => {
-                                              const value = `${opt.label} - ${choiceCustom.text.trim()}`;
-                                              setChoiceCustom(null);
-                                              void sendPrompt(value);
-                                            }}
-                                          >
-                                            {dict.studio.choiceSend}
-                                          </Button>
-                                        </div>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                              <button
-                                type="button"
-                                className="mt-2 text-[11px] font-medium hover:underline text-[var(--accent-mid)] hover:text-[var(--accent-ink)]"
-                                onClick={() => focusAfter(() => setComposerExpanded(true), "chat-input")}
-                              >
-                                {dict.studio.choiceOwn}
-                              </button>
-                            </div>
+                            <ChatChoices
+                              dict={dict}
+                              choices={choices}
+                              onAnswer={(answer) => void sendPrompt(answer, answerMode(msg, activePlan))}
+                              onOwn={() => focusAfter(() => setComposerExpanded(true), "chat-input")}
+                            />
                           )}
                         </div>
                       ) : (
@@ -3387,7 +3310,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                 onDismissNoResult={() => setStructuredWarning(false)}
                 onDismissTruncated={() => setTruncatedWarning(false)}
                 onReparse={reparse}
-                reparsing={reparsing}
+                onRetry={retryPlan}
+                busy={reparsing || loading}
                 className={messages.length === 0 ? "mt-4 empty:mt-0" : "empty:mb-0"}
               />
               <div ref={messagesEndRef} />

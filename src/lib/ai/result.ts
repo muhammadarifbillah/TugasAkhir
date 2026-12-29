@@ -152,14 +152,35 @@ export const planResultSchema = z.object({
 export type PlanAction = z.infer<typeof planActionSchema>;
 export type PlanResult = z.infer<typeof planResultSchema>;
 
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
 /**
- * Parses a plan reply that models usually wrap in prose and a ```json fence.
- * Returns null when no valid plan object is present.
+ * Reads a plan-mode reply, which models usually wrap in prose and a ```json fence: a plan, a question, or neither. What
+ * a plan leaves out is filled in; what it says but cannot be read refuses it, so that the user approves all of it or nothing.
  */
-export function parsePlanResult(text: string): PlanResult | null {
-  const validated = planResultSchema.safeParse(extractJson(text));
-  return validated.success ? validated.data : null;
+export function parsePlanReply(text: string): { plan: PlanResult | null; choices: DesignChoice | null } {
+  if (text.length > MAX_MODEL_OUTPUT_CHARS) return { plan: null, choices: null };
+  // Models write null for what is optional.
+  const raw = JSON.parse(JSON.stringify(extractJson(text), (_, value) => value ?? undefined) ?? "null") as unknown;
+  if (!isObject(raw)) return { plan: null, choices: null };
+  const wrapped = [raw.plan, raw.stage_result].find(isObject);
+  const reply = wrapped ? { ...raw, ...wrapped } : raw;
+  const list = (value: unknown) => (typeof value === "string" ? [value] : value);
+  const actions = Array.isArray(reply.actions) ? reply.actions : [];
+  const plan = planResultSchema.safeParse({
+    ...reply,
+    type: "plan",
+    ...(reply.warnings === undefined ? {} : { warnings: list(reply.warnings) }),
+    estimatedSubSteps: list(reply.estimatedSubSteps) ?? [],
+    actions: actions.map((action: unknown, i) =>
+      isObject(action) ? { ...action, step: Number(action.step) || i + 1, files: list(action.files) ?? [], impact: action.impact ?? "" } : action,
+    ),
+  });
+  const choices = choicesSchema.safeParse(reply.choices ?? reply);
+  return { plan: plan.success && actions.length > 0 ? plan.data : null, choices: choices.success ? choices.data : null };
 }
+
+export const parsePlanResult = (text: string) => parsePlanReply(text).plan;
 
 const CATEGORIES = new Set(["stack", "architecture", "secure_coding", "vulnerability", "compliance"]);
 const SEVERITIES = new Set(["low", "medium", "high", "critical"]);
@@ -261,19 +282,32 @@ export function normalizeSeverity(value: string | undefined): Severity {
  * expects a path→content map. Accept both; safety checks still run afterwards.
  */
 export function normalizeArtifactRecord(value: unknown): unknown {
-  if (!Array.isArray(value)) return value;
-  const files: Record<string, string> = {};
+  const files = Array.isArray(value) ? listedFiles(value) : value;
+  return isObject(files) ? Object.fromEntries(Object.entries(files).map(([path, content]) => [path, fileText(path, content)])) : files;
+}
+
+/** The text of a file whose content came as JSON. What is no content (null, a number) stays as it is, and the schema refuses it. */
+function fileText(path: string, content: unknown): unknown {
+  const json = /\.json$/i.test(path);
+  if (isObject(content)) {
+    const own = json ? undefined : contentOf(content);
+    return typeof own === "string" ? own : JSON.stringify(content, null, 2);
+  }
+  // In any other file a list is more likely its lines than JSON.
+  return Array.isArray(content) && json ? JSON.stringify(content, null, 2) : content;
+}
+
+const contentOf = (row: Record<string, unknown>) => row.content ?? row.code ?? row.source;
+
+function listedFiles(value: unknown[]): Record<string, unknown> {
+  const files: Record<string, unknown> = {};
   for (const item of value) {
-    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
-    const row = item as Record<string, unknown>;
-    const path = [row.path, row.file, row.name].find(
+    if (!isObject(item)) continue;
+    const path = [item.path, item.file, item.name].find(
       (v): v is string => typeof v === "string" && v.trim().length > 0,
     );
-    const content = [row.content, row.code, row.source].find(
-      (v): v is string => typeof v === "string",
-    );
-    if (path && content !== undefined) files[path] = content;
-    else for (const [k, v] of Object.entries(row)) if (typeof v === "string") files[k] = v;
+    if (path) files[path] = contentOf(item) ?? null;
+    else for (const [k, v] of Object.entries(item)) if (typeof v === "string" || isObject(v)) files[k] = v;
   }
   return files;
 }

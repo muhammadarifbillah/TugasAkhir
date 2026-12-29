@@ -1,0 +1,166 @@
+import type { BrowserContext, Page } from "@playwright/test";
+import JSZip from "jszip";
+import { SIZES, approve, complete, createProject, dict, expect, expectFits, fillFromBrief, hydrated, openStageOne, refreshedBy, test } from "./helpers";
+import { DESIGN, LOOSE_BUILD, LOOSE_PLAN, PLAN, QUESTION, SCOPE } from "./stage-answers";
+
+const { studio: s, workspace: ws } = dict;
+const TALK = "I would rather talk about the weather.";
+
+const chat = (page: Page) => page.locator("#center-panel-chat");
+const input = (page: Page) => page.locator("#chat-input");
+const card = (page: Page) => chat(page).locator(".card-elevated-tinted").filter({ hasText: ws.planTitle });
+const build = (page: Page) => card(page).getByRole("button", { name: ws.approveBuild });
+const notice = (page: Page, text: string) => chat(page).getByRole("group", { name: ws.chatNoticesLabel }).locator("> div").filter({ hasText: text });
+const tryAgain = (page: Page) => notice(page, s.noPlanReply).getByRole("button", { name: dict.errors.tryAgain });
+const said = (page: Page, text: string) => chat(page).getByText(text, { exact: true });
+
+/** The chat of Stage 2 in a new project. */
+async function openChat(page: Page, context: BrowserContext) {
+  const id = await createProject(context);
+  await openStageOne(page, id);
+  await fillFromBrief(page);
+  await approve(page);
+  await complete(page, id);
+  await page.locator("#center-tab-chat").click();
+  return id;
+}
+
+async function reload(page: Page) {
+  await page.reload();
+  await hydrated(page, page.locator("#center-tab-chat"));
+  await page.locator("#center-tab-chat").click();
+}
+
+async function send(page: Page, text: string) {
+  await input(page).fill(text);
+  await page.getByRole("button", { name: s.send, exact: true }).click();
+}
+
+test("a plan that differs a little from the format can be built, also after a build that failed", async ({ page, context, model }) => {
+  const id = await openChat(page, context);
+  model.answer(LOOSE_PLAN);
+  await send(page, "Write down the scope.");
+  await expect(card(page).getByRole("listitem")).toHaveCount(2);
+  await expect(card(page)).toContainText("scope.json");
+  await expect(chat(page)).not.toContainText('"actions"');
+  await reload(page);
+  await expect(card(page).getByRole("listitem")).toHaveCount(2);
+
+  // The build fails: the plan stays, and so does the way to build it.
+  model.answer(TALK);
+  // A reload in the middle of the refresh would be reported as an error.
+  await refreshedBy(page, () => build(page).click());
+  await expect(notice(page, s.structuredFailed)).toBeVisible();
+  await expect(build(page)).toBeEnabled();
+  await expect(page.getByRole("radio", { name: ws.modeBuild })).toBeChecked();
+  await reload(page);
+  await expect(build(page)).toBeEnabled();
+
+  model.answer(LOOSE_BUILD);
+  await refreshedBy(page, () => build(page).click());
+  await expect(chat(page).getByText(ws.buildDone)).toBeVisible();
+  await expect(chat(page).getByRole("button", { name: /scope\.json/ })).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: ws.modePlan })).toBeChecked();
+  await reload(page);
+  await expect(said(page, "Write down the scope.")).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+
+  const zip = await JSZip.loadAsync(await (await context.request.get(`/api/export/artifacts?projectId=${id}`)).body());
+  expect(await zip.file("scope.json")!.async("string")).toBe(JSON.stringify(SCOPE, null, 2));
+});
+
+test("a question in plan mode is answered with a button, and the answer goes on in plan mode", async ({ page, context, model }) => {
+  await openChat(page, context);
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().includes("/api/chat")) asked.push(new URL(request.url()).pathname);
+  });
+  model.answer(QUESTION);
+  await send(page, "Plan the site.");
+  const pick = chat(page).getByRole("button", { name: `${s.choicePick}: Email` });
+  await expect(pick).toBeVisible();
+  await expect(chat(page).getByText("How do visitors sign in?")).toBeVisible();
+  await expect(chat(page)).not.toContainText('"choices"');
+  await expect(chat(page).getByRole("group", { name: ws.chatNoticesLabel })).toHaveCount(0);
+  await expect(card(page)).toHaveCount(0);
+  expect(model.chats).toHaveLength(1);
+
+  await reload(page);
+  await page.setViewportSize(SIZES[2]);
+  await expectFits(page, "#center-panel-chat");
+  // An answer with a detail of one's own.
+  await chat(page).getByRole("button", { name: `${s.choiceCustomize}: Google` }).click();
+  await chat(page).getByLabel(s.choiceCustomPlaceholder).fill("only for staff");
+  await chat(page).getByLabel(s.choiceCustomPlaceholder).press("Enter");
+  await expect(said(page, "Google - only for staff")).toBeVisible();
+  await expect(pick).toBeVisible();
+
+  model.answer(PLAN);
+  await pick.click();
+  await expect(card(page)).toBeVisible();
+  await expect(pick).toHaveCount(0);
+  expect(asked).toEqual(Array(3).fill("/api/chat/plan"));
+  // The model is told what it asked.
+  expect(model.chats.at(-1)!.map(({ role }) => role)).toEqual(["system", "user", "assistant", "user", "assistant", "user"]);
+  expect(model.chats.at(-1)!.at(-2)!.content).toContain("How do visitors sign in?");
+  expect(model.chats.at(-1)!.at(-1)!.content).toContain("Use email and password.");
+});
+
+test("an answer without a plan is told once, and trying again asks the same question once", async ({ page, context, model, problems }) => {
+  await openChat(page, context);
+  model.answer(PLAN);
+  await send(page, "Plan the site.");
+  await expect(card(page)).toBeVisible();
+
+  // The old plan is not the newest answer any more. Conversation costs no second call.
+  model.answer(TALK);
+  await send(page, "What would you do first?");
+  await expect(notice(page, s.noPlanReply)).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: s.noPlanReply })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: s.reparse })).toHaveCount(0);
+  await expect(card(page)).toHaveCount(0);
+  expect(model.chats).toHaveLength(2);
+
+  // Nobody answers: the message, the answer and the way to try again are all still there.
+  await page.route("**/api/chat/plan", (route) => route.abort());
+  await tryAgain(page).click();
+  await expect(notice(page, s.networkError)).toBeVisible();
+  await expect(tryAgain(page)).toBeEnabled();
+  await expect(said(page, TALK)).toBeVisible();
+  await expect(input(page)).toHaveValue("");
+  await page.unroute("**/api/chat/plan");
+  problems.splice(0, problems.length, ...problems.filter((problem) => !/\/api\/chat\/plan\)$/.test(problem)));
+
+  await input(page).fill("Still typing.");
+  const release = model.hold();
+  model.answer(PLAN);
+  await tryAgain(page).click();
+  await expect(chat(page).getByText(s.thinking)).toBeVisible();
+  await expect(tryAgain(page)).toBeDisabled();
+  release();
+  await expect(card(page)).toBeVisible();
+  await expect(notice(page, s.noPlanReply)).toHaveCount(0);
+  await expect(input(page)).toHaveValue("Still typing.");
+  expect(model.chats).toHaveLength(3);
+  expect(model.chats[2]).toEqual(model.chats[1]);
+
+  for (const again of [false, true]) {
+    if (again) await reload(page);
+    await expect(said(page, "What would you do first?")).toHaveCount(1);
+    await expect(said(page, TALK)).toHaveCount(0);
+    await expect(card(page)).toBeVisible();
+  }
+});
+
+test("Start Stage asks for the result of the stage, not for a plan", async ({ page, context, model }) => {
+  await openChat(page, context);
+  await page.locator("#center-tab-workspace").click();
+  model.answer(DESIGN);
+  await page.getByRole("button", { name: s.startStage, exact: true }).click();
+  await expect(chat(page).getByText(ws.structuredReplyNote)).toBeVisible();
+  expect(model.chats.at(-1)![0].content).toContain("stage_result");
+  expect(model.chats.at(-1)![0].content).not.toContain("PLAN MODE");
+  await page.locator("#center-tab-workspace").click();
+  await expect(page.locator("#center-panel-workspace")).toContainText("Someone guesses a password");
+});

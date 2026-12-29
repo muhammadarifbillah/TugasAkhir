@@ -248,6 +248,33 @@ describe("composeSystemPrompt", () => {
     });
   });
 
+  describe("in plan mode", () => {
+    const FORMAT = /=== PLAN MODE ===[\s\S]*```json\n\{\n  "type": "plan",/;
+    const specs = { "no result": null, "a brief": { analysis: { source: "brief", briefUsed: true } } };
+    const cases = ["analysis", "design", "development", "testing", "handover"].flatMap((stage) => Object.entries(specs).map(([kind, spec]) => [stage, kind, spec] as const));
+
+    it.each(cases)("the %s prompt with %s asks for a plan and no other format", (stageCode, _, globalSpec) => {
+      const choices = { security: defaultSecurity({ category: "ecommerce", features: ["cart"] }), uxPrefs: defaultUxPrefs("ecommerce", ["cart"], "id") };
+      const stage = composeSystemPrompt({ ...base, ...choices, stageCode, globalSpec });
+      const plan = composeSystemPrompt({ ...base, ...choices, stageCode, globalSpec, mode: "plan" });
+      expect(plan).toMatch(FORMAT);
+      expect(plan.split("```json")).toHaveLength(2);
+      expect(plan.match(/"choices": \{/g)).toHaveLength(1);
+      for (const other of ["stage_result", "=== CLARIFICATION ===", "with keys:", "end your final assistant message", "IN ORDER", "{{", "}}"]) expect(plan, other).not.toContain(other);
+      // The keys of a stage result and the shapes of their values.
+      expect(plan).not.toMatch(/^\s*- "\w+": /m);
+      expect(plan).not.toMatch(/"(uiPlan|steps|stack)": /);
+      expect(stage).not.toMatch(FORMAT);
+      expect(stage).not.toMatch(/\{\{\/?\w+\}\}/);
+      expect(stage.match(/stage_result/g)!.length).toBeGreaterThan(1);
+    });
+
+    it("still knows the project, the sub-steps and what was chosen", () => {
+      const plan = composeSystemPrompt({ ...base, stageCode: "development", latestCode: "const a = 1;", mode: "plan", outputLanguage: "id", appliedRecommendations: "=== APPLIED ===" });
+      for (const part of ["1. frontend — ", "6. recommendations — ", "const a = 1;", en.categories.items.ecommerce.checks.clientPrice, "Write in id", "a registration (sign-up) page", "=== APPLIED ==="]) expect(plan).toContain(part);
+    });
+  });
+
   it("puts code and text in as they are, also with the signs that mean something to replace", () => {
     const code = "el.textContent = '$' + total; a = \"$&\"; b = '$$'; c = `$`; d = '$1'; e = \"$`\" + \"$'\";";
     for (const stageCode of ["development", "testing", "handover"]) expect(composeSystemPrompt({ ...base, stageCode, latestCode: code })).toContain(code);

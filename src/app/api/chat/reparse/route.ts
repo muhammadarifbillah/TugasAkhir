@@ -6,7 +6,8 @@ import { parseJsonBody } from "@/lib/http";
 import { loadStageGuard, StageLockedError, stageWriteError } from "@/lib/stage-guard";
 import { validateCsrfRequest } from "@/lib/validate-csrf";
 import { prisma } from "@/lib/prisma";
-import { extractJson, parseStageResult, persistStageResult, planResultSchema } from "@/lib/ai/result";
+import { parsePlanResult, parseStageResult, persistStageResult } from "@/lib/ai/result";
+import { record } from "@/lib/stage-one";
 
 const bodySchema = z.object({
   projectStageId: z.string().min(1),
@@ -59,12 +60,13 @@ export async function POST(request: Request) {
 
   // A plan-mode reply is checked first: `parseStageResult` is permissive and
   // would otherwise swallow the plan JSON as an (empty) stage result.
-  const plan = planResultSchema.safeParse(extractJson(lastAssistant.content));
-  if (plan.success) {
-    return NextResponse.json({ ok: true, plan: plan.data });
+  const plan = parsePlanResult(lastAssistant.content);
+  if (plan) {
+    return NextResponse.json({ ok: true, plan });
   }
 
-  const result = parseStageResult(lastAssistant.content);
+  // Plan mode stores nothing, also when the model answered it with a stage result.
+  const result = record(lastAssistant.promptMeta).mode === "plan" ? null : parseStageResult(lastAssistant.content);
   if (!result) {
     return NextResponse.json(
       { ok: false, error: "The last response does not contain structured results." },

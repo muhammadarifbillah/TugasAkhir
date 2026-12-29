@@ -13,6 +13,8 @@ export interface StubModel {
   hold: () => () => void;
   /** The last message of every request, in order. */
   prompts: string[];
+  /** All messages of every request, in order; the first one is the system prompt. */
+  chats: { role: string; content: string }[][];
   close: () => Promise<void>;
 }
 
@@ -21,6 +23,7 @@ export async function startStubModel(): Promise<StubModel> {
   let reply: Reply = {};
   let held: Promise<void> | null = null;
   const prompts: string[] = [];
+  const chats: StubModel["chats"] = [];
 
   const send = (res: ServerResponse, body: unknown) => {
     res.writeHead(200, { "Content-Type": "application/json" });
@@ -30,8 +33,9 @@ export async function startStubModel(): Promise<StubModel> {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     if (!req.url?.endsWith("/chat/completions")) return send(res, { object: "list", data: [{ id: "stub", object: "model" }] });
-    const { messages } = JSON.parse(raw) as { messages: { content: unknown }[] };
+    const { messages } = JSON.parse(raw) as { messages: { role: string; content: unknown }[] };
     prompts.push(JSON.stringify(messages.at(-1)?.content));
+    chats.push(messages.map(({ role, content }) => ({ role, content: typeof content === "string" ? content : JSON.stringify(content) })));
     const content = typeof reply === "string" ? reply : `\`\`\`json\n${JSON.stringify(reply)}\n\`\`\``;
     await held;
     send(res, {
@@ -61,6 +65,7 @@ export async function startStubModel(): Promise<StubModel> {
       return release;
     },
     prompts,
+    chats,
     close: () =>
       new Promise((resolve) => {
         server.close(() => resolve());

@@ -85,9 +85,49 @@ export async function hydrated(page: Page, ready: Locator) {
   );
 }
 
+/** Does what makes the page fetch itself again, and waits for that. The load state would not do: once idle, it stays idle. */
+export async function refreshedBy(page: Page, act: () => Promise<void>) {
+  const { pathname } = new URL(page.url());
+  const refresh = page.waitForResponse((res) => {
+    const url = new URL(res.url());
+    return url.pathname === pathname && url.searchParams.has("_rsc") && !res.request().headers()["next-router-prefetch"];
+  });
+  await act();
+  await (await refresh).finished();
+}
+
 export const stageOne = (id: string) => `/en/studio/${id}/analysis`;
 export const editButton = (page: Page) => page.getByRole("button", { name: dict.studio.editBrief, exact: true });
 export const openStageOne = (page: Page, id: string) => open(page, stageOne(id), editButton(page));
+
+export const briefButton = (page: Page) => page.locator("#use-brief");
+export const approval = (page: Page) => page.getByRole("region", { name: dict.studio.reviewDialogTitle });
+export const approvalDialog = (page: Page) => page.getByRole("dialog", { name: dict.studio.reviewDialogTitle });
+
+export async function fillFromBrief(page: Page) {
+  await briefButton(page).click();
+  // The first one of a run waits until Next has compiled its route.
+  await expect(page.getByText(dict.studio.briefSheet.usedNotice)).toBeVisible({ timeout: 60_000 });
+}
+
+export async function approve(page: Page, shown?: string) {
+  await approval(page).getByRole("button", { name: dict.studio.markReviewed }).click();
+  if (shown) {
+    await approvalDialog(page).locator("[data-part=stack] > summary").click();
+    await expect(approvalDialog(page).locator("[data-part=stack]")).toContainText(shown);
+  }
+  await approvalDialog(page).getByRole("button", { name: dict.studio.markReviewed }).click();
+  await expect(approvalDialog(page)).toHaveCount(0);
+  await expect(approval(page)).toContainText(dict.studio.findings.approved);
+}
+
+/** Completes Stage 1, which leads to Stage 2. */
+export async function complete(page: Page, id: string) {
+  await approval(page).getByRole("button", { name: dict.studio.completeStage }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: dict.studio.completeStage }).click();
+  await page.waitForURL(new RegExp(`/en/studio/${id}/design$`));
+  await expect(page.getByRole("heading", { level: 1, name: `${NAME} - ${dict.stages.design.name}` })).toBeAttached();
+}
 
 /** The page does not scroll sideways, and nothing in it is cut off or outside the screen. */
 export async function expectFits(page: Page, root = "body") {

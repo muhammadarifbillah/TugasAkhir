@@ -55,8 +55,9 @@ export function PlanCard({ plan, onApprove, onCancel, loading, labels }: PlanCar
       </div>
 
       <ol className="space-y-2.5 px-4 py-3">
-        {plan.actions.map((action) => (
-          <li key={action.step} className="flex gap-3 rounded-[9px] border p-2.5 border-[var(--border-subtle)] bg-[var(--surface-sub)]">
+        {/* The model numbers the steps, sometimes the same number twice. */}
+        {plan.actions.map((action, i) => (
+          <li key={i} className="flex gap-3 rounded-[9px] border p-2.5 border-[var(--border-subtle)] bg-[var(--surface-sub)]">
             <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/15">
               <span className="text-[11px] font-bold text-primary tabular-nums">{action.step}</span>
             </div>
@@ -74,7 +75,7 @@ export function PlanCard({ plan, onApprove, onCancel, loading, labels }: PlanCar
                   </span>
                 ))}
               </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">{action.impact}</p>
+              {action.impact && <p className="mt-1 text-[11px] text-muted-foreground">{action.impact}</p>}
             </div>
           </li>
         ))}

@@ -8,7 +8,7 @@ import { StageLockedError } from "@/lib/stage-guard";
 import { completionGaps, stepsTouchedByResult } from "@/lib/stages";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { sanitizePrompt } from "@/lib/sanitize";
-import { isBriefFirst } from "@/lib/stage-one";
+import { isBriefFirst, record } from "@/lib/stage-one";
 import type { CheckStart } from "@/lib/stage-one-check-run";
 import { writeAudit } from "@/lib/audit";
 import { composeSystemPrompt } from "@/lib/ai/system-prompt";
@@ -16,7 +16,7 @@ import { appliedRecommendationsContext } from "@/lib/recommendation-meta";
 import {
   answersCheck,
   parseCheckResult,
-  parsePlanResult,
+  parsePlanReply,
   parseStageResult,
   persistStageResult,
   type DesignChoice,
@@ -81,6 +81,7 @@ export interface StageTurnResult {
 export interface PlanTurnResult {
   reply: string;
   plan: PlanResult | null;
+  choices: DesignChoice | null;
   truncated: boolean;
   usage: { promptTokens: number; completionTokens: number } | null;
 }
@@ -95,9 +96,27 @@ function turnSignal(signal?: AbortSignal): AbortSignal {
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
+/** The last messages of a chat, newest first. */
+const recentMessages = (chatId: string) => prisma.message.findMany({ where: { chatId }, orderBy: { createdAt: "desc" }, take: 12 });
+
+/** Replays only the display text (JSON stripped), capped to a sane context size. */
+function chatHistory(newestFirst: { role: string; content: string }[]): { role: "user" | "assistant"; content: string }[] {
+  const history: { role: "user" | "assistant"; content: string }[] = [];
+  let historyChars = 0;
+  for (const m of newestFirst.toReversed()) {
+    const content = stripStructuredJson(sanitizePrompt(m.content));
+    if (historyChars + content.length > 24000) break;
+    historyChars += content.length;
+    if (m.role === "user" || m.role === "assistant") {
+      history.push({ role: m.role, content });
+    }
+  }
+  return history;
+}
+
 /**
  * One corrective regeneration when the first reply could not be parsed as the
- * required `stage_result` JSON. Returns the retry text when it parses, else null.
+ * required JSON. Returns the retry text when it parses, else null.
  */
 async function correctiveRetry(opts: {
   resolved: Awaited<ReturnType<typeof resolveUserModel>>;
@@ -105,16 +124,19 @@ async function correctiveRetry(opts: {
   history: { role: "user" | "assistant"; content: string }[];
   userPrompt: string;
   truncated: boolean;
-  read: (text: string) => StageResult | null;
+  format?: "plan";
+  read: (text: string) => unknown;
   signal?: AbortSignal;
 }): Promise<string | null> {
   const instruction =
     `\n\n=== JSON ONLY ===\n` +
-    `Your previous reply could not be parsed as the required "stage_result" JSON` +
+    `Your previous reply could not be parsed as the required "${opts.format ?? "stage_result"}" JSON` +
     `${opts.truncated ? " because it was cut off by the output limit" : ""}. ` +
     `Reply again with ONLY the JSON object (no prose, no markdown fences). ` +
     (opts.truncated
-      ? "Keep it compact: include only the most important files and keep each file brief."
+      ? opts.format === "plan"
+        ? "Keep it compact: fewer actions with short descriptions, but still name every file."
+        : "Keep it compact: include only the most important files and keep each file brief."
       : "Make sure it is valid, complete JSON.");
   try {
     const { text } = await generateText({
@@ -234,23 +256,7 @@ export async function runStageTurn(input: {
       },
     }));
 
-  const recentMessages = input.check ? [] : await prisma.message.findMany({
-    where: { chatId: chat.id },
-    orderBy: { createdAt: "desc" },
-    take: 12,
-  });
-
-  // Replay only the display text (JSON stripped), capped to a sane context size.
-  const history: { role: "user" | "assistant"; content: string }[] = [];
-  let historyChars = 0;
-  for (const m of recentMessages.reverse()) {
-    const content = stripStructuredJson(sanitizePrompt(m.content));
-    if (historyChars + content.length > 24000) break;
-    historyChars += content.length;
-    if (m.role === "user" || m.role === "assistant") {
-      history.push({ role: m.role, content });
-    }
-  }
+  const history = input.check ? [] : chatHistory(await recentMessages(chat.id));
 
   const resolved = await resolveUserModel(input.userId);
 
@@ -421,13 +427,15 @@ export async function runStageTurn(input: {
 
 /**
  * PLAN MODE: Generate a structured plan without persisting anything.
- * Returns a PlanResult with actions, files, and impact descriptions.
+ * Returns a PlanResult with actions, files, and impact descriptions, or the question the AI asks first.
  */
 export async function runPlanTurn(input: {
   userId: string;
   projectId: string;
   projectStageId: string;
   userPrompt: string;
+  /** The prompt is the last message again: its new reply takes the place of the old one. */
+  retry?: boolean;
   signal?: AbortSignal;
 }): Promise<PlanTurnResult> {
   const projectStage = await prisma.projectStage.findUnique({
@@ -444,7 +452,7 @@ export async function runPlanTurn(input: {
     (globalSpec.codeArtifacts as Record<string, string> | null) ?? null;
   const latestCode = summarizeCodeArtifacts(codeArtifacts);
 
-  let system = composeSystemPrompt({
+  const system = composeSystemPrompt({
     stageCode: projectStage.stage.code,
     projectName: project.name,
     projectDescription: project.description,
@@ -464,42 +472,8 @@ export async function runPlanTurn(input: {
     security: project.security,
     idea: project.idea,
     appliedRecommendations: await analysisRecsContext(project.id),
+    mode: "plan",
   });
-
-  // Append plan-mode instruction
-  system += `
-
-=== PLAN MODE ACTIVE ===
-You are in PLAN MODE. Do NOT generate code, create files, or persist anything.
-Analyze the user's request and generate a structured plan describing what you WILL do if approved.
-
-Output a JSON block with this EXACT structure:
-\`\`\`json
-{
-  "type": "plan",
-  "summary": "Brief summary of what will be implemented",
-  "actions": [
-    {
-      "step": 1,
-      "description": "What this action does",
-      "files": ["path/to/file1.ts", "path/to/file2.ts"],
-      "impact": "What changes or creates",
-      "subStep": "optional sub-step ID"
-    }
-  ],
-  "warnings": ["Any warnings about this plan"],
-  "estimatedSubSteps": ["sub-step-ids that will be addressed"]
-}
-\`\`\`
-
-Rules:
-- Each action must have step, description, files, impact
-- List ALL files that will be created or modified
-- Include warnings for destructive changes (modifying existing files)
-- estimatedSubSteps must map to stage sub-step IDs
-- Keep actions granular and specific
-- Write in ${project.outputLanguage || "en"}
-- Do NOT include any code in the plan, only descriptions`;
 
   const resolved = await resolveUserModel(input.userId);
   const userPrompt = sanitizePrompt(input.userPrompt);
@@ -510,51 +484,85 @@ Rules:
       data: { projectStageId: projectStage.id, userId: input.userId, title: project.name },
     }));
 
-  const { text, usage, finishReason } = await generateText({
+  const recent = await recentMessages(chat.id);
+  const asked = input.retry ? recent.find((m) => m.role === "user") : undefined;
+  // Another tab may have moved the chat on, and only a plan turn stores nothing but its reply.
+  const replaced =
+    asked?.content === userPrompt
+      ? recent.find((m) => m.role === "assistant" && m.createdAt >= asked.createdAt && record(m.promptMeta).mode === "plan")
+      : undefined;
+  const history = chatHistory(replaced ? recent.filter((m) => m !== asked && m !== replaced) : recent);
+
+  const { text: firstText, usage, finishReason } = await generateText({
     model: resolved.model,
     system,
-    messages: [{ role: "user", content: userPrompt }],
+    messages: [...history, { role: "user", content: userPrompt }],
     temperature: resolved.temperature,
     maxOutputTokens: resolved.maxTokens,
     maxRetries: 1,
     abortSignal: turnSignal(input.signal),
   });
 
-  // Persist the turn so the plan survives reload and can be re-parsed.
-  await prisma.$transaction([
-    prisma.message.create({
-      data: {
-        chatId: chat.id,
-        role: "user",
-        content: userPrompt,
-        promptMeta: {
-          stage: projectStage.stage.code,
-          mode: "plan",
-          sanitized: userPrompt !== input.userPrompt,
-        },
-      },
-    }),
-    prisma.message.create({
-      data: {
-        chatId: chat.id,
-        role: "assistant",
-        content: text,
-        promptMeta: {
-          stage: projectStage.stage.code,
-          mode: "plan",
-          usage: usage ? { prompt: usage.inputTokens, completion: usage.outputTokens } : null,
-        },
-      },
-    }),
-  ]);
+  // Persist the turn so the plan survives reload.
+  const spent = record(record(replaced?.promptMeta).usage);
+  const promptMeta = {
+    stage: projectStage.stage.code,
+    mode: "plan",
+    // The replaced reply was paid for as well.
+    usage: usage || replaced
+      ? { prompt: (usage?.inputTokens ?? 0) + (Number(spent.prompt) || 0), completion: (usage?.outputTokens ?? 0) + (Number(spent.completion) || 0) }
+      : null,
+  };
+  const saved = replaced
+    ? await prisma.message.update({ where: { id: replaced.id }, data: { content: firstText, promptMeta } })
+    : (
+        await prisma.$transaction([
+          prisma.message.create({
+            data: {
+              chatId: chat.id,
+              role: "user",
+              content: userPrompt,
+              promptMeta: {
+                stage: projectStage.stage.code,
+                mode: "plan",
+                sanitized: userPrompt !== input.userPrompt,
+              },
+            },
+          }),
+          prisma.message.create({ data: { chatId: chat.id, role: "assistant", content: firstText, promptMeta } }),
+        ])
+      )[1];
 
-  // Parse plan from response
-  const plan = parsePlanResult(text);
+  let text = firstText;
+  let { plan, choices } = parsePlanReply(text);
+  // Without a brace the reply never tried to be JSON: it is conversation, and asking again would only cost the user a call.
+  if (!plan && !choices && (!text.trim() || text.includes("{"))) {
+    console.warn(`[ai/engine] Plan reply did not match the expected schema: ${projectStage.stage.code} — retrying once`);
+    const retryText = await correctiveRetry({
+      resolved,
+      system,
+      history,
+      userPrompt,
+      truncated: finishReason === "length",
+      format: "plan",
+      read: (raw) => Object.values(parsePlanReply(raw)).some(Boolean),
+      signal: input.signal,
+    });
+    if (retryText) {
+      text = retryText;
+      ({ plan, choices } = parsePlanReply(text));
+    }
+  }
+  if (text !== firstText || choices) {
+    await prisma.message.update({ where: { id: saved.id }, data: { content: text, promptMeta: { ...promptMeta, ...(choices ? { choices } : {}) } } });
+  }
 
   return {
     reply: text,
     plan,
-    truncated: finishReason === "length",
+    choices,
+    // A second reply that is whole leaves nothing cut off.
+    truncated: finishReason === "length" && !plan && !choices,
     usage: usage
       ? { promptTokens: usage.inputTokens ?? 0, completionTokens: usage.outputTokens ?? 0 }
       : null,
@@ -653,22 +661,7 @@ Rules:
       },
     }));
 
-  const recentMessages = await prisma.message.findMany({
-    where: { chatId: chat.id },
-    orderBy: { createdAt: "desc" },
-    take: 12,
-  });
-
-  const history: { role: "user" | "assistant"; content: string }[] = [];
-  let historyChars = 0;
-  for (const m of recentMessages.reverse()) {
-    const content = stripStructuredJson(sanitizePrompt(m.content));
-    if (historyChars + content.length > 24000) break;
-    historyChars += content.length;
-    if (m.role === "user" || m.role === "assistant") {
-      history.push({ role: m.role, content });
-    }
-  }
+  const history = chatHistory(await recentMessages(chat.id));
 
   const resolved = await resolveUserModel(input.userId);
   const userPrompt = sanitizePrompt(input.userPrompt);
@@ -831,16 +824,15 @@ Rules:
   };
 }
 
-/** A refused persist leaves the saved reply with a note why its results are missing, then fails as before. */
+/** A failed persist marks the saved reply (see openPlan), and a refused one adds a note why its results are missing; then it fails as before. */
 function noteRefusal(chatId: string, outputLanguage: string) {
   return async (err: unknown): Promise<never> => {
-    if (err instanceof StageLockedError) {
-      const last = await prisma.message.findFirst({ where: { chatId, role: "assistant" }, orderBy: { createdAt: "desc" } });
-      if (last) {
-        await prisma.message
-          .update({ where: { id: last.id }, data: { content: withGuidance(last.content, notSavedNote(outputLanguage, err.body.reason)) } })
-          .catch(() => undefined);
-      }
+    const last = await prisma.message.findFirst({ where: { chatId, role: "assistant" }, orderBy: { createdAt: "desc" } }).catch(() => null);
+    if (last) {
+      const content = err instanceof StageLockedError ? withGuidance(last.content, notSavedNote(outputLanguage, err.body.reason)) : last.content;
+      await prisma.message
+        .update({ where: { id: last.id }, data: { content, promptMeta: { ...(last.promptMeta as object | null), notSaved: true } } })
+        .catch(() => undefined);
     }
     throw err;
   };

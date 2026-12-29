@@ -1,24 +1,16 @@
 import type { Page } from "@playwright/test";
 import { fmt } from "../../src/lib/format";
-import { BLOG, BLOG_OPEN_STACK, NAME, SIZES, api, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, open, openStageOne, payloadFor, test } from "./helpers";
+import { BLOG, BLOG_OPEN_STACK, SIZES, api, approval, approvalDialog, approve, briefButton, complete, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, fillFromBrief, hydrated, indonesian, open, openStageOne, payloadFor, refreshedBy, test } from "./helpers";
 import { ANSWER, DESIGN, DEVELOPMENT, HANDOVER, NOTHING, PLAN, TESTING } from "./stage-answers";
 
 const { studio: s, wizard: w, workspace: ws } = dict;
 const f = s.findings;
 const b = s.briefSheet;
 
-const briefButton = (page: Page) => page.locator("#use-brief");
 const findings = (page: Page) => page.getByRole("region", { name: s.stageSteps.recommendations });
-const approval = (page: Page) => page.getByRole("region", { name: s.reviewDialogTitle });
-const approvalDialog = (page: Page) => page.getByRole("dialog", { name: s.reviewDialogTitle });
 const editDialog = (page: Page) => page.getByRole("dialog", { name: s.editBriefTitle });
 const checkButton = (page: Page) => page.locator("#stage-one-check");
 const framework = (page: Page) => editDialog(page).getByLabel(w.needs.stack.fields.framework.label);
-
-async function fillFromBrief(page: Page) {
-  await briefButton(page).click();
-  await expect(page.getByText(b.usedNotice)).toBeVisible();
-}
 
 async function check(page: Page) {
   await checkButton(page).click();
@@ -31,17 +23,6 @@ async function saveEdit(page: Page) {
   await expect(editDialog(page)).toHaveCount(0);
 }
 
-async function approve(page: Page, shown?: string) {
-  await approval(page).getByRole("button", { name: s.markReviewed }).click();
-  if (shown) {
-    await approvalDialog(page).locator("[data-part=stack] > summary").click();
-    await expect(approvalDialog(page).locator("[data-part=stack]")).toContainText(shown);
-  }
-  await approvalDialog(page).getByRole("button", { name: s.markReviewed }).click();
-  await expect(approvalDialog(page)).toHaveCount(0);
-  await expect(approval(page)).toContainText(f.approved);
-}
-
 /** Adds the mobile platform to an approved brief, applies it and approves again. */
 async function changeAfterApproval(page: Page) {
   await editButton(page).click();
@@ -52,13 +33,6 @@ async function changeAfterApproval(page: Page) {
   await briefButton(page).click();
   await expect(page.getByText(b.appliedNotice)).toBeVisible();
   await expect(page.getByRole("heading", { name: b.changedTitle })).toHaveCount(0);
-}
-
-async function complete(page: Page, id: string) {
-  await approval(page).getByRole("button", { name: s.completeStage }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: s.completeStage }).click();
-  await page.waitForURL(new RegExp(`/en/studio/${id}/design$`));
-  await expect(page.getByRole("heading", { level: 1, name: `${NAME} - ${dict.stages.design.name}` })).toBeAttached();
 }
 
 const LARGE = { width: 1918, height: 837 };
@@ -439,9 +413,9 @@ test("a plan is shown whole, and what the chat reports comes after it", async ({
   await approve(page);
   await complete(page, id);
 
-  const send = async () => {
+  const send = async (button: string) => {
     await page.locator("#chat-input").fill("Plan the site.");
-    await page.getByRole("button", { name: s.send, exact: true }).click();
+    await page.getByRole("button", { name: button, exact: true }).click();
   };
   const chat = page.locator("#center-panel-chat");
   const plan = chat.locator(".card-elevated-tinted").filter({ hasText: ws.planTitle });
@@ -453,20 +427,21 @@ test("a plan is shown whole, and what the chat reports comes after it", async ({
   const input = page.locator("#chat-input");
   const openChat = page.getByRole("button", { name: ws.openChat, exact: true });
   const isAfterPlan = async () => {
-    const [above, below] = [(await plan.boundingBox())!, (await warning.boundingBox())!];
-    expect(below.y).toBeGreaterThanOrEqual(above.y + above.height);
+    // Both at once: the chat may still be scrolling.
+    const gap = await plan.evaluate((above, below) => below!.getBoundingClientRect().top - above.getBoundingClientRect().bottom, await warning.elementHandle());
+    expect(gap).toBeGreaterThanOrEqual(0);
   };
 
   await page.setViewportSize(LARGE);
   await page.locator("#center-tab-chat").click();
   model.answer(PLAN);
-  await send();
+  await send(s.send);
   await expect(plan).toBeVisible();
   expect(await plan.locator("ol").evaluate((el) => [getComputedStyle(el).overflowY, el.scrollHeight - el.clientHeight])).toEqual(["visible", 0]);
 
-  // An answer without a plan leaves the last one, and is told under it.
+  // A build that failed leaves its plan, and is told under it.
   model.answer("I would rather talk about the weather.");
-  await send();
+  await refreshedBy(page, () => plan.getByRole("button", { name: ws.approveBuild }).click());
   await expect(warning).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("status").filter({ hasText: s.structuredFailed })).toHaveCount(1);
   for (const size of [LARGE, PHONE]) {
@@ -545,7 +520,7 @@ test("a plan is shown whole, and what the chat reports comes after it", async ({
   // On a phone a failure is told in view, wherever the reader is, and nothing moves.
   await page.setViewportSize(PHONE);
   const release = model.hold();
-  await send();
+  await send(ws.modeBuild);
   await expect(chat.getByText(s.thinking)).toBeVisible();
   await page.locator("#center-tab-workspace").click();
   const main = page.locator("#main");

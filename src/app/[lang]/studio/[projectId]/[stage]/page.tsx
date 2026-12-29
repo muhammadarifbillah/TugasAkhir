@@ -11,7 +11,7 @@ import { ownedProjectName } from "@/lib/project-title";
 import { STAGE_DEFINITIONS, completionGaps, progressFromGaps, stageIsComplete } from "@/lib/stages";
 import { effectiveDesignPlan } from "@/lib/design";
 import { processSchema } from "@/lib/bpmn";
-import { extractJson, planResultSchema, type PlanResult } from "@/lib/ai/result";
+import { openPlan } from "@/lib/ai/open-plan";
 import { getScoreInfo } from "@/lib/project-stats";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { finishedGaps, reopenPendingFrom } from "@/lib/reopen";
@@ -95,22 +95,8 @@ export default async function StudioPage(props: StudioPageProps) {
     include: { messages: { orderBy: { createdAt: "asc" } } },
   });
 
-  // Restore the latest plan so navigating away and back (or a reload) keeps the
-  // approved plan intact in the Plan card.
-  let initialPlan: PlanResult | null = null;
-  if (chat) {
-    const recentAssistant = chat.messages
-      .filter((m) => m.role === "assistant")
-      .slice(-5)
-      .reverse();
-    for (const m of recentAssistant) {
-      const parsed = planResultSchema.safeParse(extractJson(m.content));
-      if (parsed.success) {
-        initialPlan = parsed.data;
-        break;
-      }
-    }
-  }
+  // Navigating away and back (or a reload) keeps the plan that still waits for approval.
+  const initialPlan = openPlan(chat?.messages ?? []);
 
   const codeArtifacts = (globalSpec.codeArtifacts as Record<string, string> | null) ?? null;
   const design = (globalSpec.design as Record<string, unknown> | null) ?? null;
