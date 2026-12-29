@@ -210,8 +210,8 @@ describe("composeSystemPrompt", () => {
       for (const part of ["Toko roti", "Kurir malam", "Data akun (PII)", "Nomor antrean"]) expect(prompt("development")).toContain(part);
     });
 
-    it("the testing prompt knows the roles and the data that were approved", () => {
-      const text = prompt("testing");
+    it.each(["development", "testing"])("the %s prompt knows the roles and the data that were approved, however long the design is", (stageCode) => {
+      const text = composeSystemPrompt({ ...base, stageCode, globalSpec: { design: { architecture: ["a".repeat(25_000)] }, analysis: stageOne } as never });
       for (const part of ["Kurir malam", "Data akun (PII)", "Nomor antrean"]) expect(times(text, JSON.stringify(part)), part).toBe(1);
     });
 

@@ -86,7 +86,7 @@ export function approvedRequirements(analysis: unknown): { lines: string[]; show
   return { lines, shown };
 }
 
-/** The roles and the types of data of a brief-based Stage 1, for the prompt that has no project context. */
+/** The roles and the types of data of a brief-based Stage 1, for a prompt without the project context or where it can be cut. */
 export function approvedRolesAndData(analysis: unknown): string[] {
   const { roles, dataClassification } = isBriefFirst(analysis) ? record(analysis) : {};
   const entries = [...strings(roles).map((text) => ["User role", text]), ...strings(dataClassification).map((text) => ["Data", text])];
