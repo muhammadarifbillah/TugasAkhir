@@ -154,30 +154,76 @@ export type PlanResult = z.infer<typeof planResultSchema>;
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
-/**
- * Reads a plan-mode reply, which models usually wrap in prose and a ```json fence: a plan, a question, or neither. What
- * a plan leaves out is filled in; what it says but cannot be read refuses it, so that the user approves all of it or nothing.
- */
-export function parsePlanReply(text: string): { plan: PlanResult | null; choices: DesignChoice | null } {
-  if (text.length > MAX_MODEL_OUTPUT_CHARS) return { plan: null, choices: null };
+/** A text with something in it, at most this long. */
+const cut = (value: unknown, max: number) => (typeof value === "string" && value.trim() ? value.trim().slice(0, max).toWellFormed() : undefined);
+const list = (value: unknown) => (typeof value === "string" ? [value] : value);
+
+/** A question of the AI, cut to what the studio shows; null when there is nothing to choose from. */
+function readChoices(raw: unknown): DesignChoice | null {
+  if (!isObject(raw) || !Array.isArray(raw.options)) return null;
+  const options = raw.options.flatMap((given: unknown) => {
+    const option = isObject(given) ? given : { label: given };
+    const label = cut(option.label ?? option.value, 120);
+    if (!label) return [];
+    const answer = cut(option.value ?? option.label, 500);
+    const description = cut(option.description, 240);
+    return [{
+      label,
+      ...(answer !== label ? { value: answer } : {}),
+      ...(description ? { description } : {}),
+      ...(typeof option.recommended === "boolean" ? { recommended: option.recommended } : {}),
+    }];
+  });
+  const kept = options.slice(0, 4);
+  const best = options.find((option) => option.recommended);
+  if (best && !kept.includes(best)) kept[3] = best;
+  return choicesSchema.safeParse({ question: cut(raw.question, 240), options: kept }).data ?? null;
+}
+
+/** The files of a plan's action, one path each; a list that holds anything but text stays as it is, for the schema to refuse. */
+function planFiles(value: unknown): unknown {
+  const files = list(value) ?? [];
+  if (!Array.isArray(files) || !files.every((file) => typeof file === "string")) return files;
+  return [...new Set(files.flatMap((file) => file.split(/[,\n]/)).map((path) => path.trim()))].filter((path) => validateArtifactPath(path) === null);
+}
+
+interface PlanReply {
+  plan: PlanResult | null;
+  choices: DesignChoice | null;
+  /** What a plan without actions says. */
+  message: string | null;
+}
+
+/** What a plan leaves out is filled in; what it says but cannot be read refuses it, so that the user approves all of it or nothing. */
+function readPlanObject(value: unknown): PlanReply {
   // Models write null for what is optional.
-  const raw = JSON.parse(JSON.stringify(extractJson(text), (_, value) => value ?? undefined) ?? "null") as unknown;
-  if (!isObject(raw)) return { plan: null, choices: null };
+  const raw = JSON.parse(JSON.stringify(value, (_, field) => field ?? undefined) ?? "null") as unknown;
+  if (!isObject(raw)) return { plan: null, choices: null, message: null };
   const wrapped = [raw.plan, raw.stage_result].find(isObject);
   const reply = wrapped ? { ...raw, ...wrapped } : raw;
-  const list = (value: unknown) => (typeof value === "string" ? [value] : value);
-  const actions = Array.isArray(reply.actions) ? reply.actions : [];
+  const actions = Array.isArray(reply.actions) ? reply.actions : null;
   const plan = planResultSchema.safeParse({
     ...reply,
     type: "plan",
     ...(reply.warnings === undefined ? {} : { warnings: list(reply.warnings) }),
     estimatedSubSteps: list(reply.estimatedSubSteps) ?? [],
-    actions: actions.map((action: unknown, i) =>
-      isObject(action) ? { ...action, step: Number(action.step) || i + 1, files: list(action.files) ?? [], impact: action.impact ?? "" } : action,
+    actions: actions?.map((action: unknown, i) =>
+      isObject(action) ? { ...action, step: Number(action.step) || i + 1, files: planFiles(action.files), impact: action.impact ?? "" } : action,
     ),
-  });
-  const choices = choicesSchema.safeParse(reply.choices ?? reply);
-  return { plan: plan.success && actions.length > 0 ? plan.data : null, choices: choices.success ? choices.data : null };
+  }).data;
+  const choices = readChoices(reply.choices ?? reply);
+  if (!plan || plan.actions.length > 0) return { plan: plan ?? null, choices, message: null };
+  const warnings = (plan.warnings ?? []).filter((warning) => warning.trim()).map((warning) => `- ${warning.trim()}`).join("\n");
+  return { plan: null, choices, message: !choices && plan.summary.trim() ? [plan.summary.trim(), warnings].filter(Boolean).join("\n\n") : null };
+}
+
+/** Reads a plan-mode reply, in which the JSON may stand between prose and other JSON: a plan, a question, a message, or none. */
+export function parsePlanReply(text: string): PlanReply {
+  const none: PlanReply = { plan: null, choices: null, message: null };
+  if (text.length > MAX_MODEL_OUTPUT_CHARS) return none;
+  const whole = extractJson(text);
+  const replies = (whole === null ? jsonObjects(text) : [whole]).map(readPlanObject);
+  return replies.find((reply) => reply.plan) ?? replies.find((reply) => reply.choices) ?? replies.find((reply) => reply.message) ?? none;
 }
 
 export const parsePlanResult = (text: string) => parsePlanReply(text).plan;
@@ -269,6 +315,36 @@ export function extractJson(text: string): unknown | null {
   return null;
 }
 
+/** Where the object that starts at `start` ends; -1 when it does not. */
+function objectEnd(text: string, start: number): number {
+  let depth = 0;
+  let inString = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (ch === "\\") i++;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/** Every JSON object that stands by itself in a text. The limit keeps a text full of open braces from being read over and over. */
+function jsonObjects(text: string): unknown[] {
+  const found: unknown[] = [];
+  let left = 20_000_000;
+  for (let i = text.indexOf("{"); i >= 0 && left > 0; ) {
+    const end = objectEnd(text, i);
+    left -= (end < 0 ? text.length : end) - i;
+    const value = end < 0 ? null : extractJson(text.slice(i, end + 1));
+    if (value !== null) found.push(value);
+    i = text.indexOf("{", value === null ? i + 1 : end + 1);
+  }
+  return found;
+}
+
 export function normalizeCategory(value: string): RecommendationCategory {
   return (CATEGORIES.has(value) ? value : "compliance") as RecommendationCategory;
 }
@@ -286,15 +362,27 @@ export function normalizeArtifactRecord(value: unknown): unknown {
   return isObject(files) ? Object.fromEntries(Object.entries(files).map(([path, content]) => [path, fileText(path, content)])) : files;
 }
 
-/** The text of a file whose content came as JSON. What is no content (null, a number) stays as it is, and the schema refuses it. */
+/**
+ * The text of a file whose content did not come as text. Only a .json file can be made from an object or a list; for any
+ * other path that would be broken code, so it stays as it is and the schema refuses it, like null or a number.
+ */
 function fileText(path: string, content: unknown): unknown {
-  const json = /\.json$/i.test(path);
-  if (isObject(content)) {
-    const own = json ? undefined : contentOf(content);
-    return typeof own === "string" ? own : JSON.stringify(content, null, 2);
+  if (typeof content !== "object" || content === null) return content;
+  const own = isObject(content) ? contentOf(content) : undefined;
+  if (!/\.json$/i.test(path)) return typeof own === "string" ? own : content;
+  if (typeof own === "string" && isJsonDocument(own)) return own;
+  // A wrapper around nothing.
+  if (isObject(content) && own == null && ["content", "code", "source"].some((key) => key in content)) return null;
+  return JSON.stringify(content, null, 2);
+}
+
+function isJsonDocument(text: string): boolean {
+  try {
+    const value: unknown = JSON.parse(text);
+    return typeof value === "object" && value !== null;
+  } catch {
+    return false;
   }
-  // In any other file a list is more likely its lines than JSON.
-  return Array.isArray(content) && json ? JSON.stringify(content, null, 2) : content;
 }
 
 const contentOf = (row: Record<string, unknown>) => row.content ?? row.code ?? row.source;
@@ -307,7 +395,7 @@ function listedFiles(value: unknown[]): Record<string, unknown> {
       (v): v is string => typeof v === "string" && v.trim().length > 0,
     );
     if (path) files[path] = contentOf(item) ?? null;
-    else for (const [k, v] of Object.entries(item)) if (typeof v === "string" || isObject(v)) files[k] = v;
+    else for (const [k, v] of Object.entries(item)) if (typeof v === "string" || (typeof v === "object" && v !== null)) files[k] = v;
   }
   return files;
 }
@@ -340,6 +428,12 @@ export function parseStageResult(text: string, check = false): StageResult | nul
       for (const key of CHECK_KEYS) if (obj[key] === null) obj[key] = [];
       if (Array.isArray(obj.idea) && obj.idea.length === 0) obj.idea = {};
     }
+    const choices = readChoices(obj.choices);
+    if (choices) {
+      obj.choices = choices;
+      // Beside a question models fill in the rest with null.
+      for (const key of Object.keys(obj)) if (obj[key] === null) delete obj[key];
+    } else if (obj.choices === null) delete obj.choices;
     for (const key of ["recommendations", "findings", "threatModel"]) {
       const rows = obj[key];
       if (!Array.isArray(rows)) continue;
@@ -372,6 +466,15 @@ export function parseStageResult(text: string, check = false): StageResult | nul
     return null;
   }
   return validated.data;
+}
+
+/** A reply to a stage or build turn. A plan is none: read as a result it would be an empty one, and count as done. */
+export function parseTurnResult(text: string): StageResult | null {
+  const result = parseStageResult(text);
+  if (!result) return null;
+  const isPlan = [result, isObject(result.plan) ? result.plan : {}].some((part) => part.type === "plan" || Array.isArray(part.actions));
+  const holdsResult = Object.keys(stageResultSchema.shape).some((key) => key !== "summary" && result[key] !== undefined);
+  return isPlan && !holdsResult ? null : result;
 }
 
 /** A reply to a check of Stage 1; null as well when it answers nothing a check asks, which is not the same as finding nothing. */

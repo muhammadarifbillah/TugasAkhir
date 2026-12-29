@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { analysisKnowledge, answersCheck, choicesSchema, mergeArtifacts, parseCheckResult, parsePlanReply, parsePlanResult, parseStageResult, stageResultSchema } from "./result";
+import { analysisKnowledge, answersCheck, choicesSchema, mergeArtifacts, parseCheckResult, parsePlanReply, parsePlanResult, parseStageResult, parseTurnResult, stageResultSchema } from "./result";
 
 test("analysisKnowledge keeps stored fields the model did not send", () => {
   // A follow-up chat answer often carries only a summary; it must not erase
@@ -223,9 +223,73 @@ test("parsePlanReply reads a question, wherever the model puts it", () => {
     { plan: { choices } },
     choices,
     { choices: { ...choices, options: choices.options.map((o) => ({ ...o, description: null, recommended: null })) } },
-  ]) assert.deepEqual(parsePlanReply(JSON.stringify(reply)), { plan: null, choices }, JSON.stringify(reply));
-  assert.deepEqual(parsePlanReply(JSON.stringify({ ...full, choices })), { plan: full, choices });
-  for (const text of ["Which login do you want?", '{"choices":{"question":"Q?","options":[]}}', "{}", "null"]) assert.deepEqual(parsePlanReply(text), { plan: null, choices: null }, text);
+  ]) assert.deepEqual(parsePlanReply(JSON.stringify(reply)), { plan: null, choices, message: null }, JSON.stringify(reply));
+  assert.deepEqual(parsePlanReply(JSON.stringify({ ...full, choices })), { plan: full, choices, message: null });
+  for (const text of ["Which login do you want?", '{"choices":{"question":"Q?","options":[]}}', "{}", "null"]) assert.deepEqual(parsePlanReply(text), { plan: null, choices: null, message: null }, text);
+});
+
+test("a question that is too long or too rich is cut to size, in a plan and in a stage result", () => {
+  const long = "x".repeat(600);
+  const ask = (choices: unknown) => {
+    const inPlan = parsePlanReply(JSON.stringify({ choices })).choices;
+    assert.deepEqual(parseStageResult(JSON.stringify({ choices, summary: "s" }))?.choices, inPlan ?? undefined);
+    return inPlan;
+  };
+  const labels = (options: unknown[]) => ask({ question: "Q?", options })?.options.map((o) => o.label);
+  assert.deepEqual(labels(["Email", " Google ", "", null]), ["Email", "Google"]);
+  assert.deepEqual(labels(["a", "b", "c", "d", "e"]), ["a", "b", "c", "d"]);
+  // The one the AI recommends is not the one to lose.
+  assert.deepEqual(labels(["a", "b", "c", "d", { label: "e", recommended: true }]), ["a", "b", "c", "e"]);
+  const cut = ask({ question: long, options: [{ label: long, description: long, recommended: "yes" }, { label: "b", value: long }] })!;
+  assert.equal(cut.question.length, 240);
+  assert.equal(cut.options[0].label.length, 120);
+  assert.equal(cut.options[0].description?.length, 240);
+  assert.equal(cut.options[0].recommended, undefined);
+  // What is sent back is as much of it as fits, not the shortened label.
+  assert.equal(cut.options[0].value?.length, 500);
+  assert.equal(cut.options[1].value?.length, 500);
+});
+
+test("a question beside null fields is still a question", () => {
+  const choices = { question: "Q?", options: ["a", "b"] };
+  assert.deepEqual(parseStageResult(JSON.stringify({ choices, codeArtifacts: null, recommendations: null, uiDesign: [] })), { choices: { question: "Q?", options: [{ label: "a" }, { label: "b" }] }, uiDesign: [] });
+  assert.deepEqual(parseStageResult('{"summary":"s","choices":null}'), { summary: "s" });
+});
+
+test("a plan without actions is a message", () => {
+  const reply = { type: "plan", summary: "Nothing to change.", actions: [] };
+  assert.deepEqual(parsePlanReply(JSON.stringify(reply)), { plan: null, choices: null, message: "Nothing to change." });
+  assert.equal(parsePlanReply(JSON.stringify({ ...reply, warnings: ["The scan is old.", ""] })).message, "Nothing to change.\n\n- The scan is old.");
+  for (const other of [{ ...reply, summary: " " }, { type: "plan", summary: "s" }, { ...reply, actions: ["Build it"] }]) assert.equal(parsePlanReply(JSON.stringify(other)).message, null, JSON.stringify(other));
+});
+
+test("the files of a plan are single, safe paths", () => {
+  const files = (...given: unknown[]) => planOf({ ...full, actions: [{ step: 1, description: "d", files: given }] })?.actions[0].files;
+  assert.deepEqual(files("a.ts, b.ts", " c.ts ", "", "a.ts", "d.ts,e.ts\nf.ts"), ["a.ts", "b.ts", "c.ts", "d.ts", "e.ts", "f.ts"]);
+  assert.deepEqual(files("../../.env", "/etc/passwd", "C:/x.ts", "src/app/[id]/page.tsx"), ["src/app/[id]/page.tsx"]);
+  assert.deepEqual(planOf({ ...full, actions: [{ step: 1, description: "d", files: "a.ts, b.ts" }] })?.actions[0].files, ["a.ts", "b.ts"]);
+});
+
+test("a plan is found between braces and other JSON", () => {
+  const json = JSON.stringify(full);
+  for (const text of [
+    `The route /api/notes/{id} stays as it is.\n${json}`,
+    `Use {curly} and { "a": 1 } first.\n\n\`\`\`json\n${json}\n\`\`\``,
+    `${json}\n\n${JSON.stringify({ note: "done" })}`,
+    `\`\`\`json\n${json}\n\`\`\`\nAnd an example:\n\`\`\`json\n{"id": 1}\n\`\`\``,
+    `An open { brace, then ${json} and } another`,
+    `${JSON.stringify({ summary: "s", codeArtifacts: {} })}\n${json}`,
+  ]) assert.deepEqual(parsePlanResult(text), full, text);
+  assert.equal(parsePlanResult("{ ".repeat(200_000)), null);
+});
+
+test("a build answered with a plan holds no result", () => {
+  for (const reply of [full, { plan: full }, { stage_result: full }, { type: "plan", summary: "s", actions: [] }]) {
+    assert.equal(parseTurnResult(JSON.stringify(reply)), null, JSON.stringify(reply));
+  }
+  for (const reply of [{ ...full, codeArtifacts: { "a.ts": "1" } }, { summary: "s" }, { choices: { question: "Q?", options: ["a", "b"] } }]) {
+    assert.deepEqual(parseTurnResult(JSON.stringify(reply)), parseStageResult(JSON.stringify(reply)));
+  }
 });
 
 test("a file given as JSON instead of text is stored as JSON text", () => {
@@ -237,8 +301,25 @@ test("a file given as JSON instead of text is stored as JSON text", () => {
   assert.deepEqual(parseStageResult(JSON.stringify({ fixedArtifacts: { "scope.json": scope } }))?.fixedArtifacts, { "scope.json": text });
   assert.deepEqual(files({ "data/list.json": [1, { a: 2 }] }), { "data/list.json": JSON.stringify([1, { a: 2 }], null, 2) });
   // The map form of { path, content }.
-  assert.deepEqual(files({ "src/a.ts": { content: "export {}" } }), { "src/a.ts": "export {}" });
-  assert.deepEqual(files({ "a.json": { content: "x" } }), { "a.json": '{\n  "content": "x"\n}' });
+  for (const key of ["content", "code", "source"]) assert.deepEqual(files({ "src/a.ts": { [key]: "export {}" } }), { "src/a.ts": "export {}" });
+  // A JSON file in such a wrapper is what the wrapper holds, as long as that is JSON: otherwise "content" is a field of the file.
+  for (const key of ["content", "code"]) assert.deepEqual(files({ "package.json": { [key]: '{"name":"notes"}' } }), { "package.json": '{"name":"notes"}' });
+  assert.deepEqual(files({ "post.json": { content: "Hello" } }), { "post.json": '{\n  "content": "Hello"\n}' });
+  assert.deepEqual(files({ "post.json": { content: "5" } }), { "post.json": '{\n  "content": "5"\n}' });
+});
+
+test("an object that is no file refuses the reply instead of becoming one", () => {
+  const files = (codeArtifacts: unknown) => parseStageResult(JSON.stringify({ codeArtifacts, summary: "s" }));
+  for (const [name, artifacts] of Object.entries({
+    "a tree of folders": { src: { app: { "page.tsx": "export {}" } } },
+    "a description instead of code": { "page.tsx": { description: "The home page" } },
+    "a wrapper around nothing": { "page.tsx": { content: null } },
+    "a wrapper around nothing, for JSON": { "package.json": { content: null } },
+    "a wrapper around lines": { "page.tsx": { content: ["a", "b"] } },
+    "a wrapper around an object": { "page.tsx": { content: { a: 1 } } },
+    "another format that is not .json": { ".prettierrc": { semi: true } },
+    "the same in a list": [{ path: "page.tsx", content: { description: "x" } }],
+  })) assert.equal(files(artifacts), null, name);
 });
 
 test("what is no content of a file still refuses the reply, and so does an unsafe path", () => {
