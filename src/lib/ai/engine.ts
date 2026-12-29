@@ -11,6 +11,7 @@ import { sanitizePrompt } from "@/lib/sanitize";
 import { isBriefFirst, record } from "@/lib/stage-one";
 import type { CheckStart } from "@/lib/stage-one-check-run";
 import { writeAudit } from "@/lib/audit";
+import { chatMessages, type ChatTurn } from "@/lib/ai/chat-history";
 import { composeSystemPrompt } from "@/lib/ai/system-prompt";
 import { appliedRecommendationsContext } from "@/lib/recommendation-meta";
 import {
@@ -99,21 +100,6 @@ function turnSignal(signal?: AbortSignal): AbortSignal {
 /** The last messages of a chat, newest first. */
 const recentMessages = (chatId: string) => prisma.message.findMany({ where: { chatId }, orderBy: { createdAt: "desc" }, take: 12 });
 
-/** Replays only the display text (JSON stripped), capped to a sane context size. */
-function chatHistory(newestFirst: { role: string; content: string }[]): { role: "user" | "assistant"; content: string }[] {
-  const history: { role: "user" | "assistant"; content: string }[] = [];
-  let historyChars = 0;
-  for (const m of newestFirst.toReversed()) {
-    const content = stripStructuredJson(sanitizePrompt(m.content));
-    if (historyChars + content.length > 24000) break;
-    historyChars += content.length;
-    if (m.role === "user" || m.role === "assistant") {
-      history.push({ role: m.role, content });
-    }
-  }
-  return history;
-}
-
 /**
  * One corrective regeneration when the first reply could not be parsed as the
  * required JSON. Returns the retry text when it parses, else null.
@@ -121,8 +107,7 @@ function chatHistory(newestFirst: { role: string; content: string }[]): { role: 
 async function correctiveRetry(opts: {
   resolved: Awaited<ReturnType<typeof resolveUserModel>>;
   system: string;
-  history: { role: "user" | "assistant"; content: string }[];
-  userPrompt: string;
+  messages: ChatTurn[];
   truncated: boolean;
   format?: "plan";
   read: (text: string) => unknown;
@@ -142,7 +127,7 @@ async function correctiveRetry(opts: {
     const { text } = await generateText({
       model: opts.resolved.model,
       system: `${opts.system}${instruction}`,
-      messages: [...opts.history, { role: "user", content: opts.userPrompt }],
+      messages: opts.messages,
       temperature: opts.resolved.temperature,
       maxOutputTokens: opts.resolved.maxTokens,
       maxRetries: 1,
@@ -256,17 +241,16 @@ export async function runStageTurn(input: {
       },
     }));
 
-  const history = input.check ? [] : chatHistory(await recentMessages(chat.id));
-
   const resolved = await resolveUserModel(input.userId);
 
   // Guardrail: strip secrets from the user prompt before it reaches the model.
   const userPrompt = sanitizePrompt(input.userPrompt);
+  const messages = chatMessages(input.check ? [] : await recentMessages(chat.id), userPrompt);
 
   const genResult = await generateText({
     model: resolved.model,
     system,
-    messages: [...history, { role: "user", content: userPrompt }],
+    messages,
     temperature: resolved.temperature,
     maxOutputTokens: resolved.maxTokens,
     maxRetries: 1,
@@ -308,8 +292,7 @@ export async function runStageTurn(input: {
     const retryText = await correctiveRetry({
       resolved,
       system,
-      history,
-      userPrompt,
+      messages,
       truncated: finishReason === "length",
       read,
       signal: input.signal,
@@ -491,12 +474,12 @@ export async function runPlanTurn(input: {
     asked?.content === userPrompt
       ? recent.find((m) => m.role === "assistant" && m.createdAt >= asked.createdAt && record(m.promptMeta).mode === "plan")
       : undefined;
-  const history = chatHistory(replaced ? recent.filter((m) => m !== asked && m !== replaced) : recent);
+  const messages = chatMessages(replaced ? recent.filter((m) => m !== asked && m !== replaced) : recent, userPrompt);
 
   const { text: firstText, usage, finishReason } = await generateText({
     model: resolved.model,
     system,
-    messages: [...history, { role: "user", content: userPrompt }],
+    messages,
     temperature: resolved.temperature,
     maxOutputTokens: resolved.maxTokens,
     maxRetries: 1,
@@ -541,8 +524,7 @@ export async function runPlanTurn(input: {
     const retryText = await correctiveRetry({
       resolved,
       system,
-      history,
-      userPrompt,
+      messages,
       truncated: finishReason === "length",
       format: "plan",
       read: (raw) => Object.values(parsePlanReply(raw)).some(Boolean),
@@ -661,15 +643,14 @@ Rules:
       },
     }));
 
-  const history = chatHistory(await recentMessages(chat.id));
-
   const resolved = await resolveUserModel(input.userId);
   const userPrompt = sanitizePrompt(input.userPrompt);
+  const messages = chatMessages(await recentMessages(chat.id), userPrompt);
 
   const genResult = await generateText({
     model: resolved.model,
     system,
-    messages: [...history, { role: "user", content: userPrompt }],
+    messages,
     temperature: resolved.temperature,
     maxOutputTokens: resolved.maxTokens,
     maxRetries: 1,
@@ -710,8 +691,7 @@ Rules:
     const retryText = await correctiveRetry({
       resolved,
       system,
-      history,
-      userPrompt,
+      messages,
       truncated: finishReason === "length",
       read: parseStageResult,
       signal: input.signal,
@@ -893,21 +873,4 @@ Do not repeat the recommendations that already exist. Write human-readable conte
     logAiError(`[ai/engine] Recommendation top-up failed for ${opts.stageCode}:`, err, "warn");
     return [];
   }
-}
-
-/**
- * Removes fenced or inline JSON blocks from a message so the chat history
- * sent to the model stays small and readable. The raw message is kept in DB.
- */
-function stripStructuredJson(content: string): string {
-  let text = content;
-  const fence = text.indexOf("```json");
-  if (fence >= 0) {
-    const close = text.indexOf("```", fence + 6);
-    if (close >= 0) text = `${text.slice(0, fence)}${text.slice(close + 3)}`;
-  }
-  const jsonStart = text.indexOf("\n{");
-  if (jsonStart >= 0) text = text.slice(0, jsonStart);
-  const trimmed = text.trim();
-  return trimmed.length > 0 ? trimmed : content;
 }

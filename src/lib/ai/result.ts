@@ -18,6 +18,7 @@ import {
   MAX_MODEL_OUTPUT_CHARS,
   validateArtifactPath,
 } from "@/lib/artifact-paths";
+import { objectEnd } from "@/lib/ai/reply-text";
 import { readProposal } from "@/lib/analysis-proposal";
 import { CHECK_KEYS, basisValues, classifyProposal, mergeSuggestions, storableText, type ProposalItem } from "@/lib/stage-one-check";
 import { readLanguagePlan } from "@/lib/language-plan";
@@ -313,22 +314,6 @@ export function extractJson(text: string): unknown | null {
     }
   }
   return null;
-}
-
-/** Where the object that starts at `start` ends; -1 when it does not. */
-function objectEnd(text: string, start: number): number {
-  let depth = 0;
-  let inString = false;
-  for (let i = start; i < text.length; i++) {
-    const ch = text[i];
-    if (inString) {
-      if (ch === "\\") i++;
-      else if (ch === '"') inString = false;
-    } else if (ch === '"') inString = true;
-    else if (ch === "{") depth++;
-    else if (ch === "}" && --depth === 0) return i;
-  }
-  return -1;
 }
 
 /** Every JSON object that stands by itself in a text. The limit keeps a text full of open braces from being read over and over. */

@@ -290,7 +290,9 @@ describe("a chat turn in Stage 1", () => {
     expect(world.generate).toHaveBeenCalledTimes(1);
     const [{ system, messages }] = world.generate.mock.calls[0];
     expect(system).toContain("=== CLARIFICATION ===");
-    expect(messages[0].content).toBe("Pesan lama");
+    // The old message has no reply, and two turns of the user in a row are one.
+    expect(messages).toHaveLength(1);
+    expect(messages[0].content).toMatch(/^Pesan lama\n\n/);
     expect(titles()).toContain("open");
     expect(analysis()).not.toHaveProperty("checkedAt");
   });

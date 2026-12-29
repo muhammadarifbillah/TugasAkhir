@@ -78,12 +78,18 @@ describe("a plan turn", () => {
     expect(sent(1).system).not.toContain("=== PLAN MODE ===");
   });
 
-  it("keeps to the same length of history", async () => {
+  it("still knows the last thing that was said after a very long reply, as every turn does", async () => {
     say("user", "short");
-    say("assistant", "x".repeat(24_000));
-    answers(answer(PLAN));
-    await runPlanTurn(input);
-    expect(sent().messages).toEqual([{ role: "user", content: "short" }, { role: "user", content: "Plan the site." }]);
+    say("assistant", `${"x".repeat(50_000)} the end`);
+    const before = structuredClone(world.messages);
+    for (const [run, reply] of [[runPlanTurn, PLAN], [runStageTurn, { summary: "ok" }], [runBuildTurn, { summary: "ok" }]] as const) {
+      world.messages = structuredClone(before);
+      world.generate.mockReset();
+      answers(answer(reply));
+      await run({ ...input, approvedPlan: PLAN as never });
+      expect(sent().messages.map(({ role }) => role), run.name).toEqual(["user", "assistant", "user"]);
+      expect(sent().messages[1].content, run.name).toMatch(/^x+\n\[… \d+ characters left out …\]\nx+ the end$/);
+    }
   });
 
   it("asks once more for a reply that tried to be a plan, with the same limits, and keeps the good one", async () => {

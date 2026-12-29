@@ -96,6 +96,7 @@ import {
   type PanelTab,
 } from "@/components/studio/studio-right-panel";
 import { panelTabsFor } from "@/lib/panel-tabs";
+import { proseOf } from "@/lib/ai/reply-text";
 import { displayUserText, isBareJson, onlyAsks } from "@/lib/chat-display";
 import {
   DataClassificationTable,
@@ -308,20 +309,6 @@ interface RecommendationPatch {
 
 type ErrorArea = "chat" | "stage" | "files" | "findings";
 type MobileTab = "navigate" | "chat" | "security";
-
-/** Hides the structured JSON block produced by the stage engine from the chat view. */
-function displayAssistantText(content: string): string {
-  let text = content;
-  const fence = text.indexOf("```json");
-  if (fence >= 0) {
-    const close = text.indexOf("```", fence + 6);
-    if (close >= 0) text = `${text.slice(0, fence)}${text.slice(close + 3)}`;
-  }
-  const jsonStart = text.indexOf("\n{");
-  if (jsonStart >= 0) text = text.slice(0, jsonStart);
-  const trimmed = text.trim();
-  return trimmed.length > 0 ? trimmed : content;
-}
 
 /** Reads the clarifying question attached to an assistant message. */
 function messageChoices(msg: MessageRow): DesignChoice | null {
@@ -582,6 +569,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const threatModel = props.designThreatModel;
   const uiDesign = props.designUiDesign;
   const snapshots = props.snapshots;
+
+  // Replies can hold a whole code base; typing in the composer must not read them again.
+  const proses = useMemo(() => messages.map((msg) => (msg.role === "assistant" ? proseOf(msg.content) : "")), [messages]);
 
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -3205,7 +3195,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                 {messages.map((msg, i) => {
                   const choices = msg.role === "assistant" ? messageChoices(msg) : null;
                   const showChoices = Boolean(choices) && i === messages.length - 1 && !loading;
-                  const prose = msg.role === "assistant" ? displayAssistantText(msg.content) : "";
+                  const prose = msg.role === "assistant" ? proses[i] || msg.content : "";
                   // A question-only reply can be pure JSON; the choices block shows
                   // it, so don't dump the raw object above it.
                   const proseIsJson = isBareJson(prose);
