@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { joinPrompts, unsentPrompt } from "./unsent-prompt";
+import { clearUnsentPrompts, joinPrompts, unsentPrompt } from "./unsent-prompt";
 
 const stored = new Map<string, string>();
 const storage = {
@@ -60,6 +61,22 @@ describe("a prompt that is on its way", () => {
       expect(unsent.load([])).toBeNull();
     }
   });
+});
+
+it("a full storage does not bring an older prompt back", async () => {
+  open("p6").sending("The first one.", 0);
+  const full = { ...storage, setItem: () => { throw new Error("full"); } };
+  unsentPrompt("p6", "design", () => full).sending("The second one.", 1);
+  expect((await afterReload("p6")).load([])).toBeNull();
+});
+
+it("the login page leaves none of them, and nothing else", () => {
+  const kept: Record<string, unknown> = { "fuse.unsentPrompt.p1.design": "a", "fuse.unsentPrompt.p2.testing": "b", other: "c" };
+  Object.defineProperty(kept, "removeItem", { value: (key: string) => void delete kept[key] });
+  clearUnsentPrompts(() => kept as never);
+  expect(kept).toEqual({ other: "c" });
+  expect(() => clearUnsentPrompts(() => { throw new Error("denied"); })).not.toThrow();
+  expect(readFileSync("src/components/auth/login-form.tsx", "utf8")).toContain("useEffect(() => clearUnsentPrompts(), []);");
 });
 
 it("a prompt that comes back stands before what was typed meanwhile", () => {

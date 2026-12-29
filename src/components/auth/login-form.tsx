@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 import { signIn } from "next-auth/react";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Dictionary } from "@/lib/i18n";
+import { clearUnsentPrompts } from "@/lib/unsent-prompt";
 
 interface LoginFormProps {
   lang: string;
@@ -25,6 +26,9 @@ export function LoginForm({ lang, dict, callbackUrl, error }: LoginFormProps) {
   const [errorMsg, setErrorMsg] = useState(
     error === "CredentialsSignin" ? dict.auth.invalidCredentials : "",
   );
+
+  // Every way out of an account ends here.
+  useEffect(() => clearUnsentPrompts(), []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

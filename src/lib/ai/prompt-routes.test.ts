@@ -88,7 +88,7 @@ beforeEach(() => {
   world.generate.mockReset();
   // No usable answer first, so that the second try and the missing recommendations are asked for as well.
   world.generate.mockResolvedValueOnce({ text: "Baik.", usage: {}, finishReason: "stop" });
-  world.generate.mockResolvedValue({ text: '{"summary":"s"}', usage: {}, finishReason: "stop" });
+  world.generate.mockResolvedValue({ text: '{"summary":"s","architecture":["a"]}', usage: {}, finishReason: "stop" });
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });

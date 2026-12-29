@@ -5,7 +5,7 @@ import { openPlan } from "./open-plan";
 interface Message { id: string; role: string; content: string; promptMeta: Record<string, unknown> | null; createdAt: Date }
 
 /** One stage with its chat in memory, behind the calls the engine makes. */
-const world = vi.hoisted(() => ({ messages: [] as unknown[], generate: vi.fn(), persist: vi.fn(), usage: vi.fn(), update: vi.fn() }));
+const world = vi.hoisted(() => ({ messages: [] as unknown[], generate: vi.fn(), persist: vi.fn(), usage: vi.fn(), update: vi.fn(), stage: "design", spec: {} as object }));
 const messages = () => world.messages as Message[];
 
 vi.mock("ai", () => ({ generateText: world.generate }));
@@ -15,10 +15,10 @@ vi.mock("@/lib/ai/result", async (original) => ({ ...(await original<typeof impo
 vi.mock("@/lib/prisma", () => {
   const all = () => world.messages as Message[];
   const newest = (role?: string) => all().filter((m) => !role || m.role === role).reverse();
-  const project = { id: "p1", userId: "u1", name: "Toko", status: "in_progress", outputLanguage: "id", globalSpec: { codeArtifacts: { "here.ts": "0" } }, template: "blog", features: [], targets: ["web"] };
+  const project = () => ({ id: "p1", userId: "u1", name: "Toko", status: "in_progress", outputLanguage: "id", globalSpec: { codeArtifacts: { "here.ts": "0" }, ...world.spec }, template: "blog", features: [], targets: ["web"] });
   const db = {
-    projectStage: { findUnique: async () => ({ id: "ps1", status: "active", stage: { code: "design" }, project }) },
-    project: { findUnique: async () => project },
+    projectStage: { findUnique: async () => ({ id: "ps1", status: "active", stage: { code: world.stage }, project: project() }) },
+    project: { findUnique: async () => project() },
     chat: { findFirst: async () => ({ id: "c1" }) },
     aiRecommendation: { findMany: async () => [], count: async () => 0 },
     deliverable: { count: async () => 0 },
@@ -52,7 +52,7 @@ const sent = (call = 0) => world.generate.mock.calls[call][0] as { system: strin
 const shown = () => messages().map((m) => [m.role, m.content]);
 
 beforeEach(() => {
-  world.messages = [];
+  Object.assign(world, { messages: [], stage: "design", spec: {} });
   world.generate.mockReset();
   world.usage.mockReset();
   world.update.mockReset();
@@ -344,8 +344,22 @@ describe("a turn whose results are stored", () => {
     expect(await run(build)).toMatchObject({ truncated: true, result: null });
   });
 
+  it("counts a build with only a summary in Stage 1 without a brief alone", async () => {
+    for (const [stage, analysis, finished] of [["analysis", undefined, true], ["analysis", { source: "brief" }, false], ["design", undefined, false]] as const) {
+      Object.assign(world, { stage, spec: { analysis } });
+      world.generate.mockReset();
+      answers(answer({ summary: "Notes for a team." }), answer({ summary: "Notes for a team." }));
+      expect(Boolean((await runBuildTurn(build)).result), `${stage} ${JSON.stringify(analysis)}`).toBe(finished);
+      expect(world.generate).toHaveBeenCalledTimes(finished ? 1 : 2);
+    }
+  });
+
   it("names the files of the plan that a build did not make", async () => {
     const files = (...given: string[]) => ({ ...PLAN, actions: given.map((file, i) => ({ step: i + 1, description: "d", files: [file, "a.ts"], impact: "" })) }) as never;
+    answers(answer(code));
+    expect((await runBuildTurn({ ...build, approvedPlan: files("c.ts") })).missingFiles).toEqual([]);
+    // Only this stage makes files.
+    world.stage = "development";
     answers(answer({ codeArtifacts: { "a.ts": "1", "b.ts": "2" }, deletedFiles: ["old.ts"] }));
     expect((await runBuildTurn({ ...build, approvedPlan: files("b.ts", "c.ts", "old.ts", "here.ts", "d.ts") })).missingFiles).toEqual(["c.ts", "d.ts"]);
     answers(answer(code));
@@ -410,6 +424,37 @@ describe("a cancelled turn", () => {
     await expect(cancelled(run)).rejects.toThrow("cancelled");
     expect(messages()).toEqual([]);
     expect(world.usage).toHaveBeenCalledExactlyOnceWith({ data: expect.objectContaining({ userId: "u1", projectId: "p1", source: "chat", promptTokens: 10, completionTokens: 5 }) });
+  });
+
+  it.each([["plan", runPlanTurn], ["stage", runStageTurn], ["build", runBuildTurn]] as const)("is not stored either when the second reply of a %s turn came first but could not be read", async (_, run) => {
+    const controller = new AbortController();
+    answers(answer("{"));
+    world.generate.mockImplementationOnce(async () => {
+      controller.abort();
+      return answer("{");
+    });
+    await expect(run({ ...input, approvedPlan: PLAN as never, signal: controller.signal })).rejects.toThrow();
+    expect(messages()).toEqual([]);
+    expect(world.usage).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([["stage", runStageTurn], ["build", runBuildTurn]] as const)("keeps the results of a %s turn when it is cancelled while more recommendations are asked for", async (_, run) => {
+    const controller = new AbortController();
+    say("user", "Plan it.");
+    say("assistant", JSON.stringify(PLAN), { mode: "plan" });
+    world.persist.mockResolvedValue({ recommendations: [], securityScore: null, snapshotSaved: true });
+    answers(answer({ codeArtifacts: { "a.ts": "1" } }));
+    world.generate.mockImplementationOnce(async () => {
+      controller.abort();
+      throw new DOMException("cancelled", "AbortError");
+    });
+    expect((await run({ ...input, approvedPlan: PLAN as never, signal: controller.signal })).result).not.toBeNull();
+    expect(world.generate).toHaveBeenCalledTimes(2);
+    expect(sent(1).abortSignal.aborted).toBe(true);
+    expect(world.persist).toHaveBeenCalledTimes(1);
+    expect(messages()).toHaveLength(4);
+    expect(messages().at(-1)!.promptMeta).toMatchObject({ saved: true });
+    expect(openPlan(messages())).toBeNull();
   });
 
   it("leaves the reply it would have replaced", async () => {

@@ -1,5 +1,6 @@
 import { proseOf } from "@/lib/ai/reply-text";
 import { sanitizePrompt } from "@/lib/sanitize";
+import { record } from "@/lib/stage-one";
 
 export interface ChatTurn {
   role: "user" | "assistant";
@@ -21,13 +22,13 @@ function shorten(text: string, max: number): string {
 }
 
 /** What a turn sends: the last messages without the JSON in them, as far back as they fit, and then the prompt. */
-export function chatMessages(newestFirst: readonly { role: string; content: string }[], prompt: string): ChatTurn[] {
+export function chatMessages(newestFirst: readonly { role: string; content: string; promptMeta?: unknown }[], prompt: string): ChatTurn[] {
   const history: ChatTurn[] = [];
   let room = MAX_HISTORY;
-  for (const { role, content } of newestFirst) {
+  for (const { role, content, promptMeta } of newestFirst) {
     if (role !== "user" && role !== "assistant") continue;
     const clean = sanitizePrompt(content);
-    const text = proseOf(clean) || clean;
+    const text = proseOf(clean, record(promptMeta).saved === true) || clean;
     if (!text.trim()) continue;
     if (text.length > room && room < MIN_ROOM) break;
     const kept = shorten(text, Math.min(room, MAX_MESSAGE));

@@ -13,7 +13,7 @@ import { isBriefFirst, record } from "@/lib/stage-one";
 import type { CheckStart } from "@/lib/stage-one-check-run";
 import { writeAudit } from "@/lib/audit";
 import { chatMessages, type ChatTurn } from "@/lib/ai/chat-history";
-import { isSaved } from "@/lib/ai/open-plan";
+import { isSaved, summaryIsResult } from "@/lib/ai/open-plan";
 import { attemptsJson, joinReplies, proseOf } from "@/lib/ai/reply-text";
 import { recordAiUsage } from "@/lib/ai/usage";
 import { onlyAsks } from "@/lib/chat-display";
@@ -79,7 +79,7 @@ export interface StageTurnResult {
   snapshotSaved: boolean;
   /** The reply was cut off, and so held nothing that could be used. */
   truncated: boolean;
-  /** Files the approved plan of a build names that the project still does not have. */
+  /** Files the approved plan of a build in Development names that the project still does not have. */
   missingFiles?: string[];
   recommendations: PersistedRecommendation[];
   /** Clarifying question the user can answer with one click, when the AI asked. */
@@ -111,13 +111,13 @@ function turnSignal(signal?: AbortSignal): AbortSignal {
 const recentMessages = (chatId: string) => prisma.message.findMany({ where: { chatId }, orderBy: { createdAt: "desc" }, take: 12 });
 
 /** What a turn sends, and the reply it takes the place of when it sends the last message again. */
-async function openTurn(opts: { chatId: string; prompt: string; stored?: string; mode?: "plan" | "build"; retry?: boolean }) {
+async function openTurn(opts: { chatId: string; prompt: string; stored?: string; mode?: "plan" | "build"; retry?: boolean; summaryCounts?: boolean }) {
   const recent = await recentMessages(opts.chatId);
   const asked = opts.retry ? recent.find((m) => m.role === "user") : undefined;
   // Another tab may have moved the chat on, and a reply whose results are in the project stays.
   const replaced =
     asked?.content === (opts.stored ?? opts.prompt)
-      ? recent.find((m) => m.role === "assistant" && m.createdAt >= asked.createdAt && record(m.promptMeta).mode === opts.mode && (opts.mode === "plan" || !isSaved(m)))
+      ? recent.find((m) => m.role === "assistant" && m.createdAt >= asked.createdAt && record(m.promptMeta).mode === opts.mode && (opts.mode === "plan" || !isSaved(m, opts.summaryCounts)))
       : undefined;
   return { replaced, messages: chatMessages(replaced ? recent.filter((m) => m !== asked && m !== replaced) : recent, opts.prompt) };
 }
@@ -218,7 +218,10 @@ async function correctiveRetry(opts: {
       maxRetries: 1,
       abortSignal: turnSignal(opts.signal),
     });
-    return opts.read(text) ? text : null;
+    if (opts.read(text)) return text;
+    // Neither reply can be used, and the user has the message back already.
+    opts.signal?.throwIfAborted();
+    return null;
   } catch (err) {
     if (opts.signal?.aborted) {
       const { usage, ...of } = opts.spent;
@@ -422,6 +425,7 @@ export async function runStageTurn(input: {
     stageCode: projectStage.stage.code,
     current: persisted.recommendations,
     outputLanguage: project.outputLanguage,
+    signal: input.signal,
   });
 
   const allRecommendations = [...persisted.recommendations, ...extra];
@@ -542,7 +546,7 @@ export async function runPlanTurn(input: {
     }
   }
   const { plan, choices, message } = read;
-  if (message) text = [proseOf(text), message].filter(Boolean).join("\n\n");
+  if (message) text = [proseOf(text, true), message].filter(Boolean).join("\n\n");
 
   // Persist the turn so the plan survives reload.
   const meta = { stage: projectStage.stage.code, mode: "plan" };
@@ -666,7 +670,8 @@ Rules:
     content: `[BUILD MODE] ${userPrompt}`,
     promptMeta: { stage: projectStage.stage.code, mode: "build", planActions: input.approvedPlan.actions.length },
   };
-  const { messages, replaced } = await openTurn({ chatId: chat.id, prompt: userPrompt, stored: prompt.content, mode: "build", retry: input.retry });
+  const summaryCounts = summaryIsResult(projectStage.stage.code, globalSpec);
+  const { messages, replaced } = await openTurn({ chatId: chat.id, prompt: userPrompt, stored: prompt.content, mode: "build", retry: input.retry, summaryCounts });
 
   const genResult = await generateText({
     model: resolved.model,
@@ -681,8 +686,9 @@ Rules:
   const usage = genResult.usage;
   const finishReason = genResult.finishReason;
 
-  const planned = [...new Set(input.approvedPlan.actions.flatMap((action) => action.files))];
-  const read = (reply: string) => parseTurnResult(reply, true);
+  // In the other stages a plan may name files as well, but the results are no files.
+  const planned = projectStage.stage.code === "development" ? [...new Set(input.approvedPlan.actions.flatMap((action) => action.files))] : [];
+  const read = (reply: string) => parseTurnResult(reply, summaryCounts ? "summaryBuild" : "build");
   let result = read(text);
   if (!result) {
     console.warn(
@@ -729,6 +735,7 @@ Rules:
     stageCode: projectStage.stage.code,
     current: persisted.recommendations,
     outputLanguage: project.outputLanguage,
+    signal: input.signal,
   });
 
   const allRecommendations = [...persisted.recommendations, ...extra];
@@ -783,6 +790,8 @@ async function topUpRecommendations(opts: {
   stageCode: string;
   current: PersistedRecommendation[];
   outputLanguage: string;
+  /** Cancelling ends only this call: the turn it belongs to is stored already. */
+  signal?: AbortSignal;
 }): Promise<PersistedRecommendation[]> {
   const existing = opts.current.map((r) => r.title.trim().toLowerCase());
   const need = 3 - existing.length;
@@ -804,7 +813,7 @@ Do not repeat the recommendations that already exist. Write human-readable conte
       temperature: opts.resolved.temperature,
       maxOutputTokens: 6000,
       maxRetries: 2,
-      abortSignal: AbortSignal.timeout(AI_TURN_TIMEOUT_MS),
+      abortSignal: turnSignal(opts.signal),
     });
     const parsed = parseStageResult(text);
     if (!parsed?.recommendations?.length) return [];

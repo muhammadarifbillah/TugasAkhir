@@ -11,7 +11,7 @@ import { ownedProjectName } from "@/lib/project-title";
 import { STAGE_DEFINITIONS, completionGaps, progressFromGaps, stageIsComplete } from "@/lib/stages";
 import { effectiveDesignPlan } from "@/lib/design";
 import { processSchema } from "@/lib/bpmn";
-import { openPlan } from "@/lib/ai/open-plan";
+import { openPlan, summaryIsResult } from "@/lib/ai/open-plan";
 import { getScoreInfo } from "@/lib/project-stats";
 import { countHandoverDeliverables } from "@/lib/deliverables";
 import { finishedGaps, reopenPendingFrom } from "@/lib/reopen";
@@ -96,7 +96,7 @@ export default async function StudioPage(props: StudioPageProps) {
   });
 
   // Navigating away and back (or a reload) keeps the plan that still waits for approval.
-  const initialPlan = openPlan(chat?.messages ?? []);
+  const initialPlan = openPlan(chat?.messages ?? [], summaryIsResult(stage, globalSpec));
 
   const codeArtifacts = (globalSpec.codeArtifacts as Record<string, string> | null) ?? null;
   const design = (globalSpec.design as Record<string, unknown> | null) ?? null;

@@ -44,6 +44,12 @@ describe("the chat a turn sends along", () => {
     expect(sent([{ role: "system", content: "no" }, user("A"), ai("B")])).toEqual([user("A"), ai("B"), user("Now")]);
   });
 
+  it("leaves out what a reply has stored, whatever its keys", () => {
+    const reply = { ...ai('Done. {"extra":1,"summary":"s"}'), promptMeta: { saved: true } };
+    expect(chatMessages([reply, user("A")], "Now")[1]).toEqual(ai("Done."));
+    expect(chatMessages([{ ...reply, promptMeta: null }, user("A")], "Now")[1].content).toContain("extra");
+  });
+
   it("sends no message without text, which some endpoints refuse for good", () => {
     expect(sent([user("A"), ai(""), user(" \n"), ai("B"), user("C"), ai("  ")])).toEqual([user("A"), ai("B"), user("C\n\nNow")]);
   });

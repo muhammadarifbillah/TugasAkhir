@@ -55,6 +55,9 @@ export const LOOSE_PLAN: Reply = {
 export const SCOPE = { audience: "A small team", pages: ["Home", "Notes"] };
 export const LOOSE_BUILD: Reply = { ...(DESIGN as object), codeArtifacts: { "scope.json": SCOPE } };
 
+/** The same without recommendations, for which the app then asks once more. */
+export const BARE_BUILD: Reply = { ...(LOOSE_BUILD as object), recommendations: [] };
+
 /** A plan that is taller than the chat. */
 export const PLAN: Reply = {
   type: "plan",

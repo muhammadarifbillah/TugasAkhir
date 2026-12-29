@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { attemptsJson, joinReplies, proseOf } from "./reply-text";
+import { stageResultSchema } from "./result";
+
+vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 
 const PLAN = JSON.stringify({ type: "plan", summary: "s { }", actions: [{ step: 1, description: "d" }] });
 const EXPLAINED = 'Each note has a route: `/api/notes/{id}`.\n\n```ts\nexport function GET() {\n  return { ok: true };\n}\n```\n\nIt answers:\n\n```json\n{ "id": 1, "title": "Milk" }\n```\n\nThat is all.';
@@ -30,6 +33,76 @@ describe("what a person can read in a reply", () => {
         expect(joinReplies(text, PLAN), text).toBe(`${text}\n\n${PLAN}`);
       }
     }
+  });
+});
+
+describe("an object in the middle of a reply", () => {
+  const file = { "a.ts": "1" };
+  it.each<[object, boolean, boolean]>([
+    // The object, whether it calls for a second call, and whether the chat hides it.
+    [{ type: "plan", summary: "s" }, true, true],
+    [{ summary: "s", actions: [{ description: "d" }] }, true, true],
+    [{ plan: { summary: "s", actions: [{ description: "d" }] } }, true, true],
+    [{ stage_result: { roles: [] } }, true, true],
+    [{ choices: { question: "Q?", options: ["a"] } }, true, true],
+    [{ summary: "s", codeArtifacts: file }, true, true],
+    [{ summary: "I renamed the page." }, false, true],
+    [{ summary: "s", mermaid: ["flowchart TD"] }, false, true],
+    [{ architecture: ["Browser"] }, false, true],
+    [{ note: "n", findings: [] }, false, true],
+    [{ id: 1, plan: "pro" }, false, false],
+    [{ title: "a", summary: "b" }, false, false],
+    [{ actions: ["read"] }, false, false],
+    [{ type: "plan", price: 5 }, false, false],
+    [{ user: { roles: ["admin"], summary: "s" } }, false, false],
+    [{ choices: { color: "red" } }, false, false],
+  ])("%j: second call %s, hidden %s", (object, calls, hidden) => {
+    for (const json of [JSON.stringify(object), `\`\`\`json\n${JSON.stringify(object, null, 2)}\n\`\`\``]) {
+      const text = `Before.\n\n${json}\n\nAfter.`;
+      expect(attemptsJson(text), json).toBe(calls);
+      expect(proseOf(text), json).toBe(hidden ? "Before.\n\nAfter." : text);
+      // What was stored is always hidden, whatever its keys.
+      expect(proseOf(text, true), json).toBe("Before.\n\nAfter.");
+    }
+  });
+
+  it("is hidden for every key a stage result can have", () => {
+    for (const key of Object.keys(stageResultSchema.shape).filter((name) => name !== "choices")) expect(proseOf(JSON.stringify({ [key]: "x" })), key).toBe("");
+  });
+
+  it("is only the last one of a reply that was stored", () => {
+    const example = '{ "id": 1 }';
+    expect(proseOf(`It sends ${example}.\n\n{"extra":1,"summary":"s"}`, true)).toBe(`It sends ${example}.`);
+  });
+});
+
+describe("text after JSON that was broken off", () => {
+  const pretty = JSON.stringify({ type: "plan", summary: "s", actions: [{ step: 1, files: ["a.ts", "b.ts"] }] }, null, 2);
+  const after = ['I cannot "plan" this [yet].', "I would use {id}.\nAnd then stop.", '[Note] "Later" is better.', "First line.\n\n\"Quoted\" line.\n- a list"];
+
+  it.each(after)("stays: %j", (text) => {
+    for (const broken of [PLAN.slice(0, 60), pretty.slice(0, -12), pretty.slice(0, 40)]) {
+      for (const gap of ["\n", "\n\n"]) {
+        expect(proseOf(`${broken}${gap}${text}`), broken).toContain(text);
+        expect(joinReplies(`${broken}${gap}${text}`, PLAN)).toContain(text);
+      }
+    }
+  });
+
+  it("leaves nothing of JSON that only stops", () => {
+    // From where it can be told from any other object of the type "plan".
+    for (let end = pretty.indexOf('"summary":') + 10; end < pretty.length; end++) expect(proseOf(`Here.\n${pretty.slice(0, end)}`).split("\n").length, pretty.slice(0, end)).toBeLessThanOrEqual(3);
+    expect(proseOf(`Here.\n${pretty.slice(0, -4)}`)).toBe("Here.");
+  });
+
+  it("does not cut a value with a line break in it", () => {
+    expect(proseOf('Here.\n{"type":"plan","summary":"one\ntwo","actions":[]}\nDone.')).toBe("Here.\n\nDone.");
+  });
+
+  it("is read in time, also in a text full of braces", () => {
+    const started = Date.now();
+    proseOf('{ "a\n'.repeat(100_000));
+    expect(Date.now() - started).toBeLessThan(3_000);
   });
 });
 

@@ -27,6 +27,9 @@ export function chatModeOf(msg: ChatReply | undefined): ChatMode {
   return (record(msg?.promptMeta).mode as ChatMode | undefined) ?? "direct";
 }
 
+/** Whether the results in a reply went into the project. */
+export const isStored = (msg: ChatReply | undefined) => record(msg?.promptMeta).saved === true;
+
 /** An answer goes on in the mode that asked; without its plan a build has nothing to go on with. */
 export function answerMode(question: ChatReply, plan: PlanResult | null): ChatMode {
   const mode = chatModeOf(question);

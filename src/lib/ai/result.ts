@@ -18,7 +18,7 @@ import {
   MAX_MODEL_OUTPUT_CHARS,
   validateArtifactPath,
 } from "@/lib/artifact-paths";
-import { objectEnd } from "@/lib/ai/reply-text";
+import { objectEnd, repairControlCharsInStrings } from "@/lib/ai/reply-text";
 import { isEmpty } from "@/lib/chat-display";
 import { readProposal } from "@/lib/analysis-proposal";
 import { CHECK_KEYS, basisValues, classifyProposal, mergeSuggestions, storableText, type ProposalItem } from "@/lib/stage-one-check";
@@ -233,48 +233,6 @@ export const parsePlanResult = (text: string) => parsePlanReply(text).plan;
 const CATEGORIES = new Set(["stack", "architecture", "secure_coding", "vulnerability", "compliance"]);
 const SEVERITIES = new Set(["low", "medium", "high", "critical"]);
 
-/**
- * Escapes raw control characters (LF/CR/TAB) that models sometimes emit
- * inside JSON string literals, so the response can still be parsed.
- * Returns null when there is no usable `{...}` region or no repair was needed.
- */
-function repairControlCharsInStrings(text: string): string | null {
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  let out = "";
-  let inString = false;
-  let escaped = false;
-  for (let i = start; i <= end; i++) {
-    const ch = text[i];
-    if (inString) {
-      if (escaped) {
-        out += ch;
-        escaped = false;
-      } else if (ch === "\\") {
-        out += ch;
-        escaped = true;
-      } else if (ch === '"') {
-        out += ch;
-        inString = false;
-      } else if (ch === "\n") {
-        out += "\\n";
-      } else if (ch === "\r") {
-        out += "\\r";
-      } else if (ch === "\t") {
-        out += "\\t";
-      } else {
-        out += ch;
-      }
-      continue;
-    }
-    if (ch === '"') inString = true;
-    out += ch;
-  }
-  if (!inString && out !== text.slice(start, end + 1)) return out;
-  return null;
-}
-
 /** Robust JSON extraction from model output. */
 export function extractJson(text: string): unknown | null {
   const trimmed = text.trim();
@@ -361,7 +319,7 @@ function fileText(path: string, content: unknown): unknown {
   if (isObject(content) && isWrapper(content)) {
     const own = contentOf(content) ?? null;
     // Text that is no JSON, not even with comments, is a field of the file.
-    if (typeof own !== "string") return own && JSON.stringify(own, null, 2);
+    if (typeof own !== "string") return typeof own === "object" && own ? JSON.stringify(own, null, 2) : own;
     if (/^\s*(?:$|[{[]|\/[/*])/.test(own)) return own;
   }
   return JSON.stringify(content, null, 2);
@@ -461,9 +419,10 @@ const RESULT_KEYS = Object.keys(stageResultSchema.shape).filter((key) => key !==
 
 /**
  * A reply to a stage or build turn. A plan or JSON without anything of a stage result is none: read as one it would be
- * empty, and count as done. In a stage turn an empty list is an answer; a build that made nothing is not finished.
+ * empty, and count as done. In a stage turn a summary or an empty list is an answer; a build that made nothing is not
+ * finished, except that in Stage 1 without a brief the summary is what it makes (`summaryBuild`, see summaryIsResult).
  */
-export function parseTurnResult(text: string, build = false): StageResult | null {
+export function parseTurnResult(text: string, turn: "stage" | "build" | "summaryBuild" = "stage"): StageResult | null {
   let result = parseStageResult(text);
   if (isObject(result?.stage_result)) {
     const { stage_result: inner, ...beside } = result;
@@ -476,7 +435,7 @@ export function parseTurnResult(text: string, build = false): StageResult | null
   if (plans.some(({ actions }) => Array.isArray(actions) && actions.length > 0)) return null;
   if (choices) return { ...(isEmpty(summary) ? {} : { summary }), choices };
   if (plans.some(({ type, actions }) => type === "plan" || Array.isArray(actions))) return null;
-  return !isEmpty(summary) || (!build && RESULT_KEYS.some((key) => result[key] !== undefined)) ? result : null;
+  return (turn !== "build" && !isEmpty(summary)) || (turn === "stage" && RESULT_KEYS.some((key) => result[key] !== undefined)) ? result : null;
 }
 
 /** A reply to a check of Stage 1; null as well when it answers nothing a check asks, which is not the same as finding nothing. */

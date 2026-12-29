@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import JSZip from "jszip";
-import { SIZES, approve, complete, createProject, dict, expect, expectFits, fillFromBrief, hydrated, openStageOne, refreshedBy, test } from "./helpers";
-import { DESIGN, LOOSE_BUILD, LOOSE_PLAN, PLAN, QUESTION, SCOPE } from "./stage-answers";
+import { BLOG, SIZES, api, approve, complete, dict, expect, expectFits, fillFromBrief, hydrated, open, openStageOne, payloadFor, refreshedBy, test } from "./helpers";
+import { BARE_BUILD, DESIGN, LOOSE_BUILD, LOOSE_PLAN, PLAN, QUESTION, SCOPE } from "./stage-answers";
 
 const { studio: s, workspace: ws } = dict;
 const TALK = "I would rather talk about the weather.";
@@ -16,13 +16,14 @@ const said = (page: Page, text: string) => chat(page).getByText(text, { exact: t
 
 /** The chat of Stage 2 in a new project. */
 async function openChat(page: Page, context: BrowserContext) {
-  const id = await createProject(context);
+  const { project } = await api<{ project: { id: string; projectStages: { id: string; stageId: number }[] } }>(context, "POST", "/api/projects", payloadFor(BLOG));
+  const { id, projectStages } = project;
   await openStageOne(page, id);
   await fillFromBrief(page);
   await approve(page);
   await complete(page, id);
   await page.locator("#center-tab-chat").click();
-  return id;
+  return { id, design: projectStages.sort((a, b) => a.stageId - b.stageId)[1].id };
 }
 
 async function reload(page: Page) {
@@ -37,7 +38,7 @@ async function send(page: Page, text: string) {
 }
 
 test("a plan that differs a little from the format can be built, also after a build that failed", async ({ page, context, model }) => {
-  const id = await openChat(page, context);
+  const { id } = await openChat(page, context);
   model.answer(LOOSE_PLAN);
   await send(page, "Write down the scope.");
   await expect(card(page).getByRole("listitem")).toHaveCount(2);
@@ -196,6 +197,31 @@ test("a message cancelled while the AI tries once more is not in the chat twice"
   await expect(said(page, "Plan the site.")).toHaveCount(1);
 });
 
+test("a build cancelled while the AI is asked for recommendations is finished, not lost", async ({ page, context, model }) => {
+  await openChat(page, context);
+  model.answer(LOOSE_PLAN);
+  await send(page, "Write down the scope.");
+  await expect(card(page)).toBeVisible();
+
+  model.answer(BARE_BUILD);
+  const release = model.hold(1);
+  await build(page).click();
+  await expect.poll(() => model.chats.length).toBe(3);
+  await refreshedBy(page, () => page.getByRole("button", { name: ws.cancelTurnLabel }).click());
+  await expect.poll(() => model.brokenOff()).toBe(1);
+  release();
+
+  const line = ws.buildPromptShown.replace("{summary}", "Write down the scope.");
+  for (const again of [false, true]) {
+    if (again) await reload(page);
+    await expect(said(page, line)).toHaveCount(1);
+    await expect(card(page)).toHaveCount(0);
+    await expect(input(page)).toHaveValue("");
+    await expect(page.getByRole("radio", { name: ws.modePlan })).toBeChecked();
+    await expect(chat(page)).not.toContainText("codeArtifacts");
+  }
+});
+
 test("a message is not lost by a reload or a lost connection before the answer", async ({ page, context, model, problems }) => {
   await openChat(page, context);
   model.answer(PLAN);
@@ -230,7 +256,13 @@ test("a message is not lost by a reload or a lost connection before the answer",
 });
 
 test("an empty answer and an unfinished build say what they are", async ({ page, context, model }) => {
-  await openChat(page, context);
+  const { id, design } = await openChat(page, context);
+  model.answer(DESIGN);
+  await api(context, "POST", "/api/chat", { projectId: id, projectStageId: design, prompt: "Design the site." });
+  await api(context, "POST", "/api/stages/complete", { projectStageId: design });
+  // Only Development makes files.
+  await open(page, `/en/studio/${id}/development`, page.locator("#center-tab-chat"));
+  await page.locator("#center-tab-chat").click();
   model.answer("");
   await send(page, "Plan the site.");
   await expect(said(page, ws.emptyReplyNote)).toBeVisible();
@@ -250,13 +282,19 @@ test("an empty answer and an unfinished build say what they are", async ({ page,
 test("Start Stage asks for the result of the stage, not for a plan", async ({ page, context, model }) => {
   await openChat(page, context);
   await page.locator("#center-tab-workspace").click();
+  // A result that holds next to nothing is stored as well, and its JSON is not for the chat.
+  model.answer({ summary: "I renamed the page." });
+  await refreshedBy(page, () => page.getByRole("button", { name: s.startStage, exact: true }).click());
+  await expect(chat(page)).toContainText(/results above are saved|sudah tersimpan/);
+  await expect(chat(page)).not.toContainText('"summary"');
+  await page.locator("#center-tab-workspace").click();
   model.answer("{");
   await refreshedBy(page, () => page.getByRole("button", { name: s.startStage, exact: true }).click());
   await expect(notice(page, s.structuredFailed)).toBeVisible();
   model.answer(DESIGN);
   await refreshedBy(page, () => tryAgain(page).click());
   await expect(notice(page, s.structuredFailed)).toHaveCount(0);
-  await expect(chat(page).getByText(/^Produce the STRIDE threat model/)).toHaveCount(1);
+  await expect(chat(page).getByText(/^Produce the STRIDE threat model/)).toHaveCount(2);
   expect(model.chats.at(-1)![0].content).toContain("stage_result");
   expect(model.chats.at(-1)![0].content).not.toContain("PLAN MODE");
   await page.locator("#center-tab-workspace").click();

@@ -78,7 +78,9 @@ describe("L2: a thinking turn can be cancelled", () => {
     expect(id.workspace.cancelTurnLabel).toContain(id.workspace.cancelTurn);
     expect(en.workspace.cancelTurnLabel).toContain(en.workspace.cancelTurn);
     expect(id.workspace.cancelTurnLabel).not.toBe(id.workspace.cancelTurn);
-    expect(studio).toMatch(/if \(controller\.signal\.aborted\) \{\s*setMessages\(\(m\) => m\.filter\(\(x\) => x\.id !== userMsg\.id\)\);\s*setInput/);
+    expect(studio).toMatch(/if \(controller\.signal\.aborted\) \{\s*setMessages\(\(m\) => m\.filter\(\(x\) => x\.id !== userMsg\.id\)\);\s*cancelled\(\{ prompt,/);
+    // Only once the server has said that it did not store it.
+    expect(studio).toContain("if (!arrived) setInput(turn.handBack);");
     expect(id.workspace.cancelTurn).toBe("Batalkan");
     expect(en.workspace.cancelTurn).toBe("Cancel");
   });
@@ -89,7 +91,8 @@ describe("L2: a thinking turn can be cancelled", () => {
     }
     const engine = readFileSync("src/lib/ai/engine.ts", "utf8");
     expect(engine).toContain("AbortSignal.any([signal, timeout])");
-    // Once the reply exists it is saved (a paid build is kept, usage recorded): no abort check after generation.
-    expect(engine).not.toContain("throwIfAborted");
+    // A reply that can be used is saved (a paid build is kept, usage recorded): the only abort check after generation is for two that cannot.
+    expect(engine.match(/throwIfAborted/g)).toHaveLength(1);
+    expect(engine).toMatch(/if \(opts\.read\(text\)\) return text;[^;]*throwIfAborted\(\);\s*return null;/);
   });
 });

@@ -53,7 +53,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToastProvider, useToast } from "@/components/ui/toast";
 import { MonacoDiff, inferLanguage } from "@/components/studio/code-editor";
-import { ChatChoices, answerMode, chatModeOf, messageChoices } from "@/components/studio/chat-choices";
+import { ChatChoices, answerMode, chatModeOf, isStored, messageChoices } from "@/components/studio/chat-choices";
 import { ChatAttention, ChatNotices, focusChatNotices } from "@/components/studio/chat-notices";
 import { CodeWorkspace } from "@/components/studio/code-workspace";
 import { CommandPalette, type PaletteCommand } from "@/components/studio/command-palette";
@@ -80,6 +80,7 @@ import { STACK_FIELD } from "@/components/studio/brief-sheet";
 import { StageOneBrief, type EditPlace } from "@/components/studio/stage-one-brief";
 import type { EditBriefProject } from "@/lib/brief-edit";
 import { FINDINGS_ID } from "@/components/studio/stage-one-findings";
+import { useCancelledTurn } from "@/components/studio/use-cancelled-turn";
 import { useStageOneCheck } from "@/components/studio/use-stage-one-check";
 import type { BriefAdditions } from "@/lib/analysis-seed";
 import type { AnalysisCoverage, AnalysisStepId } from "@/lib/analysis-coverage";
@@ -97,7 +98,7 @@ import {
 } from "@/components/studio/studio-right-panel";
 import { panelTabsFor } from "@/lib/panel-tabs";
 import { proseOf } from "@/lib/ai/reply-text";
-import { joinPrompts, unsentPrompt } from "@/lib/unsent-prompt";
+import { hasArrived, joinPrompts, unsentPrompt } from "@/lib/unsent-prompt";
 import { displayUserText, isBareJson, onlyAsks, sentPrompt } from "@/lib/chat-display";
 import {
   DataClassificationTable,
@@ -287,6 +288,15 @@ interface StageResultPayload {
   recommendedStack?: Record<string, unknown>;
   securityRequirements?: string[];
   securityScore?: number;
+}
+
+interface CancelledTurn {
+  prompt: string;
+  /** How many messages of the user the chat had before it. */
+  asked: number;
+  retry: boolean;
+  typed: boolean;
+  handBack: (typed: string) => string;
 }
 
 interface ChatResponse {
@@ -553,7 +563,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const snapshots = props.snapshots;
 
   // Replies can hold a whole code base; typing in the composer must not read them again.
-  const proses = useMemo(() => messages.map((msg) => (msg.role === "assistant" ? proseOf(msg.content) : "")), [messages]);
+  const proses = useMemo(() => messages.map((msg) => (msg.role === "assistant" ? proseOf(msg.content, isStored(msg)) : "")), [messages]);
+  const asked = messages.filter((msg) => msg.role === "user").map((msg) => msg.content);
 
   const [input, setInput] = useState("");
   const unsent = useMemo(() => unsentPrompt(project.id, stage.code), [project.id, stage.code]);
@@ -562,7 +573,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const [unsentLoaded, setUnsentLoaded] = useState(false);
   if (hydrated && !unsentLoaded) {
     setUnsentLoaded(true);
-    const prompt = unsent.load(messages.filter((msg) => msg.role === "user").map((msg) => msg.content));
+    const prompt = unsent.load(asked);
     if (prompt) setInput(joinPrompts(prompt, input));
   }
   const [loading, setLoading] = useState(false);
@@ -617,6 +628,16 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     securityScore: number | null;
     missing: string | null;
   } | null>(null);
+  const { settling, cancelled } = useCancelledTurn(() => router.refresh(), (turn: CancelledTurn) => {
+    const arrived = !turn.retry && hasArrived(turn.prompt, turn.asked, asked);
+    if (arrived && turn.typed) unsent.clear();
+    if (!arrived) setInput(turn.handBack);
+    if (!arrived && !turn.retry) return;
+    // What was stored before the cancel counts: a plan that was built is not open any more.
+    setActivePlan(props.initialPlan);
+    if (!props.initialPlan) setChatMode("plan");
+    if (isStored(messages.findLast((msg) => msg.role === "assistant"))) setStructuredWarning(false);
+  });
 
   const designScreens = useMemo(() => normalizeScreens(props.designScreens), [props.designScreens]);
   const designPlan = useMemo(() => normalizePlan(props.designPlan), [props.designPlan]);
@@ -991,7 +1012,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   async function sendPrompt(text?: string, mode?: ChatMode, retry = false, typed = text === undefined) {
     const activeMode = mode ?? chatMode;
     const prompt = (text ?? input).trim();
-    if (!prompt || loading) return;
+    if (!prompt || loading || settling) return;
     setAreaError("chat", null);
     if (!retry) {
       setStructuredWarning(false);
@@ -1017,7 +1038,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       createdAt: new Date().toISOString(),
     };
     if (!retry) setMessages((m) => [...m, userMsg]);
-    if (typed) unsent.sending(prompt, messages.filter((msg) => msg.role === "user").length);
+    if (typed) unsent.sending(prompt, asked.length);
     // On failure the prompt goes back into the composer, unless it is still in the chat.
     const handBack = (cur: string) => (typed ? joinPrompts(prompt, cur) : cur.trim() || retry ? cur : prompt);
     const fail = (message: string) => {
@@ -1063,7 +1084,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           id: crypto.randomUUID(),
           role: "assistant",
           content: data.reply ?? "",
-          promptMeta: { mode: activeMode },
+          promptMeta: { mode: activeMode, saved: Boolean(data.result && !onlyAsks(data.result)) },
           choices: data.choices ?? null,
           createdAt: new Date().toISOString(),
         },
@@ -1115,7 +1136,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     } catch {
       if (controller.signal.aborted) {
         setMessages((m) => m.filter((x) => x.id !== userMsg.id));
-        setInput(handBack);
+        cancelled({ prompt, asked: asked.length, retry, typed, handBack });
       } else {
         fail(dict.studio.networkError);
       }
@@ -1128,7 +1149,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   }
 
   function approvePlan() {
-    if (!activePlan || loading) return;
+    if (!activePlan || loading || settling) return;
     setChatMode("build");
     void sendPrompt(`Execute the approved plan: ${activePlan.summary}`, "build");
   }
@@ -3277,7 +3298,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                 onDismissNoResult={() => setStructuredWarning(false)}
                 onDismissTruncated={() => setTruncatedWarning(false)}
                 onRetry={retryTurn}
-                busy={loading}
+                busy={loading || settling}
                 className={messages.length === 0 ? "mt-4 empty:mt-0" : "empty:mb-0"}
               />
               <div ref={messagesEndRef} />
@@ -3295,11 +3316,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
               onChange={(next) => {
                 if (next.length > 0 && !composerExpanded) setComposerExpanded(true);
                 // Emptied on purpose: a prompt that came back is not wanted any more.
-                if (!next && !loading) unsent.clear();
+                if (!next && !loading && !settling) unsent.clear();
                 setInput(next);
               }}
               onSend={() => void sendPrompt()}
-              loading={loading}
+              loading={loading || settling}
               mode={chatMode === "build" ? "build" : "plan"}
               onModeChange={setChatMode}
               planActions={activePlan ? activePlan.actions.length : null}

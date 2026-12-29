@@ -35,6 +35,10 @@ describe("the plan that waits for approval", () => {
     const emptyQuestion = says({ choices, codeArtifacts: null, uiPlan: { roles: [] }, manualBook: "" }, build);
     const anotherPlan = says({ ...PLAN, summary: "again" }, build);
     expect(openPlan([user, plan, user, built])).toBeNull();
+    // An older build that only has a summary, which is a result in Stage 1 without a brief alone.
+    const summarised = says({ summary: "Done." }, build);
+    expect(openPlan([user, plan, user, summarised])).toEqual(PLAN);
+    expect(openPlan([user, plan, user, summarised], true)).toBeNull();
     // Newer messages say so themselves, whatever stands around their JSON.
     expect(openPlan([user, plan, user, says("Done with {care}.\n{}", { ...build, saved: true })])).toBeNull();
     for (const missed of [failed, refused, question, emptyQuestion, anotherPlan]) {
