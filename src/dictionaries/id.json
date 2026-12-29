@@ -1069,6 +1069,13 @@
     "stageOneChat": {
       "placeholder": "Tanyakan sesuatu atau minta usulan untuk brief ini",
       "useBriefFirst": "Gunakan brief dulu, lalu tanyakan apa saja tentang isinya.",
+      "empty": "Tanyakan apa saja tentang brief dan isi Tahap 1, atau minta usulan. Usulan AI masuk ke Temuan, dan tidak ada yang berubah sebelum Anda menerapkannya.",
+      "examplesTitle": "Contoh pertanyaan",
+      "examples": [
+        "Apa yang masih kurang di brief ini?",
+        "Jelaskan persyaratan keamanannya",
+        "Beri saran untuk fitur yang saya pilih"
+      ],
       "added": "{n} usulan masuk ke Temuan",
       "addedOne": "1 usulan masuk ke Temuan",
       "nothingNew": "Tidak ada usulan baru dari AI.",

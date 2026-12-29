@@ -40,7 +40,7 @@ export function ChatMessage({
   isLast,
   loading,
   unreadable,
-  approved = false,
+  endsApproval = [],
   onAnswer,
   onOwn,
   onOpenFindings,
@@ -53,8 +53,8 @@ export function ChatMessage({
   loading: boolean;
   /** The newest answer held data that could not be read. */
   unreadable: boolean;
-  /** Stage 1 is approved, which applying a suggested change ends. */
-  approved?: boolean;
+  /** The open suggested changes of an approved Stage 1: applying one ends the approval, unlike ticking an extra suggestion. */
+  endsApproval?: readonly string[];
   onAnswer: (answer: string) => void;
   onOwn: () => void;
   onOpenFindings: (added: string[]) => void;
@@ -103,7 +103,7 @@ export function ChatMessage({
                   {dict.studio.findings.showFindings}
                 </Button>
               </div>
-              {isLast && approved && <p className="leading-relaxed text-muted-foreground">{dict.studio.findings.changesApproved}</p>}
+              {isLast && added.some((id) => endsApproval.includes(id)) && <p className="leading-relaxed text-muted-foreground">{dict.studio.findings.changesApproved}</p>}
             </div>
           )}
         </div>

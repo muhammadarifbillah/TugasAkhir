@@ -1069,6 +1069,13 @@
     "stageOneChat": {
       "placeholder": "Ask something, or ask for suggestions for this brief",
       "useBriefFirst": "Use the brief first, then ask anything about what is in it.",
+      "empty": "Ask anything about the brief and the Stage 1 content, or ask for suggestions. What the AI suggests goes to Findings, and nothing changes until you apply it.",
+      "examplesTitle": "Example questions",
+      "examples": [
+        "What is still missing in this brief?",
+        "Explain the security requirements",
+        "Give me suggestions for the features I chose"
+      ],
       "added": "{n} suggestions added to Findings",
       "addedOne": "1 suggestion added to Findings",
       "nothingNew": "The AI had nothing new to suggest.",

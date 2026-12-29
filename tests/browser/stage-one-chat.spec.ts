@@ -82,6 +82,19 @@ test("a question is answered in prose with one call and no notice", async ({ pag
   await expect(modes(page)).toHaveCount(0);
 
   const sent = sentTo(page);
+  // An example only fills the composer; another one takes its place, and what was typed stays.
+  const example = (n: number) => chat(page).getByRole("button", { name: c.examples[n], exact: true });
+  await expect(chat(page)).toContainText(c.empty);
+  await example(0).click();
+  await expect(input(page)).toBeFocused();
+  await expect(input(page)).toHaveValue(c.examples[0]);
+  await example(1).click();
+  await expect(input(page)).toHaveValue(c.examples[1]);
+  await input(page).fill("My own words.");
+  await example(2).click();
+  await expect(input(page)).toHaveValue(`My own words.\n\n${c.examples[2]}`);
+  expect(sent).toEqual([]);
+
   model.answer(TALK);
   await send(page, "Who is it for?");
   await expect(chat(page).getByText(TALK, { exact: true })).toBeVisible();
@@ -131,6 +144,7 @@ test("suggestions of the chat are counted once and wait in the findings, also in
   await expect(page.getByRole("status").filter({ hasText: fmt(c.added, { n: 2 }) })).toHaveCount(1);
   await expect(chat(page)).toContainText(s.findings.changesApproved);
   await expect(chat(page)).not.toContainText("extraRequirements");
+  expect(model.chats.at(-1)![0].content).toContain("Stage 1 is approved.");
   await expect(notices(page)).toHaveCount(0);
   await chat(page).getByRole("button", { name: s.findings.showFindings }).click();
   await expect(box(page, texts[0])).toBeFocused();
@@ -175,6 +189,8 @@ test("without an AI model the chat leads to the settings", async ({ page, contex
   await expect(input(page)).toHaveAccessibleDescription(`${s.noModel} ${s.briefSheet.aiOptional}`);
   await expect(page.locator("#studio-center").getByRole("link", { name: s.addApiKey })).toHaveAttribute("href", "/en/settings");
   await expect(sendButton(page)).toBeDisabled();
+  await expect(chat(page)).toContainText(c.empty);
+  await expect(chat(page).getByRole("button")).toHaveCount(0);
 });
 
 test("the Indonesian texts of the chat fit on the smallest phone", async ({ page, context, model }) => {
@@ -189,6 +205,8 @@ test("the Indonesian texts of the chat fit on the smallest phone", async ({ page
   await briefButton(page).click();
   await expect(page.getByText(t.briefSheet.usedNotice)).toBeVisible();
   await openChat(page);
+  await expect(page.getByRole("button", { name: t.stageOneChat.examples[0] })).toBeVisible();
+  await expectFits(page, "#studio-center");
   model.answer(suggests(["Catat setiap ekspor data."], [IDEA]));
   await input(page).fill("Apa yang kurang?");
   await refreshedBy(page, () => sendButton(page, indonesian).click());

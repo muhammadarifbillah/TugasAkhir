@@ -7,6 +7,7 @@ import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
 import { aiErrorText, aiReasons } from "@/lib/stage-locked";
 import { ChatMessage } from "./chat-message";
+import { StageOneChatEmpty } from "./stage-one-chat-empty";
 import { StudioComposer } from "./studio-composer";
 
 const dicts = [en, id] as unknown as Dictionary[];
@@ -63,7 +64,13 @@ describe("an answer", () => {
     expect(message(dicts[0], { added: ["a"] })).toContain("1 suggestion added to Findings");
     expect(message(dicts[0], { added: ["a", "b"] })).toContain("2 suggestions added to Findings");
     expect(html).not.toContain(id.studio.findings.changesApproved);
-    expect(message(dicts[1], { added: ["a"] }, "Baik.", { approved: true })).toContain(id.studio.findings.changesApproved);
+  });
+
+  it("says that applying ends the approval only for a suggested change that is still open", () => {
+    const note = id.studio.findings.changesApproved;
+    expect(message(dicts[1], { added: ["change", "extra"] }, "Baik.", { endsApproval: ["change"] })).toContain(note);
+    expect(message(dicts[1], { added: ["extra"] }, "Baik.", { endsApproval: ["change"] })).not.toContain(note);
+    expect(message(dicts[1], { added: ["change"] }, "Baik.", { endsApproval: ["change"], isLast: false })).not.toContain(note);
   });
 
   it("without new ones says nothing of them", () => {
@@ -71,6 +78,25 @@ describe("an answer", () => {
     // Only known suggestions, and no word beside them.
     expect(message(dicts[1], { saved: true, added: [] }, '{"roles":["Kurir"]}')).toContain(id.studio.stageOneChat.nothingNew);
     expect(message(dicts[1], { saved: true, added: ["a"] }, '{"roles":["Kurir"]}')).not.toContain(id.workspace.structuredReplyNote);
+  });
+});
+
+describe("the empty chat of a used brief", () => {
+  const empty = (dict: Dictionary, onAsk?: (question: string) => void) => renderToStaticMarkup(createElement(StageOneChatEmpty, { dict, title: "Analisis", onAsk }));
+
+  it("says what it is for, with questions to start from", () => {
+    for (const dict of dicts) {
+      const { empty: text, examples } = dict.studio.stageOneChat;
+      const html = empty(dict, nothing);
+      expect(html).toContain(text);
+      expect(examples).toHaveLength(3);
+      for (const question of examples) expect(html).toMatch(new RegExp(`<button[^>]*type="button"[^>]*>${question.replace("?", "\\?")}`));
+    }
+    expect(id.studio.stageOneChat.examples[0]).toBe("Apa yang masih kurang di brief ini?");
+  });
+
+  it("has no questions where none can be sent", () => {
+    expect(empty(dicts[0])).not.toContain("<button");
   });
 });
 

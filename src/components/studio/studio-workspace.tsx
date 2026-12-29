@@ -44,7 +44,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { HelpTip } from "@/components/ui/help-tip";
-import { Corak } from "@/components/landing/corak";
 import { Hallmark } from "@/components/landing/hallmark";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -87,7 +86,9 @@ import type { WaitingBrief } from "@/lib/stage-one";
 import type { AnalysisProposal } from "@/lib/stage-one-check";
 import { BpmnViewer } from "@/components/studio/bpmn-viewer";
 import { StageStepper } from "@/components/studio/stage-stepper";
+import { StageOneChatEmpty } from "@/components/studio/stage-one-chat-empty";
 import { StudioComposer } from "@/components/studio/studio-composer";
+import { StudioEmptyChamber } from "@/components/studio/studio-empty-chamber";
 import { useResolvedWorkspaceSurface } from "@/components/workspace-surface-provider";
 import { setWorkspaceSurfacePref } from "@/lib/workspace-surface";
 import {
@@ -609,6 +610,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const briefFirst = isAnalysis && props.briefFirst === true;
   const briefUnused = briefFirst && props.briefUsed !== true;
   const briefAiBlocked = briefFirst && (stageLocked || props.hasModel === false || briefUnused);
+  const canAskOnBrief = briefFirst && !briefUnused && !stageLocked;
   const briefAiBusy = stageOneCheck.running !== null || briefCardBusy;
   const [confirmReopen, setConfirmReopen] = useState(false);
   const [reopening, setReopening] = useState(false);
@@ -923,6 +925,13 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       setMobileTab("chat");
       setPanelOpen(false);
     }, "chat-input");
+  }
+
+  /** Another example takes the place of the last one; what the user typed stays. */
+  function askExample(question: string) {
+    const isOwn = input.trim() && !dict.studio.stageOneChat.examples.includes(input);
+    setInput(isOwn ? joinPrompts(input, question) : question);
+    focusComposer();
   }
 
   function openChat() {
@@ -1740,7 +1749,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   const canComplete = completionGaps.length === 0 && !stageAlreadyCompleted;
   /** Approved texts are in the language of the moment. */
   const languageNote = briefFirst && !briefUnused && props.analysisReviewed !== false && !stageLocked ? dict.studio.outputLanguageApproved : null;
-  const isApproved = languageNote !== null;
   const analysisReviewNeeded = isAnalysis && props.analysisReviewed === false && !stageLocked;
   const completeLabel = isHandover ? dict.studio.finishProject : dict.studio.completeStage;
   const commands: PaletteCommand[] = [
@@ -3139,7 +3147,10 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             className={cn("relative min-h-0 min-w-0 flex-1 overflow-y-auto", activeCenterTab !== "chat" && "hidden")}
           >
             <div className={cn("min-w-0 p-4", messages.length === 0 ? "flex min-h-full flex-col justify-center" : "space-y-3")}>
-              {messages.length === 0 && (
+              {messages.length === 0 && canAskOnBrief && (
+                <StageOneChatEmpty dict={dict} title={stageName(stage.code)} onAsk={briefAiBlocked ? undefined : askExample} />
+              )}
+              {messages.length === 0 && !canAskOnBrief && (
                 <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-4">
                   <StudioEmptyChamber
                     icon={Wand2}
@@ -3200,7 +3211,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     isLast={i === messages.length - 1}
                     loading={loading}
                     unreadable={structuredWarning}
-                    approved={isApproved}
+                    endsApproval={languageNote ? props.analysisProposal?.items.map((item) => item.id) : undefined}
                     onAnswer={(answer) => void sendPrompt(answer, answerMode(msg, activePlan), false, true)}
                     onOwn={() => focusAfter(() => setComposerExpanded(true), "chat-input")}
                     onOpenFindings={openFindings}
@@ -3688,37 +3699,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           }}
         />
       )}
-    </div>
-  );
-}
-
-function StudioEmptyChamber({
-  icon: Icon,
-  title,
-  description,
-  action,
-  compact = false,
-}: {
-  icon: typeof Wand2;
-  title?: string;
-  description: string;
-  action?: React.ReactNode;
-  compact?: boolean;
-}) {
-  return (
-    <div className={cn("flex w-full items-center justify-center p-4", !compact && "h-full min-h-[260px]")}>
-      <div
-        className="relative flex w-full max-w-lg flex-col items-center gap-3 overflow-hidden rounded-[14px] border bg-card p-7 text-center shadow-[var(--fuse-shadow-soft)] border-[var(--border-subtle)]"
-        style={{ "--corak-foil": "var(--accent-mid)", "--corak-mist": "var(--border)" } as React.CSSProperties}
-      >
-        <Corak variant="lipat" base={false} className="pointer-events-none absolute inset-0 opacity-55" />
-        <span className="relative flex size-11 items-center justify-center rounded-xl border bg-primary shadow-[var(--fuse-shadow-soft)] border-[var(--accent-ring)] bg-[linear-gradient(135deg,var(--primary)_0%,var(--primary-hover)_100%)] text-primary-foreground">
-          <Icon className="size-5" aria-hidden="true" />
-        </span>
-        {title && <h3 className="relative font-wide text-base text-foreground">{title}</h3>}
-        <p className="relative max-w-md text-xs leading-relaxed text-muted-foreground">{description}</p>
-        {action && <div className="relative mt-1">{action}</div>}
-      </div>
     </div>
   );
 }
