@@ -12,6 +12,7 @@ import {
   previewContext,
   withOverride,
   type ResolvedWizard,
+  type UnusualChoice,
   type WizardAdjustment,
   type WizardDefaults,
   type WizardOverrides,
@@ -344,15 +345,16 @@ export function TextOverride({
   );
 }
 
-/** Choices of this step that were changed to fit the other steps, and those kept although they are unusual for the site. */
-export function StepAdjustments({ dict, resolved, adjustments, path }: {
+/** What an edit elsewhere left without a reason in one step of a saved project. In the wizard it would appear as soon as the user ticks it. */
+export const keptIn = ({ resolved, mode }: WizardStepProps, path: string) => (mode === "brief" ? resolved.unusual.filter((u) => u.path.startsWith(path)) : []);
+
+/** Choices of this step that were changed to fit the other steps, and those kept although nothing calls for them. */
+export function StepAdjustments({ dict, resolved, adjustments, kept = [] }: {
   dict: Dictionary;
   resolved: ResolvedWizard;
   adjustments: readonly WizardAdjustment[];
-  /** How the paths of this step begin; without it all steps are meant. */
-  path?: string;
+  kept?: readonly UnusualChoice[];
 }) {
-  const kept = resolved.unusual.filter((u) => path === undefined || u.path.startsWith(path));
   if (adjustments.length + kept.length === 0) return null;
   return (
     <div role="status" className="grid gap-1 rounded-xl border border-[var(--accent-ring)] bg-[var(--accent-soft)] p-3 text-xs leading-relaxed">

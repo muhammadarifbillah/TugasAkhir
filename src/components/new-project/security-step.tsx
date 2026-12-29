@@ -13,7 +13,7 @@ import { previewContext, withOverride, type WizardOverrides } from "@/lib/wizard
 import { optionCopy, type OptionGroup } from "@/lib/wizard-options";
 import { InfoButton } from "./info-panel";
 import { ChoiceCard } from "./option-card";
-import { OptionFieldset, ResetButton, StepAdjustments, StepSection, Warnings, focusGroup, smallButton, type WizardStepProps } from "./option-group";
+import { OptionFieldset, ResetButton, StepAdjustments, StepSection, Warnings, focusGroup, keptIn, smallButton, type WizardStepProps } from "./option-group";
 import { OptionPreview } from "./option-preview";
 
 const STATES = ["active", "inactive", "waived"] as const;
@@ -237,7 +237,7 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
 
   return (
     <div className="grid gap-6">
-      <StepAdjustments dict={dict} resolved={resolved} path="security." adjustments={resolved.adjustments.filter((a) => a.path.startsWith("security."))} />
+      <StepAdjustments dict={dict} resolved={resolved} kept={keptIn(step, "security.")} adjustments={resolved.adjustments.filter((a) => a.path.startsWith("security."))} />
 
       <StepSection title={choice.keyTitle} hint={choice.keyHint}>
         <OptionFieldset

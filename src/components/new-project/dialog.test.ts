@@ -608,7 +608,10 @@ describe("another site type or other features", () => {
 
       pickType(wizard, "blog");
       wizard.act(wizard.one("step 5", (p) => String(p["aria-label"]).startsWith(fmt(w.backToStep, { n: 5, name: w.stepNeeds }))), "onClick");
-      for (const text of [w.adjustments.title, texts[1], payment]) expect(wizard.text()).toContain(text);
+      for (const text of [w.adjustments.title, texts[1]]) expect(wizard.text()).toContain(text);
+      expect(wizard.text()).not.toContain(payment);
+      const detail = reopen({ ...full, template: "blog", features: ["posts"] }, 7);
+      expect(detail.text()).toContain(payment);
     });
 
     it("is left out when nothing went, and only says what did", () => {
@@ -653,6 +656,23 @@ describe("another site type or other features", () => {
       pickType(wizard, "blog");
       undo(wizard);
       expect(autosaved(wizard)).toEqual(phone);
+      // Ticked where nothing forced it, so it stays.
+      pickType(wizard, "rest-api");
+      pickType(wizard, "blog");
+      wizard.tick("targets-web");
+      undo(wizard);
+      expect(autosaved(wizard)?.targets).toEqual(["mobile", "web"]);
+
+      const both = reopen({ ...own, targets: ["web", "mobile"] }, 1);
+      pickType(both, "rest-api");
+      undo(both);
+      expect(autosaved(both)?.targets).toEqual(["web", "mobile"]);
+      // Unticked by the user on the way: undo does not bring it back.
+      pickType(both, "rest-api");
+      pickType(both, "blog");
+      both.tick("targets-mobile", false);
+      undo(both);
+      expect(autosaved(both)).toEqual({ ...own, targets: ["web"] });
     });
 
     it("goes away when dismissed or when step 1 is left", () => {

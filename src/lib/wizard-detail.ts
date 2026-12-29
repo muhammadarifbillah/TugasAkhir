@@ -233,7 +233,7 @@ export function droppedReason(dict: Dictionary, resolved: ResolvedWizard, path: 
   return adjustment ? ` (${reasonText(dict, resolved, adjustment)})` : "";
 }
 
-/** One sentence naming the choices that stay although they are unusual for the site. */
+/** One sentence naming the choices that stay although the others do not call for them. */
 export function unusualText(dict: Dictionary, resolved: Pick<ResolvedWizard, "category">, unusual: readonly UnusualChoice[]): string {
   const names = unusual.flatMap(({ path, values }) => values.map((value) => fieldValue(dict, resolved.category, path, value)));
   return fmt(dict.wizard.adjustments.kept, { names: names.join(", ") });

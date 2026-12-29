@@ -497,8 +497,10 @@ describe("NeedsStep", () => {
     expect(tick(NeedsStep, { template: "company", features: ["profile"] }, "needs-integrations-maps").needs).toEqual({ integrations: ["maps"] });
     expect(checked(needs(own), "integrations")).toEqual(["maps", "analytics"]);
     expect(needs(own)).not.toContain(adjustments.title);
-    // Said once above the questions, without what is usual there.
-    expect(needs(own)).toContain(fmt(adjustments.kept, { names: LANGS.en.wizard.needs.integrations.items.maps.name }));
+    // The user has just ticked it: nothing appears above the questions.
+    expect(needs(own)).not.toContain(adjustments.kept.split("{")[0]);
+    // In a saved project it is what an edit elsewhere made so.
+    expect(needs(own, { mode: "brief" })).toContain(fmt(adjustments.kept, { names: LANGS.en.wizard.needs.integrations.items.maps.name }));
   });
 
   it("never asks for hosting", () => {

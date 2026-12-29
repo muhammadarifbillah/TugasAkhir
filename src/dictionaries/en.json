@@ -4819,7 +4819,7 @@
       "role": "Not a role for this type of site. If you need it, type it under “Other role”",
       "loginRole": "Roles other than Guest need a login",
       "loginFeature": "Features that need a login: {names}",
-      "noLoginRole": "Guests need no login. Choose another role in the Needs step",
+      "noLoginRole": "Guests need no login. Choose another role in the Needs step, or payment, health or identity data under “Data handled”",
       "data": "Applies to data that is not chosen under “Data handled”",
       "maxChosen": "Three languages at most",
       "laterFeature": "Only additional features you have chosen can wait",
@@ -4835,7 +4835,7 @@
     "adjustments": {
       "title": "Changed to fit your other choices",
       "line": "{field}: {from} → {to} ({reason})",
-      "kept": "Kept, but unusual for this type of site: {names}",
+      "kept": "Kept, although your other choices do not call for it: {names}",
       "staleWaiver": "{name} is no longer a required control, so its accepted risk was removed.",
       "nowRequired": "{name} is now a required control, so it was turned back on."
     },

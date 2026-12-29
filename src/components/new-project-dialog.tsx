@@ -31,6 +31,7 @@ import { Label } from "@/components/ui/label";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { categoryForTemplate, type ShelfId } from "@/lib/site-categories";
+import type { Target } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { clearDraft, type WizardDraft } from "@/lib/wizard-draft";
 import { infoContent } from "@/lib/wizard-info";
@@ -85,8 +86,8 @@ export function NewProjectDialog({
   const [replaceAsk, setReplaceAsk] = useState<string | null>(null);
   /** The choices before another type took some of them, while that can be taken back. */
   const [beforeReset, setBeforeReset] = useState<WizardOverrides | null>(null);
-  /** One of those types took a platform away. */
-  const [targetsTaken, setTargetsTaken] = useState(false);
+  /** Platforms ticked only because one of those types had none of the user's. */
+  const [forcedTargets, setForcedTargets] = useState<readonly Target[]>([]);
   const change = useMemo(() => beforeReset && typeChange(resolveWizard(beforeReset, dict, { outputLanguage }), resolved), [beforeReset, resolved, dict, outputLanguage]);
   const [resetUndone, setResetUndone] = useState(false);
   const { hydrated, draftAvailable, draftDismissed, setDraftDismissed } = useWizardDraft(userId);
@@ -200,7 +201,7 @@ export function NewProjectDialog({
     const changed = template !== code && typeChange(resolveWizard(from, dict, { outputLanguage }), resolveWizard(next, dict, { outputLanguage }));
     if (template !== code) {
       setBeforeReset(changed ? from : null);
-      setTargetsTaken(Boolean(changed && (changed.dropped.some(({ path }) => path === "targets") || (beforeReset && targetsTaken))));
+      setForcedTargets(changed ? forcedNow() : []);
     }
     setResetUndone(false);
     setOverrides(next);
@@ -220,9 +221,19 @@ export function NewProjectDialog({
     else goOn();
   }
 
+  /** The platforms that were forced so far, with those ticked while the type on screen takes one away. */
+  function forcedNow(): readonly Target[] {
+    if (!beforeReset) return [];
+    if (!change?.dropped.some(({ path }) => path === "targets")) return forcedTargets;
+    return [...forcedTargets, ...(overrides.targets ?? []).filter((target) => !beforeReset.targets?.includes(target))];
+  }
+
   function undoReset() {
-    // The platform is the only other choice on this step, and may have been made since, unless a type forced it.
-    if (beforeReset) setOverrides((prev) => ({ ...beforeReset, targets: targetsTaken ? beforeReset.targets : prev.targets }));
+    // The platform is the only other choice on this step. What a type took is still among the choices, unless the user
+    // unticked it since; only what was ticked in its place goes.
+    const forced = forcedNow();
+    const own = overrides.targets?.filter((target) => !forced.includes(target));
+    if (beforeReset) setOverrides({ ...beforeReset, targets: own?.length ? own : overrides.targets });
     setBeforeReset(null);
     setResetUndone(true);
     setReplaceAsk(null);
@@ -358,7 +369,7 @@ export function NewProjectDialog({
     />
   );
   const adjustedAt = (...roots: string[]) => (
-    <StepAdjustments dict={dict} resolved={resolved} path="theme" adjustments={resolved.adjustments.filter(({ path }) => roots.includes(path.split(".")[0]))} />
+    <StepAdjustments dict={dict} resolved={resolved} adjustments={resolved.adjustments.filter(({ path }) => roots.includes(path.split(".")[0]))} />
   );
 
   return (

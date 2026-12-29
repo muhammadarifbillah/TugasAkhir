@@ -294,7 +294,7 @@ export function DetailStep({
         </div>
       )}
 
-      <StepAdjustments dict={dict} resolved={resolved} adjustments={resolved.adjustments} />
+      <StepAdjustments dict={dict} resolved={resolved} adjustments={resolved.adjustments} kept={resolved.unusual} />
       <div
         data-field="details.warnings"
         role="group"

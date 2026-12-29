@@ -44,18 +44,18 @@ function resolveControls(
 
 export function resolveSecurity(
   trail: Trail,
-  ctx: OptionContext,
+  site: OptionContext,
   o: SecurityOverrides = {},
   keep: Keep = {},
 ): { security: ProjectSecurity; profile: SecurityProfile } {
-  const level = pickOne(trail, ctx, "security.level", "securityLevel", o.level, keep);
-  // Before the login and the regulations, which go by them.
-  const data = pickMany(trail, ctx, "security.data", "data", o.data, keep);
+  // First, as the locks of the login and the regulations and all other suggestions go by them.
+  const data = pickMany(trail, site, "security.data", "data", o.data, keep);
+  const ctx: OptionContext = { ...site, data };
   const base = {
-    level,
+    level: pickOne(trail, ctx, "security.level", "securityLevel", o.level, keep),
     data,
-    auth: resolveAuth(trail, { ...ctx, data }, o.auth, keep),
-    regulations: pickMany(trail, { ...ctx, data }, "security.regulations", "regulations", o.regulations, keep),
+    auth: resolveAuth(trail, ctx, o.auth, keep),
+    regulations: pickMany(trail, ctx, "security.regulations", "regulations", o.regulations, keep),
     ops: pickMany(trail, ctx, "security.ops", "ops", o.ops, keep),
     retention: pickOne(trail, ctx, "security.retention", "retention", o.retention, keep),
   };

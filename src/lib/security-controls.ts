@@ -178,6 +178,8 @@ export interface SecurityChoices {
   features?: unknown;
   roles?: readonly string[];
   integrations?: readonly IntegrationId[];
+  /** Data chosen by the user: suggestions go by them as by those of the features. */
+  data?: readonly string[];
   security?: Partial<Pick<ProjectSecurity, "level" | "auth" | "data" | "regulations">>;
 }
 
@@ -307,7 +309,7 @@ function impliedSecurity(choices: SecurityChoices) {
   const integrations = choices.integrations ?? needs.integrations;
   const derived = derivedData(category, features);
   // A payment gateway means payment data, even when the feature itself (hotel booking) only lists contact data.
-  const data = SECURITY_DATA_TAGS.filter((d) => derived.includes(d) || (d === "payment" && integrations.includes("payment")));
+  const data = SECURITY_DATA_TAGS.filter((d) => derived.includes(d) || choices.data?.includes(d) || (d === "payment" && integrations.includes("payment")));
   const regulations: RegulationId[] = [];
   if (data.includes("health")) regulations.push("health");
   if (data.includes("account") || data.includes("contact") || data.includes("identity")) regulations.push("pdp");

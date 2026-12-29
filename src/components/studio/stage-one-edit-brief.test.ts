@@ -393,6 +393,7 @@ describe("StageOneEditBrief", () => {
       // It is told that no feature uses it any more; nothing is told of a project that is only opened.
       expect(view.unusual).toEqual([{ path: "needs.integrations", values: ["payment"] }]);
       const opened = { ...shop, features: ["contactForm"] };
+      expect(edit({ ...opened, needs: { ...needs, integrations: [] } }, (o) => withOverride(o, "needs.integrations", ["payment"])).view.unusual).toEqual([]);
       for (const change of [(o: WizardOverrides) => o, (o: WizardOverrides) => ({ ...o, name: "New", features: ["contactForm", "common.darkMode"] })]) expect(edit(opened, change).view.unusual).toEqual([]);
       expect(body.uxPrefs).toMatchObject({ primaryGoal: "contact" });
       expect(view.adjustments.map((a) => [a.path, a.reason])).toEqual([["ux.primaryGoal", "feature"]]);

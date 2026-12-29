@@ -309,7 +309,7 @@ describe("choices that no longer fit", () => {
   it("takes a login away with the last role that logs in, and No login once one does", () => {
     const guests = resolve(with_({ security: { auth: ["emailPassword"] } }));
     expect([guests.security.auth, guests.missing]).toEqual([[], ["auth"]]);
-    expect(adjustmentText(guests.adjustments[0], guests, dictId)).toBe("Cara login: Email dan kata sandi → Belum diisi (Tamu tidak perlu login. Pilih peran lain di langkah Kebutuhan)");
+    expect(adjustmentText(guests.adjustments[0], guests, dictId)).toBe("Cara login: Email dan kata sandi → Belum diisi (Tamu tidak perlu login. Pilih peran lain di langkah Kebutuhan, atau data pembayaran, kesehatan, atau identitas di “Data yang dikelola”)");
     const blog = resolve({ ...complete, template: "blog", ux: { ...complete.ux, primaryGoal: "read" } });
     expect(adjustmentText(blog.adjustments[0], blog, dictId)).toBe(`Cara login: Tanpa login → Belum diisi (Fitur yang perlu login: ${dictId.wizard.features.blog.posts.name})`);
   });
@@ -320,8 +320,22 @@ describe("choices that no longer fit", () => {
       expect([r.security.auth, r.adjustments, r.missing], template).toEqual([["emailPassword"], [], []]);
       expect(r.security.controls, template).toEqual(expect.arrayContaining(["auth.passwordHash", "auth.rateLimitLogin", "auth.secureSession", "auth.passwordReset", "auth.emailVerify"]));
       const open = resolve({ ...complete, template, features: undefined, security: { data: [data] } });
-      expect([open.security.auth, open.meta["security.auth"].reason], template).toEqual([["emailPassword"], "sensitiveData"]);
+      expect([open.security.auth[0], open.meta["security.auth"].reason], template).toEqual(["emailPassword", "sensitiveData"]);
     }
+  });
+
+  it("suggests the level and the rules that go with the data ticked by hand, and never ticks more data", () => {
+    const small = (data: ("health" | "payment" | "identity" | "content")[], more: WizardOverrides["security"] = {}) =>
+      resolve({ ...complete, template: "company", features: ["profile"], security: { data, ...more } });
+    expect(small(["health"]).security).toMatchObject({ level: "strict", regulations: ["health"], data: ["health"] });
+    expect(small(["payment"]).security).toMatchObject({ level: "strict", regulations: ["pci"] });
+    expect(small(["identity"]).security).toMatchObject({ level: "standard", regulations: ["pdp"] });
+    expect(small(["content"]).security).toMatchObject({ level: "basic", regulations: [], auth: ["none"] });
+    // Only a suggestion.
+    const own = small(["health"], { level: "basic", regulations: [], ops: [] });
+    expect([own.security.level, own.security.regulations, own.security.ops, own.adjustments]).toEqual(["basic", [], [], []]);
+    const suggested = (r: ResolvedWizard, group: OptionGroup) => optionsFor(group, previewContext(r)).filter((o) => o.recommended).map((o) => o.value);
+    expect([suggested(small(["health"]), "data"), suggested(small(["health"]), "securityLevel")]).toEqual([["content"], ["strict"]]);
   });
 
   it("never lets a soft lock take a choice or a control away", () => {

@@ -16,7 +16,7 @@ export interface TypeChange {
   dropped: WizardAdjustment[];
   /** How many choices those are. */
   count: number;
-  /** Choices that stay, although they are unusual for the new type. */
+  /** Choices that stay, although nothing of the new type calls for them. */
   kept: UnusualChoice[];
   /** The roles that were chosen and are asked again: ids, and the user's own words. */
   rolesCleared: string[] | null;
@@ -25,10 +25,16 @@ export interface TypeChange {
   isBack: boolean;
 }
 
-/** The choices that became unusual between two states. */
+/** The choices of the user from before that nothing calls for any more. One made since is left out: the user has just made it. */
 export function newlyUnusual(before: ResolvedWizard, after: ResolvedWizard): UnusualChoice[] {
   const wasUnusual = (path: string, value: string) => before.unusual.some((u) => u.path === path && u.values.includes(value));
-  return after.unusual.map(({ path, values }) => ({ path, values: values.filter((value) => !wasUnusual(path, value)) })).filter(({ values }) => values.length > 0);
+  const wasChosen = (path: string, value: string) => {
+    const values = path.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], before) as string[];
+    return before.meta[path].source !== "auto" && values.includes(value);
+  };
+  return after.unusual
+    .map(({ path, values }) => ({ path, values: values.filter((value) => wasChosen(path, value) && !wasUnusual(path, value)) }))
+    .filter(({ values }) => values.length > 0);
 }
 
 /** What the choices of the user lost between two types; null when there is nothing to tell. */

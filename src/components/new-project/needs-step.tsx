@@ -12,7 +12,7 @@ import { previewContext, withOverride } from "@/lib/wizard-model";
 import { optionCopy, optionsFor } from "@/lib/wizard-options";
 import { InfoButton } from "./info-panel";
 import { ChoiceCard } from "./option-card";
-import { OptionFieldset, StepAdjustments, StepSection, TextOverride, focusGroup, smallButton, type WizardStepProps } from "./option-group";
+import { OptionFieldset, StepAdjustments, StepSection, TextOverride, focusGroup, keptIn, smallButton, type WizardStepProps } from "./option-group";
 import { OptionPreview } from "./option-preview";
 
 const STACK_FIELDS = ["language", "framework", "database"] as const;
@@ -164,7 +164,7 @@ export function NeedsStep(step: WizardStepProps) {
 
   return (
     <div className="grid gap-6">
-      <StepAdjustments dict={dict} resolved={resolved} path="needs." adjustments={resolved.adjustments.filter((a) => a.path.startsWith("needs."))} />
+      <StepAdjustments dict={dict} resolved={resolved} kept={keptIn(step, "needs.")} adjustments={resolved.adjustments.filter((a) => a.path.startsWith("needs."))} />
 
       <StepSection title={choice.keyTitle} hint={choice.keyHint}>
         <OptionFieldset step={step} group="roles" path="needs.roles" label={n.roles.label} hint={n.roles.hint}>

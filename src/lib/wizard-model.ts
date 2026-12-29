@@ -131,7 +131,7 @@ export interface WizardAdjustment {
   /** Only when a lock is behind it: each value that left. */
   dropped?: DroppedChoice[];
 }
-/** Choices of the user that stay, although no such site usually has them. */
+/** Choices of the user that stay, although the other choices do not call for them (a soft lock). */
 export interface UnusualChoice {
   path: string;
   values: string[];

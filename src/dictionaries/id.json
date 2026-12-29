@@ -4819,7 +4819,7 @@
       "role": "Bukan peran untuk jenis situs ini. Jika perlu, ketik di “Peran lain”",
       "loginRole": "Peran selain Tamu perlu login",
       "loginFeature": "Fitur yang perlu login: {names}",
-      "noLoginRole": "Tamu tidak perlu login. Pilih peran lain di langkah Kebutuhan",
+      "noLoginRole": "Tamu tidak perlu login. Pilih peran lain di langkah Kebutuhan, atau data pembayaran, kesehatan, atau identitas di “Data yang dikelola”",
       "data": "Berlaku untuk data yang belum dipilih di “Data yang dikelola”",
       "maxChosen": "Maksimal tiga bahasa",
       "laterFeature": "Hanya fitur tambahan yang sudah dipilih yang bisa ditunda",
@@ -4835,7 +4835,7 @@
     "adjustments": {
       "title": "Diubah agar sesuai dengan pilihan lain",
       "line": "{field}: {from} → {to} ({reason})",
-      "kept": "Tetap dipakai, tetapi tidak biasa untuk jenis situs ini: {names}",
+      "kept": "Tetap dipakai, walau pilihan Anda yang lain tidak membutuhkannya: {names}",
       "staleWaiver": "{name} bukan lagi kontrol wajib, jadi penerimaan risikonya dihapus.",
       "nowRequired": "{name} kini menjadi kontrol wajib, jadi diaktifkan lagi."
     },

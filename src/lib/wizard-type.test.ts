@@ -7,7 +7,7 @@ import { categoryForTemplate } from "./site-categories";
 import { featuresFor } from "./site-features";
 import { unusualText } from "./wizard-detail";
 import { adjustmentText, resolveWizard, type WizardOverrides } from "./wizard-model";
-import { typeChange, withType } from "./wizard-type";
+import { newlyUnusual, typeChange, withType } from "./wizard-type";
 
 const [dict, dictId] = [en, idDict] as unknown as Dictionary[];
 const coreOf = (code: string) => featuresFor(categoryForTemplate(code)!.id).filter((f) => f.core).map((f) => f.id);
@@ -66,8 +66,12 @@ describe("another site type", () => {
     const { after, lost } = change("portfolio", coreOf("portfolio"));
     expect(after.needs.integrations).toEqual(["payment"]);
     expect(lost!.kept).toEqual([{ path: "needs.integrations", values: ["payment"] }]);
-    expect(unusualText(dictId, after, lost!.kept)).toBe("Tetap dipakai, tetapi tidak biasa untuk jenis situs ini: Pembayaran");
-    expect(unusualText(dict, after, lost!.kept)).toBe("Kept, but unusual for this type of site: Payments");
+    expect(unusualText(dictId, after, lost!.kept)).toBe("Tetap dipakai, walau pilihan Anda yang lain tidak membutuhkannya: Pembayaran");
+    expect(unusualText(dict, after, lost!.kept)).toBe("Kept, although your other choices do not call for it: Payments");
+    // Ticked only afterwards, or merely suggested before: that is no choice that was kept.
+    const before = (integrations?: ["payment"] | []) => resolveWizard({ ...shop, needs: { integrations } }, dict);
+    for (const integrations of [undefined, []] as const) expect(newlyUnusual(before(integrations && []), after)).toEqual([]);
+    expect(newlyUnusual(before(["payment"]), after)).toEqual(lost!.kept);
     const again = change("docs", coreOf("docs"), withType(shop, "portfolio", coreOf("portfolio")));
     expect(again.lost?.kept ?? []).toEqual([]);
     // Email suits every site, whatever its features.
