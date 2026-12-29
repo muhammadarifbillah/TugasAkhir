@@ -3414,8 +3414,12 @@
     "core": "Inti",
     "typeTitle": "Situs apa yang ingin Anda buat?",
     "typeReset": "Jenis situs berubah.",
+    "typeBack": "Ini jenis situs semula lagi.",
     "typeDropped": "Pilihan yang tidak cocok lagi: {n}.",
+    "typeRolesCleared": "Peran pengguna dikosongkan, karena jenis situs lain punya pengguna yang berbeda. Sebelumnya: {names}.",
+    "typeRolesEmpty": "Peran pengguna masih kosong. Sebelumnya: {names}.",
     "typeSecurityCleared": "Langkah Keamanan dikosongkan, karena pilihan untuk jenis situs lain belum tentu cukup melindungi situs ini.",
+    "typeSecurityEmpty": "Langkah Keamanan masih kosong.",
     "typeResetUndo": "Urungkan",
     "typeResetList": "Yang tidak cocok lagi ({n})",
     "typeRestored": "Jenis dan pilihan sebelumnya dikembalikan.",
@@ -4821,8 +4825,9 @@
       "laterFeature": "Hanya fitur tambahan yang sudah dipilih yang bisa ditunda",
       "soft": {
         "loginRole": "Peran yang Anda tulis mungkin perlu login",
-        "feature": "Biasanya dipakai dengan fitur {names}",
-        "siteType": "Tidak lazim untuk jenis situs ini"
+        "feature": "Belum ada fitur pilihan Anda yang memakainya. Biasanya dipakai dengan fitur {names}",
+        "unused": "Belum ada fitur pilihan Anda yang memakainya",
+        "siteType": "Umumnya untuk sekolah dan kursus"
       },
       "two": "{a} atau {b}",
       "three": "{a}, {b}, atau {c}"
@@ -4830,6 +4835,7 @@
     "adjustments": {
       "title": "Diubah agar sesuai dengan pilihan lain",
       "line": "{field}: {from} → {to} ({reason})",
+      "kept": "Tetap dipakai, tetapi tidak biasa untuk jenis situs ini: {names}",
       "staleWaiver": "{name} bukan lagi kontrol wajib, jadi penerimaan risikonya dihapus.",
       "nowRequired": "{name} kini menjadi kontrol wajib, jadi diaktifkan lagi."
     },

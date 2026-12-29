@@ -40,6 +40,7 @@ const TRANSACTION_FEATURES = new Set([
   "onlineOrder",
   "ticketing",
   "donations",
+  "campaigns",
   "common.qrisPayment",
 ]);
 

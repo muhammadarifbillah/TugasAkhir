@@ -47,10 +47,12 @@ const HARD: Case[] = [
 ];
 const SOFT: Case[] = [
   ["auth", "none", { roles: ["guest"], customRoles: ["Recruiter"] }, { code: "loginRole", path: "needs.customRoles", step: 5 }, { roles: ["guest"], customRoles: [] }],
-  ["integrations", "whatsapp", {}, { code: "feature", ...FEATURE, features: ["common.whatsapp"] }, { features: ["common.whatsapp"] }],
-  ["integrations", "storage", { category: "company" }, TYPE, { category: "news", features: ["media"] }],
+  ["integrations", "whatsapp", { category: "api" }, { code: "feature", ...FEATURE, features: ["common.whatsapp"] }, {}],
+  ["integrations", "maps", {}, { code: "feature", ...FEATURE, features: ["common.map"] }, { features: ["common.map"] }],
+  ["integrations", "storage", { category: "docs" }, { code: "feature", ...FEATURE, features: [] }, { category: "company" }],
   ["data", "payment", {}, { code: "feature", ...FEATURE, features: ["common.qrisPayment"] }, { integrations: ["payment"] }],
-  ["data", "health", {}, TYPE, { category: "clinic", features: ["records"] }],
+  ["data", "health", {}, { code: "feature", ...FEATURE, features: [] }, { category: "clinic", features: ["records"] }],
+  ["data", "identity", {}, { code: "feature", ...FEATURE, features: [] }, { category: "marketplace" }],
   ["regulations", "pci", {}, { code: "data", path: "security.data", step: 6 }, { data: ["payment"] }],
   ["regulations", "health", {}, { code: "data", path: "security.data", step: 6 }, { data: ["health"] }],
   ["regulations", "pdp", { features: ["projects"], data: ["content"] }, { code: "data", path: "security.data", step: 6 }, { features: ["projects"], data: ["location"] }],
@@ -111,6 +113,37 @@ describe("lockFor", () => {
     expect(hasAccounts("blog", ["posts"])).toBe(true);
     expect(hasAccounts("blog", ["tags"])).toBe(false);
     expect(hasAccounts(null, ["posts"])).toBe(false);
+  });
+
+  it("takes usual data and integrations of a site type for granted, without suggesting them", () => {
+    const usual = {
+      identity: ["clinic", "marketplace", "hotel", "school", "jobs"],
+      files: ["clinic", "saas", "community", "ecommerce", "marketplace", "lms", "school", "jobs", "news", "blog", "company", "portfolio", "event", "hotel"],
+    };
+    for (const { id: category } of SITE_CATEGORIES) {
+      const bare = ctx({ category, features: [] });
+      const free = (group: OptionGroup, value: string) => {
+        const option = optionsFor(group, bare).find((o) => o.value === value)!;
+        expect(option.recommended, `${category} ${value}`).toBe(false);
+        return !option.lock;
+      };
+      expect(free("data", "identity"), category).toBe(usual.identity.includes(category));
+      expect([free("data", "files"), free("integrations", "storage")], category).toEqual(Array(2).fill(usual.files.includes(category)));
+      for (const value of ["analytics", "email", "whatsapp"]) expect(free("integrations", value), category).toBe(category !== "api");
+    }
+  });
+
+  it("names the features of the type itself first, and for forms the contact form", () => {
+    const own = lockFor("auth", "none", ctx({ category: "blog", features: ["common.signIn", "posts"], roles: ["guest"] }));
+    expect(own!.features).toEqual(["posts", "common.signIn"]);
+    expect(lockFor("flows", "multiStepForms", ctx({ category: "docs", features: [] }))!.features![0]).toBe("common.contactForm");
+    expect(lockFor("flows", "multiStepForms", ctx({ category: "company", features: [] }))!.features![0]).toBe("contactForm");
+    expect(lockFor("flows", "saveProgress", ctx({ category: "ecommerce", features: [] }))!.features).toEqual(["orders", "customerAccount", "common.signIn"]);
+  });
+
+  it("takes a fundraising campaign for a transaction with a form", () => {
+    const campaign = ctx({ category: "nonprofit", features: ["campaigns"] });
+    for (const value of ["guestCheckout", "multiStepForms", "inlineValidation"]) expect(lockFor("flows", value, campaign), value).toBeNull();
   });
 
   it("locks the ready-made stacks by the same rules", () => {
@@ -193,6 +226,9 @@ describe("lockText", () => {
     expect(text({ code: "loginRole" })[0]).toBe(en.wizard.locks.loginRole);
     expect(text({ code: "loginRole", features: ["posts"] }, "blog")[0]).toBe(`Features that need a login: ${en.wizard.features.blog.posts.name}`);
     expect(text({ code: "siteType", soft: true })[0]).toBe(en.wizard.locks.soft.siteType);
+    expect(text({ code: "feature", soft: true, features: [] })).toEqual(["None of your chosen features uses this", "Belum ada fitur pilihan Anda yang memakainya"]);
+    expect(text({ code: "feature", soft: true, features: ["checkout"] })[1]).toBe(`Belum ada fitur pilihan Anda yang memakainya. Biasanya dipakai dengan fitur ${idDict.wizard.features.ecommerce.checkout.name}`);
+    expect(text({ code: "loginRole", soft: true })[1]).toBe("Peran yang Anda tulis mungkin perlu login");
     expect(text({ code: "siteType" })[0]).toBe(en.wizard.locks.siteType);
   });
 });

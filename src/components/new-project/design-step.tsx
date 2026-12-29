@@ -26,6 +26,7 @@ export function DesignStep(step: WizardStepProps) {
       <StepAdjustments
         dict={dict}
         resolved={resolved}
+        path="design."
         adjustments={resolved.adjustments.filter((a) => a.path.startsWith("design.") && a.path !== REFERENCES)}
       />
 

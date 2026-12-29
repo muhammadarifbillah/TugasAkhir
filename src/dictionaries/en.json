@@ -3406,8 +3406,12 @@
     "replaceDescReplace": "Replace",
     "replaceDescKeep": "Keep mine",
     "typeReset": "The site type changed.",
+    "typeBack": "This is the first site type again.",
     "typeDropped": "Choices that no longer fit: {n}.",
+    "typeRolesCleared": "The user roles are empty again, because another type of site has other users. Before: {names}.",
+    "typeRolesEmpty": "The user roles are still empty. Before: {names}.",
     "typeSecurityCleared": "The Security step is empty again, because choices made for another type of site may not protect this one well enough.",
+    "typeSecurityEmpty": "The Security step is still empty.",
     "typeResetUndo": "Undo",
     "typeResetList": "What no longer fits ({n})",
     "typeRestored": "Previous type and choices restored.",
@@ -4821,8 +4825,9 @@
       "laterFeature": "Only additional features you have chosen can wait",
       "soft": {
         "loginRole": "The roles you typed may need a login",
-        "feature": "Usually goes with the feature {names}",
-        "siteType": "Unusual for this type of site"
+        "feature": "None of your chosen features uses this. It usually goes with the feature {names}",
+        "unused": "None of your chosen features uses this",
+        "siteType": "Mostly for schools and courses"
       },
       "two": "{a} or {b}",
       "three": "{a}, {b} or {c}"
@@ -4830,6 +4835,7 @@
     "adjustments": {
       "title": "Changed to fit your other choices",
       "line": "{field}: {from} → {to} ({reason})",
+      "kept": "Kept, but unusual for this type of site: {names}",
       "staleWaiver": "{name} is no longer a required control, so its accepted risk was removed.",
       "nowRequired": "{name} is now a required control, so it was turned back on."
     },

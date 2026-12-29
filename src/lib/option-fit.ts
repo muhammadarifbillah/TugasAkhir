@@ -28,6 +28,15 @@ const FORM_DATA: readonly DataTag[] = ["contact", "account", "files"];
 const SENSITIVE_DATA: readonly DataTag[] = ["payment", "health", "identity"];
 const PERSONAL_DATA: readonly DataTag[] = DATA_TAGS.filter((tag) => tag !== "content" && tag !== "none");
 
+/** What such sites usually handle or connect to, also when none of the chosen features asks for it: no reason to advise against it. */
+const FILE_SITES: readonly CategoryId[] = ["clinic", "saas", "community", "ecommerce", "marketplace", "lms", "school", "jobs", "news", "blog", "company", "portfolio", "event", "hotel"];
+const ID_SITES: readonly CategoryId[] = ["clinic", "marketplace", "hotel", "school", "jobs"];
+function isUsual(category: CategoryId, value: string): boolean {
+  if (value === "files" || value === "storage") return FILE_SITES.includes(category);
+  if (value === "identity") return ID_SITES.includes(category);
+  return category !== "api" && ["analytics", "email", "whatsapp"].includes(value);
+}
+
 export const SITE_TYPE_LOCK: OptionLock = { code: "siteType", step: 1, path: "template" };
 export const platformLock = (needed: Target): OptionLock => ({ code: needed === "mobile" ? "needsMobile" : "needsWeb", step: 1, path: "targets" });
 
@@ -85,7 +94,7 @@ export function lockFor(group: OptionGroup, value: string, ctx: OptionContext): 
     if (!login) return hasOwnRoles(ctx) ? { code: "loginRole", soft: true, step: 5, path: "needs.customRoles" } : null;
     return hasUsers(ctx)
       ? { code: "loginRole", step: 5, path: "needs.roles" }
-      : { code: "loginRole", step: 1, path: "features", features: features.filter((id) => hasAccounts(category, [id])) };
+      : { code: "loginRole", step: 1, path: "features", features: category ? featuresFor(category).map((f) => f.id).filter((id) => features.includes(id) && hasAccounts(category, [id])) : [] };
   }
   if (group === "laterFeatures") {
     const feature = category && featuresFor(category).find((f) => f.id === value);
@@ -96,12 +105,19 @@ export function lockFor(group: OptionGroup, value: string, ctx: OptionContext): 
   }
   if (!category) return null;
 
+  /** Those of the type itself first, as they stand in its list. */
+  const openersOf = (opens: (features: readonly string[]) => boolean) => featuresFor(category).map((f) => f.id).filter((id) => opens([id]));
   /** Locked until one of the features that open it is chosen; a site type without any of them never has it. */
-  const openedBy = (code: LockCode, opens: (features: readonly string[]) => boolean, soft?: { soft: true }): OptionLock | null => {
+  const openedBy = (code: LockCode, opens: (features: readonly string[]) => boolean): OptionLock | null => {
     if (opens(features)) return null;
-    const openers = featuresFor(category).map((f) => f.id).filter((id) => opens([id]));
-    return openers.length > 0 ? { code, ...soft, step: 1, path: "features", features: openers } : { ...SITE_TYPE_LOCK, ...soft };
+    const openers = openersOf(opens);
+    // The plainest example of a form.
+    if (code === "form") openers.sort((a, b) => Number(b.endsWith("ontactForm")) - Number(a.endsWith("ontactForm")));
+    return openers.length > 0 ? { code, step: 1, path: "features", features: openers } : SITE_TYPE_LOCK;
   };
+  /** Only advice: none of the chosen features uses it. */
+  const usedBy = (uses: (features: readonly string[]) => boolean): OptionLock | null =>
+    isUsual(category, value) || uses(features) ? null : { code: "feature", soft: true, step: 1, path: "features", features: openersOf(uses) };
   const handles = (tags: readonly string[]) => (ids: readonly string[]) => dataOf(category, ids).some((tag) => tags.includes(tag));
   const paid = takesPayments(ctx);
 
@@ -116,16 +132,16 @@ export function lockFor(group: OptionGroup, value: string, ctx: OptionContext): 
       return openedBy("feature", (ids) => relevantGoals(category, ids).includes(value as PrimaryGoal));
     case "flows":
       if (value === "guestCheckout") return openedBy("feature", hasTransactionFeature);
-      return value === "saveProgress" ? openedBy("account", (ids) => hasAccounts(category, ids)) : openedBy("form", handles(FORM_DATA));
+      return value === "saveProgress" ? openedBy("account", (ids) => hasAccounts(category, ids)) : openedBy("form", (ids) => ids.includes("campaigns") || handles(FORM_DATA)(ids));
     case "help":
       if (value !== "onboardingTour") return null;
       return category === "api" ? SITE_TYPE_LOCK : openedBy("account", (ids) => hasAccounts(category, ids));
     case "roles":
       return relevantRoles(category).includes(value as RoleId) ? null : { code: "role", step: 5, path: "needs.customRoles" };
     case "integrations":
-      return openedBy("feature", (ids) => relevantIntegrations(ids).includes(value as IntegrationId), { soft: true });
+      return usedBy((ids) => relevantIntegrations(ids).includes(value as IntegrationId));
     case "data":
-      return value === "payment" && paid ? null : openedBy("feature", handles([value]), { soft: true });
+      return value === "payment" && paid ? null : usedBy(handles([value]));
     case "regulations": {
       if (value === "minors") return category === "school" || category === "lms" ? null : { ...SITE_TYPE_LOCK, soft: true };
       // What the features handle counts beside what is ticked: unticking it must not take the rule and its controls away.

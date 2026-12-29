@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { droppedReason, lockText, warningText } from "@/lib/wizard-detail";
+import { droppedReason, lockText, unusualText, warningText } from "@/lib/wizard-detail";
 import {
   REQUIRED_CHOICES,
   adjustmentText,
@@ -296,7 +296,8 @@ export function OptionFieldset({
               label={name}
               description={desc}
               badge={automatic && checked ? "auto" : recommended ? "recommended" : undefined}
-              reason={lock?.soft ? locked : !sharedReason && recommended ? reason : undefined}
+              reason={!sharedReason && recommended ? reason : undefined}
+              note={lock?.soft ? locked : undefined}
               disabledReason={locked}
               compact={!key}
               clamp={group === "laterFeatures"}
@@ -343,17 +344,29 @@ export function TextOverride({
   );
 }
 
-/** Choices of this step that were changed to fit the other steps. */
-export function StepAdjustments({ dict, resolved, adjustments }: { dict: Dictionary; resolved: ResolvedWizard; adjustments: readonly WizardAdjustment[] }) {
-  if (adjustments.length === 0) return null;
+/** Choices of this step that were changed to fit the other steps, and those kept although they are unusual for the site. */
+export function StepAdjustments({ dict, resolved, adjustments, path }: {
+  dict: Dictionary;
+  resolved: ResolvedWizard;
+  adjustments: readonly WizardAdjustment[];
+  /** How the paths of this step begin; without it all steps are meant. */
+  path?: string;
+}) {
+  const kept = resolved.unusual.filter((u) => path === undefined || u.path.startsWith(path));
+  if (adjustments.length + kept.length === 0) return null;
   return (
     <div role="status" className="grid gap-1 rounded-xl border border-[var(--accent-ring)] bg-[var(--accent-soft)] p-3 text-xs leading-relaxed">
-      <p className="font-semibold text-foreground">{dict.wizard.adjustments.title}</p>
-      <ul className="grid gap-0.5">
-        {adjustments.map((a) => (
-          <li key={a.path} className="wrap-anywhere">{adjustmentText(a, resolved, dict)}</li>
-        ))}
-      </ul>
+      {adjustments.length > 0 && (
+        <>
+          <p className="font-semibold text-foreground">{dict.wizard.adjustments.title}</p>
+          <ul className="grid gap-0.5">
+            {adjustments.map((a) => (
+              <li key={a.path} className="wrap-anywhere">{adjustmentText(a, resolved, dict)}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {kept.length > 0 && <p className="wrap-anywhere">{unusualText(dict, resolved, kept)}</p>}
     </div>
   );
 }

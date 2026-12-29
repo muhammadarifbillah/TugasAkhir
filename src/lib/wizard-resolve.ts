@@ -3,7 +3,7 @@ import { cutText } from "./format";
 import { lockFor, type OptionLock } from "./option-fit";
 import type { CategoryId } from "./site-categories";
 import { featuresFor } from "./site-features";
-import type { DroppedChoice, FieldMeta, WizardAdjustment, WizardDefaults } from "./wizard-model";
+import type { DroppedChoice, FieldMeta, UnusualChoice, WizardAdjustment, WizardDefaults } from "./wizard-model";
 import { isOption, optionsFor, recommendedValue, suggestionReason, type OptionContext, type OptionGroup, type ReasonCode } from "./wizard-options";
 
 export type Keep = NonNullable<WizardDefaults["keep"]>;
@@ -21,6 +21,7 @@ export function misfit(group: OptionGroup, value: string, ctx: OptionContext): O
 export class Trail {
   readonly meta: Record<string, FieldMeta> = {};
   readonly adjustments: WizardAdjustment[] = [];
+  readonly unusual: UnusualChoice[] = [];
 
   auto<T>(path: string, value: T, reason?: ReasonCode): T {
     this.meta[path] = { source: "auto", ...(reason ? { reason } : {}) };
@@ -80,6 +81,9 @@ export function pickMany<T extends string>(
     const why = keep[group]?.includes(value) ? null : misfit(group, value, ctx);
     return why ? [[value, why]] : [];
   });
+  // For the login a soft lock is about the roles, not about the site.
+  const unusual = group === "auth" ? [] : given.filter((value) => lockFor(group, value, ctx)?.soft);
+  if (unusual.length > 0) trail.unusual.push({ path, values: unusual });
   if (misfits.length === 0) return trail.user(path, given);
   return trail.dropped(path, given, given.filter((value) => !misfits.some(([out]) => out === value)), misfits);
 }

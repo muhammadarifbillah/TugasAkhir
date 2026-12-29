@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CircleAlert } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +37,7 @@ export function ChoiceCard({
   description,
   badge,
   reason,
+  note,
   disabledReason,
   preview,
   info,
@@ -59,6 +61,8 @@ export function ChoiceCard({
   badge?: ChoiceBadge;
   /** Why the option is suggested or was filled in. */
   reason?: string;
+  /** What speaks against the option, which can be picked all the same. */
+  note?: string;
   /** Why the option cannot be picked; shown only while disabled. */
   disabledReason?: string;
   /** Decorative: an OptionPreview. */
@@ -75,7 +79,7 @@ export function ChoiceCard({
   // On a checkbox the browser would demand this very box, while a required group only needs one of them.
   const mustPick = (type === "radio" && required) || undefined;
   const blocked = disabled ? disabledReason : undefined;
-  const describedBy = [badge && `${id}-badge`, description && `${id}-desc`, reason && `${id}-reason`, blocked && `${id}-blocked`].filter(Boolean).join(" ");
+  const describedBy = [badge && `${id}-badge`, description && `${id}-desc`, reason && `${id}-reason`, note && `${id}-note`, blocked && `${id}-blocked`].filter(Boolean).join(" ");
   return (
     <div
       data-choice-card
@@ -121,6 +125,12 @@ export function ChoiceCard({
               <span id={`${id}-desc`} className={cn("text-[11.5px] leading-relaxed text-muted-foreground", clamp && "@max-sm:line-clamp-2")}>{description}</span>
             )}
             {reason && <span id={`${id}-reason`} className="text-[11px] leading-snug text-[var(--accent-ink)]">{reason}</span>}
+            {note && (
+              <span id={`${id}-note`} className="flex items-start gap-1 text-[11px] leading-snug text-info">
+                <CircleAlert className="mt-px size-3 shrink-0" aria-hidden="true" />
+                <span className="min-w-0">{note}</span>
+              </span>
+            )}
             {blocked && <span id={`${id}-blocked`} className="text-[11.5px] font-medium leading-snug text-foreground">{blocked}</span>}
           </span>
         </span>

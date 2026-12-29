@@ -237,7 +237,7 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
 
   return (
     <div className="grid gap-6">
-      <StepAdjustments dict={dict} resolved={resolved} adjustments={resolved.adjustments.filter((a) => a.path.startsWith("security."))} />
+      <StepAdjustments dict={dict} resolved={resolved} path="security." adjustments={resolved.adjustments.filter((a) => a.path.startsWith("security."))} />
 
       <StepSection title={choice.keyTitle} hint={choice.keyHint}>
         <OptionFieldset

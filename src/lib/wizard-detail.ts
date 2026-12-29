@@ -6,7 +6,7 @@ import type { LayoutId } from "./layout-styles";
 import type { OptionLock } from "./option-fit";
 import { IDEA_FIELDS } from "./project-idea";
 import { categoryForTemplate, type CategoryId } from "./site-categories";
-import type { DetailRow, DetailSection, ResolvedWizard, WizardAdjustment, WizardWarning } from "./wizard-model";
+import type { DetailRow, DetailSection, ResolvedWizard, UnusualChoice, WizardAdjustment, WizardWarning } from "./wizard-model";
 import { optionCopy, ownEntry, type OptionGroup, type ReasonCode } from "./wizard-options";
 
 /** `path` is the key of the value in ResolvedWizard.meta; `group` names its options. */
@@ -200,6 +200,7 @@ export function lockText(dict: Dictionary, { code, soft, features = [] }: Option
   const [a, b, c] = features.map((id) => optionCopy(dict, "laterFeatures", id, category).name);
   if (code === "loginRole" && a) return fmt(locks.loginFeature, { names: [a, b, c].filter(Boolean).join(", ") });
   const names = c ? fmt(locks.three, { a, b, c }) : b ? fmt(locks.two, { a, b }) : (a ?? "");
+  if (soft && code === "feature" && !names) return locks.soft.unused;
   const text = (soft && (ownEntry(locks.soft, code) as string | undefined)) ?? locks[code];
   return fmt(text, { names });
 }
@@ -230,6 +231,12 @@ function reasonText(dict: Dictionary, resolved: Pick<ResolvedWizard, "category">
 export function droppedReason(dict: Dictionary, resolved: ResolvedWizard, path: string): string {
   const adjustment = resolved.adjustments.find((a) => a.path === path && a.dropped);
   return adjustment ? ` (${reasonText(dict, resolved, adjustment)})` : "";
+}
+
+/** One sentence naming the choices that stay although they are unusual for the site. */
+export function unusualText(dict: Dictionary, resolved: Pick<ResolvedWizard, "category">, unusual: readonly UnusualChoice[]): string {
+  const names = unusual.flatMap(({ path, values }) => values.map((value) => fieldValue(dict, resolved.category, path, value)));
+  return fmt(dict.wizard.adjustments.kept, { names: names.join(", ") });
 }
 
 /** One sentence saying what was changed and why, for a list of adjustments. */

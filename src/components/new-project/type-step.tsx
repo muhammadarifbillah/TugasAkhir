@@ -177,6 +177,7 @@ export function TypeStep({
       <StepAdjustments
         dict={dict}
         resolved={resolved}
+        path="targets"
         adjustments={resolved.adjustments.filter(({ path }) => ["template", "features", "targets"].includes(path.split(".")[0]))}
       />
       <div

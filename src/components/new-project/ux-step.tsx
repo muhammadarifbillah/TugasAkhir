@@ -8,7 +8,7 @@ export function UxStep(step: WizardStepProps) {
 
   return (
     <div className="grid gap-6">
-      <StepAdjustments dict={dict} resolved={resolved} adjustments={resolved.adjustments.filter((a) => a.path.startsWith("ux."))} />
+      <StepAdjustments dict={dict} resolved={resolved} path="ux." adjustments={resolved.adjustments.filter((a) => a.path.startsWith("ux."))} />
 
       <StepSection title={choice.keyTitle} hint={choice.keyHint}>
         <OptionFieldset step={step} group="primaryGoal" path="ux.primaryGoal" label={u.primaryGoal.label} hint={u.primaryGoal.hint} />

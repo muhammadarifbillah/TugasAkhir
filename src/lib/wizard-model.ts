@@ -131,6 +131,11 @@ export interface WizardAdjustment {
   /** Only when a lock is behind it: each value that left. */
   dropped?: DroppedChoice[];
 }
+/** Choices of the user that stay, although no such site usually has them. */
+export interface UnusualChoice {
+  path: string;
+  values: string[];
+}
 export type WizardWarningCode =
   | "motionVsA11y" | "largeTextCompact" | "heavyImagesSlow" | "translationEffort" | "emptyStack" | "bigScopeShortRelease"
   | "requiredOff" | "sensitiveNoLogin" | "suggestMfa" | "mfaAlone" | "paymentMismatch";
@@ -178,6 +183,7 @@ export interface ResolvedWizard {
   /** By path, the same as in the overrides: "design.colorMode", "needs.stack.mode". */
   meta: Record<string, FieldMeta>;
   adjustments: WizardAdjustment[];
+  unusual: UnusualChoice[];
   warnings: WizardWarning[];
   profile: SecurityProfile;
   payload: CreateProjectPayload | null;
@@ -492,6 +498,7 @@ export function resolveWizard(overrides: WizardOverrides, dict: Dictionary, defa
     }),
     meta: trail.meta,
     adjustments: trail.adjustments,
+    unusual: trail.unusual,
     warnings: resolveWarnings({ design, ux, needs, security }, profile, { ...securityCtx, data: security.data }, dict),
     profile,
     payload: null,

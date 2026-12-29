@@ -164,7 +164,7 @@ export function NeedsStep(step: WizardStepProps) {
 
   return (
     <div className="grid gap-6">
-      <StepAdjustments dict={dict} resolved={resolved} adjustments={resolved.adjustments.filter((a) => a.path.startsWith("needs."))} />
+      <StepAdjustments dict={dict} resolved={resolved} path="needs." adjustments={resolved.adjustments.filter((a) => a.path.startsWith("needs."))} />
 
       <StepSection title={choice.keyTitle} hint={choice.keyHint}>
         <OptionFieldset step={step} group="roles" path="needs.roles" label={n.roles.label} hint={n.roles.hint}>

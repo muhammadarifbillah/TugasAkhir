@@ -485,14 +485,20 @@ describe("NeedsStep", () => {
   });
 
   it("only advises against an integration no feature needs: it can be chosen, and stays chosen", () => {
-    const { locks, features } = LANGS.en.wizard;
-    const own: WizardOverrides = { template: "company", needs: { integrations: ["whatsapp"] } };
-    const card = cards(needs({ template: "company" }), "integrations").get("whatsapp")!;
+    const { locks, features, adjustments } = LANGS.en.wizard;
+    const own: WizardOverrides = { template: "company", needs: { integrations: ["maps", "analytics"] } };
+    const card = cards(needs({ template: "company" }), "integrations").get("maps")!;
     expect(input(card)).not.toContain("disabled=");
-    expect(card).toContain(`>${fmt(locks.soft.feature, { names: features.common.whatsapp.name })}<`);
-    expect(tick(NeedsStep, { template: "company", features: ["profile"] }, "needs-integrations-whatsapp").needs).toEqual({ integrations: ["whatsapp"] });
-    expect(checked(needs(own), "integrations")).toEqual(["whatsapp"]);
-    expect(needs(own)).not.toContain(LANGS.en.wizard.adjustments.title);
+    expect(card).toContain(`>${fmt(locks.soft.feature, { names: features.common.map.name })}<`);
+    // Not in the look of a recommendation, and heard with the option.
+    expect(card).toMatch(/id="needs-integrations-maps-note"[^>]*class="[^"]*text-info[^"]*"[^>]*><svg/);
+    expect(card).not.toContain("needs-integrations-maps-reason");
+    expect(input(card)).toMatch(/aria-describedby="[^"]*needs-integrations-maps-note/);
+    expect(tick(NeedsStep, { template: "company", features: ["profile"] }, "needs-integrations-maps").needs).toEqual({ integrations: ["maps"] });
+    expect(checked(needs(own), "integrations")).toEqual(["maps", "analytics"]);
+    expect(needs(own)).not.toContain(adjustments.title);
+    // Said once above the questions, without what is usual there.
+    expect(needs(own)).toContain(fmt(adjustments.kept, { names: LANGS.en.wizard.needs.integrations.items.maps.name }));
   });
 
   it("never asks for hosting", () => {

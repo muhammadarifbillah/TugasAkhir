@@ -89,8 +89,11 @@ describe("optionsFor", () => {
     expect(values("roles", { category: "lms" })).toContain("teacher");
     expect(suggested("roles", { category: "lms" })).toEqual(["member", "staff", "admin"]);
 
-    expect(values("integrations")).toEqual([]);
-    expect(values("integrations", { features: ["common.whatsapp", "common.map"] })).toEqual(["whatsapp", "maps"]);
+    // A company usually has these, whatever its features; a map and payments need one.
+    expect(values("integrations")).toEqual(["email", "whatsapp", "storage", "analytics"]);
+    expect(suggested("integrations")).toEqual([]);
+    expect(values("integrations", { features: ["common.map"] })).toEqual(["email", "whatsapp", "maps", "storage", "analytics"]);
+    expect(suggested("integrations", { features: ["common.whatsapp", "common.map"] })).toEqual(["whatsapp", "maps"]);
 
     expect(values("flows", { category: "ecommerce", features: ["cart"] })).not.toContain("guestCheckout");
     expect(values("flows", { category: "ecommerce", features: ["checkout"] })).toContain("guestCheckout");
