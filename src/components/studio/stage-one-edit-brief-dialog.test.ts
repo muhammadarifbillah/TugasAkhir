@@ -173,7 +173,13 @@ describe("saving", () => {
     const dialog = edit({ ...full, needs: { ...payload.needs, roles: [], customRoles: ["Cashier"] } });
     dialog.act(dialog.button(`${w.needs.roles.remove}: Cashier`), "onClick");
     expect(dialog.notice("missing")).toBe(`${s.editBriefMissing}:${w.needs.roles.label}`);
+    dialog.tick("needs-roles-customer");
+    expect(dialog.notice("missing")).toBe("");
+    // With guests alone nobody is left to log in, so the way to do it goes as well, and is asked again.
+    dialog.tick("needs-roles-customer", false);
     dialog.tick("needs-roles-guest");
+    expect(dialog.notice("missing")).toBe(`${s.editBriefMissing}:${w.security.auth.label}`);
+    dialog.tick("security-auth-none");
     expect(dialog.notice("missing")).toBe("");
   });
 

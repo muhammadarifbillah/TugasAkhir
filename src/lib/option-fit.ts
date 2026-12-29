@@ -1,0 +1,128 @@
+/**
+ * Which options fit the site: the one set of rules for the wizard, its suggestions, Edit brief and the ready-made stacks.
+ * A lock depends only on earlier steps, or on groups higher up in the same step. A custom site, which has no features,
+ * knows only the locks of its platforms and of its login. A soft lock is advice: what the user chose there stays.
+ */
+import { DEFAULT_TARGETS, type Target } from "./platform";
+import { defaultNeeds, relevantIntegrations, relevantRoles, type IntegrationId, type RoleId } from "./project-needs";
+import type { CategoryId } from "./site-categories";
+import { DATA_TAGS, featuresFor, type DataTag } from "./site-features";
+import { hasTransactionFeature, relevantGoals, type PrimaryGoal } from "./ux-prefs";
+import type { WizardStep } from "./wizard-model";
+import type { OptionContext, OptionGroup } from "./wizard-options";
+
+export type LockCode =
+  | "needsMobile" | "needsWeb" | "siteType" | "feature" | "account" | "form" | "role" | "loginRole" | "noLoginRole" | "data" | "maxChosen";
+
+export interface OptionLock {
+  code: LockCode;
+  soft?: true;
+  /** Where the option can be opened. */
+  step: WizardStep;
+  path: string;
+  /** The features that open it; for "No login", the ones that lock it. */
+  features?: readonly string[];
+}
+
+const FORM_DATA: readonly DataTag[] = ["contact", "account", "files"];
+const PERSONAL_DATA: readonly DataTag[] = DATA_TAGS.filter((tag) => tag !== "content" && tag !== "none");
+
+export const SITE_TYPE_LOCK: OptionLock = { code: "siteType", step: 1, path: "template" };
+export const platformLock = (needed: Target): OptionLock => ({ code: needed === "mobile" ? "needsMobile" : "needsWeb", step: 1, path: "targets" });
+
+/** While no platform is chosen the options are those of the one that is suggested. */
+export const platformsOf = (targets: readonly Target[]): readonly Target[] => (targets.length > 0 ? targets : DEFAULT_TARGETS);
+
+/** The kinds of data these features of the site type handle. */
+function dataOf(category: CategoryId | null, features: readonly string[]): DataTag[] {
+  return category ? featuresFor(category).filter((f) => features.includes(f.id)).flatMap((f) => f.data) : [];
+}
+
+export function hasAccounts(category: CategoryId | null, features: readonly string[]): boolean {
+  return dataOf(category, features).includes("account");
+}
+
+/** Also the user's own ones; without a choice the suggested roles count. */
+const rolesOf = ({ category, features, roles, customRoles = [] }: OptionContext) => [...(roles ?? defaultNeeds(category, features).roles), ...customRoles];
+const isUser = (role: string) => role !== "guest";
+
+/** Whether anyone logs in, by the roles and features; null while no role is chosen and no feature decides it. */
+export function hasLogin(ctx: OptionContext): boolean | null {
+  const roles = rolesOf(ctx);
+  if (roles.some(isUser) || hasAccounts(ctx.category, ctx.features)) return true;
+  return roles.length > 0 ? false : null;
+}
+
+/** Why an option of the group does not fit the choices; null when it does. The value has to be one the group knows. */
+export function lockFor(group: OptionGroup, value: string, ctx: OptionContext): OptionLock | null {
+  const { category, features } = ctx;
+  const platforms = platformsOf(ctx.targets);
+  const [web, mobile] = [platforms.includes("web"), platforms.includes("mobile")];
+
+  if (group === "navigation") {
+    if (value === "bottomNav") return mobile ? null : platformLock("mobile");
+    return web || value === "hamburger" ? null : platformLock("web");
+  }
+  if (group === "devicePriority") {
+    if (value !== "desktopFirst" && !mobile) return platformLock("mobile");
+    return value !== "mobileFirst" && !web ? platformLock("web") : null;
+  }
+  if (group === "auth") {
+    const login = hasLogin(ctx);
+    if (value !== "none") return login === false ? { code: "noLoginRole", step: 5, path: "needs.roles" } : null;
+    if (!login) return null;
+    return rolesOf(ctx).some(isUser)
+      ? { code: "loginRole", step: 5, path: "needs.roles" }
+      : { code: "loginRole", step: 1, path: "features", features: features.filter((id) => hasAccounts(category, [id])) };
+  }
+  if (!category) return null;
+
+  /** Locked until one of the features that open it is chosen; a site type without any of them never has it. */
+  const openedBy = (code: LockCode, opens: (features: readonly string[]) => boolean, soft?: { soft: true }): OptionLock | null => {
+    if (opens(features)) return null;
+    const openers = featuresFor(category).map((f) => f.id).filter((id) => opens([id]));
+    return openers.length > 0 ? { code, ...soft, step: 1, path: "features", features: openers } : { ...SITE_TYPE_LOCK, ...soft };
+  };
+  const handles = (tags: readonly string[]) => (ids: readonly string[]) => dataOf(category, ids).some((tag) => tags.includes(tag));
+  // A payment gateway means payment data, whatever the feature that asked for it says.
+  const paid = (ctx.integrations ?? relevantIntegrations(features)).includes("payment");
+
+  switch (group) {
+    case "targets":
+      return category === "api" && value === "mobile" ? SITE_TYPE_LOCK : null;
+    case "imagery":
+      return category === "api" && (value === "photo" || value === "illustration") ? SITE_TYPE_LOCK : null;
+    case "motionLevel":
+      return category === "api" && value === "expressive" ? SITE_TYPE_LOCK : null;
+    case "primaryGoal":
+      return openedBy("feature", (ids) => relevantGoals(category, ids).includes(value as PrimaryGoal));
+    case "flows":
+      if (value === "guestCheckout") return openedBy("feature", hasTransactionFeature);
+      return value === "saveProgress" ? openedBy("account", (ids) => hasAccounts(category, ids)) : openedBy("form", handles(FORM_DATA));
+    case "help":
+      if (value !== "onboardingTour") return null;
+      return category === "api" ? SITE_TYPE_LOCK : openedBy("account", (ids) => hasAccounts(category, ids));
+    case "roles":
+      return relevantRoles(category).includes(value as RoleId) ? null : { code: "role", step: 5, path: "needs.customRoles" };
+    case "integrations":
+      return openedBy("feature", (ids) => relevantIntegrations(ids).includes(value as IntegrationId), { soft: true });
+    case "laterFeatures": {
+      const feature = featuresFor(category).find((f) => f.id === value);
+      if (!feature) return null;
+      // A core feature is part of the first release.
+      if (feature.core) return SITE_TYPE_LOCK;
+      return features.includes(value) ? null : { code: "feature", step: 1, path: "features", features: [value] };
+    }
+    case "data":
+      return value === "payment" && paid ? null : openedBy("feature", handles([value]), { soft: true });
+    case "regulations": {
+      if (value === "minors") return category === "school" || category === "lms" ? null : { ...SITE_TYPE_LOCK, soft: true };
+      // What the features handle counts beside what is ticked: unticking it must not take the rule and its controls away.
+      const data: readonly string[] = [...(ctx.data ?? []), ...dataOf(category, features), ...(paid ? ["payment"] : [])];
+      const wanted: readonly string[] = value === "pdp" ? PERSONAL_DATA : [value === "pci" ? "payment" : value];
+      return wanted.some((tag) => data.includes(tag)) ? null : { code: "data", soft: true, step: 6, path: "security.data" };
+    }
+    default:
+      return null;
+  }
+}

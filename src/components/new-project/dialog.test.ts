@@ -459,7 +459,7 @@ const saved = resolveWizard(
     design: { colorMode: "dark", navigation: "sidebar", brand: { name: "Old brand", tagline: "Old line", logo: "later" } },
     ux: { primaryGoal: "contact", devicePriority: "equal", tone: "casual" },
     needs: { roles: ["guest"], customRoles: ["Baker"], stack: { mode: "ai" } },
-    security: { level: "standard", auth: ["none"], controls: { "baseline.httpsHeaders": "waived" }, aiNotes: ["Rotate keys"] },
+    security: { level: "standard", auth: ["emailPassword"], controls: { "baseline.httpsHeaders": "waived" }, aiNotes: ["Rotate keys"] },
     name: "Old",
   },
   dict,
@@ -569,6 +569,22 @@ describe("another site type or other features", () => {
       expect(notice(wizard)).toBe("");
     });
 
+    it("names every choice that was reset, and nothing that was only suggested", () => {
+      const wizard = reopen(own, 1);
+      expect(wizard.has("type-reset-list")).toBe(false);
+      pickType(wizard, "blog");
+      const list = textOf(wizard.byId("type-reset-list").children);
+      const { design, ux, needs: n, security } = w;
+      for (const text of [
+        `${design.colorMode.label}: ${design.colorMode.items.dark.name}`, `${ux.tone.label}: ${ux.tone.items.casual.name}`, `${n.roles.label}: ${n.roles.items.guest.name}`,
+        `${n.later.label}: ${w.features.ecommerce.promoCodes.name}`, `${security.level.label}: ${security.level.items.strict.name}`, fmt(w.typeResetList, { n: 5 }),
+      ]) expect(list).toContain(text);
+      expect(list).not.toContain(design.density.label);
+      undo(wizard);
+      expect(wizard.has("type-reset-list")).toBe(false);
+      expect(autosaved(wizard)).toEqual(own);
+    });
+
     it("is left out when nothing was chosen there", () => {
       const wizard = reopen({ template: "e-commerce", targets: ["web"], theme: own.theme }, 1);
       pickType(wizard, "blog");
@@ -638,6 +654,34 @@ describe("another site type or other features", () => {
     expect(autosaved(wizard)).toEqual({ ...own, features: ["cart", "checkout"] });
     expect(wizard.text()).toContain(w.adjustments.title);
     expect(wizard.text().split(w.adjustments.title)).toHaveLength(2);
+  });
+
+  it("say on Detail what each choice needs that no longer fits, and bring it back with the platform or feature", () => {
+    const full: WizardOverrides = {
+      ...own, targets: ["web", "mobile"], design: { ...own.design, navigation: "bottomNav" }, ux: { ...own.ux, primaryGoal: "buy", flows: ["guestCheckout"] },
+    };
+    const wizard = reopen(full, 1);
+    // Its label goes on with what is missing there.
+    const goTo = (n: number, name: string) => wizard.act(wizard.one(name, (p) => String(p["aria-label"]).startsWith(fmt(w.backToStep, { n, name }))), "onClick");
+    expect(wizard.text()).not.toContain(w.adjustments.title);
+    wizard.tick("targets-mobile", false);
+    pickType(wizard, "e-commerce", ["cart"]);
+    goTo(7, w.stepDetails);
+    const { ecommerce } = w.features;
+    const flow = w.ux.flows.items.guestCheckout.name;
+    for (const text of [
+      `${w.design.navigation.items.bottomNav.name} → ${w.design.navigation.items.hamburger.name} (${w.locks.needsMobile})`,
+      `${w.ux.flows.label}: ${flow} → ${w.details.noValue} (Choose the feature ${ecommerce.checkout.name} or ${ecommerce.orders.name})`,
+      `${w.needs.later.label}: ${ecommerce.promoCodes.name} → ${w.details.noValue} (${w.locks.laterFeature})`,
+    ]) expect(wizard.text()).toContain(text);
+    expect(autosaved(wizard)).toEqual({ ...full, targets: ["web"], features: ["cart"] });
+
+    goTo(1, w.stepType);
+    wizard.tick("targets-mobile");
+    pickType(wizard, "e-commerce", own.features);
+    goTo(7, w.stepDetails);
+    expect(wizard.text()).not.toContain(w.adjustments.title);
+    expect(autosaved(wizard)).toEqual(full);
   });
 
   it("follow the preset text until the user writes their own, and then ask before replacing it", () => {

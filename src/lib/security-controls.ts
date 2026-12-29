@@ -390,6 +390,8 @@ export interface SecurityWarnings {
   requiredOff: string[];
   sensitiveNoLogin: boolean;
   suggestMfa: boolean;
+  /** A second step at login without a first one. */
+  mfaAlone: boolean;
   paymentMismatch: boolean;
 }
 
@@ -414,7 +416,8 @@ export function securityWarnings(
   const integrations = choices?.integrations ?? defaults.integrations;
   const paymentMismatch =
     integrations.includes("payment") !== (security.data as readonly string[]).includes("payment");
-  return { requiredOff, sensitiveNoLogin, suggestMfa, paymentMismatch };
+  const mfaAlone = security.auth.length === 1 && security.auth[0] === "mfa";
+  return { requiredOff, sensitiveNoLogin, suggestMfa, mfaAlone, paymentMismatch };
 }
 
 /** English prompt lines for active security controls, accepted risks, and extra AI notes. */

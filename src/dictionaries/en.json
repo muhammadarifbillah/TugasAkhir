@@ -3407,6 +3407,7 @@
     "replaceDescKeep": "Keep mine",
     "typeReset": "Steps 3 to 6 were reset because the site type changed.",
     "typeResetUndo": "Undo",
+    "typeResetList": "What was reset ({n})",
     "typeRestored": "Previous type and choices restored.",
     "footerLabel": "Continue or go back",
     "summaryType": "Site type",
@@ -3944,7 +3945,6 @@
       "integrations": {
         "label": "Integrations",
         "hint": "External services the site connects to.",
-        "none": "None of the chosen features needs an outside service.",
         "items": {
           "payment": {
             "name": "Payments",
@@ -3987,6 +3987,7 @@
         },
         "presetsLabel": "Ready-made stacks",
         "presetsHint": "Pick one to fill in the fields below, or type your own.",
+        "presetOnly": "Only for a project on the {name} platform alone",
         "presets": {
           "static-web": {
             "name": "Astro + SQLite",
@@ -4258,6 +4259,7 @@
         "requiredOff": "Required controls turned off: {names}. Turn them on or accept the risk.",
         "sensitiveNoLogin": "This site handles sensitive data but has no login.",
         "suggestMfa": "Add two-factor authentication for admin or staff accounts.",
+        "mfaAlone": "Two-factor is a second step after logging in. Add a first login method, such as email and password.",
         "paymentMismatch": "Payment integration and payment data should be selected together."
       },
       "waive": {
@@ -4696,8 +4698,6 @@
       "keyHint": "FUSE points out a suggestion, but these are yours to choose.",
       "otherTitle": "Fine-tuning",
       "otherHint": "Already filled in. Change only what you want to.",
-      "disabledNeedsMobile": "Only available with the Mobile platform",
-      "disabledNeedsWeb": "Only available with the Web platform",
       "missingTitle": "Still needed before you continue",
       "popupAbout": "About this option",
       "popupWhy": "Why it is recommended",
@@ -4784,7 +4784,7 @@
           "strict": "Every control that applies to your site becomes required. You can only turn one off by accepting the risk. The AI is then asked not to build that control, and the risk you accepted is recorded under Scope in Stage 1."
         },
         "auth": {
-          "none": "The AI is asked to build the site without a login, and the other login methods are cleared. Login controls that the site type or a role such as Admin brings in stay active. A warning appears if the site handles payment, health or identity data.",
+          "none": "The AI is asked to build the site without a login, and the other login methods are cleared. Login controls that the site type brings in stay active. A warning appears if the site handles payment, health or identity data.",
           "emailPassword": "The AI builds sign-up and login with email and password. It brings in controls such as password hashing, a limit on login attempts and safe password reset.",
           "social": "The AI builds login through an account people already have elsewhere. It brings in controls for secure sessions and against forged login requests.",
           "otp": "The AI builds login with a code sent to the user. It brings in controls for secure sessions and a limit on login attempts.",
@@ -4802,6 +4802,27 @@
       "sensitiveData": "For projects with accounts, or with personal or sensitive data",
       "safeDefault": "A sensible starting point for this project",
       "unavailable": "No longer available or not valid"
+    },
+    "locks": {
+      "needsMobile": "Only available with the Mobile platform",
+      "needsWeb": "Only available with the Web platform",
+      "siteType": "Does not suit this type of site",
+      "feature": "Choose the feature {names}",
+      "account": "Needs a feature with accounts, such as {names}",
+      "form": "Needs a feature with a form, such as {names}",
+      "role": "Not a role for this type of site. If you need it, type it under “Other role”",
+      "loginRole": "Roles other than Guest need a login",
+      "loginFeature": "Features that need a login: {names}",
+      "noLoginRole": "Guests need no login. Choose another role in the Needs step",
+      "data": "Applies to data that is not chosen under “Data handled”",
+      "maxChosen": "Three languages at most",
+      "laterFeature": "Only additional features you have chosen can wait",
+      "soft": {
+        "feature": "Usually goes with the feature {names}",
+        "siteType": "Unusual for this type of site"
+      },
+      "two": "{a} or {b}",
+      "three": "{a}, {b} or {c}"
     },
     "adjustments": {
       "title": "Changed to fit your other choices",

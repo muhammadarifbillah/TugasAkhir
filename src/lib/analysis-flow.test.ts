@@ -276,6 +276,17 @@ describe("acceptProposal", () => {
     expect(saved).toEqual(editBrief({ ...project, security: mine }, saves, withOverride(saves, "security.data", [...mine.data, "health"]), dict).body.security);
   });
 
+  it("takes a role or type of data the site type locks, and leaves the login to the user", () => {
+    const guests = { template: "company", features: ["contactForm"], needs: defaultNeeds("company", ["contactForm"]), security: defaultSecurity({ category: "company", features: ["contactForm"] }) };
+    expect(guests.security.auth).toEqual(["none"]);
+    const { fields, accepted, skipped } = accept(guests, ["scope", "roles", "admin"], ["scope", "roles", "doctor"], ["data", "dataTags", "health"]);
+    expect([accepted.length, skipped]).toEqual([3, []]);
+    // One the site type does not have becomes a role of the user's own, as when it is typed.
+    expect(fields.needs).toMatchObject({ roles: ["guest", "admin"], customRoles: ["doctor"] });
+    expect(fields.security).toMatchObject({ auth: ["none"], data: [...guests.security.data, "health"] });
+    expect((fields.security as ProjectSecurity).controls).toEqual(expect.arrayContaining([...guests.security.controls, "health.encryptFields", "auth.passwordHash"]));
+  });
+
   describe("without stored needs", () => {
     it("saves only the accepted stack, no suggested role or integration", () => {
       const { fields } = accept({ needs: null }, ["stack", "stack", { framework: "Gin" }]);

@@ -9,7 +9,7 @@ import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { parseNeeds } from "@/lib/project-needs";
 import { CONTROL_GROUPS, parseSecurity } from "@/lib/security-controls";
 import { featuresFor } from "@/lib/site-features";
-import { stackPresetsFor } from "@/lib/stack-presets";
+import { STACK_PRESETS, stackPresetsFor } from "@/lib/stack-presets";
 import { previewContext, resolveWizard, type WizardDefaults, type WizardOverrides } from "@/lib/wizard-model";
 import { optionCopy, optionSelection, optionsFor, type OptionGroup } from "@/lib/wizard-options";
 import { DesignStep } from "./design-step";
@@ -60,6 +60,8 @@ const cards = (html: string, group: string) =>
       }),
   );
 const input = (card: string) => card.match(/<input[^>]*>/)![0];
+/** The options that can be picked. */
+const open = (html: string, group: string) => [...cards(html, group)].filter(([, card]) => !input(card).includes('disabled=""')).map(([value]) => value);
 const checked = (html: string, group: string) => [...cards(html, group)].filter(([, card]) => input(card).includes('checked=""')).map(([value]) => value);
 const fieldset = (html: string, path: string) => html.split("<fieldset").find((part) => part.includes(`data-field="${path}"`)) ?? "";
 const missing = (html: string, path: string) => fieldset(html, path).match(/<p[^>]*role="status"[^>]*>([^<]*)<\/p>/)?.[1];
@@ -230,7 +232,7 @@ describe("OptionFieldset", () => {
 });
 
 describe("DesignStep", () => {
-  const { choice, reasons, adjustments, warnings, content, design: copy } = LANGS.en.wizard;
+  const { choice, reasons, locks, adjustments, warnings, content, design: copy } = LANGS.en.wizard;
 
   it("opens the explanation of one option at a time", () => {
     const html = design({}, { openKey: "option:colorMode:dark" });
@@ -244,11 +246,19 @@ describe("DesignStep", () => {
     expect(missing(html, "design.colorMode")).toBe("");
     const bottomNav = cards(html, "navigation").get("bottomNav")!;
     expect(input(bottomNav)).toContain('disabled=""');
-    expect(bottomNav).toContain(`>${choice.disabledNeedsMobile}<`);
+    expect(bottomNav).toContain(`>${locks.needsMobile}<`);
     expect(checked(html, "navigation")).toEqual(["hamburger"]);
     expect(html).toContain(adjustments.title);
-    expect(html).toContain(esc(fmt(adjustments.line, { field: "Navigation", from: "Bottom bar (mobile)", to: "Menu button", reason: reasons.targets })));
+    expect(html).toContain(esc(fmt(adjustments.line, { field: "Navigation", from: "Bottom bar (mobile)", to: "Menu button", reason: locks.needsMobile })));
     expect(design({ targets: ["web"] })).not.toContain(adjustments.title);
+  });
+
+  it("lets a saved project untick and tick again what it has, although it is locked", () => {
+    const overrides: WizardOverrides = { targets: ["web"], design: { navigation: "topbar" } };
+    const html = design(overrides, { mode: "brief", keep: { navigation: ["bottomNav"] } });
+    expect(input(cards(html, "navigation").get("bottomNav")!)).not.toContain("disabled=");
+    expect(cards(html, "navigation").get("bottomNav")).not.toContain(locks.needsMobile);
+    expect(input(cards(design(overrides, { mode: "brief" }), "navigation").get("bottomNav")!)).toContain('disabled=""');
   });
 
   it("fills in the rest with the source and the reason, and offers the way back once changed", () => {
@@ -327,25 +337,18 @@ describe("DesignStep", () => {
 });
 
 describe("UxStep", () => {
-  const { choice, reasons, warnings, ux: copy } = LANGS.en.wizard;
-  const offered = (overrides: WizardOverrides, group: string) => [...cards(ux(overrides), group).keys()];
+  const { choice, reasons, locks, warnings, ux: copy } = LANGS.en.wizard;
+  const offered = (overrides: WizardOverrides, group: string) => open(ux(overrides), group);
 
-  it("offers only the device priorities of the chosen platforms and says what the missing one needs", () => {
-    const web = ux({ targets: ["web"] });
-    expect([...cards(web, "devicePriority").keys()]).toEqual(["desktopFirst", "equal"]);
-    expect(web).not.toContain('value="mobileFirst"');
-    expect(fieldset(web, "ux.devicePriority")).toContain(`${copy.devicePriority.items.mobileFirst.name}: ${choice.disabledNeedsMobile}`);
+  it("offers only the device priorities of the chosen platforms and says on each other card what it needs", () => {
+    const devices = (targets: ("web" | "mobile")[]) => cards(ux({ targets }), "devicePriority");
+    expect(offered({ targets: ["web"] }, "devicePriority")).toEqual(["desktopFirst"]);
+    for (const value of ["mobileFirst", "equal"]) expect(devices(["web"]).get(value)).toContain(`>${locks.needsMobile}<`);
+    expect(offered({ targets: ["mobile"] }, "devicePriority")).toEqual(["mobileFirst"]);
+    for (const value of ["desktopFirst", "equal"]) expect(devices(["mobile"]).get(value)).toContain(`>${locks.needsWeb}<`);
 
-    const mobile = ux({ targets: ["mobile"] });
-    expect([...cards(mobile, "devicePriority").keys()]).toEqual(["mobileFirst", "equal"]);
-    expect(mobile).not.toContain('value="desktopFirst"');
-    expect(fieldset(mobile, "ux.devicePriority")).toContain(`${copy.devicePriority.items.desktopFirst.name}: ${choice.disabledNeedsWeb}`);
-
-    const both = ux({ targets: ["web", "mobile"] });
-    expect([...cards(both, "devicePriority").keys()]).toEqual(["mobileFirst", "desktopFirst", "equal"]);
-    expect(cards(both, "devicePriority").get("equal")).toContain(`>${choice.recommended}<`);
-    expect(both).not.toContain(choice.disabledNeedsMobile);
-    expect(both).not.toContain(choice.disabledNeedsWeb);
+    expect(offered({ targets: ["web", "mobile"] }, "devicePriority")).toEqual(["mobileFirst", "desktopFirst", "equal"]);
+    expect(devices(["web", "mobile"]).get("equal")).toContain(`>${choice.recommended}<`);
   });
 
   it("offers goals and flows that fit the site", () => {
@@ -354,11 +357,16 @@ describe("UxStep", () => {
     expect(portfolio).not.toContain("donate");
     expect(offered({ template: "e-commerce", features: ["catalog"] }, "flows")).not.toContain("guestCheckout");
     expect(offered({ template: "e-commerce", features: ["catalog", "checkout"] }, "flows")).toContain("guestCheckout");
+    const { checkout, orders } = LANGS.id.wizard.features.ecommerce;
+    const card = cards(ux({ template: "e-commerce", features: ["cart"] }, { dict: LANGS.id }), "flows").get("guestCheckout")!;
+    expect(card).toContain(`>Pilih fitur ${esc(checkout.name)} atau ${orders.name}<`);
+    // A screen reader hears why with the option.
+    expect(input(card)).toMatch(/aria-describedby="[^"]*ux-flows-guestCheckout-blocked/);
   });
 
   it("still shows a saved goal the site type no longer calls for", () => {
     const overrides: WizardOverrides = { template: "portfolio", ux: { primaryGoal: "donate" } };
-    expect(checked(ux(overrides, { mode: "brief", keep: { primaryGoal: "donate" } }), "primaryGoal")).toEqual(["donate"]);
+    expect(checked(ux(overrides, { mode: "brief", keep: { primaryGoal: ["donate"] } }), "primaryGoal")).toEqual(["donate"]);
   });
 
   it("suggests a content language already ticked, and needs one", () => {
@@ -468,22 +476,36 @@ describe("NeedsStep", () => {
   it("keeps a saved role or integration on offer after it is unticked, although the site type no longer calls for it", () => {
     const keep: Setup["keep"] = { roles: ["guest", "seller"], integrations: ["whatsapp"] };
     const html = needs({ template: "company", needs: { roles: ["guest"], integrations: [] } }, { mode: "brief", keep });
-    expect(cards(html, "roles").has("seller")).toBe(true);
-    expect(cards(html, "integrations").has("whatsapp")).toBe(true);
-    expect(cards(needs({ template: "company" }), "roles").has("seller")).toBe(false);
+    expect(open(html, "roles")).toEqual(["guest", "seller", "admin"]);
+    expect(open(html, "integrations")).toContain("whatsapp");
+    expect(open(needs({ template: "company" }), "roles")).toEqual(["guest", "admin"]);
+  });
+
+  it("only advises against an integration no feature needs: it can be chosen, and stays chosen", () => {
+    const { locks, features } = LANGS.en.wizard;
+    const own: WizardOverrides = { template: "company", needs: { integrations: ["whatsapp"] } };
+    const card = cards(needs({ template: "company" }), "integrations").get("whatsapp")!;
+    expect(input(card)).not.toContain("disabled=");
+    expect(card).toContain(`>${fmt(locks.soft.feature, { names: features.common.whatsapp.name })}<`);
+    expect(tick(NeedsStep, { template: "company" }, "needs-integrations-whatsapp").needs).toEqual({ integrations: ["whatsapp"] });
+    expect(checked(needs(own), "integrations")).toEqual(["whatsapp"]);
+    expect(needs(own)).not.toContain(LANGS.en.wizard.adjustments.title);
   });
 
   it("never asks for hosting", () => {
     for (const dict of Object.values(LANGS)) expect(needs({ ...shop, needs: { stack: { mode: "custom" } } }, { dict })).not.toMatch(/hosting/i);
   });
 
-  it("shows ready-made stacks that fit the platforms and site type, each with its drawing and explanation", () => {
+  it("shows every ready-made stack with its drawing and explanation, and says why one does not fit", () => {
     expect(cards(needs(shop), "stackPreset").size).toBe(0);
     for (const [template, category, targets] of [["e-commerce", "ecommerce", ["web"]], ["company", "company", ["web", "mobile"]], ["custom", null, ["mobile"]]] as const) {
       const html = needs({ template, targets: [...targets], needs: { stack: { mode: "custom" } } }, { openKey: "stackPreset:next-fullstack" });
       const found = cards(html, "stackPreset");
-      expect([...found.keys()]).toEqual(stackPresetsFor(category, targets).map((p) => p.id));
-      expect(found.has("mobile-expo")).toBe(template === "custom");
+      expect([...found.keys()]).toEqual(STACK_PRESETS.map((p) => p.id));
+      expect(open(html, "stackPreset")).toEqual(stackPresetsFor(category, targets).filter((p) => !p.lock).map((p) => p.id));
+      expect(open(html, "stackPreset").includes("mobile-expo")).toBe(template === "custom");
+      if (template !== "custom") expect(found.get("mobile-expo")).toContain(`>${fmt(copy.stack.presetOnly, { name: "Mobile" })}<`);
+      if (template === "e-commerce") expect(found.get("static-web")).toContain(`>${LANGS.en.wizard.locks.siteType}<`);
       for (const card of found.values()) expect(input(card)).toContain('type="radio"');
       expect(found.get("next-fullstack")).toMatch(/<button[^>]*aria-expanded="true"/);
       expect(checked(html, "stackPreset")).toEqual([]);
@@ -515,17 +537,13 @@ describe("NeedsStep", () => {
     expect(input(cards(html, "scaleRelease").get("2w")!)).toContain('type="radio"');
   });
 
-  it("says in one sentence that a site has no integrations or features to postpone", () => {
+  it("says in one sentence that a site has no features to postpone", () => {
     for (const dict of Object.values(LANGS)) {
-      const html = needs({ template: "portfolio", features: [] }, { dict });
-      for (const [path, text, hint] of [
-        ["needs.integrations", dict.wizard.needs.integrations.none, dict.wizard.needs.integrations.hint],
-        ["needs.laterFeatures", dict.wizard.needs.later.none, dict.wizard.needs.later.hint],
-      ]) {
-        expect(fieldset(html, path)).toContain(`>${esc(text)}<`);
-        expect(fieldset(html, path)).not.toContain(esc(hint));
-        expect(fieldset(html, path)).not.toContain("<input");
-      }
+      const { none, hint } = dict.wizard.needs.later;
+      const later = fieldset(needs({ template: "portfolio", features: [] }, { dict }), "needs.laterFeatures");
+      expect(later).toContain(`>${esc(none)}<`);
+      expect(later).not.toContain(esc(hint));
+      expect(later).not.toContain("<input");
     }
   });
 
@@ -767,11 +785,24 @@ describe("SecurityStep", () => {
     });
 
     it("adds a login for sensitive data, and flags payment data without payments", () => {
-      const own: WizardOverrides = { ...company, needs: { roles: ["guest"], integrations: [] }, security: { auth: ["none"], data: ["payment"] } };
+      const own: WizardOverrides = { ...company, needs: { roles: ["guest"], customRoles: ["Cashier"], integrations: [] }, security: { auth: [], data: ["payment"] } };
       const html = security(own);
       expect(fieldset(html, "security.auth")).toContain(esc(copy.warnings.sensitiveNoLogin));
       expect(fieldset(html, "security.data")).toContain(esc(copy.warnings.paymentMismatch));
       expect(press(SecurityStep, own, apply).security?.auth).toEqual(["emailPassword"]);
+    });
+
+    it("offers no fix that a lock would undo: the locked logins say which step opens them", () => {
+      const guests = fieldset(security({ ...company, needs: { roles: ["guest"] }, security: { auth: ["none"], data: ["payment"] } }), "security.auth");
+      expect(guests).toContain(esc(copy.warnings.sensitiveNoLogin));
+      expect(guests).not.toContain(`>${apply}<`);
+      expect(cards(guests, "auth").get("emailPassword")).toContain(`>${LANGS.en.wizard.locks.noLoginRole}<`);
+    });
+
+    it("adds a first login to two-factor alone", () => {
+      const own: WizardOverrides = { ...clinic, security: { auth: ["mfa"] } };
+      expect(fieldset(security(own), "security.auth")).toContain(esc(copy.warnings.mfaAlone));
+      expect(press(SecurityStep, own, apply).security?.auth).toEqual(["emailPassword", "mfa"]);
     });
   });
 

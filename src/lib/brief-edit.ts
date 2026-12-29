@@ -3,11 +3,11 @@
  */
 import { storedDraft } from "./brief-view";
 import type { Dictionary } from "./i18n";
-import { parseNeeds, relevantIntegrations } from "./project-needs";
+import { parseNeeds } from "./project-needs";
 import { safeParse } from "./safe-parse";
-import { categoryForTemplate } from "./site-categories";
-import { relevantGoals } from "./ux-prefs";
-import { resolveWizard, withOverride, type ResolvedWizard, type WizardAdjustment, type WizardDefaults, type WizardOverrides } from "./wizard-model";
+import { previewContext, resolveWizard, withOverride, type ResolvedWizard, type WizardAdjustment, type WizardOverrides } from "./wizard-model";
+import { OPTION_GROUPS, OPTION_PATHS, optionSelection, optionsFor, type OptionGroup } from "./wizard-options";
+import { misfit, type Keep } from "./wizard-resolve";
 
 export interface EditBriefProject {
   template: string | null;
@@ -70,22 +70,14 @@ function storedHosting(needs: unknown): string | undefined {
   return stack?.mode === "custom" ? stack.hosting : undefined;
 }
 
-type Keep = NonNullable<WizardDefaults["keep"]>;
+type KeptOptions = Partial<Record<OptionGroup, readonly string[]>>;
 
-/**
- * The project's own choices, which stay valid even where its site type does not call for them. One that a feature called
- * for goes with that feature.
- */
-function ownChoices(saved: WizardOverrides, features: readonly string[] = []): Keep {
-  const category = categoryForTemplate(saved.template)?.id ?? null;
-  const had = saved.features ?? [];
-  const stays = (then: readonly string[], now: readonly string[]) => (value: string) => !then.includes(value) || now.includes(value);
-  const goal = saved.ux?.primaryGoal;
-  return {
-    roles: saved.needs?.roles,
-    integrations: saved.needs?.integrations?.filter(stays(relevantIntegrations(had), relevantIntegrations(features))),
-    primaryGoal: goal && stays(relevantGoals(category, had), relevantGoals(category, features))(goal) ? goal : undefined,
-  };
+/** The stored values of every group, where `stays` says so. */
+function storedOptions(saved: WizardOverrides, stays: (group: OptionGroup, value: string) => boolean = () => true): KeptOptions {
+  const at = (path: string) => path.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown> | undefined)?.[key], saved);
+  return Object.fromEntries(
+    OPTION_GROUPS.map((group) => [group, [at(OPTION_PATHS[group]) ?? []].flat().filter((value): value is string => stays(group, value as string))]),
+  );
 }
 
 /**
@@ -102,33 +94,32 @@ export function editBrief(
 ) {
   // Ticked and unticked again, where none is stored: that is no other platform than before.
   const overrides = saved.targets || chosen.targets?.length ? chosen : { ...chosen, targets: undefined };
-  const own = ownChoices(saved, saved.features);
-  const status = new Map(resolveWizard(saved, dict, { keep: own }).profile.controls.map((c) => [c.id, c.status]));
+  const stored = storedOptions(saved);
+  const status = new Map(resolveWizard(saved, dict, { keep: stored }).profile.controls.map((c) => [c.id, c.status]));
   const controls = Object.entries(saved.security?.controls ?? {});
   const controlsWith = (fits: (id: string, choice: boolean | "waived") => boolean) => controls.filter(([id, choice]) => fits(id, choice)).map(([id]) => id);
   // One that was only recommended comes on when a change makes it required.
   const controlsOff = controlsWith((id, choice) => choice === false && status.get(id) === "required");
-  const keep: Keep = { ...ownChoices(saved, overrides.features), controlsOff };
-  // What today's rules would change stays as well, until the platforms, features or roles behind it change.
-  const { navigation } = saved.design ?? {};
-  const { devicePriority, flows } = saved.ux ?? {};
-  const laterFeatures = saved.needs?.laterFeatures;
-  const auth = saved.security?.auth;
   const controlsOn = controlsWith((id, choice) => choice === true && !status.has(id));
   const waived = controlsWith((id, choice) => choice === "waived" && status.get(id) !== "required");
-  const before = resolveWizard(saved, dict, { keep: { ...own, controlsOff, navigation, devicePriority, flows, laterFeatures, auth, controlsOn, waived } });
+  const before = resolveWizard(saved, dict, { keep: { ...stored, controlsOff, controlsOn, waived } });
 
-  const fitted = resolveWizard(overrides, dict, { keep });
-  const sameTargets = sameItems(fitted.targets, before.targets);
-  const sameFeatures = sameItems(fitted.features, before.features);
+  const now = resolveWizard(overrides, dict, { keep: stored });
+  const [then, today] = [previewContext(before), previewContext(now)];
+  // A stored value stays whatever locks it, unless it did fit and this edit is what locks it.
+  const keep: Keep = { ...storedOptions(saved, (group, value) => !misfit(group, value, today) || misfit(group, value, then) !== null), controlsOff };
+  // Pointed out beside the choices: what no longer fits. Not the user's own roles and goal, and a login is never advised away.
+  const fitted = resolveWizard(overrides, dict, {
+    keep: { targets: keep.targets, roles: keep.roles, primaryGoal: keep.primaryGoal, auth: keep.auth?.filter((method) => method !== "none"), controlsOff },
+  });
+  const sameFeatures = sameItems(now.features, before.features);
   const sameSite =
-    sameFeatures && sameItems(fitted.needs.roles, before.needs.roles) && sameItems(fitted.needs.integrations, before.needs.integrations);
+    sameFeatures && sameItems(now.needs.roles, before.needs.roles) && sameItems(now.needs.integrations, before.needs.integrations);
   const asStored: Keep = {
     ...keep,
-    ...(sameTargets ? { navigation, devicePriority } : {}),
-    ...(sameFeatures ? { flows, laterFeatures } : {}),
+    // The server refuses to postpone a feature that is not in the list it is sent.
+    ...(sameFeatures ? {} : { laterFeatures: [] }),
     ...(sameSite ? { controlsOn } : {}),
-    auth,
     waived,
   };
   const kept = resolveWizard(overrides, dict, { keep: asStored });
@@ -149,7 +140,10 @@ export function editBrief(
 
   const adjustments = resolved.adjustments.filter((a) => SECTION_IDS.some((id) => inSection(id)(a)));
   /** Shown and sent as stored, although today's rules would give `to`. */
-  const stale = fitted.adjustments.filter((a) => a.path === "features" || (SECTION_IDS.some((id) => inSection(id)(a)) && !adjustments.some((b) => b.path === a.path)));
+  const stale = fitted.adjustments
+    .filter((a) => a.path === "features" || (SECTION_IDS.some((id) => inSection(id)(a)) && !adjustments.some((b) => b.path === a.path)))
+    // Without "No login" the site needs one.
+    .map((a) => (a.path === OPTION_PATHS.auth && !a.to ? { ...a, to: optionsFor("auth", today).filter((o) => o.recommended).map((o) => o.value).join() } : a));
 
   const hosting = storedHosting(brief.needs);
   const { content, ...design } = resolved.design;
@@ -238,6 +232,6 @@ export function withSuggestion(overrides: WizardOverrides, { path, to }: WizardA
     const controls = Object.entries(overrides.security?.controls ?? {}).filter(([key]) => key !== id);
     return withOverride(overrides, "security.controls", Object.fromEntries(controls));
   }
-  const list = !["design.navigation", "ux.devicePriority"].includes(path);
-  return withOverride(overrides, path, list ? to.split(",").filter(Boolean) : to);
+  const single = OPTION_GROUPS.some((group) => OPTION_PATHS[group] === path && optionSelection(group) === "radio");
+  return withOverride(overrides, path, single ? to : to.split(",").filter(Boolean));
 }

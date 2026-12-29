@@ -4,9 +4,9 @@ import type { SecurityOverrides } from "./wizard-model";
 import type { OptionContext, ReasonCode } from "./wizard-options";
 import { pickMany, pickOne, type Keep, type Trail } from "./wizard-resolve";
 
-function resolveAuth(trail: Trail, ctx: OptionContext, chosen: AuthId[] | undefined, keep?: readonly AuthId[]): AuthId[] {
-  const auth = pickMany(trail, ctx, "security.auth", "auth", chosen);
-  if (auth.length < 2 || !auth.includes("none") || auth.join() === keep?.join()) return auth;
+function resolveAuth(trail: Trail, ctx: OptionContext, chosen: AuthId[] | undefined, keep: Keep): AuthId[] {
+  const auth = pickMany(trail, ctx, "security.auth", "auth", chosen, keep);
+  if (auth.length < 2 || !auth.includes("none") || auth.join() === keep.auth?.join()) return auth;
   return trail.adjusted("security.auth", auth, auth.filter((a) => a !== "none"), "sensitiveData");
 }
 
@@ -48,13 +48,16 @@ export function resolveSecurity(
   o: SecurityOverrides = {},
   keep: Keep = {},
 ): { security: ProjectSecurity; profile: SecurityProfile } {
+  const level = pickOne(trail, ctx, "security.level", "securityLevel", o.level, keep);
+  const auth = resolveAuth(trail, ctx, o.auth, keep);
+  const data = pickMany(trail, ctx, "security.data", "data", o.data, keep);
   const base = {
-    level: pickOne(trail, ctx, "security.level", "securityLevel", o.level),
-    auth: resolveAuth(trail, ctx, o.auth, keep.auth),
-    data: pickMany(trail, ctx, "security.data", "data", o.data),
-    regulations: pickMany(trail, ctx, "security.regulations", "regulations", o.regulations),
-    ops: pickMany(trail, ctx, "security.ops", "ops", o.ops),
-    retention: pickOne(trail, ctx, "security.retention", "retention", o.retention),
+    level,
+    auth,
+    data,
+    regulations: pickMany(trail, { ...ctx, data }, "security.regulations", "regulations", o.regulations, keep),
+    ops: pickMany(trail, ctx, "security.ops", "ops", o.ops, keep),
+    retention: pickOne(trail, ctx, "security.retention", "retention", o.retention, keep),
   };
   const profile = securityProfile({ ...ctx, security: base });
   const controls = resolveControls(trail, profile, o.controls, ctx.category ? "features" : "safeDefault", keep);

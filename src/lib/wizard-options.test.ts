@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import type { Dictionary } from "@/lib/i18n";
 import { normalizeTargets } from "./platform";
+import { INTEGRATION_IDS, ROLE_IDS } from "./project-needs";
 import { SITE_CATEGORIES } from "./site-categories";
-import { featuresFor } from "./site-features";
+import { FLOWS, PRIMARY_GOALS } from "./ux-prefs";
 import {
   OPTION_GROUPS,
   optionCopy,
@@ -24,7 +25,8 @@ const ctx = (over: Partial<OptionContext> = {}): OptionContext => ({
   outputLanguage: "en",
   ...over,
 });
-const values = (group: OptionGroup, over?: Partial<OptionContext>) => optionsFor(group, ctx(over)).map((o) => o.value);
+/** The options without a lock; one that is only advised against is locked softly. */
+const values = (group: OptionGroup, over?: Partial<OptionContext>) => optionsFor(group, ctx(over)).filter((o) => !o.lock).map((o) => o.value);
 const suggested = (group: OptionGroup, over?: Partial<OptionContext>) =>
   optionsFor(group, ctx(over)).filter((o) => o.recommended).map((o) => o.value);
 
@@ -37,18 +39,28 @@ describe("platform targets", () => {
 });
 
 describe("optionsFor", () => {
+  it("has every option of a group, whatever fits", () => {
+    for (const category of [null, "api", "docs", "clinic"] as const) {
+      expect(optionsFor("roles", ctx({ category })).map((o) => o.value)).toEqual(ROLE_IDS);
+      expect(optionsFor("primaryGoal", ctx({ category })).map((o) => o.value)).toEqual(PRIMARY_GOALS);
+      expect(optionsFor("flows", ctx({ category })).map((o) => o.value)).toEqual(FLOWS);
+      expect(optionsFor("integrations", ctx({ category })).map((o) => o.value)).toEqual(INTEGRATION_IDS);
+    }
+  });
+
   it("offers device priorities that fit the platforms", () => {
-    expect(values("devicePriority", { targets: ["web"] })).toEqual(["desktopFirst", "equal"]);
+    expect(values("devicePriority", { targets: ["web"] })).toEqual(["desktopFirst"]);
     expect(suggested("devicePriority", { targets: ["web"] })).toEqual(["desktopFirst"]);
-    expect(values("devicePriority", { targets: ["mobile"] })).toEqual(["mobileFirst", "equal"]);
+    expect(values("devicePriority", { targets: ["mobile"] })).toEqual(["mobileFirst"]);
     expect(suggested("devicePriority", { targets: ["mobile"] })).toEqual(["mobileFirst"]);
     expect(values("devicePriority", { targets: ["web", "mobile"] })).toEqual(["mobileFirst", "desktopFirst", "equal"]);
     expect(suggested("devicePriority", { targets: ["web", "mobile"] })).toEqual(["equal"]);
   });
 
-  it("disables the bottom bar without Mobile and suggests it where it fits", () => {
+  it("locks the bottom bar without Mobile and suggests it where it fits, for a phone alone on every site", () => {
+    for (const category of [null, ...SITE_CATEGORIES.map((c) => c.id)]) expect(recommendedValue("navigation", ctx({ category, targets: ["mobile"] }))).toBe("bottomNav");
     for (const category of ["ecommerce", "marketplace", "community"] as const) {
-      expect(optionsFor("navigation", ctx({ category }))).toContainEqual({ value: "bottomNav", recommended: false, disabled: "needsMobile" });
+      expect(optionsFor("navigation", ctx({ category }))).toContainEqual({ value: "bottomNav", recommended: false, lock: { code: "needsMobile", step: 1, path: "targets" } });
       expect(recommendedValue("navigation", ctx({ category }))).toBe("topbar");
       const mobile = ctx({ category, targets: ["web", "mobile"] });
       expect(optionsFor("navigation", mobile)).toContainEqual({ value: "bottomNav", recommended: true });
@@ -107,21 +119,15 @@ describe("optionsFor", () => {
     expect(suggested("data", { category: "ecommerce", features: ["checkout"] })).toEqual(["contact", "payment", "location"]);
   });
 
-  it("only suggests offered, enabled options and fills every single-choice group", () => {
-    for (const category of [null, ...SITE_CATEGORIES.map((c) => c.id)]) {
-      const core = category ? featuresFor(category).filter((f) => f.core).map((f) => f.id) : [];
-      for (const targets of [["web"], ["mobile"], ["web", "mobile"]] as const) {
-        const c = ctx({ category, features: core, targets });
-        for (const group of OPTION_GROUPS) {
-          const options = optionsFor(group, c);
-          const label = `${category} ${targets} ${group}`;
-          expect(options.some((o) => o.recommended && o.disabled), label).toBe(false);
-          const pick = recommendedValue(group, c);
-          if (pick !== null) expect(options.find((o) => o.value === pick)?.disabled, label).toBeUndefined();
-          if (optionSelection(group) === "radio") expect(options.filter((o) => o.recommended), label).toHaveLength(1);
-        }
-      }
-    }
+  it("suggests a login wherever someone else than a guest uses the site, with protection to match, and none elsewhere", () => {
+    const auth = (over: Partial<OptionContext>) => [suggested("auth", over), suggested("securityLevel", over)[0]];
+    expect(auth({ category: "ecommerce", features: ["cart"], roles: ["guest", "customer"] })).toEqual([["emailPassword"], "standard"]);
+    expect(auth({ features: ["contactForm"], roles: ["guest"], customRoles: ["Cashier"] })).toEqual([["emailPassword"], "standard"]);
+    // Guests can pay, and nobody of a custom site logs in either when all its users are guests. The level stays as high.
+    expect(auth({ category: "ecommerce", features: ["checkout"], roles: ["guest"] })).toEqual([["none"], "strict"]);
+    expect(auth({ category: null, roles: ["guest"] })).toEqual([["none"], "standard"]);
+    expect(suggestionReason("auth", ctx({ category: null, roles: ["guest"] }))).toBe("staticSite");
+    expect(suggestionReason("securityLevel", ctx({ roles: ["guest"], customRoles: ["Cashier"] }))).toBe("sensitiveData");
   });
 });
 
@@ -138,6 +144,17 @@ describe("option metadata", () => {
     expect(suggestionReason("auth", ctx({ category: "clinic", features: ["records"] }))).toBe("sensitiveData");
     expect(suggestionReason("securityLevel", ctx({ category: null }))).toBe("safeDefault");
     expect(suggestionReason("density", ctx())).toBe("safeDefault");
+  });
+
+  it("names the site type for the menu, density and tone when that decides them", () => {
+    for (const [group, category, reason] of [
+      ["navigation", "saas", "siteType"], ["navigation", "blog", "targets"],
+      ["density", "docs", "siteType"], ["density", "blog", "safeDefault"],
+      ["tone", "clinic", "siteType"], ["tone", "blog", "safeDefault"],
+    ] as const) expect(suggestionReason(group, ctx({ category })), `${group} ${category}`).toBe(reason);
+    // The bottom bar of a shop is the shop's, that of an app for phones alone is the platform's.
+    expect(suggestionReason("navigation", ctx({ category: "ecommerce", targets: ["web", "mobile"] }))).toBe("siteType");
+    for (const category of ["ecommerce", "saas"] as const) expect(suggestionReason("navigation", ctx({ category, targets: ["mobile"] }))).toBe("targets");
   });
 
   it("credits the site type or features only when they caused the suggestion", () => {

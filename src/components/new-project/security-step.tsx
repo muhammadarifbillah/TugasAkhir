@@ -276,7 +276,7 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
           path="security.auth"
           label={s.auth.label}
           hint={s.auth.hint}
-          warnings={["sensitiveNoLogin", "suggestMfa"]}
+          warnings={["sensitiveNoLogin", "suggestMfa", "mfaAlone"]}
         />
       </StepSection>
 

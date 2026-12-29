@@ -4,8 +4,10 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { fmt } from "@/lib/format";
 import { MAX_CUSTOM_ROLES, type ProjectNeeds } from "@/lib/project-needs";
 import { stackPresetsFor } from "@/lib/stack-presets";
+import { lockText } from "@/lib/wizard-detail";
 import { previewContext, withOverride } from "@/lib/wizard-model";
 import { optionCopy, optionsFor } from "@/lib/wizard-options";
 import { InfoButton } from "./info-panel";
@@ -28,10 +30,10 @@ function CustomRoles({ step: { dict, resolved, onChange, mode, keep } }: { step:
     setTyped("");
     const same = (other: string) => other.trim().toLowerCase() === role.toLowerCase();
     if (customRoles.some(same)) return;
-    // The offered role brings its login and access controls, which a typed one cannot.
-    const offered = [...optionsFor("roles", previewContext(resolved)).map((o) => o.value), ...(keep?.roles ?? [])].find(
-      (id) => same(id) || same(optionCopy(dict, "roles", id).name),
-    );
+    // The offered role brings its login and access controls, which a typed one cannot. A locked one is typed instead.
+    const offered = optionsFor("roles", previewContext(resolved)).find(
+      ({ value, lock }) => (!lock || keep?.roles?.includes(value)) && (same(value) || same(optionCopy(dict, "roles", value).name)),
+    )?.value;
     onChange((prev) => {
       if (offered) {
         const ticked = prev.needs?.roles ?? (mode === "brief" ? roles : []);
@@ -103,40 +105,42 @@ function CustomStack({ step, stack }: { step: WizardStepProps; stack: Extract<Pr
   const { dict, info, resolved, onChange } = step;
   const copy = dict.wizard.needs.stack;
   const context = previewContext(resolved);
-  const presets = stackPresetsFor(resolved.category, resolved.targets);
   return (
     <div className="grid gap-3 border-t border-[var(--border-subtle)] pt-3">
-      {presets.length > 0 && (
-        <div role="radiogroup" aria-labelledby="needs-stack-presets" aria-describedby="needs-stack-presets-hint" className="grid gap-2">
-          <div className="grid gap-0.5">
-            <p id="needs-stack-presets" className="text-xs font-semibold text-foreground">{copy.presetsLabel}</p>
-            <p id="needs-stack-presets-hint" className="text-[11.5px] leading-relaxed text-muted-foreground">{copy.presetsHint}</p>
-          </div>
-          <div className="grid grid-cols-2 gap-2 @sm:gap-2.5 @2xl:grid-cols-3">
-            {presets.map(({ id, language, framework, database }) => {
-              const { name, desc } = copy.presets[id as keyof typeof copy.presets];
-              const values = { language, framework, database };
-              return (
-                <ChoiceCard
-                  key={id}
-                  dict={dict}
-                  id={`needs-stack-preset-${id}`}
-                  name="needs-stack-preset"
-                  type="radio"
-                  value={id}
-                  checked={STACK_FIELDS.every((field) => stack[field]?.trim() === values[field])}
-                  label={name}
-                  description={desc}
-                  compact
-                  preview={<OptionPreview spec={{ group: "stackPreset", value: id, context }} dict={dict} compact />}
-                  info={<InfoButton info={info} item={{ kind: "stackPreset", presetId: id }} name={name} />}
-                  onChange={() => onChange((prev) => withOverride(prev, "needs.stack", { mode: "custom", ...values }))}
-                />
-              );
-            })}
-          </div>
+      <div role="radiogroup" aria-labelledby="needs-stack-presets" aria-describedby="needs-stack-presets-hint" className="grid gap-2">
+        <div className="grid gap-0.5">
+          <p id="needs-stack-presets" className="text-xs font-semibold text-foreground">{copy.presetsLabel}</p>
+          <p id="needs-stack-presets-hint" className="text-[11.5px] leading-relaxed text-muted-foreground">{copy.presetsHint}</p>
         </div>
-      )}
+        <div className="grid grid-cols-2 gap-2 @sm:gap-2.5 @2xl:grid-cols-3">
+          {stackPresetsFor(resolved.category, resolved.targets).map(({ id, language, framework, database, targets, lock }) => {
+            const { name, desc } = copy.presets[id as keyof typeof copy.presets];
+            const values = { language, framework, database };
+            return (
+              <ChoiceCard
+                key={id}
+                dict={dict}
+                id={`needs-stack-preset-${id}`}
+                name="needs-stack-preset"
+                type="radio"
+                value={id}
+                // The fields below may hold the same stack, typed or saved before.
+                checked={STACK_FIELDS.every((field) => stack[field]?.trim() === values[field])}
+                disabled={lock !== undefined}
+                disabledReason={
+                  lock && (lock.code === "siteType" ? lockText(dict, lock, resolved.category) : fmt(copy.presetOnly, { name: optionCopy(dict, "targets", targets[0]).name }))
+                }
+                label={name}
+                description={desc}
+                compact
+                preview={<OptionPreview spec={{ group: "stackPreset", value: id, context }} dict={dict} compact />}
+                info={<InfoButton info={info} item={{ kind: "stackPreset", presetId: id }} name={name} />}
+                onChange={() => onChange((prev) => withOverride(prev, "needs.stack", { mode: "custom", ...values }))}
+              />
+            );
+          })}
+        </div>
+      </div>
       <div className="grid gap-2.5 @md:grid-cols-3">
         {STACK_FIELDS.map((field) => (
           <TextOverride
@@ -172,14 +176,7 @@ export function NeedsStep(step: WizardStepProps) {
       </StepSection>
 
       <StepSection title={choice.otherTitle} hint={choice.otherHint}>
-        <OptionFieldset
-          step={step}
-          group="integrations"
-          path="needs.integrations"
-          label={n.integrations.label}
-          hint={n.integrations.hint}
-          empty={n.integrations.none}
-        />
+        <OptionFieldset step={step} group="integrations" path="needs.integrations" label={n.integrations.label} hint={n.integrations.hint} />
         <OptionFieldset step={step} group="laterFeatures" path="needs.laterFeatures" label={n.later.label} hint={n.later.hint} empty={n.later.none} />
         <OptionFieldset step={step} group="scaleUsers" path="needs.scale.users" label={n.scale.users.label} />
         <OptionFieldset step={step} group="scaleRelease" path="needs.scale.release" label={n.scale.release.label} warnings={["bigScopeShortRelease"]} />

@@ -52,12 +52,14 @@ export function defaultDesignPrefs(
   targets: readonly string[] = DEFAULT_TARGETS,
 ): DesignPrefs {
   const hasMobile = targets.includes("mobile");
-  const navigation: Navigation = category && NAV_CATEGORIES.includes(category)
-    ? "sidebar"
-    : category && BOTTOM_NAV_CATEGORIES.includes(category) && hasMobile
-      ? "bottomNav"
+  // On a phone alone there is no room for a bar with links or a column of them.
+  const navigation: Navigation = hasMobile && (!targets.includes("web") || (category && BOTTOM_NAV_CATEGORIES.includes(category)))
+    ? "bottomNav"
+    : category && NAV_CATEGORIES.includes(category)
+      ? "sidebar"
       : "topbar";
-  const imagery: Imagery = category === "docs"
+  // The pages of an API are only its documentation.
+  const imagery: Imagery = category === "docs" || category === "api"
     ? "minimal"
     : category && PHOTO_CATEGORIES.includes(category)
       ? "photo"
@@ -65,7 +67,7 @@ export function defaultDesignPrefs(
   const palette = theme?.themeId ? findTheme(theme.themeId, theme.paletteId ?? "")?.palette : undefined;
   return {
     colorMode: palette && isDarkColor(palette.bg) ? "dark" : "light",
-    navigation: normalizeNavigation(navigation, targets),
+    navigation,
     imagery,
     iconStyle: "outline",
     density: category && NAV_CATEGORIES.includes(category) ? "compact" : "standard",

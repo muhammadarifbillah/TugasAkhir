@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { warningText } from "@/lib/wizard-detail";
+import { lockText, warningText } from "@/lib/wizard-detail";
 import {
   REQUIRED_CHOICES,
   adjustmentText,
@@ -17,7 +17,8 @@ import {
   type WizardOverrides,
   type WizardWarningCode,
 } from "@/lib/wizard-model";
-import { optionCopy, optionSelection, optionsFor, suggestionReason, type OptionGroup, type OptionSpec } from "@/lib/wizard-options";
+import { OPTION_PATHS, optionCopy, optionSelection, optionsFor, suggestionReason, type OptionGroup, type OptionSpec } from "@/lib/wizard-options";
+import { misfit } from "@/lib/wizard-resolve";
 import { InfoButton, type InfoControl } from "./info-panel";
 import { ChoiceBadgeTag, ChoiceCard, type ChoiceBadge } from "./option-card";
 import { OptionPreview } from "./option-preview";
@@ -37,13 +38,14 @@ export interface WizardStepProps {
 }
 
 /** What "Apply suggestion" sets; the other warnings leave the decision to the user. */
-const FIXES: Partial<Record<WizardWarningCode, (resolved: ResolvedWizard) => [path: string, value: unknown]>> = {
-  motionVsA11y: () => ["design.motionLevel", "subtle"],
-  largeTextCompact: () => ["design.density", "standard"],
-  heavyImagesSlow: () => ["design.imagery", "illustration"],
-  sensitiveNoLogin: () => ["security.auth", ["emailPassword"]],
+const FIXES: Partial<Record<WizardWarningCode, (resolved: ResolvedWizard) => [group: OptionGroup, value: string | string[]]>> = {
+  motionVsA11y: () => ["motionLevel", "subtle"],
+  largeTextCompact: () => ["density", "standard"],
+  heavyImagesSlow: () => ["imagery", "illustration"],
+  sensitiveNoLogin: () => ["auth", ["emailPassword"]],
   // A second step at login needs a first one.
-  suggestMfa: ({ security: { auth } }) => ["security.auth", [...(auth.some((a) => a !== "none") ? auth : ["emailPassword"]), "mfa"]],
+  suggestMfa: ({ security: { auth } }) => ["auth", [...(auth.some((a) => a !== "none") ? auth : ["emailPassword"]), "mfa"]],
+  mfaAlone: () => ["auth", ["emailPassword", "mfa"]],
 };
 
 function valueAt(node: unknown, path: string): unknown {
@@ -156,19 +158,22 @@ export function ResetButton({ step: { dict, onChange }, path, label }: { step: W
 /** Those of the given warnings that apply now, with their fix. Always mounted, so that a new one is announced. */
 export function Warnings({ step: { dict, resolved, onChange }, codes }: { step: WizardStepProps; codes: readonly WizardWarningCode[] }) {
   const active = resolved.warnings.filter((w) => codes.includes(w.code));
+  const context = previewContext(resolved);
   return (
     <div role="status" className={active.length > 0 ? "grid gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs" : "sr-only"}>
       {active.map((warning) => {
-        const fix = FIXES[warning.code];
+        const [group, value] = FIXES[warning.code]?.(resolved) ?? [];
+        // A locked option would be taken away again: the group says how to open it.
+        const fixes = group && [value!].flat().every((v) => misfit(group, v, context) === null);
         return (
           <div key={warning.code} className="flex flex-wrap items-center justify-between gap-2">
             <span>{warningText(dict, warning)}</span>
-            {fix && (
+            {fixes && (
               <button
                 type="button"
                 onClick={(e) => {
                   focusGroup(e.currentTarget);
-                  onChange((prev) => withOverride(prev, ...fix(resolved)));
+                  onChange((prev) => withOverride(prev, OPTION_PATHS[group], value));
                 }}
                 className={smallButton}
               >
@@ -224,8 +229,8 @@ export function OptionFieldset({
   const missing = required !== undefined && resolved.missing.includes(required.id) && (mode === "wizard" || effective.length === 0);
 
   const offered = optionsFor(group, context);
-  // A saved project may keep a choice that its type no longer calls for.
-  const own = [keep?.[group as keyof typeof keep] ?? []].flat();
+  // A saved project may keep a choice that does not fit any more.
+  const own = keep?.[group] ?? [];
   const kept = [...new Set([...own, ...effective])].filter((value) => !offered.some((o) => o.value === value));
   const options: OptionSpec[] = [...offered, ...kept.map((value) => ({ value, recommended: false }))];
 
@@ -273,9 +278,10 @@ export function OptionFieldset({
       )}
       {lead}
       <div className={cn("grid", columnsFor(options.length, key))}>
-        {options.map(({ value, recommended, disabled }) => {
+        {options.map(({ value, recommended, lock }) => {
           const { name, desc } = optionCopy(dict, group, value, resolved.category);
           const checked = chosen.includes(value);
+          const locked = lock && !own.includes(value) ? lockText(dict, lock, resolved.category) : undefined;
           return (
             <ChoiceCard
               key={value}
@@ -285,13 +291,13 @@ export function OptionFieldset({
               type={type}
               value={value}
               checked={checked}
-              disabled={disabled !== undefined}
+              disabled={locked !== undefined && !lock?.soft}
               required={required !== undefined}
               label={name}
               description={desc}
               badge={automatic && checked ? "auto" : recommended ? "recommended" : undefined}
-              reason={!sharedReason && recommended ? reason : undefined}
-              disabledReason={choice.disabledNeedsMobile}
+              reason={lock?.soft ? locked : !sharedReason && recommended ? reason : undefined}
+              disabledReason={locked}
               compact={!key}
               clamp={group === "laterFeatures"}
               preview={<OptionPreview spec={{ group, value, context }} dict={dict} compact={!key} className={key ? "h-28" : undefined} />}

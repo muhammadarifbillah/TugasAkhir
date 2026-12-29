@@ -14,7 +14,8 @@ describe("design-prefs", () => {
     expect(defaultDesignPrefs("docs", null, ["web"]).imagery).toBe("minimal");
     expect(defaultDesignPrefs("ecommerce", null, ["web", "mobile"]).navigation).toBe("bottomNav");
     expect(defaultDesignPrefs("portfolio", null, ["web"]).imagery).toBe("photo");
-    expect(defaultDesignPrefs("api", null, ["web"]).imagery).toBe("illustration");
+    expect(defaultDesignPrefs("api", null, ["web"]).imagery).toBe("minimal");
+    expect(defaultDesignPrefs("saas", null, ["mobile"]).navigation).toBe("bottomNav");
     expect(defaultDesignPrefs("saas", { themeId: "neon", paletteId: "neon-cyber" }, ["web"]).colorMode).toBe("dark");
     expect(defaultDesignPrefs("company", null, ["web"]).colorMode).toBe("light");
     expect(defaultDesignPrefs("company", null, ["web"]).motionLevel).toBe("subtle");
@@ -25,7 +26,7 @@ describe("design-prefs", () => {
     expect(defaultDesignPrefs("ecommerce", null).navigation).toBe("topbar");
     expect(defaultDesignPrefs("docs", null).imagery).toBe("minimal");
     expect(defaultDesignPrefs("saas", null).imagery).toBe("illustration");
-    expect(defaultDesignPrefs("api", null).imagery).toBe("illustration");
+    expect(defaultDesignPrefs("api", null).imagery).toBe("minimal");
     expect(defaultDesignPrefs("portfolio", null).imagery).toBe("photo");
     expect(defaultDesignPrefs("company", null).imagery).toBe("illustration");
     expect(defaultDesignPrefs(null, null).imagery).toBe("illustration");

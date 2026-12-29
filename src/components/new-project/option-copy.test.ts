@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import id from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
+import type { LockCode } from "@/lib/option-fit";
 import { SITE_CATEGORIES, type CategoryId } from "@/lib/site-categories";
 import { featuresFor } from "@/lib/site-features";
 import { STACK_PRESETS } from "@/lib/stack-presets";
@@ -23,6 +24,19 @@ const REASONS: Record<ReasonCode, true> = {
   sensitiveData: true,
   safeDefault: true,
   unavailable: true,
+};
+const LOCKS: Record<LockCode, true> = {
+  needsMobile: true,
+  needsWeb: true,
+  siteType: true,
+  feature: true,
+  account: true,
+  form: true,
+  role: true,
+  loginRole: true,
+  noLoginRole: true,
+  data: true,
+  maxChosen: true,
 };
 
 const leaves = (node: unknown, at = ""): [string, unknown][] =>
@@ -91,11 +105,12 @@ describe("option copy", () => {
 describe("choice, reason and detail copy", () => {
   const keys = [
     ...[
-      "required", "optional", "recommended", "automatic", "recommendedBecause", "automaticBecause", "reset", "keyTitle", "keyHint", "otherTitle", "otherHint", "disabledNeedsMobile",
-      "disabledNeedsWeb", "missingTitle", "popupAbout", "popupWhy", "popupImpact", "status.active", "status.inactive", "status.waived",
+      "required", "optional", "recommended", "automatic", "recommendedBecause", "automaticBecause", "reset", "keyTitle", "keyHint", "otherTitle", "otherHint",
+      "missingTitle", "popupAbout", "popupWhy", "popupImpact", "status.active", "status.inactive", "status.waived",
     ].map((k) => `choice.${k}`),
     ...[...OPTION_GROUPS, "controls", "outputLanguage"].map((group) => `choice.impact.${group}`),
     ...Object.keys(REASONS).map((code) => `reasons.${code}`),
+    ...[...Object.keys(LOCKS), "loginFeature", "laterFeature", "soft.feature", "soft.siteType", "two", "three"].map((code) => `locks.${code}`),
     ...["title", "line", "staleWaiver", "nowRequired"].map((k) => `adjustments.${k}`),
     ...[
       "title", "source", "payloadTitle", "payloadHint", "payloadBlocked", "sourceUser", "sourceAuto", "sourceAdjusted", "missingLink",
@@ -138,7 +153,7 @@ describe("choice, reason and detail copy", () => {
     const arrays = (node: unknown, at: string): string[] =>
       Array.isArray(node) ? [at] : node && typeof node === "object" ? Object.entries(node).flatMap(([k, v]) => arrays(v, `${at}.${k}`)) : [];
     for (const [lang, dict] of LANGS)
-      for (const key of ["targets", "choice", "reasons", "adjustments", "details", "needs.stack.presets"])
+      for (const key of ["targets", "choice", "reasons", "locks", "adjustments", "details", "needs.stack.presets"])
         expect(arrays(read(dict, key), key), lang).toEqual([]);
   });
 

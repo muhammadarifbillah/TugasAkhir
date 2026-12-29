@@ -3415,6 +3415,7 @@
     "typeTitle": "Situs apa yang ingin Anda buat?",
     "typeReset": "Langkah 3 sampai 6 diatur ulang karena jenis situs berubah.",
     "typeResetUndo": "Urungkan",
+    "typeResetList": "Yang diatur ulang ({n})",
     "typeRestored": "Jenis dan pilihan sebelumnya dikembalikan.",
     "footerLabel": "Lanjut atau kembali",
     "typeSearchLabel": "Cari jenis situs",
@@ -3944,7 +3945,6 @@
       "integrations": {
         "label": "Integrasi",
         "hint": "Layanan luar yang terhubung ke situs.",
-        "none": "Tidak ada fitur terpilih yang membutuhkan layanan luar.",
         "items": {
           "payment": {
             "name": "Pembayaran",
@@ -3987,6 +3987,7 @@
         },
         "presetsLabel": "Stack siap pakai",
         "presetsHint": "Pilih satu untuk mengisi kolom di bawah, atau ketik sendiri.",
+        "presetOnly": "Hanya untuk proyek dengan platform {name} saja",
         "presets": {
           "static-web": {
             "name": "Astro + SQLite",
@@ -4258,6 +4259,7 @@
         "requiredOff": "Kontrol wajib dimatikan: {names}. Nyalakan lagi atau terima risikonya.",
         "sensitiveNoLogin": "Situs ini memproses data sensitif tetapi tanpa login.",
         "suggestMfa": "Tambahkan dua faktor untuk akun admin atau staf.",
+        "mfaAlone": "Dua faktor adalah langkah kedua setelah login. Tambahkan cara login pertama, misalnya email dan kata sandi.",
         "paymentMismatch": "Integrasi pembayaran dan data pembayaran sebaiknya dipilih bersama."
       },
       "waive": {
@@ -4696,8 +4698,6 @@
       "keyHint": "FUSE memberi saran, tetapi pilihannya ada di tangan Anda.",
       "otherTitle": "Atur lebih lanjut",
       "otherHint": "Sudah terisi. Ubah yang perlu saja.",
-      "disabledNeedsMobile": "Hanya tersedia dengan platform Mobile",
-      "disabledNeedsWeb": "Hanya tersedia dengan platform Web",
       "missingTitle": "Masih perlu diisi sebelum lanjut",
       "popupAbout": "Tentang pilihan ini",
       "popupWhy": "Mengapa disarankan",
@@ -4784,7 +4784,7 @@
           "strict": "Semua kontrol yang berlaku untuk situs Anda menjadi wajib. Kontrol hanya bisa dimatikan dengan menerima risikonya. AI lalu diminta tidak membuat kontrol itu, dan risiko yang Anda terima tercatat di bagian Cakupan Tahap 1."
         },
         "auth": {
-          "none": "AI diminta membuat situs tanpa login, dan pilihan cara login lain dihapus. Kontrol login yang dipicu jenis situs atau peran, misalnya Admin, tetap aktif. Peringatan muncul jika situs mengelola data pembayaran, kesehatan, atau identitas.",
+          "none": "AI diminta membuat situs tanpa login, dan pilihan cara login lain dihapus. Kontrol login yang dipicu jenis situs tetap aktif. Peringatan muncul jika situs mengelola data pembayaran, kesehatan, atau identitas.",
           "emailPassword": "AI membuat pendaftaran dan login dengan email dan kata sandi. Kontrol seperti hash kata sandi, batas percobaan login, dan reset kata sandi yang aman ikut muncul.",
           "social": "AI membuat login lewat akun yang sudah dimiliki pengguna di layanan lain. Kontrol untuk sesi yang aman dan perlindungan dari permintaan login palsu ikut muncul.",
           "otp": "AI membuat login dengan kode yang dikirim ke pengguna. Kontrol untuk sesi yang aman dan batas percobaan login ikut muncul.",
@@ -4802,6 +4802,27 @@
       "sensitiveData": "Untuk proyek dengan akun, atau dengan data pribadi atau sensitif",
       "safeDefault": "Titik awal yang wajar untuk proyek ini",
       "unavailable": "Tidak lagi tersedia atau tidak valid"
+    },
+    "locks": {
+      "needsMobile": "Hanya tersedia dengan platform Mobile",
+      "needsWeb": "Hanya tersedia dengan platform Web",
+      "siteType": "Tidak cocok untuk jenis situs ini",
+      "feature": "Pilih fitur {names}",
+      "account": "Perlu fitur dengan akun, misalnya {names}",
+      "form": "Perlu fitur dengan formulir, misalnya {names}",
+      "role": "Bukan peran untuk jenis situs ini. Jika perlu, ketik di “Peran lain”",
+      "loginRole": "Peran selain Tamu perlu login",
+      "loginFeature": "Fitur yang perlu login: {names}",
+      "noLoginRole": "Tamu tidak perlu login. Pilih peran lain di langkah Kebutuhan",
+      "data": "Berlaku untuk data yang belum dipilih di “Data yang dikelola”",
+      "maxChosen": "Maksimal tiga bahasa",
+      "laterFeature": "Hanya fitur tambahan yang sudah dipilih yang bisa ditunda",
+      "soft": {
+        "feature": "Biasanya dipakai dengan fitur {names}",
+        "siteType": "Tidak lazim untuk jenis situs ini"
+      },
+      "two": "{a} atau {b}",
+      "three": "{a}, {b}, atau {c}"
     },
     "adjustments": {
       "title": "Diubah agar sesuai dengan pilihan lain",

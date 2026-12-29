@@ -5,11 +5,6 @@ import { OptionFieldset, StepAdjustments, StepSection, type WizardStepProps } fr
 export function UxStep(step: WizardStepProps) {
   const { dict, resolved } = step;
   const { choice, ux: u } = dict.wizard;
-  const devices = u.devicePriority.items;
-  const unavailable = [
-    !resolved.targets.includes("mobile") && `${devices.mobileFirst.name}: ${choice.disabledNeedsMobile}`,
-    !resolved.targets.includes("web") && `${devices.desktopFirst.name}: ${choice.disabledNeedsWeb}`,
-  ].filter(Boolean);
 
   return (
     <div className="grid gap-6">
@@ -17,11 +12,7 @@ export function UxStep(step: WizardStepProps) {
 
       <StepSection title={choice.keyTitle} hint={choice.keyHint}>
         <OptionFieldset step={step} group="primaryGoal" path="ux.primaryGoal" label={u.primaryGoal.label} hint={u.primaryGoal.hint} />
-        <OptionFieldset step={step} group="devicePriority" path="ux.devicePriority" label={u.devicePriority.label} hint={u.devicePriority.hint}>
-          {unavailable.map((note) => (
-            <p key={String(note)} className="text-[11.5px] leading-relaxed text-muted-foreground">{note}</p>
-          ))}
-        </OptionFieldset>
+        <OptionFieldset step={step} group="devicePriority" path="ux.devicePriority" label={u.devicePriority.label} hint={u.devicePriority.hint} />
       </StepSection>
 
       <StepSection title={choice.otherTitle} hint={choice.otherHint}>

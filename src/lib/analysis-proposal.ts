@@ -80,7 +80,8 @@ export function acceptProposal(
     nextNeeds = (first && parseNeeds({ roles, customRoles, stack: stack ?? { mode: "ai" } })) || undefined;
   }
 
-  let nextSecurity = body.security as ProjectSecurity | undefined;
+  // A new role can rule "No login" out; how people log in then stays the user's to choose, in the Edit brief dialog.
+  let nextSecurity = body.security && security ? { ...(body.security as ProjectSecurity), auth: security.auth } : undefined;
   let releasedRisks: string[] = [];
   if (security && nextSecurity) {
     const controls = [...new Set([...nextSecurity.controls, ...security.controls])].filter((id) => !security.waived.includes(id));

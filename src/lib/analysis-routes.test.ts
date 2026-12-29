@@ -8,7 +8,7 @@ import { POST } from "@/app/api/projects/route";
 import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
 import { seedAnalysis, type SeedProject } from "./analysis-seed";
-import { editBrief, type EditBriefProject } from "./brief-edit";
+import { editBrief, storedBrief, type EditBriefProject } from "./brief-edit";
 import { briefFillsGaps, stageOneFingerprint, waitingBrief } from "./brief-patch";
 import { requirementsDraft } from "./brief-view";
 import { defaultDesignPrefs } from "./design-prefs";
@@ -630,6 +630,26 @@ describe("project routes carry the wizard choices", () => {
         expect(row.languagePlan).toEqual(userPlan({ framework: "Django" }));
         expect((await approve()).status).toBe(200);
         expect(analysis().reviewed).toBe(true);
+      });
+
+      it.each<[string, Record<string, unknown>]>([
+        ["a menu, device, picture and help that do not fit", { template: "rest-api", features: ["rateLimits"], targets: ["web", "mobile"], designPrefs: { ...choices.designPrefs, navigation: "bottomNav", imagery: "photo", motionLevel: "expressive" }, uxPrefs: { ...choices.uxPrefs, primaryGoal: "donate", help: ["onboardingTour"], flows: ["guestCheckout"] } }],
+        ["a phone site with a bar at the top", { targets: ["mobile"], designPrefs: { ...choices.designPrefs, navigation: "topbar" }, uxPrefs: { ...choices.uxPrefs, devicePriority: "desktopFirst" } }],
+        ["roles without a login", { needs: { ...own({ framework: "Laravel" }), roles: ["guest", "doctor", "admin"], customRoles: ["Cashier"] }, security: { ...choices.security, auth: ["none"] } }],
+        ["a login for guests alone", { features: ["cart"], needs: { ...own({ framework: "Laravel" }), roles: ["guest"], laterFeatures: [], integrations: ["storage"] }, security: { ...choices.security, auth: ["emailPassword"], data: ["health"], regulations: ["minors"] } }],
+      ])("keeps the approval of a project with %s when the dialog saves something else", async (_, locked) => {
+        Object.assign(row, locked);
+        await clickUseBrief();
+        expect((await approve()).status).toBe(200);
+        const [approved, shown, before] = [structuredClone(analysis()), stageOneFingerprint(row as unknown as Project), structuredClone(row)];
+        const brief = storedBrief(row as unknown as Parameters<typeof storedBrief>[0]);
+        const saved = overridesFromSaved(brief, [en as unknown as Dictionary]);
+        const { body, view } = editBrief(brief, saved, withOverride(withOverride(saved, "uiPreferences", "Warm"), "ux.tone", "casual"), en as unknown as Dictionary);
+        expect(view.adjustments).toEqual([]);
+        expect((await patch(JSON.parse(JSON.stringify(body)))).status).toBe(200);
+        expect(row).toEqual({ ...before, uiPreferences: "Warm", uxPrefs: { ...(before.uxPrefs as object), tone: "casual" } });
+        expect(analysis()).toEqual(approved);
+        expect(stageOneFingerprint(row as unknown as Project)).toBe(shown);
       });
 
       describe("with an approval from before the texts followed the project's language", () => {

@@ -3,10 +3,11 @@ import { layoutChoiceName } from "./brief-view";
 import { cutText, fmt } from "./format";
 import type { Dictionary } from "./i18n";
 import type { LayoutId } from "./layout-styles";
+import type { OptionLock } from "./option-fit";
 import { IDEA_FIELDS } from "./project-idea";
 import { categoryForTemplate, type CategoryId } from "./site-categories";
 import type { DetailRow, DetailSection, ResolvedWizard, WizardAdjustment, WizardWarning } from "./wizard-model";
-import { optionCopy, ownEntry, type OptionGroup } from "./wizard-options";
+import { optionCopy, ownEntry, type OptionGroup, type ReasonCode } from "./wizard-options";
 
 /** `path` is the key of the value in ResolvedWizard.meta; `group` names its options. */
 type Field = [path: string, label: string, group?: OptionGroup];
@@ -182,7 +183,8 @@ export function wizardDetail(resolved: ResolvedWizard, dict: Dictionary): Detail
     }
     const { source, reason } = meta;
     const text = names.join(", ");
-    return [{ key: path, label, value: text || noValue, source, ...(reason ? { reason: dict.wizard.reasons[reason] } : {}) }];
+    const why = reason && reasonText(dict, resolved, resolved.adjustments.find((a) => a.path === path && a.dropped) ?? { path, reason });
+    return [{ key: path, label, value: text || noValue, source, ...(why ? { reason: why } : {}) }];
   };
   return detailFields(dict).map(([id, fields]) => ({ id, title: sections[id], rows: fields.flatMap(row) }));
 }
@@ -192,13 +194,41 @@ export function warningText(dict: Dictionary, { code, detail = "" }: WizardWarni
   return fmt(text[code], { names: detail });
 }
 
+/** Why an option does not fit, naming at most three features. */
+export function lockText(dict: Dictionary, { code, soft, features = [] }: OptionLock, category: CategoryId | null): string {
+  const { locks } = dict.wizard;
+  const [a, b, c] = features.map((id) => optionCopy(dict, "laterFeatures", id, category).name);
+  if (code === "loginRole" && a) return fmt(locks.loginFeature, { names: [a, b, c].filter(Boolean).join(", ") });
+  const names = c ? fmt(locks.three, { a, b, c }) : b ? fmt(locks.two, { a, b }) : (a ?? "");
+  const text = (soft && (ownEntry(locks.soft, code) as string | undefined)) || locks[code];
+  return fmt(text, { names });
+}
+
+/** The reason for an adjustment. When its values left for different ones, each is named with its own. */
+function reasonText(dict: Dictionary, resolved: Pick<ResolvedWizard, "category">, { path, reason, dropped }: Pick<WizardAdjustment, "path" | "reason" | "dropped">): string {
+  if (!dropped) return dict.wizard.reasons[reason as ReasonCode];
+  const field = fieldAt(dict, path);
+  const names = new Map<string, string[]>();
+  for (const { value, lock } of dropped) {
+    // Each postponed feature is locked by itself, for one and the same reason.
+    const later = path === "needs.laterFeatures" && dict.wizard.locks.laterFeature;
+    const why = !lock ? dict.wizard.reasons.unavailable : later || lockText(dict, lock, resolved.category);
+    names.set(why, [...(names.get(why) ?? []), field ? valueName(dict, resolved, field, value) : value]);
+  }
+  const reasons = [...names];
+  return reasons.length === 1 ? reasons[0][0] : reasons.map(([why, values]) => `${values.join(", ")}: ${why}`).join("; ");
+}
+
 /** One sentence saying what was changed and why, for a list of adjustments. */
 export function adjustmentText(adjustment: WizardAdjustment, resolved: ResolvedWizard, dict: Dictionary): string {
-  const { path, from, to, reason } = adjustment;
+  const { path, from, to, dropped } = adjustment;
   const w = dict.wizard;
-  const short = (value: string) => (value.length > 80 ? `${cutText(value, 79)}…` : value || w.details.noValue);
+  // "No login → None" would say nothing.
+  const none = path === "security.auth" ? w.notFilled : w.details.noValue;
+  // Options that left are all named; only the user's own words can be long.
+  const short = (value: string) => (value.length > 80 && !dropped ? `${cutText(value, 79)}…` : value || none);
   const line = (field: string, show: (value: string) => string) =>
-    fmt(w.adjustments.line, { field, from: short(show(from)), to: short(show(to)), reason: w.reasons[reason] });
+    fmt(w.adjustments.line, { field, from: short(show(from)), to: short(show(to)), reason: reasonText(dict, resolved, adjustment) });
 
   if (path.startsWith("security.controls.")) {
     const name = controlName(dict, path.slice("security.controls.".length));

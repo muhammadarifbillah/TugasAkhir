@@ -229,8 +229,48 @@ describe("StageOneEditBrief", () => {
       const { view, stale, body } = edit(old);
       expect([view.design.navigation, view.ux.devicePriority, view.ux.flows]).toEqual(["bottomNav", "mobileFirst", ["guestCheckout", "saveProgress"]]);
       expect(view.adjustments).toEqual([]);
-      expect(stale.map(({ path, to }) => [path, to])).toEqual([["design.navigation", "hamburger"], ["ux.devicePriority", "desktopFirst"], ["ux.flows", "saveProgress"]]);
+      expect(stale.map(({ path, to }) => [path, to])).toEqual([["design.navigation", "hamburger"], ["ux.devicePriority", "desktopFirst"], ["ux.flows", ""]]);
       expect(body).toEqual({});
+    });
+
+    it("stay for every kind of lock while something else is edited, also its own step, features and roles", () => {
+      const needs: ProjectNeeds = { ...defaultNeeds("portfolio", []), roles: ["guest", "doctor"], integrations: ["storage"], laterFeatures: ["common.map"] };
+      const security = { ...defaultSecurity({ category: "portfolio", features: ["projects"] }), auth: ["none" as const], data: ["health" as const], regulations: ["pci" as const, "minors" as const] };
+      const phone = { targets: ["mobile"], designPrefs: { ...designPrefs, navigation: "sidebar" }, uxPrefs: { ...uxPrefs, devicePriority: "desktopFirst" } };
+      const cases: Record<string, Partial<EditBriefProject>> = {
+        "needsMobile, feature, account, form": { designPrefs: { ...designPrefs, navigation: "bottomNav" }, uxPrefs: { ...uxPrefs, devicePriority: "equal", flows: ["guestCheckout", "saveProgress", "inlineValidation"], help: ["onboardingTour"] } },
+        needsWeb: phone,
+        "siteType, role, loginRole and what is only advised against": { needs, security },
+        "siteType of an API": { template: "rest-api", features: ["rateLimits"], targets: ["web", "mobile"], designPrefs: { ...designPrefs, imagery: "photo", motionLevel: "expressive" }, uxPrefs: { ...uxPrefs, help: ["onboardingTour"] }, needs: null },
+        noLoginRole: { needs: defaultNeeds("portfolio", []), security: { ...security, auth: ["emailPassword"], data: [], regulations: [] } },
+        "loginRole of a feature": { template: "blog", features: ["posts"], needs: { ...defaultNeeds("blog", []), roles: ["guest"] }, security: { ...defaultSecurity({ category: "blog", features: ["posts"], roles: ["guest"] }), auth: ["none"] } },
+      };
+      for (const [codes, change] of Object.entries(cases)) {
+        const brief = project({ features: ["projects"], ...change });
+        const untouched = edit(brief);
+        expect([untouched.body, untouched.view.adjustments, untouched.emptied], codes).toEqual([{}, [], []]);
+        const named = edit(brief, (o) => ({ ...o, name: "New", description: "Mine" }));
+        expect([named.body, named.view.adjustments], codes).toEqual([{ name: "New", description: "Mine" }, []]);
+        // One more shared feature locks nothing, so nothing goes with it.
+        const more = edit(brief, (o) => ({ ...o, features: [...brief.features, "common.darkMode"] }));
+        expect([Object.keys(more.body).filter((key) => key !== "needs"), more.view.adjustments.filter((a) => a.path !== "needs.laterFeatures")], codes).toEqual([["features"], []]);
+        const tone = edit(brief, (o) => withOverride(withOverride(o, "ux.tone", "formal"), "design.density", "standard"));
+        expect(tone.body, codes).toEqual({ uxPrefs: { ...(brief.uxPrefs as UxPrefs), tone: "formal" }, designPrefs: { ...(brief.designPrefs as DesignPrefs), density: "standard" } });
+        if (brief.needs) expect(edit(brief, (o) => withOverride(o, "needs.scale.users", "large")).body.needs, codes).toMatchObject({ roles: (brief.needs as ProjectNeeds).roles, integrations: (brief.needs as ProjectNeeds).integrations });
+        if (brief.security) {
+          const { controls, waived, ...choices } = brief.security as typeof security;
+          expect([controls.length > 0, waived]).toEqual([true, []]);
+          expect(edit(brief, (o) => withOverride(o, "security.retention", "3y")).body.security, codes).toMatchObject({ ...choices, retention: "3y" });
+        }
+        expect(open(brief), codes).not.toContain(en.wizard.adjustments.title);
+      }
+    });
+
+    it("can be ticked again once unticked, although they are locked", () => {
+      const html = open(old);
+      expect(html.match(/<input[^>]*id="design-navigation-bottomNav"[^>]*>/)?.[0]).not.toContain("disabled=");
+      const fresh = open({ ...old, designPrefs: { ...designPrefs, navigation: "topbar" } });
+      expect(fresh.match(/<input[^>]*id="design-navigation-bottomNav"[^>]*>/)?.[0]).toContain('disabled=""');
     });
 
     it("stay when something else in their section is edited", () => {
@@ -240,13 +280,13 @@ describe("StageOneEditBrief", () => {
     });
 
     it("are adjusted, and reported, once the platforms or features they depend on change", () => {
-      const both = { ...old, targets: ["web", "mobile"], features: ["catalogSearch", "checkout"] };
+      const both = { ...old, targets: ["web", "mobile"], features: ["catalogSearch", "checkout", "orders"] };
       expect(edit(both).stale).toEqual([]);
       const { view, stale, body } = edit(both, (o) => ({ ...o, targets: ["web"], features: ["catalogSearch"] }));
       expect(stale).toEqual([]);
       expect(view.adjustments.map((a) => a.path)).toEqual(["design.navigation", "ux.devicePriority", "ux.flows"]);
       expect(body.designPrefs).toEqual({ ...(old.designPrefs as DesignPrefs), navigation: "hamburger" });
-      expect(body.uxPrefs).toEqual({ ...(old.uxPrefs as UxPrefs), devicePriority: "desktopFirst", flows: ["saveProgress"] });
+      expect(body.uxPrefs).toEqual({ ...(old.uxPrefs as UxPrefs), devicePriority: "desktopFirst", flows: [] });
     });
   });
 
@@ -321,7 +361,18 @@ describe("StageOneEditBrief", () => {
       expect(after((o) => withOverride(o, "needs.scale.users", "small"), odd).needs).toEqual({ ...needs, scale: { users: "small", release: "later" } });
     });
 
-    it("drops an integration and a goal with the feature that called for them, and says so", () => {
+    it("asks for a login again once a role is added that needs one, and says why", () => {
+      const guests = project({ template: "company", features: ["contactForm"], uxPrefs: null, needs: defaultNeeds("company", []), security: defaultSecurity({ category: "company", features: ["contactForm"] }) });
+      const { view, emptied, keep } = edit(guests, (o) => withOverride(o, "needs.roles", ["guest", "admin"]));
+      expect([view.security.auth, emptied, keep.auth]).toEqual([[], ["security.auth"], []]);
+      expect(view.adjustments.map((a) => [a.path, a.reason])).toEqual([["security.auth", "loginRole"]]);
+      // Stored so by an older version, it stays, with a login to take instead; a login is never advised away.
+      const older = { ...guests, needs: { ...defaultNeeds("company", []), roles: ["guest", "admin"] } };
+      expect(edit(older).stale.map(({ path, to }) => [path, to])).toEqual([["security.auth", "emailPassword,mfa"]]);
+      expect(edit({ ...guests, security: { ...(guests.security as object), auth: ["emailPassword"] } }).stale).toEqual([]);
+    });
+
+    it("drops a goal with the feature that called for it, and says so, but no integration the project has", () => {
       const shop = project({
         template: "company",
         features: ["contactForm", "common.map", "common.qrisPayment"],
@@ -329,11 +380,11 @@ describe("StageOneEditBrief", () => {
         uxPrefs: { ...uxPrefs, devicePriority: "desktopFirst", flows: [], primaryGoal: "buy" },
       });
       const { body, view, keep } = edit(shop, (o) => ({ ...o, features: ["contactForm", "common.map"] }));
-      // WhatsApp was the user's own idea: no feature ever called for it.
-      expect(body.needs).toMatchObject({ integrations: ["whatsapp", "maps"] });
+      expect(body).not.toHaveProperty("needs");
+      expect(view.needs.integrations).toEqual(["whatsapp", "maps", "payment"]);
       expect(body.uxPrefs).toMatchObject({ primaryGoal: "contact" });
-      expect(view.adjustments.map((a) => a.path)).toEqual(["ux.primaryGoal", "needs.integrations"]);
-      expect(keep.integrations).toEqual(["whatsapp", "maps"]);
+      expect(view.adjustments.map((a) => [a.path, a.reason])).toEqual([["ux.primaryGoal", "feature"]]);
+      expect(keep.primaryGoal).toEqual([]);
       const own = edit({ ...shop, features: ["contactForm"] }, (o) => ({ ...o, features: ["contactForm", "common.darkMode"] }));
       expect(own.body).not.toHaveProperty("needs");
       expect(own.body).not.toHaveProperty("uxPrefs");

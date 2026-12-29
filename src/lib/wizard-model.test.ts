@@ -18,6 +18,7 @@ import {
   adjustmentText,
   buildCreatePayload,
   overridesFromSaved,
+  previewContext,
   resolveWizard,
   wizardDetail,
   withOverride,
@@ -145,12 +146,15 @@ describe("key choices", () => {
   });
 
   it("accepts a role the user typed in place of the listed ones", () => {
-    const explicit = resolve(with_({ needs: { roles: [], customRoles: ["Cashier"] } }));
+    const security = { auth: ["emailPassword" as const] };
+    const explicit = resolve(with_({ needs: { roles: [], customRoles: ["Cashier"] }, security }));
     expect(explicit.missing).toEqual([]);
     // Listed roles nobody ticked stay out of the payload.
-    const typedOnly = resolve(with_({ needs: { roles: undefined, customRoles: ["Cashier"] } }));
+    const typedOnly = resolve(with_({ needs: { roles: undefined, customRoles: ["Cashier"] }, security }));
     expect(typedOnly.missing).toEqual([]);
     expect(typedOnly.payload?.needs).toMatchObject({ roles: [], customRoles: ["Cashier"] });
+    // Such a role logs in as well.
+    expect(resolve(with_({ needs: { roles: ["guest"], customRoles: ["Cashier"] } })).missing).toEqual(["auth"]);
     expect(resolve(with_({ needs: { roles: undefined, customRoles: ["  "] } })).missing).toEqual(["roles"]);
   });
 
@@ -202,11 +206,13 @@ describe("platforms", () => {
     const r = resolve(with_({ design: { navigation: "bottomNav" }, ux: { devicePriority: "mobileFirst" } }));
     expect(r.design.navigation).toBe("hamburger");
     expect(r.ux.devicePriority).toBe("desktopFirst");
+    const lock = { code: "needsMobile", step: 1, path: "targets" };
     expect(r.adjustments).toEqual([
-      { path: "design.navigation", from: "bottomNav", to: "hamburger", reason: "targets" },
-      { path: "ux.devicePriority", from: "mobileFirst", to: "desktopFirst", reason: "targets" },
+      { path: "design.navigation", from: "bottomNav", to: "hamburger", reason: "needsMobile", dropped: [{ value: "bottomNav", lock }] },
+      { path: "ux.devicePriority", from: "mobileFirst", to: "desktopFirst", reason: "needsMobile", dropped: [{ value: "mobileFirst", lock }] },
     ]);
-    expect(r.meta["design.navigation"]).toEqual({ source: "adjusted", reason: "targets" });
+    expect(r.meta["design.navigation"]).toEqual({ source: "adjusted", reason: "needsMobile" });
+    expect(rows(r).get("design.navigation")?.reason).toBe(dict.wizard.locks.needsMobile);
     expect(r.keyChoices).toMatchObject({ navigation: true, devicePriority: true });
     expect(r.warnings.map((w) => w.code)).not.toContain("mobileFirstNoMobile");
     expect(r.payload?.designPrefs.navigation).toBe("hamburger");
@@ -216,38 +222,104 @@ describe("platforms", () => {
   it("fits a desktop-first choice to a mobile-only site", () => {
     const r = resolve(with_({ targets: ["mobile"], ux: { devicePriority: "desktopFirst" } }));
     expect(r.ux.devicePriority).toBe("mobileFirst");
-    expect(r.adjustments.map((a) => a.path)).toEqual(["ux.devicePriority"]);
+    // Links in a bar at the top do not fit on a phone either.
+    expect(r.design.navigation).toBe("bottomNav");
+    expect(r.adjustments.map((a) => [a.path, a.reason])).toEqual([["design.navigation", "needsWeb"], ["ux.devicePriority", "needsWeb"]]);
+  });
+
+  it("takes Mobile off an API, and asks for a platform when nothing else was chosen", () => {
+    const both = resolve({ ...complete, template: "rest-api", targets: ["web", "mobile"] });
+    expect(both.targets).toEqual(["web"]);
+    expect(both.adjustments[0]).toMatchObject({ path: "targets", from: "web,mobile", to: "web", reason: "siteType" });
+    expect(resolve({ ...complete, template: "rest-api", targets: ["mobile"] }).missing).toContain("targets");
+    expect(resolveWizard({ ...complete, template: "rest-api", targets: ["web", "mobile"] }, dict, { keep: { targets: ["web", "mobile"] } }).targets).toEqual(["web", "mobile"]);
   });
 });
 
 describe("choices that no longer fit", () => {
-  it("clears a marketplace's roles and integrations on a company site", () => {
-    const own = with_({ template: "marketplace", needs: { roles: ["seller"], integrations: ["payment"] } });
+  it("clears a marketplace's roles on a company site, but not an integration the user chose", () => {
+    const own = with_({ template: "marketplace", needs: { roles: ["seller"], integrations: ["payment"] }, security: { auth: ["emailPassword"] } });
     expect(resolve(own).adjustments).toEqual([]);
     const r = resolve({ ...own, template: "company" });
     expect(r.needs.roles).toEqual([]);
-    expect(r.needs.integrations).toEqual([]);
+    expect(r.needs.integrations).toEqual(["payment"]);
+    expect(r.meta["needs.integrations"]).toEqual({ source: "user" });
     expect(r.adjustments).toEqual([
-      { path: "needs.roles", from: "seller", to: "", reason: "siteType" },
-      { path: "needs.integrations", from: "payment", to: "", reason: "features" },
+      { path: "needs.roles", from: "seller", to: "", reason: "role", dropped: [{ value: "seller", lock: { code: "role", step: 5, path: "needs.customRoles" } }] },
     ]);
     // Nothing the user chose is left, so the group is asked again instead of taking the suggestion.
     expect(r.missing).toEqual(["roles"]);
-    expect(resolve({ ...own, template: "company", needs: { ...own.needs, roles: ["guest", "seller"] } }).missing).toEqual([]);
+    expect(resolve({ ...own, template: "company", needs: { ...own.needs, roles: ["guest", "admin", "seller"] } }).missing).toEqual([]);
   });
 
-  it("clears guest checkout and payments with the checkout feature", () => {
+  it("clears guest checkout with the checkout feature, and gives each choice that left its own reason", () => {
     const own = with_({
       template: "e-commerce",
-      features: ["cart", "checkout"],
+      features: ["checkout", "orders", "promoCodes"],
       ux: { flows: ["guestCheckout", "saveProgress"] },
-      needs: { integrations: ["payment"] },
+      needs: { roles: ["customer"], integrations: ["payment"], laterFeatures: ["promoCodes"] },
+      security: { auth: ["emailPassword"] },
     });
     expect(resolve(own).adjustments).toEqual([]);
+    const some = resolve({ ...own, features: ["orders", "promoCodes"] });
+    expect(some.adjustments).toEqual([]);
     const r = resolve({ ...own, features: ["cart"] });
-    expect(r.ux.flows).toEqual(["saveProgress"]);
-    expect(r.needs.integrations).toEqual([]);
-    expect(r.adjustments.map((a) => [a.path, a.reason])).toEqual([["ux.flows", "features"], ["needs.integrations", "features"]]);
+    expect(r.ux.flows).toEqual([]);
+    expect(r.needs.integrations).toEqual(["payment"]);
+    expect(r.adjustments.map((a) => [a.path, a.reason])).toEqual([["ux.flows", "feature"], ["needs.laterFeatures", "feature"]]);
+    const { ecommerce, common } = dict.wizard.features;
+    const flows = dict.wizard.ux.flows.items;
+    expect(adjustmentText(r.adjustments[0], r, dict)).toBe(
+      `Flows: Guest checkout, Save progress → None (${flows.guestCheckout.name}: Choose the feature ${ecommerce.checkout.name} or ${ecommerce.orders.name}; ` +
+        `${flows.saveProgress.name}: Needs a feature with accounts, such as ${ecommerce.orders.name}, ${ecommerce.customerAccount.name} or ${common.signIn.name})`,
+    );
+    expect(adjustmentText(r.adjustments[1], r, dictId)).toBe(`${dictId.wizard.needs.later.label}: ${dictId.wizard.features.ecommerce.promoCodes.name} → Tidak ada (${dictId.wizard.locks.laterFeature})`);
+  });
+
+  it("names every choice another site type or platform takes away, and has them all again once it is changed back", () => {
+    const own = with_({
+      template: "e-commerce",
+      targets: ["web", "mobile"],
+      features: ["checkout", "orders", "customerAccount", "promoCodes"],
+      design: { navigation: "bottomNav", imagery: "photo", motionLevel: "expressive" },
+      ux: { primaryGoal: "buy", devicePriority: "mobileFirst", flows: ["guestCheckout", "saveProgress", "inlineValidation"], help: ["faq", "onboardingTour"] },
+      needs: { roles: ["guest", "customer", "admin"], integrations: ["payment"], laterFeatures: ["promoCodes"] },
+      security: { auth: ["emailPassword"], data: ["payment", "contact"], regulations: ["pci"] },
+    });
+    const before = resolve(own);
+    expect(before.adjustments).toEqual([]);
+    const dropped = (r: ResolvedWizard) => Object.fromEntries(r.adjustments.map((a) => [a.path, a.dropped?.map((d) => d.value).join() ?? a.from]));
+
+    const api = resolve({ ...own, template: "rest-api", features: ["rateLimits"] });
+    expect(dropped(api)).toEqual({
+      targets: "mobile", "design.navigation": "bottomNav", "design.imagery": "photo", "design.motionLevel": "expressive",
+      "ux.primaryGoal": "buy", "ux.devicePriority": "mobileFirst", "ux.flows": "guestCheckout,saveProgress,inlineValidation", "ux.help": "onboardingTour",
+      "needs.roles": "customer", "needs.laterFeatures": "promoCodes",
+    });
+    // What only seems unusual there stays, and with it the controls.
+    expect([api.needs.integrations, api.security.data, api.security.regulations]).toEqual([["payment"], ["payment", "contact"], ["pci"]]);
+    for (const d of [dict, dictId]) for (const a of api.adjustments) expect(adjustmentText(a, api, d), a.path).not.toMatch(/[{}]|undefined/);
+
+    expect(dropped(resolve({ ...own, targets: ["web"] }))).toEqual({ "design.navigation": "bottomNav", "ux.devicePriority": "mobileFirst" });
+    expect(resolve(own)).toEqual(before);
+  });
+
+  it("takes a login away with the last role that logs in, and No login once one does", () => {
+    const guests = resolve(with_({ security: { auth: ["emailPassword"] } }));
+    expect([guests.security.auth, guests.missing]).toEqual([[], ["auth"]]);
+    expect(adjustmentText(guests.adjustments[0], guests, dictId)).toBe("Cara login: Email dan kata sandi → Belum diisi (Tamu tidak perlu login. Pilih peran lain di langkah Kebutuhan)");
+    const blog = resolve({ ...complete, template: "blog", ux: { ...complete.ux, primaryGoal: "read" } });
+    expect(adjustmentText(blog.adjustments[0], blog, dictId)).toBe(`Cara login: Tanpa login → Belum diisi (Fitur yang perlu login: ${dictId.wizard.features.blog.posts.name})`);
+  });
+
+  it("never lets a soft lock take a choice or a control away", () => {
+    const portfolio = (security: WizardOverrides["security"], needs = {}) => resolve({ ...complete, template: "portfolio", needs: { ...complete.needs, ...needs }, security: { ...complete.security, ...security } });
+    const r = portfolio({ data: ["health", "payment"], regulations: ["health", "minors", "pci"] }, { integrations: ["payment", "storage"] });
+    expect(r.adjustments).toEqual([]);
+    expect(r.payload).toMatchObject({ needs: { integrations: ["payment", "storage"] }, security: { data: ["health", "payment"], regulations: ["health", "minors", "pci"] } });
+    expect(r.security.controls).toEqual(expect.arrayContaining(["health.encryptFields", "minors.parentalConsent", "payment.noCardStorage"]));
+    // The suggested rules follow the features, whatever was unticked above them.
+    expect(resolve({ template: "e-commerce", security: { data: [] } }).security.regulations).toEqual(resolve({ template: "e-commerce" }).security.regulations);
   });
 
   it("keeps only later features that are selected extras, and only known features", () => {
@@ -266,18 +338,23 @@ describe("choices that no longer fit", () => {
   });
 
   it("offers a custom site every role, goal and integration", () => {
-    const r = resolve(with_({ template: "custom", ux: { primaryGoal: "donate" }, needs: { roles: ["doctor"], integrations: ["payment", "maps"] } }));
+    const r = resolve(with_({ template: "custom", ux: { primaryGoal: "donate" }, needs: { roles: ["doctor"], integrations: ["payment", "maps"] }, security: { auth: ["emailPassword"] } }));
     expect(r.adjustments).toEqual([]);
     expect(r.payload?.needs).toMatchObject({ roles: ["doctor"], integrations: ["payment", "maps"] });
   });
 
-  it("keeps a saved project's own roles, integrations and goal when asked to", () => {
-    const own = with_({ ux: { primaryGoal: "donate" }, needs: { roles: ["doctor", "seller"], integrations: ["payment", "maps"] } });
-    const r = resolveWizard(own, dict, { keep: { roles: ["doctor"], integrations: ["payment"], primaryGoal: "donate" } });
+  it("keeps a saved project's own values, and only those", () => {
+    const own = with_({
+      design: { navigation: "bottomNav" },
+      ux: { primaryGoal: "donate", flows: ["guestCheckout", "saveProgress"], help: ["onboardingTour"] },
+      needs: { roles: ["doctor", "seller"] },
+    });
+    const keep = { roles: ["doctor"], primaryGoal: ["donate"], navigation: ["bottomNav"], flows: ["saveProgress"], help: ["onboardingTour"], auth: ["none"] };
+    const r = resolveWizard(own, dict, { keep });
     expect(r.needs.roles).toEqual(["doctor"]);
-    expect(r.needs.integrations).toEqual(["payment"]);
-    expect(r.ux.primaryGoal).toBe("donate");
-    expect(r.adjustments.map((a) => a.path)).toEqual(["needs.roles", "needs.integrations"]);
+    expect([r.design.navigation, r.ux.primaryGoal, r.ux.flows, r.ux.help, r.security.auth]).toEqual(["bottomNav", "donate", ["saveProgress"], ["onboardingTour"], ["none"]]);
+    expect(r.meta["design.navigation"]).toEqual({ source: "user" });
+    expect(r.adjustments.map((a) => a.path)).toEqual(["ux.flows", "needs.roles"]);
     expect(resolve(own).ux.primaryGoal).toBe("contact");
     // Only what was chosen is kept; it is never added by itself.
     expect(resolveWizard(complete, dict, { keep: { roles: ["doctor"], integrations: ["payment"] } }).needs).toMatchObject({ roles: ["guest"], integrations: [] });
@@ -294,7 +371,7 @@ describe("choices that no longer fit", () => {
   });
 
   it("drops a layout style the type cannot use", () => {
-    const r = resolve({ ...complete, template: "saas", layoutId: "visual" });
+    const r = resolve({ ...with_({ security: { auth: ["emailPassword"] } }), template: "saas", layoutId: "visual" });
     expect(r.payload?.theme.layoutId).toBe("auto");
     expect(r.adjustments).toContainEqual({ path: "layoutId", from: "visual", to: "auto", reason: "siteType" });
     expect(resolve({ ...complete, layoutId: "visual" }).payload?.theme.layoutId).toBe("visual");
@@ -388,17 +465,28 @@ describe("security", () => {
 
   it("turns a login's controls on, off with it, and on again", () => {
     const login = (auth: ("none" | "emailPassword")[], controls?: Record<string, boolean | "waived">) =>
-      resolve(with_({ security: { auth, controls } })).security;
+      resolve(with_({ needs: { roles: auth.includes("none") ? ["guest"] : ["guest", "admin"] }, security: { auth, controls } })).security;
     expect(login(["emailPassword"]).controls).toContain("auth.passwordHash");
     expect(login(["none"]).controls).not.toContain("auth.passwordHash");
     expect(login(["emailPassword"], { "auth.passwordHash": "waived" }).waived).toEqual(["auth.passwordHash"]);
   });
 
   it("never combines no login with a login method", () => {
-    const r = resolve(with_({ security: { auth: ["none", "emailPassword"] } }));
+    const both = { auth: ["none" as const, "emailPassword" as const] };
+    const r = resolve(with_({ needs: { roles: ["guest", "admin"] }, security: both }));
     expect(r.security.auth).toEqual(["emailPassword"]);
-    expect(r.adjustments).toEqual([{ path: "security.auth", from: "none,emailPassword", to: "emailPassword", reason: "sensitiveData" }]);
+    expect(r.adjustments).toMatchObject([{ path: "security.auth", from: "none,emailPassword", to: "emailPassword", reason: "loginRole" }]);
     expect(r.missing).toEqual([]);
+    // While no role decides it, the login stays.
+    expect(resolve(with_({ needs: { roles: [] }, security: both })).adjustments).toEqual([{ path: "security.auth", from: "none,emailPassword", to: "emailPassword", reason: "sensitiveData" }]);
+    expect(resolve(with_({ security: both })).security.auth).toEqual(["none"]);
+  });
+
+  it("warns that two-factor alone is no login, and not about it where nobody logs in", () => {
+    const codes = (over: WizardOverrides) => resolve(with_(over)).warnings.filter((w) => w.step === 6).map((w) => w.code);
+    expect(codes({ needs: { roles: ["guest", "admin"] }, security: { auth: ["mfa"] } })).toEqual(["mfaAlone"]);
+    expect(codes({ needs: { roles: ["guest", "admin"] }, security: { auth: ["emailPassword", "mfa"] } })).toEqual([]);
+    expect(codes({ template: "clinic", features: ["services"], ux: { primaryGoal: "contact" } })).toEqual([]);
   });
 
   it("carries AI notes into the payload without showing them", () => {
@@ -441,6 +529,8 @@ describe("payload", () => {
   it("is accepted unchanged for every site type and platform", () => {
     for (const { code } of TEMPLATES) {
       for (const targets of [["web"], ["mobile"], ["web", "mobile"]] as Target[][]) {
+        // An API has no app of its own.
+        if (code === "rest-api" && targets.includes("mobile")) continue;
         const r = resolve(acceptSuggestions(code, targets));
         const label = `${code} ${targets}`;
         expect(r.adjustments, label).toEqual([]);
@@ -514,10 +604,12 @@ describe("payload", () => {
       with_({ security: { data: [gone] } }),
     ] as WizardOverrides[])
       expect(reasonOf(over), JSON.stringify(over)).toEqual(["unavailable"]);
-    expect(reasonOf(with_({ design: { navigation: "bottomNav" } }))).toEqual(["targets"]);
-    expect(reasonOf(with_({ needs: { roles: ["guest", "doctor"] } }))).toEqual(["siteType"]);
-    expect(reasonOf(with_({ needs: { laterFeatures: ["blog"] } }))).toEqual(["features"]);
-    expect(reasonOf(with_({ needs: { roles: ["guest", "doctor", gone] } }))).toEqual(["unavailable"]);
+    expect(reasonOf(with_({ design: { navigation: "bottomNav" } }))).toEqual(["needsMobile"]);
+    expect(reasonOf(with_({ needs: { roles: ["guest", "doctor"] } }))).toEqual(["role"]);
+    expect(reasonOf(with_({ needs: { laterFeatures: ["blog"] } }))).toEqual(["feature"]);
+    const mixed = resolve(with_({ needs: { roles: ["guest", "doctor", gone] } }));
+    expect(mixed.adjustments.map((a) => a.reason)).toEqual(["unavailable"]);
+    expect(adjustmentText(mixed.adjustments[0], mixed, dict)).toContain(`(Doctor: ${dict.wizard.locks.role}; gone: ${dict.wizard.reasons.unavailable})`);
   });
 
   it("reports a platform that does not exist", () => {
@@ -556,6 +648,7 @@ describe("payload", () => {
       ...with_({
         design: { brand: { name: long, tagline: long }, content: { initialItems: 9000, references: ["https://a.id", "http://b.id"] } },
         needs: { customRoles: [long, "b", "c", "d", "e", "f"], stack: { mode: "custom", language: long } },
+        security: { auth: ["emailPassword"] },
       }),
       name: long,
       idea: { mvp: "y".repeat(600) },
@@ -605,13 +698,13 @@ describe("detail", () => {
     "security.retention": "retention",
   };
   const payloadPath = (path: string) => path.replace(/^design\./, "designPrefs.").replace(/^ux\./, "uxPrefs.");
-  const shop = with_({ template: "e-commerce", features: ["cart", "checkout", "promoCodes", "common.map"], targets: ["web", "mobile"] });
+  const shop = with_({ template: "e-commerce", features: ["cart", "checkout", "orders", "promoCodes", "common.map"], targets: ["web", "mobile"], security: { auth: ["emailPassword"] } });
 
   it("shows the same value as the payload for every option of every group", () => {
     const base = resolve(shop);
     for (const [path, group] of Object.entries(PATHS)) {
-      const ctx = { category: base.category, features: base.features, targets: base.targets, theme: base.theme, outputLanguage: base.outputLanguage };
-      for (const { value } of optionsFor(group, ctx)) {
+      for (const { value, lock } of optionsFor(group, previewContext(base))) {
+        if (lock && !lock.soft) continue;
         const own = structuredClone(shop) as Record<string, unknown>;
         const keys = path.split(".");
         const parent = keys.slice(0, -1).reduce((node, key) => (node[key] ??= {}) as Record<string, unknown>, own);
@@ -671,7 +764,7 @@ describe("detail", () => {
   });
 
   it("shows typed roles exactly as sent", () => {
-    const r = resolve(with_({ needs: { roles: ["guest"], customRoles: ["constructor", "admin"] } }));
+    const r = resolve(with_({ needs: { roles: ["guest"], customRoles: ["constructor", "admin"] }, security: { auth: ["emailPassword"] } }));
     expect(r.payload?.needs.customRoles).toEqual(["constructor", "admin"]);
     expect(rows(r).get("needs.roles")?.value).toBe("Guest, constructor, admin");
   });
@@ -685,8 +778,8 @@ describe("detail", () => {
     const r = resolve(with_({ design: { navigation: "bottomNav" }, needs: { roles: ["guest", "seller"] }, security: { controls: { "auth.passwordHash": "waived" } } }));
     const texts = r.adjustments.map((a) => adjustmentText(a, r, dict));
     expect(texts[0]).toContain("Navigation: Bottom bar (mobile)");
-    expect(texts[0]).toContain(`Menu button (${dict.wizard.reasons.targets})`);
-    expect(texts[1]).toContain("User roles: Guest, Seller");
+    expect(texts[0]).toContain(`Menu button (${dict.wizard.locks.needsMobile})`);
+    expect(texts[1]).toBe(`User roles: Guest, Seller → Guest (${dict.wizard.locks.role})`);
     expect(texts[2]).toContain(dict.wizard.security.controls["auth.passwordHash"].name);
     expect(texts[2]).toContain("no longer a required control");
   });
@@ -838,7 +931,7 @@ describe("overridesFromSaved", () => {
     expect(r.security.controls).toEqual([]);
     expect(r.warnings.map((w) => w.code)).toContain("requiredOff");
     // A login picked later still brings its own controls.
-    const login = resolve({ ...own, security: { ...own.security, auth: ["emailPassword"] } });
+    const login = resolve({ ...own, needs: { ...own.needs, roles: ["guest", "admin"] }, security: { ...own.security, auth: ["emailPassword"] } });
     expect(login.security.controls).toContain("auth.passwordHash");
   });
 
@@ -850,7 +943,7 @@ describe("overridesFromSaved", () => {
   });
 
   it("lets stored automatic controls leave without calling them the user's", () => {
-    const own = overridesFromSaved(savedFrom(resolve({ ...complete, features: ["contactForm"] }).payload!));
+    const own = overridesFromSaved(savedFrom(resolve({ ...with_({ ux: { flows: [] } }), features: ["contactForm"] }).payload!));
     const r = resolve({ ...own, features: ["profile"] });
     expect(r.adjustments).toEqual([]);
     expect(r.meta["security.controls"].source).toBe("auto");

@@ -10,8 +10,10 @@ describe("stack-presets", () => {
     }
   });
 
-  it("filters by platform and site type", () => {
-    const ids = (...args: Parameters<typeof stackPresetsFor>) => stackPresetsFor(...args).map((p) => p.id);
+  const ids = (...args: Parameters<typeof stackPresetsFor>) => stackPresetsFor(...args).filter((p) => !p.lock).map((p) => p.id);
+
+  it("gives all of them, locked by platform and site type", () => {
+    expect(stackPresetsFor("marketplace", ["mobile"]).map((p) => p.id)).toEqual(STACK_PRESETS.map((p) => p.id));
     expect(ids("company", ["web"])).toEqual(["static-web", "next-fullstack", "laravel-mysql", "django-postgres"]);
     expect(ids("marketplace", ["web"])).not.toContain("static-web");
     expect(ids(null, ["mobile"])).toContain("mobile-expo");
@@ -19,9 +21,8 @@ describe("stack-presets", () => {
     expect(ids(null, ["web", "mobile"])).toEqual(["next-fullstack", "laravel-mysql", "django-postgres"]);
   });
 
-  it("offers nothing until a platform is chosen", () => {
-    expect(stackPresetsFor("company", [])).toEqual([]);
-    expect(stackPresetsFor(null, [])).toEqual([]);
+  it("goes by the suggested platform until one is chosen", () => {
+    for (const category of ["company", null] as const) expect(ids(category, [])).toEqual(ids(category, ["web"]));
   });
 
   it("looks a preset up by id", () => {

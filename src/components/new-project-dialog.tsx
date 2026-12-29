@@ -17,6 +17,7 @@ import { OptionPreview } from "@/components/new-project/option-preview";
 import { SecurityStep } from "@/components/new-project/security-step";
 import { UxStep } from "@/components/new-project/ux-step";
 import { templateChangeAction } from "@/components/new-project/preset";
+import { ResetChoices } from "@/components/new-project/reset-choices";
 import { ThemePicker } from "@/components/new-project/theme-picker";
 import { StepColumns } from "@/components/new-project/step-columns";
 import { ThemePreview } from "@/components/new-project/theme-preview";
@@ -310,6 +311,7 @@ export function NewProjectDialog({
           )}
         </div>
       )}
+      {step === 1 && beforeReset && <ResetChoices dict={dict} before={beforeReset} />}
       {error && (
         <p role="alert" data-wizard-alert className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive wrap-anywhere">
           {error}

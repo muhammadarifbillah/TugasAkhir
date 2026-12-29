@@ -20,9 +20,10 @@ import {
 import { cutText } from "./format";
 import type { Dictionary } from "./i18n";
 import { submittedLayout, type LayoutId } from "./layout-styles";
-import { DEFAULT_TARGETS, normalizeTargets, type Target } from "./platform";
+import { normalizeTargets, type Target } from "./platform";
 import { IDEA_FIELDS, type ProjectIdea } from "./project-idea";
-import { MAX_CUSTOM_ROLES, ROLE_IDS, needsWarnings, type IntegrationId, type ProjectNeeds, type RoleId } from "./project-needs";
+import { hasLogin, type LockCode, type OptionLock } from "./option-fit";
+import { MAX_CUSTOM_ROLES, needsWarnings, type IntegrationId, type ProjectNeeds, type RoleId } from "./project-needs";
 import {
   securityWarnings,
   type AuthId,
@@ -40,7 +41,7 @@ import { SITE_THEMES, findTheme, themeById, themeForType, type ThemeId } from ".
 import type { Connection, DevicePriority, Flow, Help, PrimaryGoal, Tone, UxPrefs } from "./ux-prefs";
 import { controlName, fieldLabel, templateText } from "./wizard-detail";
 import type { InfoPreviewContext } from "./wizard-info";
-import type { OptionContext, ReasonCode } from "./wizard-options";
+import type { OptionContext, OptionGroup, ReasonCode } from "./wizard-options";
 import { Trail, coreFeatures, pickMany, pickOne, text, type Keep } from "./wizard-resolve";
 import { resolveSecurity } from "./wizard-security";
 
@@ -114,18 +115,25 @@ export interface WizardOverrides {
 
 export interface FieldMeta {
   source: OptionSource;
-  reason?: ReasonCode;
+  reason?: ReasonCode | LockCode;
+}
+/** A value that no longer fits, with the lock on it; without one there is no such option any more. */
+export interface DroppedChoice {
+  value: string;
+  lock?: OptionLock;
 }
 /** `from` and `to` hold ids (comma-separated for a list, "" for none); adjustmentText() words them. */
 export interface WizardAdjustment {
   path: string;
   from: string;
   to: string;
-  reason: ReasonCode;
+  reason: ReasonCode | LockCode;
+  /** Only when a lock is behind it: each value that left. */
+  dropped?: DroppedChoice[];
 }
 export type WizardWarningCode =
   | "motionVsA11y" | "largeTextCompact" | "heavyImagesSlow" | "translationEffort" | "emptyStack" | "bigScopeShortRelease"
-  | "requiredOff" | "sensitiveNoLogin" | "suggestMfa" | "paymentMismatch";
+  | "requiredOff" | "sensitiveNoLogin" | "suggestMfa" | "mfaAlone" | "paymentMismatch";
 /** `detail` is the translated text for the copy's placeholder. */
 export interface WizardWarning {
   code: WizardWarningCode;
@@ -209,21 +217,15 @@ export interface SavedProjectChoices {
 
 export interface WizardDefaults {
   outputLanguage?: string;
-  /** A saved project's own values: still used when chosen, even if the type or features no longer call for them. */
-  keep?: {
-    roles?: readonly string[];
-    integrations?: readonly IntegrationId[];
-    primaryGoal?: PrimaryGoal;
+  /**
+   * A saved project's own values by group: still used when chosen, whatever locks them now. The caller leaves out the ones
+   * that only an edit has locked.
+   */
+  keep?: Partial<Record<OptionGroup, readonly string[]>> & {
     /** Controls it has off: only these may be required and off without an accepted risk, as older rules allowed. */
     controlsOff?: readonly string[];
     /** Active controls that today's rules no longer list. */
     controlsOn?: readonly string[];
-    // Choices older rules allowed. The caller drops them once the platforms or features behind them change.
-    navigation?: Navigation;
-    devicePriority?: DevicePriority;
-    flows?: readonly Flow[];
-    laterFeatures?: readonly string[];
-    auth?: readonly AuthId[];
     /** Accepted risks on controls that are not required any more. */
     waived?: readonly string[];
   };
@@ -260,12 +262,9 @@ function resolveFeatures(trail: Trail, category: CategoryId | null, chosen: read
   return kept.length === given.length ? trail.user("features", kept) : trail.adjusted("features", given, kept, "unavailable");
 }
 
-function resolveTargets(trail: Trail, chosen: readonly Target[] | undefined): Target[] {
-  if (!chosen) return trail.auto("targets", [...DEFAULT_TARGETS], "safeDefault");
-  const given = [...new Set(chosen)];
-  const known = normalizeTargets(given);
-  return known.length === given.length ? trail.user("targets", known) : trail.adjusted("targets", given, known, "unavailable");
-}
+/** In the order of the catalogue. */
+const resolveTargets = (trail: Trail, ctx: OptionContext, chosen: Target[] | undefined, keep?: Keep): Target[] =>
+  normalizeTargets(pickMany(trail, ctx, "targets", "targets", chosen, keep));
 
 function resolveOutputLanguage(trail: Trail, dict: Dictionary, chosen: string | undefined, wanted: string | undefined): string {
   const known = (code: string | undefined): code is string => code !== undefined && Object.hasOwn(dict.dashboard.languages, code);
@@ -301,8 +300,8 @@ function resolveReferences(trail: Trail, path: string, chosen: string[] | undefi
   return valid.length === given.length ? trail.user(path, valid) : trail.adjusted(path, given, valid, "unavailable");
 }
 
-function resolveContent(trail: Trail, ctx: OptionContext, o: Partial<DesignContent> = {}): DesignContent {
-  const source = pickOne(trail, ctx, "design.content.source", "contentSource", o.source);
+function resolveContent(trail: Trail, ctx: OptionContext, o: Partial<DesignContent> = {}, keep?: Keep): DesignContent {
+  const source = pickOne(trail, ctx, "design.content.source", "contentSource", o.source, keep);
   const content: DesignContent = { source, references: resolveReferences(trail, "design.content.references", o.references) };
   if (o.initialItems !== undefined && Number.isFinite(o.initialItems)) {
     const path = "design.content.initialItems";
@@ -312,40 +311,38 @@ function resolveContent(trail: Trail, ctx: OptionContext, o: Partial<DesignConte
   return content;
 }
 
-function resolveDesign(trail: Trail, ctx: OptionContext, o: DesignOverrides = {}, keep: Keep = {}): DesignPrefs {
+function resolveDesign(trail: Trail, ctx: OptionContext, o: DesignOverrides = {}, keep?: Keep): DesignPrefs {
+  const instead = o.navigation === "bottomNav" ? normalizeNavigation(o.navigation, ctx.targets) : undefined;
   return {
-    colorMode: pickOne(trail, ctx, "design.colorMode", "colorMode", o.colorMode),
-    navigation: pickOne(trail, ctx, "design.navigation", "navigation", o.navigation, {
-      keep: keep.navigation,
-      instead: o.navigation === "bottomNav" ? normalizeNavigation(o.navigation, ctx.targets) : undefined,
-    }),
-    imagery: pickOne(trail, ctx, "design.imagery", "imagery", o.imagery),
-    iconStyle: pickOne(trail, ctx, "design.iconStyle", "iconStyle", o.iconStyle),
-    density: pickOne(trail, ctx, "design.density", "density", o.density),
-    textScale: pickOne(trail, ctx, "design.textScale", "textScale", o.textScale),
-    motionLevel: pickOne(trail, ctx, "design.motionLevel", "motionLevel", o.motionLevel),
+    colorMode: pickOne(trail, ctx, "design.colorMode", "colorMode", o.colorMode, keep),
+    navigation: pickOne(trail, ctx, "design.navigation", "navigation", o.navigation, keep, instead),
+    imagery: pickOne(trail, ctx, "design.imagery", "imagery", o.imagery, keep),
+    iconStyle: pickOne(trail, ctx, "design.iconStyle", "iconStyle", o.iconStyle, keep),
+    density: pickOne(trail, ctx, "design.density", "density", o.density, keep),
+    textScale: pickOne(trail, ctx, "design.textScale", "textScale", o.textScale, keep),
+    motionLevel: pickOne(trail, ctx, "design.motionLevel", "motionLevel", o.motionLevel, keep),
     brand: {
       name: text(trail, "design.brand.name", o.brand?.name, 60),
       tagline: text(trail, "design.brand.tagline", o.brand?.tagline, 120),
-      logo: pickOne(trail, ctx, "design.brand.logo", "logo", o.brand?.logo),
+      logo: pickOne(trail, ctx, "design.brand.logo", "logo", o.brand?.logo, keep),
     },
-    content: resolveContent(trail, ctx, o.content),
+    content: resolveContent(trail, ctx, o.content, keep),
   };
 }
 
-function resolveUx(trail: Trail, ctx: OptionContext, o: UxOverrides = {}, keep: Keep = {}): UxPrefs {
+function resolveUx(trail: Trail, ctx: OptionContext, o: UxOverrides = {}, keep?: Keep): UxPrefs {
   return {
-    primaryGoal: pickOne(trail, ctx, "ux.primaryGoal", "primaryGoal", o.primaryGoal, { keep: keep.primaryGoal }),
-    devicePriority: pickOne(trail, ctx, "ux.devicePriority", "devicePriority", o.devicePriority, { keep: keep.devicePriority }),
+    primaryGoal: pickOne(trail, ctx, "ux.primaryGoal", "primaryGoal", o.primaryGoal, keep),
+    devicePriority: pickOne(trail, ctx, "ux.devicePriority", "devicePriority", o.devicePriority, keep),
     accessibility: {
-      level: pickOne(trail, ctx, "ux.accessibility.level", "accessibilityLevel", o.accessibility?.level),
-      extras: pickMany(trail, ctx, "ux.accessibility.extras", "accessibilityExtras", o.accessibility?.extras),
+      level: pickOne(trail, ctx, "ux.accessibility.level", "accessibilityLevel", o.accessibility?.level, keep),
+      extras: pickMany(trail, ctx, "ux.accessibility.extras", "accessibilityExtras", o.accessibility?.extras, keep),
     },
-    contentLanguages: pickMany(trail, ctx, "ux.contentLanguages", "contentLanguages", o.contentLanguages),
-    tone: pickOne(trail, ctx, "ux.tone", "tone", o.tone),
-    flows: pickMany(trail, ctx, "ux.flows", "flows", o.flows, keep.flows),
-    help: pickMany(trail, ctx, "ux.help", "help", o.help),
-    connection: pickOne(trail, ctx, "ux.connection", "connection", o.connection),
+    contentLanguages: pickMany(trail, ctx, "ux.contentLanguages", "contentLanguages", o.contentLanguages, keep),
+    tone: pickOne(trail, ctx, "ux.tone", "tone", o.tone, keep),
+    flows: pickMany(trail, ctx, "ux.flows", "flows", o.flows, keep),
+    help: pickMany(trail, ctx, "ux.help", "help", o.help, keep),
+    connection: pickOne(trail, ctx, "ux.connection", "connection", o.connection, keep),
   };
 }
 
@@ -356,8 +353,8 @@ function resolveCustomRoles(trail: Trail, chosen: readonly string[] = []): strin
   return kept.length > 0 ? trail.user("needs.customRoles", kept) : trail.auto("needs.customRoles", kept);
 }
 
-function resolveStack(trail: Trail, ctx: OptionContext, o: NonNullable<NeedsOverrides["stack"]> = {}): ProjectNeeds["stack"] {
-  const mode = pickOne(trail, ctx, "needs.stack.mode", "stackMode", o.mode);
+function resolveStack(trail: Trail, ctx: OptionContext, o: NonNullable<NeedsOverrides["stack"]> = {}, keep?: Keep): ProjectNeeds["stack"] {
+  const mode = pickOne(trail, ctx, "needs.stack.mode", "stackMode", o.mode, keep);
   if (mode === "ai") return { mode };
   const stack: ProjectNeeds["stack"] = { mode };
   for (const field of ["language", "framework", "database"] as const) {
@@ -366,20 +363,19 @@ function resolveStack(trail: Trail, ctx: OptionContext, o: NonNullable<NeedsOver
   return stack;
 }
 
-function resolveNeeds(trail: Trail, ctx: OptionContext, o: NeedsOverrides = {}, keep: Keep = {}): ProjectNeeds {
+function resolveNeeds(trail: Trail, ctx: OptionContext, o: NeedsOverrides = {}, keep?: Keep): ProjectNeeds {
   const customRoles = resolveCustomRoles(trail, o.customRoles);
   // Typing only a role of one's own answers the question: the suggested roles were never ticked.
   const chosenRoles = o.roles ?? (customRoles.length > 0 ? [] : undefined);
-  const keepRoles = keep.roles?.filter((r) => (ROLE_IDS as readonly string[]).includes(r));
   return {
-    roles: pickMany(trail, ctx, "needs.roles", "roles", chosenRoles as RoleId[] | undefined, keepRoles),
+    roles: pickMany(trail, ctx, "needs.roles", "roles", chosenRoles as RoleId[] | undefined, keep),
     customRoles,
-    integrations: pickMany(trail, ctx, "needs.integrations", "integrations", o.integrations, keep.integrations),
-    stack: resolveStack(trail, ctx, o.stack),
-    laterFeatures: pickMany(trail, ctx, "needs.laterFeatures", "laterFeatures", o.laterFeatures, keep.laterFeatures),
+    integrations: pickMany(trail, ctx, "needs.integrations", "integrations", o.integrations, keep),
+    stack: resolveStack(trail, ctx, o.stack, keep),
+    laterFeatures: pickMany(trail, ctx, "needs.laterFeatures", "laterFeatures", o.laterFeatures, keep),
     scale: {
-      users: pickOne(trail, ctx, "needs.scale.users", "scaleUsers", o.scale?.users),
-      release: pickOne(trail, ctx, "needs.scale.release", "scaleRelease", o.scale?.release),
+      users: pickOne(trail, ctx, "needs.scale.users", "scaleUsers", o.scale?.users, keep),
+      release: pickOne(trail, ctx, "needs.scale.release", "scaleRelease", o.scale?.release, keep),
     },
   };
 }
@@ -407,7 +403,9 @@ function resolveWarnings(
   for (const code of needsWarnings(needs, ctx.features)) out.push({ code, step: 5 });
   const { requiredOff, ...flags } = securityWarnings(security, profile, ctx);
   if (requiredOff.length > 0) out.push({ code: "requiredOff", step: 6, detail: requiredOff.map((id) => controlName(dict, id)).join(", ") });
-  for (const code of ["sensitiveNoLogin", "suggestMfa", "paymentMismatch"] as const) if (flags[code]) out.push({ code, step: 6 });
+  // Where nobody logs in there is no admin or staff account to protect.
+  if (hasLogin(ctx) === false && security.auth.every((method) => method === "none")) flags.suggestMfa = false;
+  for (const code of ["sensitiveNoLogin", "suggestMfa", "mfaAlone", "paymentMismatch"] as const) if (flags[code]) out.push({ code, step: 6 });
   return out;
 }
 
@@ -437,8 +435,8 @@ export function resolveWizard(overrides: WizardOverrides, dict: Dictionary, defa
   const template = resolveTemplate(trail, overrides.template);
   const category = categoryForTemplate(template)?.id ?? null;
   const features = resolveFeatures(trail, category, overrides.features);
-  const targets = resolveTargets(trail, overrides.targets);
   const outputLanguage = resolveOutputLanguage(trail, dict, overrides.outputLanguage, defaults.outputLanguage);
+  const targets = resolveTargets(trail, { category, features, targets: [], theme: null, outputLanguage }, overrides.targets, defaults.keep);
   const theme = resolveTheme(trail, category, overrides.theme);
   const layoutId = resolveLayout(trail, category, overrides.layoutId);
 
@@ -446,7 +444,7 @@ export function resolveWizard(overrides: WizardOverrides, dict: Dictionary, defa
   const design = resolveDesign(trail, ctx, overrides.design, defaults.keep);
   const ux = resolveUx(trail, ctx, overrides.ux, defaults.keep);
   const needs = resolveNeeds(trail, ctx, overrides.needs, defaults.keep);
-  const securityCtx: OptionContext = { ...ctx, roles: needs.roles, integrations: needs.integrations };
+  const securityCtx: OptionContext = { ...ctx, roles: needs.roles, customRoles: needs.customRoles, integrations: needs.integrations };
   const { security, profile } = resolveSecurity(trail, securityCtx, overrides.security, defaults.keep);
 
   const idea = resolveIdea(trail, overrides.idea);
@@ -526,7 +524,9 @@ export function previewContext(resolved: ResolvedWizard): InfoPreviewContext {
     theme,
     outputLanguage,
     roles: needs.roles,
+    customRoles: needs.customRoles,
     integrations: needs.integrations,
+    data: security.data,
     design,
     ux,
     security,

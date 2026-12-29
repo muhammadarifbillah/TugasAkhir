@@ -68,7 +68,7 @@ describe.each(dicts)("briefFindings in %s", (_, dict) => {
   });
 
   it("lists the empty problem, target users and stack", () => {
-    expect(briefFindings(project({ idea: { value: "Fast", problem: "  " }, needs: { roles: ["guest"], stack: { mode: "ai" } } }), dict)).toEqual(missing(dict));
+    expect(briefFindings(project({ idea: { value: "Fast", problem: "  " }, needs: { roles: ["guest", "customer"], stack: { mode: "ai" } } }), dict)).toEqual(missing(dict));
   });
 
   it("copes with columns that are empty or cannot be read, and never reports a suggestion as the user's choice", () => {

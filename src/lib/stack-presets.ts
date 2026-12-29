@@ -1,3 +1,4 @@
+import { SITE_TYPE_LOCK, platformLock, platformsOf, type OptionLock } from "./option-fit";
 import type { Target } from "./platform";
 import type { CategoryId } from "./site-categories";
 
@@ -27,12 +28,13 @@ export const STACK_PRESETS: readonly StackPreset[] = [
   { id: "mobile-expo", language: "TypeScript", framework: "Expo (React Native)", database: "PostgreSQL", targets: ["mobile"] },
 ];
 
-/** Presets that cover every chosen platform (none chosen: none) and suit the site type; a custom site (null) sees all types. */
-export function stackPresetsFor(category: CategoryId | null, targets: readonly Target[]): StackPreset[] {
-  if (targets.length === 0) return [];
-  return STACK_PRESETS.filter(
-    (p) => targets.every((t) => p.targets.includes(t)) && (!category || !p.categories || p.categories.includes(category)),
-  );
+/** Every preset, with the lock of one that does not cover each chosen platform or suit the site type; a custom site (null) suits all. */
+export function stackPresetsFor(category: CategoryId | null, targets: readonly Target[]): (StackPreset & { lock?: OptionLock })[] {
+  const platforms = platformsOf(targets);
+  return STACK_PRESETS.map((preset) => {
+    if (category && preset.categories && !preset.categories.includes(category)) return { ...preset, lock: SITE_TYPE_LOCK };
+    return platforms.every((target) => preset.targets.includes(target)) ? preset : { ...preset, lock: platformLock(preset.targets[0]) };
+  });
 }
 
 export function stackPresetById(id: string): StackPreset | undefined {

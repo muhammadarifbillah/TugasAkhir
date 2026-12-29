@@ -71,10 +71,13 @@ test("seven steps with the mouse: Next waits, the preview is what is sent, and t
     await expect(heading(page, title), "Next stays while a choice is missing").toBeVisible();
     await expect(field(page, choices[0][0])).toBeFocused();
     if (title === w.uxTitle) {
-      // A web site is never designed for phones first.
-      await expect(field(page, "ux.devicePriority").locator("input")).toHaveCount(2);
-      await expect(card(page, "ux.devicePriority", "mobileFirst")).toHaveCount(0);
+      // A web site is never designed for phones first, and says so to everyone.
+      for (const value of ["mobileFirst", "equal"]) {
+        await expect(card(page, "ux.devicePriority", value)).toBeDisabled();
+        await expect(card(page, "ux.devicePriority", value)).toHaveAccessibleDescription(new RegExp(w.locks.needsMobile));
+      }
     }
+    if (title === w.securityTitle) await expect(card(page, "security.auth", "none")).toHaveAccessibleDescription(new RegExp(w.locks.loginRole));
     for (const [path, value] of choices) await card(page, path, value).check();
     await expect(missing(page)).toBeEmpty();
     await next(page).click();
@@ -769,7 +772,8 @@ for (const [name, template, label, targets] of [
         await card(page, "design.navigation", navigation).check();
         for (const density of ["comfortable", "standard", "compact"]) {
           await card(page, "design.density", density).check();
-          for (const imagery of ["photo", "illustration", "iconic", "minimal"]) {
+          // The pages of an API are only its documentation.
+          for (const imagery of template === "rest-api" ? ["iconic", "minimal"] : ["photo", "illustration", "iconic", "minimal"]) {
             await card(page, "design.imagery", imagery).check();
             await measure(`${look} ${navigation} ${density} ${imagery}`);
           }
@@ -779,6 +783,45 @@ for (const [name, template, label, targets] of [
     expect(wrong).toEqual([]);
   });
 }
+
+test("another type names what it reset, a feature that leaves says what it takes along, and both can be taken back", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  const { wizard, dashboard } = indonesian;
+  await createProject(context, { ...BLOG, ux: { ...BLOG.ux, flows: ["saveProgress"] } });
+  await page.setViewportSize(SIZES[2]);
+  await open(page, "/id/projects/new", next(page));
+  await page.getByRole("button", { name: fmt(wizard.lastProject, { type: dashboard.templateBlog }) }).click();
+  const step = (n: number, name: string) => page.getByRole("button", { name: fmt(wizard.backToStep, { n, name }) }).click();
+  const chooseFeatures = async (type: string, change?: () => Promise<void>) => {
+    await page.locator(`[data-type-card="${type}"]`).click();
+    await page.locator("[data-info-popover]").getByRole("button").last().click();
+    await change?.();
+    await page.getByRole("dialog").getByRole("button", { name: wizard.agree }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  };
+
+  await step(1, wizard.stepType);
+  await chooseFeatures("company");
+  const reset = page.locator("#type-reset-list");
+  await reset.locator("summary").click();
+  await expect(reset.getByRole("listitem").filter({ hasText: wizard.needs.roles.label })).toHaveText(`${wizard.needs.roles.label}: ${wizard.needs.roles.items.guest.name}, Admin`);
+  await expectFits(page);
+  await page.locator("#type-reset-undo").click();
+  await expect(reset).toHaveCount(0);
+
+  // Without the posts nobody has an account to save progress in.
+  await chooseFeatures("blog", async () => page.getByRole("dialog").locator('input[value="posts"]').uncheck());
+  await step(4, wizard.stepUx);
+  const changed = page.getByRole("status").filter({ hasText: wizard.adjustments.title });
+  await expect(changed).toContainText(`${wizard.ux.flows.items.saveProgress.name} → ${wizard.details.noValue} (Perlu fitur dengan akun`);
+  await expect(card(page, "ux.flows", "saveProgress")).toBeDisabled();
+  await expectFits(page);
+  await step(1, wizard.stepType);
+  await chooseFeatures("blog", async () => page.getByRole("dialog").locator('input[value="posts"]').check());
+  await step(4, wizard.stepUx);
+  await expect(changed).toHaveCount(0);
+  await expect(card(page, "ux.flows", "saveProgress")).toBeChecked();
+});
 
 test("explanations stay on the screen and give focus back", async ({ page, context, user }) => {
   expect(user.email).toBeTruthy();
