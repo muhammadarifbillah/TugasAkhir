@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import localFont from "next/font/local";
 import { auth } from "@/auth";
@@ -11,6 +11,7 @@ import { SmoothScroll } from "@/components/smooth-scroll";
 import { OfflineBanner } from "@/components/offline-banner";
 import { PwaRegister } from "@/components/pwa-register";
 import { WorkspaceSurfaceSync } from "@/components/workspace-surface-provider";
+import { DROPPED_TRANSITION_SCRIPT } from "@/lib/dropped-transition";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site-url";
 import { adminOnly } from "@/lib/admin";
@@ -89,6 +90,7 @@ export default async function RootLayout({ children, params }: LangLayoutProps) 
 
   const dict = await getDictionary(lang);
   const cookieStore = await cookies();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const surfacePref = parseWorkspaceSurfacePref(cookieStore.get(SURFACE_COOKIE)?.value);
   const initialSurface = surfacePref === "dark" ? "dark" : "light";
   // Read once (auth() hits the database) and shared by the header and the footer; the admin instance has no chrome.
@@ -102,6 +104,10 @@ export default async function RootLayout({ children, params }: LangLayoutProps) 
       suppressHydrationWarning
       className={`${interSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        {/* A browser never tells what the nonce was, so the two sides differ there. */}
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: DROPPED_TRANSITION_SCRIPT }} />
+      </head>
       <body className="min-h-full">
         <WorkspaceSurfaceSync initialPref={surfacePref} />
         <a

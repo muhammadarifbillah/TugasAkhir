@@ -230,6 +230,7 @@ test("once a project is made the next wizard starts empty", async ({ page, user 
   await page.getByLabel(d.name, { exact: true }).fill(NAME);
   await page.getByRole("button", { name: w.createProject }).click();
   await page.waitForURL(/\/en\/studio\/[^/]+\/analysis$/);
+  await hydrated(page, editButton(page));
   await openWizard(page);
   await expect(heading(page, w.typeTitle)).toBeVisible();
   await expect(page.getByRole("button", { name: w.draft.resumeButton })).toHaveCount(0);
