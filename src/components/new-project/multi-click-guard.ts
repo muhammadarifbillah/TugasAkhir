@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 
 // The rest of a double click falls on whatever is there by then: it must not choose, create, close or lead away.
 
@@ -10,6 +10,13 @@ let swappedAt = 0;
 export function contentSwapped() {
   swapped = true;
   swappedAt = performance.now();
+}
+
+/** For within a dialog with much in it, which on a slow phone comes on the page long after it was asked for. */
+export function SwappedOnMount() {
+  // Not a plain effect, which can wait until after the page is painted.
+  useLayoutEffect(contentSwapped, []);
+  return null;
 }
 
 /**

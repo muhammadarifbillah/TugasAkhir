@@ -255,6 +255,50 @@ export async function pressTwice(page: Page, target: Locator, touch = false) {
   await page.waitForTimeout(600);
 }
 
+/**
+ * Presses twice where the first press opens something heavy on a slow phone: making the element with this attribute takes
+ * 700 ms, and the second press is made as soon as it is on the page. Gives back whether that one got through.
+ */
+export async function pressTwiceSlowly(page: Page, target: Locator, attribute: string, value: string): Promise<boolean> {
+  await target.scrollIntoViewIfNeeded();
+  const box = (await target.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const through = page.evaluate(
+    ([attribute, value, clientX, clientY]) =>
+      new Promise<boolean>((done) => {
+        const second = () => {
+          // A press is dated when the finger comes down, however long the page takes to get to it.
+          const timeStamp = { value: performance.now() };
+          let reached = false;
+          document.addEventListener("click", () => (reached = true), { capture: true, once: true });
+          const at = { bubbles: true, cancelable: true, composed: true, clientX, clientY };
+          const target = document.elementFromPoint(clientX, clientY)!;
+          const events = [new PointerEvent("pointerdown", { ...at, pointerType: "touch" }), ...["mousedown", "mouseup", "click"].map((type) => new MouseEvent(type, { ...at, detail: 1 }))];
+          for (const event of events) target.dispatchEvent(Object.defineProperty(event, "timeStamp", timeStamp));
+          done(reached);
+        };
+        const { setAttribute } = Element.prototype;
+        // React makes the elements before it puts them on the page.
+        Element.prototype.setAttribute = function (name, to) {
+          setAttribute.call(this, name, to);
+          if (name !== attribute || String(to) !== value) return;
+          Element.prototype.setAttribute = setAttribute;
+          const until = performance.now() + 700;
+          while (performance.now() < until);
+        };
+        const seen = new MutationObserver(() => {
+          if (!document.querySelector(`[${attribute}="${value}"]`)) return;
+          seen.disconnect();
+          second();
+        });
+        seen.observe(document, { childList: true, subtree: true });
+      }),
+    [attribute, value, x, y] as const,
+  );
+  await page.touchscreen.tap(x, y);
+  return through;
+}
+
 /** What is closed is gone by the second press then, however slow the computer is. */
 export const withoutFading = (page: Page) =>
   page.evaluate(() => {
@@ -273,6 +317,8 @@ export async function closeExplanationsTwice(page: Page, scope: Locator, touch =
   for (let i = 0; i < total; i++) {
     const info = infos.nth(i);
     const name = `${await info.getAttribute("aria-label")}`;
+    // A key leaves the page where it is, and the explanation opens beside its button.
+    await info.scrollIntoViewIfNeeded();
     await info.press("Enter");
     const panel = page.locator("[data-info-popover]");
     await expect(panel.getByRole("region")).toBeFocused();

@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { IDEA_FIELDS } from "../../src/lib/project-idea";
-import { NAME, SIZES, closeExplanationsTwice, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, open, openStageOne, pressTwice, test, withoutFading } from "./helpers";
+import { NAME, SIZES, approval, approvalDialog, closeExplanationsTwice, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, fillFromBrief, hydrated, indonesian, open, openStageOne, pressTwice, pressTwiceSlowly, test, withoutFading } from "./helpers";
 
 const { studio: s, wizard: w, dashboard: d } = dict;
 
@@ -255,6 +255,26 @@ for (const touch of [false, true]) {
     });
   });
 }
+
+test.describe("on a slow phone", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("the second tap on Edit brief, or on the button to approve, presses nothing in the dialog that opens", async ({ page, context, user }) => {
+    expect(user.email).toBeTruthy();
+    await openStageOne(page, await createProject(context));
+    await fillFromBrief(page);
+    expect(await pressTwiceSlowly(page, editButton(page), "id", "edit-brief-details")).toBe(false);
+    await expect(dialog(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toHaveCount(0);
+    expect(await pressTwiceSlowly(page, approval(page).getByRole("button", { name: s.markReviewed }), "data-part", "stack")).toBe(false);
+    await expect(approvalDialog(page)).toBeVisible();
+    // The next one counts.
+    await page.waitForTimeout(600);
+    await approvalDialog(page).getByRole("button", { name: s.cancelEdit, exact: true }).tap();
+    await expect(approvalDialog(page)).toHaveCount(0);
+  });
+});
 
 for (const { width, height } of SIZES) {
   test(`the mouse finds "Edit brief" where it was, right after saving, at ${width}px`, async ({ page, context, user }) => {

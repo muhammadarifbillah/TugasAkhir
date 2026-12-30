@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { infoContent, type InfoItem, type InfoPreviewContext } from "@/lib/wizard-info";
 import { releasable } from "./double-press";
 import { InfoButton, InfoPopover, type InfoControl } from "./info-panel";
-import { contentSwapped } from "./multi-click-guard";
+import { SwappedOnMount, contentSwapped } from "./multi-click-guard";
 import { OptionPreview } from "./option-preview";
 
 type FeatureCopy = Record<string, { name: string; desc: string }>;
@@ -59,7 +59,7 @@ export function FeaturePickerDialog({
   const [info, setInfo] = useState<{ featureId: string; anchor: HTMLElement } | null>(null);
   const infoId = info?.featureId ?? null;
 
-  // It opens and closes over what was pressed.
+  // It closes over what was pressed; FeatureForm sees to the opening.
   useEffect(contentSwapped, [open]);
 
   function closeInfo() {
@@ -235,6 +235,7 @@ function FeatureForm({
 
   return (
     <>
+      <SwappedOnMount />
       <DialogHeader className="shrink-0">
         <DialogTitle>{fmt(dict.wizard.featuresTitle, { category: dict.categories.items[category].name })}</DialogTitle>
         <DialogDescription>{dict.wizard.featuresHint}</DialogDescription>

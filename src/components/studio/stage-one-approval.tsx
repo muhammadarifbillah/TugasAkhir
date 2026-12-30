@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AlertTriangle, ArrowRight, BadgeCheck, CheckCheck, CheckCircle2, ChevronDown, Eye, Info, Loader2 } from "lucide-react";
+import { SwappedOnMount } from "@/components/new-project/multi-click-guard";
 import { smallButton } from "@/components/new-project/option-group";
 import { PROPOSAL_STEPS } from "@/components/studio/stage-one-findings";
 import type { StepResultContent } from "@/components/studio/step-results";
@@ -169,6 +170,7 @@ export function StageOneApproval({
             onShowFindings();
           }}
         >
+          <SwappedOnMount />
           <DialogHeader className="shrink-0">
             <DialogTitle className="leading-snug">{s.reviewDialogTitle}</DialogTitle>
             <DialogDescription>{fmt(f.dialogHint, { stage: nextStage })}</DialogDescription>

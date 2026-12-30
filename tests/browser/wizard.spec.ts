@@ -2,7 +2,7 @@ import type { Locator, Page, Request } from "@playwright/test";
 import help from "../../src/dictionaries/wizard-help.en.json";
 import { fmt } from "../../src/lib/format";
 import { SITE_THEMES } from "../../src/lib/site-themes";
-import { BLOG, SIZES, closeExplanationsTwice, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, isFocused, open, pressTwice, tabTo, test, withoutFading } from "./helpers";
+import { BLOG, SIZES, closeExplanationsTwice, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, isFocused, open, pressTwice, pressTwiceSlowly, tabTo, test, withoutFading } from "./helpers";
 
 const { wizard: w, dashboard: d } = dict;
 const NAME = "Garden journal";
@@ -508,6 +508,7 @@ const releaseEverywhere = async (page: Page, touch: boolean) => {
   if (touch) await page.waitForTimeout(600);
   const posts = page.getByRole("dialog").locator('input[value="posts"]');
   await twice(page.getByRole("dialog").locator('label:has(input[value="posts"])'), posts);
+  await twice(posts);
 };
 
 test("a double click takes an active choice back and leaves an inactive one chosen, on every kind of card", async ({ page, context, user }) => {
@@ -859,6 +860,19 @@ test.describe("with a finger", () => {
   test("a double tap in or on the feature list does nothing to what is behind it", async ({ page, user }) => {
     expect(user.email).toBeTruthy();
     await pressFeatureListTwice(page, true);
+  });
+
+  test("the second tap ticks nothing in a feature list that is slow to open", async ({ page, user }) => {
+    expect(user.email).toBeTruthy();
+    await openWizard(page);
+    await page.locator('[data-type-card="e-commerce"]').tap();
+    expect(await pressTwiceSlowly(page, page.getByRole("button", { name: /^Choose features/ }), "data-feature-scroll", "true")).toBe(false);
+    await expect(page.getByRole("dialog").getByRole("checkbox", { checked: true })).toHaveCount(0);
+    // The next one counts.
+    await page.waitForTimeout(600);
+    const cart = page.getByRole("dialog").locator('input[value="cart"]');
+    await cart.tap();
+    await expect(cart).toBeChecked();
   });
 
   test("a double tap on Use Custom does nothing to what is behind it, and the next tap counts", async ({ page, user }) => {

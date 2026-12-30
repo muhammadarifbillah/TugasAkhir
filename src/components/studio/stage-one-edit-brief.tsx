@@ -13,7 +13,7 @@ import { DesignStep } from "@/components/new-project/design-step";
 import { AutoText } from "@/components/new-project/detail-step";
 import { FeaturePickerDialog } from "@/components/new-project/feature-picker-dialog";
 import { InfoPopover } from "@/components/new-project/info-panel";
-import { contentSwapped } from "@/components/new-project/multi-click-guard";
+import { SwappedOnMount, contentSwapped } from "@/components/new-project/multi-click-guard";
 import { NeedsStep } from "@/components/new-project/needs-step";
 import { OptionFieldset, smallButton, type WizardStepProps } from "@/components/new-project/option-group";
 import { OptionPreview } from "@/components/new-project/option-preview";
@@ -329,6 +329,7 @@ export function StageOneEditBrief({
           }
         }}
       >
+        <SwappedOnMount />
         <DialogHeader className="shrink-0">
           <DialogTitle>{s.editBriefTitle}</DialogTitle>
           <DialogDescription className="short:sr-only">{dict.studio.editBriefHint}</DialogDescription>
