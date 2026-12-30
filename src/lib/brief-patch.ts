@@ -19,11 +19,12 @@ import {
 import { briefDifferences, sameStageOne } from "@/lib/brief-differences";
 import { refreshedRequirements, sameText } from "@/lib/brief-view";
 import { parseDesignPrefs } from "@/lib/design-prefs";
+import { descriptionDraft, ideaDraft, type DraftChoices } from "@/lib/detail-drafts";
 import { isLocale, locales, type Dictionary } from "@/lib/i18n";
 import { ownStack, readLanguagePlan, securityRequirementsOf, stackInForce, userPlan } from "@/lib/language-plan";
 import { prefJson } from "@/lib/pref-json";
 import { validateProjectChoices } from "@/lib/project-brief";
-import { parseIdea } from "@/lib/project-idea";
+import { parseIdea, type ProjectIdea } from "@/lib/project-idea";
 import { parseNeeds } from "@/lib/project-needs";
 import { loadRequirementRows, syncProjectRequirements } from "@/lib/requirements";
 import type { RequirementRows } from "@/lib/requirement-id";
@@ -38,6 +39,7 @@ import { briefIsUsed, isBriefFirst, strings, type StageOneContent, type WaitingB
 import { checkedBrief } from "@/lib/stage-one-check";
 import { completionGaps, stageProgress } from "@/lib/stages";
 import { parseUxPrefs } from "@/lib/ux-prefs";
+import { templateText } from "@/lib/wizard-detail";
 
 export const briefFieldsSchema = z.object({
   name: z.string().min(1).max(120).optional(),
@@ -81,6 +83,12 @@ const BRIEF_FIELDS = [
 
 /** The choices the automatic requirements are written from. */
 const DRAFT_FIELDS = ["targets", "features", "needs", "designPrefs", "uxPrefs", "security"] as const;
+
+/** The automatic description and idea of these choices. */
+const detailDrafts = (choices: DraftChoices, dict: Dictionary): ProjectIdea & { description?: string } => ({
+  description: descriptionDraft(choices, templateText(dict, choices.template, "Desc"), dict),
+  ...ideaDraft(choices, dict),
+});
 
 /** Why Stage 1 may not be written now, or null. Call it while holding the project row lock. */
 export async function analysisWriteError(
@@ -222,6 +230,27 @@ export async function applyBriefPatch(
       if (!checked.success) return refused({ error: checked.error.issues[0].message, code: "INVALID_INPUT" });
       data.scopeRequirements = checked.data;
       edited.scopeRequirements = checked.data ?? null;
+    }
+  }
+
+  // So do the description and the idea, each field in the language it was written in.
+  if (DRAFT_FIELDS.some((f) => body[f] !== undefined)) {
+    const drafts = dicts.map((d) => [detailDrafts(project, d), detailDrafts(edited, d)] as const);
+    const follow = (field: keyof ProjectIdea | "description", text: string) => {
+      const [, after] = drafts.find(([before]) => before[field] && sameText(before[field], text)) ?? [];
+      return after ? (after[field] ?? "") : text;
+    };
+    if (edited.description) {
+      const next = follow("description", edited.description).slice(0, 2000);
+      if (next !== edited.description) data.description = edited.description = next;
+    }
+    const idea = safeParse(() => parseIdea(edited.idea ?? null));
+    if (idea) {
+      const next = Object.fromEntries(Object.entries(idea).map(([field, text]) => [field, follow(field as keyof ProjectIdea, text)]).filter(([, text]) => text)) as ProjectIdea;
+      if (!isDeepStrictEqual(next, idea)) {
+        edited.idea = parseIdea(next);
+        data.idea = prefJson(edited.idea);
+      }
     }
   }
 

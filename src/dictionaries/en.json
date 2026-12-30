@@ -1066,7 +1066,7 @@
       "errorContent": "The Stage 1 content has just changed. Check it again, then approve it.",
       "errorStale": "The list of suggested changes was out of date and has just been reloaded. Check your choices, then try again.",
       "errorGone": "This is no longer there. The page has just been reloaded.",
-      "ideaAuto": "The problem and the target users are still the automatic text. Make sure they are right."
+      "ideaAuto": "The problem or the target users are still the automatic text. Make sure they are right."
     },
     "stageOneChat": {
       "placeholder": "Ask something, or ask for suggestions for this brief",
@@ -5081,11 +5081,11 @@
     },
     "lastProject": "Use choices from last project ({type})",
     "warnings": {
-      "motionVsA11y": "Expressive animation with AAA accessibility: keep motion optional and always respect reduced-motion.",
+      "motionVsA11y": "This much animation conflicts with your accessibility choices. Use less of it, or make it possible to switch it off.",
       "largeTextCompact": "Large text with compact density can hurt readability; consider standard density.",
       "mobileFirstNoMobile": "Mobile-first is selected but the Mobile platform is not; add Mobile or choose another priority.",
       "translationEffort": "More than one content language means every page and message needs translation.",
-      "heavyImagesSlow": "Photos on a slow connection: use lighter images and lazy loading.",
+      "heavyImagesSlow": "Photos, videos and 3D images load slowly when the connection is slow or often drops. Use lighter images.",
       "emptyStack": "You chose your own stack but left all fields empty.",
       "bigScopeShortRelease": "More than 8 must-have features for a 2-week release is a big scope.",
       "apply": "Apply suggestion"

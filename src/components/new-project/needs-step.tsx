@@ -58,6 +58,8 @@ function CustomRoles({ step: { dict, resolved, onChange, mode, keep } }: { step:
           placeholder={copy.customPlaceholder}
           aria-describedby={full ? "needs-customRole-full" : undefined}
           onChange={(e) => setTyped(e.target.value)}
+          // Saving with a role typed but not added would lose it.
+          onBlur={(e) => !e.relatedTarget?.hasAttribute("data-add-role") && add(e.currentTarget.value)}
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
             e.preventDefault();
@@ -66,6 +68,7 @@ function CustomRoles({ step: { dict, resolved, onChange, mode, keep } }: { step:
         />
         <button
           type="button"
+          data-add-role
           disabled={full || !typed.trim()}
           onClick={() => {
             add(typed);

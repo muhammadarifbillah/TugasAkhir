@@ -11,7 +11,7 @@ export interface LockedOption {
   /** Where the option can be opened; absent where that would lead to something locked as well. */
   goTo?: { step: WizardStep; onGo: () => void };
   /** Advice only: the user may take it all the same. */
-  onUse?: () => void;
+  onUse?: (button: HTMLElement) => void;
 }
 
 /** The options that do not fit the other choices, folded away: each reason once, with the way to open them. */
@@ -45,7 +45,7 @@ export function LockedOptions({ dict, stepNames, options }: { dict: Dictionary; 
                   <li key={value} data-locked-option={value} className="flex min-w-0 items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2 py-1 text-muted-foreground">
                     <span className="min-w-0 wrap-anywhere">{name}</span>
                     {onUse && (
-                      <button type="button" aria-label={`${choice.lockedUse}: ${name}`} onClick={onUse} className={`${smallButton} min-h-8`}>
+                      <button type="button" aria-label={`${choice.lockedUse}: ${name}`} onClick={(e) => onUse(e.currentTarget)} className={`${smallButton} min-h-8`}>
                         {choice.lockedUse}
                       </button>
                     )}

@@ -353,7 +353,7 @@ export function OptionFieldset({
       value,
       name: optionCopy(dict, group, value, resolved.category).name,
       reason: lockText(dict, lock, resolved.category),
-      ...(lock.soft ? { onUse: () => pick(value, true) } : onGo && !blocked && lock.path !== "needs.customRoles" ? { goTo: { step: lock.step, onGo: () => onGo(lock.step, lock.path) } } : {}),
+      ...(lock.soft ? { onUse: (button) => { focusGroup(button); pick(value, true); } } : onGo && !blocked && lock.path !== "needs.customRoles" ? { goTo: { step: lock.step, onGo: () => onGo(lock.step, lock.path) } } : {}),
     }];
   });
   /** With as many languages as a site may have the others wait for one to go. */

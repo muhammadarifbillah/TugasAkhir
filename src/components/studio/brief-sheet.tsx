@@ -57,6 +57,7 @@ export const STACK_FIELD = '[data-field="needs.stack.mode"]';
 export const FINDING_FIELDS: Partial<Record<BriefFinding["id"], string>> = {
   "idea.problem": "#editBriefIdea-problem",
   "idea.audience": "#editBriefIdea-audience",
+  "idea.auto": "#editBriefIdea-problem",
   stack: STACK_FIELD,
 };
 

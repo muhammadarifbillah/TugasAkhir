@@ -11,6 +11,8 @@ import { seedAnalysis, type SeedProject } from "./analysis-seed";
 import { editBrief, storedBrief, type EditBriefProject } from "./brief-edit";
 import { briefFillsGaps, stageOneFingerprint, waitingBrief } from "./brief-patch";
 import { storedDraft } from "./brief-view";
+import { descriptionDraft, ideaDraft } from "./detail-drafts";
+import { templateText } from "./wizard-detail";
 import { defaultDesignPrefs } from "./design-prefs";
 import type { Dictionary } from "./i18n";
 import { Prisma, type Project } from "@/generated/prisma/client";
@@ -225,6 +227,21 @@ describe("project routes carry the wizard choices", () => {
       const uxPrefs = { ...choices.uxPrefs, primaryGoal: "read" };
       const { data } = await patchWith({ scopeRequirements: draft(en) }, { scopeRequirements: draft(en), uxPrefs });
       expect(data.scopeRequirements).toBe(draft(en, { uxPrefs }));
+    });
+
+    it.each([["English", en], ["Indonesian", idDict]])("lets the automatic %s description and idea follow, and leaves the user's own words", async (_, words) => {
+      const dict = words as unknown as Dictionary;
+      const description = (change = {}) => descriptionDraft({ ...choices, ...change }, templateText(dict, "e-commerce", "Desc"), dict);
+      const now = { needs: { ...choices.needs, laterFeatures: [] } };
+      const auto = ideaDraft(choices, dict);
+      const { data } = await patchWith({ description: description(), idea: { ...auto, problem: "Mine", value: "Fast" } }, { targets: ["web", "mobile"], ...now });
+      expect(data.description).toBe(description({ targets: ["web", "mobile"], ...now }));
+      expect(data.description).toContain("Web, Mobile");
+      expect(data.idea).toEqual({ ...ideaDraft({ ...choices, ...now }, dict), problem: "Mine", value: "Fast" });
+      mocks.update.mockClear();
+      const own = await patchWith({ description: `${description()}!`, idea: { problem: "Mine" } }, { targets: ["web", "mobile"] });
+      expect(own.data).not.toHaveProperty("description");
+      expect(own.data).not.toHaveProperty("idea");
     });
 
     it("keeps hand-edited text", async () => {

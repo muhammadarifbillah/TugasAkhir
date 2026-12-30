@@ -48,6 +48,23 @@ test("a new name alone is sent alone, and is there at once and after a reload", 
   await expect(nameField(page)).toHaveValue("Shared notes");
 });
 
+test("a role that was typed but not added is saved, and the automatic description follows it", async ({ page, context, user }) => {
+  expect(user.email).toBeTruthy();
+  await openStageOne(page, await createProject(context));
+  await edit(page, w.stepNeeds);
+  // Taking what is only advised against removes its button: focus stays in the question.
+  const integrations = dialog(page).locator('[data-field="needs.integrations"]');
+  await integrations.locator("[data-locked]").evaluate((el) => ((el as HTMLDetailsElement).open = true));
+  await integrations.getByRole("button", { name: `${w.choice.lockedUse}: ${w.needs.integrations.items.crm.name}` }).click();
+  await expect(integrations).toBeFocused();
+  await expect(card(page, "needs.integrations", "crm")).toBeChecked();
+
+  await dialog(page).locator("#needs-customRole").fill("Proofreader");
+  expect((await save(page)).needs).toMatchObject({ customRoles: ["Proofreader"], integrations: expect.arrayContaining(["crm"]) });
+  await edit(page);
+  await expect(dialog(page).locator("#editBriefDescription")).toHaveValue(/Proofreader/);
+});
+
 test("platform and stack are saved one after the other without undoing each other", async ({ page, context, user }) => {
   expect(user.email).toBeTruthy();
   await openStageOne(page, await createProject(context));

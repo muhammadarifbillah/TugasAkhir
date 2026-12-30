@@ -902,19 +902,25 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     });
   }
 
-  /** Opens a file (optionally at a line) in the center editor from anywhere. */
-  function openFile(file: string, line?: number | null) {
+  /** The code, in Testing below the findings, with what `show` puts in it. */
+  function showCode(show: () => void) {
     flushSync(() => {
-      setActiveFile(file);
-      setActiveFix(null);
+      show();
       setCenterTab(isHandover ? "editor" : "workspace");
       setMobileTab("chat");
       setPanelOpen(false);
+    });
+    document.getElementById(CODE_ID)?.scrollIntoView({ block: "start" });
+  }
+
+  /** Opens a file (optionally at a line) in the center editor from anywhere. */
+  function openFile(file: string, line?: number | null) {
+    showCode(() => {
+      setActiveFile(file);
+      setActiveFix(null);
       setActiveStepResult(null);
       setReveal((r) => (line != null && line > 0 ? { file, line, nonce: (r?.nonce ?? 0) + 1 } : null));
     });
-    // In Testing the findings are above it.
-    document.getElementById(CODE_ID)?.scrollIntoView({ block: "start" });
   }
 
   function focusComposer() {
@@ -989,12 +995,11 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   }
 
   function startAutoFix(rec: RecommendationRow) {
-    setActiveFix(rec);
-    setFixDraft(rec.suggestedCode ?? "");
-    if (rec.filePath) setActiveFile(rec.filePath);
-    setCenterTab(isHandover ? "editor" : "workspace");
-    setMobileTab("chat");
-    setPanelOpen(false);
+    showCode(() => {
+      setActiveFix(rec);
+      setFixDraft(rec.suggestedCode ?? "");
+      if (rec.filePath) setActiveFile(rec.filePath);
+    });
   }
 
   function showPanelTab(tab: PanelTab) {

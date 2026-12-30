@@ -1066,7 +1066,7 @@
       "errorContent": "Isi Tahap 1 baru saja berubah. Periksa lagi, lalu sahkan.",
       "errorStale": "Daftar usulan sudah berubah dan baru saja dimuat ulang. Periksa pilihan Anda, lalu coba lagi.",
       "errorGone": "Bagian ini sudah tidak ada. Halaman baru saja dimuat ulang.",
-      "ideaAuto": "Masalah dan target pengguna masih teks otomatis. Pastikan sudah sesuai."
+      "ideaAuto": "Masalah atau target pengguna masih teks otomatis. Pastikan sudah sesuai."
     },
     "stageOneChat": {
       "placeholder": "Tanyakan sesuatu atau minta usulan untuk brief ini",
@@ -5081,11 +5081,11 @@
     },
     "lastProject": "Pakai pilihan proyek terakhir ({type})",
     "warnings": {
-      "motionVsA11y": "Animasi ekspresif dengan aksesibilitas AAA: jadikan gerakan opsional dan selalu hormati reduced-motion.",
+      "motionVsA11y": "Animasi yang banyak bertentangan dengan pilihan aksesibilitas Anda. Kurangi animasinya, atau buat supaya bisa dimatikan.",
       "largeTextCompact": "Teks besar dengan kepadatan padat mengurangi keterbacaan; pertimbangkan kepadatan standar.",
       "mobileFirstNoMobile": "Prioritas mobile dipilih tanpa platform Mobile; tambahkan Mobile atau ganti prioritas.",
       "translationEffort": "Lebih dari satu bahasa konten berarti semua halaman dan pesan perlu diterjemahkan.",
-      "heavyImagesSlow": "Foto pada koneksi lambat: pakai gambar ringan dan pemuatan malas.",
+      "heavyImagesSlow": "Foto, video, atau gambar 3D berat dimuat saat koneksi lambat atau sering putus. Pakai gambar yang lebih ringan.",
       "emptyStack": "Anda memilih stack sendiri tetapi semua kolom dikosongkan.",
       "bigScopeShortRelease": "Lebih dari 8 fitur wajib untuk rilis 2 minggu adalah cakupan besar.",
       "apply": "Terapkan saran"
