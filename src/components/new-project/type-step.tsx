@@ -10,7 +10,6 @@ import { SHELF_ORDER, categoryForTemplate, type ShelfId } from "@/lib/site-categ
 import { templatesFor } from "@/lib/site-templates";
 import { cn } from "@/lib/utils";
 import type { InfoItem } from "@/lib/wizard-info";
-import { overridesFromSaved, type WizardOverrides } from "@/lib/wizard-model";
 import { optionCopy } from "@/lib/wizard-options";
 import { releasable } from "./double-press";
 import { ClearButton, FieldGroup, OptionFieldset, StepAdjustments, clearGroup, type WizardStepProps } from "./option-group";
@@ -41,29 +40,6 @@ export const TEMPLATES = [
   { code: "custom", label: "templateCustom", desc: null, req: null },
 ] as const;
 
-export interface LastChoices {
-  template: string;
-  features: string[] | null;
-  theme: { themeId: string; paletteId: string; layoutId?: string } | null;
-  targets: string[];
-  needs?: unknown;
-  designPrefs?: unknown;
-  uxPrefs?: unknown;
-  security?: unknown;
-  outputLanguage: string;
-}
-
-/** The last project's preferences; its name, texts, brand, accepted risks and AI notes belong to that project. */
-export function lastChoicesOverrides(last: LastChoices): WizardOverrides {
-  const next = overridesFromSaved({ ...last, name: null, description: null, scopeRequirements: null, idea: null });
-  if (next.design) next.design = { ...next.design, brand: { logo: next.design.brand?.logo } };
-  if (next.security) {
-    const controls = Object.fromEntries(Object.entries(next.security.controls ?? {}).filter(([, choice]) => choice !== "waived"));
-    next.security = { ...next.security, controls, aiNotes: undefined };
-  }
-  return next;
-}
-
 /** Step 1. The search and the shelf are the dialog's, so they are still there when the user comes back to this step. */
 export function TypeStep({
   step: stepProps,
@@ -73,8 +49,6 @@ export function TypeStep({
   setTypeQuery,
   typeShelf,
   setTypeShelf,
-  lastChoices,
-  applyLastChoices,
   onFeatures,
   onReleaseType,
   replaceAsk,
@@ -89,8 +63,6 @@ export function TypeStep({
   setTypeQuery: (query: string) => void;
   typeShelf: ShelfId | null;
   setTypeShelf: (shelf: ShelfId | null) => void;
-  lastChoices?: LastChoices | null;
-  applyLastChoices: () => void;
   /** Opens the feature picker for the chosen type. */
   onFeatures: () => void;
   /** Takes the type back, with what belongs to it. */
@@ -121,18 +93,6 @@ export function TypeStep({
 
   return (
     <>
-      {lastChoices && !question && (
-        <div className="flex justify-end">
-          <Button type="button" variant="outline" onClick={applyLastChoices} className="h-auto min-h-10 whitespace-normal">
-            {fmt(dict.wizard.lastProject, {
-              type:
-                dict.dashboard[
-                  (TEMPLATES.find((t) => t.code === lastChoices.template)?.label ?? "templateCustom") as keyof typeof dict.dashboard
-                ] as string,
-            })}
-          </Button>
-        </div>
-      )}
       <div className="grid gap-3">
         <label htmlFor={typeSearchId} className="sr-only">
           {dict.wizard.typeSearchLabel}

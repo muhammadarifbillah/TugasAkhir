@@ -394,6 +394,21 @@ async function expectSections(page: Page, titles: string[]) {
   await page.setViewportSize(LARGE);
 }
 
+/** The process is drawn with its lanes and can be read, and a wide one scrolls in its own frame. */
+async function expectProcess(page: Page) {
+  const diagram = page.getByRole("region", { name: "Publish a note", exact: true }).last();
+  for (const text of ["Admin", "System", "Guest", "Is it valid?", "Yes", "No", "notes"]) await expect(diagram).toContainText(text);
+  const text = await diagram.locator("svg .djs-visual text").first().evaluate((el) => el.getBoundingClientRect().height);
+  expect(text).toBeGreaterThan(8);
+  await page.getByRole("button", { name: `${s.bpmnLarge}: Publish a note` }).click();
+  const large = page.getByRole("dialog", { name: "Publish a note" });
+  await expect(large).toContainText("Is it valid?");
+  await expectFits(page, "[role=dialog]");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(large).toHaveCount(0);
+}
+
 test("no page scrolls past its bottom edge", async ({ page, context, model }) => {
   const { project } = await api<{ project: { id: string; projectStages: { id: string; stageId: number }[] } }>(context, "POST", "/api/projects", payloadFor(BLOG));
   const stageIds = project.projectStages.sort((a, b) => a.stageId - b.stageId).map((stage) => stage.id);
@@ -431,6 +446,17 @@ test("no page scrolls past its bottom edge", async ({ page, context, model }) =>
   for (const [i, answer] of [DESIGN, DEVELOPMENT, TESTING, HANDOVER].entries()) {
     const code = ["design", "development", "testing", "handover"][i];
     await open(page, `/en/studio/${project.id}/${code}`, page.locator("#center-tab-chat"));
+    if (code === "design") {
+      // The quick start says what it builds on, and what the AI is told holds it.
+      await page.locator("#center-tab-chat").click();
+      await page.locator("#center-panel-chat").getByRole("button", { name: dict.stages.design.steps.ui.label, exact: true }).click();
+      await expect(page.locator("#chat-input")).toHaveValue(new RegExp(ws.stepPromptBasis));
+      model.answer(PLAN);
+      await page.getByRole("button", { name: s.send, exact: true }).click();
+      await expect(page.locator("#center-panel-chat")).toContainText("Build the pages one by one.");
+      const told = model.chats.at(-1)!.map(({ content }) => content).join("\n");
+      for (const part of ["baseline of this stage", "Next.js", "PostgreSQL", "A small team.", '"securityRequirements"', '"dataClassification"']) expect(told, part).toContain(part);
+    }
     await expectInFrame(page, `${code}, empty`);
     model.answer(answer);
     await api(context, "POST", "/api/chat", { projectId: project.id, projectStageId: stageIds[i + 1], prompt: "Do this stage." });
@@ -438,6 +464,7 @@ test("no page scrolls past its bottom edge", async ({ page, context, model }) =>
     await hydrated(page, page.locator("#center-tab-chat"));
     await expectInFrame(page, `${code}, with a result`);
     await expectSections(page, SECTIONS[i]);
+    if (code === "design") await expectProcess(page);
     if (code !== "handover") await api(context, "POST", "/api/stages/complete", { projectStageId: stageIds[i + 1] });
   }
 });

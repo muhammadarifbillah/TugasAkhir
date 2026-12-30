@@ -7,6 +7,11 @@ test("design asks for one BPMN process per business process", () => {
   const prompt = getStageDefinition("design").systemPromptTemplate;
   assert.match(prompt, /"processes"/);
   assert.match(prompt, /Analysis|requirements/i);
+  assert.match(prompt, /"decision"/);
+});
+
+test("design is told that Stage 1 is its baseline", () => {
+  assert.match(getStageDefinition("design").systemPromptTemplate, /approved result of Stage 1 and the baseline of this stage/);
 });
 
 test("analysis is incomplete until every sub-step is present", () => {

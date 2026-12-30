@@ -2,7 +2,7 @@ import type { Locator, Page, Request } from "@playwright/test";
 import help from "../../src/dictionaries/wizard-help.en.json";
 import { fmt } from "../../src/lib/format";
 import { SITE_THEMES } from "../../src/lib/site-themes";
-import { BLOG, SIZES, closeExplanationsTwice, createProject, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, isFocused, open, pressTwice, pressTwiceSlowly, tabTo, test, withoutFading } from "./helpers";
+import { answered, BLOG, closeExplanationsTwice, dict, editButton, expect, expectFits, expectFocusInView, expectOnScreen, hydrated, indonesian, isFocused, open, pressTwice, pressTwiceSlowly, SIZES, tabTo, test, withoutFading } from "./helpers";
 
 const { wizard: w, dashboard: d } = dict;
 const NAME = "Garden journal";
@@ -135,8 +135,15 @@ test.describe("as a visitor finds it", () => {
 
       const titles = [wizard.typeTitle, wizard.themeTitle, wizard.designTitle, wizard.uxTitle, wizard.needsTitle, wizard.securityTitle];
       for (const [i, title] of titles.entries()) {
-        await expect(heading(page, title)).toBeVisible();
-        if (i > 0) await expect(ticked, title).toHaveCount(0);
+      await expect(heading(page, title)).toBeVisible();
+      if (i === 0) {
+        // What to make is nobody's to suggest.
+        await expect(use).toHaveCount(0);
+        await card(page, "targets", "web").check();
+        await next(page).click();
+        continue;
+      }
+      await expect(ticked, title).toHaveCount(0);
         // The rest of the double click falls on "Undo", which takes the place of the button.
         await pressTwice(page, use);
         await expect(undo).toBeVisible();
@@ -146,7 +153,7 @@ test.describe("as a visitor finds it", () => {
         expect(all).toBeGreaterThan(1);
         await expectFits(page);
         await pressTwice(page, undo);
-        await expect(ticked, title).toHaveCount(i > 0 ? 0 : 1);
+      await expect(ticked, title).toHaveCount(0);
         await expect(bar).toContainText(wizard.suggest.undone);
         await expect(next(page)).toHaveAttribute("aria-disabled", "true");
         // The required ones alone: the others are left open for Detail.
@@ -216,6 +223,22 @@ test("seven steps with the keyboard alone", async ({ page, user }) => {
   await expect(page.getByRole("heading", { level: 4, name: NAME })).toBeVisible();
 });
 
+test("once a project is made the next wizard starts empty", async ({ page, user }) => {
+  expect(user.email).toBeTruthy();
+  await openWizard(page);
+  await answered(page);
+  await page.getByLabel(d.name, { exact: true }).fill(NAME);
+  await page.getByRole("button", { name: w.createProject }).click();
+  await page.waitForURL(/\/en\/studio\/[^/]+\/analysis$/);
+  await openWizard(page);
+  await expect(heading(page, w.typeTitle)).toBeVisible();
+  await expect(page.getByRole("button", { name: w.draft.resumeButton })).toHaveCount(0);
+  await expect(page.locator("[data-suggestions]")).toHaveCount(0);
+  await expect(page.locator("form [data-choice-card] input:checked, [data-type-card][aria-pressed=true]")).toHaveCount(0);
+  // Nothing stands between the question and its search box.
+  await expect(page.locator("form").getByText(d.templatePortfolio)).toHaveCount(1);
+});
+
 test("a draft goes on after a reload and after the back button", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
   // The browser asks before it drops what is not sent yet.
@@ -253,14 +276,12 @@ test("a draft goes on after a reload and after the back button", async ({ page, 
 });
 
 for (const size of SIZES) {
-  test(`every step fits at ${size.width}px${size.walk ? ", and focus is never behind the bar" : ""}`, async ({ page, context, user }) => {
+  test(`every step fits at ${size.width}px${size.walk ? ", and focus is never behind the bar" : ""}`, async ({ page, user }) => {
     expect(user.email).toBeTruthy();
-    await createProject(context);
     await page.setViewportSize(size);
     await openWizard(page);
     await expectFits(page);
-    // The last project's choices open every step at once.
-    await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+    await answered(page);
     await expect(heading(page, w.stepDetails)).toBeFocused();
     await page.getByLabel(d.name, { exact: true }).fill(NAME);
     await page.getByRole("button", { name: w.details.openAll }).click();
@@ -282,14 +303,13 @@ for (const size of SIZES) {
   });
 }
 
-test("the longer Indonesian texts fit on the smallest phone", async ({ page, context, user }) => {
+test("the longer Indonesian texts fit on the smallest phone", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
-  const { wizard, dashboard } = indonesian;
-  await createProject(context);
+  const { wizard } = indonesian;
   await page.setViewportSize(SIZES[2]);
   await open(page, "/id/projects/new", next(page));
   await expectFits(page);
-  await page.getByRole("button", { name: fmt(wizard.lastProject, { type: dashboard.templateBlog }) }).click();
+  await answered(page);
   await page.getByRole("button", { name: wizard.details.openAll }).click();
   await expectFits(page);
   for (const [i, name] of [wizard.stepTheme, wizard.stepDesign, wizard.stepUx, wizard.stepNeeds, wizard.stepSecurity].entries()) {
@@ -299,20 +319,8 @@ test("the longer Indonesian texts fit on the smallest phone", async ({ page, con
   }
 });
 
-test("the button for the last project's choices fits on the smallest phone with the longest type name", async ({ page, context, user }) => {
+test("from the second step on, the title is one line and the step's heading is high on the page", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
-  await createProject(context, { ...BLOG, template: "docs" });
-  await page.setViewportSize(SIZES[2]);
-  for (const [lang, { wizard, dashboard }] of [["en", dict], ["id", indonesian]] as const) {
-    await open(page, `/${lang}/projects/new`, next(page));
-    await expect(page.getByRole("button", { name: fmt(wizard.lastProject, { type: dashboard.templateDocs }) })).toBeVisible();
-    await expectFits(page);
-  }
-});
-
-test("from the second step on, the title is one line and the step's heading is high on the page", async ({ page, context, user }) => {
-  expect(user.email).toBeTruthy();
-  await createProject(context);
   await page.setViewportSize({ width: 1280, height: 850 });
   await openWizard(page);
   const note = page.locator("#main").getByRole("paragraph").filter({ hasText: dict.app.frameworkNote }).filter({ visible: true });
@@ -334,7 +342,7 @@ test("from the second step on, the title is one line and the step's heading is h
   await expect(heading(page, w.typeTitle)).toBeInViewport({ ratio: 1 });
   expect(await banner.boundingBox()).toMatchObject({ height: whole!.height });
 
-  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await answered(page);
   for (const [n, name] of [[7, w.stepDetails], [2, w.stepTheme], [3, w.stepDesign], [4, w.stepUx], [5, w.stepNeeds], [6, w.stepSecurity]] as const) {
     if (n < 7) await step(n, name).click();
     await expect(page.locator("form h2")).toBeInViewport({ ratio: 1 });
@@ -353,12 +361,11 @@ test("from the second step on, the title is one line and the step's heading is h
   }
 });
 
-test("a resumed draft never shows a later step under the whole banner", async ({ page, context, user }) => {
+test("a resumed draft never shows a later step under the whole banner", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
   page.on("dialog", (dialog) => void dialog.accept());
-  await createProject(context);
   await openWizard(page);
-  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await answered(page);
   const resume = page.getByRole("button", { name: w.draft.resumeButton });
   for (const [n, name] of [[2, w.stepTheme], [5, w.stepNeeds]] as const) {
     await page.getByRole("button", { name: fmt(w.backToStep, { n, name }) }).click();
@@ -380,12 +387,11 @@ test("a resumed draft never shows a later step under the whole banner", async ({
   }
 });
 
-test("a double click that changes the step does nothing more, and the next click counts", async ({ page, context, user }) => {
+test("a double click that changes the step does nothing more, and the next click counts", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
-  await createProject(context);
   await page.setViewportSize({ width: 1280, height: 850 });
   await openWizard(page);
-  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await answered(page);
   await page.getByLabel(d.name, { exact: true }).fill(NAME);
   const titles = [w.typeTitle, w.themeTitle, ...STEPS.map(({ title }) => title), w.stepDetails];
   const names = [w.stepType, w.stepTheme, w.stepDesign, w.stepUx, w.stepNeeds, w.stepSecurity, w.stepDetails];
@@ -426,7 +432,7 @@ const label = (page: Page, path: string, value: string) => field(page, path).loc
 /** Every kind of card, each pressed twice while it is chosen and while it is not. */
 const releaseEverywhere = async (page: Page, touch: boolean) => {
   await openWizard(page);
-  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await answered(page);
   const step = async (n: number, name: string) => {
     await page.getByRole("button", { name: new RegExp(`^${fmt(w.backToStep, { n, name })}`) }).click();
     await expect(page.locator("[data-wizard-step]")).toHaveAttribute("data-wizard-step", String(n));
@@ -518,16 +524,15 @@ const releaseEverywhere = async (page: Page, touch: boolean) => {
   await twice(posts);
 };
 
-test("a double click takes an active choice back and leaves an inactive one chosen, on every kind of card", async ({ page, context, user }) => {
+test("a double click takes an active choice back and leaves an inactive one chosen, on every kind of card", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
-  await createProject(context);
   await releaseEverywhere(page, false);
 });
 
 /** The things on a card that are pressed twice and must not take the choice back. */
 const keepChosen = async (page: Page, touch: boolean) => {
   await openWizard(page);
-  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await answered(page);
   await page.getByRole("button", { name: fmt(w.backToStep, { n: 3, name: w.stepDesign }) }).click();
   if (touch) await page.waitForTimeout(600);
   const light = card(page, "design.colorMode", "light");
@@ -553,9 +558,8 @@ const keepChosen = async (page: Page, touch: boolean) => {
   await expect(faq).toBeChecked();
 };
 
-test("two slow clicks, a double click on the info button and one that began elsewhere take nothing back", async ({ page, context, user }) => {
+test("two slow clicks, a double click on the info button and one that began elsewhere take nothing back", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
-  await createProject(context);
   await keepChosen(page, false);
   const goal = label(page, "ux.primaryGoal", "read");
   await goal.scrollIntoViewIfNeeded();
@@ -569,11 +573,10 @@ test("two slow clicks, a double click on the info button and one that began else
   await expect(field(page, "ux.primaryGoal").getByRole("button", { name: `${w.choice.clear}: ${w.ux.primaryGoal.label}` })).toBeVisible();
 });
 
-test("the keyboard takes a choice back with the button of its group, not on the choice itself", async ({ page, context, user }) => {
+test("the keyboard takes a choice back with the button of its group, not on the choice itself", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
-  await createProject(context);
   await openWizard(page);
-  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await answered(page);
   await page.getByRole("button", { name: fmt(w.backToStep, { n: 3, name: w.stepDesign }) }).click();
   const light = card(page, "design.colorMode", "light");
   await light.focus();
@@ -614,9 +617,8 @@ test.describe("on a phone", () => {
 
   test("the hint speaks of taps, a card does not zoom, and a swipe over the cards scrolls and chooses nothing", async ({ page, context, user }) => {
     expect(user.email).toBeTruthy();
-    await createProject(context);
     await openWizard(page);
-    await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).tap();
+    await answered(page);
     await page.getByRole("button", { name: fmt(w.backToStep, { n: 3, name: w.stepDesign }) }).tap();
     await expect(page.locator("[data-clear-hint]")).toHaveText(w.choice.clearHintTouch, { useInnerText: true });
     const chosen = () => page.locator("form input:checked").evaluateAll((els) => els.map((el) => el.id));
@@ -682,7 +684,7 @@ const pressCustomTwice = async (page: Page, touch: boolean) => {
 /** Another type empties the security step, and asks about a text of the user's own. */
 const pressNoticesTwice = async (page: Page, touch: boolean) => {
   await openWizard(page);
-  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await answered(page);
   await page.locator("#description").fill("In my own words.");
   await page.getByRole("button", { name: fmt(w.backToStep, { n: 1, name: w.stepType }) }).click();
   const undo = page.locator("#type-reset-undo");
@@ -713,7 +715,7 @@ const pressNoticesTwice = async (page: Page, touch: boolean) => {
 /** On the step with the most answers under the explanations. */
 const closeSecurityExplanations = async (page: Page, touch: boolean) => {
   await openWizard(page);
-  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await answered(page);
   await page.getByRole("button", { name: fmt(w.backToStep, { n: 6, name: w.stepSecurity }) }).click();
   await closeExplanationsTwice(page, page.locator("form"), touch);
   await expect(page.locator("[data-wizard-step]")).toHaveAttribute("data-wizard-step", "6");
@@ -723,17 +725,15 @@ const closeSecurityExplanations = async (page: Page, touch: boolean) => {
   await expect(card(page, "security.level", "strict")).toBeChecked();
 };
 
-test("a double click on the X of an explanation changes no answer, and the next click counts", async ({ page, context, user }) => {
+test("a double click on the X of an explanation changes no answer, and the next click counts", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
-  await createProject(context);
   await closeSecurityExplanations(page, false);
 });
 
-test("an explanation still closes by its button, Escape and a click outside, which counts too", async ({ page, context, user }) => {
+test("an explanation still closes by its button, Escape and a click outside, which counts too", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
-  await createProject(context);
   await openWizard(page);
-  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await answered(page);
   await page.getByRole("button", { name: fmt(w.backToStep, { n: 6, name: w.stepSecurity }) }).click();
   const info = field(page, "security.level").getByRole("button", { name: /^Info:/ }).first();
   const panel = page.locator("[data-info-popover]");
@@ -781,9 +781,8 @@ test("a double click on Use Custom does nothing to what is behind it, and the ne
   await pressCustomTwice(page, false);
 });
 
-test("a double click on the answer about the texts, or on Undo, does nothing more", async ({ page, context, user }) => {
+test("a double click on the answer about the texts, or on Undo, does nothing more", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
-  await createProject(context);
   // In a wider window nothing lies under Undo.
   await page.setViewportSize({ width: 390, height: 844 });
   await pressNoticesTwice(page, false);
@@ -792,12 +791,11 @@ test("a double click on the answer about the texts, or on Undo, does nothing mor
 test.describe("with a finger", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test("a double tap on Next goes one step and creates nothing", async ({ page, context, user }) => {
+  test("a double tap on Next goes one step and creates nothing", async ({ page, user }) => {
     expect(user.email).toBeTruthy();
     const sent = creations(page);
-    await createProject(context);
     await openWizard(page);
-    await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+    await answered(page);
     await page.getByLabel(d.name, { exact: true }).fill(NAME);
     await page.getByRole("button", { name: fmt(w.backToStep, { n: 5, name: w.stepNeeds }) }).click();
     // On phones Next stays where it is, and "Create project" takes its place on the last step.
@@ -815,29 +813,25 @@ test.describe("with a finger", () => {
     await expect(page).toHaveURL(/\/en\/projects\/new$/);
   });
 
-  test("a double tap takes an active choice back and leaves an inactive one chosen, on every kind of card", async ({ page, context, user }) => {
+  test("a double tap takes an active choice back and leaves an inactive one chosen, on every kind of card", async ({ page, user }) => {
     expect(user.email).toBeTruthy();
-    await createProject(context);
     await releaseEverywhere(page, true);
   });
 
-  test("two slow taps and a double tap on the info button take nothing back", async ({ page, context, user }) => {
+  test("two slow taps and a double tap on the info button take nothing back", async ({ page, user }) => {
     expect(user.email).toBeTruthy();
-    await createProject(context);
     await keepChosen(page, true);
   });
 
-  test("a double tap on the X of an explanation changes no answer, and the next tap counts", async ({ page, context, user }) => {
+  test("a double tap on the X of an explanation changes no answer, and the next tap counts", async ({ page, user }) => {
     expect(user.email).toBeTruthy();
-    await createProject(context);
     await closeSecurityExplanations(page, true);
   });
 
-  test("right after a tap, a press with the keyboard or a screen reader counts", async ({ page, context, user }) => {
+  test("right after a tap, a press with the keyboard or a screen reader counts", async ({ page, user }) => {
     expect(user.email).toBeTruthy();
-    await createProject(context);
     await openWizard(page);
-    await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+    await answered(page);
     for (const scrolled of [false, true]) {
       await page.getByRole("button", { name: fmt(w.backToStep, { n: 4, name: w.stepUx }) }).click();
       await page.waitForTimeout(600);
@@ -887,22 +881,20 @@ test.describe("with a finger", () => {
     await pressCustomTwice(page, true);
   });
 
-  test("a double tap on the answer about the texts, or on Undo, does nothing more", async ({ page, context, user }) => {
+  test("a double tap on the answer about the texts, or on Undo, does nothing more", async ({ page, user }) => {
     expect(user.email).toBeTruthy();
-    await createProject(context);
     await pressNoticesTwice(page, true);
   });
 
   for (const width of [360, 390]) {
-    test(`a second tap on Continue draft opens no other step, at ${width}px`, async ({ page, context, user }) => {
+    test(`a second tap on Continue draft opens no other step, at ${width}px`, async ({ page, user }) => {
       expect(user.email).toBeTruthy();
-      const { wizard, dashboard } = indonesian;
+      const { wizard } = indonesian;
       page.on("dialog", (dialog) => void dialog.accept());
-      await createProject(context);
       await page.setViewportSize({ width, height: 844 });
       await open(page, "/id/projects/new", next(page));
       // Every step has been visited, so all of them can be opened from the list.
-      await page.getByRole("button", { name: fmt(wizard.lastProject, { type: dashboard.templateBlog }) }).click();
+      await answered(page);
       await page.getByRole("button", { name: fmt(wizard.backToStep, { n: 1, name: wizard.stepType }) }).click();
       await saved(page, '"step":1');
       await page.reload();
@@ -924,10 +916,9 @@ test.describe("with a finger", () => {
   }
 });
 
-test("a double click on Start new does not press what takes its place", async ({ page, context, user }) => {
+test("a double click on Start new does not press what takes its place", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
   page.on("dialog", (dialog) => void dialog.accept());
-  await createProject(context);
   await page.setViewportSize({ width: 360, height: 740 });
   await open(page, "/id/projects/new", next(page));
   await page.locator("[data-type-card=blog]").click();
@@ -947,11 +938,10 @@ test("a double click on Start new does not press what takes its place", async ({
   await expect(page.locator("[data-type-card][aria-pressed=true]")).toHaveCount(0);
 });
 
-test("the two badges of a theme stay apart", async ({ page, context, user }) => {
+test("the two badges of a theme stay apart", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
-  await createProject(context, { ...BLOG, theme: { themeId: "minimal", paletteId: "" } });
   await openWizard(page);
-  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await answered(page, { ...BLOG, theme: { themeId: "minimal", paletteId: "" } });
   await page.getByRole("button", { name: fmt(w.backToStep, { n: 2, name: w.stepTheme }) }).click();
   await page.getByRole("button", { name: w.themeGroups.professional, exact: true }).click();
   const chosen = page.locator('[data-theme-id="minimal"]');
@@ -962,14 +952,13 @@ test("the two badges of a theme stay apart", async ({ page, context, user }) => 
   }
 });
 
-for (const [lang, { wizard, dashboard }] of [["en", dict], ["id", indonesian]] as const) {
-  test(`an info button covers nothing on its card, in ${lang}`, async ({ page, context, user }) => {
+for (const [lang, { wizard }] of [["en", dict], ["id", indonesian]] as const) {
+  test(`an info button covers nothing on its card, in ${lang}`, async ({ page, user }) => {
     expect(user.email).toBeTruthy();
-    await createProject(context);
     for (const { width, height } of [SIZES[0], SIZES[2]]) {
       await page.setViewportSize({ width, height });
       await open(page, `/${lang}/projects/new`, next(page));
-      await page.getByRole("button", { name: fmt(wizard.lastProject, { type: dashboard.templateBlog }) }).click();
+      await answered(page);
       await page.getByRole("button", { name: fmt(wizard.backToStep, { n: 2, name: wizard.stepTheme }) }).click();
       await page.getByRole("button", { name: wizard.themeGroups.all, exact: true }).click();
       await expect(page.locator("[data-theme-id]")).toHaveCount(SITE_THEMES.length);
@@ -1041,20 +1030,19 @@ const blankBand = (frame: Element) => {
   return { height, strip: shapes.find((shape) => shape < 0.49 || shape > 4.05), band: Math.max(band, edge.bottom - end) / height, cut: boxes.some((box) => box.right > right + 1 || box.bottom > bottom + 1) };
 };
 
-for (const [name, template, label, targets] of [
-  ["a home and a list page", "blog", d.templateBlog, ["web"]],
-  ["a home and a detail page", "rest-api", d.templateRestApi, ["web"]],
-  ["a dashboard and a form", "saas", d.templateSaas, ["web"]],
-  ["a window and a phone", "blog", d.templateBlog, ["web", "mobile"]],
+for (const [name, template, targets] of [
+  ["a home and a list page", "blog", ["web"]],
+  ["a home and a detail page", "rest-api", ["web"]],
+  ["a dashboard and a form", "saas", ["web"]],
+  ["a window and a phone", "blog", ["web", "mobile"]],
 ] as const) {
-  test(`the large preview has no big blank area and fits beside the options: ${name}`, async ({ page, context, user }) => {
+  test(`the large preview has no big blank area and fits beside the options: ${name}`, async ({ page, user }) => {
     expect(user.email).toBeTruthy();
-    await createProject(context, { ...BLOG, template, targets: [...targets] });
     // A panel fades from one look to the next, and is not there yet when it is measured.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1280, height: 768 });
     await openWizard(page);
-    await page.getByRole("button", { name: fmt(w.lastProject, { type: label }) }).click();
+    await answered(page, { ...BLOG, template, targets: [...targets] });
     const step = (n: number, title: string) => page.getByRole("button", { name: fmt(w.backToStep, { n, name: title }) }).click();
     const wrong: string[] = [];
     const measure = async (at: string) => {
@@ -1097,13 +1085,12 @@ for (const [name, template, label, targets] of [
   });
 }
 
-test("another type keeps what fits and names the rest, a feature that leaves says what it takes along, and both can be taken back", async ({ page, context, user }) => {
+test("another type keeps what fits and names the rest, a feature that leaves says what it takes along, and both can be taken back", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
-  const { wizard, dashboard } = indonesian;
-  await createProject(context, { ...BLOG, ux: { ...BLOG.ux, flows: ["saveProgress"] } });
+  const { wizard } = indonesian;
   await page.setViewportSize(SIZES[2]);
   await open(page, "/id/projects/new", next(page));
-  await page.getByRole("button", { name: fmt(wizard.lastProject, { type: dashboard.templateBlog }) }).click();
+  await answered(page, { ...BLOG, ux: { ...BLOG.ux, flows: ["saveProgress"] } });
   // The name goes on with what is missing there.
   const step = (n: number, name: string) => page.getByRole("button", { name: new RegExp(`^${fmt(wizard.backToStep, { n, name })}`) }).click();
   const chooseFeatures = async (type: string, change?: () => Promise<void>) => {
@@ -1161,11 +1148,10 @@ test("another type keeps what fits and names the rest, a feature that leaves say
   await expect(card(page, "ux.flows", "saveProgress")).toBeChecked();
 });
 
-test("explanations stay on the screen and give focus back", async ({ page, context, user }) => {
+test("explanations stay on the screen and give focus back", async ({ page, user }) => {
   expect(user.email).toBeTruthy();
-  await createProject(context);
   await openWizard(page);
-  await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+  await answered(page);
   await page.getByRole("button", { name: fmt(w.backToStep, { n: 3, name: w.stepDesign }) }).click();
   await expect(field(page, "design.colorMode")).toMatchAriaSnapshot({ name: "color-mode.aria.yml" });
   for (const size of SIZES) {
@@ -1186,11 +1172,10 @@ test("explanations stay on the screen and give focus back", async ({ page, conte
 test.describe("folded questions", () => {
   test.use({ rowsOpen: false });
 
-  test("what is optional is one row that opens, what does not fit is folded with its reason, and a choice says what it changes", async ({ page, context, user }) => {
+  test("what is optional is one row that opens, what does not fit is folded with its reason, and a choice says what it changes", async ({ page, user }) => {
     expect(user.email).toBeTruthy();
-    await createProject(context);
     await openWizard(page);
-    await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+    await answered(page);
     await page.getByRole("button", { name: new RegExp(`^${fmt(w.backToStep, { n: 3, name: w.stepDesign })}`) }).click();
     const row = field(page, "design.density").locator("[data-row-fold] > summary");
     await expect(card(page, "design.density", "compact")).toBeHidden();

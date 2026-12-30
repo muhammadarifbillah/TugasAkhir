@@ -12,11 +12,14 @@ test("the prompt carries the project context and asks for JSON only", () => {
     securityRequirements: ["SSO login"],
     roles: ["Teacher", "Reviewer"],
     pagesByRole: [{ role: "Teacher", pages: ["Question Bank", "Create Question"] }],
+    tables: ["questions(id, text)"],
   });
   assert.match(prompt, /Eduvista/);
   assert.match(prompt, /Teachers write questions/);
   assert.match(prompt, /Teacher: Question Bank, Create Question/);
   assert.match(prompt, /"processes"/);
+  assert.match(prompt, /questions\(id, text\)/);
+  assert.match(prompt, /"decision"/);
   assert.match(prompt, /Never output BPMN XML/);
 });
 

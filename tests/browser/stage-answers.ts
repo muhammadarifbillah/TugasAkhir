@@ -20,6 +20,19 @@ const recommendations = ["Limit login attempts", "Log every login", "Encrypt the
 export const DESIGN: Reply = {
   uiDesign: ["A page with all notes."],
   architecture: ["Browser, server and database."],
+  processes: [
+    {
+      name: "Publish a note", description: "From a draft to a note everyone can read.", start: "Has something to share", end: "Note is public",
+      steps: [
+        { id: "s1", name: "Write the note", actor: "Admin", type: "user", data: [{ name: "draft", access: "write", kind: "document" }] },
+        { id: "s2", name: "Check the note", actor: "System", type: "system", data: [{ name: "notes", access: "read", kind: "store" }] },
+        { id: "s3", name: "Is it valid?", actor: "System", type: "decision", next: [{ to: "s5", label: "Yes" }, { to: "s4", label: "No" }] },
+        { id: "s4", name: "Show what is wrong", actor: "System", type: "system", next: [{ to: "s1" }] },
+        { id: "s5", name: "Save the note", actor: "System", type: "system", data: [{ name: "notes", access: "write", kind: "store" }] },
+        { id: "s6", name: "Read the note", actor: "Guest", type: "user" },
+      ],
+    },
+  ],
   threatModel: [{ threat: "Someone guesses a password", likelihood: "medium", impact: "high", mitigation: "Limit login attempts." }],
   mermaid: ["flowchart TD\n  A[Browser] --> B[Server]"],
   databaseSchema: ["notes(id uuid primary key, title text)"],

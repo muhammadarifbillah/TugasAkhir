@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { extractJson } from "@/lib/ai/result";
-import { processSchema, type ProcessPlan } from "@/lib/bpmn";
+import { PROCESS_RULES, PROCESS_SHAPE, processSchema, type ProcessPlan } from "@/lib/bpmn";
 
 const MAX_PROCESSES = 12;
 
@@ -12,6 +12,8 @@ export interface ProcessesContext {
   securityRequirements: string[];
   roles: string[];
   pagesByRole: { role: string; pages: string[] }[];
+  /** The database schema of the design. */
+  tables?: string[];
 }
 
 /** Prompt for business processes only; the BPMN XML is built from the answer, never by the model. */
@@ -27,11 +29,12 @@ export function buildProcessesPrompt(ctx: ProcessesContext): string {
     ctx.securityRequirements.length > 0
       ? `Security requirements:\n${ctx.securityRequirements.map((s) => `- ${s}`).join("\n")}`
       : "",
+    ctx.tables?.length ? `Database schema:\n${ctx.tables.map((s) => `- ${s}`).join("\n")}` : "",
     "",
-    `List every end-to-end business process implied by the context (at most ${MAX_PROCESSES}).`,
-    'Answer with JSON only: { "processes": [ { "name": string, "description": string, "steps": [ { "name": string, "actor": string } ] } ] }.',
-    "Steps must be concrete and in order; actor is the role that performs the step.",
-    `Write names and descriptions in this language: ${ctx.outputLanguage}.`,
+    "List the end-to-end business processes implied by the context, the most important first, at most 6.",
+    `Answer with JSON only: { "processes": [ ${PROCESS_SHAPE} ] }.`,
+    PROCESS_RULES,
+    `Write names, descriptions and labels in this language: ${ctx.outputLanguage}.`,
     "Never output BPMN XML yourself.",
   ]
     .filter((line) => line !== "")

@@ -1,9 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Download, GitBranch, Layout, Loader2, Maximize2, RotateCcw, Wand2 } from "lucide-react";
 import { BpmnViewer } from "@/components/studio/bpmn-viewer";
 import { DesignScreen } from "@/components/studio/design-screen";
+import { FullscreenViewer } from "@/components/studio/fullscreen-viewer";
 import { MermaidDiagram } from "@/components/studio/mermaid-diagram";
 import { SecurityScanPanel, type ScanFinding } from "@/components/studio/security-scan-panel";
 import { StageSection } from "@/components/studio/stage-section";
@@ -11,6 +13,7 @@ import { downloadBpmnProcess } from "@/components/studio/step-results";
 import { StudioEmptyChamber } from "@/components/studio/studio-empty-chamber";
 import { CodeFileList, FindingsView, NumberedList, ThreatModelView, levelLabel, uxFindingsNote } from "@/components/studio/studio-views";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { HelpTip } from "@/components/ui/help-tip";
 import { buildBpmnXml, type ProcessPlan } from "@/lib/bpmn";
 import type { DesignScreen as DesignScreenType } from "@/lib/design";
@@ -55,6 +58,9 @@ export function DesignResults({ dict, stageName, screens, uiDesign, architecture
 }) {
   const { studio: s, workspace: w } = dict;
   const r = s.results;
+  const [again, setAgain] = useState(false);
+  const [large, setLarge] = useState<ProcessPlan | null>(null);
+  const [maximized, setMaximized] = useState(true);
   const askProcesses = processes.length === 0 && (diagrams.length > 0 || architecture.length > 0 || threats.length > 0);
   const structure = architecture.length + schema.length + processes.length + diagrams.length > 0 || askProcesses;
   const noThreats = diagrams.length === 0 && threats.length === 0;
@@ -135,18 +141,48 @@ export function DesignResults({ dict, stageName, screens, uiDesign, architecture
               </div>
             </Part>
           )}
-          {processes.map((process, i) => (
+          {processes.length > 0 && (
             <Part
-              key={`bpmn-${i}`}
-              title={`${s.bpmnTitle}: ${process.name}`}
+              title={s.bpmnTitle}
               action={
-                <Button type="button" size="sm" variant="outline" className="h-7 shrink-0 gap-1.5 border-[var(--border-strong)] px-2 text-[11px]" onClick={() => downloadBpmnProcess(process)}>
-                  <Download className="size-3.5" aria-hidden="true" />
-                  {s.bpmnDownload}
+                <Button type="button" size="sm" variant="outline" className="h-7 shrink-0 gap-1.5 border-[var(--border-strong)] px-2 text-[11px]" onClick={() => setAgain(true)} disabled={generating}>
+                  {generating ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <RotateCcw className="size-3.5" aria-hidden="true" />}
+                  {generating ? s.bpmnGenerating : s.bpmnAgain}
                 </Button>
               }
             >
-              <BpmnViewer xml={buildBpmnXml([process])} />
+              <p className="text-xs leading-relaxed text-muted-foreground">{s.bpmnHelp}</p>
+              <ConfirmDialog
+                open={again}
+                onOpenChange={setAgain}
+                title={s.bpmnAgainTitle}
+                description={s.bpmnAgainText}
+                confirmLabel={s.bpmnAgain}
+                cancelLabel={s.cancelEdit}
+                closeLabel={dict.common.close}
+                onConfirm={onGenerateProcesses}
+              />
+            </Part>
+          )}
+          {processes.map((process, i) => (
+            <Part
+              key={`bpmn-${i}`}
+              title={process.name}
+              action={
+                <span className="flex flex-wrap gap-1.5">
+                  <Button type="button" size="sm" variant="outline" className="h-7 shrink-0 gap-1.5 border-[var(--border-strong)] px-2 text-[11px]" aria-label={`${s.bpmnLarge}: ${process.name}`} onClick={() => setLarge(process)}>
+                    <Maximize2 className="size-3.5" aria-hidden="true" />
+                    {s.bpmnLarge}
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" className="h-7 shrink-0 gap-1.5 border-[var(--border-strong)] px-2 text-[11px]" onClick={() => downloadBpmnProcess(process)}>
+                    <Download className="size-3.5" aria-hidden="true" />
+                    {s.bpmnDownload}
+                  </Button>
+                </span>
+              }
+            >
+              {process.description && <p className="text-xs leading-relaxed text-muted-foreground">{process.description}</p>}
+              <BpmnViewer xml={buildBpmnXml([process])} label={process.name} />
             </Part>
           ))}
           {diagrams.map((code, i) => (
@@ -155,6 +191,13 @@ export function DesignResults({ dict, stageName, screens, uiDesign, architecture
             </Part>
           ))}
         </StageSection>
+      )}
+      {/* On the body: inside the panel it would be as tall as the panel's page. */}
+      {large && createPortal(
+        <FullscreenViewer title={large.name} onClose={() => setLarge(null)} maximized={maximized} onToggleMaximize={() => setMaximized((on) => !on)}>
+          <BpmnViewer xml={buildBpmnXml([large])} label={large.name} />
+        </FullscreenViewer>,
+        document.body,
       )}
       {(threats.length > 0 || noThreats) && (
         <StageSection id="stage-threats" title={r.threats} purpose={r.threatsPurpose}>

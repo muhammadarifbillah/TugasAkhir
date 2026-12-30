@@ -509,7 +509,7 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
               fullscreenTitle: process.name,
               fullscreenContent: (
                 <div className="space-y-3">
-                  <BpmnViewer xml={buildBpmnXml([process])} height={420} />
+                  <BpmnViewer xml={buildBpmnXml([process])} label={process.name} />
                   <Button
                     type="button"
                     size="sm"
@@ -555,7 +555,7 @@ export function getStepResultContent(stepId: string, ctx: StepResultContext): St
                       {dict.studio.bpmnDownload}
                     </Button>
                   </div>
-                  <BpmnViewer xml={buildBpmnXml([process])} />
+                  <BpmnViewer xml={buildBpmnXml([process])} label={process.name} />
                 </div>
               ))}
               {diagrams.map((d, i) => (

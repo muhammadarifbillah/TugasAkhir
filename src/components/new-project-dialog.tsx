@@ -22,7 +22,7 @@ import { SuggestionBar } from "@/components/new-project/suggestion-bar";
 import { ThemePreview } from "@/components/new-project/theme-preview";
 import { ThemeStep } from "@/components/new-project/theme-step";
 import { TypeChangeNotice } from "@/components/new-project/type-change-notice";
-import { TEMPLATES, TypeStep, lastChoicesOverrides, type LastChoices } from "@/components/new-project/type-step";
+import { TEMPLATES, TypeStep } from "@/components/new-project/type-step";
 import { useCreateProject } from "@/components/new-project/use-create-project";
 import { useInfoPopover } from "@/components/new-project/use-info-popover";
 import { useDraftAutosave, useWizardDraft } from "@/components/new-project/use-wizard-draft";
@@ -46,7 +46,7 @@ import {
 import { openSuggestions } from "@/lib/wizard-suggest";
 import { typeChange, withType } from "@/lib/wizard-type";
 
-export { TEMPLATES, type LastChoices };
+export { TEMPLATES };
 
 /** Back and Next, with what concerns them; on phones a solid bar as wide as the frame that stays in view. */
 const footerBar =
@@ -65,13 +65,11 @@ export function NewProjectDialog({
   help,
   lang,
   userId,
-  lastChoices,
 }: {
   dict: Dictionary;
   help: WizardHelp;
   lang: string;
   userId?: string;
-  lastChoices?: LastChoices | null;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<WizardStep>(1);
@@ -184,12 +182,6 @@ export function NewProjectDialog({
     if (userId) clearDraft(userId);
     setDraftDismissed(true);
     headingRef.current?.focus();
-  }
-
-  function applyLastChoices() {
-    if (!lastChoices) return;
-    setOverrides(lastChoicesOverrides(lastChoices));
-    go(7, ALL_STEPS);
   }
 
   function presetFor(code: string | null) {
@@ -443,7 +435,8 @@ export function NewProjectDialog({
           <p className="-mt-5 text-sm leading-relaxed text-muted-foreground">{dict.wizard.purpose[step - 1]}</p>
           <p aria-live="polite" className="sr-only">{info ? content?.title : ""}</p>
           <p role="status" className="sr-only">{cleared}</p>
-          {step < 7 && <SuggestionBar key={step} step={stepProps} n={step} />}
+          {/* The first step asks what to make, which nobody can suggest. */}
+          {step > 1 && step < 7 && <SuggestionBar key={step} step={stepProps} n={step} />}
           {(step === 1 ? template !== null || resolved.keyChoices.targets : step < 7) && <ClearHint dict={dict} />}
 
           {step === 1 && (
@@ -455,8 +448,6 @@ export function NewProjectDialog({
               setTypeQuery={setTypeQuery}
               typeShelf={typeShelf}
               setTypeShelf={setTypeShelf}
-              lastChoices={lastChoices}
-              applyLastChoices={applyLastChoices}
               onFeatures={() => setPendingCode(template)}
               onReleaseType={releaseType}
               replaceAsk={replaceAsk}

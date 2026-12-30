@@ -1,3 +1,4 @@
+import { PROCESS_RULES, PROCESS_SHAPE } from "./bpmn";
 import { generateErdFromSchema } from "@/lib/erd";
 import { scanIsStale } from "@/lib/project-stats";
 import { briefIsUsed } from "@/lib/stage-one";
@@ -135,6 +136,7 @@ These map to ISO 27001:2022 Annex A.8.25, A.8.26, A.8.27, A.5.15, A.5.16, A.5.17
 
 Context from earlier stages:
 {{PROJECT_CONTEXT}}
+The key "analysis" above is the approved result of Stage 1 and the baseline of this stage. Every sub-step follows it: its scope and roles decide the pages, its stack the architecture, its security requirements and data classification the controls and the threat model. Do not change, drop or contradict any of it; where the request does, say so.
 Desired website appearance: {{UI_PREFERENCES}}
 Output language: {{OUTPUT_LANGUAGE}}
 
@@ -171,8 +173,8 @@ Complete the following sub-steps IN ORDER (each one must be fulfilled before mov
        }
    - "authFlowDiagram": A Mermaid sequenceDiagram string showing the authentication/authorization flow (e.g. OAuth, JWT, session). Include actors like User, Client, Auth Server, API, Database.{{/RESULT_FORMAT}}
 6. processes — Business processes: derive one entry of "processes" for every end-to-end business process implied by the Analysis requirements (checkout, registration, reporting, …).{{RESULT_FORMAT}}
-   Shape: { "name": string, "description": string, "steps": [{ "name": string, "actor": string }] }.
-   Steps must be concrete and ordered; actor is the role that performs the step.
+   Shape: ${PROCESS_SHAPE}.
+   ${PROCESS_RULES.replaceAll("\n", "\n   ")}
    Never output BPMN XML yourself.{{/RESULT_FORMAT}}
 7. recommendations — Provide AT LEAST 3 architecture security recommendations. Each "content" must explain the problem AND concrete steps to fix it (prefix the steps with a clear marker translated into the output language, e.g. "Steps to take:").
 
@@ -180,7 +182,7 @@ Complete the following sub-steps IN ORDER (each one must be fulfilled before mov
    - "summary"
    - "uiDesign": string[]
    - "uiPlan": { "roles": [ { "name", "description", "pages": [ { "name", "description", "route" } ] } ] } (pages grouped by user role)
-   - "processes": array of { "name", "description", "steps": [ { "name", "actor" } ] } (one per end-to-end business process)
+   - "processes": array of the shape of sub-step 6 (one per end-to-end business process)
    - "architecture": string[]
    - "threatModel": array of { "threat", "likelihood", "impact", "mitigation" }
    - "databaseSchema": string[] (table definitions summary)

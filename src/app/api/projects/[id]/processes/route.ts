@@ -68,6 +68,7 @@ export async function POST(request: Request, ctx: RouteProps) {
       pagesByRole: plan.roles
         .filter((r) => r.pages.length > 0)
         .map((r) => ({ role: r.name, pages: r.pages.map((p) => p.name) })),
+      tables: asStrings((spec.design as Record<string, unknown> | null)?.databaseSchema),
     }),
     note,
   ]
@@ -80,7 +81,7 @@ export async function POST(request: Request, ctx: RouteProps) {
       model: resolved.model,
       prompt,
       temperature: 0.2,
-      maxOutputTokens: 6000,
+      maxOutputTokens: 12_000,
       maxRetries: 2,
       abortSignal: AbortSignal.timeout(120_000),
     });

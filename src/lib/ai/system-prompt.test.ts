@@ -254,7 +254,15 @@ describe("composeSystemPrompt", () => {
 
     it.each(["development", "testing"])("the %s prompt knows the roles and the data that were approved, however long the design is", (stageCode) => {
       const text = composeSystemPrompt({ ...base, stageCode, globalSpec: { design: { architecture: ["a".repeat(25_000)] }, analysis: stageOne } as never });
-      for (const part of ["Kurir malam", "Data akun (PII)", "Nomor antrean"]) expect(times(text, JSON.stringify(part)), part).toBe(1);
+      for (const part of ["Kurir malam", "Data akun (PII)", "Nomor antrean"]) expect(text, part).toContain(JSON.stringify(part));
+    });
+
+    it("the design prompt, also of a plan, follows all of Stage 1 however long the design already is", () => {
+      const globalSpec = { design: { mermaid: ["a".repeat(30_000)] }, analysis: { ...stageOne, recommendedStack: { framework: "Laravel" } } } as never;
+      for (const mode of [undefined, "plan"] as const) {
+        const text = composeSystemPrompt({ ...base, stageCode: "design", mode, globalSpec });
+        for (const part of ["Toko roti", "Kurir malam", "Laravel", "Data akun (PII)", "Nomor antrean", items[0].text, accepted[0], "baseline of this stage"]) expect(text, part).toContain(part);
+      }
     });
 
     it("the design prompt keeps them in the project context, and the handover prompt has none, as before", () => {

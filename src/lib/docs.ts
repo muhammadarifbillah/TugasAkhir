@@ -1348,7 +1348,10 @@ export function buildDevelopmentBook(
         ...(steps.length > 0
           ? steps.map((step, i) => {
               const actor = typeof step.actor === "string" && step.actor ? ` — ${escapeMd(step.actor)}` : "";
-              return `${i + 1}. ${escapeMd(String(step.name ?? "Step"))}${actor}`;
+              const ways = (Array.isArray(step.next) ? step.next.map(asRecord) : []).filter((way) => way.label);
+              const nameOf = (to: unknown) => String(steps.find((s) => s.id === to)?.name ?? "end");
+              const split = ways.length > 1 ? ` (${ways.map((way) => `${escapeMd(String(way.label))}: ${escapeMd(nameOf(way.to))}`).join("; ")})` : "";
+              return `${i + 1}. ${escapeMd(String(step.name ?? "Step"))}${actor}${split}`;
             })
           : ["1. (no steps)"]),
         "",

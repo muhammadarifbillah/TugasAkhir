@@ -41,3 +41,9 @@ test("passes through null and non-object values", () => {
   assert.equal(projectContext(undefined), null);
   assert.equal(projectContext("x"), "x");
 });
+
+test("Stage 1 comes first, so that a long design cannot push it out of the prompt", () => {
+  // Postgres gives the shorter keys back first.
+  const out = projectContext({ design: { mermaid: ["x".repeat(30_000)] }, analysis: { summary: "Shop" } });
+  assert.deepEqual(Object.keys(out as object), ["analysis", "design"]);
+});

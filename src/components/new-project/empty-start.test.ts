@@ -10,7 +10,7 @@ import { featuresFor } from "@/lib/site-features";
 import { loadDraft, saveDraft } from "@/lib/wizard-draft";
 import { resolveWizard, type WizardOverrides } from "@/lib/wizard-model";
 import { emptyFields, suggestedFields } from "@/lib/wizard-suggest";
-import { NewProjectDialog, type LastChoices } from "../new-project-dialog";
+import { NewProjectDialog } from "../new-project-dialog";
 import { documentStub, focused, mountOn, textOf } from "./test-host";
 
 vi.mock("react", async (original) => (await import("./test-host")).hostHooks(await original<typeof import("react")>()));
@@ -34,7 +34,7 @@ const w = dict.wizard;
 const USER = "user-1";
 const storage = new Map<string, string>();
 
-const mount = (d = dict, lastChoices?: LastChoices) => mountOn(() => createElement(NewProjectDialog, { dict: d, help, lang: d === dict ? "en" : "id", userId: USER, lastChoices }));
+const mount = (d = dict) => mountOn(() => createElement(NewProjectDialog, { dict: d, help, lang: d === dict ? "en" : "id", userId: USER }));
 type Wizard = ReturnType<typeof mount>;
 function reopen(overrides: WizardOverrides, step: number, d = dict) {
   saveDraft(USER, { step, overrides, visited: [1, 2, 3, 4, 5, 6, 7] });
@@ -241,18 +241,5 @@ describe("Detail", () => {
     const wizard = reopen(old, 7);
     expect(textOf(wizard.byId("wizard-missing").children)).toBe(`${w.details.missingTitle}: ${w.ux.contentLanguages.label}, ${w.security.data.label}`);
     expect(autosaved(wizard)).toEqual(old);
-  });
-
-  it("takes everything in the last project for chosen", () => {
-    const payload = resolveWizard({
-      ...own, design: { colorMode: "dark", navigation: "topbar" }, ux: { primaryGoal: "buy", contentLanguages: ["en"], flows: [] },
-      needs: { roles: ["customer"], stack: { mode: "ai" }, integrations: ["payment"] }, security: { level: "strict", auth: ["emailPassword"], data: ["payment"], ops: [] },
-    }, dict).payload!;
-    const wizard = mount(dict, payload);
-    wizard.press(fmt(w.lastProject, { type: dict.dashboard.templateEcommerce }));
-    expect([stepNow(wizard), rows(wizard)]).toEqual([7, []]);
-    expect(textOf(wizard.byId("wizard-missing").children)).toBe(`${w.details.missingTitle}: ${dict.dashboard.name}`);
-    wizard.press(fmt(w.backToStep, { n: 6, name: w.stepSecurity }));
-    expect(chosen(wizard)).toContain("security-ops-not-needed");
   });
 });

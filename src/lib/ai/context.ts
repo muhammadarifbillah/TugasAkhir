@@ -13,6 +13,8 @@ import { isBriefFirst, record, strings } from "@/lib/stage-one";
  * Leaving them in would duplicate large HTML/code strings and truncate the rest
  * of the context mid-document, reducing fidelity for every other field.
  *
+ * Stage 1 comes first: the prompt cuts a long context at its end, and every later stage builds on what was approved there.
+ *
  * Suggestions for Stage 1 that nobody took are no part of the project either, and `named` are the requirements the same
  * prompt lists by itself (see approvedRequirements).
  */
@@ -45,7 +47,8 @@ export function projectContext(globalSpec: unknown, named: readonly RequirementI
         else delete analysis[key];
       }
     }
-    spec.analysis = analysis;
+    delete spec.analysis;
+    return { analysis, ...spec };
   }
   return spec;
 }

@@ -1167,7 +1167,7 @@
     "bpmnTitle": "Proses Bisnis (BPMN)",
     "bpmnDownload": "Unduh .bpmn",
     "bpmnEmpty": "Belum ada diagram proses bisnis. Buat dari analisis dan rencana desain proyek ini.",
-    "bpmnHelp": "Satu alur linear per proses bisnis, dihasilkan dari tahap desain.",
+    "bpmnHelp": "Setiap peran punya jalurnya sendiri. Belah ketupat adalah keputusan; tabung dan kertas adalah data yang dibaca atau ditulis. Geser ke samping bila diagramnya lebar.",
     "bpmnGenerate": "Buat BPMN",
     "bpmnGenerating": "Membuat proses…",
     "bpmnGenerated": "Proses bisnis berhasil dibuat",
@@ -1409,7 +1409,11 @@
       "documentsPurpose": "Dokumen serah terima. Terbuka setelah proyek diselesaikan.",
       "github": "GitHub",
       "githubPurpose": "Kirim kode ke repositori Anda."
-    }
+    },
+    "bpmnAgain": "Buat ulang",
+    "bpmnAgainTitle": "Buat ulang proses bisnis?",
+    "bpmnAgainText": "AI menyusun semua proses dari hasil Tahap 1 dan rancangan saat ini. Diagram yang ada sekarang diganti.",
+    "bpmnLarge": "Perbesar"
   },
   "stages": {
     "analysis": {
@@ -1923,7 +1927,8 @@
     "cmdResetPanes": "Reset lebar panel studio",
     "shortcutsHint": "Alt+1–5 pindah tahap · Ctrl/⌘+K perintah",
     "senderAi": "AI",
-    "senderYou": "Anda"
+    "senderYou": "Anda",
+    "stepPromptBasis": "Ikuti hasil Tahap 1 yang sudah disahkan."
   },
   "categories": {
     "shelves": {
@@ -5079,7 +5084,6 @@
       "startNew": "Mulai baru",
       "saved": "Draf disimpan"
     },
-    "lastProject": "Pakai pilihan proyek terakhir ({type})",
     "warnings": {
       "motionVsA11y": "Animasi yang banyak bertentangan dengan pilihan aksesibilitas Anda. Kurangi animasinya, atau buat supaya bisa dimatikan.",
       "largeTextCompact": "Teks besar dengan kepadatan padat mengurangi keterbacaan; pertimbangkan kepadatan standar.",

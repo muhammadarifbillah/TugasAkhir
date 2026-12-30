@@ -4,7 +4,8 @@ import en from "../../src/dictionaries/en.json";
 import idDict from "../../src/dictionaries/id.json";
 import help from "../../src/dictionaries/wizard-help.en.json";
 import type { Dictionary } from "../../src/lib/i18n";
-import { resolveWizard, type CreateProjectPayload, type WizardOverrides } from "../../src/lib/wizard-model";
+import { draftKey, DRAFT_VERSION } from "../../src/lib/wizard-draft";
+import { overridesFromSaved, resolveWizard, type CreateProjectPayload, type WizardOverrides } from "../../src/lib/wizard-model";
 import { acceptSuggestions } from "../../src/lib/wizard-suggest";
 import { startStubModel, type StubModel } from "./stub-model";
 
@@ -85,6 +86,21 @@ export async function hydrated(page: Page, ready: Locator) {
     undefined,
     { timeout: 60_000 },
   );
+}
+
+/** Goes on, on Detail, with a draft that answers every question but the name: every step can be opened then. */
+export async function answered(page: Page, overrides: WizardOverrides = BLOG) {
+  const { user } = (await (await page.context().request.get("/api/auth/session")).json()) as { user: { id: string } };
+  const chosen = overridesFromSaved({ ...payloadFor(overrides), name: null, description: null, scopeRequirements: null, idea: null });
+  const draft = JSON.stringify({ v: DRAFT_VERSION, savedAt: Date.now(), step: 7, overrides: chosen, visited: [1, 2, 3, 4, 5, 6, 7] });
+  // What the page is still about to save must not come after it.
+  await page.waitForTimeout(600);
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [draftKey(user.id), draft]);
+  await page.reload();
+  const { wizard } = page.url().includes("/id/") ? indonesian : dict;
+  const resume = page.getByRole("button", { name: wizard.draft.resumeButton });
+  await hydrated(page, resume);
+  await resume.click();
 }
 
 /** Does what makes the page fetch itself again, and waits for that. The load state would not do: once idle, it stays idle. */

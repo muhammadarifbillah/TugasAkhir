@@ -9,8 +9,8 @@ import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { featuresFor } from "@/lib/site-features";
 import { draftKey, loadDraft, saveDraft } from "@/lib/wizard-draft";
-import { resolveWizard, wizardDetail, type WizardOverrides } from "@/lib/wizard-model";
-import { NewProjectDialog, type LastChoices } from "../new-project-dialog";
+import { overridesFromSaved, resolveWizard, wizardDetail, type WizardOverrides } from "@/lib/wizard-model";
+import { NewProjectDialog } from "../new-project-dialog";
 import { documentStub, focused, mountOn, node, textOf } from "./test-host";
 
 vi.mock("react", async (original) => (await import("./test-host")).hostHooks(await original<typeof import("react")>()));
@@ -42,8 +42,8 @@ const help = helpEn as WizardHelp;
 const w = dict.wizard;
 const USER = "user-1";
 
-function mount({ lang = "en", lastChoices, d = lang === "id" ? (idDict as unknown as Dictionary) : dict }: { lang?: string; lastChoices?: LastChoices; d?: Dictionary } = {}) {
-  const wizard = mountOn(() => createElement(NewProjectDialog, { dict: d, help, lang, userId: USER, lastChoices }));
+function mount({ lang = "en", d = lang === "id" ? (idDict as unknown as Dictionary) : dict }: { lang?: string; d?: Dictionary } = {}) {
+  const wizard = mountOn(() => createElement(NewProjectDialog, { dict: d, help, lang, userId: USER }));
   return {
     ...wizard,
     submit: async () => {
@@ -55,6 +55,13 @@ function mount({ lang = "en", lastChoices, d = lang === "id" ? (idDict as unknow
   };
 }
 type Wizard = ReturnType<typeof mount>;
+/** On Detail, with these choices from a draft. */
+function onDetail(overrides: WizardOverrides) {
+  saveDraft(USER, { step: 7, overrides, visited: [1, 2, 3, 4, 5, 6, 7] });
+  const wizard = mount();
+  wizard.press(w.draft.resumeButton);
+  return wizard;
+}
 
 /** Reads the number and name of the step from the step list. */
 const stepOf = (wizard: Wizard) => Number(wizard.one("step list", (p, type) => type === "ol" && String(p["aria-label"]).startsWith("Step"))["aria-label"]!.toString().match(/\d/)![0]);
@@ -424,8 +431,7 @@ describe("creating the project", () => {
     goOn(wizard);
     wizard.press(fmt(w.backToStep, { n: 1, name: w.stepType }));
 
-    const unfinished = mount({ lastChoices: { ...LAST, targets: [] } });
-    unfinished.press(fmt(w.lastProject, { type: dict.dashboard.templateCompany }));
+    const unfinished = onDetail({ ...ALL, targets: undefined });
     unfinished.type("name", "Sari");
     unfinished.type("githubPat", "ghp_secret");
     const create = unfinished.one("submit", (p) => p.type === "submit");
@@ -437,8 +443,7 @@ describe("creating the project", () => {
     expect(stepOf(unfinished)).toBe(1);
   });
 
-  it("starts the content language from the interface, and sends the last project's when its choices are used", () => {
-    const last = fmt(idDict.wizard.lastProject, { type: idDict.dashboard.templateCompany });
+  it("starts the content language from the interface", () => {
     const languageOf = (wizard: Wizard) => wizard.one("language", (p, type) => type === "select" && p.name === "outputLanguage").value;
     saveDraft(USER, { step: 7, overrides: { template: "blog" } });
     const own = mount({ lang: "id" });
@@ -446,10 +451,6 @@ describe("creating the project", () => {
     expect(languageOf(own)).toBe("id");
     // Not a choice of the user's, so not in the draft either.
     expect(autosaved(own)).toEqual({ template: "blog" });
-
-    const again = mount({ lang: "id", lastChoices: { ...LAST, outputLanguage: "en" } });
-    again.press(last);
-    expect(languageOf(again)).toBe("en");
   });
 });
 
@@ -468,34 +469,18 @@ const saved = resolveWizard(
   },
   dict,
 ).payload!;
-const LAST: LastChoices = { ...saved, theme: saved.theme };
+/** An answer to every question. */
+const ALL = overridesFromSaved({ ...saved, name: null, description: null, scopeRequirements: null, idea: null });
 
-describe("the last project's choices", () => {
-  const use = (last: LastChoices) => {
-    const wizard = mount({ lastChoices: last });
-    wizard.press(fmt(w.lastProject, { type: dict.dashboard.templateCompany }));
-    return wizard;
-  };
-
-  it("bring the preferences to Detail without the brand, texts, accepted risks and AI notes", () => {
-    const wizard = use(LAST);
-    expect(stepOf(wizard)).toBe(7);
-    expect(stillNeeded(wizard)).toBe(needsToCreate(dict.dashboard.name));
-    wizard.type("name", "New");
-    const sent = JSON.parse(textOf(wizard.one("payload", (p) => p["data-payload-preview"] !== undefined).children));
-    expect(sent.designPrefs).toEqual({ ...saved.designPrefs, brand: { name: "", tagline: "", logo: "later" } });
-    expect([sent.uxPrefs, sent.needs, sent.theme]).toEqual([saved.uxPrefs, saved.needs, saved.theme]);
-    expect(sent.security.waived).toEqual([]);
-    expect(sent.security.controls).toContain("baseline.httpsHeaders");
-    expect(sent.security.aiNotes).toEqual([]);
-    // Written from the choices anew, never taken from that project.
-    expect(sent.idea).toMatchObject({ problem: expect.any(String), mvp: expect.any(String) });
-    expect(sent.idea).not.toHaveProperty("value");
-    expect(JSON.stringify(sent)).not.toMatch(/Old|Rotate/);
+describe("Detail", () => {
+  it("starts a new project without anything of the last one, and suggests nothing on the first step", () => {
+    const wizard = mount();
+    expect(wizard.all((p) => p["data-suggestions"] !== undefined)).toEqual([]);
+    expect(wizard.all((p) => (p["aria-pressed"] === true && "data-type-card" in p) || p.checked === true)).toEqual([]);
   });
 
   it("list what is missing with a link per step", () => {
-    const wizard = use({ ...LAST, designPrefs: null, security: null });
+    const wizard = onDetail({ ...ALL, design: undefined, security: undefined });
     expect(stillNeeded(wizard)).toBe(needsToCreate(w.design.colorMode.label, w.design.navigation.label, w.security.level.label, w.security.data.label, w.security.auth.label, dict.dashboard.name));
     // What is still open is not passed off as an automatic answer.
     const row = wizard.one("row", (p) => p["data-detail-row"] === "design.colorMode");
@@ -823,8 +808,7 @@ describe("the draft", () => {
   });
 
   it("never stores the token", () => {
-    const wizard = mount({ lastChoices: LAST });
-    wizard.press(fmt(w.lastProject, { type: dict.dashboard.templateCompany }));
+    const wizard = onDetail(ALL);
     wizard.type("name", "New");
     wizard.type("githubPat", "ghp_secret");
     expect(autosaved(wizard)?.name).toBe("New");

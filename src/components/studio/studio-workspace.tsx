@@ -985,7 +985,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       return;
     }
     const meta = stepMeta(stepId);
-    setInput(fmt(w.stepPrompt, { step: meta.label, detail: meta.detail }).trim());
+    const prompt = fmt(w.stepPrompt, { step: meta.label, detail: meta.detail }).trim();
+    setInput(isAnalysis ? prompt : `${prompt} ${w.stepPromptBasis}`);
     setChatMode("plan");
     focusComposer();
   }

@@ -1167,7 +1167,7 @@
     "bpmnTitle": "Business Process (BPMN)",
     "bpmnDownload": "Download .bpmn",
     "bpmnEmpty": "No business process diagram yet. Generate one from this project's analysis and design plan.",
-    "bpmnHelp": "One linear flow per business process, generated from the design stage.",
+    "bpmnHelp": "Every role has a lane of its own. A diamond is a decision; a cylinder or sheet is data that is read or written. Scroll sideways when a diagram is wide.",
     "bpmnGenerate": "Generate BPMN",
     "bpmnGenerating": "Generating processes…",
     "bpmnGenerated": "Business processes generated",
@@ -1409,7 +1409,11 @@
       "documentsPurpose": "The handover documents. They open once the project is finished.",
       "github": "GitHub",
       "githubPurpose": "Send the code to your repository."
-    }
+    },
+    "bpmnAgain": "Make again",
+    "bpmnAgainTitle": "Make the business processes again?",
+    "bpmnAgainText": "The AI works them out from Stage 1 and the present design. The diagrams you have now are replaced.",
+    "bpmnLarge": "Enlarge"
   },
   "stages": {
     "analysis": {
@@ -1923,7 +1927,8 @@
     "cmdResetPanes": "Reset studio panel widths",
     "shortcutsHint": "Alt+1–5 switch stage · Ctrl/⌘+K commands",
     "senderAi": "AI",
-    "senderYou": "You"
+    "senderYou": "You",
+    "stepPromptBasis": "Follow the approved result of Stage 1."
   },
   "categories": {
     "shelves": {
@@ -5079,7 +5084,6 @@
       "startNew": "Start new",
       "saved": "Draft saved"
     },
-    "lastProject": "Use choices from last project ({type})",
     "warnings": {
       "motionVsA11y": "This much animation conflicts with your accessibility choices. Use less of it, or make it possible to switch it off.",
       "largeTextCompact": "Large text with compact density can hurt readability; consider standard density.",
