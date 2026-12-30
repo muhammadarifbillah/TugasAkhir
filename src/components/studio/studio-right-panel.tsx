@@ -10,15 +10,13 @@ import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { Progress } from "@/components/ui/progress";
 import { BadgePanel } from "@/components/studio/badge-panel";
-import { SecurityScanPanel, type ScanFinding } from "@/components/studio/security-scan-panel";
 import { TraceabilityPanel } from "@/components/studio/traceability-panel";
-import { RecommendationList, levelLabel, type RecommendationEdit, type RecommendationRow } from "@/components/studio/studio-views";
+import { RecommendationList, type RecommendationEdit, type RecommendationRow } from "@/components/studio/studio-views";
 import { tabKeyNav } from "@/components/studio/tab-key-nav";
 import { panelTabsFor, type PanelTab } from "@/lib/panel-tabs";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
-import { scoreBadgeVariant, scoreBgClass, type ScoreInfo } from "@/lib/project-stats";
-import { stageBlockedText } from "@/lib/stage-locked";
+import { scoreBgClass, type ScoreInfo } from "@/lib/project-stats";
 import { cn } from "@/lib/utils";
 
 export type { PanelTab };
@@ -60,10 +58,8 @@ export interface StudioRightPanelProps {
   /** {done,total} while "fix all" runs, null otherwise. */
   fixProgress: { done: number; total: number } | null;
   onOpenFile: (file: string, line?: number | null) => void;
-  onFixFinding: (finding: ScanFinding) => void;
-  onFixAllWithAi: (findings: ScanFinding[]) => void;
-  onScanComplete: () => void;
-  onFindingsCountChange?: (count: number) => void;
+  /** Goes to the findings in the middle. */
+  onOpenFindings: () => void;
   onClose: () => void;
   /** Set on a completed stage: write actions (scan, fix, apply) give way to this note. */
   readOnlyNote: string | null;
@@ -189,7 +185,7 @@ export function StudioRightPanel(props: StudioRightPanelProps) {
 }
 
 function ScoreSection(props: StudioRightPanelProps) {
-  const { dict, lang, scoreInfo, stage, recommendations, onTabChange } = props;
+  const { dict, lang, scoreInfo, stage, recommendations } = props;
   const w = dict.workspace;
   const { score } = scoreInfo;
   const stageLabel =
@@ -197,8 +193,6 @@ function ScoreSection(props: StudioRightPanelProps) {
   const showProjectScoreNote =
     score != null && stage.code !== "testing" && stage.code !== "development";
   const appliedCount = recommendations.filter((r) => r.isApplied).length;
-  const unappliedRecs = recommendations.length - appliedCount;
-  const quickTabs = panelTabsFor(stage.code, props.recommendationsInFindings).filter((t) => t !== "score");
   const trust =
     score == null
       ? null
@@ -229,14 +223,12 @@ function ScoreSection(props: StudioRightPanelProps) {
           <span className="rounded-md p-0.5 bg-background">
             {score == null ? (
               <Badge variant="secondary">{dict.studio.notScored}</Badge>
-            ) : trust ? (
-              <Badge variant={trust.variant}>
-                <trust.icon className="size-3" aria-hidden="true" /> {trust.label}
-              </Badge>
             ) : (
-              <Badge variant={scoreBadgeVariant(score)} className="tabular-nums">
-                <AnimatedNumber value={score} /> / 100
-              </Badge>
+              trust && (
+                <Badge variant={trust.variant}>
+                  <trust.icon className="size-3" aria-hidden="true" /> {trust.label}
+                </Badge>
+              )
             )}
           </span>
         </div>
@@ -286,16 +278,7 @@ function ScoreSection(props: StudioRightPanelProps) {
               </div>
             </div>
             <div className="min-w-0 flex-1 space-y-2">
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium leading-snug text-foreground">
-                  {stageLabel}
-                </p>
-                {score != null && (
-                  <Badge variant={scoreBadgeVariant(score)} className="w-fit tabular-nums">
-                    {score} / 100
-                  </Badge>
-                )}
-              </div>
+              <p className="text-xs font-medium leading-snug text-foreground">{stageLabel}</p>
               <Progress value={clamped} indicatorClassName={score == null ? "bg-muted" : scoreBgClass(score)} />
               {showProjectScoreNote && (
                 <p className="text-[11px] leading-tight text-muted-foreground">
@@ -358,43 +341,6 @@ function ScoreSection(props: StudioRightPanelProps) {
               </div>
             </div>
           </div>
-          {quickTabs.length > 0 && (
-            <div className="space-y-1.5">
-              {quickTabs.map((t) => {
-                const count =
-                  t === "findings"
-                    ? (props.findingsCount ?? 0)
-                    : t === "recommendations"
-                      ? unappliedRecs
-                      : 0;
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => onTabChange(t)}
-                    className="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors border-[var(--border-subtle)] bg-[var(--surface-sub)] text-foreground hover:border-[var(--accent-ring)] hover:bg-secondary/75"
-                  >
-                    <span className="truncate">{panelTabLabel(t, dict)}</span>
-                    <span className="flex shrink-0 items-center gap-1.5">
-                      {count > 0 && (
-                        <span
-                          className={cn(
-                            "rounded-full px-1.5 py-0.2 text-[11px] font-semibold tabular-nums",
-                            t === "findings"
-                              ? "bg-[var(--danger-surface)] text-danger"
-                              : "bg-secondary text-foreground",
-                          )}
-                        >
-                          {count}
-                        </span>
-                      )}
-                      <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
       </div>
 
@@ -403,56 +349,20 @@ function ScoreSection(props: StudioRightPanelProps) {
   );
 }
 
-function FindingsSection(props: StudioRightPanelProps) {
-  const { dict } = props;
-  const w = dict.workspace;
+/** The findings themselves are in the middle; here is how many, and the way there. */
+function FindingsSection({ dict, stage, hasCode, findingsCount = 0, onOpenFindings }: StudioRightPanelProps) {
+  const r = dict.studio.results;
   // The scan route only accepts the Testing stage, so other stages get a pointer instead of a dead button.
-  if (props.stage.code !== "testing") {
-    return (
-      <p className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2.5 text-xs text-muted-foreground">
-        {fmt(w.scanOnlyTesting, { stage: dict.stages.testing.name })}
-      </p>
-    );
-  }
+  const text = stage.code !== "testing" ? fmt(dict.workspace.scanOnlyTesting, { stage: dict.stages.testing.name }) : hasCode ? fmt(r.scannerCount, { n: findingsCount }) : dict.studio.scanNeedCode;
   return (
-    <SecurityScanPanel
-      projectId={props.projectId}
-      stageCode={props.stage.code}
-      hasCode={props.hasCode}
-      onOpenFile={(f, line) => props.onOpenFile(f, line)}
-      onFixFinding={props.onFixFinding}
-      onFixAllWithAi={props.onFixAllWithAi}
-      onScanComplete={props.onScanComplete}
-      onFindingsCountChange={props.onFindingsCountChange}
-      readOnlyNote={props.readOnlyNote}
-      onStageLocked={props.onStageLocked}
-      labels={{
-        title: dict.studio.scanTitle,
-        run: dict.studio.scanRun,
-        running: dict.studio.scanRunning,
-        empty: dict.studio.scanEmpty,
-        failed: dict.studio.scanFailed,
-        unavailable: dict.studio.scanUnavailable,
-        saveFailed: dict.studio.scanSaveFailed,
-        needCode: dict.studio.scanNeedCode,
-        skipped: dict.studio.scanSkipped,
-        filterSeverity: w.filterSeverity,
-        filterTool: w.filterTool,
-        filterAll: w.filterAll,
-        showingOf: w.showingOf,
-        showMore: w.showMore,
-        fixWithAi: w.fixWithAi,
-        fixAllWithAi: w.fixAllWithAi,
-        help: dict.studio.scanHelp,
-        helpLabel: dict.a11y.help,
-        scanDone: dict.studio.scanDone,
-        openLocation: w.openLocation,
-        dismiss: w.dismiss,
-        stageLocked: w.stageReadOnly,
-        stageBlocked: stageBlockedText(w.stageBlocked, dict.stages, w.stageBlockedUnknown),
-        severityLabel: (s) => levelLabel(s, dict),
-      }}
-    />
+    <div className="grid justify-items-start gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2.5">
+      <p className="text-xs leading-relaxed text-foreground">{text}</p>
+      {stage.code === "testing" && hasCode && (
+        <Button size="sm" variant="outline" onClick={onOpenFindings}>
+          {r.openFindings} <ArrowRight className="size-3.5" aria-hidden="true" />
+        </Button>
+      )}
+    </div>
   );
 }
 

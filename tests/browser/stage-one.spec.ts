@@ -352,13 +352,47 @@ test("on a phone focus stays in view in a list that scrolls by itself", async ({
   }
 
   await page.setViewportSize(SIZES[1]);
-  const versions = page.locator("summary").filter({ hasText: s.snapshots });
+  const versions = page.getByRole("region", { name: s.results.versions, exact: true });
   await open(page, `/en/studio/${project.id}/development`, versions);
-  await versions.click();
   const restore = page.getByRole("button", { name: s.restore, exact: true });
   await expect(restore).toHaveCount(12);
-  await expectFocusInView(page, versions, restore.last());
+  await expectFocusInView(page, restore.first(), restore.last());
 });
+
+const r = s.results;
+const SECTIONS = [
+  [r.ui, r.structure, r.threats],
+  [r.code, r.versions],
+  [r.audit, r.findings, r.fixes, r.code, r.versions],
+  [r.ready, dict.deliverables.downloadsTitle, r.documents, r.github],
+];
+
+/** The results are these parts, all with a frame of their own, equally far apart, and nothing is outside them or cut off. */
+async function expectSections(page: Page, titles: string[]) {
+  const panel = page.locator("#center-panel-workspace");
+  for (const size of [LARGE, SIZES[0], SIZES[1], { width: 360, height: 800 }]) {
+    await page.setViewportSize(size);
+    const found = await panel.evaluate((root) => {
+      const parts = [...root.querySelectorAll("[data-stage-section]")];
+      const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const outside: string[] = [];
+      while (texts.nextNode()) {
+        const el = texts.currentNode.parentElement!;
+        if (texts.currentNode.textContent!.trim() && !el.closest("[data-stage-section]") && el.checkVisibility()) outside.push(texts.currentNode.textContent!);
+      }
+      const boxes = parts.map((part) => part.getBoundingClientRect());
+      return {
+        titles: parts.map((part) => part.getAttribute("aria-label")),
+        headings: parts.map((part) => part.querySelectorAll("h3").length),
+        gaps: [...new Set(boxes.slice(1).map((box, i) => Math.round(box.top - boxes[i].bottom)))],
+        outside,
+      };
+    });
+    expect(found, `${titles[0]} at ${size.width}px`).toEqual({ titles, headings: titles.map(() => 1), gaps: [16], outside: [] });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  }
+  await page.setViewportSize(LARGE);
+}
 
 test("no page scrolls past its bottom edge", async ({ page, context, model }) => {
   const { project } = await api<{ project: { id: string; projectStages: { id: string; stageId: number }[] } }>(context, "POST", "/api/projects", payloadFor(BLOG));
@@ -370,6 +404,7 @@ test("no page scrolls past its bottom edge", async ({ page, context, model }) =>
   await expectInFrame(page, "Stage 1, brief used");
   await check(page);
   await expectInFrame(page, "Stage 1, checked");
+  await expectSections(page, [s.briefCardTitle, s.parts.checkTitle, s.parts.approvalTitle]);
 
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   for (const name of [ws.focusCanvas, ws.restorePanels, ws.toggleStepsPanel, s.securityPanel]) {
@@ -402,6 +437,7 @@ test("no page scrolls past its bottom edge", async ({ page, context, model }) =>
     await page.reload();
     await hydrated(page, page.locator("#center-tab-chat"));
     await expectInFrame(page, `${code}, with a result`);
+    await expectSections(page, SECTIONS[i]);
     if (code !== "handover") await api(context, "POST", "/api/stages/complete", { projectStageId: stageIds[i + 1] });
   }
 });

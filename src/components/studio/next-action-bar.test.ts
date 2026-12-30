@@ -118,7 +118,9 @@ describe("NextActionBar on a completed stage", () => {
       }),
     );
     expect(id.studio.markReviewed).toBe("Sahkan sebagai acuan");
-    expect(html).toContain(id.studio.markReviewed);
+    // The bar leads to the approval; the button that approves is there and nowhere else.
+    expect(html).toContain(id.studio.parts.openApproval);
+    expect(html).not.toContain(id.studio.markReviewed);
     expect(html).toContain(id.studio.findings.approveBar);
     // Completing is refused until then, so it is not announced as the next thing.
     expect(html).not.toContain(id.workspace.nextActionReady);

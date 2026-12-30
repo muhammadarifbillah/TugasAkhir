@@ -19,7 +19,6 @@ import {
   Eye,
   FileCode2,
   FolderOpen,
-  GitBranch,
   Globe,
   Languages,
   Layout,
@@ -33,7 +32,6 @@ import {
   PanelRightOpen,
   Play,
   Rocket,
-  RotateCcw,
   ShieldCheck,
   Smartphone,
   Trash2,
@@ -61,7 +59,6 @@ import type { GithubSync } from "@/lib/github-sync";
 import { DesignScreen } from "@/components/studio/design-screen";
 import { DesignStudioDialog } from "@/components/studio/design-studio-dialog";
 import { FullscreenViewer } from "@/components/studio/fullscreen-viewer";
-import { MermaidDiagram } from "@/components/studio/mermaid-diagram";
 import { NextActionBar } from "@/components/studio/next-action-bar";
 import { ReopenStageDialog } from "@/components/studio/reopen-stage-dialog";
 import { reopenErrorText } from "@/components/studio/reopen-error";
@@ -73,18 +70,18 @@ import { PlanCard, BuildResultCard, missingFilesText, type PlanCardLabels } from
 import { RunWorkspace } from "@/components/studio/run-workspace";
 import type { ScanFinding } from "@/components/studio/security-scan-panel";
 import { StepResultDialog } from "@/components/studio/step-result-dialog";
-import { getStepResultContent, downloadBpmnProcess } from "@/components/studio/step-results";
+import { getStepResultContent } from "@/components/studio/step-results";
 import { STACK_FIELD } from "@/components/studio/brief-sheet";
 import { StageOneBrief, type EditPlace } from "@/components/studio/stage-one-brief";
 import type { EditBriefProject } from "@/lib/brief-edit";
 import { focusFinding } from "@/components/studio/stage-one-findings";
+import { CODE_ID, CodeResults, DesignResults, FINDINGS_SECTION_ID, TestingResults } from "@/components/studio/stage-results";
 import { useCancelledTurn } from "@/components/studio/use-cancelled-turn";
 import { useStageOneCheck } from "@/components/studio/use-stage-one-check";
 import type { BriefAdditions } from "@/lib/analysis-seed";
 import type { AnalysisCoverage, AnalysisStepId } from "@/lib/analysis-coverage";
 import type { WaitingBrief } from "@/lib/stage-one";
 import type { AnalysisProposal } from "@/lib/stage-one-check";
-import { BpmnViewer } from "@/components/studio/bpmn-viewer";
 import { StageStepper } from "@/components/studio/stage-stepper";
 import { StageOneChatEmpty } from "@/components/studio/stage-one-chat-empty";
 import { StudioComposer } from "@/components/studio/studio-composer";
@@ -103,7 +100,6 @@ import { onlyAsks, sentPrompt } from "@/lib/chat-display";
 import {
   DataClassificationTable,
   NumberedList,
-  ThreatModelView,
   type RecommendationEdit,
   type RecommendationRow,
 } from "@/components/studio/studio-views";
@@ -121,7 +117,6 @@ import { fmt } from "@/lib/format";
 import { deriveBadges, levelOf } from "@/lib/gamification";
 import { PixelIcon } from "@/components/pixel/pixel-icon";
 import type { ProcessPlan } from "@/lib/bpmn";
-import { buildBpmnXml } from "@/lib/bpmn";
 import { navDirection } from "@/lib/nav-direction";
 import type { DesignChoice, PlanResult } from "@/lib/ai/result";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
@@ -909,13 +904,17 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
   /** Opens a file (optionally at a line) in the center editor from anywhere. */
   function openFile(file: string, line?: number | null) {
-    setActiveFile(file);
-    setActiveFix(null);
-    setCenterTab(isHandover ? "editor" : "workspace");
-    setMobileTab("chat");
-    setPanelOpen(false);
-    setActiveStepResult(null);
-    setReveal((r) => (line != null && line > 0 ? { file, line, nonce: (r?.nonce ?? 0) + 1 } : null));
+    flushSync(() => {
+      setActiveFile(file);
+      setActiveFix(null);
+      setCenterTab(isHandover ? "editor" : "workspace");
+      setMobileTab("chat");
+      setPanelOpen(false);
+      setActiveStepResult(null);
+      setReveal((r) => (line != null && line > 0 ? { file, line, nonce: (r?.nonce ?? 0) + 1 } : null));
+    });
+    // In Testing the findings are above it.
+    document.getElementById(CODE_ID)?.scrollIntoView({ block: "start" });
   }
 
   function focusComposer() {
@@ -947,6 +946,22 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       setCenterTab("workspace");
       setMobileTab("chat");
     }, "use-brief");
+  }
+
+  /** The bar leads to the approval, which is the last part of the page. */
+  function openApproval() {
+    focusAfter(() => {
+      setCenterTab("workspace");
+      setMobileTab("chat");
+    }, "stage-one-approval");
+  }
+
+  function openScanFindings() {
+    focusAfter(() => {
+      setCenterTab("workspace");
+      setMobileTab("chat");
+      setPanelOpen(false);
+    }, FINDINGS_SECTION_ID);
   }
 
   function openStackChoice() {
@@ -983,6 +998,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
   }
 
   function showPanelTab(tab: PanelTab) {
+    // The scan and its findings are in the middle of that stage.
+    if (tab === "findings" && stage.code === "testing" && hasCode) return openScanFindings();
     setPanelTab(tab);
     setRightDesktopOpen(true);
     setMobileTab("security");
@@ -1947,7 +1964,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     : null;
   const showMoreMenu = (stage.code === "development" && designScreens.length > 0) || (isCodeStage && hasCode);
 
-  const codeEditorContent = codeArtifacts ? (
+  const codeEditor = codeArtifacts ? (
     <>
       {errors.files && (
         <InlineAlert
@@ -1956,41 +1973,6 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           onDismiss={() => setAreaError("files", null)}
           dismissLabel={w.dismiss}
         />
-      )}
-      {snapshots.length > 0 && (
-        <details className="shrink-0 border-b px-4 py-2">
-          <summary className="cursor-pointer select-none text-xs font-medium text-muted-foreground">
-            {dict.studio.snapshots} ({snapshots.length})
-          </summary>
-          <ul className="relative mt-2 max-h-40 space-y-1 overflow-y-auto pe-2">
-            {snapshots.map((s) => (
-              <li
-                key={s.id}
-                className="flex items-center justify-between gap-3 border-b py-1 text-[11px] last:border-0"
-              >
-                <span className="font-mono text-muted-foreground">{s.version}</span>
-                <span className="line-clamp-1 flex-1 text-muted-foreground">{s.diffSummary}</span>
-                <span className="text-muted-foreground tabular-nums">
-                  {s.fileCount} {dict.studio.files}
-                </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-6 shrink-0 px-2 text-[11px]"
-                  onClick={() => setConfirmRestore(s)}
-                  disabled={restoringId === s.id}
-                >
-                  {restoringId === s.id ? (
-                    <Loader2 className="size-3 animate-spin" />
-                  ) : (
-                    <RotateCcw className="size-3" />
-                  )}
-                  {dict.studio.restore}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </details>
       )}
       <div className="min-h-0 flex-1">
         <CodeWorkspace
@@ -2054,6 +2036,32 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
       </div>
     </>
   ) : null;
+  const codeResults = (
+    <CodeResults
+      dict={dict}
+      editor={codeEditor}
+      snapshots={snapshots}
+      restoringId={restoringId}
+      onRestore={setConfirmRestore}
+      before={stage.code === "testing" && (
+        <TestingResults
+          dict={dict}
+          projectId={project.id}
+          hasCode={hasCode}
+          findingsCount={findingsCount}
+          audit={props.testingFindings}
+          fixed={props.testingFixedArtifacts}
+          readOnlyNote={stageLocked ? lockedNote : null}
+          onOpenFile={openFile}
+          onFixFinding={fixFinding}
+          onFixAllWithAi={fixAllWithAi}
+          onScanComplete={() => router.refresh()}
+          onFindingsCountChange={setFindingsCount}
+          onStageLocked={handleStageLocked}
+        />
+      )}
+    />
+  );
 
   return (
     <div className="flex h-auto min-h-0 flex-col md:h-0 md:grow">
@@ -2191,7 +2199,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
           onAskAi={askAiForStep}
           onViewResult={openStepResult}
           reviewRequired={analysisReviewNeeded}
-          onReview={() => setApproveSignal({})}
+          onReview={openApproval}
           briefStep={
             briefUnused || (briefFirst && (props.briefWaiting || props.briefCanFill))
               ? { text: briefUnused || props.briefCanFill ? dict.studio.briefSheet.nextUse : dict.studio.briefSheet.nextPending, onOpen: openBrief, approved: props.briefWaiting?.approved }
@@ -2748,10 +2756,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             aria-labelledby="center-tab-workspace"
             className={cn(
               "relative min-h-0 min-w-0 flex-1",
-              isCodeStage && hasCode
-                ? "flex flex-col max-md:h-[70dvh] max-md:flex-none"
-                // On a phone the page scrolls; as a scroll box of its own this would keep the findings' buttons from sticking.
-                : isAnalysis ? "md:overflow-y-auto" : "overflow-y-auto",
+              // On a phone the page scrolls; as a scroll box of its own this would keep the findings' buttons from sticking.
+              isAnalysis ? "md:overflow-y-auto" : "overflow-y-auto",
               activeCenterTab !== "workspace" && "hidden",
             )}
           >
@@ -2935,163 +2941,32 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             )}
 
             {isDesign && (
-              <div className="space-y-4 p-4">
-                {designScreens.length > 0 && (
-                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-                    <div className="fuse-card-header flex items-center justify-between gap-2 px-4 py-2.5">
-                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.designStudioTitle}</h3>
-                      {!stageLocked && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 border-[var(--accent-ring)] bg-[var(--surface-inset)] text-[var(--accent-ink)] hover:bg-secondary hover:text-foreground"
-                          onClick={() => setShowDesignCanvas(true)}
-                        >
-                          <Layout className="size-3.5" /> {dict.studio.designStudioOpen}
-                        </Button>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
-                      {designScreens.map((s) => (
-                        <div key={s.id} className="overflow-hidden rounded-lg border bg-card border-[var(--border-strong)]">
-                          <div className="flex items-center justify-between gap-2 border-b px-2 py-1 text-[11px]">
-                            <span className="truncate font-medium">{s.name}</span>
-                            <button
-                              type="button"
-                              aria-label={`${dict.studio.designStudioOpen}: ${s.name}`}
-                              title={dict.studio.designStudioOpen}
-                              onClick={() => {
-                                setDesignFsMax(false);
-                                setDesignFullscreen(s);
-                              }}
-                              className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                            >
-                              <Maximize2 className="size-3.5" />
-                            </button>
-                          </div>
-                          <DesignScreen html={s.html} title={s.name} device={s.device} viewportHeight={180} />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {uiDesign.length > 0 && (
-                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-                    <div className="fuse-card-header px-4 py-2.5">
-                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.uiDesignTitle}</h3>
-                    </div>
-                    <ul className="list-inside list-disc space-y-1 p-4 text-xs text-muted-foreground">
-                      {uiDesign.map((u, i) => (
-                        <li key={i}>{u}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {architecture.length > 0 && (
-                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-                    <div className="fuse-card-header px-4 py-2.5">
-                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.architectureTitle}</h3>
-                    </div>
-                    <ul className="list-inside list-disc space-y-1 p-4 text-xs text-muted-foreground">
-                      {architecture.map((a, i) => (
-                        <li key={i}>{a}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {threatModel.length > 0 && (
-                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-                    <div className="fuse-card-header px-4 py-2.5">
-                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.threatModelTitle}</h3>
-                    </div>
-                    <div className="p-4">
-                      <ThreatModelView threats={threatModel} dict={dict} />
-                    </div>
-                  </div>
-                )}
-                {processes.length === 0 && (diagrams.length > 0 || architecture.length > 0 || threatModel.length > 0) && (
-                  <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-                    <div className="fuse-card-header px-4 py-2.5">
-                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.bpmnTitle}</h3>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-                      <p className="min-w-0 flex-1 text-xs text-muted-foreground">{dict.studio.bpmnEmpty}</p>
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={generateProcesses}
-                        disabled={generatingProcesses}
-                        className="shrink-0 gap-1.5"
-                      >
-                        {generatingProcesses ? (
-                          <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                        ) : (
-                          <GitBranch className="size-3.5" aria-hidden="true" />
-                        )}
-                        {generatingProcesses ? dict.studio.bpmnGenerating : dict.studio.bpmnGenerate}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-                {processes.map((process, i) => (
-                  <div key={`bpmn-${i}`} className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-                    <div className="fuse-card-header flex items-center justify-between gap-2 px-4 py-2">
-                      <h3 className="min-w-0 truncate text-xs font-semibold uppercase tracking-[0.12em]">
-                        {dict.studio.bpmnTitle} · {process.name}
-                      </h3>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-7 shrink-0 gap-1.5 border-[var(--accent-ring)] bg-transparent px-2 text-[11px] text-foreground hover:bg-secondary hover:text-foreground"
-                        onClick={() => downloadBpmnProcess(process)}
-                      >
-                        <Download className="size-3.5" />
-                        {dict.studio.bpmnDownload}
-                      </Button>
-                    </div>
-                    <div className="p-4">
-                      <BpmnViewer xml={buildBpmnXml([process])} />
-                    </div>
-                  </div>
-                ))}
-                {diagrams.map((d, i) => (
-                  <div key={i} className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-                    <div className="fuse-card-header px-4 py-2.5">
-                      <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">
-                        {dict.studio.diagram} {i + 1}
-                      </h3>
-                    </div>
-                    <div className="p-4">
-                      <MermaidDiagram code={d} id={`${stage.code}-${i}`} />
-                    </div>
-                  </div>
-                ))}
-                {diagrams.length === 0 && threatModel.length === 0 && (
-                  <StudioEmptyChamber
-                    icon={Wand2}
-                    title={stageName(stage.code)}
-                    description={dict.studio.askThreatModel}
-                    compact={designScreens.length > 0 || uiDesign.length > 0 || architecture.length > 0}
-                    action={
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="border-[var(--border-strong)] hover:border-[var(--accent-mid)]"
-                        onClick={() =>
-                          sendPrompt(
-                            "Produce the STRIDE threat model and architecture design with Mermaid diagrams, and output the full structured JSON result (architecture, threatModel, mermaid, recommendations).",
-                            "direct",
-                          )
-                        }
-                        disabled={loading}
-                      >
-                        <Wand2 className="size-3.5" /> {dict.studio.startStage}
-                      </Button>
-                    }
-                  />
-                )}
-              </div>
+              <DesignResults
+                dict={dict}
+                stageName={stageName(stage.code)}
+                screens={designScreens}
+                uiDesign={uiDesign}
+                architecture={architecture}
+                schema={props.designDatabaseSchema}
+                threats={threatModel}
+                processes={processes}
+                diagrams={diagrams}
+                locked={stageLocked}
+                loading={loading}
+                generating={generatingProcesses}
+                onGenerateProcesses={generateProcesses}
+                onOpenCanvas={() => setShowDesignCanvas(true)}
+                onOpenScreen={(screen) => {
+                  setDesignFsMax(false);
+                  setDesignFullscreen(screen);
+                }}
+                onAskThreats={() =>
+                  sendPrompt(
+                    "Produce the STRIDE threat model and architecture design with Mermaid diagrams, and output the full structured JSON result (architecture, threatModel, mermaid, recommendations).",
+                    "direct",
+                  )
+                }
+              />
             )}
 
             {isHandover && (
@@ -3115,7 +2990,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
 
             {isCodeStage &&
               (codeArtifacts && hasCode ? (
-                codeEditorContent
+                codeResults
               ) : (
                 <StudioEmptyChamber
                   icon={FileCode2}
@@ -3135,12 +3010,9 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
               role="tabpanel"
               id="center-panel-editor"
               aria-labelledby="center-tab-editor"
-              className={cn(
-                "flex min-h-0 min-w-0 flex-1 flex-col max-md:h-[70dvh] max-md:flex-none",
-                activeCenterTab !== "editor" && "hidden",
-              )}
+              className={cn("relative min-h-0 min-w-0 flex-1 overflow-y-auto", activeCenterTab !== "editor" && "hidden")}
             >
-              {codeEditorContent}
+              {codeResults}
             </div>
           )}
 
@@ -3379,10 +3251,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
             fixingAll={fixingAll}
             fixProgress={fixProgress}
             onOpenFile={openFile}
-            onFixFinding={fixFinding}
-            onFixAllWithAi={fixAllWithAi}
-            onScanComplete={() => router.refresh()}
-            onFindingsCountChange={setFindingsCount}
+            onOpenFindings={openScanFindings}
             readOnlyNote={stageLocked ? lockedNote : null}
             onStageLocked={handleStageLocked}
             game={{ level, monsters, badges }}

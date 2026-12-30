@@ -156,7 +156,7 @@ export function NextActionBar({
             <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" /> {dict.studio.findings.approveBar}
           </span>
           <Button size="sm" className="ms-auto h-7" onClick={onReview} disabled={completing}>
-            {completing ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <BadgeCheck className="size-3.5" aria-hidden="true" />} {dict.studio.markReviewed}
+            {completing ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <BadgeCheck className="size-3.5" aria-hidden="true" />} {dict.studio.parts.openApproval}
           </Button>
         </div>
       );

@@ -79,8 +79,9 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     expect(workspace).toContain("dict.studio.userStackLabel");
     expect(workspace).toContain("dict.studio.aiStackLabel");
     expect(workspace).toContain("reviewRequired={analysisReviewNeeded}");
-    // The bar, the palette and a refused completion all lead to the one approval dialog.
-    expect(workspace.match(/setApproveSignal\(\{\}\)/g)).toHaveLength(3);
+    // The palette and a refused completion open the one approval dialog; the bar leads to the part of the page with its button.
+    expect(workspace.match(/setApproveSignal\(\{\}\)/g)).toHaveLength(2);
+    expect(workspace).toContain("onReview={openApproval}");
     expect(workspace).toMatch(/data\?\.code === "REVIEW_REQUIRED"\) \{\s*setApproveSignal\(\{\}\)/);
     expect(workspace).toContain("check={stageOneCheck}");
     expect(workspace).toMatch(/if \(briefAiBusy\) return;\s*openFindings\(\);\s*void stageOneCheck\.run\(stepId\);/);

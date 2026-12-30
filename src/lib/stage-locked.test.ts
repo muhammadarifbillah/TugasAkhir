@@ -88,7 +88,7 @@ describe("stageErrorText", () => {
   it("every studio caller passes the fallback", () => {
     for (const file of [
       "src/components/studio/fix-patch-dialog.tsx",
-      "src/components/studio/studio-right-panel.tsx",
+      "src/components/studio/stage-results.tsx",
     ]) {
       expect(readFileSync(file, "utf8"), file).toContain("stageBlockedUnknown");
     }

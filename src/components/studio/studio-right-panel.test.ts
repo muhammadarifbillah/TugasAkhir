@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import id from "@/dictionaries/id.json";
 import { ToastProvider } from "@/components/ui/toast";
 import type { Dictionary } from "@/lib/i18n";
+import { TestingResults } from "./stage-results";
 import { StudioRightPanel, type StudioRightPanelProps } from "./studio-right-panel";
 
 const dict = id as unknown as Dictionary;
@@ -48,9 +49,8 @@ const render = (
         fixingAll: false,
         fixProgress: null,
         onOpenFile: noop,
-        onFixFinding: noop,
-        onFixAllWithAi: noop,
-        onScanComplete: noop,
+        findingsCount: 3,
+        onOpenFindings: noop,
         onClose: noop,
         readOnlyNote,
         onStageLocked: noop,
@@ -58,16 +58,39 @@ const render = (
     ),
   );
 
-describe("StudioRightPanel on a completed stage", () => {
-  it("offers the scan while the stage is open", () => {
-    const html = render("findings", null);
-    expect(html).toContain(dict.studio.scanRun);
-  });
+const results = (readOnlyNote: string | null, audit: Record<string, unknown>[] = []) =>
+  renderToStaticMarkup(
+    createElement(
+      ToastProvider,
+      { dismissLabel: "x" } as ComponentProps<typeof ToastProvider>,
+      createElement(TestingResults, {
+        dict, projectId: "p1", hasCode: true, findingsCount: 3, audit, fixed: null, readOnlyNote,
+        onOpenFile: noop, onFixFinding: noop, onFixAllWithAi: noop, onScanComplete: noop, onFindingsCountChange: noop, onStageLocked: noop,
+      }),
+    ),
+  );
 
-  it("keeps the rescan (the scan route accepts a completed Testing stage) and shows the read-only note once the stage is completed", () => {
-    const html = render("findings", id.workspace.stageReadOnly);
+describe("the findings of Testing", () => {
+  it("are in the middle, with the scan, also on a completed stage (the scan route accepts a rescan)", () => {
+    expect(results(null)).toContain(dict.studio.scanRun);
+    const html = results(id.workspace.stageReadOnly);
     expect(html).toContain(dict.studio.scanRun);
     expect(html).toContain(id.workspace.stageReadOnly.replace(/"/g, "&quot;"));
+  });
+
+  it("say how many hold the stage, and list those of the AI audit", () => {
+    const html = results(null, [{ title: "Kunci di kode", severity: "critical", description: "d", file: "a.ts" }, { title: "Teks pucat", severity: "low", description: "d" }]);
+    expect([...html.matchAll(/<dd[^>]*>(\d+)<\/dd>/g)].map((m) => m[1])).toEqual(["3", "2", "1"]);
+    expect(html).toContain("Kunci di kode");
+    expect(html).toContain(dict.workspace.findingHolds);
+    expect(results(null)).toContain(dict.studio.results.noAudit);
+  });
+
+  it("are only counted in the panel, which leads to them and shows the score once", () => {
+    const html = render("findings", null);
+    expect(html).not.toContain(dict.studio.scanRun);
+    expect(html).toContain(dict.studio.results.openFindings);
+    expect(html).toContain("Temuan pemindai: 3.");
   });
 });
 

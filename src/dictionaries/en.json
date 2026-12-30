@@ -1341,7 +1341,8 @@
       "leftToAi": "Left to the AI",
       "controls": "{n} controls",
       "toSee": "Parts that still need a look: {n}.",
-      "showRow": "Show the part"
+      "showRow": "Show the part",
+      "openApproval": "Open Approval"
     },
     "compare": {
       "title": "How do the brief and Stage 1 differ?",
@@ -1374,6 +1375,40 @@
           "stage": "The baseline that Stages 2 to 5 use"
         }
       ]
+    },
+    "results": {
+      "mockups": "Mockups",
+      "mockupsPurpose": "What the pages look like before their code is written.",
+      "ui": "Interface design",
+      "uiPurpose": "The rules for the look that the code follows.",
+      "structure": "Architecture and data",
+      "structurePurpose": "The parts of the system, its data tables and how work flows through it.",
+      "threats": "Threats",
+      "threatsPurpose": "What could be abused, and how to prevent it.",
+      "code": "Code",
+      "codePurpose": "Every file of the site. Choose one to read or change it.",
+      "versions": "Versions",
+      "versionsPurpose": "Earlier copies of the code. Restore one if the newest result is not right.",
+      "audit": "Audit summary",
+      "auditPurpose": "How many findings there are now. The score is in the security panel.",
+      "findings": "Findings",
+      "findingsPurpose": "Run the security scan, then deal with the findings, the most dangerous first.",
+      "fixes": "Fixes",
+      "fixesPurpose": "Files the AI fixed during its audit. Your code has not changed until they are applied.",
+      "fromScanner": "From the scanner",
+      "fromAudit": "From the AI audit",
+      "holding": "AI audit findings that hold the stage",
+      "noAudit": "No findings from the AI audit yet. Ask the AI to audit the code in the Chat tab.",
+      "noFixes": "No fixes from the AI audit yet.",
+      "scannerCount": "Scanner findings: {n}.",
+      "openFindings": "Open findings",
+      "ready": "Readiness",
+      "readyPurpose": "Whether this project can be handed over.",
+      "downloadsPurpose": "The source code and its list of components, ready at any time.",
+      "documents": "Documentation",
+      "documentsPurpose": "The handover documents. They open once the project is finished.",
+      "github": "GitHub",
+      "githubPurpose": "Send the code to your repository."
     }
   },
   "stages": {
@@ -1886,7 +1921,9 @@
     "resizeStepsPanel": "Drag to resize sub-steps panel (double-click to reset)",
     "resizeSecurityPanel": "Drag to resize security panel (double-click to reset)",
     "cmdResetPanes": "Reset studio panel widths",
-    "shortcutsHint": "Alt+1–5 switch stage · Ctrl/⌘+K commands"
+    "shortcutsHint": "Alt+1–5 switch stage · Ctrl/⌘+K commands",
+    "senderAi": "AI",
+    "senderYou": "You"
   },
   "categories": {
     "shelves": {

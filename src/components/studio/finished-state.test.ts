@@ -103,8 +103,8 @@ describe("re-review minors", () => {
   it("4: the Design Studio buttons follow the lock", () => {
     expect(ws).toContain("{isDesign && !stageLocked && (");
     expect(ws).not.toMatch(/isDesign && !stageAlreadyCompleted/);
-    const studio = ws.slice(ws.indexOf("{dict.studio.designStudioTitle}</h3>"), ws.indexOf("{dict.studio.designStudioTitle}</h3>") + 200);
-    expect(studio).toContain("{!stageLocked && (");
+    expect(ws).toMatch(/<DesignResults[\s\S]{0,600}locked=\{stageLocked\}/);
+    expect(readFileSync("src/components/studio/stage-results.tsx", "utf8")).toMatch(/action=\{!locked && \(\s*<Button[^>]*onClick=\{onOpenCanvas\}/);
   });
 
   it("5: the notices start at their top when scrolled into view, are shorter on short screens, and are a tab stop only when they scroll", () => {

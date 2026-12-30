@@ -1,20 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Play, ShieldAlert, Wand2 } from "lucide-react";
+import { Loader2, Play, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { HelpTip } from "@/components/ui/help-tip";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { useToast } from "@/components/ui/toast";
 import { csrfFetch } from "@/lib/csrf-client";
 import { fmt } from "@/lib/format";
-import { scoreBadgeVariant } from "@/lib/project-stats";
 import { apiErrorText, isOwnStageLock } from "@/lib/stage-locked";
 import { severityRank, severityVariant } from "@/lib/severity";
 
 export interface SecurityScanLabels {
-  title: string;
   run: string;
   running: string;
   empty: string;
@@ -32,8 +29,6 @@ export interface SecurityScanLabels {
   showMore: string;
   fixWithAi: string;
   fixAllWithAi: string;
-  help: string;
-  helpLabel: string;
   scanDone: string;
   openLocation: string;
   dismiss: string;
@@ -96,7 +91,6 @@ export function SecurityScanPanel({
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [score, setScore] = useState<number | null>(null);
   const [findings, setFindings] = useState<ScanFinding[]>([]);
   const [scan, setScan] = useState<ScanSummary | null>(null);
   const [severity, setSeverity] = useState("all");
@@ -115,13 +109,11 @@ export function SecurityScanPanel({
         const res = await fetch(`/api/projects/${projectId}/scan`);
         if (!res.ok) return;
         const data = (await res.json()) as {
-          score?: number | null;
           findings?: ScanFinding[];
           scan?: ScanSummary | null;
         };
         if (cancelled) return;
         const nextFindings = Array.isArray(data.findings) ? data.findings : [];
-        setScore(typeof data.score === "number" ? data.score : null);
         setFindings(nextFindings);
         setScan(data.scan ?? null);
         onFindingsCountChangeRef.current?.(nextFindings.length);
@@ -140,7 +132,6 @@ export function SecurityScanPanel({
     try {
       const res = await csrfFetch(`/api/projects/${projectId}/scan`, { method: "POST" });
       const data = (await res.json()) as {
-        score?: number;
         findings?: ScanFinding[];
         toolsRun?: string[];
         toolsSkipped?: { tool: string; reason: string }[];
@@ -161,7 +152,6 @@ export function SecurityScanPanel({
         return;
       }
       const nextFindings = data.findings ?? [];
-      setScore(typeof data.score === "number" ? data.score : null);
       setFindings(nextFindings);
       setScan({ toolsRun: data.toolsRun, toolsSkipped: data.toolsSkipped });
       setLimit(PAGE_SIZE);
@@ -194,30 +184,10 @@ export function SecurityScanPanel({
     "h-7 min-w-0 flex-1 rounded-md border border-input/55 bg-background/85 px-1.5 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35";
 
   return (
-    <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-      <div className="fuse-card-header flex items-center justify-between gap-2 px-3.5 py-2.5">
-        <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em]">
-          <ShieldAlert className="size-3.5 text-primary" />
-          {labels.title}
-          <HelpTip
-            text={labels.help}
-            label={labels.helpLabel}
-            className="[&_button]:text-[var(--accent-ink)] [&_button:hover]:text-foreground"
-          />
-        </span>
-        {score != null && (
-          <span className="rounded-md p-0.5 bg-background">
-            <Badge variant={scoreBadgeVariant(score)} className="tabular-nums">
-              {score} / 100
-            </Badge>
-          </span>
-        )}
-      </div>
-      <div className="p-4">
-
+    <div>
       {readOnlyNote && <p className="mb-2 text-[11px] text-muted-foreground">{readOnlyNote}</p>}
       {/* The scan route accepts a completed Testing stage (rescan); only fixes are read-only there. */}
-      <Button size="sm" variant="outline" className="w-full" disabled={loading || !hasCode} onClick={run}>
+      <Button size="sm" variant="outline" className="max-sm:w-full" disabled={loading || !hasCode} onClick={run}>
         {loading ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}
         {loading ? labels.running : labels.run}
       </Button>
@@ -226,7 +196,7 @@ export function SecurityScanPanel({
         <Button
           size="sm"
           variant="ghost"
-          className="mt-1 w-full"
+          className="max-sm:mt-1 max-sm:w-full sm:ms-2"
           disabled={!hasCode}
           onClick={() => onFixAllWithAi(findings)}
         >
@@ -349,7 +319,6 @@ export function SecurityScanPanel({
           )}
         </>
       )}
-      </div>
     </div>
   );
 }

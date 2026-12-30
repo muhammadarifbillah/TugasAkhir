@@ -1341,7 +1341,8 @@
       "leftToAi": "Diserahkan ke AI",
       "controls": "{n} kontrol",
       "toSee": "{n} bagian masih perlu dilihat.",
-      "showRow": "Lihat bagiannya"
+      "showRow": "Lihat bagiannya",
+      "openApproval": "Buka Pengesahan"
     },
     "compare": {
       "title": "Apa beda brief dan Tahap 1?",
@@ -1374,6 +1375,40 @@
           "stage": "Acuan yang dipakai Tahap 2 sampai 5"
         }
       ]
+    },
+    "results": {
+      "mockups": "Mockup",
+      "mockupsPurpose": "Gambaran halaman situs sebelum kodenya dibuat.",
+      "ui": "Rancangan tampilan",
+      "uiPurpose": "Aturan tampilan yang diikuti saat kode ditulis.",
+      "structure": "Arsitektur dan data",
+      "structurePurpose": "Bagian-bagian sistem, tabel datanya, dan alur kerjanya.",
+      "threats": "Ancaman",
+      "threatsPurpose": "Yang bisa disalahgunakan, dan cara mencegahnya.",
+      "code": "Kode",
+      "codePurpose": "Semua berkas situs. Pilih berkas untuk membaca atau mengubahnya.",
+      "versions": "Versi",
+      "versionsPurpose": "Salinan kode sebelumnya. Pulihkan bila hasil terbaru tidak sesuai.",
+      "audit": "Ringkasan audit",
+      "auditPurpose": "Jumlah temuan saat ini. Skornya ada di panel keamanan.",
+      "findings": "Temuan",
+      "findingsPurpose": "Jalankan pindai keamanan, lalu tangani temuan dari yang paling berbahaya.",
+      "fixes": "Perbaikan",
+      "fixesPurpose": "Berkas yang diperbaiki AI saat audit. Kode Anda belum berubah sebelum diterapkan.",
+      "fromScanner": "Dari pemindai",
+      "fromAudit": "Dari audit AI",
+      "holding": "Temuan audit AI yang menahan tahap",
+      "noAudit": "Belum ada temuan dari audit AI. Minta AI mengaudit kode lewat tab Chat.",
+      "noFixes": "Belum ada perbaikan dari audit AI.",
+      "scannerCount": "Temuan pemindai: {n}.",
+      "openFindings": "Buka temuan",
+      "ready": "Kesiapan",
+      "readyPurpose": "Apakah proyek ini sudah bisa diserahkan.",
+      "downloadsPurpose": "Kode sumber dan daftar komponennya, bisa diunduh kapan saja.",
+      "documents": "Dokumentasi",
+      "documentsPurpose": "Dokumen serah terima. Terbuka setelah proyek diselesaikan.",
+      "github": "GitHub",
+      "githubPurpose": "Kirim kode ke repositori Anda."
     }
   },
   "stages": {
@@ -1886,7 +1921,9 @@
     "resizeStepsPanel": "Geser untuk mengubah lebar panel sub-langkah (klik ganda untuk reset)",
     "resizeSecurityPanel": "Geser untuk mengubah lebar panel keamanan (klik ganda untuk reset)",
     "cmdResetPanes": "Reset lebar panel studio",
-    "shortcutsHint": "Alt+1–5 pindah tahap · Ctrl/⌘+K perintah"
+    "shortcutsHint": "Alt+1–5 pindah tahap · Ctrl/⌘+K perintah",
+    "senderAi": "AI",
+    "senderYou": "Anda"
   },
   "categories": {
     "shelves": {

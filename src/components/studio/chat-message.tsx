@@ -84,6 +84,7 @@ export function ChatMessage({
       )}
       {answer ? (
         <div className="min-w-0 rounded-xl border px-3.5 py-2.5 text-sm [overflow-wrap:anywhere] border-[var(--border-strong)] bg-card">
+          <p className="mb-1 text-[11px] font-semibold text-muted-foreground">{w.senderAi}</p>
           {!prose.trim() ? (
             <p className="text-xs text-muted-foreground">{w.emptyReplyNote}</p>
           ) : !proseIsJson ? (
@@ -108,8 +109,9 @@ export function ChatMessage({
           )}
         </div>
       ) : (
-        <div className="min-w-0 whitespace-pre-wrap break-words rounded-xl border px-3.5 py-2 text-sm [overflow-wrap:anywhere] border-[var(--border-strong)] bg-secondary text-foreground">
-          {displayUserText(msg.content, w.buildPromptShown)}
+        <div className="min-w-0 rounded-xl border px-3.5 py-2 text-sm [overflow-wrap:anywhere] border-[var(--border-strong)] bg-secondary text-foreground">
+          <p className="mb-1 text-[11px] font-semibold text-muted-foreground">{w.senderYou}</p>
+          <div className="whitespace-pre-wrap">{displayUserText(msg.content, w.buildPromptShown)}</div>
         </div>
       )}
       {msg.role === "user" && (
