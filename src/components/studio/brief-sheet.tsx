@@ -6,7 +6,6 @@ import {
   Check,
   ChevronDown,
   Clock3,
-  FileText,
   Globe,
   Layers,
   Loader2,
@@ -19,6 +18,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { smallButton } from "@/components/new-project/option-group";
+import { StageOneCompare } from "@/components/studio/stage-one-compare";
+import { StageSection } from "@/components/studio/stage-section";
 import { ThemePreview } from "@/components/new-project/theme-preview";
 import { TypeSkeleton } from "@/components/new-project/type-skeleton";
 import { CategoryIcon } from "@/components/site-art/category-icon";
@@ -108,6 +109,19 @@ function readBrief(brief: EditBriefProject, dict: Dictionary) {
   };
 }
 type ReadBrief = ReturnType<typeof readBrief>;
+
+/** What the brief says about each part of Stage 1, in a few words. */
+export function briefSays(brief: EditBriefProject, dict: Dictionary): Record<"scope" | "stack" | "security" | "data", string> {
+  const { wizard: w, studio: s } = dict;
+  const { type, needs, security } = readBrief(brief, dict);
+  const own = Object.values(ownStack(needs) ?? {}).filter((value) => typeof value === "string" && value);
+  return {
+    scope: `${type}, ${fmt(s.briefSheet.featureCount, { n: brief.features.length })}`,
+    stack: own.length > 0 ? own.join(", ") : needs?.stack.mode === "ai" ? s.parts.leftToAi : w.notFilled,
+    security: security ? `${w.security.level.items[security.level].name}, ${fmt(s.parts.controls, { n: security.controls.length })}` : w.notFilled,
+    data: !security ? w.notFilled : security.data.length > 0 ? security.data.map((tag) => optionCopy(dict, "data", tag).name).join(", ") : s.briefSheet.noPersonalData,
+  };
+}
 
 function Cell({ title, icon: Icon, className, children }: { title: string; icon: LucideIcon; className?: string; children: ReactNode }) {
   return (
@@ -472,6 +486,7 @@ export function BriefSheet({
   editing,
   error,
   readOnly,
+  extra,
   onUse,
   onEdit,
 }: {
@@ -491,6 +506,8 @@ export function BriefSheet({
   editing: boolean;
   error: string | null;
   readOnly: boolean;
+  /** Settings that go with the brief, at the bottom of its frame. */
+  extra?: ReactNode;
   /** Also called while `busy`: the caller sends one request at a time. */
   onUse: () => void;
   onEdit: EditAt;
@@ -533,20 +550,20 @@ export function BriefSheet({
   );
 
   return (
-    <section aria-label={s.briefCardTitle} className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-      <div className="fuse-card-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-        <span className="flex flex-wrap items-center gap-2">
-          <FileText className="size-4 text-[var(--accent-mid)]" aria-hidden="true" />
-          <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{s.briefCardTitle}</h3>
-          <Badge variant={state === "used" ? "success" : "warning"}>{state === "unused" ? b.stateUnused : pending ? b.statePending : b.stateUsed}</Badge>
-        </span>
-        {!readOnly && (
-          <Button type="button" size="sm" variant="outline" className="h-7 border-[var(--border-strong)]" onClick={() => onEdit()} aria-busy={editing}>
-            {editing ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Pencil className="size-3.5" aria-hidden="true" />}
-            {s.editBrief}
-          </Button>
-        )}
-      </div>
+    <StageSection
+      id="stage-one-brief"
+      number={1}
+      title={s.briefCardTitle}
+      purpose={s.parts.brief}
+      bodyClassName=""
+      badge={<Badge variant={state === "used" ? "success" : "warning"}>{state === "unused" ? b.stateUnused : pending ? b.statePending : b.stateUsed}</Badge>}
+      action={!readOnly && (
+        <Button type="button" size="sm" variant="outline" className="h-7 border-[var(--border-strong)]" onClick={() => onEdit()} aria-busy={editing}>
+          {editing ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Pencil className="size-3.5" aria-hidden="true" />}
+          {s.editBrief}
+        </Button>
+      )}
+    >
       {notice}
       {state === "used" && canFill && action && <div className="border-b border-[var(--border-subtle)] p-4">{action}</div>}
 
@@ -593,6 +610,8 @@ export function BriefSheet({
           <div className="border-t border-[var(--border-subtle)] p-4">{body()}</div>
         </details>
       )}
-    </section>
+      <StageOneCompare dict={dict} folded={state !== "unused"} />
+      {extra && <div className="border-t border-[var(--border-subtle)] px-4 py-3">{extra}</div>}
+    </StageSection>
   );
 }

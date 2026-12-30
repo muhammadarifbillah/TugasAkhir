@@ -1,3 +1,4 @@
+import { requirementsText, withoutMarks, type DraftChoices } from "./detail-drafts";
 import type { Dictionary } from "@/lib/i18n";
 import type { ProjectTheme } from "./project-brief";
 import { parseDesignPrefs, type DesignPrefs } from "./design-prefs";
@@ -254,19 +255,8 @@ export function projectBriefView(project: BriefProjectView, dict: Dictionary): B
   return sections;
 }
 
-interface DraftChoices {
-  template: string | null;
-  features: unknown;
-  laterFeatures?: unknown;
-  needs?: unknown;
-  uxPrefs?: unknown;
-  designPrefs?: unknown;
-  targets?: unknown;
-  security?: unknown;
-}
-
-/** Requirements points derived from the wizard choices; empty array means "use the default preset". */
-export function requirementsDraft(choices: DraftChoices, dict: Dictionary): string[] {
+/** The automatic requirements as they were written before: only to recognise them in older projects. */
+export function legacyRequirementsDraft(choices: DraftChoices, dict: Dictionary): string[] {
   const category = categoryForTemplate(choices.template)?.id ?? null;
   const points: string[] = [];
   const w = names(dict);
@@ -322,26 +312,33 @@ export function sameText(a: string, b: string): boolean {
 
 type StoredChoices = Omit<DraftChoices, "laterFeatures">;
 
+const legacyDraft = (project: StoredChoices, dict: Dictionary): string =>
+  legacyRequirementsDraft({ ...project, laterFeatures: safeParse(() => parseNeeds(project.needs ?? null))?.laterFeatures }, dict).join("\n");
+
 /** The automatic requirements text of a project with these choices. */
-export function storedDraft(project: StoredChoices, dict: Dictionary): string {
-  const laterFeatures = safeParse(() => parseNeeds(project.needs ?? null))?.laterFeatures;
-  return requirementsDraft({ ...project, laterFeatures }, dict).join("\n");
-}
+export const storedDraft = (project: StoredChoices, dict: Dictionary): string => requirementsText(project, dict);
+
+const isDraft = (stored: string, project: StoredChoices, dict: Dictionary) => sameText(withoutMarks(stored, dict), storedDraft(project, dict));
 
 /** The dictionary whose automatic draft of these choices the stored text still is; undefined for the user's own or empty text. */
 export function draftDictionary(stored: string, project: StoredChoices, dicts: readonly Dictionary[]): Dictionary | undefined {
-  return stored.trim() ? dicts.find((d) => sameText(stored, storedDraft(project, d))) : undefined;
+  return stored.trim() ? dicts.find((d) => isDraft(stored, project, d) || sameText(stored, legacyDraft(project, d))) : undefined;
 }
 
-/** Stored requirements after an edit: an untouched automatic draft follows the new choices, in its own language; the user's text stays. */
+/**
+ * Stored requirements for other choices: an untouched automatic draft follows them, in its own language; the user's text stays.
+ * An older draft gets its present form, unless `keepForm` says that nothing was edited.
+ */
 export function refreshedRequirements(
   stored: string,
   before: StoredChoices,
   after: StoredChoices,
   dicts: readonly Dictionary[],
+  keepForm = false,
 ): string {
   const dict = draftDictionary(stored, before, dicts);
-  return dict ? storedDraft(after, dict) : stored;
+  if (!dict) return stored;
+  return keepForm && !isDraft(stored, before, dict) ? legacyDraft(after, dict) : storedDraft(after, dict);
 }
 
 export type DesignUxWarning =

@@ -149,7 +149,7 @@ for (const locale of ["id", "en"] as const) {
     const s = dict.studio;
     const stageOne = sectionText("stage-one");
     for (const name of [
-      s.briefSheet.use, s.briefSheet.view, s.briefSheet.ownStack, s.briefSheet.askStack, s.briefSheet.apply,
+      s.briefSheet.use, s.parts.checkTitle, s.briefSheet.ownStack, s.briefSheet.askStack, s.briefSheet.apply,
       s.stageSteps.recommendations, s.findings.attention, s.findings.fix, s.findings.check, s.findings.changes,
       s.findings.ignore, s.findings.serious, s.findings.extra, s.markReviewed, s.completeStage, s.editBrief,
       dict.workspace.reopenStage,

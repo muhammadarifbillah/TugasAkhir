@@ -3,7 +3,8 @@
  * came from, what was changed to fit, what is still missing and the body of POST /api/projects.
  * The overrides are never changed, so a choice that stops fitting comes back when it fits again.
  */
-import { designUxWarnings, requirementsDraft } from "./brief-view";
+import { designUxWarnings } from "./brief-view";
+import { descriptionDraft, ideaDraft, requirementsText, type DraftChoices } from "./detail-drafts";
 import {
   normalizeNavigation,
   parseReferenceLines,
@@ -227,6 +228,8 @@ export interface SavedProjectChoices {
 
 export interface WizardDefaults {
   outputLanguage?: string;
+  /** The idea canvas starts with what the choices say; a saved project has its own. */
+  fillsIdea?: boolean;
   /**
    * A saved project's own values by group: still used when chosen, whatever locks them now. The caller leaves out the ones
    * that only an edit has locked.
@@ -396,11 +399,13 @@ function resolveNeeds(trail: Trail, ctx: OptionContext, o: NeedsOverrides = {}, 
   };
 }
 
-function resolveIdea(trail: Trail, o: ProjectIdea = {}): ProjectIdea {
+function resolveIdea(trail: Trail, o: ProjectIdea = {}, draft: ProjectIdea = {}): ProjectIdea {
   const idea: ProjectIdea = {};
   for (const field of IDEA_FIELDS) {
     const typed = o[field]?.trim();
     if (typed) idea[field] = text(trail, `idea.${field}`, typed, 500);
+    // An emptied field stays empty.
+    else if (o[field] === undefined && draft[field]) idea[field] = trail.auto(`idea.${field}`, draft[field], "siteType");
   }
   return idea;
 }
@@ -475,20 +480,18 @@ export function resolveWizard(overrides: WizardOverrides, dict: Dictionary, defa
   const securityCtx: OptionContext = { ...ctx, roles: needs.roles, customRoles: needs.customRoles, integrations: needs.integrations };
   const { security, profile } = resolveSecurity(trail, securityCtx, overrides.security, defaults.keep, defaults.asStored);
 
-  const idea = resolveIdea(trail, overrides.idea);
+  const choices: DraftChoices = { template, features, needs, uxPrefs: ux, designPrefs: design, targets, security, theme };
+  const idea = resolveIdea(trail, overrides.idea, defaults.fillsIdea ? ideaDraft(choices, dict) : {});
   const name = text(trail, "name", overrides.name, 120);
-  const description = text(trail, "description", overrides.description, 2000, templateText(dict, template, "Desc"), category ? "siteType" : undefined);
+  const description = text(trail, "description", overrides.description, 2000, descriptionDraft(choices, templateText(dict, template, "Desc"), dict), category ? "siteType" : undefined);
   const uiPreferences = text(trail, "uiPreferences", overrides.uiPreferences, 10_000);
-  const draft = requirementsDraft(
-    { template, features, laterFeatures: needs.laterFeatures, needs, uxPrefs: ux, designPrefs: design, targets, security },
-    dict,
-  ).join("\n");
+  const suggested = new Set(Object.entries(trail.meta).filter(([, { source }]) => source === "auto").map(([path]) => path));
   const requirements = text(
     trail,
     "requirements",
     overrides.requirements,
     10_000,
-    draft || templateText(dict, template, "Req"),
+    requirementsText(choices, dict, suggested),
     category ? "features" : "safeDefault",
   );
 

@@ -254,7 +254,7 @@ describe("a draft from before (v1)", () => {
     for (const description of ["", "  "]) {
       const { overrides } = load({ ...v1, description })!;
       expect(overrides).not.toHaveProperty("description");
-      expect(resolveWizard(overrides, dict).description).toBe(dict.dashboard.templateCompanyDesc);
+      expect(resolveWizard(overrides, dict).description).toContain(dict.dashboard.templateCompanyDesc);
     }
     // In a new draft an empty description is the user's own.
     expect(reopened({ template: "company", description: "" })).toEqual({ template: "company", description: "" });

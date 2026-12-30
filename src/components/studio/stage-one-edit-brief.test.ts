@@ -204,11 +204,11 @@ describe("StageOneEditBrief", () => {
     it("keeps an automatic requirements draft up to date on screen and leaves writing it to the server", () => {
       const written = project({ template: "e-commerce", features: ["cart"], uxPrefs: null });
       const auto = { ...written, scopeRequirements: edit(written, (o) => ({ ...o, requirements: undefined })).view.requirements };
-      expect(auto.scopeRequirements).toContain("Platform: Web\n");
+      expect(auto.scopeRequirements).toContain(", for Web.\n");
       // Nothing that is only suggested is in it: it is about what is stored.
       expect(auto.scopeRequirements).not.toContain(dict.wizard.ux.primaryGoal.label);
       const mobile = edit(auto, (o) => ({ ...o, targets: ["web", "mobile"] }));
-      expect(mobile.view.requirements).toContain("Platform: Web, Mobile\n");
+      expect(mobile.view.requirements).toContain(", for Web, Mobile.\n");
       expect(mobile.body).not.toHaveProperty("scopeRequirements");
       expect(edit(auto, (o) => ({ ...o, requirements: "Mine" })).body.scopeRequirements).toBe("Mine");
       // Going back to automatic is a change of the user's own text.

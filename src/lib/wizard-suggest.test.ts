@@ -1,3 +1,4 @@
+import { withoutMarks } from "./detail-drafts";
 import { describe, expect, it } from "vitest";
 import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
@@ -34,7 +35,9 @@ describe("acceptSuggestions", () => {
       const before = resolve(site);
       const all = STEPS.reduce(accept, site);
       const after = resolve(all);
-      expect(buildCreatePayload({ ...after, missing: [] }), label).toEqual(buildCreatePayload({ ...before, missing: [] }));
+      // Only the marks on what was still a suggestion go.
+      const sent = (r: typeof before) => { const body = buildCreatePayload({ ...r, missing: [] }); return body && { ...body, scopeRequirements: withoutMarks(body.scopeRequirements, dict) }; };
+      expect(sent(after), label).toEqual(sent(before));
       expect(after.adjustments, label).toEqual([]);
       // Where FUSE has no suggestion for the data, the user has to say so.
       expect(after.missing, label).toEqual(before.security.data.length === 0 ? ["data"] : []);

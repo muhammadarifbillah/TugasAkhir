@@ -106,7 +106,9 @@ describe("Stage 1 brief card and optional AI proposal UI", () => {
     // Without a stack the stage used to open on the chat, with the sheet out of sight.
     expect(workspace).toContain("? briefFirst || !!props.analysisStack?.recommendedStack");
     expect(workspace).toMatch(/\{!briefFirst && \(\s*<div[\s\S]{0,400}dict\.studio\.targetsTitle/);
-    expect(workspace).toMatch(/\{\(!briefFirst \|\| \(!briefUnused && analysisInfo\?\.recommendedStack\)\) && \(\s*<div[\s\S]{0,400}dict\.studio\.stackTitle/);
+    // What the parts of a brief-based Stage 1 hold is not shown a second time below them.
+    expect(workspace).toMatch(/\{!briefFirst && \(\s*<div[\s\S]{0,400}dict\.studio\.stackTitle/);
+    for (const list of ["analysisInfo?.securityRequirements", "props.analysisDataClassification.length > 0"]) expect(workspace).toContain(`{!briefFirst && ${list}`);
     // Without an AI model the bar leads to the same question as the card; the eye of an empty step leads to the brief.
     expect(workspace).toContain('briefFirst && props.hasModel === false && currentStep?.id === "stack"');
     expect(workspace).toContain("onClick: openStackChoice }");

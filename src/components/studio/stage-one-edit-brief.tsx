@@ -44,7 +44,7 @@ import { optionCopy } from "@/lib/wizard-options";
 const TAB_IDS: readonly BriefTab[] = ["details", ...SECTION_IDS];
 
 /** The maximum of PATCH /api/projects/[id]; a new project may bring more. */
-const MAX_REQUIREMENTS = 4000;
+const MAX_REQUIREMENTS = 10_000;
 
 /** One line above the buttons, with a way to every tab it is about. Always mounted, so that it is announced. */
 function FooterNotice({ id, text, links, note, className }: { id: string; text: string; links: { key: string; label: string; name: string; go: () => void }[]; note?: string; className?: string }) {

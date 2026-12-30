@@ -323,7 +323,7 @@ describe("creating the project", () => {
       theme: { themeId: "smooth", layoutId: "auto" },
       idea: { problem: "Queues" },
     });
-    expect(sent.scopeRequirements).toContain(`${w.targets.label}: ${w.targets.items.web.name}`);
+    expect(sent.scopeRequirements).toContain(`, for ${w.targets.items.web.name}.`);
     expect(bodies("/api/user/github")).toEqual([JSON.stringify({ pat: "ghp_secret" })]);
     expect(push).toHaveBeenCalledWith("/en/studio/p1/analysis");
   });
@@ -488,7 +488,9 @@ describe("the last project's choices", () => {
     expect(sent.security.waived).toEqual([]);
     expect(sent.security.controls).toContain("baseline.httpsHeaders");
     expect(sent.security.aiNotes).toEqual([]);
-    expect(sent.idea).toEqual({});
+    // Written from the choices anew, never taken from that project.
+    expect(sent.idea).toMatchObject({ problem: expect.any(String), mvp: expect.any(String) });
+    expect(sent.idea).not.toHaveProperty("value");
     expect(JSON.stringify(sent)).not.toMatch(/Old|Rotate/);
   });
 

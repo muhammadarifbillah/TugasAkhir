@@ -33,7 +33,7 @@ function dialog(project: Stored, dict = id as unknown as Dictionary) {
       dict, projectId: "p", nextStage: "Desain", approved: false, missing: [], waiting: false, rest: { findings: 0, changes: 0, ticked: 0, serious: 0, extra: 0 },
       fingerprint: "f", coverage: { scope: "brief", stack: "brief", security: "brief", data: "brief", recommendations: "needsAi", missing: [] },
       stepContent: (step) => getStepResultContent(step, ctx), switchedOff: [], pending: false, open: true,
-      onOpenChange: noop, onRefresh: noop, onShowFindings: noop, onOpenBrief: noop, onComplete: noop,
+      onOpenChange: noop, onRefresh: noop, toSee: 0, onShowRow: () => {}, onShowFindings: noop, onOpenBrief: noop, onComplete: noop,
     }),
   );
 }

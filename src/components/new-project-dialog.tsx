@@ -85,7 +85,7 @@ export function NewProjectDialog({
     setCleared("");
   };
   const outputLanguage = lang === "id" ? "id" : "en";
-  const resolved = useMemo(() => resolveWizard(overrides, dict, { outputLanguage }), [overrides, dict, outputLanguage]);
+  const resolved = useMemo(() => resolveWizard(overrides, dict, { outputLanguage, fillsIdea: true }), [overrides, dict, outputLanguage]);
   const { template, category, payload } = resolved;
   /** Template code whose feature pop-up is open; the type only changes on Setuju. */
   const [pendingCode, setPendingCode] = useState<string | null>(null);
@@ -95,7 +95,7 @@ export function NewProjectDialog({
   const [beforeReset, setBeforeReset] = useState<WizardOverrides | null>(null);
   /** Platforms ticked only because one of those types had none of the user's. */
   const [forcedTargets, setForcedTargets] = useState<readonly Target[]>([]);
-  const change = useMemo(() => beforeReset && typeChange(resolveWizard(beforeReset, dict, { outputLanguage }), resolved), [beforeReset, resolved, dict, outputLanguage]);
+  const change = useMemo(() => beforeReset && typeChange(resolveWizard(beforeReset, dict, { outputLanguage, fillsIdea: true }), resolved), [beforeReset, resolved, dict, outputLanguage]);
   const [resetUndone, setResetUndone] = useState(false);
   const { hydrated, draftAvailable, draftDismissed, setDraftDismissed } = useWizardDraft(userId);
   const [githubStatus, setGithubStatus] = useState<{ connected: boolean; username: string | null } | null>(null);
@@ -217,7 +217,7 @@ export function NewProjectDialog({
     const next = withType(overrides, code, picked);
     // Over several types the way back leads to the first one.
     const from = beforeReset ?? overrides;
-    const changed = template !== code && typeChange(resolveWizard(from, dict, { outputLanguage }), resolveWizard(next, dict, { outputLanguage }));
+    const changed = template !== code && typeChange(resolveWizard(from, dict, { outputLanguage, fillsIdea: true }), resolveWizard(next, dict, { outputLanguage, fillsIdea: true }));
     if (template !== code) {
       setBeforeReset(changed ? from : null);
       setForcedTargets(changed ? forcedNow() : []);

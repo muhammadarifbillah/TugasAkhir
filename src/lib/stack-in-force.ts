@@ -49,6 +49,6 @@ export function withStackInForce<T extends StackedProject>(project: T): T {
   const readable = safeParse(() => parseNeeds({ ...needs, stack: wanted })) !== null;
   followed.needs = { ...needs, stack: readable ? wanted : { mode: "custom" } };
   // A brief that left the stack open says nothing about one in its requirements.
-  if (own) followed.scopeRequirements = refreshedRequirements(project.scopeRequirements ?? "", project, followed, DICTS) || project.scopeRequirements;
+  if (own) followed.scopeRequirements = refreshedRequirements(project.scopeRequirements ?? "", project, followed, DICTS, true) || project.scopeRequirements;
   return followed;
 }

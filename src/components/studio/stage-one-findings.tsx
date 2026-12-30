@@ -106,11 +106,11 @@ function Group({ icon: Icon, title, count, children }: { icon: LucideIcon; title
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-2.5 border-t border-[var(--border-subtle)] pt-4">
-      <h4 id={id} className="flex items-center gap-2 text-sm font-semibold text-foreground">
+      <h5 id={id} className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
         <Icon className="size-4 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />
         {title}
         <Badge variant="secondary" className="tabular-nums">{count}</Badge>
-      </h4>
+      </h5>
       {children}
     </section>
   );
@@ -470,17 +470,16 @@ export function StageOneFindings(props: StageOneFindingsProps) {
   };
   const errorAt = (here: boolean) => (atSerious === here ? extraError : null);
   return (
-    <section aria-labelledby={FINDINGS_ID} // Clipped, not hidden: that would be the box the buttons stick to.
-    className="card-elevated overflow-clip rounded-[12px] border border-[var(--border-subtle)] bg-card">
-      <div className="fuse-card-header flex items-center gap-2 px-4 py-2.5">
+    <section aria-labelledby={FINDINGS_ID} className="border-t border-[var(--border-subtle)]">
+      <div className="flex items-center gap-2 px-4 pt-4">
         <ScanSearch className="size-4 shrink-0 text-[var(--accent-mid)]" aria-hidden="true" />
-        <h3
+        <h4
           id={FINDINGS_ID}
           tabIndex={-1}
-          className="-mx-1 rounded-sm px-1 text-xs font-semibold uppercase tracking-[0.12em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="-mx-1 rounded-sm px-1 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {dict.studio.stageSteps.recommendations}
-        </h3>
+        </h4>
       </div>
       <div className="grid grid-cols-1 gap-4 p-4">
         <CheckRow {...props} clean={findings.length + items.length + recommendations.length === 0} />

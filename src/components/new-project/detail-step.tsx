@@ -243,6 +243,7 @@ export function AutoText({ step, path, id, label, rows, maxLength, placeholder }
         name={id}
         rows={rows}
         maxLength={maxLength}
+        className="field-sizing-content"
         value={own ?? resolved[path]}
         onChange={(e) => onChange((prev) => withOverride(prev, path, e.target.value))}
         placeholder={placeholder}
@@ -271,6 +272,7 @@ export function DetailStep({
   const { payload } = resolved;
   const missing = STEPS.map((n) => ({ n, fields: missingFields(resolved, n, dict) })).filter(({ fields }) => fields.length > 0);
   const nameEmptied = overrides.name !== undefined && !overrides.name.trim();
+  const isAuto = (field: (typeof IDEA_FIELDS)[number]) => resolved.meta[`idea.${field}`]?.source === "auto";
   const set = (path: string, value: string | undefined) => onChange((prev) => withOverride(prev, path, value));
 
   return (
@@ -354,7 +356,7 @@ export function DetailStep({
         <p className="text-xs leading-relaxed text-muted-foreground">{d.contentLanguageHint}</p>
       </div>
 
-      <AutoText step={step} path="description" id="description" label={d.description} rows={2} maxLength={2000} placeholder={d.phDescription} />
+      <AutoText step={step} path="description" id="description" label={d.description} rows={3} maxLength={2000} placeholder={d.phDescription} />
 
       <fieldset className="grid gap-3 rounded-xl border border-[var(--border-subtle)] p-3">
         <legend className="px-1 text-xs font-semibold text-foreground">{w.idea.label}</legend>
@@ -363,17 +365,26 @@ export function DetailStep({
           {IDEA_FIELDS.map((field) => {
             const copy: { label: string; placeholder: string; placeholders: Record<string, string> } = w.idea[field];
             return (
-              <label key={field} className={cn("grid gap-1 text-xs", field === "mvp" && "sm:col-span-2")}>
-                <span className="font-medium">{copy.label}</span>
+              <div key={field} data-field={`idea.${field}`} role="group" aria-label={copy.label} tabIndex={-1} className={cn("grid content-start gap-1 rounded-lg text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", field === "mvp" && "sm:col-span-2")}>
+                <span className="flex min-h-7 flex-wrap items-center gap-2">
+                  <Label htmlFor={`idea-${field}`} className="text-xs">{copy.label}</Label>
+                  {isAuto(field) && <ChoiceBadgeTag dict={dict} badge="auto" id={`idea-${field}-source`} />}
+                  {overrides.idea?.[field] !== undefined && field !== "value" && resolved.category && (
+                    <span className="ml-auto"><ResetButton step={step} path={`idea.${field}`} label={copy.label} /></span>
+                  )}
+                </span>
                 <Textarea
                   id={`idea-${field}`}
-                  rows={2}
+                  rows={3}
                   maxLength={500}
-                  value={overrides.idea?.[field] ?? ""}
-                  onChange={(e) => set(`idea.${field}`, e.target.value || undefined)}
+                  className="field-sizing-content"
+                  value={overrides.idea?.[field] ?? resolved.idea[field] ?? ""}
+                  onChange={(e) => set(`idea.${field}`, field === "value" ? e.target.value || undefined : e.target.value)}
                   placeholder={copy.placeholders[resolved.category ?? "default"] ?? copy.placeholder}
+                  aria-describedby={isAuto(field) ? `idea-${field}-source` : field === "value" ? "idea-value-hint" : undefined}
                 />
-              </label>
+                {field === "value" && <span id="idea-value-hint" className="text-[11.5px] leading-relaxed text-muted-foreground">{w.idea.onlyYou}</span>}
+              </div>
             );
           })}
         </div>
@@ -392,7 +403,7 @@ export function DetailStep({
         />
       </div>
 
-      <AutoText step={step} path="requirements" id="scopeRequirements" label={d.requirements} rows={6} maxLength={10000} placeholder={d.phRequirements} />
+      <AutoText step={step} path="requirements" id="scopeRequirements" label={d.requirements} rows={14} maxLength={10000} placeholder={d.phRequirements} />
 
       <details className="min-w-0 rounded-xl border border-[var(--border-subtle)] p-3 text-xs">
         <summary className="cursor-pointer rounded-md font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{w.details.payloadTitle}</summary>

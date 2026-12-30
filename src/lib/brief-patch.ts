@@ -41,7 +41,7 @@ import { parseUxPrefs } from "@/lib/ux-prefs";
 
 export const briefFieldsSchema = z.object({
   name: z.string().min(1).max(120).optional(),
-  scopeRequirements: z.string().max(4000).optional(),
+  scopeRequirements: z.string().max(10_000).optional(),
   description: z.string().max(2000).optional(),
   uiPreferences: z.string().max(10000).optional(),
   targets: z.array(z.enum(["web", "mobile"])).min(1).max(2).optional(),
@@ -79,7 +79,7 @@ const BRIEF_FIELDS = [
   "outputLanguage",
 ] as const;
 
-/** The choices requirementsDraft is built from. */
+/** The choices the automatic requirements are written from. */
 const DRAFT_FIELDS = ["targets", "features", "needs", "designPrefs", "uxPrefs", "security"] as const;
 
 /** Why Stage 1 may not be written now, or null. Call it while holding the project row lock. */

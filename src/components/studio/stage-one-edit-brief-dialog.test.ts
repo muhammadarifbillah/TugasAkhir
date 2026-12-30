@@ -268,12 +268,12 @@ describe("closing", () => {
 describe("Details", () => {
   it("keeps to the limits of the server", () => {
     const dialog = edit(full);
-    const limits = { editBriefName: 120, editBriefDescription: 2000, editBriefRequirements: 4000, editBriefUi: 10000, "editBriefIdea-problem": 500, "editBriefIdea-mvp": 500 };
+    const limits = { editBriefName: 120, editBriefDescription: 2000, editBriefRequirements: 10_000, editBriefUi: 10000, "editBriefIdea-problem": 500, "editBriefIdea-mvp": 500 };
     for (const [id, max] of Object.entries(limits)) expect(dialog.byId(id).maxLength, id).toBe(max);
-    const long = edit({ ...full, scopeRequirements: "x".repeat(4100) });
-    const over = fmt(s.editBriefTooLong, { n: 90, max: 4000 });
+    const long = edit({ ...full, scopeRequirements: "x".repeat(10_100) });
+    const over = fmt(s.editBriefTooLong, { n: 90, max: 10_000 });
     expect(long.text()).not.toContain(over);
-    long.type("editBriefRequirements", "x".repeat(4090));
+    long.type("editBriefRequirements", "x".repeat(10_090));
     expect(long.text()).toContain(over);
   });
 
@@ -324,7 +324,7 @@ describe("Details", () => {
     expect(dialog.panel("ux")).toBeDefined();
     expect(dialog.text()).toContain(w.adjustments.title);
     // The requirements were still automatic, so they follow at once.
-    expect(String(dialog.byId("editBriefRequirements").value)).toContain("Platform: Web\n");
+    expect(String(dialog.byId("editBriefRequirements").value)).toContain(", for Web.\n");
     await dialog.click();
     expect(bodies()[0]).toMatchObject({ targets: ["web"], designPrefs: { navigation: "hamburger" }, uxPrefs: { devicePriority: "desktopFirst" } });
     expect(bodies()[0]).not.toHaveProperty("scopeRequirements");
@@ -584,13 +584,9 @@ describe("the brief card", () => {
 
   it("opens the result of every filled sub-step, also while a change waits or the stage is finished", () => {
     const coverage = { ...analysisCoverage(null, 0), scope: "partial" as const, security: "brief" as const, data: "ai" as const };
-    const view = (step: keyof typeof s.stageSteps) => fmt(dict.workspace.viewStepResult, { step: s.stageSteps[step] });
     for (const page of [{}, { readOnly: true }, { waiting: { approved: true, changes: [] } }]) {
-      events.step.mockReset();
-      const sheet = card({ coverage, ...page });
-      for (const step of ["scope", "security", "data"] as const) sheet.press(view(step));
-      expect(events.step.mock.calls).toEqual([["scope"], ["security"], ["data"]]);
-      expect(sheet.all((p) => p["aria-label"] === view("stack"))).toEqual([]);
+      const rows = card({ coverage, ...page }).all((p) => p["data-row"] !== undefined);
+      expect(rows.map((p) => [p["data-row"], p["data-state"] === "empty"])).toEqual([["scope", false], ["stack", true], ["security", false], ["data", false]]);
     }
   });
 

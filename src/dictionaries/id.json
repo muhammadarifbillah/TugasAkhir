@@ -912,7 +912,7 @@
     "sessionExpired": "Sesi Anda sudah berakhir. Masuk kembali, lalu coba lagi.",
     "aiMade": "Dibuat AI — tinjau sebelum dipakai",
     "fromChoices": "Dari pilihan Anda",
-    "briefCardTitle": "Brief proyek",
+    "briefCardTitle": "Brief Anda",
     "briefSheet": {
       "use": "Gunakan brief",
       "useHint": "Mengisi sub-langkah Tahap 1 dari pilihan Anda, tanpa AI.",
@@ -955,16 +955,15 @@
       "securityOff": "{n} Anda matikan: {names}",
       "unreadable": "Tidak bisa dibaca",
       "allChoices": "Lihat semua pilihan",
-      "usedNotice": "Tahap 1 sudah terisi dari brief. Buka “Lihat” pada tiap sub-langkah untuk memeriksa isinya; yang masih kosong ditandai.",
-      "appliedNotice": "Perubahan brief sudah masuk ke Tahap 1. Buka “Lihat” pada tiap sub-langkah untuk memeriksanya lagi.",
-      "view": "Lihat",
+      "usedNotice": "Tahap 1 sudah terisi dari brief. Buka tiap baris di bagian Pemeriksaan untuk melihat isinya; yang masih kosong ditandai.",
+      "appliedNotice": "Perubahan brief sudah masuk ke Tahap 1. Buka tiap baris di bagian Pemeriksaan untuk memeriksanya lagi.",
       "allFilled": "Semua bagian sudah terisi.",
       "noResult": "Belum ada hasil. Pilih “Gunakan brief” di lembar brief untuk mengisi Tahap 1.",
       "chatEmpty": "Tahap 1 diisi dari brief Anda. Buka tab Hasil untuk memakai, memeriksa, dan mengesahkannya.",
       "stageTitle": "Isi Tahap 1",
       "stageTitleApproved": "Isi Tahap 1 yang disahkan",
       "stageTitleOld": "Isi Tahap 1 yang lama",
-      "stageOldHint": "Sub-langkah ini, serta kartu stack, kebutuhan keamanan, dan klasifikasi data di bawahnya, belum memakai brief yang baru.",
+      "stageOldHint": "Bagian-bagian ini belum memakai brief yang baru.",
       "stackOpen": "Belum ada stack. Pilih sendiri di brief, atau minta usulan AI.",
       "stackOpenNoAi": "Belum ada stack. Usulan AI belum tersedia karena belum ada model AI yang diatur, jadi pilih sendiri di brief.",
       "askStack": "Minta usulan AI",
@@ -1066,7 +1065,8 @@
       "errorChanged": "Brief berubah dan belum diterapkan ke Tahap 1. Pilih “Terapkan perubahan” di lembar brief dulu.",
       "errorContent": "Isi Tahap 1 baru saja berubah. Periksa lagi, lalu sahkan.",
       "errorStale": "Daftar usulan sudah berubah dan baru saja dimuat ulang. Periksa pilihan Anda, lalu coba lagi.",
-      "errorGone": "Bagian ini sudah tidak ada. Halaman baru saja dimuat ulang."
+      "errorGone": "Bagian ini sudah tidak ada. Halaman baru saja dimuat ulang.",
+      "ideaAuto": "Masalah dan target pengguna masih teks otomatis. Pastikan sudah sesuai."
     },
     "stageOneChat": {
       "placeholder": "Tanyakan sesuatu atau minta usulan untuk brief ini",
@@ -1324,6 +1324,56 @@
       "filterProject": "Proyek & tahap",
       "filterApp": "Aplikasi",
       "noFilterMatch": "Tidak ada aktivitas pada kategori ini."
+    },
+    "parts": {
+      "brief": "Ringkasan pilihan Anda di wizard. Ubah di sini bila ada yang belum sesuai.",
+      "checkTitle": "Pemeriksaan",
+      "check": "Bandingkan pilihan Anda dengan isi Tahap 1, lalu tangani temuannya.",
+      "approvalTitle": "Pengesahan",
+      "approval": "Langkah terakhir. Yang Anda sahkan menjadi acuan Tahap 2 sampai 5.",
+      "part": "Bagian",
+      "fromBrief": "Dari brief",
+      "checked": "Yang diperiksa",
+      "status": "Status",
+      "fits": "Sesuai",
+      "look": "Perlu dilihat",
+      "empty": "Belum ada",
+      "leftToAi": "Diserahkan ke AI",
+      "controls": "{n} kontrol",
+      "toSee": "{n} bagian masih perlu dilihat.",
+      "showRow": "Lihat bagiannya"
+    },
+    "compare": {
+      "title": "Apa beda brief dan Tahap 1?",
+      "brief": "Brief (wizard)",
+      "stage": "Tahap 1",
+      "rows": [
+        {
+          "label": "Untuk apa",
+          "brief": "Mencatat apa yang Anda inginkan",
+          "stage": "Memeriksa catatan itu, lalu mengesahkannya"
+        },
+        {
+          "label": "Siapa yang mengisi",
+          "brief": "Anda",
+          "stage": "Terisi dari brief; AI hanya mengusulkan"
+        },
+        {
+          "label": "Isinya",
+          "brief": "Jenis, fitur, tampilan, kebutuhan, keamanan",
+          "stage": "Cakupan, stack, persyaratan keamanan bernomor, klasifikasi data, temuan"
+        },
+        {
+          "label": "Cara mengubah",
+          "brief": "Ubah brief",
+          "stage": "Ubah brief, atau terima usulan"
+        },
+        {
+          "label": "Hasilnya",
+          "brief": "Bahan untuk diperiksa",
+          "stage": "Acuan yang dipakai Tahap 2 sampai 5"
+        }
+      ]
     }
   },
   "stages": {
@@ -4845,7 +4895,7 @@
     },
     "idea": {
       "label": "Kanvas ide",
-      "hint": "Opsional; membantu AI memahami produk.",
+      "hint": "Disusun dari pilihan Anda, dan mengikutinya sampai Anda mengubahnya. Periksa apakah sudah sesuai.",
       "problem": {
         "label": "Masalah yang diselesaikan",
         "placeholder": "Masalah apa yang ingin dipecahkan?",
@@ -4891,7 +4941,8 @@
           "default": "Apa yang harus ada lebih dulu?",
           "ecommerce": "Katalog, keranjang, checkout?"
         }
-      }
+      },
+      "onlyYou": "Hanya Anda yang tahu jawabannya, jadi bagian ini tidak diisi otomatis."
     },
     "coverage": {
       "title": "Kelengkapan brief",
@@ -5447,7 +5498,100 @@
       "Tentukan data yang dijaga dan seberapa ketat perlindungannya.",
       "Periksa semua pilihan, beri nama, lalu buat proyeknya."
     ],
-    "typeRestoredNone": "Pilihan sebelumnya sudah kembali. Belum ada jenis situs."
+    "typeRestoredNone": "Pilihan sebelumnya sudah kembali. Belum ada jenis situs.",
+    "drafts": {
+      "description": {
+        "goal": "Tujuan utama pengunjungnya adalah {goal}.",
+        "features": "Rilis pertama memuat {features}.",
+        "more": "{features}, dan {n} fitur lain",
+        "open": "Situs dibuka lewat {platforms} tanpa login.",
+        "login": "Situs dibuka lewat {platforms}, dengan login. Penggunanya: {roles}."
+      },
+      "requirements": {
+        "suggestion": "(saran)",
+        "custom": "khusus",
+        "heads": {
+          "scope": "RUANG LINGKUP",
+          "users": "PENGGUNA DAN AKSES",
+          "look": "TAMPILAN",
+          "ux": "PENGALAMAN PENGGUNA",
+          "security": "KEAMANAN DAN DATA",
+          "scale": "SKALA DAN JADWAL"
+        },
+        "lines": {
+          "site": "Situs {site} untuk {platforms}.",
+          "first": "Rilis pertama: {features}.",
+          "later": "Fase berikutnya: {features}.",
+          "roles": "Digunakan oleh {roles}.",
+          "noLogin": "Semua halaman bisa dibuka tanpa login.",
+          "login": "Pengguna masuk dengan {methods}.",
+          "integrations": "Terhubung dengan",
+          "stack": "Dibuat dengan",
+          "theme": "Tema {theme}, palet {palette}.",
+          "themeOnly": "Tema {theme}.",
+          "mode": "Mode warna: {mode}.",
+          "navigation": "Navigasi: {navigation}.",
+          "style": "Gambar: {imagery}. Gaya ikon: {icons}.",
+          "density": "Kepadatan: {density}. Ukuran teks: {text}. Animasi: {motion}.",
+          "goal": "Tujuan utama pengunjung: {goal}. Tombol utamanya terlihat di beranda tanpa menggulir.",
+          "device": "Prioritas perangkat: {device}.",
+          "languages": "Konten ditulis dalam {languages}.",
+          "tone": "Nada bahasa: {tone}.",
+          "accessibility": "Memenuhi WCAG 2.2 {level}.",
+          "extras": "Aksesibilitas tambahan",
+          "flows": "Alur yang disediakan",
+          "help": "Bantuan untuk pengunjung",
+          "connection": "Koneksi pengunjung: {connection}.",
+          "level": "Tingkat perlindungan: {level}.",
+          "data": "Data yang dikelola",
+          "noData": "Tidak ada data pribadi yang disimpan.",
+          "regulations": "Aturan yang diikuti",
+          "ops": "Kebiasaan operasional",
+          "retention": "Masa simpan data: {retention}.",
+          "users": "Perkiraan pengguna: {users}.",
+          "release": "Target rilis: {release}."
+        }
+      },
+      "idea": {
+        "audience": "{roles} yang memakai situs {site}.",
+        "audienceGuest": "pengunjung umum",
+        "problem": {
+          "marketplace": "Penjual kecil sulit menjangkau pembeli, dan pembeli harus berpindah-pindah toko untuk membandingkan.",
+          "ecommerce": "Pelanggan sulit melihat produk dan memesan tanpa datang ke toko atau berkirim pesan.",
+          "saas": "Tim mengerjakan data di berkas yang tersebar, sehingga sulit dipantau bersama.",
+          "clinic": "Pasien harus menelepon atau antre untuk membuat janji, dan jadwal dokter sulit dilihat.",
+          "restaurant": "Tamu sulit melihat menu dan memesan meja sebelum datang.",
+          "hotel": "Tamu sulit mengetahui kamar yang kosong dan memesan langsung.",
+          "event": "Calon peserta sulit menemukan jadwal acara dan mendapatkan tiket.",
+          "nonprofit": "Donatur sulit mengetahui program yang berjalan dan ke mana donasinya dipakai.",
+          "news": "Pembaca sulit menemukan berita terbaru yang tertata menurut topik.",
+          "blog": "Tulisan tersebar di media sosial dan sulit dicari kembali.",
+          "docs": "Pengguna sulit menemukan panduan yang tepat saat mengalami masalah.",
+          "company": "Calon klien sulit mengetahui layanan perusahaan dan cara menghubunginya.",
+          "portfolio": "Karya tersebar di banyak tempat, sehingga calon klien sulit menilainya.",
+          "jobs": "Pelamar dan perusahaan sulit saling menemukan lewat satu tempat yang jelas.",
+          "school": "Orang tua dan calon siswa sulit mendapatkan informasi dan mendaftar.",
+          "lms": "Peserta sulit mengikuti pelajaran dan melihat kemajuannya di satu tempat.",
+          "community": "Anggota sulit berdiskusi, dan percakapan lama mudah hilang.",
+          "api": "Pengembang sulit memakai data tanpa dokumentasi dan akses yang jelas."
+        },
+        "success": {
+          "buy": "Jumlah pembelian setiap bulan bertambah.",
+          "signup": "Jumlah pengguna baru yang membuat akun bertambah.",
+          "book": "Jumlah pemesanan lewat situs bertambah.",
+          "contact": "Jumlah pesan yang masuk lewat situs bertambah.",
+          "read": "Pengunjung membaca lebih dari satu halaman.",
+          "donate": "Jumlah dan nilai donasi bertambah.",
+          "apply": "Jumlah lamaran atau pendaftaran yang lengkap bertambah.",
+          "learn": "Lebih banyak peserta menyelesaikan pelajarannya.",
+          "join": "Jumlah anggota aktif bertambah.",
+          "subscribe": "Jumlah pelanggan kabar bertambah.",
+          "download": "Jumlah unduhan bertambah.",
+          "compare": "Pengunjung memilih setelah membandingkan, tanpa bertanya lagi.",
+          "support": "Pertanyaan yang sama lebih jarang masuk."
+        }
+      }
+    }
   },
   "game": {
     "level": "Tahap {n}",

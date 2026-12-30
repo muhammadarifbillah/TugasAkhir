@@ -103,7 +103,7 @@ export const editButton = (page: Page) => page.getByRole("button", { name: dict.
 export const openStageOne = (page: Page, id: string) => open(page, stageOne(id), editButton(page));
 
 export const briefButton = (page: Page) => page.locator("#use-brief");
-export const approval = (page: Page) => page.getByRole("region", { name: dict.studio.reviewDialogTitle });
+export const approval = (page: Page) => page.getByRole("region", { name: dict.studio.parts.approvalTitle });
 export const approvalDialog = (page: Page) => page.getByRole("dialog", { name: dict.studio.reviewDialogTitle });
 
 export async function fillFromBrief(page: Page) {

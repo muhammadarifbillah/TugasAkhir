@@ -4,7 +4,7 @@ import en from "@/dictionaries/en.json";
 import idDict from "@/dictionaries/id.json";
 import type { Dictionary } from "@/lib/i18n";
 import { createProjectSchema } from "./api-schemas";
-import { requirementsDraft } from "./brief-view";
+import { requirementsText, withoutMarks } from "./detail-drafts";
 import { parseDesignPrefs } from "./design-prefs";
 import type { Target } from "./platform";
 import { validateProjectChoices } from "./project-brief";
@@ -878,22 +878,10 @@ describe("texts and language", () => {
   it("drafts the requirements from the effective choices until the user writes their own", () => {
     const r = resolve({ ...complete, features: ["contactForm"] });
     expect(r.requirementsSource).toBe("auto");
-    expect(r.requirements).toBe(
-      requirementsDraft(
-        {
-          template: r.template,
-          features: r.features,
-          laterFeatures: r.needs.laterFeatures,
-          needs: r.needs,
-          uxPrefs: r.ux,
-          designPrefs: r.design,
-          targets: r.targets,
-          security: r.security,
-        },
-        dict,
-      ).join("\n"),
+    expect(withoutMarks(r.requirements, dict)).toBe(
+      requirementsText({ template: r.template, features: r.features, needs: r.needs, uxPrefs: r.ux, designPrefs: r.design, targets: r.targets, security: r.security, theme: r.theme }, dict),
     );
-    expect(r.requirements).toContain("Platform: Web");
+    expect(r.requirements).toContain(", for Web.");
     for (const own of ["", " Sell bread \n"]) {
       const edited = resolve({ ...complete, requirements: own });
       expect(edited.requirements).toBe(own);
@@ -905,7 +893,8 @@ describe("texts and language", () => {
   it("uses the site type's own description until the user writes one", () => {
     for (const t of TEMPLATES) {
       const r = resolve({ template: t.code });
-      expect(r.description, t.code).toBe(t.desc ? dict.dashboard[t.desc] : "");
+      expect(r.description.startsWith(t.desc ? dict.dashboard[t.desc] : ""), t.code).toBe(true);
+      if (!t.desc) expect(r.description).toBe("");
       expect(r.meta.description.source).toBe("auto");
       expect(rows(r).get("template")?.value).toBe(dict.dashboard[t.label]);
     }
@@ -1051,7 +1040,7 @@ describe("overridesFromSaved", () => {
     const saved = savedFrom(resolve({ ...full, requirements: undefined }).payload!);
     const followed = overridesFromSaved(saved, [dictId, dict]);
     expect("requirements" in followed).toBe(false);
-    expect(resolve({ ...followed, targets: ["web"] }).requirements).toContain("Platform: Web\n");
+    expect(resolve({ ...followed, targets: ["web"] }).requirements).toContain(", for Web.\n");
     // Without dictionaries, in another language, or edited, the stored text is the user's.
     expect(overridesFromSaved(saved).requirements).toBe(saved.scopeRequirements);
     expect(overridesFromSaved(saved, [dictId]).requirements).toBe(saved.scopeRequirements);

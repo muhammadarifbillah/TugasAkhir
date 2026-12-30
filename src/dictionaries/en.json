@@ -912,7 +912,7 @@
     "sessionExpired": "Your session has ended. Sign in again, then retry.",
     "aiMade": "Made by AI — review before using",
     "fromChoices": "From your choices",
-    "briefCardTitle": "Project brief",
+    "briefCardTitle": "Your brief",
     "briefSheet": {
       "use": "Use brief",
       "useHint": "Fills the Stage 1 sub-steps from your choices, without AI.",
@@ -955,16 +955,15 @@
       "securityOff": "{n} switched off by you: {names}",
       "unreadable": "Cannot be read",
       "allChoices": "See every choice",
-      "usedNotice": "Stage 1 is filled in from the brief. Choose “View” on each sub-step to check its content; the ones still empty are marked.",
-      "appliedNotice": "The changes to the brief are now in Stage 1. Choose “View” on each sub-step to check it again.",
-      "view": "View",
+      "usedNotice": "Stage 1 is filled in from the brief. Open each row under Check to see its content; the ones still empty are marked.",
+      "appliedNotice": "The changes to the brief are now in Stage 1. Open each row under Check to look at it again.",
       "allFilled": "Every section has content.",
       "noResult": "No results yet. Choose “Use brief” on the brief sheet to fill in Stage 1.",
       "chatEmpty": "Stage 1 is filled in from your brief. Open the Results tab to use, check and approve it.",
       "stageTitle": "Stage 1 content",
       "stageTitleApproved": "Approved Stage 1 content",
       "stageTitleOld": "Old Stage 1 content",
-      "stageOldHint": "These sub-steps, and the stack, security requirements and data classification cards below them, do not use the new brief yet.",
+      "stageOldHint": "These parts do not use the new brief yet.",
       "stackOpen": "No stack yet. Choose your own in the brief, or ask the AI for a suggestion.",
       "stackOpenNoAi": "No stack yet. AI suggestions are not available because no AI model is configured, so choose your own in the brief.",
       "askStack": "Ask AI for a suggestion",
@@ -1066,7 +1065,8 @@
       "errorChanged": "The brief changed and is not applied to Stage 1 yet. Choose “Apply changes” on the brief sheet first.",
       "errorContent": "The Stage 1 content has just changed. Check it again, then approve it.",
       "errorStale": "The list of suggested changes was out of date and has just been reloaded. Check your choices, then try again.",
-      "errorGone": "This is no longer there. The page has just been reloaded."
+      "errorGone": "This is no longer there. The page has just been reloaded.",
+      "ideaAuto": "The problem and the target users are still the automatic text. Make sure they are right."
     },
     "stageOneChat": {
       "placeholder": "Ask something, or ask for suggestions for this brief",
@@ -1324,6 +1324,56 @@
       "filterProject": "Project & stages",
       "filterApp": "App runtime",
       "noFilterMatch": "No activity in this category."
+    },
+    "parts": {
+      "brief": "A summary of your choices in the wizard. Edit it here if something is not right.",
+      "checkTitle": "Check",
+      "check": "Compare your choices with the content of Stage 1, then deal with the findings.",
+      "approvalTitle": "Approval",
+      "approval": "The last step. Stages 2 to 5 work from the content you approve here.",
+      "part": "Part",
+      "fromBrief": "From the brief",
+      "checked": "To check",
+      "status": "Status",
+      "fits": "Fits",
+      "look": "Needs a look",
+      "empty": "Nothing yet",
+      "leftToAi": "Left to the AI",
+      "controls": "{n} controls",
+      "toSee": "Parts that still need a look: {n}.",
+      "showRow": "Show the part"
+    },
+    "compare": {
+      "title": "How do the brief and Stage 1 differ?",
+      "brief": "Brief (wizard)",
+      "stage": "Stage 1",
+      "rows": [
+        {
+          "label": "What it is for",
+          "brief": "Writing down what you want",
+          "stage": "Checking those notes, then approving them"
+        },
+        {
+          "label": "Who fills it in",
+          "brief": "You",
+          "stage": "Filled in from the brief; the AI only suggests"
+        },
+        {
+          "label": "What is in it",
+          "brief": "Type, features, look, needs, security",
+          "stage": "Scope, stack, numbered security requirements, data classification, findings"
+        },
+        {
+          "label": "How to change it",
+          "brief": "Edit brief",
+          "stage": "Edit brief, or accept a suggestion"
+        },
+        {
+          "label": "What it gives",
+          "brief": "Material to check",
+          "stage": "The baseline that Stages 2 to 5 use"
+        }
+      ]
     }
   },
   "stages": {
@@ -4845,7 +4895,7 @@
     },
     "idea": {
       "label": "Idea canvas",
-      "hint": "Optional; helps the AI understand the product.",
+      "hint": "Written from your choices, and follows them until you change it. Check that it is right.",
       "problem": {
         "label": "Problem solved",
         "placeholder": "What pain are you solving?",
@@ -4891,7 +4941,8 @@
           "default": "What must ship first?",
           "ecommerce": "Catalog, cart, checkout?"
         }
-      }
+      },
+      "onlyYou": "Only you know the answer, so this one is not filled in for you."
     },
     "coverage": {
       "title": "Brief completeness",
@@ -5447,7 +5498,100 @@
       "Decide which data is guarded and how strictly.",
       "Check all choices, give the project a name and create it."
     ],
-    "typeRestoredNone": "Your earlier choices are back. There is no site type yet."
+    "typeRestoredNone": "Your earlier choices are back. There is no site type yet.",
+    "drafts": {
+      "description": {
+        "goal": "The main thing visitors come to do: {goal}.",
+        "features": "The first release has {features}.",
+        "more": "{features}, and {n} more features",
+        "open": "The site opens on {platforms} without a login.",
+        "login": "The site opens on {platforms}, with a login. Its users: {roles}."
+      },
+      "requirements": {
+        "suggestion": "(suggested)",
+        "custom": "custom",
+        "heads": {
+          "scope": "SCOPE",
+          "users": "USERS AND ACCESS",
+          "look": "LOOK",
+          "ux": "USER EXPERIENCE",
+          "security": "SECURITY AND DATA",
+          "scale": "SCALE AND SCHEDULE"
+        },
+        "lines": {
+          "site": "Site type: {site}, for {platforms}.",
+          "first": "First release: {features}.",
+          "later": "Later phase: {features}.",
+          "roles": "Used by {roles}.",
+          "noLogin": "Every page opens without a login.",
+          "login": "Users sign in with {methods}.",
+          "integrations": "Connected to",
+          "stack": "Built with",
+          "theme": "Theme {theme}, palette {palette}.",
+          "themeOnly": "Theme {theme}.",
+          "mode": "Color mode: {mode}.",
+          "navigation": "Navigation: {navigation}.",
+          "style": "Pictures: {imagery}. Icon style: {icons}.",
+          "density": "Density: {density}. Text size: {text}. Animation: {motion}.",
+          "goal": "Main visitor goal: {goal}. Its main button is in view on the home page without scrolling.",
+          "device": "Device priority: {device}.",
+          "languages": "Content is written in {languages}.",
+          "tone": "Tone: {tone}.",
+          "accessibility": "Meets WCAG 2.2 {level}.",
+          "extras": "Extra accessibility",
+          "flows": "Flows on offer",
+          "help": "Help for visitors",
+          "connection": "Visitor connection: {connection}.",
+          "level": "Protection level: {level}.",
+          "data": "Data handled",
+          "noData": "No personal data is stored.",
+          "regulations": "Rules to follow",
+          "ops": "Operating habits",
+          "retention": "Data retention: {retention}.",
+          "users": "Expected users: {users}.",
+          "release": "Target release: {release}."
+        }
+      },
+      "idea": {
+        "audience": "{roles} using the {site} site.",
+        "audienceGuest": "the general public",
+        "problem": {
+          "marketplace": "Small sellers struggle to reach buyers, and buyers have to go from shop to shop to compare.",
+          "ecommerce": "Customers cannot easily see the products and order without visiting the shop or sending messages.",
+          "saas": "Teams work with data in scattered files, which are hard to follow together.",
+          "clinic": "Patients have to call or queue for an appointment, and doctors' hours are hard to see.",
+          "restaurant": "Guests cannot easily see the menu and book a table before they come.",
+          "hotel": "Guests cannot easily see which rooms are free and book directly.",
+          "event": "Visitors struggle to find the schedule of an event and get a ticket.",
+          "nonprofit": "Donors cannot easily see which programmes are running and how their donation is used.",
+          "news": "Readers struggle to find the latest news ordered by topic.",
+          "blog": "Posts are scattered over social media and hard to find again.",
+          "docs": "Users struggle to find the right guide when they have a problem.",
+          "company": "Potential clients cannot easily see what the company offers and how to reach it.",
+          "portfolio": "The work is scattered over many places, so potential clients cannot judge it easily.",
+          "jobs": "Applicants and employers struggle to find each other in one clear place.",
+          "school": "Parents and future students struggle to get information and enrol.",
+          "lms": "Learners cannot easily follow lessons and see their progress in one place.",
+          "community": "Members struggle to hold discussions, and old conversations get lost.",
+          "api": "Developers struggle to use the data without documentation and clear access."
+        },
+        "success": {
+          "buy": "The number of purchases grows every month.",
+          "signup": "More new users create an account.",
+          "book": "More bookings come in through the site.",
+          "contact": "More messages come in through the site.",
+          "read": "Visitors read more than one page.",
+          "donate": "The number and value of donations grow.",
+          "apply": "More complete applications or enrolments come in.",
+          "learn": "More learners finish their lessons.",
+          "join": "The number of active members grows.",
+          "subscribe": "The number of subscribers grows.",
+          "download": "The number of downloads grows.",
+          "compare": "Visitors choose after comparing, without asking again.",
+          "support": "The same questions come in less often."
+        }
+      }
+    }
   },
   "game": {
     "level": "Stage {n}",

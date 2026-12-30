@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowRight, BadgeCheck, CheckCheck, CheckCircle2, Chevro
 import { SwappedOnMount, contentSwapped } from "@/components/new-project/multi-click-guard";
 import { smallButton } from "@/components/new-project/option-group";
 import { PROPOSAL_STEPS } from "@/components/studio/stage-one-findings";
+import { StageSection } from "@/components/studio/stage-section";
 import type { StepResultContent } from "@/components/studio/step-results";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ export function StageOneApproval({
   approved,
   missing,
   waiting,
+  toSee,
   rest,
   fingerprint,
   coverage,
@@ -46,6 +48,7 @@ export function StageOneApproval({
   open,
   onOpenChange,
   onRefresh,
+  onShowRow,
   onShowFindings,
   onOpenBrief,
   onComplete,
@@ -57,6 +60,8 @@ export function StageOneApproval({
   /** Names of the sub-steps that are still empty. */
   missing: string[];
   waiting: boolean;
+  /** How many parts still have something to look at. */
+  toSee: number;
   rest: StageOneRest;
   /** Names the content that is shown; the server approves no other. */
   fingerprint: string;
@@ -69,6 +74,8 @@ export function StageOneApproval({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRefresh: () => void;
+  /** Goes to the first of those parts. */
+  onShowRow: () => void;
   onShowFindings: () => void;
   onOpenBrief: () => void;
   onComplete: () => void;
@@ -130,9 +137,12 @@ export function StageOneApproval({
   const waits = "aria-disabled:cursor-progress aria-disabled:opacity-70 max-sm:w-full";
 
   return (
-    <section
-      aria-label={s.reviewDialogTitle}
-      className={cn("rounded-[12px] border p-4", approved ? "border-success/35 bg-[var(--success-surface)]" : "border-[var(--accent-ring)] bg-[var(--accent-soft)]")}
+    <StageSection
+      id="stage-one-approval"
+      number={3}
+      title={s.parts.approvalTitle}
+      purpose={s.parts.approval}
+      bodyClassName={cn("p-4", approved ? "bg-[var(--success-surface)]" : "bg-[var(--accent-soft)]")}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 flex-1 basis-64 items-start gap-2.5">
@@ -142,6 +152,14 @@ export function StageOneApproval({
               {approved ? `${f.approved} ${fmt(f.approvedNext, { stage: nextStage })}` : waiting ? f.approveWaits : missing.length > 0 ? fmt(f.approveGaps, { items: missing.join(", ") }) : f.approveReady}
             </p>
             {approved && <p className="text-xs leading-relaxed text-foreground">{f.approvedLater}</p>}
+            {!approved && !waiting && toSee > 0 && (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs leading-relaxed text-foreground">
+                {fmt(s.parts.toSee, { n: toSee })}
+                <button type="button" onClick={onShowRow} className={smallButton}>
+                  {s.parts.showRow} <ArrowRight className="size-3" aria-hidden="true" />
+                </button>
+              </p>
+            )}
           </div>
         </div>
         {approved ? (
@@ -272,6 +290,6 @@ export function StageOneApproval({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </section>
+    </StageSection>
   );
 }

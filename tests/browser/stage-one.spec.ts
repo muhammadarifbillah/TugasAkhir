@@ -332,7 +332,7 @@ test("the longer Indonesian texts of Stage 1 fit on the smallest phone", async (
     await expectFits(page, "[role=dialog]");
   }
   await page.keyboard.press("Escape");
-  await page.getByRole("region", { name: t.reviewDialogTitle }).getByRole("button", { name: t.markReviewed }).click();
+  await page.getByRole("region", { name: t.parts.approvalTitle }).getByRole("button", { name: t.markReviewed }).click();
   await expectOnScreen(page, page.getByRole("dialog", { name: t.reviewDialogTitle }));
   await expectFits(page, "[role=dialog]");
 });

@@ -146,10 +146,36 @@ describe("StageOneBrief rendered card", () => {
 
   it("offers nothing to change on a finished stage", async () => {
     const html = await render({ readOnly: true, hasModel: false, analysisReviewed: true, proposal });
-    // Only the way to the panel with the findings is left.
-    expect(html.match(/<button/g)).toHaveLength(1);
-    expect(html).toContain(fmt(dictId.workspace.viewStepResult, { step: dictId.studio.stageSteps.recommendations }).replace("&", "&amp;"));
+    expect(html).not.toContain("<button");
     expect(html).toContain(sheet.stageTitle);
+  });
+
+  it("has three parts in order, with every card inside one of them", async () => {
+    const parts = dictId.studio.parts;
+    const html = await render();
+    expect([...html.matchAll(/data-stage-section="([^"]+)" aria-label="([^"]+)"/g)].map((m) => [m[1], m[2]])).toEqual([
+      ["stage-one-brief", dictId.studio.briefCardTitle], ["stage-one-content", parts.checkTitle], ["stage-one-approval", parts.approvalTitle],
+    ]);
+    expect(html.match(/card-elevated/g)).toHaveLength(3);
+    // The comparison is open until the brief is used.
+    expect(html).toContain("group/compare");
+    const unused = await render({ used: false });
+    expect(unused).not.toContain("group/compare");
+    for (const row of dictId.studio.compare.rows) expect(unused).toContain(row.stage);
+  });
+
+  it("says of each part what the brief has, what is to be checked and how it stands, and leads to what still needs a look", async () => {
+    const analysis = { source: "brief", briefUsed: true, briefItems: ["summary", "stack", "security", "data"], summary: "S", recommendedStack: {}, securityRequirements: ["A"], dataClassification: ["B"] };
+    const coverage = analysisCoverage({ analysis }, 0);
+    const states = (html: string) => Object.fromEntries([...html.matchAll(/data-row="(\w+)" data-state="(\w+)"/g)].map((m) => [m[1], m[2]]));
+    const { parts } = dictId.studio;
+    const stepContent = (step: string) => ({ title: step, summary: `isi ${step}`, overview: null, visual: `rincian ${step}`, raw: null });
+    const html = await render({ coverage, stepContent });
+    // The target users are not filled in, which belongs to the scope.
+    expect(states(html)).toEqual({ scope: "look", stack: "fits", security: "fits", data: "fits" });
+    for (const text of ["Marketplace", "isi stack", "rincian data", fmt(parts.toSee, { n: 1 })]) expect(html).toContain(text);
+    expect(states(await render())).toEqual({ scope: "empty", stack: "empty", security: "empty", data: "empty" });
+    expect(Object.values(states(await render({ coverage, waiting: { approved: true, changes: [] } })))).toEqual(Array(4).fill("look"));
   });
 
   it("points to Settings and disables AI when no model is configured", async () => {

@@ -1867,6 +1867,45 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
     truncated: truncatedWarning && (briefFirst ? dict.studio.stageOneChat.cutOff : dict.studio.truncatedWarning),
   };
 
+  const languageSetting = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-1 basis-56 items-center gap-2.5 text-xs font-semibold">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground border border-[var(--border-subtle)]">
+          <Languages className="size-4" aria-hidden="true" />
+        </span>
+        <span className="grid gap-0.5">
+          {dict.studio.outputLanguage}
+          {languageNote && <span id="studioOutputLanguage-note" className="font-normal leading-relaxed text-muted-foreground">{languageNote}</span>}
+        </span>
+      </div>
+      <div className="flex items-center gap-2">
+        <Select
+          name="outputLanguage"
+          value={outputLanguage}
+          onValueChange={changeOutputLanguage}
+          disabled={savingLanguage}
+        >
+          <SelectTrigger
+            id="studioOutputLanguage"
+            aria-label={dict.studio.outputLanguage}
+            aria-describedby={languageNote ? "studioOutputLanguage-note" : undefined}
+            className="h-8 w-full max-w-[160px] text-xs border-[var(--border-strong)] bg-background"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(dict.dashboard.languages).map(([code, label]) => (
+              <SelectItem key={code} value={code}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {savingLanguage && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
+      </div>
+    </div>
+  );
+
   const stepContent = (id: string) =>
     getStepResultContent(id, {
       dict,
@@ -2741,6 +2780,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     brief={props.brief}
                     nextStage={nextStage?.name ?? ""}
                     stepContent={stepContent}
+                    settings={languageSetting}
                     openEditSignal={editBriefSignal}
                     approveSignal={approveSignal}
                     onBusyChange={setBriefCardBusy}
@@ -2751,42 +2791,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     onComplete={() => setConfirmComplete(true)}
                   />
                 )}
-                <div className="card-elevated flex flex-wrap items-center justify-between gap-3 rounded-[12px] border bg-card px-4 py-3 border-[var(--border-subtle)]">
-                  <div className="flex min-w-0 flex-1 basis-56 items-center gap-2.5 text-xs font-semibold">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground border border-[var(--border-subtle)]">
-                      <Languages className="size-4" aria-hidden="true" />
-                    </span>
-                    <span className="grid gap-0.5">
-                      {dict.studio.outputLanguage}
-                      {languageNote && <span id="studioOutputLanguage-note" className="font-normal leading-relaxed text-muted-foreground">{languageNote}</span>}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Select
-                      name="outputLanguage"
-                      value={outputLanguage}
-                      onValueChange={changeOutputLanguage}
-                      disabled={savingLanguage}
-                    >
-                      <SelectTrigger
-                        id="studioOutputLanguage"
-                        aria-label={dict.studio.outputLanguage}
-                        aria-describedby={languageNote ? "studioOutputLanguage-note" : undefined}
-                        className="h-8 w-full max-w-[160px] text-xs border-[var(--border-strong)] bg-background"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(dict.dashboard.languages).map(([code, label]) => (
-                          <SelectItem key={code} value={code}>
-                            {label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {savingLanguage && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
-                  </div>
-                </div>
+                {!briefFirst && <div className="card-elevated rounded-[12px] border border-[var(--border-subtle)] bg-card px-4 py-3">{languageSetting}</div>}
                 {/* On a brief-based project the platforms are part of the brief. */}
                 {!briefFirst && (
                   <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
@@ -2852,8 +2857,8 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     </div>
                   </div>
                 )}
-                {/* Without a stack its sub-step in the card above offers the ways to one. */}
-                {(!briefFirst || (!briefUnused && analysisInfo?.recommendedStack)) && (
+                {/* With a brief these are in the parts above. */}
+                {!briefFirst && (
                   <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
                     <div className="fuse-card-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.stackTitle}</h3>
@@ -2900,7 +2905,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     </div>
                   </div>
                 )}
-                {analysisInfo?.securityRequirements && analysisInfo.securityRequirements.length > 0 && (
+                {!briefFirst && analysisInfo?.securityRequirements && analysisInfo.securityRequirements.length > 0 && (
                   <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
                     <div className="fuse-card-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{dict.studio.securityRequirementsTitle}</h3>
@@ -2913,7 +2918,7 @@ function StudioWorkspaceInner(props: StudioWorkspaceProps) {
                     </div>
                   </div>
                 )}
-                {props.analysisDataClassification.length > 0 && (
+                {!briefFirst && props.analysisDataClassification.length > 0 && (
                   <div className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
                     <div className="fuse-card-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em]">{w.dataTitle}</h3>

@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   CircleDot,
   Database,
-  Eye,
-  ListChecks,
   Loader2,
   Pencil,
   Sparkles,
@@ -23,10 +22,11 @@ import type { AnalysisProposal } from "@/lib/stage-one-check";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { type ApiError, aiErrorText, stageOneReasons } from "@/lib/stage-locked";
 import { contentSwapped, useMultiClickGuard } from "@/components/new-project/multi-click-guard";
-import { BriefSheet, STACK_FIELD, type BriefSheetState } from "@/components/studio/brief-sheet";
+import { BriefSheet, STACK_FIELD, briefSays, type BriefSheetState } from "@/components/studio/brief-sheet";
 import { StageOneApproval } from "@/components/studio/stage-one-approval";
 import { StageOneEditBrief } from "@/components/studio/stage-one-edit-brief";
-import { FINDINGS_ID, FINDINGS_NOTICE_ID, StageOneFindings } from "@/components/studio/stage-one-findings";
+import { FINDINGS_ID, FINDINGS_NOTICE_ID, PROPOSAL_STEPS, StageOneFindings } from "@/components/studio/stage-one-findings";
+import { StageSection } from "@/components/studio/stage-section";
 import type { StepResultContent } from "@/components/studio/step-results";
 import type { RecommendationRow } from "@/components/studio/studio-views";
 import type { StageOneCheck } from "@/components/studio/use-stage-one-check";
@@ -39,11 +39,12 @@ import { cn } from "@/lib/utils";
 import { controlName } from "@/lib/wizard-detail";
 import { isSeriousFinding } from "@/lib/recommendation-meta";
 
-const STEP_ORDER: AnalysisStepId[] = ["scope", "stack", "security", "data", "recommendations"];
-/** Where the brief fills a sub-step; recommendations have no place there. */
-const STEP_TABS: Partial<Record<AnalysisStepId, BriefTab>> = { scope: "details", stack: "needs", security: "security", data: "security" };
+/** Where the brief fills a part. */
+const STEP_TABS: Record<Exclude<AnalysisStepId, "recommendations">, BriefTab> = { scope: "details", stack: "needs", security: "security", data: "security" };
 const CONTENT_ID = "stage-one-content";
 const NOTICE_ID = "stage-one-notice";
+const ROW_GRID = "grid gap-x-4 gap-y-1 @xl:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,1.4fr)_8.5rem]";
+const rowId = (step: string) => `stage-one-row-${step}`;
 
 /** Where in Edit brief to start; `field` is a selector on that tab. */
 export interface EditPlace {
@@ -79,12 +80,6 @@ function StatusIcon({ status }: { status: CoverageStatus }) {
   return <AlertTriangle className="size-3.5 text-warning" aria-hidden="true" />;
 }
 
-/** "2 AI findings, 3 extra suggestions"; "" when there are none. */
-function recommendationCounts(dict: Dictionary, serious: number, extra: number): string {
-  const f = dict.studio.findings;
-  return [serious > 0 && fmt(f.seriousCount, { n: serious }), extra > 0 && fmt(f.extraCount, { n: extra })].filter(Boolean).join(", ");
-}
-
 export function StageOneBrief({
   lang,
   dict,
@@ -107,6 +102,7 @@ export function StageOneBrief({
   brief,
   nextStage,
   stepContent,
+  settings,
   onRefresh,
   onSaved,
   onOpenStep,
@@ -143,6 +139,8 @@ export function StageOneBrief({
   /** Name of the stage after this one. */
   nextStage: string;
   stepContent: (step: string) => StepResultContent;
+  /** Settings of the project that go with the brief. */
+  settings?: ReactNode;
   onRefresh: () => void;
   onSaved: () => void;
   /** Shows the result of a sub-step. */
@@ -335,7 +333,17 @@ export function StageOneBrief({
   const missingLabels = coverage.missing.filter((id) => id !== "recommendations").map((id) => stepLabels[id]);
   const serious = recommendations.filter(isSeriousFinding);
   const open = (rec: RecommendationRow) => !rec.isApplied;
-  const found = recommendationCounts(dict, serious.length, recommendations.length - serious.length);
+  const says = briefSays(brief, dict);
+  const about = new Set(findings.map(({ id, tab }) => (id === "stack" ? "stack" : tab === "security" ? "security" : "scope")));
+  /** The parts to look at before approving. */
+  const toSee = PROPOSAL_STEPS.filter((step) => waiting || coverage[step] === "needsAi" || coverage[step] === "partial" || about.has(step as "scope"));
+
+  function showRow(step: string) {
+    const row = document.getElementById(rowId(step));
+    row?.closest("details")?.setAttribute("open", "");
+    row?.focus();
+    row?.scrollIntoView({ block: "center" });
+  }
   const { running } = check;
   const aiDisabled = readOnly || running !== null || sending !== null || !hasModel;
   const aiBlockedReason = readOnly ? dict.workspace.stageReadOnly : !hasModel ? s.noModel : undefined;
@@ -371,26 +379,23 @@ export function StageOneBrief({
         editing={editOpen && pending}
         error={error?.part === "sheet" ? error.text : null}
         readOnly={readOnly}
+        extra={settings}
         onUse={() => sendNow({ part: "sheet", path: "brief", method: "POST", done: () => (waiting ? b.appliedNotice : b.usedNotice) })}
         onEdit={openEdit}
       />
 
       {used && (
         <>
-          <section aria-labelledby={CONTENT_ID} className="card-elevated overflow-hidden rounded-[12px] border border-[var(--border-subtle)] bg-card">
-            <div className="fuse-card-header flex flex-wrap items-center gap-2 px-4 py-2.5">
-              <ListChecks className="size-4 text-[var(--accent-mid)]" aria-hidden="true" />
-              <h3
-                id={CONTENT_ID}
-                tabIndex={-1}
-                className="-mx-1 rounded-sm px-1 text-xs font-semibold uppercase tracking-[0.12em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {!waiting ? b.stageTitle : waiting.approved ? b.stageTitleApproved : b.stageTitleOld}
-              </h3>
-              {!waiting && <Badge variant={analysisReviewed ? "success" : "warning"}>{analysisReviewed ? s.reviewed : s.notReviewed}</Badge>}
-            </div>
-
-            <div className="space-y-3 p-4">
+          <StageSection
+            id={CONTENT_ID}
+            number={2}
+            title={s.parts.checkTitle}
+            purpose={s.parts.check}
+            bodyClassName=""
+            badge={!waiting && <Badge variant={analysisReviewed ? "success" : "warning"}>{analysisReviewed ? s.reviewed : s.notReviewed}</Badge>}
+          >
+            <div className="@container space-y-3 p-4">
+              <h4 className="text-sm font-semibold text-foreground">{!waiting ? b.stageTitle : waiting.approved ? b.stageTitleApproved : b.stageTitleOld}</h4>
               {waiting ? (
                 <p className="text-xs leading-relaxed text-foreground">{b.stageOldHint}</p>
               ) : missingLabels.length > 0 ? (
@@ -398,78 +403,90 @@ export function StageOneBrief({
               ) : (
                 <p className="text-xs text-success">{fromBrief ? (cov.allSet as string) : b.allFilled}</p>
               )}
-              <ul className="grid gap-1.5">
-                {STEP_ORDER.map((step) => {
-                  const status = coverage[step];
-                  const extra = step === "recommendations";
-                  const isStack = step === "stack";
-                  const tab = STEP_TABS[step];
-                  const askAi = isStack ? b.askStack : dict.workspace.askAiForStep;
-                  const fillable = !extra && coverage.missing.includes(step) && askable;
-                  return (
-                    <li
-                      key={step}
-                      aria-busy={running === step || running === "all"}
-                      className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-background px-2.5 py-1.5 text-xs"
-                    >
-                      {extra ? <CircleDot className="size-3.5 text-muted-foreground" aria-hidden="true" /> : <StatusIcon status={status} />}
-                      <span className="font-medium text-foreground">{stepLabels[step]}</span>
-                      <span className="text-muted-foreground">
-                        {extra
-                          ? found || dict.wizard.choice.optional
-                          : status === "needsAi" ? dict.wizard.notFilled : statusText[status]}
-                      </span>
-                      {(extra || status !== "needsAi") && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          className="ms-auto h-7 px-2 text-[11px]"
-                          onClick={() => onOpenStep(step)}
-                          aria-label={fmt(dict.workspace.viewStepResult, { step: stepLabels[step] })}
-                        >
-                          <Eye className="size-3" aria-hidden="true" /> {b.view}
-                        </Button>
-                      )}
-                      {fillable && isStack && <p className="basis-full leading-relaxed text-foreground">{hasModel ? b.stackOpen : b.stackOpenNoAi}</p>}
-                      {fillable && (
-                        <span className={isStack ? "flex flex-wrap gap-1.5 pb-1" : cn("flex flex-wrap gap-1.5", status === "needsAi" && "ms-auto")}>
-                          {tab && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="h-7 px-2 text-[11px]"
-                              onClick={() => openEdit(tab, isStack ? STACK_FIELD : undefined)}
-                              aria-label={isStack ? undefined : `${s.editBrief}: ${stepLabels[step]}`}
-                            >
-                              <Pencil className="size-3" aria-hidden="true" /> {isStack ? b.ownStack : s.editBrief}
-                            </Button>
-                          )}
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 px-2 text-[11px]"
-                            onClick={() => {
-                              // The panel below tells how it goes.
-                              document.getElementById(FINDINGS_ID)?.focus();
-                              void check.run(step);
-                            }}
-                            disabled={aiDisabled}
-                            title={aiBlockedReason}
-                            aria-label={`${askAi}: ${stepLabels[step]}`}
+              <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)]">
+                {/* The arrow of the rows takes the room at the end. */}
+                <div aria-hidden="true" className={cn(ROW_GRID, "hidden border-b border-[var(--border-subtle)] bg-[var(--surface-inset)] py-2 pe-10 ps-3 text-[11px] font-semibold text-muted-foreground @xl:grid")}>
+                  <span>{s.parts.part}</span>
+                  <span>{s.parts.fromBrief}</span>
+                  <span>{s.parts.checked}</span>
+                  <span>{s.parts.status}</span>
+                </div>
+                <ul className="divide-y divide-[var(--border-subtle)]">
+                  {PROPOSAL_STEPS.map((step) => {
+                    const status = coverage[step];
+                    const isStack = step === "stack";
+                    const askAi = isStack ? b.askStack : dict.workspace.askAiForStep;
+                    const fillable = coverage.missing.includes(step) && askable;
+                    const content = stepContent(step);
+                    const state = status === "needsAi" ? "empty" : toSee.includes(step) ? "look" : "fits";
+                    return (
+                      <li key={step} aria-busy={running === step || running === "all"} className="bg-background">
+                        <details data-row={step} data-state={state} open={fillable || undefined} className="group/row">
+                          <summary
+                            id={rowId(step)}
+                            className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 text-xs hover:bg-secondary/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
                           >
-                            {running === step ? <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Wand2 className="size-3" aria-hidden="true" />} {askAi}
-                          </Button>
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+                            <span className={cn(ROW_GRID, "min-w-0 flex-1")}>
+                              <span className="font-semibold text-foreground">{stepLabels[step]}</span>
+                              <span className="min-w-0 text-foreground wrap-anywhere">
+                                <span className="text-muted-foreground @xl:sr-only">{s.parts.fromBrief}: </span>
+                                {says[step]}
+                              </span>
+                              <span className="line-clamp-2 min-w-0 text-foreground wrap-anywhere">
+                                <span className="text-muted-foreground @xl:sr-only">{s.parts.checked}: </span>
+                                {content.summary ?? dict.wizard.notFilled}
+                              </span>
+                              <span className="grid content-start gap-0.5">
+                                <span className="flex items-center gap-1.5 font-medium text-foreground">
+                                  {state === "fits" ? <StatusIcon status={status} /> : <AlertTriangle className="size-3.5 shrink-0 text-warning" aria-hidden="true" />}
+                                  {s.parts[state]}
+                                </span>
+                                {status !== "needsAi" && <span className="text-[11px] text-muted-foreground">{statusText[status]}</span>}
+                              </span>
+                            </span>
+                            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open/row:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                          </summary>
+                          <div className="grid gap-3 border-t border-[var(--border-subtle)] p-3">
+                            {fillable && isStack && <p className="text-xs leading-relaxed text-foreground">{hasModel ? b.stackOpen : b.stackOpenNoAi}</p>}
+                            {fillable && (
+                              <span className="flex flex-wrap gap-1.5">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 px-2 text-[11px]"
+                                  onClick={() => openEdit(STEP_TABS[step], isStack ? STACK_FIELD : undefined)}
+                                  aria-label={isStack ? undefined : `${s.editBrief}: ${stepLabels[step]}`}
+                                >
+                                  <Pencil className="size-3" aria-hidden="true" /> {isStack ? b.ownStack : s.editBrief}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-7 px-2 text-[11px]"
+                                  onClick={() => {
+                                    // The panel below tells how it goes.
+                                    document.getElementById(FINDINGS_ID)?.focus();
+                                    void check.run(step);
+                                  }}
+                                  disabled={aiDisabled}
+                                  title={aiBlockedReason}
+                                  aria-label={`${askAi}: ${stepLabels[step]}`}
+                                >
+                                  {running === step ? <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Wand2 className="size-3" aria-hidden="true" />} {askAi}
+                                </Button>
+                              </span>
+                            )}
+                            {(status !== "needsAi" || !fillable) && <div className="min-w-0 wrap-anywhere">{content.visual}</div>}
+                          </div>
+                        </details>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             </div>
-          </section>
 
           <StageOneFindings
             lang={lang}
@@ -498,6 +515,7 @@ export function StageOneBrief({
             onToggleExtra={onToggleRecommendation}
             onRemove={remove}
           />
+          </StageSection>
 
           {!readOnly && (
             <StageOneApproval
@@ -507,6 +525,8 @@ export function StageOneBrief({
               approved={analysisReviewed}
               missing={missingLabels}
               waiting={waiting !== null}
+              toSee={toSee.length}
+              onShowRow={() => showRow(toSee[0])}
               rest={{ findings: findings.length, serious: serious.filter(open).length, changes: items.length - ticked.size, ticked: ticked.size, extra: recommendations.filter(open).length - serious.filter(open).length }}
               fingerprint={fingerprint}
               coverage={coverage}

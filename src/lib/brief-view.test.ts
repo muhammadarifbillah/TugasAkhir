@@ -6,7 +6,7 @@ import { defaultDesignPrefs } from "./design-prefs";
 import { defaultUxPrefs } from "./ux-prefs";
 import { defaultNeeds } from "./project-needs";
 import { defaultSecurity } from "./security-controls";
-import { briefCoverage, designUxWarnings, projectBriefView, refreshedRequirements, requirementsDraft } from "./brief-view";
+import { briefCoverage, designUxWarnings, projectBriefView, legacyRequirementsDraft, refreshedRequirements, storedDraft } from "./brief-view";
 
 const dict = en as unknown as Dictionary;
 const dictId = idDict as unknown as Dictionary;
@@ -109,7 +109,7 @@ describe("projectBriefView", () => {
     expect(keys).toContain("type");
     expect(keys).toContain("description");
     expect(briefCoverage({ ...baseProject, designPrefs: "nope", needs: { bad: true }, security: { bad: true } }, dict).rows.length).toBe(5);
-    expect(requirementsDraft({ template: "e-commerce", features: ["cart"], needs: { bad: true }, security: { bad: true } }, dict).length).toBeGreaterThan(0);
+    expect(legacyRequirementsDraft({ template: "e-commerce", features: ["cart"], needs: { bad: true }, security: { bad: true } }, dict).length).toBeGreaterThan(0);
   });
 
   it("tolerates legacy projects with null preferences", () => {
@@ -136,12 +136,12 @@ describe("projectBriefView", () => {
   });
 });
 
-describe("requirementsDraft / coverage / warnings", () => {
+describe("legacyRequirementsDraft / coverage / warnings", () => {
   const customStack = { mode: "custom", language: "PHP", framework: "Laravel", database: "MySQL" };
 
   it("carries every wizard choice into the points, in the user's language", () => {
     const w = idDict.wizard;
-    const points = requirementsDraft(
+    const points = legacyRequirementsDraft(
       {
         ...baseProject,
         needs: { ...baseProject.needs, stack: customStack },
@@ -161,7 +161,7 @@ describe("requirementsDraft / coverage / warnings", () => {
   });
 
   it("keeps the non-feature points for a custom site", () => {
-    const points = requirementsDraft(
+    const points = legacyRequirementsDraft(
       {
         template: "custom",
         features: [],
@@ -180,7 +180,7 @@ describe("requirementsDraft / coverage / warnings", () => {
   });
 
   it("adds no platform or stack point when none was chosen", () => {
-    const points = requirementsDraft({ ...baseProject, targets: ["tv"] }, dict).join("\n");
+    const points = legacyRequirementsDraft({ ...baseProject, targets: ["tv"] }, dict).join("\n");
     expect(points).not.toContain("Platform");
     expect(points).not.toContain("Technology stack");
   });
@@ -190,14 +190,15 @@ describe("requirementsDraft / coverage / warnings", () => {
     const before = { ...baseProject, targets: ["web"], needs: { ...baseProject.needs, laterFeatures: ["checkout"] } };
     const after = { ...before, targets: ["web", "mobile"] };
     const draft = (project: typeof before, d: Dictionary) =>
-      requirementsDraft({ ...project, laterFeatures: project.needs.laterFeatures }, d).join("\n");
+      legacyRequirementsDraft({ ...project, laterFeatures: project.needs.laterFeatures }, d).join("\n");
 
-    it("follows the new choices in the language the draft was written in", () => {
+    it("follows the new choices in the language the draft was written in, and gives an older draft its present form", () => {
       for (const d of dicts) {
-        expect(refreshedRequirements(draft(before, d), before, after, dicts)).toBe(draft(after, d));
-        expect(refreshedRequirements(`\r\n${draft(before, d).replaceAll("\n", "\r\n")}  `, before, after, dicts)).toBe(draft(after, d));
+        for (const text of [draft(before, d), `\r\n${draft(before, d).replaceAll("\n", "\r\n")}  `, storedDraft(before, d)]) expect(refreshedRequirements(text, before, after, dicts)).toBe(storedDraft(after, d));
+        // Nothing was edited: the text a stage was approved with keeps its form.
+        expect(refreshedRequirements(draft(before, d), before, after, dicts, true)).toBe(draft(after, d));
+        expect(refreshedRequirements(storedDraft(before, d), before, after, dicts, true)).toBe(storedDraft(after, d));
       }
-      expect(draft(after, dictId)).toContain("Platform: Web, Mobile");
     });
 
     it("returns text the user wrote, edited or emptied exactly as stored", () => {
@@ -228,7 +229,7 @@ describe("requirementsDraft / coverage / warnings", () => {
   });
 
   it("builds localized requirement points from choices and returns [] when there are none", () => {
-    const points = requirementsDraft(
+    const points = legacyRequirementsDraft(
       {
         ...baseProject,
         features: [...baseProject.features, "orders"],
@@ -241,8 +242,8 @@ describe("requirementsDraft / coverage / warnings", () => {
     expect(points.join("\n")).toContain("Order history");
     expect(points.join("\n")).toContain("Guest");
     expect(points.join("\n")).toContain("Order history");
-    expect(requirementsDraft({ template: "custom", features: ["x"] }, dict)).toEqual([]);
-    expect(requirementsDraft({ template: "e-commerce", features: [] }, dict)).toEqual([]);
+    expect(legacyRequirementsDraft({ template: "custom", features: ["x"] }, dict)).toEqual([]);
+    expect(legacyRequirementsDraft({ template: "e-commerce", features: [] }, dict)).toEqual([]);
   });
 
   it("computes brief coverage rows and missing hints", () => {

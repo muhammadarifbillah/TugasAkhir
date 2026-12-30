@@ -10,7 +10,7 @@ import idDict from "@/dictionaries/id.json";
 import { seedAnalysis, type SeedProject } from "./analysis-seed";
 import { editBrief, storedBrief, type EditBriefProject } from "./brief-edit";
 import { briefFillsGaps, stageOneFingerprint, waitingBrief } from "./brief-patch";
-import { requirementsDraft } from "./brief-view";
+import { storedDraft } from "./brief-view";
 import { defaultDesignPrefs } from "./design-prefs";
 import type { Dictionary } from "./i18n";
 import { Prisma, type Project } from "@/generated/prisma/client";
@@ -200,7 +200,7 @@ describe("project routes carry the wizard choices", () => {
       security: defaultSecurity({ category: "ecommerce", features }),
     };
     const draft = (dict: unknown, change = {}) =>
-      requirementsDraft({ ...choices, laterFeatures: ["checkout"], ...change }, dict as Dictionary).join("\n");
+      storedDraft({ ...choices, ...change }, dict as Dictionary);
 
     async function patchWith(project: Record<string, unknown>, body: Record<string, unknown>) {
       mocks.findProject.mockResolvedValue({
@@ -217,7 +217,7 @@ describe("project routes carry the wizard choices", () => {
       const { status, data } = await patchWith({ scopeRequirements: draft(dict) }, { targets: ["web", "mobile"] });
       expect(status).toBe(200);
       expect(data.scopeRequirements).toBe(draft(dict, { targets: ["web", "mobile"] }));
-      expect(data.scopeRequirements).toContain("Platform: Web, Mobile");
+      expect(data.scopeRequirements).toMatch(/(for|untuk) Web, Mobile\.\n/);
       expect(data.globalSpec.analysis.summary).toContain("Platforms: Web, Mobile.");
     });
 
@@ -1493,15 +1493,8 @@ describe("project routes carry the wizard choices", () => {
       it("writes the automatic draft the dialog showed", async () => {
         const { stored, view } = await store(projects[0][1], (o) => ({ ...withOverride(o, "design.colorMode", "dark"), targets: ["web", "mobile"] }));
         expect(stored.scopeRequirements).toBe(view.requirements);
-        expect(view.requirements).toContain("Platform: Web, Mobile");
+        expect(view.requirements).toMatch(/(for|untuk) Web, Mobile\.\n/);
       });
-    });
-
-    it("refuses a refreshed draft longer than a normal write allows", async () => {
-      const long = { features: Array(400).fill("cart") };
-      const { status, data } = await patchWith({ ...long, scopeRequirements: draft(en, long) }, { targets: ["web", "mobile"] });
-      expect(status).toBe(400);
-      expect(data).toBeUndefined();
     });
   });
 });

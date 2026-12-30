@@ -197,10 +197,12 @@ export function editBrief(
       ["security.auth", resolved.security.auth.length === 0 && before.security.auth.length > 0],
     ] as const
   ).flatMap(([path, empty]) => (empty ? [path] : []));
+  const written = brief.scopeRequirements ?? "";
+  const redrafted = saved.requirements !== undefined || !written || ["features", "targets", "needs", "designPrefs", "uxPrefs", "security"].some((key) => body[key as keyof typeof body] !== undefined);
   // An automatic text describes what is stored after this save, as the server writes it.
   const requirements =
     overrides.requirements ??
-    storedDraft(
+    (!redrafted ? written : storedDraft(
       {
         template: brief.template,
         features: body.features ?? brief.features,
@@ -209,9 +211,10 @@ export function editBrief(
         designPrefs: body.designPrefs ?? brief.designPrefs,
         uxPrefs: body.uxPrefs ?? brief.uxPrefs,
         security: body.security ?? brief.security,
+        theme: brief.theme,
       },
       dict,
-    );
+    ));
 
   const view: ResolvedWizard = {
     ...resolved,
