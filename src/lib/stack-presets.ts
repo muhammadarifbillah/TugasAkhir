@@ -25,6 +25,11 @@ export const STACK_PRESETS: readonly StackPreset[] = [
   { id: "next-fullstack", language: "TypeScript", framework: "Next.js", database: "PostgreSQL", targets: ["web", "mobile"] },
   { id: "laravel-mysql", language: "PHP", framework: "Laravel", database: "MySQL", targets: ["web", "mobile"] },
   { id: "django-postgres", language: "Python", framework: "Django", database: "PostgreSQL", targets: ["web", "mobile"] },
+  { id: "nuxt-postgres", language: "TypeScript", framework: "Nuxt", database: "PostgreSQL", targets: ["web", "mobile"] },
+  { id: "sveltekit-sqlite", language: "TypeScript", framework: "SvelteKit", database: "SQLite", targets: ["web", "mobile"] },
+  { id: "nestjs-postgres", language: "TypeScript", framework: "NestJS", database: "PostgreSQL", targets: ["web"], categories: ["api", "saas", "marketplace"] },
+  { id: "fastapi-postgres", language: "Python", framework: "FastAPI", database: "PostgreSQL", targets: ["web"], categories: ["api", "saas"] },
+  { id: "flutter-postgres", language: "Dart", framework: "Flutter", database: "PostgreSQL", targets: ["mobile"] },
   { id: "mobile-expo", language: "TypeScript", framework: "Expo (React Native)", database: "PostgreSQL", targets: ["mobile"] },
 ];
 

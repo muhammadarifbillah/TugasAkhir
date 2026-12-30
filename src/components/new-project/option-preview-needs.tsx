@@ -1,5 +1,19 @@
 import {
   AppWindow,
+  Bell,
+  Bike,
+  BriefcaseBusiness,
+  Building,
+  CalendarDays,
+  CalendarRange,
+  Contact,
+  Headset,
+  Newspaper,
+  School,
+  SquarePlay,
+  Truck,
+  UsersRound,
+  Wallet,
   ClipboardList,
   Code,
   Crown,
@@ -44,6 +58,14 @@ const ROLE_ICONS: Record<RoleId, LucideIcon> = {
   applicant: FileUser,
   volunteer: HandHeart,
   moderator: Gavel,
+  manager: BriefcaseBusiness,
+  finance: Wallet,
+  support: Headset,
+  courier: Bike,
+  student: School,
+  parent: UsersRound,
+  employer: Building,
+  organizer: CalendarRange,
 };
 const INTEGRATION_ICONS: Record<IntegrationId, LucideIcon> = {
   payment: FEATURE_ICONS["common.qrisPayment"],
@@ -51,6 +73,12 @@ const INTEGRATION_ICONS: Record<IntegrationId, LucideIcon> = {
   whatsapp: FEATURE_ICONS["common.whatsapp"],
   maps: FEATURE_ICONS["common.map"],
   storage: HardDrive,
+  calendar: CalendarDays,
+  shipping: Truck,
+  newsletter: Newspaper,
+  video: SquarePlay,
+  crm: Contact,
+  push: Bell,
   analytics: FEATURE_ICONS["common.privacyAnalytics"],
 };
 const LAYER_ICONS = [Code, Layers, Database];
@@ -151,7 +179,7 @@ export const NEEDS_DRAWINGS: Drawings<"roles" | "integrations" | "stackMode" | "
 
   scaleUsers: ({ value }) => {
     const { people, size } = pick(
-      { small: { people: 3, size: "size-7" }, medium: { people: 12, size: "size-5" }, large: { people: 48, size: "size-3" } },
+      { tiny: { people: 1, size: "size-9" }, huge: { people: 90, size: "size-2" }, small: { people: 3, size: "size-7" }, medium: { people: 12, size: "size-5" }, large: { people: 48, size: "size-3" } },
       value,
       { people: 1, size: "size-7" },
     );
@@ -167,8 +195,10 @@ export const NEEDS_DRAWINGS: Drawings<"roles" | "integrations" | "stackMode" | "
   scaleRelease: ({ value }) => (
     <Stage className="gap-1.5">
       {value === "2w" && <Month weeks={2} className="w-14" />}
+      {value === "1m" && <Month weeks={5} className="w-14" />}
+      {value === "3to6m" && [5, 5, 5, 5, 5, 5].map((weeks, i) => <Month key={i} weeks={weeks} className="w-6" />)}
       {value === "1to3m" && [5, 5, 5].map((weeks, i) => <Month key={i} weeks={weeks} className="w-12" />)}
-      {value !== "2w" && value !== "1to3m" && (
+      {!["2w", "1m", "1to3m", "3to6m"].includes(value) && (
         <>
           <Month weeks={0} className="w-12 opacity-60" />
           <Line className={cn("w-3", ACCENT_LINE)} />

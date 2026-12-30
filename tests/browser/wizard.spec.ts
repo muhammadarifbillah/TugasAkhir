@@ -10,6 +10,8 @@ const NAME = "Garden journal";
 const field = (page: Page, path: string) => page.locator(`[data-field="${path}"]`);
 /** A card of one group, by the value it stands for. */
 const card = (page: Page, path: string, value: string) => field(page, path).locator(`input[value="${value}"]`);
+/** The reason, in the folded part, that names an option which does not fit. */
+const locked = (page: Page, path: string, value: string) => field(page, path).locator("[data-locked] > ul > li").filter({ has: page.locator(`[data-locked-option="${value}"]`) });
 const next = (page: Page) => page.locator("[data-wizard-next]");
 /** `aria-disabled`, which Playwright waits for and a visitor does not. */
 const pressAnyway = (button: Locator) => button.click({ force: true });
@@ -75,11 +77,11 @@ test("seven steps with the mouse: Next waits, the preview is what is sent, and t
     if (title === w.uxTitle) {
       // A web site is never designed for phones first, and says so to everyone.
       for (const value of ["mobileFirst", "equal"]) {
-        await expect(card(page, "ux.devicePriority", value)).toBeDisabled();
-        await expect(card(page, "ux.devicePriority", value)).toHaveAccessibleDescription(new RegExp(w.locks.needsMobile));
+        await expect(card(page, "ux.devicePriority", value)).toHaveCount(0);
+        await expect(locked(page, "ux.devicePriority", value)).toContainText(w.locks.needsMobile);
       }
     }
-    if (title === w.securityTitle) await expect(card(page, "security.auth", "none")).toHaveAccessibleDescription(new RegExp(w.locks.loginRole));
+    if (title === w.securityTitle) await expect(locked(page, "security.auth", "none")).toContainText(w.locks.loginRole);
     for (const [path, value] of choices) await card(page, path, value).check();
     await expect(missing(page)).toBeEmpty();
     await next(page).click();
@@ -157,7 +159,7 @@ for (const [lang, { wizard, dashboard }] of [["en", dict], ["id", indonesian]] a
     await expectFits(page);
     await page.getByRole("button", { name: `${wizard.details.suggestedChange}: ${wizard.content.label}`, exact: true }).click();
     await expect(field(page, "design.content.source")).toBeFocused();
-    await expect(field(page, "design.content.source").locator("legend")).toBeInViewport({ ratio: 1 });
+    await expect(field(page, "design.content.source").locator("[data-row-fold] > summary, legend:not(.sr-only)")).toBeInViewport({ ratio: 1 });
   });
 }
 
@@ -1121,7 +1123,7 @@ test("another type keeps what fits and names the rest, a feature that leaves say
   await expect(card(page, "needs.stack.mode", "custom")).toBeChecked();
   // Usual for a company, and only advised against where no feature uses it.
   await expect(card(page, "needs.integrations", "storage")).toHaveAccessibleDescription(wizard.needs.integrations.items.storage.desc);
-  await expect(card(page, "needs.integrations", "maps")).toHaveAccessibleDescription(new RegExp(`${wizard.locks.soft.unused}\\. `));
+  await expect(locked(page, "needs.integrations", "maps")).toContainText(`${wizard.locks.soft.unused}. `);
   await step(6, wizard.stepSecurity);
   await expect(missing(page)).toContainText(wizard.security.level.label);
   await expect(field(page, "security.level").locator("input:checked")).toHaveCount(0);
@@ -1145,7 +1147,7 @@ test("another type keeps what fits and names the rest, a feature that leaves say
   await step(4, wizard.stepUx);
   const changed = page.getByRole("status").filter({ hasText: wizard.adjustments.title });
   await expect(changed).toContainText(`${wizard.ux.flows.items.saveProgress.name} → ${wizard.details.noValue} (Perlu fitur dengan akun`);
-  await expect(card(page, "ux.flows", "saveProgress")).toBeDisabled();
+  await expect(card(page, "ux.flows", "saveProgress")).toHaveCount(0);
   await expectFits(page);
   await step(1, wizard.stepType);
   await chooseFeatures("blog", async () => page.getByRole("dialog").locator('input[value="posts"]').check());
@@ -1174,4 +1176,33 @@ test("explanations stay on the screen and give focus back", async ({ page, conte
       expect(await isFocused(info)).toBe(true);
     }
   }
+});
+
+test.describe("folded questions", () => {
+  test.use({ rowsOpen: false });
+
+  test("what is optional is one row that opens, what does not fit is folded with its reason, and a choice says what it changes", async ({ page, context, user }) => {
+    expect(user.email).toBeTruthy();
+    await createProject(context);
+    await openWizard(page);
+    await page.getByRole("button", { name: fmt(w.lastProject, { type: d.templateBlog }) }).click();
+    await page.getByRole("button", { name: new RegExp(`^${fmt(w.backToStep, { n: 3, name: w.stepDesign })}`) }).click();
+    const row = field(page, "design.density").locator("[data-row-fold] > summary");
+    await expect(card(page, "design.density", "compact")).toBeHidden();
+    await row.click();
+    await card(page, "design.density", "compact").check();
+    await expect(field(page, "design.density").locator("[data-effects]")).toContainText(w.choice.optionImpact.density.compact);
+    await expect(row).toContainText(w.design.density.items.compact.name);
+    // Every card of the step is as wide as the others.
+    await page.locator("[data-row-fold]").evaluateAll((all) => all.forEach((el) => ((el as HTMLDetailsElement).open = true)));
+    const widths = await page.locator("form [data-choice-card]").evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().width)));
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+
+    // The way to open what does not fit leads to the question that decides it.
+    await field(page, "design.navigation").locator("[data-locked] > summary").click();
+    await expect(locked(page, "design.navigation", "bottomNav")).toContainText(w.locks.needsMobile);
+    await locked(page, "design.navigation", "bottomNav").getByRole("button").click();
+    await expect(heading(page, w.typeTitle)).toBeVisible();
+    await expect(field(page, "targets")).toBeFocused();
+  });
 });

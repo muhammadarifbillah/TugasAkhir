@@ -270,7 +270,8 @@ describe("StageOneEditBrief", () => {
       const html = open(old);
       expect(html.match(/<input[^>]*id="design-navigation-bottomNav"[^>]*>/)?.[0]).not.toContain("disabled=");
       const fresh = open({ ...old, designPrefs: { ...designPrefs, navigation: "topbar" } });
-      expect(fresh.match(/<input[^>]*id="design-navigation-bottomNav"[^>]*>/)?.[0]).toContain('disabled=""');
+      expect(fresh).not.toContain('id="design-navigation-bottomNav"');
+      expect(fresh).toContain('data-locked-option="bottomNav"');
     });
 
     it("stay when something else in their section is edited", () => {

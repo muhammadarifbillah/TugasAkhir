@@ -75,7 +75,7 @@ describe("lockFor", () => {
     const custom = ctx({ category: null, features: [], roles: ["guest"] });
     for (const group of OPTION_GROUPS) {
       const locked = optionsFor(group, custom).filter((o) => o.lock).map((o) => o.value);
-      expect(locked, group).toEqual({ navigation: ["bottomNav"], devicePriority: ["mobileFirst", "equal"], auth: ["emailPassword", "social", "otp", "mfa"] }[group as string] ?? []);
+      expect(locked, group).toEqual({ navigation: ["bottomNav"], devicePriority: ["mobileFirst", "equal"], auth: ["emailPassword", "magicLink", "social", "passkey", "otp", "sso", "mfa"] }[group as string] ?? []);
     }
     expect(lockFor("auth", "none", { ...custom, roles: ["guest", "doctor"] })).toMatchObject({ code: "loginRole" });
   });
@@ -148,10 +148,12 @@ describe("lockFor", () => {
 
   it("locks the ready-made stacks by the same rules", () => {
     const locks = (...args: Parameters<typeof stackPresetsFor>) => Object.fromEntries(stackPresetsFor(...args).flatMap(({ id, lock }) => (lock ? [[id, lock.code]] : [])));
-    expect(locks("company", ["web"])).toEqual({ "mobile-expo": "needsMobile" });
-    expect(locks("marketplace", ["web"])).toEqual({ "static-web": "siteType", "mobile-expo": "needsMobile" });
-    expect(locks(null, ["mobile"])).toEqual({ "static-web": "needsWeb" });
-    expect(locks(null, ["web", "mobile"])).toEqual({ "static-web": "needsWeb", "mobile-expo": "needsMobile" });
+    const phone = { "flutter-postgres": "needsMobile", "mobile-expo": "needsMobile" };
+    expect(locks("company", ["web"])).toEqual({ "nestjs-postgres": "siteType", "fastapi-postgres": "siteType", ...phone });
+    expect(locks("marketplace", ["web"])).toEqual({ "static-web": "siteType", "fastapi-postgres": "siteType", ...phone });
+    const servers = { "static-web": "needsWeb", "nestjs-postgres": "needsWeb", "fastapi-postgres": "needsWeb" };
+    expect(locks(null, ["mobile"])).toEqual(servers);
+    expect(locks(null, ["web", "mobile"])).toEqual({ ...servers, ...phone });
   });
 });
 

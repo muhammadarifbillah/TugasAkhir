@@ -3553,7 +3553,7 @@
     "design": {
       "colorMode": {
         "label": "Mode warna",
-        "hint": "Terang, gelap, atau keduanya.",
+        "hint": "Menentukan warna dasar setiap halaman.",
         "items": {
           "light": {
             "name": "Terang",
@@ -3566,12 +3566,16 @@
           "system": {
             "name": "Keduanya (dengan tombol)",
             "desc": "Mode terang dan gelap dengan sakelar."
+          },
+          "device": {
+            "name": "Ikuti perangkat",
+            "desc": "Terang atau gelap menurut pengaturan pengunjung, tanpa tombol."
           }
         }
       },
       "navigation": {
         "label": "Navigasi",
-        "hint": "Cara pengunjung berpindah halaman.",
+        "hint": "Cara pengunjung berpindah dari satu halaman ke halaman lain.",
         "items": {
           "topbar": {
             "name": "Bilah atas",
@@ -3588,12 +3592,20 @@
           "hamburger": {
             "name": "Tombol menu",
             "desc": "Menu ringkas di layar kecil."
+          },
+          "megaMenu": {
+            "name": "Menu lebar",
+            "desc": "Menu atas yang membuka panel berisi banyak tautan."
+          },
+          "topTabs": {
+            "name": "Tab di bawah judul",
+            "desc": "Beberapa tab yang selalu terlihat di bawah judul."
           }
         }
       },
       "imagery": {
         "label": "Gambar",
-        "hint": "Gaya foto dan grafis.",
+        "hint": "Jenis gambar yang mengisi halaman.",
         "items": {
           "photo": {
             "name": "Foto",
@@ -3610,12 +3622,24 @@
           "minimal": {
             "name": "Minimal",
             "desc": "Utamakan tipografi dan ruang kosong."
+          },
+          "video": {
+            "name": "Video",
+            "desc": "Video pendek memimpin halaman."
+          },
+          "threeD": {
+            "name": "3D",
+            "desc": "Objek tiga dimensi sebagai hiasan utama."
+          },
+          "pattern": {
+            "name": "Pola dan bentuk",
+            "desc": "Bentuk geometris dan pola berwarna."
           }
         }
       },
       "iconStyle": {
         "label": "Gaya ikon",
-        "hint": "Ikon garis atau padat.",
+        "hint": "Bentuk ikon kecil di menu dan tombol.",
         "items": {
           "outline": {
             "name": "Garis",
@@ -3628,12 +3652,20 @@
           "none": {
             "name": "Tanpa ikon",
             "desc": "Hanya teks."
+          },
+          "duotone": {
+            "name": "Dua warna",
+            "desc": "Garis dengan isian warna lembut."
+          },
+          "rounded": {
+            "name": "Membulat",
+            "desc": "Garis tebal dengan ujung bulat."
           }
         }
       },
       "density": {
         "label": "Kepadatan",
-        "hint": "Seberapa rapat konten disusun.",
+        "hint": "Banyaknya isi yang terlihat dalam satu layar.",
         "items": {
           "comfortable": {
             "name": "Longgar",
@@ -3646,12 +3678,16 @@
           "compact": {
             "name": "Padat",
             "desc": "Lebih banyak konten per layar."
+          },
+          "spacious": {
+            "name": "Sangat lega",
+            "desc": "Ruang kosong besar di antara bagian."
           }
         }
       },
       "textScale": {
         "label": "Ukuran teks",
-        "hint": "Ukuran teks dasar situs.",
+        "hint": "Seberapa besar tulisan di seluruh situs.",
         "items": {
           "standard": {
             "name": "Standar",
@@ -3660,12 +3696,16 @@
           "large": {
             "name": "Besar",
             "desc": "Lebih mudah dibaca."
+          },
+          "xlarge": {
+            "name": "Sangat besar",
+            "desc": "Untuk pembaca lanjut usia atau layar jauh."
           }
         }
       },
       "motionLevel": {
         "label": "Animasi",
-        "hint": "Animasi selalu menghormati pengaturan reduced-motion.",
+        "hint": "Seberapa banyak halaman bergerak. Pengunjung yang meminta sedikit gerakan selalu dihormati.",
         "items": {
           "none": {
             "name": "Tanpa",
@@ -3678,6 +3718,10 @@
           "expressive": {
             "name": "Ekspresif",
             "desc": "Gerakan lebih hidup."
+          },
+          "scroll": {
+            "name": "Muncul saat digulir",
+            "desc": "Bagian halaman muncul perlahan saat digulir."
           }
         }
       },
@@ -3700,15 +3744,24 @@
             "later": {
               "name": "Saya unggah nanti",
               "desc": "Nama merek berupa teks sampai logo Anda siap."
+            },
+            "monogram": {
+              "name": "Inisial",
+              "desc": "Logo dari huruf awal nama merek."
+            },
+            "symbol": {
+              "name": "Simbol dan teks",
+              "desc": "Bentuk sederhana di samping nama merek."
             }
-          }
+          },
+          "hint": "Tanda pengenal di pojok setiap halaman."
         }
       }
     },
     "ux": {
       "primaryGoal": {
         "label": "Tujuan utama pengunjung",
-        "hint": "Yang paling ingin dilakukan pengunjung.",
+        "hint": "Hal terpenting yang dilakukan pengunjung. Tombol utamanya mengikuti pilihan ini.",
         "items": {
           "buy": {
             "name": "Membeli",
@@ -3745,6 +3798,22 @@
           "join": {
             "name": "Bergabung",
             "desc": "Mendaftar dan ikut komunitas."
+          },
+          "subscribe": {
+            "name": "Berlangganan",
+            "desc": "Menerima kabar atau tulisan baru."
+          },
+          "download": {
+            "name": "Mengunduh",
+            "desc": "Mengambil berkas atau aplikasi."
+          },
+          "compare": {
+            "name": "Membandingkan",
+            "desc": "Melihat pilihan berdampingan."
+          },
+          "support": {
+            "name": "Mencari bantuan",
+            "desc": "Menemukan jawaban atas masalah."
           }
         }
       },
@@ -3763,6 +3832,10 @@
           "equal": {
             "name": "Keduanya seimbang",
             "desc": "Tata letak responsif seimbang."
+          },
+          "tabletFirst": {
+            "name": "Tablet dulu",
+            "desc": "Layar tablet memimpin tata letak."
           }
         }
       },
@@ -3799,8 +3872,25 @@
           "keyboardFirst": {
             "name": "Navigasi keyboard",
             "desc": "Semua hal bisa dilakukan tanpa mouse."
+          },
+          "screenReader": {
+            "name": "Pembaca layar",
+            "desc": "Semua isi bisa didengar lewat pembaca layar."
+          },
+          "captions": {
+            "name": "Teks untuk video dan audio",
+            "desc": "Video dan audio punya teks pengganti."
+          },
+          "dyslexia": {
+            "name": "Huruf mudah dibaca",
+            "desc": "Huruf dan jarak yang ramah disleksia."
+          },
+          "reducedMotion": {
+            "name": "Tanpa gerakan",
+            "desc": "Situs tidak memakai gerakan sama sekali."
           }
-        }
+        },
+        "hint": "Bantuan tambahan bagi pengunjung dengan kebutuhan khusus."
       },
       "contentLanguages": {
         "label": "Bahasa konten",
@@ -3813,6 +3903,22 @@
           "id": {
             "name": "Bahasa Indonesia",
             "desc": "Teks ditulis dalam bahasa Indonesia."
+          },
+          "ms": {
+            "name": "Bahasa Melayu",
+            "desc": "Teks ditulis dalam bahasa Melayu."
+          },
+          "ar": {
+            "name": "Arab",
+            "desc": "Teks ditulis dalam bahasa Arab."
+          },
+          "zh": {
+            "name": "Mandarin",
+            "desc": "Teks ditulis dalam bahasa Mandarin."
+          },
+          "ja": {
+            "name": "Jepang",
+            "desc": "Teks ditulis dalam bahasa Jepang."
           }
         }
       },
@@ -3834,6 +3940,21 @@
             "name": "Santai",
             "desc": "Rileks dan langsung.",
             "example": "Siap? Langsung mulai."
+          },
+          "professional": {
+            "name": "Profesional",
+            "desc": "Jelas dan meyakinkan, tanpa kaku.",
+            "example": "Jadwalkan konsultasi Anda."
+          },
+          "playful": {
+            "name": "Ceria",
+            "desc": "Ringan dan penuh semangat.",
+            "example": "Hore, kamu berhasil!"
+          },
+          "persuasive": {
+            "name": "Meyakinkan",
+            "desc": "Menonjolkan manfaat bagi pengunjung.",
+            "example": "Hemat waktu mulai hari ini."
           }
         }
       },
@@ -3856,6 +3977,22 @@
           "inlineValidation": {
             "name": "Validasi langsung",
             "desc": "Pesan jelas di samping kolom."
+          },
+          "quickReorder": {
+            "name": "Pesan ulang",
+            "desc": "Membeli lagi pesanan lama dengan sekali klik."
+          },
+          "searchFilter": {
+            "name": "Cari dan saring",
+            "desc": "Menemukan isi lewat pencarian dan saringan."
+          },
+          "confirmRisky": {
+            "name": "Konfirmasi tindakan berisiko",
+            "desc": "Bertanya dulu sebelum menghapus atau membayar."
+          },
+          "undo": {
+            "name": "Urungkan tindakan",
+            "desc": "Tombol untuk membatalkan yang baru dilakukan."
           }
         }
       },
@@ -3882,12 +4019,24 @@
           "emptyStateGuides": {
             "name": "Panduan saat kosong",
             "desc": "Teks bantuan ketika daftar kosong."
+          },
+          "liveChat": {
+            "name": "Obrolan langsung",
+            "desc": "Berbicara dengan orang lewat jendela obrolan."
+          },
+          "tooltips": {
+            "name": "Petunjuk di tempat",
+            "desc": "Penjelasan singkat di samping tombol."
+          },
+          "videoGuide": {
+            "name": "Video panduan",
+            "desc": "Video singkat yang menunjukkan caranya."
           }
         }
       },
       "connection": {
         "label": "Koneksi pengunjung",
-        "hint": "Rancang untuk koneksi cepat atau lambat.",
+        "hint": "Kecepatan internet yang dipakai kebanyakan pengunjung.",
         "items": {
           "fast": {
             "name": "Cepat",
@@ -3896,6 +4045,10 @@
           "slow": {
             "name": "Lambat atau data seluler",
             "desc": "Halaman ringan, gambar hemat."
+          },
+          "intermittent": {
+            "name": "Sering terputus",
+            "desc": "Sinyal hilang timbul, misalnya di jalan."
           }
         }
       },
@@ -3961,6 +4114,38 @@
           "moderator": {
             "name": "Moderator",
             "desc": "Menjaga komunitas."
+          },
+          "manager": {
+            "name": "Manajer",
+            "desc": "Mengawasi staf dan laporan."
+          },
+          "finance": {
+            "name": "Keuangan",
+            "desc": "Memeriksa pembayaran dan tagihan."
+          },
+          "support": {
+            "name": "Dukungan pelanggan",
+            "desc": "Menjawab pertanyaan dan keluhan."
+          },
+          "courier": {
+            "name": "Kurir",
+            "desc": "Mengantar pesanan."
+          },
+          "student": {
+            "name": "Siswa",
+            "desc": "Belajar dan melihat nilainya."
+          },
+          "parent": {
+            "name": "Orang tua",
+            "desc": "Memantau anaknya."
+          },
+          "employer": {
+            "name": "Perusahaan",
+            "desc": "Memasang lowongan dan menilai pelamar."
+          },
+          "organizer": {
+            "name": "Panitia",
+            "desc": "Mengatur acara dan peserta."
           }
         }
       },
@@ -3991,6 +4176,30 @@
           "analytics": {
             "name": "Analitik",
             "desc": "Statistik kunjungan ramah privasi."
+          },
+          "calendar": {
+            "name": "Kalender",
+            "desc": "Jadwal masuk ke kalender, seperti Google Calendar."
+          },
+          "shipping": {
+            "name": "Ongkos kirim",
+            "desc": "Menghitung biaya dan melacak kiriman."
+          },
+          "newsletter": {
+            "name": "Buletin email",
+            "desc": "Mengirim kabar ke banyak pelanggan."
+          },
+          "video": {
+            "name": "Video",
+            "desc": "Memutar video dari YouTube atau Vimeo."
+          },
+          "crm": {
+            "name": "CRM",
+            "desc": "Data calon pelanggan masuk ke sistem penjualan."
+          },
+          "push": {
+            "name": "Notifikasi",
+            "desc": "Pemberitahuan ke ponsel atau browser."
           }
         }
       },
@@ -4030,6 +4239,26 @@
           "mobile-expo": {
             "name": "Expo + PostgreSQL",
             "desc": "Satu basis kode React Native untuk aplikasi Android dan iPhone."
+          },
+          "nuxt-postgres": {
+            "name": "Nuxt + PostgreSQL",
+            "desc": "Halaman dan server dalam satu basis kode Vue, untuk situs dengan akun dan data."
+          },
+          "sveltekit-sqlite": {
+            "name": "SvelteKit + SQLite",
+            "desc": "Ringan dan cepat, dengan database dalam satu berkas. Cocok untuk situs kecil sampai sedang."
+          },
+          "nestjs-postgres": {
+            "name": "NestJS + PostgreSQL",
+            "desc": "Server TypeScript yang tertata, untuk API dan aplikasi besar."
+          },
+          "fastapi-postgres": {
+            "name": "FastAPI + PostgreSQL",
+            "desc": "Server Python yang cepat, dengan dokumentasi API otomatis."
+          },
+          "flutter-postgres": {
+            "name": "Flutter + PostgreSQL",
+            "desc": "Satu basis kode Dart untuk Android dan iPhone. Kodenya dibuat, tetapi tidak bisa dijalankan di Studio."
           }
         },
         "fields": {
@@ -4062,8 +4291,17 @@
             "large": {
               "name": "Di atas 50.000",
               "desc": "Kunjungan padat, banyak orang membuka situs bersamaan."
+            },
+            "tiny": {
+              "name": "Di bawah 100",
+              "desc": "Dipakai sendiri atau tim kecil."
+            },
+            "huge": {
+              "name": "Di atas 1 juta",
+              "desc": "Layanan besar dengan lalu lintas sangat tinggi."
             }
-          }
+          },
+          "hint": "Berapa banyak orang yang memakai situs, supaya servernya cukup."
         },
         "release": {
           "label": "Target rilis",
@@ -4079,8 +4317,17 @@
             "later": {
               "name": "Lebih lama",
               "desc": "Lebih dari tiga bulan, atau belum ada tanggal."
+            },
+            "1m": {
+              "name": "1 bulan",
+              "desc": "Fitur inti dengan pengujian singkat."
+            },
+            "3to6m": {
+              "name": "3–6 bulan",
+              "desc": "Waktu untuk fitur tambahan dan perbaikan."
             }
-          }
+          },
+          "hint": "Kapan rilis pertama harus siap, supaya cakupannya masuk akal."
         }
       },
       "later": {
@@ -4133,6 +4380,18 @@
           "mfa": {
             "name": "Dua faktor (MFA)",
             "desc": "Pemeriksaan kedua setelah login, seperti kode dari aplikasi."
+          },
+          "magicLink": {
+            "name": "Tautan email",
+            "desc": "Pengguna masuk lewat tautan yang dikirim ke emailnya."
+          },
+          "passkey": {
+            "name": "Passkey",
+            "desc": "Masuk dengan sidik jari, wajah, atau PIN perangkat."
+          },
+          "sso": {
+            "name": "SSO perusahaan",
+            "desc": "Karyawan masuk dengan akun kantornya."
           }
         }
       },
@@ -4175,12 +4434,20 @@
           "usage": {
             "name": "Riwayat penggunaan",
             "desc": "Apa yang dibaca, diklik, atau nilai yang diperoleh pengguna."
+          },
+          "academic": {
+            "name": "Data akademik",
+            "desc": "Nilai, absensi, dan rapor siswa."
+          },
+          "employment": {
+            "name": "Data lamaran kerja",
+            "desc": "CV, riwayat kerja, dan hasil seleksi."
           }
         }
       },
       "regulations": {
         "label": "Regulasi",
-        "hint": "Aturan yang berlaku untuk proyek ini.",
+        "hint": "Aturan hukum yang harus diikuti proyek ini.",
         "items": {
           "pdp": {
             "name": "Pelindungan data pribadi (UU PDP)",
@@ -4197,12 +4464,24 @@
           "minors": {
             "name": "Anak / siswa",
             "desc": "Perlindungan tambahan dan persetujuan wali untuk data anak."
+          },
+          "gdpr": {
+            "name": "Data pribadi warga Uni Eropa (GDPR)",
+            "desc": "Berlaku bila pengunjung dari Uni Eropa dilayani."
+          },
+          "consumer": {
+            "name": "Perlindungan konsumen",
+            "desc": "Aturan informasi, pengembalian, dan keluhan pembeli."
+          },
+          "pse": {
+            "name": "Pendaftaran PSE",
+            "desc": "Pendaftaran penyelenggara sistem elektronik di Indonesia."
           }
         }
       },
       "ops": {
         "label": "Operasional",
-        "hint": "Perlindungan harian.",
+        "hint": "Kebiasaan yang menjaga situs tetap aman setelah dibuka.",
         "items": {
           "auditLog": {
             "name": "Log audit",
@@ -4219,12 +4498,24 @@
           "incidentResponse": {
             "name": "Respons insiden",
             "desc": "Rencana untuk kebocoran data dan gangguan layanan."
+          },
+          "recoveryTest": {
+            "name": "Uji pemulihan",
+            "desc": "Mencoba memulihkan cadangan secara berkala."
+          },
+          "monitoring": {
+            "name": "Pemantauan",
+            "desc": "Diberi tahu saat situs bermasalah."
+          },
+          "updates": {
+            "name": "Pembaruan rutin",
+            "desc": "Komponen situs diperbarui secara berkala."
           }
         }
       },
       "retention": {
         "label": "Masa simpan data",
-        "hint": "Berapa lama data disimpan.",
+        "hint": "Berapa lama data orang disimpan sebelum dihapus.",
         "items": {
           "6m": {
             "name": "6 bulan",
@@ -4241,6 +4532,14 @@
           "untilDeleted": {
             "name": "Sampai dihapus",
             "desc": "Data tetap ada sampai seseorang menghapusnya."
+          },
+          "30d": {
+            "name": "30 hari",
+            "desc": "Data disimpan paling lama tiga puluh hari."
+          },
+          "5y": {
+            "name": "5 tahun",
+            "desc": "Data disimpan paling lama lima tahun."
           }
         }
       },
@@ -4647,7 +4946,9 @@
         "files": "bisa memuat data pribadi",
         "location": "data pribadi",
         "content": "publik kecuali ditandai privat",
-        "usage": "data perilaku"
+        "usage": "data perilaku",
+        "academic": "data pribadi",
+        "employment": "data pribadi"
       }
     },
     "requirementDraft": {
@@ -4655,7 +4956,7 @@
     },
     "content": {
       "label": "Konten",
-      "hint": "Dari mana isi awal berasal.",
+      "hint": "Siapa yang menulis isi awal situs.",
       "items": {
         "mine": {
           "name": "Saya tulis sendiri",
@@ -4668,6 +4969,10 @@
         "mixed": {
           "name": "Campuran keduanya",
           "desc": "AI membuat dasar, Anda menyuntingnya."
+        },
+        "import": {
+          "name": "Pindahkan dari situs lama",
+          "desc": "Isi dari situs Anda yang sekarang dipindahkan."
         }
       },
       "initialItems": {
@@ -4724,11 +5029,11 @@
       "cleared": "Pilihan {group} dihapus",
       "clearHint": "Klik dua kali pilihan yang aktif untuk melepasnya.",
       "clearHintTouch": "Ketuk dua kali pilihan yang aktif untuk melepasnya.",
-      "keyTitle": "Keputusan Anda",
+      "keyTitle": "Wajib dipilih",
       "keyHint": "FUSE memberi saran, tetapi pilihannya ada di tangan Anda.",
-      "otherTitle": "Atur lebih lanjut",
+      "otherTitle": "Opsional",
       "otherHint": "Sudah terisi. Ubah yang perlu saja.",
-      "otherHintOpen": "Opsional. Yang Anda biarkan kosong memakai saran.",
+      "otherHintOpen": "Buka baris yang ingin Anda atur. Yang dibiarkan kosong memakai saran.",
       "usesSuggestion": "Belum dipilih, memakai saran: {names}",
       "noSuggestion": "Belum dipilih, tidak ada saran",
       "nothingLeft": "Pilihan Anda di sini tidak lagi cocok, jadi tidak ada yang dipakai",
@@ -4810,13 +5115,16 @@
         "colorMode": {
           "light": "AI membuat mockup dan halaman dengan warna terang. Jika palet Anda gelap, AI membuat versi terangnya dan menjaga teks tetap terbaca.",
           "dark": "AI membuat mockup dan halaman dengan warna gelap. Jika palet Anda terang, AI membuat versi gelapnya dan menjaga teks tetap terbaca.",
-          "system": "Situs mendapat tombol terang/gelap dan mengikuti pengaturan perangkat pengunjung. Palet Anda dipakai untuk salah satu mode; AI membuat versi untuk mode yang lain dan menjaga teks tetap terbaca."
+          "system": "Situs mendapat tombol terang/gelap dan mengikuti pengaturan perangkat pengunjung. Palet Anda dipakai untuk salah satu mode; AI membuat versi untuk mode yang lain dan menjaga teks tetap terbaca.",
+          "device": "Situs punya mode terang dan gelap, dan memilih sendiri menurut pengaturan perangkat pengunjung. AI membuat versi palet untuk mode yang lain."
         },
         "navigation": {
           "topbar": "AI menaruh menu di bilah atas halaman, di mockup dan di situs jadi.",
           "sidebar": "AI menaruh menu di kolom samping konten, di mockup dan di situs jadi. Ruang untuk konten menjadi lebih sempit.",
           "bottomNav": "AI menaruh menu di bilah bawah layar ponsel. Jika Mobile dihapus dari platform, pilihan ini berganti menjadi “Tombol menu”.",
-          "hamburger": "AI menaruh menu di balik sebuah tombol, di mockup dan di situs jadi. Pengunjung membukanya untuk melihat tautan."
+          "hamburger": "AI menaruh menu di balik sebuah tombol, di mockup dan di situs jadi. Pengunjung membukanya untuk melihat tautan.",
+          "megaMenu": "AI membuat menu atas yang membuka panel berkelompok. Cocok bila situs punya banyak kategori atau halaman.",
+          "topTabs": "AI menaruh bagian utama situs sebagai tab di bawah judul. Paling enak dipakai bila bagiannya tidak lebih dari lima."
         },
         "primaryGoal": {
           "buy": "Beranda mendapat tombol utama untuk membeli, yang langsung terlihat tanpa menggulir.",
@@ -4827,12 +5135,17 @@
           "donate": "Beranda mendapat tombol utama untuk berdonasi, yang langsung terlihat tanpa menggulir.",
           "apply": "Beranda mendapat tombol utama untuk mengirim lamaran atau pendaftaran, yang langsung terlihat tanpa menggulir.",
           "learn": "Beranda mendapat tombol utama menuju kelas atau kursus Anda, yang langsung terlihat tanpa menggulir.",
-          "join": "Beranda mendapat tombol utama untuk bergabung dengan komunitas, yang langsung terlihat tanpa menggulir."
+          "join": "Beranda mendapat tombol utama untuk bergabung dengan komunitas, yang langsung terlihat tanpa menggulir.",
+          "subscribe": "Beranda mendapat tombol utama untuk berlangganan, yang langsung terlihat tanpa menggulir.",
+          "download": "Beranda mendapat tombol utama untuk mengunduh, yang langsung terlihat tanpa menggulir.",
+          "compare": "Beranda mendapat tombol utama menuju perbandingan pilihan Anda, yang langsung terlihat tanpa menggulir.",
+          "support": "Beranda mendapat tombol utama menuju bantuan, yang langsung terlihat tanpa menggulir."
         },
         "devicePriority": {
           "mobileFirst": "AI merancang setiap halaman untuk ponsel lebih dulu, lalu menyesuaikannya ke layar yang lebih besar.",
           "desktopFirst": "AI merancang setiap halaman untuk layar besar lebih dulu, lalu menyesuaikannya ke layar yang lebih kecil.",
-          "equal": "AI memberi bobot yang sama pada ponsel dan layar besar saat merancang halaman."
+          "equal": "AI memberi bobot yang sama pada ponsel dan layar besar saat merancang halaman.",
+          "tabletFirst": "AI merancang setiap halaman untuk tablet lebih dulu, lalu menyesuaikannya ke ponsel dan layar besar."
         },
         "stackMode": {
           "ai": "Stack dibiarkan terbuka dulu. Di Tahap Analisis, Anda bisa meminta usulan AI atau tetap menentukannya sendiri.",
@@ -4848,9 +5161,207 @@
           "emailPassword": "AI membuat pendaftaran dan login dengan email dan kata sandi. Kontrol seperti hash kata sandi, batas percobaan login, dan reset kata sandi yang aman ikut muncul.",
           "social": "AI membuat login lewat akun yang sudah dimiliki pengguna di layanan lain. Kontrol untuk sesi yang aman dan perlindungan dari permintaan login palsu ikut muncul.",
           "otp": "AI membuat login dengan kode yang dikirim ke pengguna. Kontrol untuk sesi yang aman dan batas percobaan login ikut muncul.",
-          "mfa": "AI menambahkan pemeriksaan kedua setelah login. Kontrol yang mewajibkan pemeriksaan ini untuk admin dan staf ikut muncul. Pilih bersama cara login lain, misalnya email dan kata sandi."
+          "mfa": "AI menambahkan pemeriksaan kedua setelah login. Kontrol yang mewajibkan pemeriksaan ini untuk admin dan staf ikut muncul. Pilih bersama cara login lain, misalnya email dan kata sandi.",
+          "magicLink": "AI membuat login tanpa kata sandi. Tautannya hanya berlaku sebentar dan sekali pakai; batas percobaan dan sesi aman ikut muncul.",
+          "passkey": "AI membuat login dengan kunci di perangkat pengguna, tanpa kata sandi yang bisa dicuri. Sediakan cara lain untuk perangkat lama.",
+          "sso": "AI menghubungkan login ke sistem akun perusahaan. Perusahaan itu yang menentukan siapa boleh masuk."
+        },
+        "imagery": {
+          "video": "AI menyiapkan tempat untuk video di bagian atas halaman, dengan gambar diam sebagai pengganti. Halaman menjadi lebih berat dimuat.",
+          "threeD": "AI memakai gambar bergaya tiga dimensi di bagian atas halaman. Halaman bisa lebih berat, terutama di ponsel lama.",
+          "pattern": "AI menghias halaman dengan bentuk dan pola dari warna palet Anda. Ringan dimuat dan tidak butuh foto.",
+          "photo": "AI menyiapkan tempat foto besar di halaman. Fotonya baru muncul di halaman jadi; mockup memakai gambar pengganti.",
+          "illustration": "AI memakai gambar buatan sebagai hiasan, jadi Anda tidak perlu foto sendiri.",
+          "iconic": "AI memakai ikon besar dan diagram sederhana sebagai pengganti foto. Halaman ringan dimuat.",
+          "minimal": "AI mengandalkan huruf besar dan ruang kosong, hampir tanpa gambar."
+        },
+        "iconStyle": {
+          "duotone": "Ikon memakai dua warna: garis tegas dan isian lembut dari warna aksen.",
+          "rounded": "Ikon digambar dengan garis lebih tebal dan ujung bulat, sehingga terasa lebih akrab.",
+          "outline": "Ikon di menu dan tombol digambar dengan garis tipis.",
+          "filled": "Ikon di menu dan tombol berupa bentuk penuh, sehingga lebih menonjol.",
+          "none": "Menu dan tombol hanya memakai teks."
+        },
+        "density": {
+          "spacious": "Setiap bagian diberi ruang kosong besar. Sedikit isi per layar, tetapi perhatian tertuju pada satu hal.",
+          "comfortable": "Jarak antarbagian lega. Halaman lebih panjang, tetapi tenang dibaca.",
+          "standard": "Jarak antarbagian seimbang, cocok untuk kebanyakan situs.",
+          "compact": "Lebih banyak isi muat dalam satu layar. Cocok untuk tabel dan dasbor, kurang nyaman untuk bacaan panjang."
+        },
+        "textScale": {
+          "xlarge": "Teks dasar dibuat jauh lebih besar dari biasa. Halaman menjadi lebih panjang.",
+          "standard": "Teks memakai ukuran baca yang umum.",
+          "large": "Teks dasar lebih besar, sehingga lebih mudah dibaca dan halaman sedikit lebih panjang."
+        },
+        "motionLevel": {
+          "scroll": "Bagian halaman muncul perlahan ketika pengunjung menggulir. Gerakan dimatikan untuk pengunjung yang meminta sedikit gerakan.",
+          "none": "Halaman berganti seketika, tanpa gerakan.",
+          "subtle": "Tombol dan kartu bergerak sedikit saat disentuh atau dibuka.",
+          "expressive": "Gerakan lebih besar dan mencolok di seluruh halaman. Dimatikan untuk pengunjung yang meminta sedikit gerakan."
+        },
+        "logo": {
+          "monogram": "AI menggambar logo dari huruf awal nama merek Anda dan menaruhnya di samping nama.",
+          "symbol": "AI menggambar simbol sederhana yang sesuai tema dan menaruhnya di samping nama merek.",
+          "text": "Nama merek Anda ditata sebagai logo, jadi tidak perlu gambar.",
+          "later": "Situs memakai nama merek dulu, dan tempatnya disiapkan untuk logo Anda."
+        },
+        "contentSource": {
+          "import": "AI menyusun halaman dan database supaya isi dari situs lama mudah dimasukkan. Anda tetap memindahkan isinya sendiri.",
+          "mine": "Halaman dibuat dengan tempat kosong untuk tulisan Anda.",
+          "aiSample": "AI menulis teks contoh. Ganti sebelum situs dibuka untuk umum.",
+          "mixed": "AI menulis dasar teksnya, lalu Anda menyuntingnya."
+        },
+        "accessibilityExtras": {
+          "screenReader": "AI diminta memberi nama pada setiap tombol dan gambar, sehingga pengunjung tunanetra bisa memakai situs dengan pembaca layar.",
+          "captions": "AI menyiapkan tempat untuk teks pada setiap video dan audio. Teksnya perlu Anda sediakan.",
+          "dyslexia": "AI memakai huruf yang jelas, jarak baris lebih longgar, dan menghindari paragraf rata kanan kiri.",
+          "reducedMotion": "AI diminta membuat semua hal bisa dipahami tanpa gerakan. Bertentangan dengan animasi yang ekspresif.",
+          "textResize": "AI diminta menjaga halaman tetap utuh saat teks diperbesar pengunjung.",
+          "highContrast": "AI menambahkan tampilan dengan kontras lebih kuat antara teks dan latar.",
+          "keyboardFirst": "AI diminta membuat setiap tombol dan menu bisa dipakai dengan keyboard saja."
+        },
+        "contentLanguages": {
+          "ms": "Teks situs ditulis dalam bahasa Melayu.",
+          "ar": "Teks situs ditulis dalam bahasa Arab, dan halamannya disusun dari kanan ke kiri.",
+          "zh": "Teks situs ditulis dalam bahasa Mandarin.",
+          "ja": "Teks situs ditulis dalam bahasa Jepang.",
+          "en": "Teks situs ditulis dalam bahasa Inggris.",
+          "id": "Teks situs ditulis dalam bahasa Indonesia."
+        },
+        "tone": {
+          "professional": "Tombol dan pesan memakai kalimat ringkas yang terdengar ahli.",
+          "playful": "Tombol dan pesan memakai kata yang ringan dan penuh semangat.",
+          "persuasive": "Tombol dan pesan menyebut manfaat lebih dulu, lalu mengajak pengunjung bertindak.",
+          "formal": "Tombol dan pesan memakai bahasa yang sopan dan lengkap.",
+          "friendly": "Tombol dan pesan terdengar hangat dan membantu.",
+          "casual": "Tombol dan pesan memakai bahasa sehari-hari yang singkat."
+        },
+        "flows": {
+          "quickReorder": "AI membuat tombol untuk mengulang pesanan lama tanpa mengisi semuanya lagi.",
+          "searchFilter": "AI membuat kolom pencarian dan saringan di halaman daftar.",
+          "confirmRisky": "AI menambahkan pertanyaan sebelum tindakan yang tidak bisa dibatalkan, seperti menghapus.",
+          "undo": "AI menyediakan tombol urungkan setelah menghapus atau mengubah sesuatu.",
+          "guestCheckout": "Pembeli bisa menyelesaikan pesanan tanpa membuat akun.",
+          "multiStepForms": "Formulir panjang dibagi menjadi beberapa langkah pendek.",
+          "saveProgress": "Isian yang belum selesai disimpan di akun pengguna, dan bisa dilanjutkan nanti.",
+          "inlineValidation": "Kesalahan isian ditunjukkan di samping kolomnya, sebelum formulir dikirim."
+        },
+        "help": {
+          "liveChat": "AI menyiapkan jendela obrolan di situs. Anda perlu orang atau layanan yang menjawabnya.",
+          "tooltips": "AI menambahkan penjelasan singkat di samping istilah dan tombol yang sulit.",
+          "videoGuide": "AI menyediakan halaman untuk video panduan. Videonya Anda buat sendiri.",
+          "faq": "AI membuat halaman tanya jawab dengan pertanyaan yang umum.",
+          "helpCenter": "AI membuat bagian berisi artikel bantuan yang bisa dicari.",
+          "contactForm": "AI membuat formulir untuk mengirim pesan kepada Anda.",
+          "onboardingTour": "AI membuat panduan singkat saat pengguna pertama kali masuk.",
+          "emptyStateGuides": "Halaman yang masih kosong menjelaskan apa yang bisa dilakukan."
+        },
+        "connection": {
+          "intermittent": "AI diminta menyimpan isian sementara dan menampilkan pesan yang jelas saat koneksi putus.",
+          "fast": "AI boleh memakai gambar besar dan lebih banyak isi di setiap halaman.",
+          "slow": "AI diminta membuat halaman ringan dengan gambar kecil."
+        },
+        "roles": {
+          "manager": "AI merancang layar untuk mengawasi pekerjaan staf dan laporan, dengan login sendiri.",
+          "finance": "AI merancang layar untuk pembayaran dan tagihan yang tidak bisa dibuka peran lain.",
+          "support": "AI merancang layar untuk melihat dan menjawab pertanyaan pelanggan.",
+          "courier": "AI merancang layar ringkas berisi pesanan yang harus diantar.",
+          "student": "AI merancang layar untuk belajar dan melihat nilai sendiri. Nilai siswa lain tidak terlihat.",
+          "parent": "AI merancang layar untuk memantau kemajuan anaknya sendiri.",
+          "employer": "AI merancang layar untuk memasang lowongan dan melihat pelamar lowongan itu saja.",
+          "organizer": "AI merancang layar untuk mengatur acara, jadwal, dan peserta.",
+          "guest": "AI merancang halaman yang bisa dibuka siapa saja tanpa login.",
+          "member": "AI merancang layar akun untuk pengguna terdaftar, dan situs membutuhkan login.",
+          "customer": "AI merancang layar untuk memesan dan melihat pesanan sendiri.",
+          "seller": "AI merancang layar untuk mengelola toko dan pesanan masing-masing penjual.",
+          "staff": "AI merancang layar kerja harian. Kontrol akses untuk staf ikut muncul.",
+          "admin": "AI merancang area pengelolaan. Kontrol login dan akses admin ikut muncul di langkah Keamanan.",
+          "editor": "AI merancang layar untuk menulis, menyunting, dan menerbitkan.",
+          "doctor": "AI merancang layar untuk jadwal dan catatan pasien, dengan akses terbatas.",
+          "teacher": "AI merancang layar untuk mengelola kelas dan nilai.",
+          "applicant": "AI merancang layar untuk mengirim dan memantau lamaran sendiri.",
+          "volunteer": "AI merancang formulir pendaftaran dan informasi untuk relawan.",
+          "moderator": "AI merancang layar untuk memeriksa laporan dan menyembunyikan isi."
+        },
+        "integrations": {
+          "calendar": "AI menghubungkan jadwal situs dengan layanan kalender. Anda perlu akun layanan itu.",
+          "shipping": "AI menghubungkan layanan pengiriman untuk menghitung ongkos dan melacak paket.",
+          "newsletter": "AI menghubungkan layanan buletin dan membuat formulir berlangganan dengan persetujuan.",
+          "video": "AI menampilkan video dari layanan luar, jadi situs tidak menyimpan videonya sendiri.",
+          "crm": "AI mengirim data dari formulir ke sistem CRM Anda. Data kontak pun keluar dari situs, jadi sebutkan di kebijakan privasi.",
+          "push": "AI menambahkan pemberitahuan yang hanya dikirim setelah pengunjung mengizinkan.",
+          "payment": "AI menghubungkan layanan pembayaran. Kontrol pembayaran ikut muncul di langkah Keamanan.",
+          "email": "AI menghubungkan layanan untuk mengirim email otomatis, seperti konfirmasi.",
+          "whatsapp": "AI menambahkan tombol yang membuka obrolan WhatsApp dengan Anda.",
+          "maps": "AI menampilkan peta dan petunjuk arah dari layanan peta.",
+          "storage": "AI menyimpan berkas unggahan di layanan penyimpanan, terpisah dari server situs.",
+          "analytics": "AI memasang penghitung kunjungan yang tidak mengenali orangnya."
+        },
+        "scaleUsers": {
+          "tiny": "AI boleh memilih susunan server yang paling sederhana.",
+          "huge": "AI diminta merencanakan beberapa server, penyimpanan sementara, dan antrean. Lebih rumit dan lebih mahal dijalankan.",
+          "small": "AI merencanakan satu server dan satu database.",
+          "medium": "AI merencanakan penyimpanan sementara supaya halaman tetap cepat.",
+          "large": "AI merencanakan server yang bisa ditambah saat ramai."
+        },
+        "scaleRelease": {
+          "1m": "AI mendahulukan fitur inti dan menjaga cakupannya tetap kecil.",
+          "3to6m": "AI boleh merencanakan fitur tambahan dan pengujian yang lebih lengkap.",
+          "2w": "AI hanya mendahulukan hal terpenting. Muncul peringatan bila fiturnya lebih dari delapan.",
+          "1to3m": "AI merencanakan fitur utama lengkap dengan pengujiannya.",
+          "later": "AI tidak dibatasi waktu dan boleh membagi pekerjaan ke beberapa tahap rilis."
+        },
+        "data": {
+          "academic": "Tercatat sebagai data pribadi di Tahap 1, dan memunculkan kontrol seperti enkripsi, persetujuan, dan masa simpan.",
+          "employment": "Tercatat sebagai data pribadi pelamar di Tahap 1, dan memunculkan kontrol seperti enkripsi, persetujuan, dan masa simpan.",
+          "account": "Memunculkan kontrol login dan enkripsi, dan tercatat sebagai data pribadi di Tahap 1.",
+          "contact": "Memunculkan persetujuan dan pengumpulan data seperlunya.",
+          "payment": "Memunculkan kontrol pembayaran, dan tingkat Ketat disarankan.",
+          "health": "Memunculkan enkripsi dan catatan akses untuk data kesehatan, dan tingkat Ketat disarankan.",
+          "identity": "Memunculkan enkripsi, penyamaran nomor, dan batas masa simpan.",
+          "files": "Memunculkan pemeriksaan jenis, ukuran, dan isi berkas, serta penyimpanan tertutup.",
+          "location": "Tercatat sebagai data pribadi di Tahap 1.",
+          "content": "Tercatat sebagai data publik di Tahap 1, kecuali ditandai privat.",
+          "usage": "Tercatat sebagai data perilaku pengunjung di Tahap 1."
+        },
+        "regulations": {
+          "gdpr": "Memunculkan kontrol seperti persetujuan, ekspor dan hapus data, dan masa simpan. Ini bukan sertifikasi.",
+          "consumer": "Tidak menambah kontrol kode. AI diminta menyebut kewajiban Anda, seperti informasi harga dan cara mengajukan keluhan.",
+          "pse": "Tidak menambah kontrol kode. AI diminta mengingatkan bahwa pendaftaran dilakukan oleh pemilik situs.",
+          "pdp": "Memunculkan kontrol seperti persetujuan, ekspor dan hapus data. Ini bukan sertifikasi.",
+          "pci": "Memunculkan larangan menyimpan data kartu dan pemeriksaan transaksi. Ini bukan sertifikasi.",
+          "health": "Memunculkan catatan akses, persetujuan pasien, dan pemisahan data medis.",
+          "minors": "Memunculkan persetujuan orang tua dan menutup data siswa dari umum."
+        },
+        "ops": {
+          "recoveryTest": "AI menuliskan jadwal dan langkah untuk mencoba memulihkan cadangan data.",
+          "monitoring": "AI merencanakan pemeriksaan otomatis dan pemberitahuan ketika situs mati atau banyak kesalahan.",
+          "updates": "AI merencanakan jadwal untuk memperbarui komponen, supaya celah keamanan lama tertutup.",
+          "auditLog": "AI merencanakan catatan siapa mengubah apa dan kapan.",
+          "backup": "AI merencanakan salinan data yang dibuat otomatis.",
+          "rateLimit": "AI merencanakan batas permintaan supaya situs tidak mudah dibanjiri.",
+          "incidentResponse": "AI menuliskan langkah yang harus diambil saat ada kebocoran atau gangguan."
+        },
+        "retention": {
+          "30d": "Data yang lebih tua dari 30 hari direncanakan untuk dihapus. Cocok untuk data sementara.",
+          "5y": "Data yang lebih tua dari 5 tahun direncanakan untuk dihapus. Periksa aturan yang berlaku untuk Anda.",
+          "6m": "Data yang lebih tua dari 6 bulan direncanakan untuk dihapus.",
+          "1y": "Data yang lebih tua dari 1 tahun direncanakan untuk dihapus.",
+          "3y": "Data yang lebih tua dari 3 tahun direncanakan untuk dihapus.",
+          "untilDeleted": "Tidak ada batas waktu. Pastikan pengguna bisa meminta datanya dihapus."
+        },
+        "accessibilityLevel": {
+          "AA": "Desain dan kode diperiksa terhadap standar yang umum dipakai: teks cukup kontras dan semua tombol punya nama.",
+          "AAA": "Desain dan kode diperiksa terhadap standar tertinggi. Pilihan warna menjadi lebih terbatas."
         }
-      }
+      },
+      "chosenIs": "Dipilih: {names}",
+      "change": "Ubah",
+      "effectTitle": "Dampak pilihan ini",
+      "lockedTitle": "Tidak cocok untuk situs ini ({n})",
+      "lockedOpen": "Buka langkah {step}",
+      "lockedUse": "Situs saya memerlukannya",
+      "effectMore": "Lihat {n} dampak lainnya"
     },
     "reasons": {
       "siteType": "Cocok untuk jenis situs ini",
@@ -4926,7 +5437,17 @@
       "payloadBlocked": "Data muncul di sini setelah semua pilihan wajib terisi.",
       "openAll": "Buka semua",
       "closeAll": "Tutup semua"
-    }
+    },
+    "purpose": [
+      "Tentukan apa yang dibuat. Pilihan di langkah berikutnya mengikuti jawaban ini.",
+      "Tentukan kesan pertama situs: warna, huruf, dan susunan halaman.",
+      "Tentukan tampilan yang dibuat AI di Tahap 2.",
+      "Tentukan bagaimana pengunjung memakai situs, dan untuk siapa situs dibuat mudah.",
+      "Tentukan siapa yang memakai situs dan layanan apa yang terhubung.",
+      "Tentukan data yang dijaga dan seberapa ketat perlindungannya.",
+      "Periksa semua pilihan, beri nama, lalu buat proyeknya."
+    ],
+    "typeRestoredNone": "Pilihan sebelumnya sudah kembali. Belum ada jenis situs."
   },
   "game": {
     "level": "Tahap {n}",

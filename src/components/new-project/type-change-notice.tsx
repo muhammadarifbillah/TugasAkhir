@@ -42,7 +42,7 @@ export function TypeChangeNotice({
         securityCleared && securityText,
       ].filter(Boolean).join(" ")
     : undone
-      ? w.typeRestored
+      ? (resolved.template ? w.typeRestored : w.typeRestoredNone)
       : "";
   return (
     <div className={change ? "grid gap-1 rounded-lg border border-[var(--accent-ring)] bg-[var(--accent-soft)] py-1 pl-3 pr-1 text-xs" : "sr-only"}>

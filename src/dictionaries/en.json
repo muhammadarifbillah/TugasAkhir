@@ -3553,7 +3553,7 @@
     "design": {
       "colorMode": {
         "label": "Color mode",
-        "hint": "Light, dark, or both.",
+        "hint": "Sets the base colours of every page.",
         "items": {
           "light": {
             "name": "Light",
@@ -3566,12 +3566,16 @@
           "system": {
             "name": "Both (with toggle)",
             "desc": "Light and dark modes with a switch."
+          },
+          "device": {
+            "name": "Follow the device",
+            "desc": "Light or dark by the visitor's own setting, without a button."
           }
         }
       },
       "navigation": {
         "label": "Navigation",
-        "hint": "How visitors move between pages.",
+        "hint": "How visitors get from one page to another.",
         "items": {
           "topbar": {
             "name": "Top bar",
@@ -3588,12 +3592,20 @@
           "hamburger": {
             "name": "Menu button",
             "desc": "Compact menu on small screens."
+          },
+          "megaMenu": {
+            "name": "Wide menu",
+            "desc": "A top menu that opens a panel with many links."
+          },
+          "topTabs": {
+            "name": "Tabs under the title",
+            "desc": "A few tabs that are always in view under the title."
           }
         }
       },
       "imagery": {
         "label": "Imagery",
-        "hint": "What pictures and graphics feel like.",
+        "hint": "The kind of pictures that fill the pages.",
         "items": {
           "photo": {
             "name": "Photos",
@@ -3610,12 +3622,24 @@
           "minimal": {
             "name": "Minimal",
             "desc": "Mostly typography and whitespace."
+          },
+          "video": {
+            "name": "Video",
+            "desc": "A short video leads the page."
+          },
+          "threeD": {
+            "name": "3D",
+            "desc": "Three-dimensional objects as the main decoration."
+          },
+          "pattern": {
+            "name": "Patterns and shapes",
+            "desc": "Geometric shapes and coloured patterns."
           }
         }
       },
       "iconStyle": {
         "label": "Icon style",
-        "hint": "Line icons or solid icons.",
+        "hint": "The look of the small icons in menus and buttons.",
         "items": {
           "outline": {
             "name": "Outline",
@@ -3628,12 +3652,20 @@
           "none": {
             "name": "No icons",
             "desc": "Text only."
+          },
+          "duotone": {
+            "name": "Two-tone",
+            "desc": "Lines with a soft fill of colour."
+          },
+          "rounded": {
+            "name": "Rounded",
+            "desc": "Thick lines with round ends."
           }
         }
       },
       "density": {
         "label": "Density",
-        "hint": "How tightly content is packed.",
+        "hint": "How much is in view on one screen.",
         "items": {
           "comfortable": {
             "name": "Airy",
@@ -3646,12 +3678,16 @@
           "compact": {
             "name": "Compact",
             "desc": "More content per screen."
+          },
+          "spacious": {
+            "name": "Very open",
+            "desc": "Large empty space between the parts."
           }
         }
       },
       "textScale": {
         "label": "Text size",
-        "hint": "Base text size for the site.",
+        "hint": "How large the text is across the site.",
         "items": {
           "standard": {
             "name": "Standard",
@@ -3660,12 +3696,16 @@
           "large": {
             "name": "Large",
             "desc": "Easier to read."
+          },
+          "xlarge": {
+            "name": "Very large",
+            "desc": "For older readers or screens far away."
           }
         }
       },
       "motionLevel": {
         "label": "Motion",
-        "hint": "Animation always respects reduced-motion settings.",
+        "hint": "How much the pages move. Visitors who ask for less motion are always respected.",
         "items": {
           "none": {
             "name": "None",
@@ -3678,6 +3718,10 @@
           "expressive": {
             "name": "Expressive",
             "desc": "Playful movement."
+          },
+          "scroll": {
+            "name": "Appear on scroll",
+            "desc": "Parts of the page fade in while scrolling."
           }
         }
       },
@@ -3700,15 +3744,24 @@
             "later": {
               "name": "I will upload one later",
               "desc": "Brand name as text until your logo is ready."
+            },
+            "monogram": {
+              "name": "Initials",
+              "desc": "A logo made of the brand's first letters."
+            },
+            "symbol": {
+              "name": "Symbol and text",
+              "desc": "A simple shape beside the brand name."
             }
-          }
+          },
+          "hint": "The mark in the corner of every page."
         }
       }
     },
     "ux": {
       "primaryGoal": {
         "label": "Main visitor goal",
-        "hint": "What most visitors should do.",
+        "hint": "The most important thing visitors do. The main button follows this choice.",
         "items": {
           "buy": {
             "name": "Buy something",
@@ -3745,6 +3798,22 @@
           "join": {
             "name": "Join the community",
             "desc": "Sign up and take part."
+          },
+          "subscribe": {
+            "name": "Subscribe",
+            "desc": "Receive news or new posts."
+          },
+          "download": {
+            "name": "Download",
+            "desc": "Get a file or an app."
+          },
+          "compare": {
+            "name": "Compare",
+            "desc": "See the choices side by side."
+          },
+          "support": {
+            "name": "Find help",
+            "desc": "Find the answer to a problem."
           }
         }
       },
@@ -3763,6 +3832,10 @@
           "equal": {
             "name": "Both equally",
             "desc": "Balanced responsive layout."
+          },
+          "tabletFirst": {
+            "name": "Tablet first",
+            "desc": "The tablet screen leads the layout."
           }
         }
       },
@@ -3799,8 +3872,25 @@
           "keyboardFirst": {
             "name": "Keyboard-first navigation",
             "desc": "Everything can be done without a mouse."
+          },
+          "screenReader": {
+            "name": "Screen reader",
+            "desc": "Everything can be heard with a screen reader."
+          },
+          "captions": {
+            "name": "Captions for video and audio",
+            "desc": "Video and audio come with text."
+          },
+          "dyslexia": {
+            "name": "Easy-to-read letters",
+            "desc": "Letters and spacing that suit dyslexia."
+          },
+          "reducedMotion": {
+            "name": "No motion",
+            "desc": "The site uses no movement at all."
           }
-        }
+        },
+        "hint": "Extra help for visitors with special needs."
       },
       "contentLanguages": {
         "label": "Content languages",
@@ -3813,6 +3903,22 @@
           "id": {
             "name": "Bahasa Indonesia",
             "desc": "Text written in Indonesian."
+          },
+          "ms": {
+            "name": "Malay",
+            "desc": "The text is written in Malay."
+          },
+          "ar": {
+            "name": "Arabic",
+            "desc": "The text is written in Arabic."
+          },
+          "zh": {
+            "name": "Chinese",
+            "desc": "The text is written in Chinese."
+          },
+          "ja": {
+            "name": "Japanese",
+            "desc": "The text is written in Japanese."
           }
         }
       },
@@ -3834,6 +3940,21 @@
             "name": "Casual",
             "desc": "Relaxed and direct.",
             "example": "Ready? Jump right in."
+          },
+          "professional": {
+            "name": "Professional",
+            "desc": "Clear and assured, without being stiff.",
+            "example": "Schedule your consultation."
+          },
+          "playful": {
+            "name": "Playful",
+            "desc": "Light and full of energy.",
+            "example": "Hooray, you did it!"
+          },
+          "persuasive": {
+            "name": "Persuasive",
+            "desc": "Puts the benefit for the visitor first.",
+            "example": "Save time from today."
           }
         }
       },
@@ -3856,6 +3977,22 @@
           "inlineValidation": {
             "name": "Inline validation",
             "desc": "Clear messages next to fields."
+          },
+          "quickReorder": {
+            "name": "Order again",
+            "desc": "Repeat an earlier order with one click."
+          },
+          "searchFilter": {
+            "name": "Search and filter",
+            "desc": "Find things by search and filters."
+          },
+          "confirmRisky": {
+            "name": "Confirm risky actions",
+            "desc": "Ask before deleting or paying."
+          },
+          "undo": {
+            "name": "Undo",
+            "desc": "A button to take back what was just done."
           }
         }
       },
@@ -3882,12 +4019,24 @@
           "emptyStateGuides": {
             "name": "Empty-state guides",
             "desc": "Helpful text when a list is empty."
+          },
+          "liveChat": {
+            "name": "Live chat",
+            "desc": "Talk to a person in a chat window."
+          },
+          "tooltips": {
+            "name": "Hints on the spot",
+            "desc": "Short explanations beside a button."
+          },
+          "videoGuide": {
+            "name": "Video guide",
+            "desc": "Short videos that show how it works."
           }
         }
       },
       "connection": {
         "label": "Visitor connection",
-        "hint": "Design for fast or slow connections.",
+        "hint": "The internet speed most visitors have.",
         "items": {
           "fast": {
             "name": "Fast",
@@ -3896,6 +4045,10 @@
           "slow": {
             "name": "Slow or mobile data",
             "desc": "Light pages, fewer images."
+          },
+          "intermittent": {
+            "name": "Often drops",
+            "desc": "The signal comes and goes, for example on the road."
           }
         }
       },
@@ -3961,6 +4114,38 @@
           "moderator": {
             "name": "Moderator",
             "desc": "Keeps the community safe."
+          },
+          "manager": {
+            "name": "Manager",
+            "desc": "Oversees staff and reports."
+          },
+          "finance": {
+            "name": "Finance",
+            "desc": "Checks payments and invoices."
+          },
+          "support": {
+            "name": "Customer support",
+            "desc": "Answers questions and complaints."
+          },
+          "courier": {
+            "name": "Courier",
+            "desc": "Delivers orders."
+          },
+          "student": {
+            "name": "Student",
+            "desc": "Learns and sees their own grades."
+          },
+          "parent": {
+            "name": "Parent",
+            "desc": "Follows their own child."
+          },
+          "employer": {
+            "name": "Employer",
+            "desc": "Posts jobs and reviews applicants."
+          },
+          "organizer": {
+            "name": "Organizer",
+            "desc": "Runs events and their participants."
           }
         }
       },
@@ -3991,6 +4176,30 @@
           "analytics": {
             "name": "Analytics",
             "desc": "Privacy-friendly usage stats."
+          },
+          "calendar": {
+            "name": "Calendar",
+            "desc": "Dates go to a calendar such as Google Calendar."
+          },
+          "shipping": {
+            "name": "Shipping rates",
+            "desc": "Works out costs and tracks parcels."
+          },
+          "newsletter": {
+            "name": "Newsletter",
+            "desc": "Sends news to many subscribers."
+          },
+          "video": {
+            "name": "Video",
+            "desc": "Plays videos from YouTube or Vimeo."
+          },
+          "crm": {
+            "name": "CRM",
+            "desc": "Leads go to your sales system."
+          },
+          "push": {
+            "name": "Push notifications",
+            "desc": "Messages to the phone or browser."
           }
         }
       },
@@ -4030,6 +4239,26 @@
           "mobile-expo": {
             "name": "Expo + PostgreSQL",
             "desc": "One React Native codebase for Android and iPhone apps."
+          },
+          "nuxt-postgres": {
+            "name": "Nuxt + PostgreSQL",
+            "desc": "Pages and server in one Vue code base, for sites with accounts and data."
+          },
+          "sveltekit-sqlite": {
+            "name": "SvelteKit + SQLite",
+            "desc": "Light and fast, with a database in one file. It suits small to medium sites."
+          },
+          "nestjs-postgres": {
+            "name": "NestJS + PostgreSQL",
+            "desc": "A well-structured TypeScript server for APIs and larger applications."
+          },
+          "fastapi-postgres": {
+            "name": "FastAPI + PostgreSQL",
+            "desc": "A fast Python server with automatic API documentation."
+          },
+          "flutter-postgres": {
+            "name": "Flutter + PostgreSQL",
+            "desc": "One Dart code base for Android and iPhone. The code is written but cannot be run in the Studio."
           }
         },
         "fields": {
@@ -4062,8 +4291,17 @@
             "large": {
               "name": "Over 50,000",
               "desc": "Heavy traffic, with many people online at once."
+            },
+            "tiny": {
+              "name": "Under 100",
+              "desc": "For yourself or a small team."
+            },
+            "huge": {
+              "name": "Over 1 million",
+              "desc": "A large service with very heavy traffic."
             }
-          }
+          },
+          "hint": "How many people use the site, so that the servers are up to it."
         },
         "release": {
           "label": "Target release",
@@ -4079,8 +4317,17 @@
             "later": {
               "name": "Later",
               "desc": "More than three months, or no date yet."
+            },
+            "1m": {
+              "name": "1 month",
+              "desc": "Core features with a short test."
+            },
+            "3to6m": {
+              "name": "3–6 months",
+              "desc": "Time for extra features and improvements."
             }
-          }
+          },
+          "hint": "When the first release has to be ready, so that its scope makes sense."
         }
       },
       "later": {
@@ -4133,6 +4380,18 @@
           "mfa": {
             "name": "Two-factor (MFA)",
             "desc": "A second check after signing in, such as a code from an app."
+          },
+          "magicLink": {
+            "name": "Email link",
+            "desc": "Users sign in with a link sent to their email."
+          },
+          "passkey": {
+            "name": "Passkey",
+            "desc": "Sign in with fingerprint, face or the device PIN."
+          },
+          "sso": {
+            "name": "Company SSO",
+            "desc": "Employees sign in with their work account."
           }
         }
       },
@@ -4175,12 +4434,20 @@
           "usage": {
             "name": "Usage history",
             "desc": "What people read, click or score."
+          },
+          "academic": {
+            "name": "Academic records",
+            "desc": "Grades, attendance and reports of students."
+          },
+          "employment": {
+            "name": "Job application data",
+            "desc": "CVs, work history and selection results."
           }
         }
       },
       "regulations": {
         "label": "Regulations",
-        "hint": "Rules that apply to this project.",
+        "hint": "The legal rules this project has to follow.",
         "items": {
           "pdp": {
             "name": "Personal data protection (UU PDP)",
@@ -4197,12 +4464,24 @@
           "minors": {
             "name": "Minors / students",
             "desc": "Extra protection and guardian consent for children's data."
+          },
+          "gdpr": {
+            "name": "Personal data in the EU (GDPR)",
+            "desc": "Applies when you serve visitors from the European Union."
+          },
+          "consumer": {
+            "name": "Consumer protection",
+            "desc": "Rules on information, returns and complaints."
+          },
+          "pse": {
+            "name": "PSE registration",
+            "desc": "Registration of electronic system operators in Indonesia."
           }
         }
       },
       "ops": {
         "label": "Operations",
-        "hint": "Day-to-day protection.",
+        "hint": "Habits that keep the site safe after it opens.",
         "items": {
           "auditLog": {
             "name": "Audit log",
@@ -4219,12 +4498,24 @@
           "incidentResponse": {
             "name": "Incident response",
             "desc": "A plan for data breaches and downtime."
+          },
+          "recoveryTest": {
+            "name": "Recovery test",
+            "desc": "Restore a backup now and then to try it."
+          },
+          "monitoring": {
+            "name": "Monitoring",
+            "desc": "Be told when the site has a problem."
+          },
+          "updates": {
+            "name": "Regular updates",
+            "desc": "The site's components are updated regularly."
           }
         }
       },
       "retention": {
         "label": "Data retention",
-        "hint": "How long data is kept.",
+        "hint": "How long people's data is kept before it is deleted.",
         "items": {
           "6m": {
             "name": "6 months",
@@ -4241,6 +4532,14 @@
           "untilDeleted": {
             "name": "Until deleted",
             "desc": "Data stays until someone deletes it."
+          },
+          "30d": {
+            "name": "30 days",
+            "desc": "Data is kept for thirty days at most."
+          },
+          "5y": {
+            "name": "5 years",
+            "desc": "Data is kept for five years at most."
           }
         }
       },
@@ -4647,7 +4946,9 @@
         "files": "may contain personal data",
         "location": "personal data",
         "content": "public unless marked private",
-        "usage": "behavioural data"
+        "usage": "behavioural data",
+        "academic": "personal data",
+        "employment": "personal data"
       }
     },
     "requirementDraft": {
@@ -4655,7 +4956,7 @@
     },
     "content": {
       "label": "Content",
-      "hint": "Where the first copy comes from.",
+      "hint": "Who writes the first content of the site.",
       "items": {
         "mine": {
           "name": "I will write it",
@@ -4668,6 +4969,10 @@
         "mixed": {
           "name": "Mix of both",
           "desc": "AI drafts a base, you edit it."
+        },
+        "import": {
+          "name": "Move it from an old site",
+          "desc": "The content of your present site is moved over."
         }
       },
       "initialItems": {
@@ -4724,11 +5029,11 @@
       "cleared": "{group} cleared",
       "clearHint": "Double-click an active choice to clear it.",
       "clearHintTouch": "Double-tap an active choice to clear it.",
-      "keyTitle": "Your decisions",
-      "keyHint": "FUSE points out a suggestion, but these are yours to choose.",
-      "otherTitle": "Fine-tuning",
+      "keyTitle": "Required",
+      "keyHint": "FUSE makes suggestions, but the choice is yours.",
+      "otherTitle": "Optional",
       "otherHint": "Already filled in. Change only what you want to.",
-      "otherHintOpen": "Optional. What you leave open uses the suggestion.",
+      "otherHintOpen": "Open the rows you want to set. What you leave empty uses the suggestion.",
       "usesSuggestion": "Not chosen, uses the suggestion: {names}",
       "noSuggestion": "Not chosen, there is no suggestion",
       "nothingLeft": "What you chose here no longer fits, so nothing is used",
@@ -4810,13 +5115,16 @@
         "colorMode": {
           "light": "The AI makes the mockups and pages in light colors. If your palette is dark, it derives a light version and keeps the text readable.",
           "dark": "The AI makes the mockups and pages in dark colors. If your palette is light, it derives a dark version and keeps the text readable.",
-          "system": "The site gets a switch between light and dark and follows the setting of the visitor's device. Your palette covers one of the two; the AI derives the other and keeps the text readable."
+          "system": "The site gets a switch between light and dark and follows the setting of the visitor's device. Your palette covers one of the two; the AI derives the other and keeps the text readable.",
+          "device": "The site has a light and a dark mode and picks one by the visitor's device setting. The AI makes the version of your palette for the other mode."
         },
         "navigation": {
           "topbar": "The AI puts the menu in a bar at the top of the page, in the mockups and in the finished site.",
           "sidebar": "The AI puts the menu in a column beside the content, in the mockups and in the finished site. The content then has less width.",
           "bottomNav": "The AI puts the menu in a bar at the bottom of the phone screen. If you take Mobile out of the platforms, this choice changes to “Menu button”.",
-          "hamburger": "The AI puts the menu behind a button, in the mockups and in the finished site. Visitors open it to see the links."
+          "hamburger": "The AI puts the menu behind a button, in the mockups and in the finished site. Visitors open it to see the links.",
+          "megaMenu": "The AI builds a top menu that opens grouped panels. It suits a site with many categories or pages.",
+          "topTabs": "The AI shows the main parts of the site as tabs under the title. It works best with five parts or fewer."
         },
         "primaryGoal": {
           "buy": "The home page gets a main button for buying that visitors see without scrolling.",
@@ -4827,12 +5135,17 @@
           "donate": "The home page gets a main button for donating that visitors see without scrolling.",
           "apply": "The home page gets a main button for sending an application that visitors see without scrolling.",
           "learn": "The home page gets a main button that leads to your lessons or courses. Visitors see it without scrolling.",
-          "join": "The home page gets a main button for joining the community that visitors see without scrolling."
+          "join": "The home page gets a main button for joining the community that visitors see without scrolling.",
+          "subscribe": "The home page gets a main button to subscribe, in view without scrolling.",
+          "download": "The home page gets a main button to download, in view without scrolling.",
+          "compare": "The home page gets a main button to a comparison of your choices, in view without scrolling.",
+          "support": "The home page gets a main button to help, in view without scrolling."
         },
         "devicePriority": {
           "mobileFirst": "The AI designs each page for phones first, then adapts it to larger screens.",
           "desktopFirst": "The AI designs each page for large screens first, then adapts it to smaller ones.",
-          "equal": "The AI gives phones and large screens equal weight when it designs a page."
+          "equal": "The AI gives phones and large screens equal weight when it designs a page.",
+          "tabletFirst": "The AI designs every page for a tablet first and then adapts it to phones and large screens."
         },
         "stackMode": {
           "ai": "The stack stays open for now. In the Analysis stage you can ask the AI for a suggestion or still name your own.",
@@ -4848,9 +5161,207 @@
           "emailPassword": "The AI builds sign-up and login with email and password. It brings in controls such as password hashing, a limit on login attempts and safe password reset.",
           "social": "The AI builds login through an account people already have elsewhere. It brings in controls for secure sessions and against forged login requests.",
           "otp": "The AI builds login with a code sent to the user. It brings in controls for secure sessions and a limit on login attempts.",
-          "mfa": "The AI adds a second check after login. It brings in the control that requires this check for admins and staff. Choose it together with another login method, such as email and password."
+          "mfa": "The AI adds a second check after login. It brings in the control that requires this check for admins and staff. Choose it together with another login method, such as email and password.",
+          "magicLink": "The AI builds a login without a password. The link works once and only briefly; login limits and secure sessions come with it.",
+          "passkey": "The AI builds a login with a key on the user's device, so there is no password to steal. Offer another way for older devices.",
+          "sso": "The AI connects the login to a company's account system. That company decides who may sign in."
+        },
+        "imagery": {
+          "video": "The AI makes room for a video at the top of the page, with a still image as fallback. Pages get heavier to load.",
+          "threeD": "The AI uses three-dimensional artwork at the top of the page. Pages can get heavier, above all on older phones.",
+          "pattern": "The AI decorates the pages with shapes and patterns in your palette. They load fast and need no photos.",
+          "photo": "The AI makes room for large photos. They only show on the finished pages; mockups use a placeholder.",
+          "illustration": "The AI uses drawn artwork, so you need no photos of your own.",
+          "iconic": "The AI uses large icons and simple diagrams instead of photos. Pages load fast.",
+          "minimal": "The AI relies on large type and empty space, with hardly any images."
+        },
+        "iconStyle": {
+          "duotone": "Icons use two tones: a firm line and a soft fill in the accent colour.",
+          "rounded": "Icons are drawn with thicker lines and round ends, which feels friendlier.",
+          "outline": "Icons in menus and buttons are drawn with thin lines.",
+          "filled": "Icons in menus and buttons are solid shapes, which stand out more.",
+          "none": "Menus and buttons use text only."
+        },
+        "density": {
+          "spacious": "Every part gets a lot of empty space. Little fits on one screen, but attention goes to one thing.",
+          "comfortable": "The parts have room between them. Pages are longer but calm to read.",
+          "standard": "Balanced spacing that suits most sites.",
+          "compact": "More fits on one screen. Good for tables and dashboards, less so for long reading."
+        },
+        "textScale": {
+          "xlarge": "The base text is much larger than usual. Pages get longer.",
+          "standard": "The text has the usual reading size.",
+          "large": "The base text is larger, so it reads more easily and pages get a little longer."
+        },
+        "motionLevel": {
+          "scroll": "Parts of the page fade in as the visitor scrolls. The movement is off for visitors who ask for less motion.",
+          "none": "Pages change at once, without movement.",
+          "subtle": "Buttons and cards move a little when touched or opened.",
+          "expressive": "Larger, more striking movement across the pages. It is off for visitors who ask for less motion."
+        },
+        "logo": {
+          "monogram": "The AI draws a logo from the first letters of your brand name and puts it beside the name.",
+          "symbol": "The AI draws a simple symbol that fits the theme and puts it beside the brand name.",
+          "text": "Your brand name is set as the logo, so no image is needed.",
+          "later": "The site starts with your brand name and keeps the place ready for your logo."
+        },
+        "contentSource": {
+          "import": "The AI sets up pages and database so that content of the old site is easy to bring in. You still move the content yourself.",
+          "mine": "The pages come with empty places for your own text.",
+          "aiSample": "The AI writes sample text. Replace it before the site goes public.",
+          "mixed": "The AI writes a first version, which you then edit."
+        },
+        "accessibilityExtras": {
+          "screenReader": "The AI is asked to name every button and image, so that blind visitors can use the site with a screen reader.",
+          "captions": "The AI makes room for captions on every video and audio. You supply the text.",
+          "dyslexia": "The AI uses clear letters and wider line spacing and avoids justified paragraphs.",
+          "reducedMotion": "The AI is asked to make everything clear without movement. It conflicts with expressive animation.",
+          "textResize": "The AI is asked to keep pages intact when the visitor enlarges the text.",
+          "highContrast": "The AI adds a view with stronger contrast between text and background.",
+          "keyboardFirst": "The AI is asked to make every button and menu work with the keyboard alone."
+        },
+        "contentLanguages": {
+          "ms": "The site's text is written in Malay.",
+          "ar": "The site's text is written in Arabic, and its pages run from right to left.",
+          "zh": "The site's text is written in Chinese.",
+          "ja": "The site's text is written in Japanese.",
+          "en": "The site's text is written in English.",
+          "id": "The site's text is written in Indonesian."
+        },
+        "tone": {
+          "professional": "Buttons and messages use short sentences that sound expert.",
+          "playful": "Buttons and messages use light words with energy.",
+          "persuasive": "Buttons and messages name the benefit first and then invite the visitor to act.",
+          "formal": "Buttons and messages use polite, complete language.",
+          "friendly": "Buttons and messages sound warm and helpful.",
+          "casual": "Buttons and messages use short everyday language."
+        },
+        "flows": {
+          "quickReorder": "The AI builds a button that repeats an earlier order without filling everything in again.",
+          "searchFilter": "The AI builds a search field and filters on list pages.",
+          "confirmRisky": "The AI adds a question before actions that cannot be taken back, such as deleting.",
+          "undo": "The AI offers an undo button after something is deleted or changed.",
+          "guestCheckout": "Buyers can finish an order without making an account.",
+          "multiStepForms": "Long forms are split into a few short steps.",
+          "saveProgress": "Unfinished entries are kept in the user's account to go on with later.",
+          "inlineValidation": "Mistakes are shown beside the field, before the form is sent."
+        },
+        "help": {
+          "liveChat": "The AI prepares a chat window on the site. You need people or a service to answer it.",
+          "tooltips": "The AI adds short explanations beside difficult words and buttons.",
+          "videoGuide": "The AI prepares a page for guide videos. You make the videos yourself.",
+          "faq": "The AI builds a page with common questions and answers.",
+          "helpCenter": "The AI builds a section of help articles that can be searched.",
+          "contactForm": "The AI builds a form to send you a message.",
+          "onboardingTour": "The AI builds a short tour for the first sign-in.",
+          "emptyStateGuides": "Pages that are still empty explain what can be done there."
+        },
+        "connection": {
+          "intermittent": "The AI is asked to keep what was typed and to say clearly when the connection drops.",
+          "fast": "The AI may use large images and more content on every page.",
+          "slow": "The AI is asked to keep pages light, with small images."
+        },
+        "roles": {
+          "manager": "The AI designs screens to oversee staff work and reports, with a login of their own.",
+          "finance": "The AI designs screens for payments and invoices that other roles cannot open.",
+          "support": "The AI designs screens to see and answer customer questions.",
+          "courier": "The AI designs a compact screen with the orders to deliver.",
+          "student": "The AI designs screens to learn and see their own grades. Other students' grades stay hidden.",
+          "parent": "The AI designs screens to follow the progress of their own child.",
+          "employer": "The AI designs screens to post jobs and see only the applicants for them.",
+          "organizer": "The AI designs screens to run events, schedules and participants.",
+          "guest": "The AI designs pages that anyone can open without a login.",
+          "member": "The AI designs account screens for registered users, and the site needs a login.",
+          "customer": "The AI designs screens to order and to see their own orders.",
+          "seller": "The AI designs screens where each seller runs their own shop and orders.",
+          "staff": "The AI designs screens for daily work. Access controls for staff come with it.",
+          "admin": "The AI designs a management area. Login and access controls for admins appear in the Security step.",
+          "editor": "The AI designs screens to write, edit and publish.",
+          "doctor": "The AI designs screens for schedules and patient notes, with limited access.",
+          "teacher": "The AI designs screens to run classes and grades.",
+          "applicant": "The AI designs screens to send and follow their own applications.",
+          "volunteer": "The AI designs a sign-up form and information for volunteers.",
+          "moderator": "The AI designs screens to review reports and hide content."
+        },
+        "integrations": {
+          "calendar": "The AI connects the site's dates to a calendar service. You need an account there.",
+          "shipping": "The AI connects a shipping service to work out costs and track parcels.",
+          "newsletter": "The AI connects a newsletter service and builds a sign-up form that asks for consent.",
+          "video": "The AI shows videos from an outside service, so the site does not store them itself.",
+          "crm": "The AI sends data from forms to your CRM. Contact details then leave the site, so mention it in the privacy policy.",
+          "push": "The AI adds notifications that are only sent after the visitor allows them.",
+          "payment": "The AI connects a payment service. Payment controls appear in the Security step.",
+          "email": "The AI connects a service that sends automatic emails, such as confirmations.",
+          "whatsapp": "The AI adds a button that opens a WhatsApp chat with you.",
+          "maps": "The AI shows a map and directions from a map service.",
+          "storage": "The AI keeps uploads in a storage service, apart from the site's server.",
+          "analytics": "The AI adds visit statistics that do not identify people."
+        },
+        "scaleUsers": {
+          "tiny": "The AI may choose the simplest server setup.",
+          "huge": "The AI is asked to plan for several servers, caching and queues. It is more complex and costs more to run.",
+          "small": "The AI plans one server and one database.",
+          "medium": "The AI plans caching to keep the pages fast.",
+          "large": "The AI plans servers that can be added when it gets busy."
+        },
+        "scaleRelease": {
+          "1m": "The AI puts the core features first and keeps the scope small.",
+          "3to6m": "The AI may plan extra features and fuller testing.",
+          "2w": "The AI only puts the essentials first. A warning appears with more than eight features.",
+          "1to3m": "The AI plans the main features with their testing.",
+          "later": "The AI has no time limit and may spread the work over several releases."
+        },
+        "data": {
+          "academic": "Recorded as personal data in Stage 1, and brings up controls such as encryption, consent and retention.",
+          "employment": "Recorded as personal data of applicants in Stage 1, and brings up controls such as encryption, consent and retention.",
+          "account": "Brings up login and encryption controls, and is recorded as personal data in Stage 1.",
+          "contact": "Brings up consent and collecting no more than needed.",
+          "payment": "Brings up payment controls, and the Strict level is suggested.",
+          "health": "Brings up encryption and access logs for health data, and the Strict level is suggested.",
+          "identity": "Brings up encryption, masked numbers and a limit on how long it is kept.",
+          "files": "Brings up checks of type, size and content of files, and private storage.",
+          "location": "Is recorded as personal data in Stage 1.",
+          "content": "Is recorded as public data in Stage 1, unless it is marked private.",
+          "usage": "Is recorded as visitor behaviour in Stage 1."
+        },
+        "regulations": {
+          "gdpr": "Brings up controls such as consent, export and deletion of data, and retention. It is no certification.",
+          "consumer": "Adds no controls to the code. The AI is asked to name your duties, such as price information and how to complain.",
+          "pse": "Adds no controls to the code. The AI is asked to remind you that the site's owner has to register.",
+          "pdp": "Brings up controls such as consent, export and deletion of data. It is no certification.",
+          "pci": "Brings up the ban on storing card data and checks of transactions. It is no certification.",
+          "health": "Brings up access logs, patient consent and separate medical data.",
+          "minors": "Brings up parental consent and keeps student data from the public."
+        },
+        "ops": {
+          "recoveryTest": "The AI writes down a schedule and steps for trying to restore a backup.",
+          "monitoring": "The AI plans automatic checks and alerts for when the site is down or shows many errors.",
+          "updates": "The AI plans a schedule to update components, so that old security holes are closed.",
+          "auditLog": "The AI plans a record of who changed what and when.",
+          "backup": "The AI plans copies of the data that are made automatically.",
+          "rateLimit": "The AI plans request limits, so the site is not easily flooded.",
+          "incidentResponse": "The AI writes down the steps to take after a leak or an outage."
+        },
+        "retention": {
+          "30d": "Data older than 30 days is planned to be deleted. It suits temporary data.",
+          "5y": "Data older than 5 years is planned to be deleted. Check the rules that apply to you.",
+          "6m": "Data older than 6 months is planned to be deleted.",
+          "1y": "Data older than 1 year is planned to be deleted.",
+          "3y": "Data older than 3 years is planned to be deleted.",
+          "untilDeleted": "There is no time limit. Make sure users can ask for their data to be deleted."
+        },
+        "accessibilityLevel": {
+          "AA": "Design and code are checked against the common standard: readable contrast and a name for every button.",
+          "AAA": "Design and code are checked against the highest standard. The choice of colours gets narrower."
         }
-      }
+      },
+      "chosenIs": "Chosen: {names}",
+      "change": "Change",
+      "effectTitle": "What this choice changes",
+      "lockedTitle": "Does not fit this site ({n})",
+      "lockedOpen": "Open step {step}",
+      "lockedUse": "My site needs it",
+      "effectMore": "Show {n} more"
     },
     "reasons": {
       "siteType": "Suits this type of site",
@@ -4926,7 +5437,17 @@
       "payloadBlocked": "The data appears here once every required choice is filled in.",
       "openAll": "Open all",
       "closeAll": "Close all"
-    }
+    },
+    "purpose": [
+      "Decide what is built. The choices in the next steps follow from this.",
+      "Decide the first impression: colours, type and page layout.",
+      "Decide the look that the AI builds in Stage 2.",
+      "Decide how visitors use the site, and for whom it is made easy.",
+      "Decide who uses the site and which services it connects to.",
+      "Decide which data is guarded and how strictly.",
+      "Check all choices, give the project a name and create it."
+    ],
+    "typeRestoredNone": "Your earlier choices are back. There is no site type yet."
   },
   "game": {
     "level": "Stage {n}",

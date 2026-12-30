@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ArrowRight, BadgeCheck, CheckCheck, CheckCircle2, ChevronDown, Eye, Info, Loader2 } from "lucide-react";
-import { SwappedOnMount } from "@/components/new-project/multi-click-guard";
+import { SwappedOnMount, contentSwapped } from "@/components/new-project/multi-click-guard";
 import { smallButton } from "@/components/new-project/option-group";
 import { PROPOSAL_STEPS } from "@/components/studio/stage-one-findings";
 import type { StepResultContent } from "@/components/studio/step-results";
@@ -76,6 +76,8 @@ export function StageOneApproval({
   const { studio: s } = dict;
   const f = s.findings;
   const [saving, setSaving] = useState(false);
+  // Closing puts the page back under the pointer.
+  useEffect(contentSwapped, [open]);
   const [error, setError] = useState<string | null>(null);
   /** The content the open dialog shows, and the parts that became another one since it was opened. */
   const [seen, setSeen] = useState<{ fingerprint: string; parts: Record<string, string | undefined>; changed: string[] } | null>(null);

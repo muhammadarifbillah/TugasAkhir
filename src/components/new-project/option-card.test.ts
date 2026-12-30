@@ -157,7 +157,8 @@ describe("OptionPreview", () => {
       for (const group of OPTION_GROUPS) {
         const drawings = optionsFor(group, context).map(({ value }) => strip(preview(group, value, context)));
         expect(new Set(drawings).size, `${context.category} ${group}`).toBe(drawings.length);
-        // Without the words either: the drawing itself has to differ.
+        // Without the words either: the drawing itself has to differ. A language is nothing but its words.
+        if (group === "contentLanguages") continue;
         const wordless = drawings.map((d) => d.replace(/>[^<]+</g, "><"));
         expect(new Set(wordless).size, `${context.category} ${group} without text`).toBe(drawings.length);
       }

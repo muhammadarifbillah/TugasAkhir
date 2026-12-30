@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Ban, RotateCcw, X } from "lucide-react";
+import { Ban, ChevronDown, RotateCcw, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
+import { MAX_CONTENT_LANGUAGES } from "@/lib/ux-prefs";
 import { cn } from "@/lib/utils";
 import { droppedReason, lockText, unusualText, warningText } from "@/lib/wizard-detail";
 import {
@@ -16,6 +17,7 @@ import {
   type WizardAdjustment,
   type WizardDefaults,
   type WizardOverrides,
+  type WizardStep,
   type WizardWarningCode,
 } from "@/lib/wizard-model";
 import {
@@ -33,7 +35,12 @@ import {
 import { withoutChoice } from "@/lib/wizard-release";
 import { misfit } from "@/lib/wizard-resolve";
 import { InfoButton, type InfoControl } from "./info-panel";
+import { ChoiceEffects } from "./choice-effects";
+import { LockedOptions, type LockedOption } from "./locked-options";
 import { ChoiceBadgeTag, ChoiceCard, type ChoiceBadge } from "./option-card";
+import { smallButton } from "./small-button";
+
+export { smallButton };
 import { OptionPreview } from "./option-preview";
 
 /** What steps 3-6 share. Paths are those of ResolvedWizard.meta, the same as in the overrides. */
@@ -44,6 +51,8 @@ export interface WizardStepProps {
   resolved: ResolvedWizard;
   overrides: WizardOverrides;
   onChange: (update: (prev: WizardOverrides) => WizardOverrides) => void;
+  /** Leads to a question of another step, or to the feature list. */
+  onGo?: (step: WizardStep, path: string) => void;
   /** "brief" edits a saved project: its effective values count as chosen, and no choice is taken back by a double click. */
   mode?: "wizard" | "brief";
   /** Says that a group was emptied, and gives it focus. Only in the wizard. */
@@ -82,9 +91,6 @@ export function startAtField(path: string) {
 /** For a button that disappears once pressed: focus stays in its group instead of falling to <body>. */
 export const focusGroup = (button: HTMLElement) => button.closest<HTMLElement>("[data-field]")?.focus();
 
-export const smallButton =
-  "inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md border border-[var(--border-strong)] px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-secondary/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 motion-reduce:transition-none";
-
 /** A part of a step under its own heading: the key choices, or everything already filled in. */
 export function StepSection({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
@@ -98,7 +104,7 @@ export function StepSection({ title, hint, children }: { title: string; hint: st
   );
 }
 
-/** The frame of one question: legend with badge, hint, and the fields. */
+/** The frame of one question: legend with badge, hint, and the fields. With `row` it is folded to one line that says where it stands. */
 export function FieldGroup({
   dict,
   path,
@@ -108,6 +114,8 @@ export function FieldGroup({
   describedBy,
   action,
   emphasis,
+  row,
+  footer,
   children,
 }: {
   dict: Dictionary;
@@ -120,44 +128,76 @@ export function FieldGroup({
   /** A button beside the hint. */
   action?: ReactNode;
   emphasis?: boolean;
+  /** The present answer; the question is folded behind it. */
+  row?: string;
+  /** Stays in view while the question is folded. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const hintId = `${idFor(path)}-hint`;
+  const body = (
+    <>
+      {(hint || action) && (
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+          {hint && <p id={hintId} className="text-xs leading-relaxed text-muted-foreground">{hint}</p>}
+          {action}
+        </div>
+      )}
+      {children}
+    </>
+  );
   return (
     <fieldset
       data-field={path}
       tabIndex={-1}
       aria-describedby={[hint && hintId, describedBy].filter(Boolean).join(" ") || undefined}
+      // Whoever is led to a folded question finds it open.
+      onFocus={(e) => {
+        const fold = e.target === e.currentTarget && e.currentTarget.querySelector<HTMLDetailsElement>(":scope > [data-row-fold]");
+        if (fold) fold.open = true;
+      }}
       className={cn(
-        "min-w-0 scroll-mt-3 rounded-xl border p-3 pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        emphasis ? "border-[var(--border-strong)] bg-[var(--surface-sub)]/60 sm:p-4 sm:pt-1.5" : "border-[var(--border-subtle)]",
+        "min-w-0 scroll-mt-3 rounded-xl border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        row === undefined && "p-3 pt-1",
+        emphasis ? "border-[var(--border-strong)] bg-[var(--surface-sub)]/60" : "border-[var(--border-subtle)]",
       )}
     >
-      <legend className="px-1">
-        <span className="flex flex-wrap items-center gap-1.5">
-          <span className={cn("font-semibold text-foreground", emphasis ? "text-sm" : "text-xs")}>{label}</span>
-          <ChoiceBadgeTag dict={dict} badge={badge} />
-        </span>
-      </legend>
-      <div className="@container grid gap-2.5">
-        {(hint || action) && (
-          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
-            {hint && <p id={hintId} className="text-[11.5px] leading-relaxed text-muted-foreground">{hint}</p>}
-            {action}
+      {row === undefined ? (
+        <>
+          <legend className="px-1">
+            <span className="flex flex-wrap items-center gap-1.5">
+              <span className="text-sm font-semibold text-foreground">{label}</span>
+              <ChoiceBadgeTag dict={dict} badge={badge} />
+            </span>
+          </legend>
+          <div className="@container grid gap-2.5">
+            {body}
+            {footer}
           </div>
-        )}
-        {children}
-      </div>
+        </>
+      ) : (
+        <>
+          <legend className="sr-only">{label}</legend>
+          <details data-row-fold className="group/row min-w-0">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2 hover:bg-secondary/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open/row:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+              <span className="grid min-w-0 flex-1 gap-x-3 gap-y-0.5 @2xl:grid-cols-[13rem_minmax(0,1fr)]">
+                <span className="text-[13px] font-semibold leading-snug text-foreground">{label}</span>
+                <span id={`${idFor(path)}-state`} className="text-xs leading-relaxed text-muted-foreground wrap-anywhere">{row}</span>
+              </span>
+              <span aria-hidden="true" className={cn(smallButton, "group-open/row:invisible")}>{dict.wizard.choice.change}</span>
+            </summary>
+            <div className="@container grid gap-2.5 border-t border-[var(--border-subtle)] p-3">{body}</div>
+          </details>
+          {footer && <div className="px-3 pb-3 has-[>.sr-only]:p-0">{footer}</div>}
+        </>
+      )}
     </fieldset>
   );
 }
 
-/** By the width of the group itself, which also sits in a dialog or beside a preview; key choices get larger cards. */
-function columnsFor(count: number, key: boolean): string {
-  if (key) return cn("gap-2.5 @md:grid-cols-2", count === 4 ? "@5xl:grid-cols-4" : count !== 2 && "@xl:grid-cols-3");
-  // Below @sm the cards are compact, two in a row.
-  return cn("grid-cols-2 gap-2 @sm:gap-2.5", count === 4 ? "@3xl:grid-cols-4" : count === 2 ? "@2xl:grid-cols-3" : "@lg:grid-cols-3");
-}
+/** The same cards for every question, by the width of the question itself, which also sits in a dialog or beside a preview. */
+export const CARD_GRID = "grid grid-cols-2 gap-2.5 @xl:grid-cols-3 @4xl:grid-cols-4";
 
 /** Takes the choice of a group back in the wizard, by its button or a double click. */
 export function clearGroup({ onChange, onCleared }: WizardStepProps, path: string, label: string) {
@@ -237,6 +277,8 @@ export function Warnings({ step: { dict, resolved, onChange }, codes, silent }: 
   );
 }
 
+export const stepNamesOf = ({ wizard: w }: Dictionary) => [w.stepType, w.stepTheme, w.stepDesign, w.stepUx, w.stepNeeds, w.stepSecurity, w.stepDetails];
+
 /** One group of options as cards, from the resolved wizard: what is checked, suggested, automatic or still missing. */
 export function OptionFieldset({
   step,
@@ -285,12 +327,13 @@ export function OptionFieldset({
   const isNone = none !== undefined && effective.length === 0 && (mode === "brief" || source === "user");
   const missing = required !== undefined && resolved.missing.includes(required.id) && (mode === "wizard" || (effective.length === 0 && !isNone));
   const names = effective.map((value) => optionCopy(dict, group, value, resolved.category).name).join(", ");
-  /** What an optional question without an answer leads to. */
+  /** Where an optional question stands, for its folded row. */
   const state =
-    key || mode === "brief" ? ""
+    key ? undefined
     : undecided ? (names ? fmt(choice.usesSuggestion, { names }) : choice.noSuggestion)
-    : source === "adjusted" && effective.length === 0 ? choice.nothingLeft
-    : "";
+    : names ? (mode === "brief" ? names : fmt(choice.chosenIs, { names }))
+    : source === "adjusted" ? choice.nothingLeft
+    : (none?.name ?? (mode === "brief" ? dict.wizard.notFilled : choice.noSuggestion));
 
   const offered = optionsFor(group, context);
   // A saved project may keep a choice that does not fit any more.
@@ -299,8 +342,24 @@ export function OptionFieldset({
   const options: OptionSpec[] = [...offered, ...kept.map((value) => ({ value, recommended: false }))];
 
   const reason = reasons[suggestionReason(group, context)];
+  // What does not fit is folded away, unless it is chosen or stored all the same.
+  const shown = options.filter(({ value, lock }) => !lock || own.includes(value) || chosen.includes(value));
+  const lockedOptions = options.flatMap(({ value, lock }): LockedOption[] => {
+    if (!lock || shown.some((o) => o.value === value)) return [];
+    const needed = lock.code === "needsMobile" ? "mobile" : lock.code === "needsWeb" ? "web" : null;
+    const blocked = needed !== null && optionsFor("targets", context).some((o) => o.value === needed && o.lock);
+    const { onGo } = step;
+    return [{
+      value,
+      name: optionCopy(dict, group, value, resolved.category).name,
+      reason: lockText(dict, lock, resolved.category),
+      ...(lock.soft ? { onUse: () => pick(value, true) } : onGo && !blocked && lock.path !== "needs.customRoles" ? { goTo: { step: lock.step, onGo: () => onGo(lock.step, lock.path) } } : {}),
+    }];
+  });
+  /** With as many languages as a site may have the others wait for one to go. */
+  const full = group === "contentLanguages" && chosen.length >= MAX_CONTENT_LANGUAGES;
   // Only a key choice between single options carries the reason on its suggested card; elsewhere the group gives it once.
-  const sharedReason = (!key || type === "checkbox") && offered.some((o) => o.recommended);
+  const sharedReason = type === "checkbox" && offered.some((o) => o.recommended);
 
   // Without a tick the question is open again; a saved project has no such state, there it stores that there are none.
   const cleared = mode === "brief" ? [] : undefined;
@@ -334,10 +393,11 @@ export function OptionFieldset({
       hint={hint}
       badge={required ? "required" : "optional"}
       emphasis={key}
+      row={state}
+      footer={warnings.length > 0 && <Warnings step={step} codes={warnings} silent={silent} />}
       describedBy={[state && `${base}-state`, sharedReason && `${base}-reason`, required && `${base}-missing`].filter(Boolean).join(" ")}
       action={action}
     >
-      {state && <p id={`${base}-state`} className="text-xs font-medium leading-snug text-foreground">{state}</p>}
       {sharedReason && (
         <p id={`${base}-reason`} className="text-[11px] leading-snug text-[var(--accent-ink)]">
           {fmt(automatic ? choice.automaticBecause : choice.recommendedBecause, { reason })}
@@ -350,8 +410,8 @@ export function OptionFieldset({
         </p>
       )}
       {lead}
-      <div className={cn("grid", columnsFor(options.length + (none ? 1 : 0), key))}>
-        {options.map(({ value, recommended, lock }) => {
+      <div className={CARD_GRID}>
+        {shown.map(({ value, recommended, lock }) => {
           const { name, desc } = optionCopy(dict, group, value, resolved.category);
           const checked = chosen.includes(value);
           const locked = lock && !own.includes(value) ? lockText(dict, lock, resolved.category) : undefined;
@@ -364,17 +424,17 @@ export function OptionFieldset({
               type={type}
               value={value}
               checked={checked}
-              disabled={locked !== undefined && !lock?.soft}
+              disabled={full && !checked}
               required={required !== undefined}
               label={name}
               description={desc}
               badge={automatic && checked ? "auto" : recommended ? "recommended" : undefined}
               reason={!sharedReason && recommended ? reason : undefined}
               note={lock?.soft ? locked : undefined}
-              disabledReason={locked}
-              compact={!key}
+              disabledReason={dict.wizard.locks.maxChosen}
+              compact
               clamp={group === "laterFeatures"}
-              preview={<OptionPreview spec={{ group, value, context }} dict={dict} compact={!key} className={key ? "h-28" : undefined} />}
+              preview={<OptionPreview spec={{ group, value, context }} dict={dict} compact />}
               info={<InfoButton info={info} item={{ kind: "option", group, value }} name={name} />}
               onChange={(on) => pick(value, on)}
               onRelease={mode === "wizard" && (type === "radio" ? clear : () => pick(value, false))}
@@ -391,11 +451,11 @@ export function OptionFieldset({
             checked={isNone}
             label={none.name}
             description={none.desc}
-            compact={!key}
+            compact
             preview={
               <span
                 aria-hidden="true"
-                className={cn("flex h-20 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-sub)] text-muted-foreground", key ? "h-28" : "@max-sm:h-16")}
+                className="flex h-24 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-sub)] text-muted-foreground @max-sm:h-16"
               >
                 <Ban className="size-7" />
               </span>
@@ -405,8 +465,9 @@ export function OptionFieldset({
           />
         )}
       </div>
-      {warnings.length > 0 && <Warnings step={step} codes={warnings} silent={silent} />}
+      <ChoiceEffects dict={dict} group={group} values={chosen} />
       {children}
+      <LockedOptions dict={dict} stepNames={stepNamesOf(dict)} options={lockedOptions} />
     </FieldGroup>
   );
 }

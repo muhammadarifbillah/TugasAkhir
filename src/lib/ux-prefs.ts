@@ -3,15 +3,16 @@ import type { Dictionary } from "@/lib/i18n";
 import { DEFAULT_TARGETS } from "./platform";
 import type { CategoryId } from "./site-categories";
 
-export const CONTENT_LANGUAGES = ["en", "id"] as const;
-export const PRIMARY_GOALS = ["buy", "signup", "book", "contact", "read", "donate", "apply", "learn", "join"] as const;
-export const DEVICE_PRIORITIES = ["mobileFirst", "desktopFirst", "equal"] as const;
+export const CONTENT_LANGUAGES = ["en", "id", "ms", "ar", "zh", "ja"] as const;
+export const MAX_CONTENT_LANGUAGES = 3;
+export const PRIMARY_GOALS = ["buy", "signup", "book", "contact", "read", "donate", "apply", "learn", "join", "subscribe", "download", "compare", "support"] as const;
+export const DEVICE_PRIORITIES = ["mobileFirst", "tabletFirst", "desktopFirst", "equal"] as const;
 export const ACCESSIBILITY_LEVELS = ["AA", "AAA"] as const;
-export const A11Y_EXTRAS = ["textResize", "highContrast", "keyboardFirst"] as const;
-export const TONES = ["formal", "friendly", "casual"] as const;
-export const FLOWS = ["guestCheckout", "multiStepForms", "saveProgress", "inlineValidation"] as const;
-export const HELPS = ["faq", "helpCenter", "contactForm", "onboardingTour", "emptyStateGuides"] as const;
-export const CONNECTIONS = ["fast", "slow"] as const;
+export const A11Y_EXTRAS = ["textResize", "highContrast", "keyboardFirst", "screenReader", "captions", "dyslexia", "reducedMotion"] as const;
+export const TONES = ["formal", "professional", "friendly", "casual", "playful", "persuasive"] as const;
+export const FLOWS = ["guestCheckout", "quickReorder", "multiStepForms", "saveProgress", "inlineValidation", "searchFilter", "confirmRisky", "undo"] as const;
+export const HELPS = ["faq", "helpCenter", "contactForm", "liveChat", "onboardingTour", "tooltips", "videoGuide", "emptyStateGuides"] as const;
+export const CONNECTIONS = ["fast", "slow", "intermittent"] as const;
 
 export type PrimaryGoal = (typeof PRIMARY_GOALS)[number];
 export type DevicePriority = (typeof DEVICE_PRIORITIES)[number];
@@ -69,13 +70,15 @@ export const GOALS: Record<CategoryId, PrimaryGoal> = {
   api: "contact",
 };
 
-const GENERAL_GOALS: readonly PrimaryGoal[] = ["signup", "contact", "read"];
+const GENERAL_GOALS: readonly PrimaryGoal[] = ["signup", "contact", "read", "download", "support"];
 const GOAL_FEATURES: Partial<Record<PrimaryGoal, readonly string[]>> = {
   buy: ["checkout", "orders", "payments", "billing", "enrollment", "onlineOrder", "ticketing", "common.qrisPayment"],
   book: ["booking", "reservations", "appointments", "registration", "ticketing"],
   donate: ["donations", "campaigns"],
   apply: ["applications", "admissions"],
   join: ["volunteers"],
+  subscribe: ["newsletter", "jobAlerts", "rssFeed", "common.notifications"],
+  compare: ["catalogSearch", "productSearch", "rooms", "courses", "services", "jobSearch"],
 };
 
 export function defaultGoal(category: CategoryId | null): PrimaryGoal {
@@ -124,7 +127,7 @@ const uxSchema = z.object({
     level: z.enum(ACCESSIBILITY_LEVELS),
     extras: z.array(z.enum(A11Y_EXTRAS)).max(A11Y_EXTRAS.length).default([]),
   }),
-  contentLanguages: z.array(z.enum(CONTENT_LANGUAGES)).min(1).max(3),
+  contentLanguages: z.array(z.enum(CONTENT_LANGUAGES)).min(1).max(MAX_CONTENT_LANGUAGES),
   tone: z.enum(TONES),
   flows: z.array(z.enum(FLOWS)).default([]),
   help: z.array(z.enum(HELPS)).default([]),
@@ -168,6 +171,7 @@ export function uxBrief(prefs: UxPrefs | null | undefined, dictEn: Dictionary, a
     lines.push(
       `Content languages: ${langs}${prefs.contentLanguages.length > 1 ? " (include a language switcher on the site)" : ""}.`,
     );
+    if (prefs.contentLanguages.includes("ar")) lines.push("Arabic is written from right to left: set dir=\"rtl\" for its pages and mirror their layout.");
     if (!audit) lines.push(`Tone of voice for microcopy: ${label("tone", prefs.tone)}.`);
     if (!audit || prefs.flows.length > 0) lines.push(`Key flows: ${prefs.flows.map((f) => label("flows", f)).join(", ") || "standard"}.`);
     if (!audit || prefs.help.length > 0) lines.push(`Help and guidance: ${prefs.help.map((h) => label("help", h)).join(", ") || "none"}.`);

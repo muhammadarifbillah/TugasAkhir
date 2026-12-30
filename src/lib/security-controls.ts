@@ -7,13 +7,13 @@ import { safeFreeText } from "./sanitize";
 
 export const SECURITY_LEVELS = ["basic", "standard", "strict"] as const;
 export type SecurityLevel = (typeof SECURITY_LEVELS)[number];
-export const AUTH_IDS = ["none", "emailPassword", "social", "otp", "mfa"] as const;
+export const AUTH_IDS = ["none", "emailPassword", "magicLink", "social", "passkey", "otp", "sso", "mfa"] as const;
 export type AuthId = (typeof AUTH_IDS)[number];
-export const REGULATION_IDS = ["pdp", "pci", "health", "minors"] as const;
+export const REGULATION_IDS = ["pdp", "gdpr", "pci", "health", "minors", "consumer", "pse"] as const;
 export type RegulationId = (typeof REGULATION_IDS)[number];
-export const OPS_IDS = ["auditLog", "backup", "rateLimit", "incidentResponse"] as const;
+export const OPS_IDS = ["auditLog", "backup", "recoveryTest", "rateLimit", "monitoring", "updates", "incidentResponse"] as const;
 export type OpsId = (typeof OPS_IDS)[number];
-export const RETENTION_IDS = ["6m", "1y", "3y", "untilDeleted"] as const;
+export const RETENTION_IDS = ["30d", "6m", "1y", "3y", "5y", "untilDeleted"] as const;
 export type RetentionId = (typeof RETENTION_IDS)[number];
 export type SecurityDataTag = Exclude<DataTag, "none">;
 export const SECURITY_DATA_TAGS = DATA_TAGS.filter((d): d is SecurityDataTag => d !== "none");
@@ -65,28 +65,31 @@ const c = (
   ref?: string,
 ): SecurityControlDef => ({ id, group, level, nist, iso, triggers, ...(ref ? { ref } : {}) });
 
-export const SECURITY_CONTROLS: readonly SecurityControlDef[] = [
-  c("auth.passwordHash", "auth", "basic", "PW.5.1", "A.8.5", { auth: ["emailPassword"], data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
-  c("auth.rateLimitLogin", "auth", "basic", "PW.5.1", "A.8.5", { auth: ["emailPassword", "otp"], data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
-  c("auth.secureSession", "auth", "basic", "PW.1.2", "A.8.5", { auth: ["emailPassword", "social", "otp"], data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
-  c("auth.passwordReset", "auth", "basic", "PW.5.1", "A.8.5", { auth: ["emailPassword"], data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"], categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
-  c("auth.emailVerify", "auth", "standard", "PW.5.1", "A.8.5", { auth: ["emailPassword"], data: ["account"], features: ["common.signIn"], roles: ["admin", "staff", "member"] }),
-  c("auth.mfaAdmin", "auth", "standard", "PW.1.2", "A.8.5", { auth: ["mfa"], roles: ["admin", "staff"], regulations: ["health"], categories: ["clinic", "school", "saas"] }),
-  c("auth.oauthState", "auth", "standard", "PW.1.3", "A.8.26", { auth: ["social"], features: ["common.signIn"], checks: ["oauthSignIn"] }),
+const OFFICE_ROLES = ["admin", "staff", "manager", "finance", "support"];
+const ACCOUNT_ROLES = ["admin", "staff", "member", "manager", "finance", "support", "courier", "student", "parent", "employer", "organizer"];
 
-  c("access.rbac", "access", "basic", "PW.1.2", "A.5.15", { features: ["roles", "tenants", "multiSeller", "editorRoles", "moderation"], roles: ["admin", "staff", "editor", "moderator", "doctor", "teacher"], categories: ["saas", "marketplace", "news", "community", "school"] }),
+export const SECURITY_CONTROLS: readonly SecurityControlDef[] = [
+  c("auth.passwordHash", "auth", "basic", "PW.5.1", "A.8.5", { auth: ["emailPassword"], data: ["account"], features: ["common.signIn"], roles: ACCOUNT_ROLES, categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
+  c("auth.rateLimitLogin", "auth", "basic", "PW.5.1", "A.8.5", { auth: ["emailPassword", "otp", "magicLink", "passkey"], data: ["account"], features: ["common.signIn"], roles: ACCOUNT_ROLES, categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
+  c("auth.secureSession", "auth", "basic", "PW.1.2", "A.8.5", { auth: ["emailPassword", "social", "otp", "magicLink", "passkey", "sso"], data: ["account"], features: ["common.signIn"], roles: ACCOUNT_ROLES, categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
+  c("auth.passwordReset", "auth", "basic", "PW.5.1", "A.8.5", { auth: ["emailPassword"], data: ["account"], features: ["common.signIn"], roles: ACCOUNT_ROLES, categories: ["saas", "community", "blog", "lms", "school", "clinic"] }),
+  c("auth.emailVerify", "auth", "standard", "PW.5.1", "A.8.5", { auth: ["emailPassword"], data: ["account"], features: ["common.signIn"], roles: ACCOUNT_ROLES }),
+  c("auth.mfaAdmin", "auth", "standard", "PW.1.2", "A.8.5", { auth: ["mfa"], roles: OFFICE_ROLES, regulations: ["health"], categories: ["clinic", "school", "saas"] }),
+  c("auth.oauthState", "auth", "standard", "PW.1.3", "A.8.26", { auth: ["social", "sso"], features: ["common.signIn"], checks: ["oauthSignIn"] }),
+
+  c("access.rbac", "access", "basic", "PW.1.2", "A.5.15", { features: ["roles", "tenants", "multiSeller", "editorRoles", "moderation"], roles: ["admin", "staff", "editor", "moderator", "doctor", "teacher", "manager", "finance", "support", "courier", "student", "parent", "employer", "organizer"], categories: ["saas", "marketplace", "news", "community", "school"] }),
   c("access.ownershipCheck", "access", "basic", "PW.1.2", "A.5.15", { checks: ["orderAccess", "buyerData", "bookingAccess", "cvAccess", "privateDocs"], features: ["orders", "customerAccount", "guestAccount", "applications", "privateSpaces"] }),
   c("access.tenantIsolation", "access", "basic", "PW.1.3", "A.5.15", { categories: ["saas"], features: ["tenants"] }),
-  c("access.adminArea", "access", "standard", "PW.1.2", "A.5.15", { roles: ["admin", "staff"], features: ["productAdmin", "adminDashboard", "employerDashboard", "menuAdmin"] }),
-  c("access.leastPrivilege", "access", "standard", "PW.1.2", "A.5.15", { roles: ["admin", "staff"], categories: ["saas", "clinic", "school", "jobs"] }),
-  c("access.adminAuditLog", "access", "standard", "RV.1.2", "A.8.15", { roles: ["admin", "staff"], features: ["auditLog", "adminDashboard"] }),
+  c("access.adminArea", "access", "standard", "PW.1.2", "A.5.15", { roles: OFFICE_ROLES, features: ["productAdmin", "adminDashboard", "employerDashboard", "menuAdmin"] }),
+  c("access.leastPrivilege", "access", "standard", "PW.1.2", "A.5.15", { roles: OFFICE_ROLES, categories: ["saas", "clinic", "school", "jobs"] }),
+  c("access.adminAuditLog", "access", "standard", "RV.1.2", "A.8.15", { roles: OFFICE_ROLES, features: ["auditLog", "adminDashboard"] }),
 
-  c("privacy.encryptAtRest", "privacy", "standard", "PW.4.1", "A.8.24", { data: ["account", "contact", "health", "identity", "payment"], regulations: ["pdp", "health", "pci"] }),
-  c("privacy.dataMinimization", "privacy", "basic", "PO.1.2", "A.5.34", { data: ["contact", "identity", "health"], regulations: ["pdp"] }),
-  c("privacy.maskSensitive", "privacy", "standard", "PW.5.1", "A.8.28", { data: ["health", "identity", "payment"], roles: ["admin", "staff"] }),
-  c("privacy.pdpConsent", "privacy", "basic", "PO.1.2", "A.5.34", { regulations: ["pdp"], data: ["contact", "account"] }),
-  c("privacy.exportDelete", "privacy", "standard", "PW.4.1", "A.5.34", { regulations: ["pdp", "health"], data: ["account", "health"] }),
-  c("privacy.retentionAuto", "privacy", "standard", "PW.4.1", "A.5.33", { data: ["account", "health", "identity"], regulations: ["pdp"] }),
+  c("privacy.encryptAtRest", "privacy", "standard", "PW.4.1", "A.8.24", { data: ["account", "contact", "health", "identity", "payment", "academic", "employment"], regulations: ["pdp", "gdpr", "health", "pci"] }),
+  c("privacy.dataMinimization", "privacy", "basic", "PO.1.2", "A.5.34", { data: ["contact", "identity", "health", "academic", "employment"], regulations: ["pdp", "gdpr"] }),
+  c("privacy.maskSensitive", "privacy", "standard", "PW.5.1", "A.8.28", { data: ["health", "identity", "payment", "academic", "employment"], roles: OFFICE_ROLES }),
+  c("privacy.pdpConsent", "privacy", "basic", "PO.1.2", "A.5.34", { regulations: ["pdp", "gdpr"], data: ["contact", "account", "academic", "employment"] }),
+  c("privacy.exportDelete", "privacy", "standard", "PW.4.1", "A.5.34", { regulations: ["pdp", "gdpr", "health"], data: ["account", "health", "academic", "employment"] }),
+  c("privacy.retentionAuto", "privacy", "standard", "PW.4.1", "A.5.33", { data: ["account", "health", "identity", "academic", "employment"], regulations: ["pdp", "gdpr"] }),
 
   c("payment.noCardStorage", "payment", "basic", "PW.5.1", "A.5.17", { data: ["payment"], features: ["checkout", "payments", "billing", "onlineOrder", "ticketing", "donations"], integrations: ["payment"], regulations: ["pci"] }, "PCI DSS SAQ-A"),
   c("payment.webhookVerify", "payment", "basic", "PW.5.1", "A.8.28", { data: ["payment"], integrations: ["payment"], checks: ["gatewayWebhook", "paymentWebhook", "donationAmount"] }),
@@ -314,8 +317,8 @@ export function securityProfile(choices: SecurityChoices): SecurityProfile {
 
 /** Site types that always have accounts: the same ones that trigger the login controls above. */
 const LOGIN_CATEGORIES: readonly CategoryId[] = ["saas", "community", "blog", "lms", "school", "clinic"];
-const LOGIN_DATA: readonly SecurityDataTag[] = ["account", "payment", "health", "identity"];
-const LOGIN_ROLES: readonly string[] = ["member", "seller", "staff", "admin", "editor", "doctor", "teacher", "moderator"];
+const LOGIN_DATA: readonly SecurityDataTag[] = ["account", "payment", "health", "identity", "academic", "employment"];
+const LOGIN_ROLES: readonly string[] = ["member", "seller", "staff", "admin", "editor", "doctor", "teacher", "moderator", "manager", "finance", "support", "courier", "student", "parent", "employer", "organizer"];
 
 /** A custom site (null) counts as needing a login: nothing says it is static. */
 export function needsLoginAccount(
@@ -344,7 +347,7 @@ function impliedSecurity(choices: SecurityChoices) {
   const data = SECURITY_DATA_TAGS.filter((d) => handled.includes(d) || choices.data?.includes(d));
   const regulations: RegulationId[] = [];
   if (data.includes("health")) regulations.push("health");
-  if (data.includes("account") || data.includes("contact") || data.includes("identity")) regulations.push("pdp");
+  if (["account", "contact", "identity", "academic", "employment"].some((tag) => data.includes(tag as SecurityDataTag))) regulations.push("pdp");
   if (data.includes("payment")) regulations.push("pci");
   if (category === "school") regulations.push("minors");
   const login = needsLoginAccount(category, features, data, roles);
@@ -487,6 +490,8 @@ export function securityBrief(
   lines.push(`- Login methods: ${security.auth.length ? security.auth.map(authName).join(", ") : "none"}.`);
   lines.push(`- Data handled: ${security.data.length ? security.data.join(", ") : "none"}.`);
   lines.push(`- Regulations: ${security.regulations.join(", ") || "none"}.`);
+  if (security.regulations.some((id) => id === "pse" || id === "consumer"))
+    lines.push("- pse (registration as an electronic system operator) and consumer (consumer protection law) are duties of the owner: name them in the analysis, they are no controls to build and no certification.");
   lines.push(`- Operations: ${security.ops.join(", ") || "none"}; data retention: ${security.retention}.`);
 
   if (security.controls.length > 0) {

@@ -429,7 +429,7 @@ describe("infoContent", () => {
     it("a group without texts per option tells what the group changes, for an inherited key too", () => {
       const impact = (group: "imagery" | "auth", value: string) =>
         infoContent({ kind: "option", group, value }, en as unknown as Dictionary, helpEn, "en").sections.at(-1)!.text;
-      expect(impact("imagery", "photo")).toBe(en.wizard.choice.impact.imagery);
+      expect(impact("imagery", "photo")).toBe(en.wizard.choice.optionImpact.imagery.photo);
       expect(impact("auth", "otp")).toBe(en.wizard.choice.optionImpact.auth.otp);
       expect(impact("auth", "constructor")).toBe(en.wizard.choice.impact.auth);
     });

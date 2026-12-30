@@ -49,11 +49,11 @@ describe("optionsFor", () => {
   });
 
   it("offers device priorities that fit the platforms", () => {
-    expect(values("devicePriority", { targets: ["web"] })).toEqual(["desktopFirst"]);
+    expect(values("devicePriority", { targets: ["web"] })).toEqual(["tabletFirst", "desktopFirst"]);
     expect(suggested("devicePriority", { targets: ["web"] })).toEqual(["desktopFirst"]);
     expect(values("devicePriority", { targets: ["mobile"] })).toEqual(["mobileFirst"]);
     expect(suggested("devicePriority", { targets: ["mobile"] })).toEqual(["mobileFirst"]);
-    expect(values("devicePriority", { targets: ["web", "mobile"] })).toEqual(["mobileFirst", "desktopFirst", "equal"]);
+    expect(values("devicePriority", { targets: ["web", "mobile"] })).toEqual(["mobileFirst", "tabletFirst", "desktopFirst", "equal"]);
     expect(suggested("devicePriority", { targets: ["web", "mobile"] })).toEqual(["equal"]);
   });
 
@@ -84,15 +84,16 @@ describe("optionsFor", () => {
   });
 
   it("limits roles, integrations, flows and later features to what the choices call for", () => {
-    expect(values("roles")).toEqual(["guest", "admin"]);
+    expect(values("roles")).toEqual(["guest", "admin", "manager"]);
     expect(values("roles", { category: "marketplace" })).toContain("seller");
     expect(values("roles", { category: "lms" })).toContain("teacher");
     expect(suggested("roles", { category: "lms" })).toEqual(["member", "staff", "admin"]);
 
     // A company usually has these, whatever its features; a map and payments need one.
-    expect(values("integrations")).toEqual(["email", "whatsapp", "storage", "analytics"]);
+    const usual = ["analytics", "calendar", "newsletter", "video", "crm"];
+    expect(values("integrations")).toEqual(["email", "whatsapp", "storage", ...usual]);
     expect(suggested("integrations")).toEqual([]);
-    expect(values("integrations", { features: ["common.map"] })).toEqual(["email", "whatsapp", "maps", "storage", "analytics"]);
+    expect(values("integrations", { features: ["common.map"] })).toEqual(["email", "whatsapp", "maps", "storage", ...usual]);
     expect(suggested("integrations", { features: ["common.whatsapp", "common.map"] })).toEqual(["whatsapp", "maps"]);
 
     expect(values("flows", { category: "ecommerce", features: ["cart"] })).not.toContain("guestCheckout");

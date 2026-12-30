@@ -1,37 +1,55 @@
 import type { ReactNode } from "react";
 import {
+  BellRing,
   Bookmark,
   BookOpen,
   Briefcase,
   CalendarDays,
+  Captions,
   Check,
   ChevronDown,
   ChevronRight,
   CircleAlert,
   CircleCheck,
   CircleHelp,
+  Columns2,
+  Download,
   FileText,
   FileUser,
   GraduationCap,
+  Headphones,
   HeartHandshake,
   Inbox,
   Keyboard,
   Languages,
+  LifeBuoy,
+  ListFilter,
   Mail,
+  Megaphone,
   MessageCircle,
+  MessageCircleQuestion,
   Monitor,
   PartyPopper,
+  Play,
   Plus,
+  RotateCw,
   Search,
   Send,
   ShoppingCart,
   Smartphone,
   Smile,
+  Speech,
+  Tablet,
+  Trash2,
+  TriangleAlert,
+  Undo2,
   UserPlus,
   UserX,
   UsersRound,
   Wifi,
   WifiLow,
+  WifiOff,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -49,13 +67,20 @@ const GOAL_ICONS: Record<PrimaryGoal, LucideIcon> = {
   apply: FileUser,
   learn: GraduationCap,
   join: UsersRound,
+  subscribe: BellRing,
+  download: Download,
+  compare: Columns2,
+  support: LifeBuoy,
 };
 const TONES: Record<Tone, { icon: LucideIcon; bubble: string }> = {
   formal: { icon: Briefcase, bubble: "rounded-none font-serif" },
+  professional: { icon: Speech, bubble: "rounded-sm font-medium" },
+  playful: { icon: Zap, bubble: "rotate-3 rounded-3xl rounded-bl-none font-bold" },
+  persuasive: { icon: Megaphone, bubble: "rounded-xl rounded-bl-none font-semibold" },
   friendly: { icon: Smile, bubble: "rounded-xl rounded-bl-none" },
   casual: { icon: PartyPopper, bubble: "-rotate-3 rounded-2xl rounded-bl-none font-bold" },
 };
-const GREETINGS: Record<string, string> = { en: "Hello", id: "Halo" };
+const GREETINGS: Record<string, string> = { en: "Hello", id: "Halo", ms: "Helo", ar: "مرحبا", zh: "你好", ja: "こんにちは" };
 
 /** A form field. */
 const FIELD = cn(BOX, "flex h-4 items-center px-1.5");
@@ -87,6 +112,46 @@ const FLOWS: Record<Flow, ReactNode> = {
       <Bookmark className="size-7 shrink-0 fill-[var(--pv-accent)] text-[var(--pv-accent)]" />
       <span className={cn(BOX, "block h-3 max-w-32 flex-1 overflow-hidden rounded-full")}>
         <span className="block h-full w-3/5 bg-[var(--pv-accent)]" />
+      </span>
+    </Stage>
+  ),
+  quickReorder: (
+    <Stage>
+      <Tile icon={ShoppingCart} className="size-9" />
+      <RotateCw className="size-8 text-[var(--pv-accent)]" />
+    </Stage>
+  ),
+  searchFilter: (
+    <Stage className="flex-col gap-1.5 px-6">
+      <span className={cn(FIELD, "w-full gap-1.5 rounded-full")}>
+        <Search className="size-3 text-[var(--pv-accent)]" />
+        <Line className="w-1/2" />
+        <ListFilter className="ml-auto size-3" />
+      </span>
+      <span className="flex w-full gap-1">
+        {[ACCENT_LINE, "", ""].map((on, i) => (
+          <Line key={i} className={cn("h-3 flex-1", on)} />
+        ))}
+      </span>
+    </Stage>
+  ),
+  confirmRisky: (
+    <Stage className="gap-2">
+      <Trash2 className="size-7" />
+      <span className={cn(BOX, "flex flex-col items-center gap-1 p-1.5")}>
+        <TriangleAlert className="size-4 text-warning" />
+        <span className="flex gap-1">
+          <Line className="h-2.5 w-7 rounded" />
+          <Line className={cn("h-2.5 w-7 rounded", ACCENT_LINE)} />
+        </span>
+      </span>
+    </Stage>
+  ),
+  undo: (
+    <Stage>
+      <span className={cn(BOX, "flex w-32 items-center gap-2 p-2")}>
+        <Line className={cn("flex-1", INK_LINE)} />
+        <Undo2 className="size-5 text-[var(--pv-accent)]" />
       </span>
     </Stage>
   ),
@@ -140,6 +205,28 @@ const HELPS: Record<Help, ReactNode> = {
         <span className="flex h-4 w-8 items-center justify-center self-end rounded bg-[var(--pv-accent)] text-[var(--pv-on-accent)]">
           <Send className="size-2.5" />
         </span>
+      </span>
+    </Stage>
+  ),
+  liveChat: (
+    <Stage className="flex-col items-stretch gap-1.5 px-8">
+      <Line className="h-4 w-3/5 rounded-xl" />
+      <Line className={cn("h-4 w-3/5 self-end rounded-xl", ACCENT_LINE)} />
+    </Stage>
+  ),
+  tooltips: (
+    <Stage>
+      <MessageCircleQuestion className="size-6 text-[var(--pv-accent)]" />
+      <span className="flex w-20 flex-col gap-1 rounded bg-[var(--pv-ink)] p-1.5">
+        <Line className="bg-[var(--pv-surface)] opacity-100" />
+        <Line className="w-2/3 bg-[var(--pv-surface)] opacity-100" />
+      </span>
+    </Stage>
+  ),
+  videoGuide: (
+    <Stage>
+      <span className={cn(BOX, "flex h-12 w-24 items-center justify-center")}>
+        <Play className="size-6 fill-[var(--pv-accent)] text-[var(--pv-accent)]" />
       </span>
     </Stage>
   ),
@@ -201,7 +288,14 @@ export const UX_DRAWINGS: Drawings<
     // A screen outside the chosen platforms is only an outline.
     const absent = (target: "web" | "mobile") => !context.targets.includes(target) && "[stroke-dasharray:3_2] opacity-60";
     const phone = <Smartphone key="phone" strokeWidth={1.5} className={cn(value === "mobileFirst" ? big : value === "desktopFirst" ? small : even, absent("mobile"))} />;
-    const screen = <Monitor key="screen" strokeWidth={1.5} className={cn(value === "desktopFirst" ? big : value === "mobileFirst" ? small : even, absent("web"))} />;
+    const screen = <Monitor key="screen" strokeWidth={1.5} className={cn(value === "desktopFirst" ? big : value === "mobileFirst" || value === "tabletFirst" ? small : even, absent("web"))} />;
+    if (value === "tabletFirst")
+      return (
+        <Stage className="items-end">
+          {screen}
+          <Tablet strokeWidth={1.5} className="size-14 text-[var(--pv-accent)]" />
+        </Stage>
+      );
     return <Stage className="items-end">{value === "mobileFirst" ? [phone, screen] : [screen, phone]}</Stage>;
   },
 
@@ -235,6 +329,26 @@ export const UX_DRAWINGS: Drawings<
           <span className="text-5xl text-[var(--pv-accent)]">A</span>
         </span>
       )}
+      {value === "screenReader" && (
+        <>
+          <Headphones className="size-9 text-[var(--pv-accent)]" />
+          <span className="flex h-8 items-center gap-1">
+            {["h-3", "h-7", "h-5", "h-8", "h-4"].map((height, i) => (
+              <Line key={i} className={cn("w-1.5", height, INK_LINE)} />
+            ))}
+          </span>
+        </>
+      )}
+      {value === "captions" && <Captions strokeWidth={1.5} className="size-14 text-[var(--pv-accent)]" />}
+      {value === "dyslexia" && <span className="text-3xl font-bold leading-none tracking-[0.25em]">b d</span>}
+      {value === "reducedMotion" && (
+        <span className="flex items-center gap-2">
+          <span className="block size-8 rounded-md bg-[var(--pv-accent)]" />
+          <span className="relative block h-0.5 w-14 bg-[var(--pv-muted)]">
+            <span className="absolute left-1/2 top-1/2 block h-8 w-0.5 -translate-y-1/2 rotate-45 bg-destructive" />
+          </span>
+        </span>
+      )}
       {value === "highContrast" && (
         <span className="flex h-12 overflow-hidden rounded-md border-2 border-[var(--pv-ink)] text-2xl font-bold leading-none">
           <span className="flex w-14 items-center justify-center bg-[var(--pv-surface)] text-[var(--pv-ink)]">Aa</span>
@@ -258,7 +372,7 @@ export const UX_DRAWINGS: Drawings<
       <span className="flex flex-col gap-1.5">
         <span className="text-lg font-semibold leading-none">{pick<string>(GREETINGS, value, "…")}</span>
         <span className="flex gap-1 text-[10px] font-semibold leading-none">
-          {CONTENT_LANGUAGES.map((code) => (
+          {[...new Set([...CONTENT_LANGUAGES.filter((code) => code === value), ...CONTENT_LANGUAGES.slice(0, 2)])].map((code) => (
             <span key={code} className={cn("rounded px-1.5 py-1", code === value ? "bg-[var(--pv-accent)] text-[var(--pv-on-accent)]" : cn(BOX, "text-[var(--pv-muted)]"))}>
               {code.toUpperCase()}
             </span>
@@ -283,11 +397,11 @@ export const UX_DRAWINGS: Drawings<
   help: ({ value }) => pick<ReactNode>(HELPS, value, PLAIN),
 
   connection: ({ value, context }) => {
-    const slow = value === "slow";
+    const slow = value !== "fast";
     const { palette } = siteLook(context);
     return (
       <Stage>
-        {slow ? <WifiLow className="size-9" /> : <Wifi className="size-9 text-[var(--pv-accent)]" />}
+        {value === "intermittent" ? <WifiOff className="size-9 text-warning" /> : slow ? <WifiLow className="size-9" /> : <Wifi className="size-9 text-[var(--pv-accent)]" />}
         <span className={cn(BOX, "flex h-full w-24 flex-col gap-1 p-1.5")}>
           {!slow && (
             <span className="relative block min-h-0 flex-1 overflow-hidden rounded-sm">

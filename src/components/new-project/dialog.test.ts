@@ -833,7 +833,7 @@ describe("the draft", () => {
     saveDraft(USER, { step: 3, overrides: { template: "company", features: ["profile"], targets: ["web"], design: { navigation: "bottomNav" } }, visited: [1, 2, 3] });
     const wizard = mount();
     wizard.press(w.draft.resumeButton);
-    expect(wizard.byId("design-navigation-bottomNav").checked).toBe(false);
+    expect(wizard.byId("design-navigation-hamburger").checked).toBe(true);
     wizard.press(fmt(w.backToStep, { n: 1, name: w.stepType }));
     wizard.tick("targets-mobile");
     wizard.press(`${fmt(w.backToStep, { n: 3, name: w.stepDesign })}. ${needs(w.design.colorMode.label)}`);

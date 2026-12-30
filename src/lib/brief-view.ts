@@ -357,11 +357,11 @@ export function designUxWarnings(
   targets: readonly string[],
 ): DesignUxWarning[] {
   const out: DesignUxWarning[] = [];
-  if (design && ux?.accessibility.level === "AAA" && design.motionLevel === "expressive") out.push("motionVsA11y");
-  if (design && design.textScale === "large" && design.density === "compact") out.push("largeTextCompact");
+  if (design && (ux?.accessibility.level === "AAA" || ux?.accessibility.extras.includes("reducedMotion")) && ["expressive", "scroll"].includes(design.motionLevel)) out.push("motionVsA11y");
+  if (design && design.textScale !== "standard" && design.density === "compact") out.push("largeTextCompact");
   if (ux && ux.devicePriority === "mobileFirst" && !targets.includes("mobile")) out.push("mobileFirstNoMobile");
   if (ux && ux.contentLanguages.length > 1) out.push("translationEffort");
-  if (design && ux && design.imagery === "photo" && ux.connection === "slow") out.push("heavyImagesSlow");
+  if (design && ux && ["photo", "video", "threeD"].includes(design.imagery) && ux.connection !== "fast") out.push("heavyImagesSlow");
   return out;
 }
 

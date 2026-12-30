@@ -42,13 +42,13 @@ export function DesignStep(step: WizardStepProps) {
         <OptionFieldset step={step} group="textScale" path="design.textScale" label={d.textScale.label} hint={d.textScale.hint} />
         <OptionFieldset step={step} group="motionLevel" path="design.motionLevel" label={d.motionLevel.label} hint={d.motionLevel.hint} warnings={["motionVsA11y"]} />
 
-        <FieldGroup dict={dict} path="design.brand" label={d.brand.label} hint={d.brand.hint} badge="optional">
+        <FieldGroup dict={dict} path="design.brand" label={d.brand.label} hint={d.brand.hint} badge="optional" row={[resolved.design.brand.name, resolved.design.brand.tagline].filter(Boolean).join(" · ") || dict.wizard.notFilled}>
           <div className="grid gap-2.5 @md:grid-cols-2">
             <TextOverride step={step} path="design.brand.name" label={d.brand.name.label} maxLength={60} />
             <TextOverride step={step} path="design.brand.tagline" label={d.brand.tagline.label} maxLength={120} />
           </div>
         </FieldGroup>
-        <OptionFieldset step={step} group="logo" path="design.brand.logo" label={d.brand.logo.label} />
+        <OptionFieldset step={step} group="logo" path="design.brand.logo" label={d.brand.logo.label} hint={d.brand.logo.hint} />
 
         <OptionFieldset step={step} group="contentSource" path="design.content.source" label={c.label} hint={c.hint}>
           <div className={cn("grid gap-2.5", countsItems && "@md:grid-cols-[10rem_minmax(0,1fr)]")}>

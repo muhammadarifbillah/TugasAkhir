@@ -23,7 +23,6 @@ export function UxStep(step: WizardStepProps) {
       </StepSection>
 
       <StepSection title={choice.otherTitle} hint={otherHint(step)}>
-        <div className="grid items-start gap-3 @5xl:grid-cols-2">
           <OptionFieldset step={step} group="devicePriority" path="ux.devicePriority" label={u.devicePriority.label} hint={u.devicePriority.hint} />
           <OptionFieldset
             step={step}
@@ -38,6 +37,7 @@ export function UxStep(step: WizardStepProps) {
             group="accessibilityExtras"
             path="ux.accessibility.extras"
             label={`${u.accessibility.label} (${u.accessibility.extras.label})`}
+            hint={u.accessibilityExtras.hint}
           />
           <OptionFieldset step={step} group="tone" path="ux.tone" label={u.tone.label} hint={u.tone.hint} />
           <OptionFieldset step={step} group="flows" path="ux.flows" label={u.flows.label} hint={u.flows.hint} />
@@ -50,7 +50,6 @@ export function UxStep(step: WizardStepProps) {
             hint={u.connection.hint}
             warnings={["heavyImagesSlow"]}
           />
-        </div>
       </StepSection>
 
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-sub)]/60 p-3 text-xs">

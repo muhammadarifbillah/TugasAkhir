@@ -54,9 +54,13 @@ describe("ux-prefs", () => {
   });
 
   it("offers the type's own goal plus the ones its features unlock", () => {
-    expect(relevantGoals("portfolio", [])).toEqual(["signup", "contact", "read"]);
-    expect(relevantGoals("nonprofit", ["campaigns", "volunteers"])).toEqual(["signup", "contact", "read", "donate", "join"]);
+    expect(relevantGoals("portfolio", [])).toEqual(["signup", "contact", "read", "download", "support"]);
+    expect(relevantGoals("nonprofit", ["campaigns", "volunteers"])).toEqual(["signup", "contact", "read", "donate", "join", "download", "support"]);
     expect(relevantGoals(null, [])).toEqual(PRIMARY_GOALS);
+  });
+
+  it("says of Arabic that its pages run from right to left", () => {
+    expect(uxBrief({ ...defaultUxPrefs("blog", [], "en"), contentLanguages: ["en", "ar"] }, en as unknown as Dictionary)).toContain('dir="rtl"');
   });
 
   it("parses and rejects invalid values", () => {

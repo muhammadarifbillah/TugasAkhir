@@ -351,10 +351,18 @@ export const SIZES = [
 /** Messages that say nothing about the app, each with where it comes from. */
 const NOISE: RegExp[] = [];
 
-export const test = base.extend<{ user: { email: string }; model: StubModel; problems: string[] }>({
+export const test = base.extend<{ user: { email: string }; model: StubModel; problems: string[]; rowsOpen: boolean }>({
+  /** The optional questions of the wizard are folded; most tests are about what is in them. */
+  rowsOpen: [true, { option: true }],
+
   /** Everything the browser complained about; the test fails on it. */
   problems: [
-    async ({ context }, provide) => {
+    async ({ context, rowsOpen }, provide) => {
+      if (rowsOpen)
+        await context.addInitScript(() => {
+          const openRows = () => document.querySelectorAll<HTMLDetailsElement>("[data-row-fold]:not([open])").forEach((row) => (row.open = true));
+          new MutationObserver(openRows).observe(document, { childList: true, subtree: true });
+        });
       // The badge of the development server lies over the page. A style sheet without an element leaves the HTML alone.
       await context.addInitScript(() => {
         const sheet = new CSSStyleSheet();

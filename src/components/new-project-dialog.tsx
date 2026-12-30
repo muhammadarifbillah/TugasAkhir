@@ -10,7 +10,7 @@ import { GithubChoice } from "@/components/new-project/github-choice";
 import { InfoPopover } from "@/components/new-project/info-panel";
 import { contentSwapped, useMultiClickGuard } from "@/components/new-project/multi-click-guard";
 import { NeedsStep } from "@/components/new-project/needs-step";
-import { ClearHint, focusField, startAtField, type WizardStepProps } from "@/components/new-project/option-group";
+import { ClearHint, focusField, startAtField, stepNamesOf, type WizardStepProps } from "@/components/new-project/option-group";
 import { ChoiceBadgeTag } from "@/components/new-project/option-card";
 import { OptionPreview } from "@/components/new-project/option-preview";
 import { SecurityStep } from "@/components/new-project/security-step";
@@ -272,15 +272,13 @@ export function NewProjectDialog({
     focusFooter();
   }
 
-  const stepNames = [
-    dict.wizard.stepType,
-    dict.wizard.stepTheme,
-    dict.wizard.stepDesign,
-    dict.wizard.stepUx,
-    dict.wizard.stepNeeds,
-    dict.wizard.stepSecurity,
-    dict.wizard.stepDetails,
-  ];
+  const stepNames = stepNamesOf(dict);
+  /** The feature list is no question of a step: it opens over the first one. */
+  function lead(next: WizardStep, path: string) {
+    if (next === step) return focusField(path);
+    goTo(next, path === "features" ? undefined : path);
+    if (path === "features") setPendingCode(template);
+  }
   const headings = [
     dict.wizard.typeTitle,
     dict.wizard.themeTitle,
@@ -316,7 +314,7 @@ export function NewProjectDialog({
     focusField(path, { preventScroll: true });
     setCleared(fmt(dict.wizard.choice.cleared, { group: label }));
   };
-  const stepProps: WizardStepProps = { dict, help, info: infoControl, resolved, overrides, onChange: setOverrides, onCleared };
+  const stepProps: WizardStepProps = { dict, help, info: infoControl, resolved, overrides, onChange: setOverrides, onCleared, onGo: lead };
   const missingText = (steps: readonly WizardStep[], title = dict.wizard.choice.missingTitle) => {
     const labels = steps.flatMap((n) => missingFields(resolved, n, dict)).map((field) => field.label);
     return labels.length > 0 ? `${title}: ${labels.join(", ")}` : "";
@@ -442,6 +440,7 @@ export function NewProjectDialog({
               </>
             )}
           </h2>
+          <p className="-mt-5 text-sm leading-relaxed text-muted-foreground">{dict.wizard.purpose[step - 1]}</p>
           <p aria-live="polite" className="sr-only">{info ? content?.title : ""}</p>
           <p role="status" className="sr-only">{cleared}</p>
           {step < 7 && <SuggestionBar key={step} step={stepProps} n={step} />}

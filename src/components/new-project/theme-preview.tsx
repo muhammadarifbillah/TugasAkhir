@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Heart, House, ImagePlus, Menu, Search, UserRound } from "lucide-react";
 import { contrastRatio } from "@/lib/contrast";
-import { defaultDesignPrefs, isDarkColor, normalizeNavigation, type DesignPrefs } from "@/lib/design-prefs";
+import { defaultDesignPrefs, hasBothModes, isDarkColor, normalizeNavigation, type DesignPrefs } from "@/lib/design-prefs";
 import { fmt } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n";
 import { patternKey, patternText, type LayoutId } from "@/lib/layout-styles";
@@ -220,7 +220,7 @@ export function SitePage({
     <span data-site-name="" className={cn("flex min-w-0 items-center gap-1", !brand && design.brand.logo === "later" && wrapAway)}>
       {design.brand.logo === "later" && <ImagePlus aria-hidden="true" className="size-2.5 shrink-0" />}
       {brand ? (
-        <span className={cn("min-w-0 truncate font-semibold leading-tight", design.textScale === "large" ? "text-[13px]" : "text-[10px]")}>{brand}</span>
+        <span className={cn("min-w-0 truncate font-semibold leading-tight", design.textScale === "xlarge" ? "text-[15px]" : design.textScale === "large" ? "text-[13px]" : "text-[10px]")}>{brand}</span>
       ) : (
         // The logo icon alone already fills the small bar.
         !(tiny && design.brand.logo === "later") && bar(tiny ? "10px" : "18px", p.ink)
@@ -250,9 +250,28 @@ export function SitePage({
           {name}
           <span className="flex shrink-0 items-center gap-1">
             {chip}
-            {navigation === "topbar" && [p.muted, p.muted, p.accent].map((color, i) => <span key={i}>{bar(tiny ? "6px" : "10px", color)}</span>)}
+            {(navigation === "topbar" || navigation === "megaMenu") && [p.muted, p.muted, p.accent].map((color, i) => <span key={i}>{bar(tiny ? "6px" : "10px", color)}</span>)}
             {navigation === "hamburger" && <Menu aria-hidden="true" className="size-3" />}
           </span>
+        </span>
+      )}
+      {navigation === "megaMenu" && (
+        <span className="grid shrink-0 grid-cols-3 gap-1.5 px-1.5 py-1 motion-reduce:transition-none!" style={{ ...panel, borderColor: p.accent }}>
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="grid gap-1">
+              {bar("70%", p.accent)}
+              {bar("90%", p.muted)}
+            </span>
+          ))}
+        </span>
+      )}
+      {navigation === "topTabs" && (
+        <span className="flex shrink-0 gap-1">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="flex h-2.5 flex-1 items-center justify-center" style={{ background: i ? p.surface : p.accent, borderBottom: `2px solid ${i ? p.muted : p.accent}` }}>
+              {bar("50%", i ? p.muted : p.accentInk)}
+            </span>
+          ))}
         </span>
       )}
       {/* Clipped so that a page longer than the phone ends at the bar instead of running under it. */}
@@ -288,7 +307,9 @@ function ChosenPages({
 }) {
   const d = { ...design, navigation: normalizeNavigation(design.navigation, targets) };
   const devices = devicesFor(targets, devicePriority);
-  const modes = d.colorMode === "system" ? (["light", "dark"] as const) : ([d.colorMode, d.colorMode] as const);
+  const both = hasBothModes(d.colorMode);
+  const mode = d.colorMode === "dark" ? "dark" : "light";
+  const modes = both ? (["light", "dark"] as const) : ([mode, mode] as const);
   const [first, second] = modes.map((mode) => previewPalette(palette, mode));
   const wideFirst = devices.length === 2 && devicePriority === "desktopFirst";
   // Two browser windows are drawn at the full width, one above the other.
@@ -311,7 +332,7 @@ function ChosenPages({
         stacked ? "auto-rows-fr" : wideFirst ? "grid-cols-[5fr_3fr]" : "grid-cols-2",
       )}
       style={
-        d.colorMode !== "system"
+        !both
           ? themeLook(theme, first).root
           : { backgroundImage: `linear-gradient(${split}, ${first.bg} ${cut}, ${second.bg} ${cut})`, backgroundOrigin: "border-box" }
       }

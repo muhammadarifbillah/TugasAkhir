@@ -35,12 +35,14 @@ describe("project-needs", () => {
   it("triggers integrations from the features that need them", () => {
     for (const f of ["enrollment", "payments", "billing", "orders"]) expect(relevantIntegrations([f]), f).toEqual(["payment"]);
     // A booking is confirmed by email, and a fundraising campaign takes donations.
-    for (const f of ["booking", "campaigns"]) expect(relevantIntegrations([f]), f).toEqual(["payment", "email"]);
+    expect(relevantIntegrations(["booking"])).toEqual(["payment", "email", "calendar"]);
+    expect(relevantIntegrations(["campaigns"])).toEqual(["payment", "email"]);
+    for (const [f, service] of [["shipping", "shipping"], ["video", "video"], ["reservations", "calendar"]] as const) expect(relevantIntegrations([f]), f).toEqual([service]);
     for (const f of ["contactForm", "common.contactForm", "jobAlerts", "teamInvites", "reminders"]) expect(relevantIntegrations([f]), f).toEqual(["email"]);
     expect(relevantIntegrations(["common.whatsapp"])).toEqual(["whatsapp"]);
     for (const f of ["common.map", "locationHours", "locationContact"]) expect(relevantIntegrations([f]), f).toEqual(["maps"]);
     for (const f of ["assignments", "admissionDocs", "applications", "cvUpload", "onlineCheckIn", "postImages"]) expect(relevantIntegrations([f]), f).toEqual(["storage"]);
-    expect(relevantIntegrations(["articles", "cart", "reservations", "video", "gallery"])).toEqual([]);
+    expect(relevantIntegrations(["articles", "cart", "gallery"])).toEqual([]);
   });
 
   it("offers roles that fit the type and always includes its suggested ones", () => {
@@ -48,8 +50,8 @@ describe("project-needs", () => {
       expect(defaultNeeds(id, []).roles, id).toEqual(["guest"]);
       expect(relevantRoles(id), id).toContain("admin");
     }
-    expect(relevantRoles("company")).toEqual(["guest", "admin"]);
-    expect(relevantRoles("restaurant")).toEqual(["guest", "customer", "staff", "admin"]);
+    expect(relevantRoles("company")).toEqual(["guest", "admin", "manager"]);
+    expect(relevantRoles("restaurant")).toEqual(["guest", "customer", "staff", "admin", "manager", "courier"]);
     expect(relevantRoles(null)).toEqual(ROLE_IDS);
     for (const { id } of SITE_CATEGORIES) {
       expect(relevantRoles(id), id).toEqual(expect.arrayContaining(defaultNeeds(id, []).roles));

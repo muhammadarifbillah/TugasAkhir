@@ -14,11 +14,12 @@ describe("stack-presets", () => {
 
   it("gives all of them, locked by platform and site type", () => {
     expect(stackPresetsFor("marketplace", ["mobile"]).map((p) => p.id)).toEqual(STACK_PRESETS.map((p) => p.id));
-    expect(ids("company", ["web"])).toEqual(["static-web", "next-fullstack", "laravel-mysql", "django-postgres"]);
+    expect(ids("company", ["web"])).toEqual(["static-web", "next-fullstack", "laravel-mysql", "django-postgres", "nuxt-postgres", "sveltekit-sqlite"]);
+    expect(ids("api", ["web"])).toEqual(expect.arrayContaining(["nestjs-postgres", "fastapi-postgres"]));
     expect(ids("marketplace", ["web"])).not.toContain("static-web");
     expect(ids(null, ["mobile"])).toContain("mobile-expo");
     expect(ids(null, ["mobile"])).not.toContain("static-web");
-    expect(ids(null, ["web", "mobile"])).toEqual(["next-fullstack", "laravel-mysql", "django-postgres"]);
+    expect(ids(null, ["web", "mobile"])).toEqual(["next-fullstack", "laravel-mysql", "django-postgres", "nuxt-postgres", "sveltekit-sqlite"]);
   });
 
   it("goes by the suggested platform until one is chosen", () => {

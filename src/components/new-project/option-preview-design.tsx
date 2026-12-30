@@ -1,4 +1,4 @@
-import { Bell, Heart, House, ImagePlus, Moon, PenLine, Search, Sparkles, Sun, type LucideIcon } from "lucide-react";
+import { ArrowRight, Bell, FileInput, Heart, Hexagon, House, ImagePlus, MonitorSmartphone, Moon, PenLine, Search, Sparkles, Sun, type LucideIcon } from "lucide-react";
 import type { DesignPrefs } from "@/lib/design-prefs";
 import type { LayoutId } from "@/lib/layout-styles";
 import { cn } from "@/lib/utils";
@@ -66,8 +66,9 @@ export const DESIGN_DRAWINGS: Drawings<
   targets: ({ value, context }) => <Framed look={siteLook(context)} device={value === "mobile" ? "mobile" : "desktop"} />,
 
   colorMode: ({ value, context }) => {
-    const light = <ModePage look={siteLook(context, { colorMode: "light" })} icon={Sun} />;
-    const dark = <ModePage look={siteLook(context, { colorMode: "dark" })} icon={Moon} />;
+    const byDevice = value === "device";
+    const light = <ModePage look={siteLook(context, { colorMode: "light" })} icon={byDevice ? MonitorSmartphone : Sun} />;
+    const dark = <ModePage look={siteLook(context, { colorMode: "dark" })} icon={byDevice ? MonitorSmartphone : Moon} />;
     return (
       <span className="flex h-full">
         {value !== "dark" && light}
@@ -129,13 +130,14 @@ export const DESIGN_DRAWINGS: Drawings<
   },
 
   textScale: ({ value, context }) => {
-    const large = value === "large";
+    const huge = value === "xlarge";
+    const large = value === "large" || huge;
     return (
       <SiteStage look={siteLook(context)} className="gap-4 px-4">
-        <span className={cn("w-16 text-center font-semibold leading-none", large ? "text-5xl" : "text-2xl")}>Aa</span>
+        <span className={cn("w-16 text-center font-semibold leading-none", huge ? "text-7xl" : large ? "text-5xl" : "text-2xl")}>Aa</span>
         <span className={cn("flex flex-1 flex-col", large ? "gap-2.5" : "gap-1.5")}>
-          {(large ? ["", "w-3/5"] : ["", "w-11/12", "", "w-3/5"]).map((width, i) => (
-            <Line key={i} className={cn(large && "h-2.5", width, !i && INK_LINE)} />
+          {(huge ? ["w-4/5"] : large ? ["", "w-3/5"] : ["", "w-11/12", "", "w-3/5"]).map((width, i) => (
+            <Line key={i} className={cn(huge ? "h-5" : large && "h-2.5", width, !i && INK_LINE)} />
           ))}
         </span>
       </SiteStage>
@@ -144,7 +146,7 @@ export const DESIGN_DRAWINGS: Drawings<
 
   motionLevel: ({ value, context }) => {
     // Where the moving card came from: none, one step, or a swing.
-    const trail = pick({ subtle: ["-translate-x-3"], expressive: ["-translate-x-14 translate-y-4 -rotate-[24deg]", "-translate-x-10 -translate-y-1 -rotate-12", "-translate-x-4 -translate-y-3 rotate-6"] }, value, []);
+    const trail = pick({ scroll: ["translate-y-9", "translate-y-6", "translate-y-3"], subtle: ["-translate-x-3"], expressive: ["-translate-x-14 translate-y-4 -rotate-[24deg]", "-translate-x-10 -translate-y-1 -rotate-12", "-translate-x-4 -translate-y-3 rotate-6"] }, value, []);
     const move = pick(
       {
         subtle: "translate-x-1 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/choice:translate-x-2",
@@ -169,12 +171,18 @@ export const DESIGN_DRAWINGS: Drawings<
     const { name } = context.design.brand;
     return (
       <SiteStage look={siteLook(context)} className="px-4">
+        {value === "monogram" && (
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--pv-accent)] text-xl font-bold leading-none text-[var(--pv-on-accent)]">
+            {(name || "A").slice(0, 1).toUpperCase()}
+          </span>
+        )}
+        {value === "symbol" && <Hexagon className="size-12 shrink-0 fill-[var(--pv-accent)] text-[var(--pv-accent)]" />}
         {value === "later" && (
           <span className="flex size-12 shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-[var(--pv-accent)] text-[var(--pv-accent)]">
             <ImagePlus className="size-6" />
           </span>
         )}
-        <span className={cn("truncate font-bold leading-tight", value === "later" ? "text-sm" : "text-2xl")}>{name || dict.wizard.design.brand.logo.label}</span>
+        <span className={cn("truncate font-bold leading-tight", value === "text" ? "text-2xl" : "text-sm")}>{name || dict.wizard.design.brand.logo.label}</span>
       </SiteStage>
     );
   },
@@ -199,6 +207,18 @@ export const DESIGN_DRAWINGS: Drawings<
         </span>
       </span>
     );
+    if (value === "import")
+      return (
+        <SiteStage look={siteLook(context)} className="px-4">
+          <FileInput className="size-8 shrink-0" />
+          <ArrowRight className="size-5 shrink-0 text-[var(--pv-accent)]" />
+          <span className="flex w-1/2 flex-col gap-1.5">
+            <Line className={ACCENT_LINE} />
+            <Line className="w-11/12" />
+            <Line className="w-2/3" />
+          </span>
+        </SiteStage>
+      );
     return (
       <SiteStage look={siteLook(context)} className="flex-col items-stretch px-4">
         {value !== "mine" && written}

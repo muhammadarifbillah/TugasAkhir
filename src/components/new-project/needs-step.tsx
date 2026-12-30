@@ -6,13 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fmt } from "@/lib/format";
 import { MAX_CUSTOM_ROLES, type ProjectNeeds } from "@/lib/project-needs";
-import { stackPresetsFor } from "@/lib/stack-presets";
+import { stackPresetsFor, type StackPreset } from "@/lib/stack-presets";
 import { lockText } from "@/lib/wizard-detail";
 import { previewContext, withOverride } from "@/lib/wizard-model";
 import { optionCopy, optionsFor } from "@/lib/wizard-options";
 import { InfoButton } from "./info-panel";
+import { LockedOptions } from "./locked-options";
 import { ChoiceCard } from "./option-card";
-import { OptionFieldset, StepAdjustments, StepSection, TextOverride, focusGroup, keptIn, otherHint, smallButton, type WizardStepProps } from "./option-group";
+import { CARD_GRID, OptionFieldset, StepAdjustments, StepSection, TextOverride, focusGroup, keptIn, otherHint, smallButton, stepNamesOf, type WizardStepProps } from "./option-group";
 import { OptionPreview } from "./option-preview";
 
 const STACK_FIELDS = ["language", "framework", "database"] as const;
@@ -105,6 +106,11 @@ function CustomStack({ step, stack }: { step: WizardStepProps; stack: Extract<Pr
   const { dict, info, resolved, onChange } = step;
   const copy = dict.wizard.needs.stack;
   const context = previewContext(resolved);
+  const presets = stackPresetsFor(resolved.category, resolved.targets);
+  // The fields below may hold the same stack, typed or saved before.
+  const isStack = (preset: Pick<StackPreset, (typeof STACK_FIELDS)[number]>) => STACK_FIELDS.every((field) => stack[field]?.trim() === preset[field]);
+  const reasonOf = ({ lock, targets }: (typeof presets)[number]) =>
+    lock!.code === "siteType" ? lockText(dict, lock!, resolved.category) : fmt(copy.presetOnly, { name: optionCopy(dict, "targets", targets[0]).name });
   return (
     <div className="grid gap-3 border-t border-[var(--border-subtle)] pt-3">
       <div role="radiogroup" aria-labelledby="needs-stack-presets" aria-describedby="needs-stack-presets-hint" className="grid gap-2">
@@ -112,8 +118,8 @@ function CustomStack({ step, stack }: { step: WizardStepProps; stack: Extract<Pr
           <p id="needs-stack-presets" className="text-xs font-semibold text-foreground">{copy.presetsLabel}</p>
           <p id="needs-stack-presets-hint" className="text-[11.5px] leading-relaxed text-muted-foreground">{copy.presetsHint}</p>
         </div>
-        <div className="grid grid-cols-2 gap-2 @sm:gap-2.5 @2xl:grid-cols-3">
-          {stackPresetsFor(resolved.category, resolved.targets).map(({ id, language, framework, database, targets, lock }) => {
+        <div className={CARD_GRID}>
+          {presets.filter(({ lock, ...p }) => !lock || isStack(p)).map(({ id, language, framework, database }) => {
             const { name, desc } = copy.presets[id as keyof typeof copy.presets];
             const values = { language, framework, database };
             return (
@@ -124,12 +130,7 @@ function CustomStack({ step, stack }: { step: WizardStepProps; stack: Extract<Pr
                 name="needs-stack-preset"
                 type="radio"
                 value={id}
-                // The fields below may hold the same stack, typed or saved before.
-                checked={STACK_FIELDS.every((field) => stack[field]?.trim() === values[field])}
-                disabled={lock !== undefined}
-                disabledReason={
-                  lock && (lock.code === "siteType" ? lockText(dict, lock, resolved.category) : fmt(copy.presetOnly, { name: optionCopy(dict, "targets", targets[0]).name }))
-                }
+                checked={isStack(values)}
                 label={name}
                 description={desc}
                 compact
@@ -148,6 +149,11 @@ function CustomStack({ step, stack }: { step: WizardStepProps; stack: Extract<Pr
           })}
         </div>
       </div>
+      <LockedOptions
+        dict={dict}
+        stepNames={stepNamesOf(dict)}
+        options={presets.filter((p) => p.lock && !isStack(p)).map((p) => ({ value: p.id, name: copy.presets[p.id as keyof typeof copy.presets].name, reason: reasonOf(p) }))}
+      />
       <div className="grid gap-2.5 @md:grid-cols-3">
         {STACK_FIELDS.map((field) => (
           <TextOverride
@@ -185,8 +191,8 @@ export function NeedsStep(step: WizardStepProps) {
       <StepSection title={choice.otherTitle} hint={otherHint(step)}>
         <OptionFieldset step={step} group="integrations" path="needs.integrations" label={n.integrations.label} hint={n.integrations.hint} />
         <OptionFieldset step={step} group="laterFeatures" path="needs.laterFeatures" label={n.later.label} hint={n.later.hint} empty={n.later.none} />
-        <OptionFieldset step={step} group="scaleUsers" path="needs.scale.users" label={n.scale.users.label} />
-        <OptionFieldset step={step} group="scaleRelease" path="needs.scale.release" label={n.scale.release.label} warnings={["bigScopeShortRelease"]} />
+        <OptionFieldset step={step} group="scaleUsers" path="needs.scale.users" label={n.scale.users.label} hint={n.scale.users.hint} />
+        <OptionFieldset step={step} group="scaleRelease" path="needs.scale.release" label={n.scale.release.label} hint={n.scale.release.hint} warnings={["bigScopeShortRelease"]} />
       </StepSection>
     </div>
   );

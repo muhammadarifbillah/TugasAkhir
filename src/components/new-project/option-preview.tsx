@@ -31,7 +31,7 @@ export function OptionPreview({
       data-preview={`${group}:${value}`}
       className={cn(
         "block w-full select-none overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-sub)] text-[var(--pv-muted)]",
-        group in DESIGN_DRAWINGS ? "h-24" : "h-20",
+        "h-24",
         compact && "@max-sm:h-16",
         className,
       )}

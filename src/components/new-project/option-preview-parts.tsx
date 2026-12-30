@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { CircleHelp, type LucideIcon } from "lucide-react";
-import type { DesignPrefs } from "@/lib/design-prefs";
+import { hasBothModes, type DesignPrefs } from "@/lib/design-prefs";
 import type { Dictionary } from "@/lib/i18n";
 import type { PaletteDef, SiteTheme } from "@/lib/site-themes";
 import { cn } from "@/lib/utils";
@@ -26,7 +26,7 @@ export function siteLook(context: InfoPreviewContext, over: Partial<DesignPrefs>
   const design = { ...context.design, ...over };
   return {
     theme: { ...theme, tokens: { ...theme.tokens, shadow: "none", blur: "0", border: theme.tokens.border.replace(/^\d+px/, "1px") } },
-    palette: design.colorMode === "system" ? palette : previewPalette(palette, design.colorMode),
+    palette: hasBothModes(design.colorMode) ? palette : previewPalette(palette, design.colorMode as "light" | "dark"),
     design,
   };
 }

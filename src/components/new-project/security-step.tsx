@@ -308,10 +308,8 @@ export function SecurityStep({ levelReset, ...props }: WizardStepProps & { level
 
       <StepSection title={choice.otherTitle} hint={otherHint(step)}>
         <OptionFieldset step={step} group="regulations" path="security.regulations" label={s.regulations.label} hint={s.regulations.hint} />
-        <div className="grid items-start gap-3 @5xl:grid-cols-2">
-          <OptionFieldset step={step} group="ops" path="security.ops" label={s.ops.label} hint={s.ops.hint} />
-          <OptionFieldset step={step} group="retention" path="security.retention" label={s.retention.label} hint={s.retention.hint} />
-        </div>
+        <OptionFieldset step={step} group="ops" path="security.ops" label={s.ops.label} hint={s.ops.hint} />
+        <OptionFieldset step={step} group="retention" path="security.retention" label={s.retention.label} hint={s.retention.hint} />
       </StepSection>
 
       <Controls step={step} />

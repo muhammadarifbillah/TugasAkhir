@@ -1,6 +1,7 @@
 - group "Color mode Required":
   - text: ""
-  - paragraph: Light, dark, or both.
+  - paragraph: Sets the base colours of every page.
+  - 'button "Clear choice: Color mode"'
   - status
   - radio "Light" [checked]
   - text: Light Recommended One bright look. Follows the background of the chosen palette, dark or light
@@ -11,3 +12,9 @@
   - radio "Both (with toggle)"
   - text: Both (with toggle) Light and dark modes with a switch.
   - 'button "Info: Both (with toggle)"'
+  - radio "Follow the device"
+  - text: Follow the device Light or dark by the visitor's own setting, without a button.
+  - 'button "Info: Follow the device"'
+  - paragraph: What this choice changes
+  - list:
+    - listitem: The AI makes the mockups and pages in light colors. If your palette is dark, it derives a light version and keeps the text readable.

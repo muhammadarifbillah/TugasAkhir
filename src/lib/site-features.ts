@@ -17,7 +17,7 @@ import type { CategoryId, SecurityCheck } from "./site-categories";
  *   the site. usage: it keeps or evaluates what a person did.
  * - none: nothing of the above; it stands alone.
  */
-export const DATA_TAGS = ["account", "contact", "payment", "health", "identity", "files", "location", "content", "usage", "none"] as const;
+export const DATA_TAGS = ["account", "contact", "payment", "health", "identity", "files", "location", "content", "usage", "academic", "employment", "none"] as const;
 export type DataTag = (typeof DATA_TAGS)[number];
 
 /** `ai`: needs the site owner's AI key; `external`: needs the owner's own account with another provider. */

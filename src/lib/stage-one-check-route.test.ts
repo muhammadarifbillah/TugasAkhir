@@ -142,11 +142,11 @@ describe("a check of all of Stage 1", () => {
 
   it("keeps what it found, with only the choices that exist as basis", async () => {
     const basis = ["feature.checkout", "idea.problem", "targets.web", "security.level", "feature.gone", "idea.mvp", "targets.mobile"];
-    world.generate.mockResolvedValue(reply({ roles: ["Kurir"], recommendations: [{ title: "Guest orders", content: "x", basis }] }));
+    world.generate.mockResolvedValue(reply({ roles: ["Kasir"], recommendations: [{ title: "Guest orders", content: "x", basis }] }));
     expect((await check()).status).toBe(200);
     expect(titles()).toEqual(["ticked", "linked", "catalog", "Guest orders"]);
     expect(world.recs.at(-1)!.basis).toEqual(basis.slice(0, 4));
-    expect(analysis()).toMatchObject({ proposal: { items: [{ target: "roles", value: "Kurir" }] } });
+    expect(analysis()).toMatchObject({ proposal: { items: [{ target: "roles", value: "Kasir" }] } });
     expect(analysis()).toHaveProperty("checkedAt");
   });
 

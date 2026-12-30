@@ -5,15 +5,15 @@ import type { CategoryId } from "./site-categories";
 import { findTheme } from "./site-themes";
 import { safeFreeText } from "./sanitize";
 
-export const COLOR_MODES = ["light", "dark", "system"] as const;
-export const NAVIGATIONS = ["topbar", "sidebar", "bottomNav", "hamburger"] as const;
-export const IMAGERY = ["photo", "illustration", "iconic", "minimal"] as const;
-export const ICON_STYLES = ["outline", "filled", "none"] as const;
-export const DENSITIES = ["comfortable", "standard", "compact"] as const;
-export const TEXT_SCALES = ["standard", "large"] as const;
-export const MOTION_LEVELS = ["none", "subtle", "expressive"] as const;
-export const LOGO_MODES = ["text", "later"] as const;
-export const CONTENT_SOURCES = ["mine", "aiSample", "mixed"] as const;
+export const COLOR_MODES = ["light", "dark", "system", "device"] as const;
+export const NAVIGATIONS = ["topbar", "megaMenu", "topTabs", "sidebar", "bottomNav", "hamburger"] as const;
+export const IMAGERY = ["photo", "illustration", "iconic", "minimal", "video", "threeD", "pattern"] as const;
+export const ICON_STYLES = ["outline", "filled", "duotone", "rounded", "none"] as const;
+export const DENSITIES = ["spacious", "comfortable", "standard", "compact"] as const;
+export const TEXT_SCALES = ["standard", "large", "xlarge"] as const;
+export const MOTION_LEVELS = ["none", "subtle", "scroll", "expressive"] as const;
+export const LOGO_MODES = ["text", "monogram", "symbol", "later"] as const;
+export const CONTENT_SOURCES = ["mine", "aiSample", "mixed", "import"] as const;
 
 export type ColorMode = (typeof COLOR_MODES)[number];
 export type Navigation = (typeof NAVIGATIONS)[number];
@@ -37,7 +37,7 @@ export interface DesignPrefs {
   density: Density;
   textScale: TextScale;
   motionLevel: MotionLevel;
-  brand: { name: string; tagline: string; logo: "text" | "later" };
+  brand: { name: string; tagline: string; logo: (typeof LOGO_MODES)[number] };
   content?: DesignContent;
 }
 
@@ -163,6 +163,19 @@ export function isDarkColor(hex: string): boolean {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.45;
 }
 
+/** Both colour modes are drawn and built. */
+export const hasBothModes = (mode: ColorMode): boolean => mode === "system" || mode === "device";
+
+const LOGO_BRIEF: Record<DesignPrefs["brand"]["logo"], string> = {
+  text: "Logo: text wordmark.",
+  monogram: "Logo: a monogram of the brand's initials, drawn as SVG, beside the brand name.",
+  symbol: "Logo: a simple abstract symbol drawn as SVG, beside the brand name.",
+  later: "Logo: a text wordmark for now; the user will supply a logo later.",
+};
+const CONTENT_BRIEF: Partial<Record<DesignContent["source"], string>> = {
+  import: "import (the user moves the content over from an existing site; keep the content models easy to import into)",
+};
+
 /** English prompt lines for the Design step; "" for null. */
 export function designBrief(
   prefs: DesignPrefs | null | undefined,
@@ -178,13 +191,15 @@ export function designBrief(
 
   if (prefs.colorMode === "system") {
     lines.push("Color mode: support light and dark with a toggle, respect prefers-color-scheme.");
+  } else if (prefs.colorMode === "device") {
+    lines.push("Color mode: support light and dark by prefers-color-scheme only, without a toggle.");
   } else {
     lines.push(`Color mode: ${prefs.colorMode}`);
   }
   if (palette) {
-    if ((prefs.colorMode === "dark" || prefs.colorMode === "system") && !darkPalette) {
+    if ((prefs.colorMode === "dark" || hasBothModes(prefs.colorMode)) && !darkPalette) {
       lines.push("Derive a dark variant of the palette keeping text contrast ≥ 4.5:1 and accent ≥ 3:1.");
-    } else if ((prefs.colorMode === "light" || prefs.colorMode === "system") && darkPalette) {
+    } else if ((prefs.colorMode === "light" || hasBothModes(prefs.colorMode)) && darkPalette) {
       lines.push("Derive a light variant of the palette keeping text contrast ≥ 4.5:1 and accent ≥ 3:1.");
     }
   }
@@ -199,13 +214,9 @@ export function designBrief(
   );
   if (prefs.brand.name) lines.push(`Brand name: ${prefs.brand.name}.`);
   if (prefs.brand.tagline) lines.push(`Brand tagline: ${prefs.brand.tagline}.`);
-  lines.push(
-    prefs.brand.logo === "later"
-      ? "Logo: a text wordmark for now; the user will supply a logo later."
-      : "Logo: text wordmark.",
-  );
+  lines.push(LOGO_BRIEF[prefs.brand.logo]);
   if (prefs.content) {
-    lines.push(`Content source: ${prefs.content.source}${prefs.content.initialItems !== undefined ? ` (${prefs.content.initialItems} initial items)` : ""}.`);
+    lines.push(`Content source: ${CONTENT_BRIEF[prefs.content.source] ?? prefs.content.source}${prefs.content.initialItems !== undefined ? ` (${prefs.content.initialItems} initial items)` : ""}.`);
     if (prefs.content.references.length > 0) {
       lines.push(
         `Style references (for visual tone only; do not copy content or brands): ${prefs.content.references.join(", ")}.`,

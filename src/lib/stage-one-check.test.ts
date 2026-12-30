@@ -305,7 +305,8 @@ describe("classifyProposal", () => {
     expect(propose({ roles: ["kurir", "staff", "Kasir"] }, {}, old)).toEqual([["scope", "roles", "Kasir"]]);
     expect(propose({ roles: ["kurir", "staff"] }, {}, { ...old, aiRoles: ["Kurir"] })).toEqual([["scope", "roles", "staff"]]);
     // Without that mark the list follows the brief, which decides alone.
-    expect(propose({ roles: ["Kurir"] }, {}, { ...old, briefItems: ["summary"] })).toEqual([["scope", "roles", "Kurir"]]);
+    // The one that exists is meant by its name.
+    expect(propose({ roles: ["Kurir"] }, {}, { ...old, briefItems: ["summary"] })).toEqual([["scope", "roles", "courier"]]);
   });
 
   it("drops only the items a user could not have typed, without logging them", () => {

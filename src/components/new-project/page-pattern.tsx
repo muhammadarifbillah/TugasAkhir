@@ -20,12 +20,20 @@ export type Paint = {
 
 const REDUCE = "motion-reduce:transition-none!";
 /** Tailwind's spacing unit inside a page: every gap and padding follows the density. */
-const SPACING = { comfortable: "0.45rem", standard: "0.25rem", compact: "0.17rem" } as const;
-const LIFT = { none: "", subtle: `motion-safe:hover:-translate-y-px ${REDUCE}`, expressive: `motion-safe:hover:-translate-y-1 ${REDUCE}` } as const;
+const SPACING = { spacious: "0.7rem", comfortable: "0.45rem", standard: "0.25rem", compact: "0.17rem" } as const;
+const LIFT = { none: "", scroll: "", subtle: `motion-safe:hover:-translate-y-px ${REDUCE}`, expressive: `motion-safe:hover:-translate-y-1 ${REDUCE}` } as const;
 
 /** An icon in the chosen style; "none" draws nothing. */
 export function StyledIcon({ icon: Icon, iconStyle, className }: { icon: LucideIcon; iconStyle: IconStyle; className: string }) {
-  return iconStyle === "none" ? null : <Icon aria-hidden="true" className={`shrink-0 ${className}`} fill={iconStyle === "filled" ? "currentColor" : "none"} />;
+  return iconStyle === "none" ? null : (
+    <Icon
+      aria-hidden="true"
+      className={`shrink-0 ${className}`}
+      fill={iconStyle === "filled" || iconStyle === "duotone" ? "currentColor" : "none"}
+      fillOpacity={iconStyle === "duotone" ? 0.3 : undefined}
+      strokeWidth={iconStyle === "rounded" ? 3.2 : undefined}
+    />
+  );
 }
 
 /** What fills a picture area, which has to be `relative`: a landscape photo, a flat drawing, an icon, or letters on whitespace. It never sets the size of the area. */
@@ -38,6 +46,29 @@ export function Picture({ imagery, paint }: { imagery: Imagery; paint: Pick<Pain
       <span data-picture={imagery} className={area} style={{ borderBottom: `1px solid ${muted}` }}>
         <svg viewBox="0 0 60 40" className="block h-full w-full">
           <text x="30" y="29" textAnchor="middle" fontSize="26" fontWeight="600" fill={muted}>Aa</text>
+        </svg>
+      </span>
+    );
+  if (imagery === "pattern" || imagery === "threeD")
+    return (
+      <span data-picture={imagery} className={area} style={{ background: `color-mix(in srgb, ${accent} 14%, transparent)` }}>
+        <svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice" className="block h-full w-full">
+          {imagery === "pattern" ? (
+            <g fill={accent}>
+              <circle cx="10" cy="10" r="7" />
+              <path d="M23 3h14v14H23z" fill={ink} />
+              <path d="M44 17 51 3l7 14z" />
+              <path d="M3 37l7-14 7 14z" fill={muted} />
+              <circle cx="30" cy="30" r="7" fill="none" stroke={accent} strokeWidth="3" />
+              <path d="M44 23h14v14H44z" fill={muted} />
+            </g>
+          ) : (
+            <g stroke={ink} strokeWidth="1" strokeLinejoin="round">
+              <path d="M30 6 46 14 30 22 14 14Z" fill={accent} fillOpacity="0.45" />
+              <path d="M14 14 30 22V37L14 29Z" fill={accent} />
+              <path d="M46 14 30 22V37L46 29Z" fill={accent} fillOpacity="0.7" />
+            </g>
+          )}
         </svg>
       </span>
     );
@@ -55,17 +86,23 @@ export function Picture({ imagery, paint }: { imagery: Imagery; paint: Pick<Pain
       className={area}
       style={{
         background:
-          imagery === "photo"
+          imagery === "photo" || imagery === "video"
             ? `linear-gradient(180deg, ${shade("white", 35)}, ${shade("white", 85)})`
             : `color-mix(in srgb, ${muted} 18%, transparent)`,
       }}
     >
       <svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice" className="block h-full w-full">
-        {imagery === "photo" ? (
+        {imagery === "photo" || imagery === "video" ? (
           <>
             <circle cx="44" cy="11" r="5" fill="white" />
             <path d="M-20 40 L6 17 L18 27 L30 14 L52 34 L62 26 L80 40Z" fill={shade("black", 40)} />
             <path d="M-20 40 L12 28 L26 34 L44 26 L80 40Z" fill={shade("black", 72)} />
+            {imagery === "video" && (
+              <>
+                <circle cx="30" cy="20" r="9" fill="white" />
+                <path d="M27 15 L36 20 L27 25Z" fill={shade("black", 72)} />
+              </>
+            )}
           </>
         ) : (
           <g stroke={ink} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
@@ -89,7 +126,7 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
   const bar = (width: string, color = paint.muted, height = 4): ReactNode => (
     <span
       className="block shrink-0"
-      style={{ width, height: traits?.textScale === "large" ? height * 1.5 : height, background: color, borderRadius: paint.pill ? 999 : 0, opacity: color === paint.muted ? 0.6 : 1 }}
+      style={{ width, height: height * (traits?.textScale === "xlarge" ? 2 : traits?.textScale === "large" ? 1.5 : 1), background: color, borderRadius: paint.pill ? 999 : 0, opacity: color === paint.muted ? 0.6 : 1 }}
     />
   );
   const panel = (className: string, children?: ReactNode, style?: CSSProperties) => (
@@ -119,13 +156,13 @@ export function PagePattern({ role, layout, paint }: { role: PageRole; layout: L
     ) : (
       bar(width, paint.ink, height)
     );
+  const airy = traits?.density === "comfortable" || traits?.density === "spacious";
   /** Repeated cards or rows: airy pages fit `step` fewer, compact ones `step` more. */
   const indexes = (n: number, step: number) => {
-    const more = traits?.density === "compact" ? step : traits?.density === "comfortable" ? -step : 0;
+    const more = traits?.density === "compact" ? step : airy ? -step : 0;
     return Array.from({ length: Math.max(step, n + more) }, (_, i) => i);
   };
   const repeat = (n: number, step: number, item: () => ReactNode) => indexes(n, step).map((i) => <span key={i} data-row={traits && ""} className="grid min-w-0 grid-cols-1">{item()}</span>);
-  const airy = traits?.density === "comfortable";
   const lines = (n: number) => Array.from({ length: n }, (_, i) => <span key={i}>{bar(i % 3 === 2 ? "70%" : "100%")}</span>);
 
   const body = (() => {

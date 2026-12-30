@@ -34,7 +34,10 @@ const ID_SITES: readonly CategoryId[] = ["clinic", "marketplace", "hotel", "scho
 function isUsual(category: CategoryId, value: string): boolean {
   if (value === "files" || value === "storage") return FILE_SITES.includes(category);
   if (value === "identity") return ID_SITES.includes(category);
-  return category !== "api" && ["analytics", "email", "whatsapp"].includes(value);
+  if (value === "academic") return category === "school" || category === "lms";
+  if (value === "employment") return category === "jobs" || category === "company";
+  if (value === "crm") return ["company", "saas", "nonprofit", "hotel", "school", "clinic"].includes(category);
+  return category !== "api" && ["analytics", "email", "whatsapp", "newsletter", "calendar", "video"].includes(value);
 }
 
 export const SITE_TYPE_LOCK: OptionLock = { code: "siteType", step: 1, path: "template" };
@@ -82,10 +85,10 @@ export function lockFor(group: OptionGroup, value: string, ctx: OptionContext): 
 
   if (group === "navigation") {
     if (value === "bottomNav") return mobile ? null : platformLock("mobile");
-    return web || value === "hamburger" ? null : platformLock("web");
+    return web || value === "hamburger" || value === "topTabs" ? null : platformLock("web");
   }
   if (group === "devicePriority") {
-    if (value !== "desktopFirst" && !mobile) return platformLock("mobile");
+    if ((value === "mobileFirst" || value === "equal") && !mobile) return platformLock("mobile");
     return value !== "mobileFirst" && !web ? platformLock("web") : null;
   }
   if (group === "auth") {
@@ -125,13 +128,14 @@ export function lockFor(group: OptionGroup, value: string, ctx: OptionContext): 
     case "targets":
       return category === "api" && value === "mobile" ? SITE_TYPE_LOCK : null;
     case "imagery":
-      return category === "api" && (value === "photo" || value === "illustration") ? SITE_TYPE_LOCK : null;
+      return category === "api" && ["photo", "illustration", "video", "threeD"].includes(value) ? SITE_TYPE_LOCK : null;
     case "motionLevel":
-      return category === "api" && value === "expressive" ? SITE_TYPE_LOCK : null;
+      return category === "api" && (value === "expressive" || value === "scroll") ? SITE_TYPE_LOCK : null;
     case "primaryGoal":
       return openedBy("feature", (ids) => relevantGoals(category, ids).includes(value as PrimaryGoal));
     case "flows":
-      if (value === "guestCheckout") return openedBy("feature", hasTransactionFeature);
+      if (value === "guestCheckout" || value === "quickReorder") return openedBy("feature", hasTransactionFeature);
+      if (value !== "saveProgress" && value !== "multiStepForms" && value !== "inlineValidation") return null;
       return value === "saveProgress" ? openedBy("account", (ids) => hasAccounts(category, ids)) : openedBy("form", (ids) => ids.includes("campaigns") || handles(FORM_DATA)(ids));
     case "help":
       if (value !== "onboardingTour") return null;
@@ -146,7 +150,8 @@ export function lockFor(group: OptionGroup, value: string, ctx: OptionContext): 
       if (value === "minors") return category === "school" || category === "lms" ? null : { ...SITE_TYPE_LOCK, soft: true };
       // What the features handle counts beside what is ticked: unticking it must not take the rule and its controls away.
       const data: readonly string[] = [...(ctx.data ?? []), ...dataOf(category, features), ...(paid ? ["payment"] : [])];
-      const wanted: readonly string[] = value === "pdp" ? PERSONAL_DATA : [value === "pci" ? "payment" : value];
+      if (value === "pse") return null;
+      const wanted: readonly string[] = value === "pdp" || value === "gdpr" ? PERSONAL_DATA : [value === "pci" || value === "consumer" ? "payment" : value];
       return wanted.some((tag) => data.includes(tag)) ? null : { code: "data", soft: true, step: 6, path: "security.data" };
     }
     default:

@@ -270,6 +270,8 @@
     "location": "Addresses or locations",
     "content": "Content created on the site (text, images, records)",
     "usage": "Activity history and results (reads, clicks, grades)",
+    "academic": "Academic records of students (grades, attendance)",
+    "employment": "Job application data (CV, selection results)",
     "none": "Stores no personal data"
   },
   "risks": {

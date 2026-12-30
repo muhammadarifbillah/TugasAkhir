@@ -16,14 +16,22 @@ export const ROLE_IDS = [
   "applicant",
   "volunteer",
   "moderator",
+  "manager",
+  "finance",
+  "support",
+  "courier",
+  "student",
+  "parent",
+  "employer",
+  "organizer",
 ] as const;
 export type RoleId = (typeof ROLE_IDS)[number];
 
-export const INTEGRATION_IDS = ["payment", "email", "whatsapp", "maps", "storage", "analytics"] as const;
+export const INTEGRATION_IDS = ["payment", "email", "whatsapp", "maps", "storage", "analytics", "calendar", "shipping", "newsletter", "video", "crm", "push"] as const;
 export type IntegrationId = (typeof INTEGRATION_IDS)[number];
 
-export const SCALE_USERS = ["small", "medium", "large"] as const;
-export const SCALE_RELEASES = ["2w", "1to3m", "later"] as const;
+export const SCALE_USERS = ["tiny", "small", "medium", "large", "huge"] as const;
+export const SCALE_RELEASES = ["2w", "1m", "1to3m", "3to6m", "later"] as const;
 export const MAX_CUSTOM_ROLES = 5;
 
 export interface ProjectNeeds {
@@ -34,7 +42,7 @@ export interface ProjectNeeds {
     | { mode: "ai" }
     | { mode: "custom"; language?: string; framework?: string; database?: string; hosting?: string };
   laterFeatures: string[];
-  scale: { users: "small" | "medium" | "large"; release: "2w" | "1to3m" | "later" };
+  scale: { users: (typeof SCALE_USERS)[number]; release: (typeof SCALE_RELEASES)[number] };
 }
 
 const EMAIL_FEATURES = new Set([
@@ -74,6 +82,8 @@ const STORAGE_FEATURES = new Set([
   "resume",
 ]);
 
+const CALENDAR_FEATURES = new Set(["schedule", "appointments", "reservations", "booking", "calendar"]);
+
 function rolesFor(category: CategoryId | null): RoleId[] {
   switch (category) {
     case "ecommerce":
@@ -110,21 +120,21 @@ function rolesFor(category: CategoryId | null): RoleId[] {
 
 /** Roles worth offering beside the suggested ones. */
 const EXTRA_ROLES: Partial<Record<CategoryId, readonly RoleId[]>> = {
-  ecommerce: ["staff"],
-  marketplace: ["staff"],
-  saas: ["guest", "staff"],
-  lms: ["guest", "teacher"],
-  school: ["teacher"],
-  clinic: ["staff"],
-  community: ["guest"],
+  ecommerce: ["staff", "manager", "finance", "support", "courier"],
+  marketplace: ["staff", "manager", "finance", "support", "courier"],
+  saas: ["guest", "staff", "finance", "support"],
+  lms: ["guest", "teacher", "student", "parent"],
+  school: ["teacher", "student", "parent", "finance"],
+  clinic: ["staff", "manager"],
+  community: ["guest", "organizer"],
   blog: ["guest"],
   news: ["guest"],
-  jobs: ["staff"],
-  nonprofit: ["staff"],
-  event: ["customer", "volunteer"],
-  restaurant: ["customer", "staff"],
-  hotel: ["customer", "staff"],
-  company: ["admin"],
+  jobs: ["staff", "employer"],
+  nonprofit: ["staff", "finance"],
+  event: ["customer", "volunteer", "organizer"],
+  restaurant: ["customer", "staff", "manager", "courier"],
+  hotel: ["customer", "staff", "manager", "support"],
+  company: ["admin", "manager"],
   portfolio: ["admin"],
   docs: ["member", "editor", "admin"],
   api: ["member"],
@@ -146,6 +156,11 @@ export function relevantIntegrations(features: readonly string[]): IntegrationId
     if (MAP_FEATURES.has(f)) out.add("maps");
     if (f === "common.privacyAnalytics") out.add("analytics");
     if (STORAGE_FEATURES.has(f)) out.add("storage");
+    if (f === "shipping") out.add("shipping");
+    if (f === "newsletter") out.add("newsletter");
+    if (f === "video") out.add("video");
+    if (f === "common.notifications") out.add("push");
+    if (CALENDAR_FEATURES.has(f)) out.add("calendar");
   }
   return INTEGRATION_IDS.filter((id) => out.has(id));
 }
@@ -251,8 +266,8 @@ export function needsBrief(needs: ProjectNeeds | null | undefined, dictEn: Dicti
   if (needs.laterFeatures.length > 0) {
     lines.push(`- Features deferred to a later phase: ${needs.laterFeatures.join(", ")}.`);
   }
-  const users: Record<string, string> = { small: "< 1,000", medium: "1,000–50,000", large: "> 50,000" };
-  const release: Record<string, string> = { "2w": "2 weeks", "1to3m": "1–3 months", later: "later" };
+  const users: Record<ProjectNeeds["scale"]["users"], string> = { tiny: "< 100", huge: "> 1,000,000", small: "< 1,000", medium: "1,000–50,000", large: "> 50,000" };
+  const release: Record<ProjectNeeds["scale"]["release"], string> = { "1m": "1 month", "3to6m": "3 to 6 months", "2w": "2 weeks", "1to3m": "1–3 months", later: "later" };
   lines.push(`- Expected scale: ${users[needs.scale.users]} users; target release: ${release[needs.scale.release]}.`);
   return lines.join("\n");
 }

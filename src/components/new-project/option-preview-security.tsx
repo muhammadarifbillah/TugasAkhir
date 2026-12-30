@@ -9,6 +9,7 @@ import {
   Bot,
   Braces,
   Bug,
+  BriefcaseBusiness,
   Building2,
   CalendarClock,
   ChartLine,
@@ -37,8 +38,10 @@ import {
   Flag,
   FolderLock,
   Gauge,
+  Globe,
   GraduationCap,
   Handshake,
+  Landmark,
   Hash,
   HeartPulse,
   IdCard,
@@ -65,6 +68,7 @@ import {
   ShieldAlert,
   ShieldBan,
   ShieldCheck,
+  ShoppingBag,
   Shuffle,
   Siren,
   Smartphone,
@@ -98,8 +102,10 @@ const DATA_ICONS: Record<SecurityDataTag, LucideIcon> = {
   location: MapPin,
   content: FileText,
   usage: Activity,
+  academic: GraduationCap,
+  employment: BriefcaseBusiness,
 };
-const REGULATION_ICONS: Record<RegulationId, LucideIcon> = { pdp: UserLock, pci: CreditCard, health: HeartPulse, minors: Baby };
+const REGULATION_ICONS: Record<RegulationId, LucideIcon> = { pdp: UserLock, pci: CreditCard, health: HeartPulse, minors: Baby, gdpr: Globe, consumer: ShoppingBag, pse: Landmark };
 
 /** One glyph per control, so a long list can be scanned. */
 const CONTROL_ICONS: Record<string, LucideIcon> = {
@@ -197,6 +203,28 @@ const LOGINS: Record<AuthId, ReactNode> = {
       <Line className={cn("h-2.5 w-24 rounded", ACCENT_LINE)} />
     </Stage>
   ),
+  magicLink: (
+    <Stage className="gap-2">
+      <Mail className="size-9" />
+      <Link className="size-5 text-[var(--pv-accent)]" />
+      <Tile icon={Check} on />
+    </Stage>
+  ),
+  passkey: (
+    <Stage>
+      <Smartphone className="size-9" />
+      <Fingerprint className="size-10 text-[var(--pv-accent)]" />
+    </Stage>
+  ),
+  sso: (
+    <Stage className="gap-1.5">
+      <Tile icon={Building2} on className="size-9" />
+      <Line className="w-3" />
+      <Tile icon={KeyRound} />
+      <Line className="w-3" />
+      <DoorOpen className="size-8" />
+    </Stage>
+  ),
   social: (
     <Stage className="gap-2">
       {["bg-[var(--pv-accent)]", "bg-[var(--pv-ink)]", "bg-[var(--pv-muted)]"].map((look) => (
@@ -248,6 +276,25 @@ const OPS: Record<OpsId, ReactNode> = {
       <Database className="size-9 text-[var(--pv-ink)]" />
       <ArrowRight className="size-4" />
       <DatabaseBackup className="size-9 text-[var(--pv-accent)]" />
+    </Stage>
+  ),
+  recoveryTest: (
+    <Stage className="gap-2">
+      <DatabaseBackup className="size-9" />
+      <RefreshCw className="size-5 text-[var(--pv-accent)]" />
+      <Tile icon={Check} on />
+    </Stage>
+  ),
+  monitoring: (
+    <Stage>
+      <Activity className="size-10 text-[var(--pv-accent)]" />
+      <BellRing className="size-7" />
+    </Stage>
+  ),
+  updates: (
+    <Stage>
+      <Package className="size-9" />
+      <RefreshCw className="size-8 text-[var(--pv-accent)]" />
     </Stage>
   ),
   rateLimit: (
@@ -334,7 +381,7 @@ export const SECURITY_DRAWINGS: Drawings<"securityLevel" | "auth" | "data" | "re
 
   // Six half years: how many of them the data is kept, and what happens then.
   retention: ({ value }) => {
-    const kept = pick({ "6m": 1, "1y": 2, "3y": 6 }, value, 6);
+    const kept = pick({ "30d": 0, "6m": 1, "1y": 2, "3y": 5 }, value, 6);
     return (
       <Stage className="gap-2">
         <span className="flex gap-0.5">

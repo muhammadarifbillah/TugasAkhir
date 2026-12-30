@@ -270,6 +270,8 @@
     "location": "Alamat atau lokasi",
     "content": "Isi yang dibuat di situs (teks, gambar, data)",
     "usage": "Riwayat dan hasil pemakaian (bacaan, klik, nilai)",
+    "academic": "Data akademik siswa (nilai, absensi)",
+    "employment": "Data lamaran kerja (CV, hasil seleksi)",
     "none": "Tidak menyimpan data pribadi"
   },
   "risks": {

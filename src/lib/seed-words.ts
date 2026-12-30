@@ -32,6 +32,8 @@ const EARLIER_DATA: Record<string, string> = {
   location: "location data (personal data)",
   content: "published content (public unless marked private)",
   usage: "usage history (behavioural data)",
+  academic: "academic records (personal data)",
+  employment: "job application data (personal data)",
 };
 
 /** How these texts were written in every language before they followed the project's. Approved projects still hold them. */
