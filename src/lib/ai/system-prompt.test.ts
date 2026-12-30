@@ -128,6 +128,7 @@ describe("composeSystemPrompt", () => {
 
     describe("a control the user switched off", () => {
       const OFF = "=== CONTROLS SWITCHED OFF BY THE USER ===";
+      const SECRETS = "Exception: a secret found in code that reaches the browser is still a finding.";
       const LATER = ["design", "development", "testing", "handover"];
       /** In a site type whose checks ask for the same as these controls. */
       const CASES = [
@@ -145,12 +146,14 @@ describe("composeSystemPrompt", () => {
           expect(block.split("\n\n")[0], stageCode).toContain(names[id].name);
           expect(block, stageCode).toMatch(/Do not build these, and do not report one as missing or as a finding, also when a check or requirement above covers it/);
           for (const above of ["Security checks to cover", "=== PROMISED SECURITY CONTROLS ==="]) expect(block, stageCode).not.toContain(above);
+          // Leaving the extra out is the user's to choose, a leak never is.
+          expect(block.split("\n\n")[0].includes(SECRETS), stageCode).toBe(id === "api.secretsServer");
           if (stageCode === "testing") expect(before).toContain("=== FEATURE SECURITY CHECKS ===");
         }
       });
 
       it("says nothing where none was, nor in Stage 1", () => {
-        for (const stageCode of LATER) for (const off of [undefined, []]) expect(prompt(stageCode, { security: { ...security, off }, uxPrefs }), stageCode).not.toContain(OFF);
+        for (const stageCode of LATER) for (const off of [undefined, []]) for (const part of [OFF, SECRETS]) expect(prompt(stageCode, { security: { ...security, off }, uxPrefs }), stageCode).not.toContain(part);
         expect(prompt("analysis", { security: { ...security, off: ["ai.usageLimit"] }, uxPrefs })).not.toContain(OFF);
       });
     });

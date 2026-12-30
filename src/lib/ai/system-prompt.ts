@@ -214,7 +214,7 @@ export function composeSystemPrompt(opts: {
       ? `=== PROMISED SECURITY CONTROLS ===\nAudit the code against every active control below and report each one not met. An accepted risk is not a finding, even when a check above covers it: name it in the summary.\n${promised}`
       : "",
     switchedOff.length > 0
-      ? `=== CONTROLS SWITCHED OFF BY THE USER ===\nDo not build these, and do not report one as missing or as a finding, also when a check or requirement above covers it. The active controls stay in force.\n${switchedOff.join(", ")}`
+      ? `=== CONTROLS SWITCHED OFF BY THE USER ===\nDo not build these, and do not report one as missing or as a finding, also when a check or requirement above covers it. The active controls stay in force.${security?.off?.includes("api.secretsServer") ? " Exception: a secret found in code that reaches the browser is still a finding." : ""}\n${switchedOff.join(", ")}`
       : "",
     // The category is how isUxFinding tells these from security findings.
     opts.stageCode === "testing" && uxPrefs
