@@ -235,8 +235,10 @@ export function NewProjectDialog({
   /** Its notice says what went along, with the same way back as after another type. */
   function releaseType() {
     dismissInfo();
-    setBeforeReset(beforeReset ?? overrides);
-    setForcedTargets(forcedNow());
+    // The way back of a first type leads to having none: then it is this one that comes back, with the platforms as they are.
+    const hadType = Boolean(beforeReset?.template);
+    setBeforeReset(hadType ? beforeReset : overrides);
+    setForcedTargets(hadType ? forcedNow() : []);
     setResetUndone(false);
     setReplaceAsk(null);
     setOverrides(withType(overrides, undefined, null));
@@ -374,7 +376,8 @@ export function NewProjectDialog({
             </Button>
           )}
           <div className="flex min-w-0 flex-col gap-2 sm:ml-auto sm:flex-row sm:items-center sm:justify-end sm:gap-3">
-            <p id="wizard-missing" role="status" className={missing ? "text-xs font-medium leading-snug text-foreground sm:max-w-md sm:text-right" : "sr-only"}>
+            {/* Of a group that was just emptied the group itself says that it is needed, and of the type the notice does. */}
+            <p id="wizard-missing" role="status" aria-live={cleared || change?.featuresCleared !== undefined ? "off" : undefined} className={missing ? "text-xs font-medium leading-snug text-foreground sm:max-w-md sm:text-right" : "sr-only"}>
               {missing}
             </p>
             {forward}

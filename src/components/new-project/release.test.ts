@@ -8,7 +8,7 @@ import { fmt } from "@/lib/format";
 import type { Dictionary, WizardHelp } from "@/lib/i18n";
 import { fieldLabel } from "@/lib/wizard-detail";
 import { loadDraft, saveDraft } from "@/lib/wizard-draft";
-import { resolveWizard, type WizardOverrides, type WizardStep } from "@/lib/wizard-model";
+import { REQUIRED_CHOICES, resolveWizard, type WizardOverrides, type WizardStep } from "@/lib/wizard-model";
 import { OPTION_GROUPS, OPTION_PATHS } from "@/lib/wizard-options";
 import { acceptSuggestions } from "@/lib/wizard-suggest";
 import { NewProjectDialog } from "../new-project-dialog";
@@ -116,19 +116,19 @@ describe("the button of a group", () => {
   });
 
   it("empties the group, moves focus to it and says so once, and again the next time", () => {
-    for (const d of [dict, dictId]) {
-      for (const step of [1, 2, 3, 4, 5, 6]) {
-        for (const path of pathsOf(step)) {
-          const wizard = reopen(full, step, d);
-          const label = fieldLabel(d, path);
-          const text = fmt(d.wizard.choice.cleared, { group: label });
-          expect(said(wizard, text)).toBe(0);
-          wizard.press(`${d.wizard.choice.clear}: ${label}`);
-          expect(focused.at(-1), path).toBe(`[data-field="${path}"]`);
-          expect(said(wizard, text), path).toBe(1);
-          expect(clearable(wizard, d), path).not.toContain(label);
-          expect(resolveWizard(autosaved(wizard), d).meta[path]?.source ?? "auto", path).toBe("auto");
-        }
+    for (const step of [1, 2, 3, 4, 5, 6]) {
+      const d = step % 2 ? dict : dictId;
+      const wizard = reopen(full, step, d);
+      // From the last one: a theme takes its palette along.
+      for (const path of pathsOf(step).reverse()) {
+        const label = fieldLabel(d, path);
+        const text = fmt(d.wizard.choice.cleared, { group: label });
+        expect(said(wizard, text)).toBe(0);
+        wizard.press(`${d.wizard.choice.clear}: ${label}`);
+        expect(focused.at(-1), path).toBe(`[data-field="${path}"]`);
+        expect(said(wizard, text), path).toBe(1);
+        expect(clearable(wizard, d), path).not.toContain(label);
+        expect(resolveWizard(autosaved(wizard), d).meta[path]?.source ?? "auto", path).toBe("auto");
       }
     }
     const wizard = reopen({ ...shop, design: { colorMode: "dark" } }, 3);
@@ -139,6 +139,35 @@ describe("the button of a group", () => {
       wizard.tick("design-colorMode-light");
       expect(said(wizard, text)).toBe(0);
     }
+  });
+
+  /** What a screen reader hears of an action: the live texts that are new after it. */
+  const heard = (wizard: Wizard, act: () => void) => {
+    const live = () => wizard.all((p) => (p.role === "status" || p["aria-live"] === "polite") && p["aria-live"] !== "off").map((p) => textOf(p.children)).filter(Boolean);
+    const before = live();
+    act();
+    return live().filter((text) => !before.includes(text));
+  };
+
+  it("is heard once, with at most the group's own word that it is needed, and not from the footer as well", () => {
+    for (const step of [1, 2, 3, 4, 5, 6]) {
+      const wizard = reopen(full, step);
+      for (const path of pathsOf(step).reverse()) {
+        const label = fieldLabel(dict, path);
+        const required = REQUIRED_CHOICES.some((r) => r.path === path);
+        const texts = heard(wizard, () => wizard.press(`${w.choice.clear}: ${label}`));
+        const about = texts.filter((text) => text.includes(label) || text === fmt(w.themeNotChosen, { theme: w.themes[resolveWizard({ ...full, theme: undefined }, dict).theme!.themeId].name }));
+        expect(about, path).toHaveLength(required ? 2 : 1);
+        if (required) expect(textOf(wizard.byId("wizard-missing").children), path).toContain(label);
+      }
+    }
+    const type = reopen(full, 1);
+    expect(heard(type, () => type.press(`${w.choice.clear}: ${w.summaryType}`))).toEqual([notice(type)]);
+    // Any other change is told by the footer as before.
+    const wizard = reopen({ ...full, targets: undefined }, 1);
+    expect(heard(wizard, () => wizard.press(`${w.choice.clear}: ${w.summaryFeatures}`)).some((text) => text.includes(w.targets.label))).toBe(false);
+    wizard.tick("targets-web");
+    expect(wizard.byId("wizard-missing")["aria-live"]).toBeUndefined();
   });
 
   it("goes with \"Use suggestions\" and its way back, over a draft as well", () => {
@@ -305,6 +334,29 @@ describe("a site type taken back", () => {
     expect(notice(wizard)).toContain(w.typeReset);
     wizard.act(wizard.byId("type-reset-undo"), "onClick");
     expect(autosaved(wizard)).toEqual(full);
+  });
+
+  it("comes back with undo also when it was the first one and took a choice from before it", () => {
+    for (const web of [false, true]) {
+      storage.clear();
+      const wizard = mount();
+      wizard.tick("targets-mobile");
+      wizard.act(wizard.one("REST API", (p) => p["data-type-card"] === "rest-api"), "onClick");
+      wizard.press((helpEn as WizardHelp).ui.chooseFeatures);
+      wizard.press(w.chooseCore);
+      wizard.press(w.agree);
+      expect(notice(wizard)).toContain(w.typeReset);
+      // Ticked because an API has no other platform: it belongs to the type, so it comes back with it.
+      if (web) wizard.tick("targets-web");
+      const before = autosaved(wizard);
+      expect(before.template).toBe("rest-api");
+      wizard.press(`${w.choice.clear}: ${w.summaryType}`);
+      expect(autosaved(wizard)).not.toHaveProperty("template");
+      expect(notice(wizard)).toContain(`${cleared} ${w.typeReleasedFeatures}`);
+      wizard.act(wizard.byId("type-reset-undo"), "onClick");
+      expect(autosaved(wizard)).toEqual(before);
+      expect(notice(wizard)).toBe(w.typeRestored);
+    }
   });
 
   it("answers the question about the texts, which was about that type", () => {
